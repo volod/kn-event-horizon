@@ -66,10 +66,13 @@ def test_database_commands_dispatch_and_dispose_even_on_failure(
     monkeypatch.setattr(operations, "upgrade", upgrade)
     monkeypatch.setattr(operations, "rebuild", rebuild)
     monkeypatch.setattr(operations, "verify", verify)
+    apply_catalogue = MagicMock()
+    monkeypatch.setattr(operations, "apply_source_catalogue", apply_catalogue)
     monkeypatch.setenv("KN_ENVIRONMENT", "development")
     for action in ("upgrade", "rebuild", "verify"):
         assert cli.main(["db", action]) == 0
     assert upgrade.call_count == rebuild.call_count == 1
+    apply_catalogue.assert_called_once_with(upgrade.call_args.args[0])
     resolve_directory.assert_called_once_with()
     assert verify.call_count == engine.dispose.call_count == 3
     verify.side_effect = SQLAlchemyError("private-password")

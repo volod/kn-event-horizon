@@ -13,13 +13,13 @@ from kn.sources.seeds import reviewed_catalogue
 def test_source_list_preserves_source_text(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
-    row = reviewed_catalogue()[0]
+    row = reviewed_catalogue(validate_profiles=False)[0]
     source = {
         "source_id": row["source_id"],
         "label": row["label"],
         "priority": row["priority"],
         "cadence": row["cadence"],
-        "lifecycle_state": row["lifecycle_state"],
+        "lifecycle_state": "candidate",
         "access_verification": row["access_verification"],
     }
     result = {"sources": [source]}
@@ -34,6 +34,30 @@ def test_source_list_preserves_source_text(
     assert translator.text("cli.source_unverified") in line
     assert cli.main(["source", "list", "--json"]) == 0
     assert json.loads(caplog.records[-1].message) == result
+
+
+def test_source_list_shows_review_decisions_and_rejection_reasons(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    row = reviewed_catalogue(validate_profiles=False)[0]
+    review = {"approver": "fixture-approver", "reference": "fixture-review", "date": "2026-11-29"}
+    source = {
+        "source_id": row["source_id"],
+        "label": row["label"],
+        "priority": row["priority"],
+        "cadence": row["cadence"],
+        "lifecycle_state": "rejected",
+        "registration": {**review, "reference": "fixture-registration"},
+        "lifecycle_decision": {**review, "state": "rejected", "reason": "Permission denied"},
+    }
+    monkeypatch.setattr(cli, "source_list_operation", lambda: {"sources": [source]})
+    caplog.set_level(logging.INFO, logger="kn.operator")
+    assert cli.main(["source", "list"]) == 0
+    assert caplog.records[-1].message.splitlines()[-3:] == [
+        "  Registration fixture-registration | Reviewed by fixture-approver on 2026-11-29",
+        "  Decision fixture-review | Reviewed by fixture-approver on 2026-11-29",
+        "  Reason: Permission denied",
+    ]
 
 
 def test_empty_catalogue_and_missing_execution_argument(

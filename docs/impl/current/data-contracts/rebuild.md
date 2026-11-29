@@ -4,7 +4,8 @@
 `src/kn/contracts/resources/platform.json`. Set `KN_ENVIRONMENT=development` explicitly. Every other
 value, including `released` or an unset value, refuses before opening a database connection. The
 Python function checks again before any database work. Normal `kn db upgrade` continues to apply
-reviewed Alembic migrations in place.
+reviewed Alembic migrations and source catalogue decisions in place. The editable development
+baseline requires a rebuild when an installed contract digest changes.
 
 ```bash
 make db-up
@@ -69,7 +70,8 @@ rebuild.
 
 The registry loads the [reviewed source catalogue](../source-management.md) as the system
 loader and the [reviewed semantic vocabulary](../ontology-taxonomy/seeds.md) as the semantic
-loader. Both use packaged files. Proposal workbooks remain offline inputs. Restore SATCOM
+loader. Both use packaged files. Upgrade applies the catalogue as the system loader after checking the
+installed contracts, even at Alembic head. Proposal workbooks remain offline inputs. Restore SATCOM
 source data with the separate import command.
 
 ## Verification

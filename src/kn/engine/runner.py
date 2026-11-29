@@ -19,8 +19,7 @@ from kn.engine.outcomes import Metrics, RunFailure, Status
 from kn.engine.profile import SnapshotProfile, snapshot_profile
 from kn.engine.state import ATTEMPTS, BATCHES, state_table
 from kn.identity.journal import Journal
-from kn.sources.catalogue import source_enabled
-from kn.sources.config.schema import CrawlerConfigError
+from kn.sources.catalogue import require_enabled_source
 
 _RUN_ID = TypeAdapter(Segment)
 
@@ -35,12 +34,12 @@ def source_operation(
     try:
         with engine.connect() as connection, source_lock(connection, profile.stream):
             with connection.begin():
-                if not source_enabled(connection, profile.stream.source_id):
-                    raise CrawlerConfigError(
-                        ("identity", "source_id"),
-                        "catalogueState",
-                        "use a source enabled in the deployed catalogue",
-                    )
+                require_enabled_source(
+                    connection,
+                    profile.stream.source_id,
+                    profile.approver,
+                    profile.approval_reference,
+                )
                 adapter = load_adapter(profile.entry_point)
                 archive = Archive.configured()
                 attempt = register(connection, profile, adapter.code_digest, archive_run_id)

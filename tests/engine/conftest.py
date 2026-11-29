@@ -1,6 +1,5 @@
 """A loopback HTTPS server and disposable database for the fixture source."""
 
-import shutil
 import ssl
 import subprocess
 from collections.abc import Iterator
@@ -20,13 +19,11 @@ import kn.domains.space
 from kn.contracts.document import read_document
 from kn.db.rebuild import rebuild
 from kn.engine import runner
-from kn.sources.catalogue import catalogue_table
 from tests.integration.harness import ROOT, IntegrationDatabase
+from tests.sources.lifecycle_support import PAYLOAD, stage_profile, stage_registry
+from tests.sources.lifecycle_support import SOURCE as SOURCE
 
-SOURCE = "space:fixture-snapshot"
-PAYLOAD = ROOT / "tests/fixtures/fixture/snapshot.json"
 DOMAIN = ROOT / "domains/fixture"
-EVIDENCE = '<testsuite tests="1"><testcase name="test_fixture_profile"/></testsuite>'
 
 
 @dataclass
@@ -107,43 +104,30 @@ def profile(site: Site, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Prof
     archive = tmp_path / "archive"
     monkeypatch.setenv("KN_RAW_ARCHIVE_DIR", str(archive))
     monkeypatch.setenv("KN_RAW_INDEX_DIR", "")
-    shutil.copy(PAYLOAD, tmp_path)
-    (tmp_path / "suite.xml").write_text(EVIDENCE, encoding="ascii")
-    config = read_document(DOMAIN / "snapshot.yaml")
+    path = stage_profile(tmp_path)
+    config = read_document(path)
     config["access"]["endpoints"] = [f"https://fixture.localhost:{site.port}/snapshot"]
-    profile = ProfileFile(tmp_path / "snapshot.yaml", config)
+    profile = ProfileFile(path, config)
     profile.save()
     return profile
 
 
-def build_database(engine: sa.Engine, data_dir: Path, state: str = "enabled") -> None:
+def build_database(engine: sa.Engine, data_dir: Path) -> None:
     with engine.begin() as connection:
         rebuild(connection, data_dir=data_dir)
-        connection.execute(
-            catalogue_table()
-            .insert()
-            .values(
-                source_id=SOURCE,
-                domain="space",
-                original_id=None,
-                label="Synthetic snapshot",
-                priority="P2",
-                cadence="on demand",
-                access_notes_json="{}",
-                access_verification="unverified",
-                lifecycle_state=state,
-                proposal_workbook="fixture.json",
-                proposal_sheet="fixture",
-                proposal_sha256="0" * 64,
-                proposal_row=1000,
-                proposal_values_json="{}",
-            )
-        )
+
+
+@pytest.fixture
+def engine_registry(profile: ProfileFile, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    return stage_registry(tmp_path, monkeypatch)
 
 
 @pytest.fixture
 def engine(
-    integration_database: IntegrationDatabase, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    integration_database: IntegrationDatabase,
+    engine_registry: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> Iterator[sa.Engine]:
     name = f"kn_engine_{token_hex(8)}"
     database = sa.create_engine(

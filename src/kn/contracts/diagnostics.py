@@ -12,6 +12,7 @@ class ContractError(ValueError):
     """A rejected contract with a location and a safe explanation of the violated rule."""
 
     def __init__(self, path: Location, rule: str, hint: str) -> None:
+        self.location = path
         self.path = "$" + "".join(
             "/" + str(part).replace("~", "~0").replace("/", "~1") for part in path
         )

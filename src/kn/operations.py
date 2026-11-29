@@ -17,6 +17,7 @@ from kn.contracts.schemas import SATCOM
 from kn.db.connection import engine_from_env
 from kn.db.governance import upgrade, verify, verify_contracts
 from kn.db.rebuild import rebuild, rebuild_data_dir, require_development
+from kn.db.seeds import apply_source_catalogue
 from kn.domains.space.satcom.archive import archive
 from kn.domains.space.satcom.importer import import_package
 from kn.domains.space.satcom.package import read_package
@@ -82,6 +83,8 @@ def database_operation(action: str) -> dict[str, object]:
             elif directory is not None:
                 report = rebuild(connection, contracts, data_dir=directory)
             verify(connection, contracts)
+            if action == "upgrade":
+                apply_source_catalogue(connection)
         result: dict[str, object] = {"status": "verified"}
         if directory is not None and report:
             result["verification_replay"] = str(write_report(directory, report))

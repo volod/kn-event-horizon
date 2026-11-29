@@ -18,6 +18,8 @@ class SnapshotProfile:
     entry_point: str
     schema_fingerprint: str
     config_digest: str
+    approver: str
+    approval_reference: str
     endpoint: str
     port: int
     path: str
@@ -56,6 +58,8 @@ def snapshot_profile(path: Path) -> SnapshotProfile:
         entry_point=config["parse"]["entry_point"],
         schema_fingerprint=config["parse"]["schema_fingerprint"],
         config_digest=digest(config),
+        approver=config["approval"]["approver"],
+        approval_reference=config["approval"]["reference"],
         endpoint=endpoint,
         port=port,
         path=request_path,

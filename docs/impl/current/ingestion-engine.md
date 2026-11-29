@@ -14,7 +14,8 @@ settings. Both commands accept `--data-dir` and use the identity journal under `
 default. Keep that journal with the archive to reproduce the same KN IDs on replay.
 
 Execution requires passing [crawler enablement evidence](source-management.md#enablement-evidence)
-and an `enabled` row in the deployed catalogue. The current runner supports one unauthenticated
+and a deployed [enabled decision](source-management.md#reviewed-lifecycle-registry) with the
+same approver and reference. The current runner supports one unauthenticated
 JSON response, one `snapshot_hash` checkpoint stream (`default`, `live`), and WARC captures.
 The profile names an HTTPS endpoint under `.localhost` with an explicit port. Transport opens
 IPv4 loopback directly and verifies a certificate for `127.0.0.1`. The test harness loads

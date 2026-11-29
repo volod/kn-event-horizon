@@ -1,27 +1,32 @@
 # Source Management
 
-A [development rebuild](data-contracts/rebuild.md) loads 37 space, 65 microelectronics, and
-17 GDELT candidates into `system.source_catalogue`. All 119 start in `candidate` with
-`access_verification=unverified`. Scheduling requires a separately reviewed
-crawler configuration and approval. Catalogue rows carry no scheduling authority.
+A [development rebuild or upgrade](data-contracts/rebuild.md) loads the reviewed source
+catalogue into `system.source_catalogue`. The proposal snapshots contribute 37 space, 65
+microelectronics, and 17 GDELT candidates with unverified access notes. The domain lifecycle
+files can register additional sources and apply reviewed state changes. Running a source
+requires a separately validated, enabled crawler profile.
 
 ## List sources
 
-Set `KN_DATABASE_URL` and `KN_DATABASE_PASSWORD_FILE` for the rebuilt database before running
-`kn source list`.
+Set `KN_DATABASE_URL` and `KN_DATABASE_PASSWORD_FILE` for the deployed database.
 
 ```bash
 kn source list
 kn --json source list
 ```
 
-The command can connect as a database login with the `kn_system_reader` role. It lists sources
-by domain and original worksheet row. The headings, lifecycle labels, and access status use
-English. Names and cadence retain the original proposal text. Each `--json` entry includes the
-catalogue ID, domain,
-nullable original ID, label, priority, cadence, structured access notes, access verification
-status, and lifecycle state. A newly upgraded empty database lists zero candidates until its
-first development rebuild.
+The command can connect as a login with the `kn_system_reader` role. It lists sources by domain,
+then by original worksheet row, then by qualified ID for registrations without a worksheet
+row. The headings, lifecycle labels, and access status use English. Names and cadence retain
+the source text. The text listing includes the latest decision and any rejection reason, plus
+the registration review for a non-proposal source.
+
+Each JSON entry includes the catalogue ID, domain, nullable original ID, label, priority,
+cadence, structured access notes, access verification status, and lifecycle state.
+`lifecycle_decision` holds the latest decision's state, approver, reference, and date, with
+`reason` and `profile` when supplied. It is `null` for a candidate without decisions.
+`registration` holds the approver, reference, and date of a non-proposal registration and is
+`null` for a proposal row.
 
 ## Source health and freshness
 
@@ -81,12 +86,56 @@ target and version. Proposal priority `P0`, `P1`, or `P2` is an investigation pr
 The reviewed [source rank policy](../../../contracts/core/policies/source-ranks.yaml) starts
 with an empty `overrides` list. Each override has an exact qualified `source_id`, a
 [rank class](../../design/spec.md#update-policy) in `rank`, and an optional `field_group`.
-Rebuild refuses unknown IDs, invalid classes, and duplicate scopes before inserting candidates.
+Deployment refuses unknown IDs, invalid classes, and duplicate scopes against the full catalogue.
 [Canonical selection](evidence-model.md#canonical-selection) resolves a `field_group` as a stable
 field ID prefix at a dot boundary; the longest matching group wins over a source-wide override.
 
-Reapplying reviewed seeds preserves identical rows. A conflicting row aborts the catalogue
-seed load and rolls back any partial insert.
+## Reviewed lifecycle registry
+
+Edit `domains/<domain>/seeds/source-lifecycle.yaml` through Git review. Each domain path links
+to its packaged manifest in `src/kn/sources/resources/`. The format is
+`kn.source-catalogue.lifecycle.v1` with top-level `registrations` and `decisions` lists.
+
+- To register a source outside the proposals, add a unique `source_id` qualified by the
+  manifest's domain, plus `label`, investigation `priority` (`P0`, `P1`, or `P2`), and
+  `cadence`. Optional `access_notes` is a mapping of provisional text notes. Proposal
+  provenance is null for these rows. Preserve proposal identifiers and their cells.
+- Each registration or decision records `approver`, `reference`, and `date` in
+  `YYYY-MM-DD` format. Each decision names the exact `source_id` and destination `state`.
+  Append decisions for a source in date order. File order breaks same-day ties, and a
+  registered source's first decision can be on or after its registration date.
+- A rejection requires a nonempty single-line `reason`. An enablement decision requires
+  `profile`, a checkout-relative YAML or JSON document. Deploy from the checkout when a
+  source is enabled. The current enabled decision's profile must have the same source ID,
+  approver and reference, declare `approval.state: enabled`, and pass crawler and evidence
+  validation. Earlier enablement decisions retain their original profile paths in history.
+
+Every source enters as a candidate. These transitions cover investigation, authorization,
+approval, suspension, and closure.
+
+| From | Allowed next state |
+| --- | --- |
+| `candidate` | `investigating`, `rejected`, `retired` |
+| `investigating` | `sampling_authorized`, `approved`, `rejected`, `retired` |
+| `sampling_authorized` | `investigating`, `approved`, `rejected`, `retired` |
+| `approved` | `enabled`, `paused`, `rejected`, `retired` |
+| `enabled` | `paused`, `retired` |
+| `paused` | `investigating`, `approved`, `enabled`, `rejected`, `retired` |
+| `retired`, `rejected` | Terminal |
+
+Run `kn db upgrade` to apply new decisions in place. Repeating the upgrade with the same
+reviewed inputs preserves the rows. Upgrade refuses deleted catalogue IDs, rewrites of
+deployed decision history, and conflicting seed metadata. An explicit development rebuild
+projects the complete history from the reviewed inputs. Either operation rolls back on a
+validation failure. The catalogue stores the full ordered decision history alongside the
+current state.
+
+Registry refusals use `E_CONTRACT` with a location and a stable rule. Unknown or wrong-domain
+IDs use `sourceId`, disallowed transitions use `lifecycleTransition`, missing rejection
+reasons use `rejectionReason`, and a disabled crawler profile for the current enabled
+decision uses `enabledState`. Invalid profile paths and mismatched approvals use
+`lifecycleProfile` and `lifecycleApproval`. A stale or rewritten deployment history uses
+`lifecycleHistory`.
 
 ## Validate crawler configurations
 
@@ -158,8 +207,9 @@ Review establishes which source and revision the report covers.
 
 A successful draft validation reports its declared state, including `candidate`.
 [`kn source run` and `kn source replay`](ingestion-engine.md#run-and-replay-a-snapshot) require
-both `approval.state: enabled` with passing evidence and an enabled row in the deployed
-catalogue. A candidate row or missing rights decision produces zero requests.
+both `approval.state: enabled` with passing evidence and an enabled decision in the deployed
+catalogue with the same approver and reference. A paused source returns `E_SOURCE_CONFIG`
+with the `catalogueState` rule before making any request.
 
 ### Error codes and pagination
 
@@ -217,8 +267,10 @@ formats and explains the manual review for rights and sensitive data.
   leap-day schedules, refuses schedules that never run or restrict both day fields, and derives
   the default stale threshold without a database.
 - `make test-integration` checks repeated PostgreSQL rebuilds, the reader role, and rollback
-  on seed conflicts or unknown override IDs. The [combined baseline](data-contracts/model-baseline.md)
-  compares all stored catalogue fields across two rebuilds.
+  on seed conflicts or unknown override IDs. The lifecycle tests compare all columns and listed
+  states across two rebuilds, run the registered fixture, and check that applying a pause through
+  upgrade prevents further requests. The [combined baseline](data-contracts/model-baseline.md)
+  also compares all stored catalogue fields across two rebuilds.
 
 [Catalogue record 0035](../records/0035-source-management-source-catalogue-import.md),
 [crawler configuration record 0036](../records/0036-source-management-crawler-config-schema.md),
@@ -230,14 +282,12 @@ records the handoff. The
 the fixture commands and results for both operator output formats, the registered vocabulary,
 the freshness boundary, and the reader role. The
 [source management audit](../records/0061-source-management-source-management-implementation-audit.md)
-reproduces the member gates and records its findings.
+reproduces the member gates and records its findings. The
+[lifecycle registry record](../records/0062-source-management-source-lifecycle-registry.md)
+records the registration, deployment, and run checks.
 
 ## Known limitations
 
-- A reviewed lifecycle decision cannot yet reach the deployed catalogue, and only proposal rows
-  can be catalogued. Rebuild loads every row as `candidate`, so running a source needs an
-  `enabled` row that the next rebuild erases.
-  [Source lifecycle registry](../plan.md#source-lifecycle-registry) owns both.
 - A `sampling_authorized` profile cannot run, and its decision fields are not declared.
   [Source sampling admission](../plan.md#source-sampling-admission) owns bounded samples.
 - Rate limits are declared but not enforced across runs, and no `robots.txt` check exists yet.

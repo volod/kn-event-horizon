@@ -9,6 +9,7 @@ from threading import Barrier
 import pytest
 import sqlalchemy as sa
 
+from kn import operations
 from kn.cli import main
 from kn.engine import runner
 from kn.engine.state import ATTEMPTS, BATCHES, CHECKPOINTS, ERRORS, state_table
@@ -19,6 +20,7 @@ from kn.identity.journal import LockedJournal
 from kn.identity.model import Match
 from kn.sources.catalogue import catalogue_table
 from tests.engine.conftest import SOURCE, ProfileFile, Site, build_database
+from tests.sources.lifecycle_support import append_pause
 
 
 def invoke(profile: ProfileFile, caplog: pytest.LogCaptureFixture, *replay: str, exit_code=0):
@@ -52,6 +54,10 @@ def test_admission_issues_no_requests(
             .where(catalogue_table().c.source_id == SOURCE)
             .values(lifecycle_state="enabled")
         )
+    profile.config["approval"]["reference"] = "different-review"
+    profile.save()
+    assert invoke(profile, caplog, exit_code=1)["error"]["rule"] == "lifecycleApproval"
+    profile.config["approval"]["reference"] = "fixture-enable-1"
     del profile.config["rights"]["permission"]
     profile.save()
     invalid = invoke(profile, caplog, exit_code=1)["error"]
@@ -81,6 +87,44 @@ def test_disabled_profiles_and_catalogue_rows_issue_no_requests(
         assert invoke(profile, caplog, exit_code=1)["error"]["rule"] == "catalogueState"
     assert site.requests == 0
     assert rows(engine, state_table(ATTEMPTS)) == []
+
+
+def test_pause_from_reviewed_upgrade_blocks_the_previously_runnable_source(
+    engine: sa.Engine,
+    engine_registry: Path,
+    profile: ProfileFile,
+    site: Site,
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(operations, "engine_from_env", lambda: engine)
+    caplog.set_level(logging.INFO, logger="kn.operator")
+    assert invoke(profile, caplog)["status"] == "success"
+    count = site.requests
+
+    enabled_manifest = engine_registry.read_text(encoding="ascii")
+    append_pause(engine_registry)
+    paused_manifest = engine_registry.read_text(encoding="ascii")
+    for _ in range(2):
+        assert main(["--json", "db", "upgrade"]) == 0
+    assert main(["--json", "source", "list"]) == 0
+    listed = json.loads(caplog.records[-1].message)["sources"]
+    source = next(row for row in listed if row["source_id"] == SOURCE)
+    assert source["lifecycle_state"] == "paused"
+    assert source["lifecycle_decision"]["reference"] == "fixture-pause"
+
+    engine_registry.write_text(enabled_manifest, encoding="ascii")
+    assert main(["--json", "db", "upgrade"]) == 1
+    error = json.loads(caplog.records[-1].message)["error"]
+    assert (error["code"], error["rule"]) == ("E_CONTRACT", "lifecycleHistory")
+    assert invoke(profile, caplog, exit_code=1)["error"]["rule"] == "catalogueState"
+    assert site.requests == count == 1
+    assert len(rows(engine, state_table(ATTEMPTS))) == 1
+
+    engine_registry.write_text(paused_manifest, encoding="ascii")
+    assert main(["--json", "db", "rebuild"]) == 0
+    assert main(["--json", "source", "list"]) == 0
+    assert json.loads(caplog.records[-1].message)["sources"] == listed
 
 
 def test_snapshot_is_idempotent_and_offline_replay_restores_claims(

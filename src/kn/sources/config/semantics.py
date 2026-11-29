@@ -1,14 +1,12 @@
 """Check cross-field constraints that the crawler schema cannot express."""
 
 from collections.abc import Hashable, Iterable
-from functools import cache
 from typing import Any
 from urllib.parse import parse_qsl, urlsplit
 
 from kn.contracts.diagnostics import Location
 from kn.sources.config.schedule import schedule_problem
 from kn.sources.config.schema import CrawlerConfigError
-from kn.sources.seeds import reviewed_catalogue
 
 _RAW_REDISTRIBUTION = {
     "owner_private": {"forbidden"},
@@ -18,9 +16,10 @@ _RAW_REDISTRIBUTION = {
 }
 
 
-@cache
-def _reviewed_ids() -> frozenset[str]:
-    return frozenset(row["source_id"] for row in reviewed_catalogue())
+def _reviewed_ids() -> set[str]:
+    from kn.sources.seeds import reviewed_catalogue
+
+    return {row["source_id"] for row in reviewed_catalogue(validate_profiles=False)}
 
 
 def _identity(config: dict[str, Any], *, offline_catalogue: bool) -> str:

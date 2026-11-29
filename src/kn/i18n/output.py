@@ -117,17 +117,22 @@ def _render_sources(translator: Translator, sources: list[dict[str, object]]) ->
         return translator.text("cli.source_empty")
     states = _source_states(translator)
     access = translator.text("cli.source_unverified")
-    return "\n".join(
-        [
-            translator.text("cli.source_heading"),
-            *(
-                translator.text(
-                    "cli.source_row",
-                    **source,
-                    state=states[str(source["lifecycle_state"])],
-                    access=access,
+    lines = [translator.text("cli.source_heading")]
+    for source in sources:
+        lines.append(
+            translator.text(
+                "cli.source_row",
+                **source,
+                state=states[str(source["lifecycle_state"])],
+                access=access,
+            )
+        )
+        if isinstance(registration := source.get("registration"), dict):
+            lines.append(translator.text("cli.source_registration", **registration))
+        if isinstance(decision := source.get("lifecycle_decision"), dict):
+            lines.append(translator.text("cli.source_decision", **decision))
+            if "reason" in decision:
+                lines.append(
+                    translator.text("cli.source_decision_reason", reason=decision["reason"])
                 )
-                for source in sources
-            ),
-        ]
-    )
+    return "\n".join(lines)
