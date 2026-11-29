@@ -66,12 +66,16 @@ def load_adapter(entry_point: str) -> Adapter:
         parser = getattr(module, function, None)
         if not callable(parser) or module.__file__ is None:
             raise ValueError("missing parser")
-        files = sorted(Path(__file__).parent.glob("*.py"))
+        root = Path(__file__).parent
+        files = sorted(root.rglob("*.py"))
         source = Path(module.__file__)
         version = digest(
             {
                 "entry_point": entry_point,
-                "engine": {file.name: sha256(file.read_bytes()).hexdigest() for file in files},
+                "engine": {
+                    file.relative_to(root).as_posix(): sha256(file.read_bytes()).hexdigest()
+                    for file in files
+                },
                 "parser": sha256(source.read_bytes()).hexdigest(),
             }
         )

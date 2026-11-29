@@ -172,16 +172,22 @@ def file_info(path: Path, limit: int) -> ObjectInfo:
         return copy_payload(stream, None, limit=limit)
 
 
-def decoded_size(stream: BinaryIO, encoding: str, limit: int) -> int:
+def decoded_size(
+    stream: BinaryIO, encoding: str, limit: int, output: BinaryIO | None = None
+) -> int:
     stream.seek(0)
     try:
         if encoding == "identity":
-            size = stream.seek(0, os.SEEK_END)
+            size = (
+                stream.seek(0, os.SEEK_END)
+                if output is None
+                else _count_decoded(stream, limit, output)
+            )
         elif encoding in {"gzip", "x-gzip"}:
             with gzip.GzipFile(fileobj=stream, mode="rb") as decoded:
-                size = _count_decoded(decoded, limit)
+                size = _count_decoded(decoded, limit, output)
         else:
-            size = _count_deflate(stream, limit)
+            size = _count_deflate(stream, limit, output)
     except (EOFError, OSError, zlib.error):
         raise ArchiveError("invalid_content_encoding") from None
     finally:
@@ -191,25 +197,30 @@ def decoded_size(stream: BinaryIO, encoding: str, limit: int) -> int:
     return size
 
 
-def _count_decoded(stream: ByteReader, limit: int) -> int:
+def _count_decoded(stream: ByteReader, limit: int, output: BinaryIO | None) -> int:
     size = 0
     while chunk := stream.read(min(CHUNK_SIZE, limit - size + 1)):
         size += len(chunk)
         if size > limit:
             raise ArchiveError("decoded_size")
+        if output is not None:
+            output.write(chunk)
     return size
 
 
-def _count_deflate(stream: BinaryIO, limit: int) -> int:
+def _count_deflate(stream: BinaryIO, limit: int, output: BinaryIO | None) -> int:
     decoder = zlib.decompressobj()
     size = 0
     while chunk := stream.read(CHUNK_SIZE):
         while chunk:
-            size += len(decoder.decompress(chunk, min(CHUNK_SIZE, limit - size + 1)))
+            decoded = decoder.decompress(chunk, min(CHUNK_SIZE, limit - size + 1))
+            size += len(decoded)
             if size > limit:
                 raise ArchiveError("decoded_size")
             if decoder.unused_data:
                 raise ArchiveError("invalid_content_encoding")
+            if output is not None:
+                output.write(decoded)
             chunk = decoder.unconsumed_tail
     if not decoder.eof:
         raise ArchiveError("invalid_content_encoding")

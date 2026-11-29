@@ -77,5 +77,6 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0060 | `source-status-monitoring` | [Source status monitoring](0060-source-management-source-status-monitoring.md) |
 | 0061 | `source-management-implementation-audit` | [Source management implementation audit](0061-source-management-source-management-implementation-audit.md) |
 | 0062 | `source-lifecycle-registry` | [Source lifecycle registry](0062-source-management-source-lifecycle-registry.md) |
+| 0063 | `http-fetch-safety` | [HTTP fetch safety](0063-ingestion-engine-http-fetch-safety.md) |
 
-Next unused sequence is `0063`.
+Next unused sequence is `0064`.

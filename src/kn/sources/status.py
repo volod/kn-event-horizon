@@ -10,6 +10,7 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.sql.selectable import Subquery
 
 from kn.db.connection import engine_from_env
+from kn.engine.attempts import USAGE_METRICS
 from kn.engine.checkpoints import (
     DEFAULT_SCOPE,
     INITIAL_REVISION,
@@ -38,8 +39,6 @@ _METRICS = (
     "claim_count",
     "reject_count",
     "quarantine_count",
-    "bytes_received",
-    "requests_used",
     "request_budget",
 )
 # Without a declared threshold, one missed run is tolerated before a stream turns stale.
@@ -127,6 +126,16 @@ def _status_query(stream: StreamKey) -> sa.Select[tuple[object, ...]]:
     attempts = state_table(ATTEMPTS)
     history = sa.select(attempts).filter_by(**stream.columns()).subquery()
     last = _latest_attempt(history)
+    totals = (
+        sa.select(
+            *(
+                sa.cast(sa.func.sum(history.c[name]), sa.BigInteger).label(name)
+                for name in USAGE_METRICS
+            )
+        )
+        .where(history.c.run_id == last.c.run_id)
+        .lateral()
+    )
     summary = _attempt_summary(history)
     checkpoint = latest_checkpoint_query(stream).subquery()
     errors = state_table(ERRORS)
@@ -147,6 +156,7 @@ def _status_query(stream: StreamKey) -> sa.Select[tuple[object, ...]]:
             catalogue.c.lifecycle_state,
             *(last.c[name].label(label) for name, label in _ATTEMPT_FIELDS.items()),
             *(last.c[name] for name in _METRICS),
+            *totals.c,
             last.c.cursor_lag_seconds.label("reported_cursor_lag_seconds"),
             checkpoint.c.watermark_at,
             checkpoint.c.revision.label("checkpoint_revision"),
@@ -155,6 +165,7 @@ def _status_query(stream: StreamKey) -> sa.Select[tuple[object, ...]]:
         )
         .select_from(
             catalogue.outerjoin(last, sa.true())
+            .join(totals, sa.true())
             .outerjoin(checkpoint, sa.true())
             .join(summary, sa.true())
         )

@@ -15,11 +15,10 @@ default. Keep that journal with the archive to reproduce the same KN IDs on repl
 
 Execution requires passing [crawler enablement evidence](source-management.md#enablement-evidence)
 and a deployed [enabled decision](source-management.md#reviewed-lifecycle-registry) with the
-same approver and reference. The current runner supports one unauthenticated
-JSON response, one `snapshot_hash` checkpoint stream (`default`, `live`), and WARC captures.
-The profile names an HTTPS endpoint under `.localhost` with an explicit port. Transport opens
-IPv4 loopback directly and verifies a certificate for `127.0.0.1`. The test harness loads
-the local adapter in the reviewed parser namespace and supplies its own trust root.
+same approver and reference. The runner supports one reviewed `http_json` endpoint, one
+`snapshot_hash` checkpoint stream (`default`, `live`), and WARC captures. Use the
+[crawler profile template](../../guide/templates/source-crawler-config.yaml) and the
+[HTTP controls below](#http-acquisition) to review an endpoint before enabling it.
 
 The loader resolves the native record key through the identity registry and tracks changes
 to the declared text fields. The text claim keeps the exact original, source language, and a
@@ -30,11 +29,61 @@ deterministic replay. The attempt and batch keep the actual load times.
 
 The command writes an attempt and reports its run ID, attempt number, status, record and claim
 counts, request use, received bytes, and committed checkpoint revision in JSON. `success` marks
-an applied snapshot, `not_modified` marks identical bytes under the same configuration and code,
-and `skipped` marks an already applied or superseded archive batch. `failed` and `blocked` exit
+an applied snapshot. `not_modified` marks a conditional confirmation or identical bytes under
+the same configuration and code. `skipped` marks an already applied or superseded archive batch
+or a replayed 304. `failed` and `blocked` exit
 with status 1 and report a stable error code. Admission errors use `E_SOURCE_CONFIG` before
 acquisition. The parser validates the entire snapshot before loading. A malformed body, schema
 drift, or invalid record key leaves the previous checkpoint and claims in place.
+
+## HTTP acquisition
+
+HTTPX issues GETs over verified TLS. Each target must use HTTPS and match an exact hostname
+in `access.allowed_hosts`. The engine resolves the name, rejects nonpublic or mixed public
+and nonpublic DNS answers, and connects to a vetted numeric address with the original
+authority and TLS hostname. The transport disables proxies and cookies. Only
+`redirect_policy: allowlisted` permits redirects. Each hop repeats the URL and address checks,
+and the engine follows at most five redirects per chain.
+
+The crawler identifies itself as `KNEventHorizon` and evaluates `robots.txt` before requesting
+data from each origin. An origin is the scheme, hostname, and port. A 404 or 410 means no
+robots rules. A refusal, invalid response, or unreachable robots file prevents data requests
+to that origin. The engine checks rules against the request path and query, uses the longest
+matching rule, and allows on ties. Robots rules are reused within the acquisition only.
+[RFC 9309](https://www.rfc-editor.org/rfc/rfc9309.html)
+
+- `request_budget.max_requests` counts every outgoing reservation in a logical run, including
+  robots, redirects, and retries. A two-request budget covers robots and one successful GET
+  on a single origin. `timeout_seconds` bounds the acquisition's time for requests and waits.
+- `rate_limit` is a source-wide sliding window in PostgreSQL, shared by consecutive runs.
+  A new attempt refuses a request if the window is still full. Once an attempt has issued a
+  request, it can wait for the window within its timeout. The engine retries transient failures
+  and 429 responses with bounded exponential jitter while time and request budget remain.
+  It observes `Retry-After` on 429, 503 and redirects and records the cooldown before continuing.
+- `max_response_bytes` limits each response body the engine reads. `max_decoded_bytes` limits
+  the expanded payload. Snapshot limits are also capped at 16 MiB each. The engine accepts
+  identity, gzip and zlib-wrapped deflate. It retains the wire bytes in WARC and decodes them
+  within the same limit for live parsing and replay. A 200 data response must match an
+  approved `content_types` entry. Transport-only responses, including 304, carry no retained
+  body. Intermediate robots, redirect, and retry responses contribute usage without a WARC.
+- `conditional_requests.etag` and `last_modified` use the applied checkpoint's retained
+  validators for the same request URI, profile and code. A solicited 304 confirms freshness
+  without advancing the checkpoint or creating claims. An unsolicited 304 is invalid.
+  Replay skips a retained 304 because it carries no snapshot to load.
+- `auth_env` names the variable holding a Bearer token. It is sent only to the initial data
+  origin, including approved redirects within that origin. Robots and other origins receive
+  no token. Archive redaction strips credential headers and secret query parameters, and a
+  payload that echoes a known credential is refused. HTTP transport traces are suppressed
+  during the exchange.
+
+| Condition | Error code |
+| --- | --- |
+| URL or address denied, TLS refusal, robots disallow, or HTTP 403 | `permission_denied` |
+| Rate window, active cooldown, or terminal HTTP 429 | `rate_limited` |
+| Missing or invalid token, or HTTP 401 | `auth_failed` |
+| Request budget or wire/decoded body limit exhausted | `budget_exhausted` |
+| Content type or encoding refused, non-JSON response, or unsolicited 304 | `payload_invalid` |
+| Connection or timeout failure, or retryable HTTP error after retries | `transient_network` |
 
 ## Retry and replay
 
@@ -48,7 +97,11 @@ After interruption, rerun the same command with the same profile and adapter ver
 attempt resumes the logical run from the committed checkpoint. A finalized WARC batch supplies
 the original capture and the resumed attempt makes zero requests. Identity recovery completes a
 pending match before applying the remaining records. Claims, loaded batch, checkpoint and
-successful outcome commit together. An unfinished attempt can have unmeasured request counters.
+successful outcome commit together. Each outgoing request is reserved in a separate
+transaction before dispatch. An interruption between reservation and dispatch consumes the
+reservation. Measured wire body bytes are written as chunks are read. The CLI and
+`kn source status` report cumulative requests and measured bytes across the current
+logical run's attempts. Attempt rows retain their individual counters.
 
 Replay selects the original fetch run by ID and opens its committed manifest. It runs without
 source transport and checks the profile digest and the digest of the engine and parser code.
@@ -60,10 +113,10 @@ every restored claim and evidence field with the original load.
 ## Registered storage
 
 The registered `kn.system.ingestion_state` version `1.0.0`
-[ODCS contract](../../../contracts/core/system/ingestion-state.odcs.json) defines four tables in
+[ODCS contract](../../../contracts/core/system/ingestion-state.odcs.json) defines five tables in
 the `system` schema. The development Alembic baseline installs them through the existing
 registry. [Generated contract artifacts](../../../generated/contracts/kn.system.ingestion_state/docs/contract.md)
-include PostgreSQL DDL and stable field IDs. All four tables use the shared external
+include PostgreSQL DDL and stable field IDs. All five tables use the shared external
 [record and field verification projection](evidence-model.md#current-verification-reads).
 
 ## Run history and health
@@ -77,6 +130,7 @@ namespace declared by the crawler and keep independent checkpoints.
 | --- | --- | --- |
 | `source_run_attempts` | `run_id, attempt` | A logical run can have multiple one-based attempts. Each attempt carries its mode (`fetch` or `replay`), configuration and code digests, times, outcome, and measured health data. |
 | `source_run_errors` | `run_id, attempt, error_no` | Ordered observations with one-based occurrence numbers, observation times, and the [standard source codes](source-management.md#error-codes-and-pagination). Repeated codes can have distinct occurrences. |
+| `source_http_requests` | `run_id, attempt, request_no` | Outgoing GET reservations and retry cooldowns. The database clock supplies the reservation time used for source-wide throttling. |
 | `source_loaded_batches` | `run_id, batch_id` | One applied batch per logical run across retries. It links to the writing attempt and the raw archive manifest. |
 | `source_checkpoints` | `revision` | Ordered checkpoint advances. Each revision references a loaded batch in the same stream. |
 
@@ -135,9 +189,10 @@ The [engine fixture suite](../../../tests/engine/test_snapshot.py) exercises the
 over loopback HTTPS and a disposable PostgreSQL database. It uses OpenSSL 3 to create an
 ephemeral test certificate. The synthetic
 [profile](../../../domains/fixture/snapshot.yaml) and
-[payload](../../../tests/fixtures/fixture/snapshot.json) run only in that harness. With the local
-database running, use `make ci-local` or run the engine suite directly after loading the test
-environment.
+[payload](../../../tests/fixtures/fixture/snapshot.json) run only in that harness.
+The fixture injects a loopback address at the resolver boundary and verifies its own TLS
+certificate against the configured hostname. With the local database running, use
+`make ci-local` or run the engine suite directly after loading the test environment.
 
 ```bash
 source scripts/shared/common.sh && kn_load_env && kn_db_test_env
@@ -145,14 +200,16 @@ source scripts/shared/common.sh && kn_load_env && kn_db_test_env
 ```
 
 The [engine skeleton record](../records/0059-ingestion-engine-engine-skeleton.md) contains
-acceptance evidence and recovery findings.
+acceptance evidence and recovery findings. The
+[HTTP fetch safety record](../records/0063-ingestion-engine-http-fetch-safety.md) records
+hostile-response, throttling, redaction, and interruption checks.
 [Source status](source-management.md#source-health-and-freshness) derives operator health from
 these tables, including committed checkpoint lag and the last fetch confirmation.
 
 ## Known limitations
 
-- [HTTP fetch safety](../plan.md#http-fetch-safety) owns real endpoints, conditional requests,
-  pagination controls, retries, and credentials. The fixture transport reads one bounded response.
+- The HTTP entry point loads one snapshot. Pagination and generalized mapping are covered by
+  [mapping and quality rules](../plan.md#mapping-and-quality-rules) and the source-specific tasks.
 - [Mapping and quality rules](../plan.md#mapping-and-quality-rules) owns generalized validation and
   per-record quarantine. The fixture engine accepts or stops the snapshot as a unit.
 - [Rebuild from raw](../plan.md#rebuild-from-raw) owns automatic discovery and full rebuild replay.

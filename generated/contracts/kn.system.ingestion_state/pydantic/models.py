@@ -28,6 +28,17 @@ class SourceCheckpoints(_kn_pydantic.BaseModel):
                 raise ValueError('presence rule violated: ' + ', '.join(_kn_names))
         return self
 
+class SourceHttpRequests(_kn_pydantic.BaseModel):
+    model_config = _kn_pydantic.ConfigDict(extra='forbid', strict=True)
+    source_id: _kn_builtins.str = _kn_pydantic.Field(alias='source_id', description='Domain-qualified source identifier shared with the catalogue and archive', json_schema_extra={'x-kn': {'fieldId': 'system.source_http_requests.source_id'}})
+    scope: _kn_builtins.str = _kn_pydantic.Field(alias='scope', description='Stable source-local synchronization stream', json_schema_extra={'x-kn': {'fieldId': 'system.source_http_requests.scope'}})
+    cursor_namespace: _kn_builtins.str = _kn_pydantic.Field(alias='cursor_namespace', description='Live or configured backfill cursor namespace within the stream', json_schema_extra={'x-kn': {'fieldId': 'system.source_http_requests.cursor_namespace'}})
+    run_id: _kn_builtins.str = _kn_pydantic.Field(alias='run_id', description='Stable logical run identifier reused by its retries', json_schema_extra={'x-kn': {'fieldId': 'system.source_http_requests.run_id'}})
+    attempt: _kn_typing.Annotated[_kn_builtins.int, _kn_pydantic.Field(ge=-9223372036854775808, le=9223372036854775807)] = _kn_pydantic.Field(alias='attempt', description='One-based execution attempt within the logical run', json_schema_extra={'x-kn': {'fieldId': 'system.source_http_requests.attempt', 'foreignKey': {'fields': ['source_id', 'scope', 'cursor_namespace', 'run_id', 'attempt'], 'table': 'source_run_attempts', 'targetFields': ['source_id', 'scope', 'cursor_namespace', 'run_id', 'attempt']}}})
+    request_no: _kn_typing.Annotated[_kn_builtins.int, _kn_pydantic.Field(ge=-9223372036854775808, le=9223372036854775807)] = _kn_pydantic.Field(alias='request_no', description='One-based durable reservation number within the attempt', json_schema_extra={'x-kn': {'fieldId': 'system.source_http_requests.request_no'}})
+    reserved_at: _kn_pydantic.AwareDatetime = _kn_pydantic.Field(alias='reserved_at', description='Database time at which the outgoing HTTP request was reserved', json_schema_extra={'x-kn': {'fieldId': 'system.source_http_requests.reserved_at'}})
+    retry_until: _kn_pydantic.AwareDatetime | None = _kn_pydantic.Field(default=None, alias='retry_until', description='Earliest next request allowed by the response retry policy', json_schema_extra={'x-kn': {'fieldId': 'system.source_http_requests.retry_until'}})
+
 class SourceLoadedBatches(_kn_pydantic.BaseModel):
     model_config = _kn_pydantic.ConfigDict(extra='forbid', strict=True)
     source_id: _kn_builtins.str = _kn_pydantic.Field(alias='source_id', description='Domain-qualified source identifier shared with the catalogue and archive', json_schema_extra={'x-kn': {'fieldId': 'system.source_loaded_batches.source_id'}})

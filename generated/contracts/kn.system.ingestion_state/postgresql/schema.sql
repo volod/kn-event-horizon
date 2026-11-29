@@ -14,6 +14,18 @@ CREATE TABLE system.source_checkpoints (
 	CONSTRAINT ck_source_checkpoints_cursor_value_presence CHECK (num_nonnulls(cursor_token, watermark_at) = 1)
 );
 
+CREATE TABLE system.source_http_requests (
+	source_id TEXT NOT NULL,
+	scope TEXT NOT NULL,
+	cursor_namespace TEXT NOT NULL,
+	run_id TEXT NOT NULL,
+	attempt BIGINT NOT NULL,
+	request_no BIGINT NOT NULL,
+	reserved_at TIMESTAMP WITH TIME ZONE NOT NULL,
+	retry_until TIMESTAMP WITH TIME ZONE,
+	CONSTRAINT pk_source_http_requests PRIMARY KEY (source_id, scope, cursor_namespace, run_id, attempt, request_no)
+);
+
 CREATE TABLE system.source_loaded_batches (
 	source_id TEXT NOT NULL,
 	scope TEXT NOT NULL,
@@ -92,6 +104,30 @@ COMMENT ON COLUMN system.source_checkpoints.cursor_token IS 'Snapshot SHA-256 or
 COMMENT ON COLUMN system.source_checkpoints.watermark_at IS 'UTC resume watermark for updated_since or exclusive end of a processed window';
 
 COMMENT ON COLUMN system.source_checkpoints.advanced_at IS 'UTC instant recorded by the loader when applying this advance';
+
+ALTER TABLE system.source_http_requests ADD CONSTRAINT fk_source_http_requests_source_id_scope_cursor_namespa_b83629e4 FOREIGN KEY(source_id, scope, cursor_namespace, run_id, attempt) REFERENCES system.source_run_attempts (source_id, scope, cursor_namespace, run_id, attempt) DEFERRABLE INITIALLY DEFERRED;
+
+CREATE INDEX source_http_requests_reserved_idx ON system.source_http_requests USING btree (source_id, reserved_at);
+
+CREATE INDEX source_http_requests_retry_idx ON system.source_http_requests USING btree (source_id, retry_until);
+
+COMMENT ON TABLE system.source_http_requests IS 'Durable outbound HTTP request reservations for source-wide rate policy and retry accounting.';
+
+COMMENT ON COLUMN system.source_http_requests.source_id IS 'Domain-qualified source identifier shared with the catalogue and archive';
+
+COMMENT ON COLUMN system.source_http_requests.scope IS 'Stable source-local synchronization stream';
+
+COMMENT ON COLUMN system.source_http_requests.cursor_namespace IS 'Live or configured backfill cursor namespace within the stream';
+
+COMMENT ON COLUMN system.source_http_requests.run_id IS 'Stable logical run identifier reused by its retries';
+
+COMMENT ON COLUMN system.source_http_requests.attempt IS 'One-based execution attempt within the logical run';
+
+COMMENT ON COLUMN system.source_http_requests.request_no IS 'One-based durable reservation number within the attempt';
+
+COMMENT ON COLUMN system.source_http_requests.reserved_at IS 'Database time at which the outgoing HTTP request was reserved';
+
+COMMENT ON COLUMN system.source_http_requests.retry_until IS 'Earliest next request allowed by the response retry policy';
 
 ALTER TABLE system.source_loaded_batches ADD CONSTRAINT fk_source_loaded_batches_source_id_scope_cursor_namesp_e43b4b6d FOREIGN KEY(source_id, scope, cursor_namespace, run_id, attempt) REFERENCES system.source_run_attempts (source_id, scope, cursor_namespace, run_id, attempt) DEFERRABLE INITIALLY DEFERRED;
 

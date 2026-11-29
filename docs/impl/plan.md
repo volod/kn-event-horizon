@@ -32,30 +32,6 @@ archive.
 
 ### Acquisition, mapping and replay -- `ingestion-engine`
 
-#### http-fetch-safety
-
-Every fetch must be safe and polite by construction.
-
-- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
-- Agent status: CLEAR
-- Dependencies: HTTPX as the justified dependency. Findings SMA-08 and SMA-09 of the
-  [source management audit](records/0061-source-management-source-management-implementation-audit.md#findings).
-- User-visible outcome: The engine fetches only allowlisted hosts and redirects over verified TLS,
-  within byte and request budgets. It uses conditional requests, honors `robots.txt`, `429`, and
-  `Retry-After`, and injects credentials from the environment with redaction.
-- Scope boundary: The HTTP client, SSRF guard, limits, backoff with jitter, error-code mapping, and
-  budget accounting. No browser automation.
-- Data and artifact paths: `src/kn/engine/http/`, `tests/engine/`.
-- Execution path: Use fixture servers for redirects, private-IP targets, oversized and compressed
-  bodies, `429`, `403`, and non-JSON `200` responses, a `robots.txt` that disallows the endpoint,
-  a second run inside the declared rate window, and an interruption after the first request.
-- Acceptance gates: Each hostile fixture produces its declared error code without a request to a
-  disallowed target. A path that `robots.txt` disallows receives no request. Consecutive runs stay
-  within `rate_limit`. Requests made by an interrupted attempt count toward its run's budget and
-  appear in `kn source status`. No secret appears in logs or WARC files.
-- Documentation target: `current/ingestion-engine.md` listed in the
-  [areas index](current.md#areas).
-
 #### source-sampling-admission
 
 The onboarding workflow captures an authorized sample into the raw archive before enablement, but
@@ -65,8 +41,8 @@ its authorization.
 
 - Serves: `source-management` -- [Source management](../design/spec.md#source-management)
 - Agent status: CLEAR
-- Requires: `http-fetch-safety`
-- Dependencies: Finding SMA-03 of the [source management
+- Dependencies: The [HTTP acquisition controls](current/ingestion-engine.md#http-acquisition)
+  and finding SMA-03 of the [source management
   audit](records/0061-source-management-source-management-implementation-audit.md#findings),
   the [reviewed lifecycle registry](current/source-management.md#reviewed-lifecycle-registry),
   and the [sampling authorization step](../guide/source-onboarding.md#2-obtain-sampling-authorization).
@@ -124,7 +100,7 @@ Most source-specific behavior must live in configuration, not code.
 
 - Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
 - Agent status: CLEAR
-- Requires: `http-fetch-safety`, `tracked-claim-times-and-sets`
+- Requires: `tracked-claim-times-and-sets`
 - Dependencies: The [partial-update tracker and its crawler mapping helpers](current/object-identity.md#partial-update-tracking).
 - User-visible outcome: Crawler configurations map native fields to contract field IDs. They also
   map units with logged conversions, native codes to concepts with mapping types, classes and
@@ -328,7 +304,7 @@ every source suite and every rebuild.
 
 - Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
 - Agent status: CLEAR
-- Requires: `http-fetch-safety`, `source-sampling-admission`,
+- Requires: `source-sampling-admission`,
   `mapping-and-quality-rules`, `curated-source-method`, `dataset-package-locations`,
   `prefetched-dataset-method`, `rebuild-from-raw`, `fragment-claims-follow-splits`
 - Dependencies: The accepted task records of the group and the [implementation

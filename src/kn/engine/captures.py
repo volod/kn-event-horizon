@@ -1,58 +1,57 @@
-"""Acquire one loopback HTTPS response and commit it before transformation."""
+"""Commit the final HTTP response before parsing and replay its original wire bytes."""
 
+import asyncio
+import os
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
-from http.client import HTTPException, HTTPSConnection
 from io import BytesIO
+from re import compile as regex
+from typing import BinaryIO
+from urllib.parse import quote, quote_plus
 
 from kn.archive import Archive
-from kn.archive.model import ArchiveError, BatchKey, Capture, HttpExchange, Metadata, Retention
-from kn.engine.outcomes import ErrorCode, Metrics, RunFailure
+from kn.archive.files import decoded_size
+from kn.archive.inputs import capture_credentials, content_encoding
+from kn.archive.model import (
+    ArchiveError,
+    BatchKey,
+    Capture,
+    Headers,
+    Metadata,
+    Redaction,
+    Retention,
+)
+from kn.engine.http.client import fetch
+from kn.engine.http.policy import Validators
+from kn.engine.http.retry import response_failure
+from kn.engine.http.usage import RequestUsage
+from kn.engine.outcomes import RunFailure
 from kn.engine.profile import SnapshotProfile
 
 SNAPSHOT_BATCH = "snapshot"
 CAPTURE_KEY = "response"
-LOOPBACK = "127.0.0.1"
 _INTERNAL = "internal"
-_HTTP_ERRORS: dict[int, ErrorCode] = {
-    401: "auth_failed",
-    403: "permission_denied",
-    429: "rate_limited",
-}
+_CONDITIONAL = frozenset({"if-none-match", "if-modified-since"})
+_ETAG = regex(r'^(?:W/)?"[!#-~]*"$')
 
 
-def _capture(profile: SnapshotProfile, code_digest: str, metrics: Metrics) -> Iterator[Capture]:
-    # Connect directly to loopback. The HTTPS peer must authenticate the loopback IP.
-    connection = HTTPSConnection(LOOPBACK, profile.port, timeout=profile.timeout)
-    headers = {"Accept": ", ".join(sorted(profile.content_types)), "Accept-Encoding": "identity"}
-    try:
-        metrics.requests_used += 1
-        connection.request("GET", profile.path, headers=headers)
-        with connection.getresponse() as response:
-            limit = min(profile.limits.max_payload_bytes, profile.limits.max_decoded_bytes)
-            body = response.read(limit + 1)
-            metrics.bytes_received = len(body)
-            if len(body) > limit:
-                raise RunFailure("budget_exhausted")
-            if response.length:
-                raise RunFailure("transient_network")
-            http = HttpExchange(
-                method="GET",
-                status=response.status,
-                protocol="HTTP/1.0" if response.version == 10 else "HTTP/1.1",
-                request_headers=tuple(headers.items()),
-                response_headers=tuple(response.getheaders()),
-            )
-    except (HTTPException, OSError):
-        raise RunFailure("transient_network") from None
-    finally:
-        connection.close()
+def _capture(
+    profile: SnapshotProfile,
+    code_digest: str,
+    usage: RequestUsage,
+    redaction: Redaction,
+    prior: BatchKey | None,
+    archive: Archive,
+) -> Iterator[Capture]:
+    credential = redaction.secret_values[0] if redaction.secret_values else None
+    validators = _validators(archive, profile, code_digest, prior)
+    response = asyncio.run(fetch(profile.http, profile.endpoint, usage, credential, validators))
     fetched_at = datetime.now(UTC)
-    yield Capture(
+    capture = Capture(
         key=CAPTURE_KEY,
-        origin_uri=profile.endpoint,
+        origin_uri=str(response.url),
         fetched_at=fetched_at,
-        body=BytesIO(body),
+        body=BytesIO(response.body),
         config_sha256=profile.config_digest,
         code_sha256=code_digest,
         retention=Retention(
@@ -60,7 +59,66 @@ def _capture(profile: SnapshotProfile, code_digest: str, metrics: Metrics) -> It
             deletion_scope=profile.stream.source_id.replace(":", "."),
             expires_at=fetched_at + timedelta(days=profile.retention_days),
         ),
-        http=http,
+        http=response.exchange,
+    )
+    if response.body:
+        _check_payload(profile, capture, response.exchange.response_headers, redaction)
+    yield capture
+
+
+def _check_payload(
+    profile: SnapshotProfile, capture: Capture, headers: Headers, redaction: Redaction
+) -> None:
+    secrets = capture_credentials(capture, redaction)
+    if not secrets:
+        return
+    expanded = _decode(capture.body, headers, profile.http.limits.max_decoded_bytes)
+    for secret in secrets:
+        variants = {secret, quote(secret, safe=""), quote_plus(secret), secret.replace("/", r"\/")}
+        if any(value.encode("utf-8") in expanded for value in variants):
+            raise RunFailure("payload_invalid", "blocked")
+
+
+def _decode(stream: BinaryIO, headers: Headers, limit: int) -> bytes:
+    with BytesIO() as expanded:
+        try:
+            decoded_size(stream, content_encoding(headers), limit, expanded)
+        except ArchiveError as error:
+            if error.code == "decoded_size":
+                raise RunFailure("budget_exhausted") from None
+            raise RunFailure("payload_invalid") from None
+        return expanded.getvalue()
+
+
+def _capture_id(archive: Archive, key: BatchKey) -> str:
+    manifest = archive.batch(key)
+    if len(manifest.captures) != 1 or manifest.captures[0].key != CAPTURE_KEY:
+        raise RunFailure("integrity_lost")
+    return manifest.captures[0].record_id
+
+
+def _validators(
+    archive: Archive, profile: SnapshotProfile, code_digest: str, prior: BatchKey | None
+) -> Validators | None:
+    policy = profile.http
+    if prior is None or not (policy.etag or policy.last_modified):
+        return None
+    metadata = archive.metadata(_capture_id(archive, prior))
+    if (
+        metadata.config_sha256 != profile.config_digest
+        or metadata.code_sha256 != code_digest
+        or metadata.http is None
+        or metadata.status != 200
+    ):
+        return None
+    headers = dict(metadata.http.response_headers)
+    if headers.get("vary", "").strip() == "*":
+        return None
+    etag = headers.get("etag", "")
+    return Validators(
+        metadata.origin_uri,
+        etag if policy.etag and _ETAG.fullmatch(etag) else None,
+        headers.get("last-modified") if policy.last_modified else None,
     )
 
 
@@ -69,30 +127,56 @@ def archived_snapshot(
     profile: SnapshotProfile,
     key: BatchKey,
     code_digest: str,
-    metrics: Metrics,
-    *,
-    fetch: bool,
+    usage: RequestUsage | None,
+    prior: BatchKey | None = None,
 ) -> tuple[Metadata, bytes]:
     try:
-        # The archive only consumes the iterator if the batch needs to be captured.
-        manifest = (
-            archive.commit(key, _capture(profile, code_digest, metrics), limits=profile.limits)
-            if fetch
-            else archive.batch(key)
-        )
-        if len(manifest.captures) != 1 or manifest.captures[0].key != CAPTURE_KEY:
-            raise RunFailure("integrity_lost")
+        if usage is not None:
+            credential = os.environ.get(profile.http.auth_env or "")
+            redaction = Redaction(
+                query_parameters=profile.http.secret_query_parameters,
+                secret_values=(credential,) if credential else (),
+            )
+            # A committed batch wins over an interrupted attempt. Its iterator is never consumed.
+            _commit(archive, profile, key, code_digest, usage, redaction, prior)
+        identifier = _capture_id(archive, key)
         with BytesIO() as payload:
-            metadata = archive.replay(manifest.captures[0].record_id, payload)
-            _validate_response(profile, key, code_digest, metadata)
-            return metadata, payload.getvalue()
+            metadata = archive.replay(identifier, payload)
+            headers = _validate_response(profile, key, code_digest, metadata)
+            if metadata.status == 304:
+                return metadata, b""
+            return metadata, _decode(payload, headers, profile.http.limits.max_decoded_bytes)
     except (ArchiveError, OSError):
         raise RunFailure("integrity_lost") from None
 
 
+def _commit(
+    archive: Archive,
+    profile: SnapshotProfile,
+    key: BatchKey,
+    code_digest: str,
+    usage: RequestUsage,
+    redaction: Redaction,
+    prior: BatchKey | None,
+) -> None:
+    try:
+        archive.commit(
+            key,
+            _capture(profile, code_digest, usage, redaction, prior, archive),
+            limits=profile.http.limits,
+            redaction=redaction,
+        )
+    except ArchiveError as error:
+        if error.code in {"decoded_size", "payload_size"}:
+            raise RunFailure("budget_exhausted") from None
+        if error.code in {"content_encoding", "invalid_content_encoding", "http_headers"}:
+            raise RunFailure("payload_invalid") from None
+        raise
+
+
 def _validate_response(
     profile: SnapshotProfile, key: BatchKey, code_digest: str, metadata: Metadata
-) -> None:
+) -> Headers:
     if (
         metadata.batch != key
         or metadata.config_sha256 != profile.config_digest
@@ -101,11 +185,18 @@ def _validate_response(
         or metadata.http is None
     ):
         raise RunFailure("integrity_lost")
+    if metadata.status == 304:
+        if metadata.payload_size or _CONDITIONAL.isdisjoint(
+            name for name, _ in metadata.http.request_headers
+        ):
+            raise RunFailure("payload_invalid")
+        return ()
     if metadata.status != 200:
-        raise RunFailure(_HTTP_ERRORS.get(metadata.status or 0, "payload_invalid"))
+        raise response_failure(metadata.status or 0)
     mime_type = (metadata.mime_type or "").partition(";")[0].strip().lower()
-    if mime_type not in profile.content_types or any(
-        name == "content-encoding" and value.lower() != "identity"
-        for name, value in metadata.http.response_headers
+    if (
+        mime_type not in profile.http.content_types
+        or sum(name == "content-type" for name, _ in metadata.http.response_headers) != 1
     ):
         raise RunFailure("payload_invalid")
+    return metadata.http.response_headers

@@ -94,7 +94,7 @@ schema objects come from SQLAlchemy metadata, and the platform policy from typed
 
 The [shared human verification protocol](evidence-model.md) adds a registered decision-log contract
 and typed record/field targets, UTC/null semantics, authenticated reviewer context, durable history
-and transactional application. The registry defines 77 tables and 754 fields, including the
+and transactional application. The registry defines 78 tables and 764 fields, including the
 [ingestion state contracts](ingestion-engine.md). Every table declares coverage for its record
 and fields. The registry validates this at registration, and
 [the shared read projection](evidence-model.md#current-verification-reads) exposes the current

@@ -14,6 +14,7 @@ from kn.engine.adapter import Adapter, load_adapter
 from kn.engine.attempts import Attempt, finish, register, source_lock
 from kn.engine.captures import SNAPSHOT_BATCH, archived_snapshot
 from kn.engine.checkpoints import INITIAL_REVISION, Advance, advance_checkpoint, latest_checkpoint
+from kn.engine.http.usage import RequestUsage
 from kn.engine.loader import load_records
 from kn.engine.outcomes import Metrics, RunFailure, Status
 from kn.engine.profile import SnapshotProfile, snapshot_profile
@@ -72,8 +73,14 @@ def _run(
     metrics = Metrics()
     revision = checkpoint["revision"] if checkpoint is not None else INITIAL_REVISION
     try:
+        usage = (
+            RequestUsage(connection, attempt, profile.http, metrics)
+            if attempt.mode == "fetch"
+            else None
+        )
+        prior = _conditional_batch(connection, profile, attempt, checkpoint)
         capture, payload = archived_snapshot(
-            archive, profile, key, adapter.code_digest, metrics, fetch=attempt.mode == "fetch"
+            archive, profile, key, adapter.code_digest, usage, prior
         )
         with connection.begin():
             skip = _skip_status(connection, archive, attempt, key, capture, checkpoint)
@@ -110,6 +117,8 @@ def _skip_status(
     )
     if connection.scalar(applied) is not None:
         return "skipped"
+    if capture.status == 304:
+        return "skipped" if attempt.mode == "replay" else "not_modified"
     if checkpoint is None:
         return None
     if checkpoint["cursor_strategy"] != "snapshot_hash":
@@ -150,13 +159,34 @@ def _checkpoint_batch(
     )
 
 
-def _archive_time(archive: Archive, key: BatchKey, previous: RowMapping) -> datetime:
-    prior = BatchKey(
-        domain=key.domain,
-        source_id=key.source_id,
-        run_id=previous["archive_run_id"],
-        batch_id=previous["archive_batch_id"],
+def _conditional_batch(
+    connection: Connection,
+    profile: SnapshotProfile,
+    attempt: Attempt,
+    checkpoint: RowMapping | None,
+) -> BatchKey | None:
+    if (
+        attempt.mode != "fetch"
+        or checkpoint is None
+        or not (profile.http.etag or profile.http.last_modified)
+    ):
+        return None
+    with connection.begin():
+        previous = _checkpoint_batch(connection, attempt, checkpoint)
+    return _batch_key(profile.stream.source_id, previous)
+
+
+def _batch_key(source: str, row: RowMapping) -> BatchKey:
+    return BatchKey(
+        domain=source.partition(":")[0],
+        source_id=source,
+        run_id=row["archive_run_id"],
+        batch_id=row["archive_batch_id"],
     )
+
+
+def _archive_time(archive: Archive, key: BatchKey, previous: RowMapping) -> datetime:
+    prior = _batch_key(key.source_id, previous)
     try:
         return archive.batch(prior).last_capture_at
     except (ArchiveError, OSError):

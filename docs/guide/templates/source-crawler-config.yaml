@@ -24,11 +24,12 @@ access:
   allowed_hosts: [data.example.org]
   # deny, or allowlisted to follow redirects to allowed_hosts only.
   redirect_policy: deny
-  # Name of the environment variable that holds the credential, never the credential itself.
+  # Environment variable that holds the Bearer token for the initial HTTPS data origin.
   # auth_env: EXAMPLE_SOURCE_TOKEN
   # Query parameter names to redact. Endpoints cannot contain them.
   # secret_query_parameters: [api_key]
   request_budget:
+    # Includes robots.txt, each redirect and each retry.
     max_requests: 10
     timeout_seconds: 30
     max_response_bytes: 1048576

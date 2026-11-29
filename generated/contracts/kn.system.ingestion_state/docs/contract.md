@@ -2,7 +2,7 @@
 
 Version: 1.0.0
 
-Digest: `e97701e180d7b762d6b6aa041ccc71a9815d2e6f51a79f159985c949a847bc65`
+Digest: `30561830107a4ed455668342f0323f54a299699e7ddec8a646c8e75eb8d997e9`
 
 Storage schema: `system`
 
@@ -22,6 +22,21 @@ Append-only checkpoint advances, each linked to a loaded batch in the same strea
 | cursor_token | system.source_checkpoints.cursor_token | string | False | False | Snapshot SHA-256 or opaque stable source position for id_range |
 | watermark_at | system.source_checkpoints.watermark_at | timestamp | False | False | UTC resume watermark for updated_since or exclusive end of a processed window |
 | advanced_at | system.source_checkpoints.advanced_at | timestamp | True | False | UTC instant recorded by the loader when applying this advance |
+
+## source_http_requests
+
+Durable outbound HTTP request reservations for source-wide rate policy and retry accounting.
+
+| Field | Stable ID | Type | Required | Primary key | Description |
+| --- | --- | --- | --- | --- | --- |
+| source_id | system.source_http_requests.source_id | string | True | True | Domain-qualified source identifier shared with the catalogue and archive |
+| scope | system.source_http_requests.scope | string | True | True | Stable source-local synchronization stream |
+| cursor_namespace | system.source_http_requests.cursor_namespace | string | True | True | Live or configured backfill cursor namespace within the stream |
+| run_id | system.source_http_requests.run_id | string | True | True | Stable logical run identifier reused by its retries |
+| attempt | system.source_http_requests.attempt | integer | True | True | One-based execution attempt within the logical run |
+| request_no | system.source_http_requests.request_no | integer | True | True | One-based durable reservation number within the attempt |
+| reserved_at | system.source_http_requests.reserved_at | timestamp | True | False | Database time at which the outgoing HTTP request was reserved |
+| retry_until | system.source_http_requests.retry_until | timestamp | False | False | Earliest next request allowed by the response retry policy |
 
 ## source_loaded_batches
 

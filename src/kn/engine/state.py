@@ -12,6 +12,7 @@ from kn.contracts.sqlalchemy import metadata
 CONTRACT_ID = "kn.system.ingestion_state"
 ATTEMPTS = "source_run_attempts"
 ERRORS = "source_run_errors"
+HTTP_REQUESTS = "source_http_requests"
 BATCHES = "source_loaded_batches"
 CHECKPOINTS = "source_checkpoints"
 

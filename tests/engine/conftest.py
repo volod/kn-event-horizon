@@ -3,7 +3,8 @@
 import ssl
 import subprocess
 from collections.abc import Iterator
-from dataclasses import dataclass
+from contextlib import suppress
+from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from secrets import token_hex
@@ -19,6 +20,7 @@ import kn.domains.space
 from kn.contracts.document import read_document
 from kn.db.rebuild import rebuild
 from kn.engine import runner
+from kn.engine.http import network
 from tests.integration.harness import ROOT, IntegrationDatabase
 from tests.sources.lifecycle_support import PAYLOAD, stage_profile, stage_registry
 from tests.sources.lifecycle_support import SOURCE as SOURCE
@@ -27,10 +29,19 @@ DOMAIN = ROOT / "domains/fixture"
 
 
 @dataclass
+class Reply:
+    status: int = 200
+    body: bytes = b""
+    headers: dict[str, str] = field(default_factory=dict)
+
+
+@dataclass
 class Site:
     body: bytes
     port: int = 0
     requests: int = 0
+    routes: dict[str, list[Reply]] = field(default_factory=dict)
+    hits: list[tuple[str, dict[str, str]]] = field(default_factory=list)
 
 
 @pytest.fixture
@@ -53,9 +64,9 @@ def site(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Site]:
             "-days",
             "1",
             "-subj",
-            "/CN=127.0.0.1",
+            "/CN=fixture.localhost",
             "-addext",
-            "subjectAltName=IP:127.0.0.1",
+            "subjectAltName=DNS:fixture.localhost,DNS:mirror.localhost",
         ],
         check=True,
         capture_output=True,
@@ -64,15 +75,39 @@ def site(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Site]:
     tls.load_cert_chain(cert, key)
     key.unlink()
     monkeypatch.setenv("SSL_CERT_FILE", str(cert))
+    resolve = network.address_for
+
+    async def fixture_address(host: str, port: int, retry: int = 0) -> str:
+        if host in {"fixture.localhost", "mirror.localhost", "wrong-cert.localhost"}:
+            assert port == fixture.port
+            return "127.0.0.1"
+        return await resolve(host, port, retry)
+
+    monkeypatch.setattr(network, "address_for", fixture_address)
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self) -> None:
-            fixture.requests += 1
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json")
-            self.send_header("Content-Length", str(len(fixture.body)))
+            fixture.hits.append(
+                (self.path, {name.lower(): value for name, value in self.headers.items()})
+            )
+            if self.path != "/robots.txt":
+                fixture.requests += 1
+            route = fixture.routes.get(self.path)
+            if route:
+                reply = route.pop(0) if len(route) > 1 else route[0]
+            elif self.path == "/robots.txt":
+                reply = Reply(status=404)
+            else:
+                reply = Reply(body=fixture.body, headers={"Content-Type": "application/json"})
+            self.send_response(reply.status)
+            for name, value in reply.headers.items():
+                self.send_header(name, value)
+            if "Content-Length" not in reply.headers:
+                self.send_header("Content-Length", str(len(reply.body)))
             self.end_headers()
-            self.wfile.write(fixture.body)
+            with suppress(BrokenPipeError, ConnectionResetError, ssl.SSLEOFError):
+                if reply.body:
+                    self.wfile.write(reply.body)
 
         def log_message(self, format: str, *args: object) -> None:
             return
@@ -107,6 +142,7 @@ def profile(site: Site, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Prof
     path = stage_profile(tmp_path)
     config = read_document(path)
     config["access"]["endpoints"] = [f"https://fixture.localhost:{site.port}/snapshot"]
+    config["access"]["rate_limit"] = {"requests": 100, "per_seconds": 1}
     profile = ProfileFile(path, config)
     profile.save()
     return profile

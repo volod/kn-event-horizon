@@ -137,7 +137,7 @@ def test_snapshot_is_idempotent_and_offline_replay_restores_claims(
 ) -> None:
     first = invoke(profile, caplog)
     assert (first["status"], first["record_count"], first["claim_count"]) == ("success", 3, 3)
-    assert (first["checkpoint_revision"], first["requests_used"]) == (1, 1)
+    assert (first["checkpoint_revision"], first["requests_used"]) == (1, 2)
     captures = runner.Archive.configured().verify()
     assert captures == {"batches": 1, "captures": 1, "tombstones": 0, "status": "verified"}
     tables = evidence_tables()
@@ -161,7 +161,7 @@ def test_snapshot_is_idempotent_and_offline_replay_restores_claims(
         assert events == 15
 
     site_requests = site.requests
-    monkeypatch.setattr("kn.engine.captures.HTTPSConnection", forbid_network)
+    monkeypatch.setattr("kn.engine.http.network.address_for", forbid_network)
     archive_args = ("--archive-run-id", first["run_id"])
     assert invoke(profile, caplog, *archive_args)["status"] == "skipped"
     build_database(engine, tmp_path)
@@ -247,7 +247,7 @@ def test_resume_reuses_the_run_and_its_committed_checkpoint(
     assert resumed["checkpoint_revision"] == 2 and resumed["claim_count"] == 1
     expected_requests = int(interrupt == "before_capture")
     assert site.requests == count + expected_requests == 2
-    assert resumed["requests_used"] == expected_requests
+    assert resumed["requests_used"] == 2
     batches = rows(engine, state_table(BATCHES), "loaded_at")
     assert len(batches) == 2 and batches[-1]["archive_run_id"] == resumed["run_id"]
     assert len(rows(engine, evidence_tables()["claims"])) == 4

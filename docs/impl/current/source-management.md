@@ -174,8 +174,8 @@ The validator works offline using the packaged schema and reviewed catalogue.
 HTTP JSON, CSV, XML, feed, permitted HTML and remote bulk profiles declare HTTPS endpoints,
 exact DNS hosts, redirect policy, request and byte limits, a timeout of at most 3,600 seconds,
 rate limits, content types and conditional requests. Use `auth_env` for the credential alias and
-`secret_query_parameters` to declare names for redaction. Endpoints containing those
-parameters fail validation.
+`secret_query_parameters` to declare names for redaction. Endpoints containing a declared
+secret parameter or a recognized credential field such as `api_key` fail validation.
 
 - `curated_file` declares the directory under the domain's `curation` tree and which fields
   contain the cited URI, capture time and curator.
@@ -286,13 +286,14 @@ reproduces the member gates and records its findings. The
 [lifecycle registry record](../records/0062-source-management-source-lifecycle-registry.md)
 records the registration, deployment, and run checks.
 
+The snapshot runner enforces the reviewed HTTP rate limit and robots rules. Source status
+includes requests and measured response bytes across the latest logical run's attempts, including
+interrupted attempts. See [HTTP acquisition and run accounting](ingestion-engine.md#http-acquisition).
+
 ## Known limitations
 
 - A `sampling_authorized` profile cannot run, and its decision fields are not declared.
   [Source sampling admission](../plan.md#source-sampling-admission) owns bounded samples.
-- Rate limits are declared but not enforced across runs, and no `robots.txt` check exists yet.
-  An interrupted attempt keeps unmeasured request counters, so status can report fewer requests
-  than its run made. [HTTP fetch safety](../plan.md#http-fetch-safety) owns all three.
 - Replay requires an enabled source, and a fetch after a development rebuild that has not
   replayed the archive ends in `E_INPUT` with an unfinished attempt.
   [Rebuild from raw](../plan.md#rebuild-from-raw) owns both.
