@@ -1,6 +1,6 @@
 """Refresh canonical histories using applied queue decisions and declared field policies."""
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 
 import sqlalchemy as sa
 from sqlalchemy.engine import Connection
@@ -29,24 +29,45 @@ def refresh(
     identity: Journal,
     contracts: Sequence[Contract],
     tables: Mapping[str, sa.Table] | None = None,
+    *,
+    touched: Collection[tuple[str, str]] | None = None,
 ) -> None:
+    """Rewrite fact histories of declared fields; `touched` limits them to (KN ID, field ID).
+
+    A touched KN ID stands for its current survivors, so a load that claims about a merged
+    object refreshes the survivor's facts.
+    """
     tables = tables or evidence_tables()
-    policies = {
-        field.field_id: UpdatePolicy.model_validate(value)
-        for contract in contracts
-        for table in contract.tables
-        for field in table.fields
-        if (value := extensions(field).get("updatePolicy")) is not None
-    }
+    policies = _policies(contracts, touched)
     if not policies:
         return
     state = identity.state()
+    scope = (
+        None
+        if touched is None
+        else {(kn_id, field) for item, field in touched for kn_id in state.resolve(item)}
+    )
     stored = list(claims(connection, tables))
     grouped, _ = subjects(stored, state.resolve)
     superseded = successors(stored)
     reviews = accepted_reviews(applied(connection))
     context = Context(ranks=RankTable.read(), reviews=reviews, resolve=state.resolve)
     for subject, values in grouped.items():
-        if subject.field_id in policies:
-            policy = policies[subject.field_id]
+        policy = policies.get(subject.field_id)
+        if policy is not None and (scope is None or (subject.kn_id, subject.field_id) in scope):
             write(connection, history(subject, values, policy, context, superseded), tables)
+
+
+def _policies(
+    contracts: Sequence[Contract], touched: Collection[tuple[str, str]] | None
+) -> dict[str, UpdatePolicy]:
+    """Declared update policies by field ID, limited to touched fields when given."""
+    fields = None if touched is None else {field_id for _, field_id in touched}
+    return {
+        field.field_id: UpdatePolicy.model_validate(value)
+        for contract in contracts
+        for table in contract.tables
+        for field in table.fields
+        if (value := extensions(field).get("updatePolicy")) is not None
+        and (fields is None or field.field_id in fields)
+    }

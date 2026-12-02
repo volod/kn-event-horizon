@@ -165,8 +165,8 @@ The validator works offline using the packaged schema and reviewed catalogue.
 | `cursor` | `snapshot_hash`, `updated_since`, `id_range`, or `window`, with the fields and overlap required by the strategy, and a backfill namespace distinct from `live`. |
 | `raw` | `warc` or `blob`, retention in days (at most 36,525, like the reviewed rights retention) and redistribution policy. |
 | `parse` | `kn.domains.<domain>.<module>:<function>`, native schema or codebook edition, and a SHA-256 schema fingerprint. Validation checks the names against the profile and its owning domain. |
-| `mapping` | Ordered native `record_key` fields and optional `version_field`. Field mappings name contract field IDs and units. Optional mappings cover native codes, classes, relations, identifiers, identity attributes and time semantics. Keep native codes such as `"001"` quoted. |
-| `quality` | Required native fields, numeric ranges, expected volume, quarantine limit and batch-stop conditions. |
+| `mapping` | Ordered native `record_key` fields and optional `version_field`. Field mappings name contract field IDs, an optional `type`, `unit` and `cardinality`. Optional mappings cover native codes, classes, relations, identifiers, identity attributes and time semantics. Keep native codes such as `"001"` quoted. The engine applies them as described in [mapping rules](ingestion-engine.md#mapping-rules). |
+| `quality` | Required native fields, numeric ranges, expected volume, quarantine limit and batch-stop conditions, applied as described in [quality rules](ingestion-engine.md#quality-rules). |
 | `errors` | Distinct HTTP status or parser signal conditions, each with a standard error code and its assigned retry class. |
 | `monitoring` | Freshness SLA, alert thresholds and expected record counts. |
 | `rights`, `approval`, `verification` | Permission and review, lifecycle and approval reference, and evidence paths for enablement. |
@@ -261,13 +261,13 @@ The schema owns the error vocabulary. Ingestion consumers can look up a retry cl
 `kn.sources.config.schema.retry_class_for`. Only the transient and rate-limit classes are
 retryable.
 
-HTTP pagination will run through KN's archive-first fetch path. That path must capture every
-response, including malformed bodies, transient responses and partial pages, before parsing or
-advancing pagination. dlt exposes response hooks and returns decoded pages with response context.
-Using its REST client would require adapting that control flow to KN's archive and request-budget
-ordering, so version 1 adds neither the dlt REST client nor its paginators. Revisit standalone
-paginator reuse if the fetch implementation can exercise it against archived-response fixtures
-while preserving that ordering. See the [dlt REST client API](https://dlthub.com/docs/api_reference/dlt/sources/helpers/rest_client/client).
+HTTP [pagination](ingestion-engine.md#pagination) runs through KN's archive-first fetch path. That
+path captures every response, including malformed bodies, transient responses and partial pages,
+before parsing or advancing pagination. dlt exposes response hooks and returns decoded pages with
+response context. Using its REST client would require adapting that control flow to KN's archive
+and request-budget ordering, so version 1 adds neither the dlt REST client nor its paginators.
+Revisit standalone paginator reuse if the fetch implementation can exercise it against
+archived-response fixtures while preserving that ordering. See the [dlt REST client API](https://dlthub.com/docs/api_reference/dlt/sources/helpers/rest_client/client).
 
 The [raw archive design review](../records/0054-adhoc-raw-archive-storage-design.md) records how the
 planned fetch path uses the existing `warc` and `blob` profile values and which measurements would

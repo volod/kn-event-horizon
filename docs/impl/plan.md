@@ -36,38 +36,14 @@ archive.
 
 ### Acquisition, mapping and replay -- `ingestion-engine`
 
-#### mapping-and-quality-rules
-
-Most source-specific behavior must live in configuration, not code.
-
-- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
-- Agent status: CLEAR
-- Dependencies: The [partial-update tracker, its timed statements and set statements, and its
-  crawler mapping helpers](current/object-identity.md#partial-update-tracking).
-- User-visible outcome: Crawler configurations map native fields to contract field IDs. They also
-  map units with logged conversions, native codes to concepts with mapping types, classes and
-  relations, identifiers and identity attributes, time semantics, and source record keys with
-  field-level change sets. Quality rules quarantine records or stop batches as declared.
-- Scope boundary: The general mapping and quality engine, with no source-specific branches. The
-  units table covers the dimensions that contracts declare. Loads project the canonical facts of
-  the subjects they touch through the [fact projection](current/evidence-model.md#fact-projection)
-  and each field's declared policy.
-- Data and artifact paths: `src/kn/engine/mapping/`, `src/kn/engine/quality/`, `tests/engine/`.
-- Execution path: Fixture configurations exercise every mapping and rule type, plus the failure
-  modes from the specification.
-- Acceptance gates: A bad row is quarantined, a broken key stops the batch, an unmapped code stays
-  a string, and an unknown value never becomes zero. Partial pagination leaves the cursor in place.
-- Documentation target: `current/ingestion-engine.md` listed in the
-  [areas index](current.md#areas).
-
 #### curated-source-method
 
 Facts without a permitted machine-readable source need a disciplined manual path.
 
 - Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
 - Agent status: CLEAR
-- Requires: `mapping-and-quality-rules`
-- Dependencies: none.
+- Dependencies: The [mapping rules](current/ingestion-engine.md#mapping-rules) and
+  [quality rules](current/ingestion-engine.md#quality-rules) that curated rows go through.
 - User-visible outcome: Analysts add rows to `domains/<domain>/curation/` files, each with the cited
   URI, capture time, and curator. `kn source run` loads them through the same mapping and
   validation, and stores WARC captures of cited pages where permitted.
@@ -152,7 +128,7 @@ its integration is dataset-specific code beside the engine.
 
 - Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
 - Agent status: CLEAR
-- Requires: `mapping-and-quality-rules`, `dataset-package-locations`
+- Requires: `dataset-package-locations`
 - Dependencies: Finding DC-16 of the [data contracts audit](records/0017-data-contracts-data-contracts-implementation-audit.md#findings),
   the current [SATCOM import](current/data-contracts.md#source-preservation-and-import) as the first
   dataset, the [reviewed lifecycle registry](current/source-management.md#reviewed-lifecycle-registry),
@@ -280,8 +256,8 @@ every source suite and every rebuild.
 
 - Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
 - Agent status: CLEAR
-- Requires: `mapping-and-quality-rules`, `curated-source-method`, `dataset-package-locations`,
-  `prefetched-dataset-method`, `rebuild-from-raw`, `fragment-claims-follow-splits`
+- Requires: `curated-source-method`, `dataset-package-locations`, `prefetched-dataset-method`,
+  `rebuild-from-raw`, `fragment-claims-follow-splits`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks, including
   [authorized sampling](current/source-management.md#sampling-authorization).

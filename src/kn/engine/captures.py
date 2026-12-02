@@ -1,65 +1,134 @@
-"""Commit the final HTTP response before parsing and replay its original wire bytes."""
+"""Commit every HTTP response before parsing and replay its original wire bytes."""
 
-import asyncio
 import os
 from collections.abc import Iterator
+from contextlib import closing
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from io import BytesIO
 from re import compile as regex
-from typing import BinaryIO
 from urllib.parse import quote, quote_plus
 
 from kn.archive import Archive
-from kn.archive.files import decoded_size
-from kn.archive.inputs import capture_credentials, content_encoding
+from kn.archive.inputs import capture_credentials
 from kn.archive.model import (
+    MAX_CAPTURES,
     ArchiveError,
     BatchKey,
     Capture,
-    Headers,
-    Metadata,
     Redaction,
     Retention,
 )
-from kn.engine.http.client import fetch
+from kn.engine.archived import (
+    CAPTURE_KEY,
+    ArchivedPages,
+    Counter,
+    capture_ids,
+    decode,
+    page_key,
+    read_pages,
+)
+from kn.engine.http.client import Response
 from kn.engine.http.policy import Validators
-from kn.engine.http.retry import response_failure
+from kn.engine.http.session import Session
 from kn.engine.http.usage import RequestUsage
 from kn.engine.outcomes import RunFailure
 from kn.engine.profile import SnapshotProfile
 
 SNAPSHOT_BATCH = "snapshot"
-CAPTURE_KEY = "response"
 _INTERNAL = "internal"
-_CONDITIONAL = frozenset({"if-none-match", "if-modified-since"})
 _ETAG = regex(r'^(?:W/)?"[!#-~]*"$')
 
 
-def _capture(
-    profile: SnapshotProfile,
-    code_digest: str,
-    usage: RequestUsage,
-    redaction: Redaction,
-    prior: BatchKey | None,
-    archive: Archive,
-) -> Iterator[Capture]:
-    if usage.sampling is not None:
-        usage.sampling.check()
+@dataclass(slots=True)
+class _Acquisition:
+    profile: SnapshotProfile
+    code_digest: str
+    usage: RequestUsage
+    redaction: Redaction
+    key: BatchKey
+    count: Counter | None
+    failure: list[RunFailure] = field(default_factory=list)
+
+
+def _captures(acquisition: _Acquisition, validators: Validators | None) -> Iterator[Capture]:
+    """Fetch the first page, then each next page, until the listing ends or a page fails.
+
+    A failure after the first page ends the listing; the pages before it are still committed.
+    """
+    profile, pagination = acquisition.profile, acquisition.profile.pagination
+    if acquisition.usage.sampling is not None:
+        acquisition.usage.sampling.check()
+    redaction = acquisition.redaction
     credential = redaction.secret_values[0] if redaction.secret_values else None
-    validators = _validators(archive, profile, code_digest, prior)
-    response = asyncio.run(
-        fetch(
-            profile.http, profile.endpoint, usage, credential, validators, sampling=profile.sampling
-        )
+    target = None if pagination is None else pagination.first(profile.endpoint)
+    session = Session(
+        profile.http,
+        profile.endpoint,
+        acquisition.usage,
+        credential,
+        validators,
+        sampling=profile.sampling,
     )
+    with closing(session):
+        seen: set[str] = set()
+        for number in range(1, MAX_CAPTURES + 1):
+            try:
+                response = session.fetch(target)
+            except RunFailure as error:
+                if number == 1:
+                    raise
+                acquisition.failure.append(error)
+                return
+            key = CAPTURE_KEY if pagination is None else page_key(number)
+            yield _capture(acquisition, response, key)
+            target = _following(acquisition, response, number, seen)
+            if target is None:
+                return
+        acquisition.failure.append(RunFailure("budget_exhausted"))
+
+
+def _following(
+    acquisition: _Acquisition, response: Response, number: int, seen: set[str]
+) -> str | None:
+    """The next page URL; a failure to derive it ends the listing with that failure."""
+    profile, pagination = acquisition.profile, acquisition.profile.pagination
+    if pagination is None or response.exchange.status != 200:
+        return None
+    seen.add(str(response.url))
+    try:
+        body = decode(
+            response.body,
+            response.exchange.response_headers,
+            profile.http.limits.max_decoded_bytes,
+        )
+        target = pagination.next(
+            profile.http,
+            profile.endpoint,
+            str(response.url),
+            number,
+            body,
+            acquisition.count or (lambda _: 0),
+        )
+    except RunFailure as error:
+        acquisition.failure.append(error)
+        return None
+    if target in seen:
+        acquisition.failure.append(RunFailure("integrity_lost"))
+        return None
+    return target
+
+
+def _capture(acquisition: _Acquisition, response: Response, key: str) -> Capture:
+    profile = acquisition.profile
     fetched_at = datetime.now(UTC)
     capture = Capture(
-        key=CAPTURE_KEY,
+        key=key,
         origin_uri=str(response.url),
         fetched_at=fetched_at,
         body=BytesIO(response.body),
         config_sha256=profile.config_digest,
-        code_sha256=code_digest,
+        code_sha256=acquisition.code_digest,
         retention=Retention(
             access=_INTERNAL,
             deletion_scope=profile.stream.source_id.replace(":", "."),
@@ -68,39 +137,22 @@ def _capture(
         http=response.exchange,
     )
     if response.body:
-        _check_payload(profile, capture, response.exchange.response_headers, redaction)
-    yield capture
+        _check_payload(profile, capture, response, acquisition.redaction)
+    return capture
 
 
 def _check_payload(
-    profile: SnapshotProfile, capture: Capture, headers: Headers, redaction: Redaction
+    profile: SnapshotProfile, capture: Capture, response: Response, redaction: Redaction
 ) -> None:
     secrets = capture_credentials(capture, redaction)
     if not secrets:
         return
-    expanded = _decode(capture.body, headers, profile.http.limits.max_decoded_bytes)
+    headers = response.exchange.response_headers
+    expanded = decode(response.body, headers, profile.http.limits.max_decoded_bytes)
     for secret in secrets:
         variants = {secret, quote(secret, safe=""), quote_plus(secret), secret.replace("/", r"\/")}
         if any(value.encode("utf-8") in expanded for value in variants):
             raise RunFailure("payload_invalid", "blocked")
-
-
-def _decode(stream: BinaryIO, headers: Headers, limit: int) -> bytes:
-    with BytesIO() as expanded:
-        try:
-            decoded_size(stream, content_encoding(headers), limit, expanded)
-        except ArchiveError as error:
-            if error.code == "decoded_size":
-                raise RunFailure("budget_exhausted") from None
-            raise RunFailure("payload_invalid") from None
-        return expanded.getvalue()
-
-
-def _capture_id(archive: Archive, key: BatchKey) -> str:
-    manifest = archive.batch(key)
-    if len(manifest.captures) != 1 or manifest.captures[0].key != CAPTURE_KEY:
-        raise RunFailure("integrity_lost")
-    return manifest.captures[0].record_id
 
 
 def _validators(
@@ -109,7 +161,7 @@ def _validators(
     policy = profile.http
     if prior is None or not (policy.etag or policy.last_modified):
         return None
-    metadata = archive.metadata(_capture_id(archive, prior))
+    metadata = archive.metadata(capture_ids(archive, profile, prior)[0])
     if (
         metadata.config_sha256 != profile.config_digest
         or metadata.code_sha256 != code_digest
@@ -135,42 +187,34 @@ def archived_snapshot(
     code_digest: str,
     usage: RequestUsage | None,
     prior: BatchKey | None = None,
-) -> tuple[Metadata, bytes]:
+    count: Counter | None = None,
+) -> ArchivedPages:
     try:
+        failure = None
         if usage is not None:
             credential = os.environ.get(profile.http.auth_env or "")
             redaction = Redaction(
                 query_parameters=profile.http.secret_query_parameters,
                 secret_values=(credential,) if credential else (),
             )
+            acquisition = _Acquisition(profile, code_digest, usage, redaction, key, count)
             # A committed batch wins over an interrupted attempt. Its iterator is never consumed.
-            _commit(archive, profile, key, code_digest, usage, redaction, prior)
-        identifier = _capture_id(archive, key)
-        with BytesIO() as payload:
-            metadata = archive.replay(identifier, payload)
-            headers = _validate_response(profile, key, code_digest, metadata)
-            if metadata.status == 304:
-                return metadata, b""
-            return metadata, _decode(payload, headers, profile.http.limits.max_decoded_bytes)
+            _commit(archive, acquisition, prior)
+            failure = next(iter(acquisition.failure), None)
+        return read_pages(archive, profile, key, code_digest, count, failure)
     except (ArchiveError, OSError):
         raise RunFailure("integrity_lost") from None
 
 
-def _commit(
-    archive: Archive,
-    profile: SnapshotProfile,
-    key: BatchKey,
-    code_digest: str,
-    usage: RequestUsage,
-    redaction: Redaction,
-    prior: BatchKey | None,
-) -> None:
+def _commit(archive: Archive, acquisition: _Acquisition, prior: BatchKey | None) -> None:
+    profile = acquisition.profile
+    validators = _validators(archive, profile, acquisition.code_digest, prior)
     try:
         archive.commit(
-            key,
-            _capture(profile, code_digest, usage, redaction, prior, archive),
+            acquisition.key,
+            _captures(acquisition, validators),
             limits=profile.http.limits,
-            redaction=redaction,
+            redaction=acquisition.redaction,
         )
     except ArchiveError as error:
         if error.code in {"decoded_size", "payload_size"}:
@@ -178,31 +222,3 @@ def _commit(
         if error.code in {"content_encoding", "invalid_content_encoding", "http_headers"}:
             raise RunFailure("payload_invalid") from None
         raise
-
-
-def _validate_response(
-    profile: SnapshotProfile, key: BatchKey, code_digest: str, metadata: Metadata
-) -> Headers:
-    if (
-        metadata.batch != key
-        or metadata.config_sha256 != profile.config_digest
-        or metadata.code_sha256 != code_digest
-        or metadata.kind != "response"
-        or metadata.http is None
-    ):
-        raise RunFailure("integrity_lost")
-    if metadata.status == 304:
-        if metadata.payload_size or _CONDITIONAL.isdisjoint(
-            name for name, _ in metadata.http.request_headers
-        ):
-            raise RunFailure("payload_invalid")
-        return ()
-    if metadata.status != 200:
-        raise response_failure(metadata.status or 0)
-    mime_type = (metadata.mime_type or "").partition(";")[0].strip().lower()
-    if (
-        mime_type not in profile.http.content_types
-        or sum(name == "content-type" for name, _ in metadata.http.response_headers) != 1
-    ):
-        raise RunFailure("payload_invalid")
-    return metadata.http.response_headers

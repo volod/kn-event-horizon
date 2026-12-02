@@ -5,7 +5,6 @@ import re
 import ssl
 from contextlib import AbstractContextManager
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
 from typing import Literal, Protocol
 from urllib.parse import unquote
 
@@ -17,7 +16,6 @@ from kn.engine.http.policy import HttpPolicy, Validators, checked_url, origin
 from kn.engine.http.retry import REDIRECTS, TRANSIENT, backoff, response_failure, retry_after
 from kn.engine.http.robots import AGENT, Robots
 from kn.engine.outcomes import RunFailure
-from kn.engine.sampling import SamplingDecision
 
 _ROBOTS_LIMIT = 512_000
 _MAX_REDIRECTS = 5
@@ -61,8 +59,8 @@ class Fetcher:
         self.requests = 0
         self.deadline = asyncio.get_running_loop().time() + policy.timeout
 
-    async def snapshot(self) -> Response:
-        url = self.endpoint
+    async def snapshot(self, target: str | None = None) -> Response:
+        url = self.endpoint if target is None else checked_url(self.policy, target)
         for _ in range(_MAX_REDIRECTS + 1):
             self._check_credential_in_url(url)
             await self._check_robots(url)
@@ -233,26 +231,3 @@ def _parse_robots(response: Response) -> Robots:
     ):
         raise RunFailure("payload_invalid")
     return Robots.parse(response.body.decode("utf-8-sig"))
-
-
-async def fetch(
-    policy: HttpPolicy,
-    endpoint: str,
-    usage: Usage,
-    credential: str | None,
-    validators: Validators | None,
-    *,
-    sampling: SamplingDecision | None = None,
-) -> Response:
-    fetcher = Fetcher(policy, endpoint, usage, credential, validators)
-    if sampling is not None:
-        sampling.check_expiry()
-        remaining = (sampling.expires_at - datetime.now(UTC)).total_seconds()
-        fetcher.deadline = min(fetcher.deadline, asyncio.get_running_loop().time() + remaining)
-    try:
-        async with asyncio.timeout_at(fetcher.deadline):
-            return await fetcher.snapshot()
-    except TimeoutError:
-        if sampling is not None:
-            sampling.check_expiry()
-        raise RunFailure("transient_network") from None

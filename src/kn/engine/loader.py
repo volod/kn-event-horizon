@@ -1,53 +1,85 @@
 """The sole ingestion writer for mapped domain data."""
 
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from datetime import datetime
+
 from sqlalchemy.engine import Connection
 
+from kn.contracts.model import Contract
+from kn.engine.mapping.model import MappedRecord, RelationRef
 from kn.engine.outcomes import RunFailure
 from kn.evidence.model import Claim
+from kn.evidence.values import ObjectValue
 from kn.identity import store
 from kn.identity.journal import Journal, LockedJournal
 from kn.identity.matching.ingest import record, submit
 from kn.identity.matching.observe import Observation
 from kn.identity.matching.resolve import resolve
-from kn.identity.model import Match
+from kn.identity.model import Match, SourceKey
 from kn.identity.profiles import Profile
-from kn.identity.tracking.delivery import Delivery
+from kn.identity.state import State
+from kn.identity.tracking.delivery import Delivery, SetItem, SetStatement
 from kn.identity.tracking.writer import track
+from kn.review.facts import refresh
 
 ACTOR = "engine:ingestion"
+
+type Request = tuple[Profile, Observation, MappedRecord]
+
+
+@dataclass(frozen=True, slots=True)
+class Loaded:
+    claims: int
+    # Relations left unstated because a target record has no single current object.
+    unresolved_relations: int
 
 
 def load_records(
     connection: Connection,
     journal: Journal,
-    profile: Profile,
-    deliveries: tuple[Delivery, ...],
-) -> int:
-    observations = tuple(
-        Observation(
-            record=delivery.record, version=delivery.version_text, observed_at=delivery.fetched_at
-        )
-        for delivery in deliveries
-    )
-    store.apply(
-        connection, journal, lambda locked: _prepare(locked, profile, observations, deliveries)
-    )
-    return sum(
-        _load_record(connection, journal, profile, incoming, delivery)
-        for incoming, delivery in zip(observations, deliveries, strict=True)
-    )
+    groups: Sequence[tuple[Profile, Sequence[MappedRecord]]],
+    contracts: Sequence[Contract],
+) -> Loaded:
+    """Resolve every record's identity, then track its claims and project touched facts.
+
+    Identities resolve first, so a relation can target a record of the same batch.
+    """
+    requests: list[Request] = [
+        (profile, item.observation, item) for profile, items in groups for item in items
+    ]
+    store.apply(connection, journal, lambda locked: _prepare(locked, requests))
+    for profile, incoming, item in requests:
+        evidence = item.delivery.archive_record_id
+        submit(connection, journal, profile, incoming, actor=ACTOR, evidence=evidence)
+    state = journal.state()
+    claims = unresolved = 0
+    touched: set[tuple[str, str]] = set()
+    for _, _, item in requests:
+        delivery, missing = _with_relations(state, item)
+        unresolved += missing
+        receipt = track(connection, journal, delivery, actor=ACTOR, clock=_at(delivery.fetched_at))
+        for row in receipt.rows:
+            if isinstance(row, Claim):
+                claims += 1
+                touched.add((row.kn_id, row.field_id))
+    refresh(connection, journal, contracts, touched=touched)
+    return Loaded(claims, unresolved)
 
 
-def _prepare(
-    locked: LockedJournal,
-    profile: Profile,
-    observations: tuple[Observation, ...],
-    deliveries: tuple[Delivery, ...],
-) -> None:
+def _at(instant: datetime) -> Callable[[], datetime]:
+    """Claims record at their archived fetch time, so a replay reproduces them."""
+    return lambda: instant
+
+
+def _prepare(locked: LockedJournal, requests: Sequence[Request]) -> None:
     state = locked.state
-    by_request = {item.fingerprint(profile.digest): item for item in observations}
+    by_request = {
+        incoming.fingerprint(profile.digest): (profile, incoming, item)
+        for profile, incoming, item in requests
+    }
     pending = state.pending_match()
-    for request, incoming in by_request.items():
+    for request, (profile, incoming, _) in by_request.items():
         saved = state.requests.get(request)
         match = saved.payload if saved is not None else resolve(state, profile, incoming)
         if not isinstance(match, Match) or match.decision == "review":
@@ -58,17 +90,41 @@ def _prepare(
         retry = by_request.get(match.trace.request_digest)
         if retry is None:
             raise RunFailure("integrity_lost", "blocked")
-        delivery = next(item for item in deliveries if item.record == retry.record)
-        record(locked, profile, retry, actor=ACTOR, evidence=delivery.archive_record_id)
+        profile, incoming, item = retry
+        record(locked, profile, incoming, actor=ACTOR, evidence=item.delivery.archive_record_id)
 
 
-def _load_record(
-    connection: Connection,
-    journal: Journal,
-    profile: Profile,
-    incoming: Observation,
-    delivery: Delivery,
-) -> int:
-    submit(connection, journal, profile, incoming, actor=ACTOR, evidence=delivery.archive_record_id)
-    receipt = track(connection, journal, delivery, actor=ACTOR, clock=lambda: delivery.fetched_at)
-    return sum(isinstance(row, Claim) for row in receipt.rows)
+def _with_relations(state: State, item: MappedRecord) -> tuple[Delivery, int]:
+    if not item.relations:
+        return item.delivery, 0
+    sets = list(item.delivery.sets)
+    unresolved = 0
+    for relation in item.relations:
+        statement = _relation(state, relation)
+        if statement is None:
+            unresolved += 1
+        else:
+            sets.append(statement)
+    return item.delivery.model_copy(update={"sets": tuple(sets)}), unresolved
+
+
+def _relation(state: State, relation: RelationRef) -> SetStatement | None:
+    """The stated targets as object members, or None when any target is not one object."""
+    items: dict[str, SetItem] = {}
+    for target, locator in relation.targets:
+        kn_id = _current_object(state, target)
+        if kn_id is None:
+            return None
+        member = SetItem(value=ObjectValue(kn_id=kn_id), original_value=target.key, locator=locator)
+        items.setdefault(member.item_key, member)
+    return SetStatement(
+        field_id=relation.field_id, locator=relation.locator, items=tuple(items.values())
+    )
+
+
+def _current_object(state: State, record_key: SourceKey) -> str | None:
+    active = [item.kn_id for item in state.links(record_key) if item.ended_event is None]
+    if len(active) != 1:
+        return None
+    survivors = state.resolve(active[0])
+    return survivors[0] if len(survivors) == 1 else None

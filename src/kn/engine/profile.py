@@ -1,13 +1,19 @@
-"""Admit the single-response snapshot profile supported by this engine."""
+"""Admit the HTTP snapshot profiles supported by this engine."""
 
 from dataclasses import dataclass, replace
 from datetime import datetime
+from functools import cache
 from pathlib import Path
 from typing import Any, Never
 
+from kn.contracts.model import Contract
+from kn.contracts.registry import registered_contracts
 from kn.engine.checkpoints import DEFAULT_SCOPE, LIVE_NAMESPACE, StreamKey
+from kn.engine.http.pagination import Pagination
 from kn.engine.http.policy import HttpPolicy, checked_url
+from kn.engine.mapping.rules import MappingRules, compile_mapping
 from kn.engine.outcomes import RunFailure
+from kn.engine.quality.rules import QualityRules
 from kn.engine.sampling import SamplingDecision
 from kn.review.model import digest
 from kn.sources.config import load_runtime_config
@@ -25,11 +31,10 @@ class SnapshotProfile:
     endpoint: str
     http: HttpPolicy
     retention_days: int
-    record_key: tuple[str, ...]
-    fields: tuple[tuple[str, str], ...]
-    required_fields: frozenset[str]
-    min_records: int
-    max_records: int
+    # None for an authorized sample, which captures without mapping.
+    mapping: MappingRules | None
+    quality: QualityRules | None
+    pagination: Pagination | None
     sampling: SamplingDecision | None
 
     @property
@@ -47,13 +52,16 @@ def http_profile(config: dict[str, Any]) -> SnapshotProfile:
     )
     if access["method"] != "http_json" or len(access["endpoints"]) != 1:
         _unsupported(("access",), "declare one http_json endpoint")
-    if access.keys() & {"pagination", "watches"}:
-        _unsupported(("access",), "use a single snapshot without pagination or watches")
+    if "watches" in access:
+        _unsupported(("access", "watches"), "use a snapshot without query watches")
     if cursor["strategy"] != "snapshot_hash" or raw["format"] != "warc":
         _unsupported(("cursor",), "use a snapshot_hash cursor with WARC captures")
     sampling = _sampling_decision(config)
-    if sampling is None:
-        _check_mapping(mapping, quality)
+    pagination = None if sampling is not None else Pagination.from_access(access)
+    if pagination is not None and any(access["conditional_requests"].values()):
+        _unsupported(("access", "conditional_requests"), "disable conditional paged requests")
+    rules = None if sampling is not None else compile_mapping(mapping, deployed_contracts())
+    checks = None if rules is None else QualityRules.from_config(quality, rules.number_fields())
 
     endpoint = access["endpoints"][0]
     http = HttpPolicy.from_access(access)
@@ -83,13 +91,17 @@ def http_profile(config: dict[str, Any]) -> SnapshotProfile:
         endpoint=endpoint,
         http=http,
         retention_days=raw["retention_days"],
-        record_key=tuple(mapping["record_key"]),
-        fields=tuple((entry["native"], entry["field_id"]) for entry in mapping["fields"]),
-        required_fields=frozenset(quality["required_fields"]),
-        min_records=quality["expected_volume"]["min"],
-        max_records=quality["expected_volume"]["max"],
+        mapping=rules,
+        quality=checks,
+        pagination=pagination,
         sampling=sampling,
     )
+
+
+@cache
+def deployed_contracts() -> tuple[Contract, ...]:
+    """Registered contracts are packaged resources, read once per process."""
+    return registered_contracts()
 
 
 def _sampling_decision(config: dict[str, Any]) -> SamplingDecision | None:
@@ -106,19 +118,6 @@ def _sampling_decision(config: dict[str, Any]) -> SamplingDecision | None:
     )
     decision.check_expiry()
     return decision
-
-
-def _check_mapping(mapping: dict[str, Any], quality: dict[str, Any]) -> None:
-    fields = mapping["fields"]
-    if (
-        any(mapping[name] for name in mapping.keys() - {"record_key", "fields"})
-        or not fields
-        or any("unit" in entry for entry in fields)
-        or len({entry["field_id"] for entry in fields}) != len(fields)
-    ):
-        _unsupported(("mapping",), "declare unique text fields and a native record key")
-    if quality["ranges"]:
-        _unsupported(("quality", "ranges"), "use text-only snapshot validation")
 
 
 def _unsupported(location: tuple[str | int, ...], hint: str) -> Never:

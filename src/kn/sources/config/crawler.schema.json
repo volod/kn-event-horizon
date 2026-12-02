@@ -597,7 +597,9 @@
             "properties": {
               "native": {"$ref": "#/$defs/field"},
               "field_id": {"$ref": "#/$defs/token"},
-              "unit": {"$ref": "#/$defs/text"}
+              "unit": {"$ref": "#/$defs/text"},
+              "type": {"enum": ["text", "number", "boolean", "date", "concept"]},
+              "cardinality": {"enum": ["one", "many"]}
             },
             "required": ["native", "field_id"]
           },

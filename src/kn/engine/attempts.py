@@ -138,7 +138,7 @@ def finish(
         "record_count": metrics.record_count,
         "claim_count": metrics.claim_count,
         "reject_count": 0,
-        "quarantine_count": 0,
+        "quarantine_count": metrics.quarantine_count,
         "bytes_received": metrics.bytes_received,
         "requests_used": metrics.requests_used,
     }
