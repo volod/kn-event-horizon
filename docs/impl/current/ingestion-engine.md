@@ -13,7 +13,7 @@ checkout's `.env` with `source scripts/shared/common.sh && kn_load_env` when usi
 settings. Both commands accept `--data-dir` and use the identity journal under `DATA_DIR` by
 default. Keep that journal with the archive to reproduce the same KN IDs on replay.
 
-Execution requires passing [crawler enablement evidence](source-management.md#enablement-evidence)
+Enabled runs and replay require passing [crawler enablement evidence](source-management.md#enablement-evidence)
 and a deployed [enabled decision](source-management.md#reviewed-lifecycle-registry) with the
 same approver and reference. The runner supports one reviewed `http_json` endpoint, one
 `snapshot_hash` checkpoint stream (`default`, `live`), and WARC captures. Use the
@@ -35,6 +35,9 @@ or a replayed 304. `failed` and `blocked` exit
 with status 1 and report a stable error code. Admission errors use `E_SOURCE_CONFIG` before
 acquisition. The parser validates the entire snapshot before loading. A malformed body, schema
 drift, or invalid record key leaves the previous checkpoint and claims in place.
+
+Manual [authorized samples](source-management.md#sampling-authorization) use the same HTTP
+acquisition and archive path with a separate decision budget and attempt namespace.
 
 ## HTTP acquisition
 

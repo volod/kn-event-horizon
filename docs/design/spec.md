@@ -1161,7 +1161,8 @@ Sources are managed in two layers.
    `approved`, `enabled`, `paused`, `retired`, and `rejected`. Reviewed Git inputs
    register sources outside the proposals and record lifecycle decisions with an approver,
    reference, and date. Rejections keep their reason. Rebuild and upgrade apply these inputs.
-   Running a source also requires an enabled crawler configuration.
+   Running a source also requires a crawler configuration matching the deployed decision
+   for enablement or bounded sampling.
 2. **Crawler configuration (Git, reviewed).** One YAML file per runnable source,
    `domains/<domain>/sources/<source-id>.yaml`, validated by a JSON Schema. Mapping, error
    handling, and monitoring are declared here. Code covers only parsing the configuration cannot
@@ -1180,7 +1181,7 @@ Sources are managed in two layers.
 | errors | Source conditions -> standard error codes and retry class |
 | monitoring | Freshness SLA, alert thresholds, expected record counts |
 | rights | Terms URI, reviewer and review time, licence, export policy, retention |
-| approval | State, approver, approval reference |
+| approval | State, approver, approval reference, and approved endpoints, total requests, total body bytes and expiry for sampling |
 
 `kn source validate` refuses an enabled configuration that lacks a rights review, an approval
 reference, fixtures, or passing tests. Standard error codes include `transient_network`,
@@ -1929,7 +1930,7 @@ ready required tasks in written order before optional work.
 | 8 | `object-identity` | planned | KN IDs survive rebuilds; lifecycle, matching, partial-update, and lineage fixtures pass; calibrated classes meet the precision gate | [Registry, lifecycle, matching and change tracking](../impl/current/object-identity.md) |
 | 9 | `raw-archive` | shipped | WARC and blob round trips, compatible metadata reads, atomic commit, index recovery, redaction, retention, and integrity checks pass | [Archive, fetch ledger, verification and restore](../impl/current/raw-archive.md) |
 | 10 | `part-supply-model` | planned | Every vendor coverage group maps or records an exclusion; part, variant, offer, price, and substitute fixtures pass | - |
-| 11 | `source-management` | planned | Catalogue import, lifecycle decisions, enablement validation, error mapping and onboarding fixture checks pass; run status matches fixtures | [Catalogue, crawler validation, onboarding and status](../impl/current/source-management.md) |
+| 11 | `source-management` | shipped | Catalogue import, lifecycle decisions, bounded sampling, enablement validation, error mapping and onboarding fixture checks pass; run status matches fixtures | [Catalogue, crawler validation, onboarding and status](../impl/current/source-management.md) |
 | 12 | `ingestion-engine` | planned | Failure-mode fixtures yield declared statuses without cursor jumps; two rebuilds produce identical canonical tables; a prefetched package gives one snapshot from every location | [HTTP snapshots, replay and checkpoint storage](../impl/current/ingestion-engine.md) |
 | 13 | `data-interchange` | planned | Contract diffs enforce version bumps; packages reproduce and round-trip; upgrade chains and three-way sync fixtures pass | - |
 | 14 | `inventree-exchange` | planned | The target release imports deterministically; approved plans apply idempotently with read-back; schema drift blocks writes; the upgrade check classifies candidate releases; `vl-itree` passes read and write exchange | - |

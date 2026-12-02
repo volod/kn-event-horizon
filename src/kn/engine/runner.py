@@ -10,7 +10,7 @@ from sqlalchemy.engine import Connection, RowMapping
 from kn.archive import Archive
 from kn.archive.model import ArchiveError, BatchKey, Metadata, Segment
 from kn.db.connection import engine_from_env
-from kn.engine.adapter import Adapter, load_adapter
+from kn.engine.adapter import Adapter, engine_code_digests, load_adapter
 from kn.engine.attempts import Attempt, finish, register, source_lock
 from kn.engine.captures import SNAPSHOT_BATCH, archived_snapshot
 from kn.engine.checkpoints import INITIAL_REVISION, Advance, advance_checkpoint, latest_checkpoint
@@ -18,9 +18,12 @@ from kn.engine.http.usage import RequestUsage
 from kn.engine.loader import load_records
 from kn.engine.outcomes import Metrics, RunFailure, Status
 from kn.engine.profile import SnapshotProfile, snapshot_profile
+from kn.engine.sampling import SamplingLedger
 from kn.engine.state import ATTEMPTS, BATCHES, state_table
 from kn.identity.journal import Journal
-from kn.sources.catalogue import require_enabled_source
+from kn.review.model import digest
+from kn.sources.catalogue import require_source_decision
+from kn.sources.config.schema import CrawlerConfigError
 
 _RUN_ID = TypeAdapter(Segment)
 
@@ -28,18 +31,21 @@ _RUN_ID = TypeAdapter(Segment)
 def source_operation(
     path: Path, data_dir: Path, *, archive_run_id: str | None = None
 ) -> dict[str, object]:
-    profile = snapshot_profile(path)
+    profile = snapshot_profile(path, allow_sampling=archive_run_id is None)
     if archive_run_id is not None:
         _RUN_ID.validate_python(archive_run_id)
     engine = engine_from_env()
     try:
         with engine.connect() as connection, source_lock(connection, profile.stream):
+            if profile.sampling is not None:
+                return _run_sample(connection, profile)
             with connection.begin():
-                require_enabled_source(
+                require_source_decision(
                     connection,
                     profile.stream.source_id,
                     profile.approver,
                     profile.approval_reference,
+                    state="enabled",
                 )
                 adapter = load_adapter(profile.entry_point)
                 archive = Archive.configured()
@@ -51,6 +57,44 @@ def source_operation(
             )
     finally:
         engine.dispose()
+
+
+def _run_sample(connection: Connection, profile: SnapshotProfile) -> dict[str, object]:
+    decision = profile.sampling
+    assert decision is not None
+    code_digest = digest({"mode": "sample", "engine": engine_code_digests()})
+    with connection.begin():
+        require_source_decision(
+            connection,
+            profile.stream.source_id,
+            profile.approver,
+            profile.approval_reference,
+            state="sampling_authorized",
+        )
+        decision.check_expiry()
+        archive = Archive.configured()
+        attempt = register(connection, profile, code_digest, None)
+    key = _archive_key(profile, attempt.run_id)
+    metrics = Metrics()
+    ledger = SamplingLedger(archive.root / "sampling-budget.sqlite3", decision)
+    usage = RequestUsage(connection, attempt, profile.http, metrics, ledger)
+    try:
+        capture, _ = archived_snapshot(archive, profile, key, code_digest, usage)
+    except RunFailure as error:
+        with connection.begin():
+            return finish(connection, attempt, metrics, error.status, INITIAL_REVISION, error.code)
+    except CrawlerConfigError:
+        with connection.begin():
+            finish(connection, attempt, metrics, "blocked", INITIAL_REVISION, "permission_denied")
+        raise
+    with connection.begin():
+        result = finish(connection, attempt, metrics, "success", INITIAL_REVISION)
+    return {
+        **result,
+        "archive_run_id": key.run_id,
+        "archive_batch_id": key.batch_id,
+        "archive_record_id": capture.record_id,
+    }
 
 
 def _archive_key(profile: SnapshotProfile, run_id: str) -> BatchKey:

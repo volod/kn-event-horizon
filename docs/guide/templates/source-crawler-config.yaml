@@ -162,9 +162,15 @@ rights:
 approval:
   # candidate, investigating, sampling_authorized, approved, enabled, paused, retired or rejected.
   state: candidate
-  # Enablement records the owner decision:
+  # Enablement and sampling record the owner decision:
   # approver: source-owner
   # reference: example-enablement-1
+  # sampling_authorized also requires:
+  # sampling:
+  #   endpoints: [https://data.example.com/catalogue.json]
+  #   max_requests: 2
+  #   max_bytes: 1048576
+  #   expires_at: "2030-01-01T00:00:00Z"
 
 # Enablement links checkout-relative fixtures and the passing pytest JUnit XML report:
 # verification:

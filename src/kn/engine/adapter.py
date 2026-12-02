@@ -58,6 +58,14 @@ class Adapter:
         return snapshot.identity_profile, deliveries
 
 
+def engine_code_digests() -> dict[str, str]:
+    root = Path(__file__).parent
+    return {
+        file.relative_to(root).as_posix(): sha256(file.read_bytes()).hexdigest()
+        for file in sorted(root.rglob("*.py"))
+    }
+
+
 def load_adapter(entry_point: str) -> Adapter:
     """Resolve installed Python code by the namespace checked in crawler validation."""
     module_name, _, function = entry_point.partition(":")
@@ -66,16 +74,11 @@ def load_adapter(entry_point: str) -> Adapter:
         parser = getattr(module, function, None)
         if not callable(parser) or module.__file__ is None:
             raise ValueError("missing parser")
-        root = Path(__file__).parent
-        files = sorted(root.rglob("*.py"))
         source = Path(module.__file__)
         version = digest(
             {
                 "entry_point": entry_point,
-                "engine": {
-                    file.relative_to(root).as_posix(): sha256(file.read_bytes()).hexdigest()
-                    for file in files
-                },
+                "engine": engine_code_digests(),
                 "parser": sha256(source.read_bytes()).hexdigest(),
             }
         )

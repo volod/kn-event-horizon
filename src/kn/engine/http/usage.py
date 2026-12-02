@@ -1,5 +1,7 @@
 """Commit request reservations and measured bytes before loading a snapshot."""
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
@@ -10,6 +12,7 @@ from sqlalchemy.engine import Connection
 from kn.engine.attempts import Attempt
 from kn.engine.http.policy import HttpPolicy
 from kn.engine.outcomes import Metrics, RunFailure
+from kn.engine.sampling import SamplingLedger
 from kn.engine.state import ATTEMPTS, HTTP_REQUESTS, state_table
 
 _BIGINT_MAX = (1 << 63) - 1
@@ -34,9 +37,26 @@ class RequestUsage:
     attempt: Attempt
     policy: HttpPolicy
     metrics: Metrics
+    sampling: SamplingLedger | None = None
+
+    @contextmanager
+    def body_allowance(self, limit: int) -> Iterator[int | None]:
+        if self.sampling is None:
+            yield None
+            return
+        allowance = self.sampling.reserve(limit)
+        before = self.metrics.bytes_received
+        try:
+            yield allowance
+        finally:
+            unused = allowance - (self.metrics.bytes_received - before)
+            if unused:
+                self.sampling.release(unused)
 
     def reserve(self) -> float:
         """Reserve one GET or return the seconds until the source can issue another."""
+        if self.sampling is not None:
+            self.sampling.check()
         with self.connection.begin():
             lock_key = f"kn.http.requests:{self.attempt.stream.source_id}".encode("ascii")
             lock = int.from_bytes(sha256(lock_key).digest()[:8], signed=True)
@@ -58,9 +78,9 @@ class RequestUsage:
 
     def received(self, size: int) -> None:
         total = self.metrics.bytes_received + size
+        self.metrics.bytes_received = total
         with self.connection.begin():
             self._update_attempt(bytes_received=total)
-        self.metrics.bytes_received = total
 
     def defer(self, seconds: float) -> None:
         with self.connection.begin():

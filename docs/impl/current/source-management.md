@@ -4,7 +4,8 @@ A [development rebuild or upgrade](data-contracts/rebuild.md) loads the reviewed
 catalogue into `system.source_catalogue`. The proposal snapshots contribute 37 space, 65
 microelectronics, and 17 GDELT candidates with unverified access notes. The domain lifecycle
 files can register additional sources and apply reviewed state changes. Running a source
-requires a separately validated, enabled crawler profile.
+requires a separately validated crawler profile and a matching deployed decision for enablement
+or bounded sampling.
 
 ## List sources
 
@@ -189,6 +190,37 @@ secret parameter or a recognized credential field such as `api_key` fail validat
   pagination. InvenTree raw data is private by default. An export policy that permits sharing
   requires an owner export approval reference.
 
+### Sampling authorization
+
+Set `approval.state: sampling_authorized` and record the owner's `approver` and `reference`.
+The deployed catalogue must carry the matching current decision. Add `approval.sampling`
+with `endpoints` (exact approved HTTPS URLs), `max_requests`, `max_bytes` and `expires_at`
+(a timestamp with a UTC offset). Record granted permission and set raw redistribution to
+`forbidden`. Apply the reviewed lifecycle decision with `kn db upgrade`.
+
+Run `kn --json source run <profile>` manually. Sampling supports a single `http_json` endpoint
+with a `snapshot_hash` cursor and WARC storage. The fetch uses the profile's HTTP controls
+and includes the endpoint origin's `/robots.txt` check. Redirects and conditional requests
+are disabled for sampling. The request allowance includes robots checks and retries. The
+byte allowance counts accepted encoded response-body bytes, including robots, across all
+runs under the decision. Per-response encoded and decoded size limits still apply. The
+engine checks expiry at admission and before each request. Expiry also bounds the fetch timeout.
+
+Budget state lives in `$KN_RAW_ARCHIVE_DIR/sampling-budget.sqlite3`. Keep that file with the
+archive when backing up or moving storage. The budget survives a database rebuild. Each
+request is charged before the exchange and reserves its available body allowance. The
+engine releases unused bytes when the exchange closes. A process interruption can leave
+that reservation charged. Changing the authorization, access, raw or rights controls after
+the first reservation requires a new reviewed reference.
+
+The JSON result reports `archive_run_id`, `archive_batch_id`, `archive_record_id`,
+`requests_used` and `bytes_received` for the investigation report. Sampling stores
+attempts in a separate cursor namespace and archives the response without invoking the
+parser, loading records or updating the live checkpoint. Engine replay is for enabled
+snapshots. Scheduling requires enablement. A spent allowance produces `budget_exhausted`.
+Missing fields produce `E_SOURCE_CONFIG` with rule `required`. Expiry and changes to an
+existing decision use `samplingExpired` and `samplingDecisionChanged`.
+
 ### Enablement evidence
 
 Use `approval.state: enabled` with an approver and an approval reference. The corresponding
@@ -206,7 +238,7 @@ a `testsuites` root with direct suite children. Each case belongs directly to it
 Review establishes which source and revision the report covers.
 
 A successful draft validation reports its declared state, including `candidate`.
-[`kn source run` and `kn source replay`](ingestion-engine.md#run-and-replay-a-snapshot) require
+[Enabled runs and replay](ingestion-engine.md#run-and-replay-a-snapshot) require
 both `approval.state: enabled` with passing evidence and an enabled decision in the deployed
 catalogue with the same approver and reference. A paused source returns `E_SOURCE_CONFIG`
 with the `catalogueState` rule before making any request.
@@ -290,14 +322,16 @@ The snapshot runner enforces the reviewed HTTP rate limit and robots rules. Sour
 includes requests and measured response bytes across the latest logical run's attempts, including
 interrupted attempts. See [HTTP acquisition and run accounting](ingestion-engine.md#http-acquisition).
 
+The [sampling admission record](../records/0065-source-management-source-sampling-admission.md)
+preserves loopback checks for capture, expiry, scope, budget and interrupted runs.
+
 ## Known limitations
 
-- A `sampling_authorized` profile cannot run, and its decision fields are not declared.
-  [Source sampling admission](../plan.md#source-sampling-admission) owns bounded samples.
 - Replay requires an enabled source, and a fetch after a development rebuild that has not
   replayed the archive ends in `E_INPUT` with an unfinished attempt.
   [Rebuild from raw](../plan.md#rebuild-from-raw) owns both.
-- A profile in any other lifecycle state validates with its schedule and reports its state.
+- A profile outside the enabled and sampling-authorized states validates with its schedule
+  and reports its state.
   `kn source run` and `kn source replay` refuse it with `enabledState` before any request.
   [Flow generation](../plan.md#kestra-flow-generation) must emit flows only for enabled sources.
 - Status flags failures only when `monitoring.alert_thresholds.consecutive_failures` is set, and

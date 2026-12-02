@@ -43,9 +43,15 @@ def _capture(
     prior: BatchKey | None,
     archive: Archive,
 ) -> Iterator[Capture]:
+    if usage.sampling is not None:
+        usage.sampling.check()
     credential = redaction.secret_values[0] if redaction.secret_values else None
     validators = _validators(archive, profile, code_digest, prior)
-    response = asyncio.run(fetch(profile.http, profile.endpoint, usage, credential, validators))
+    response = asyncio.run(
+        fetch(
+            profile.http, profile.endpoint, usage, credential, validators, sampling=profile.sampling
+        )
+    )
     fetched_at = datetime.now(UTC)
     capture = Capture(
         key=CAPTURE_KEY,

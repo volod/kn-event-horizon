@@ -32,36 +32,6 @@ archive.
 
 ### Acquisition, mapping and replay -- `ingestion-engine`
 
-#### source-sampling-admission
-
-The onboarding workflow captures an authorized sample into the raw archive before enablement, but
-`kn source run` admits only `enabled` profiles. A `sampling_authorized` profile needs no approver,
-reference, budget or expiry, so a sample can neither run through the engine nor be checked against
-its authorization.
-
-- Serves: `source-management` -- [Source management](../design/spec.md#source-management)
-- Agent status: CLEAR
-- Dependencies: The [HTTP acquisition controls](current/ingestion-engine.md#http-acquisition)
-  and finding SMA-03 of the [source management
-  audit](records/0061-source-management-source-management-implementation-audit.md#findings),
-  the [reviewed lifecycle registry](current/source-management.md#reviewed-lifecycle-registry),
-  and the [sampling authorization step](../guide/source-onboarding.md#2-obtain-sampling-authorization).
-- User-visible outcome: A `sampling_authorized` profile records the owner's decision, approved
-  endpoints, request and byte budget, and expiry. `kn source run` captures a sample within that
-  decision into the raw archive and refuses it after the budget is used or the decision expires.
-  Enabled profiles keep their current evidence rules.
-- Scope boundary: The sampling declaration, its validation and admission, sampling budget
-  accounting, and the archive locators the investigation report cites. No scheduled sampling.
-- Data and artifact paths: `src/kn/sources/config/`, `src/kn/engine/`, `tests/sources/`,
-  `tests/engine/`, `docs/guide/source-onboarding.md`, `docs/guide/templates/`.
-- Execution path: Fixture-first against the loopback server: an authorized sample, a repeat after
-  its budget is used, an expired decision, and a profile without a decision reference.
-- Acceptance gates: The authorized sample commits its captures within budget. The repeat, the
-  expired decision and the unreferenced profile make zero requests and report stable error codes.
-  The crawler template names every sampling field. `make ci` passes.
-- Documentation target: `current/source-management.md` listed in the
-  [areas index](current.md#areas).
-
 #### tracked-claim-times-and-sets
 
 Partial-update tracking builds every claim without its stated times and accepts one statement per
@@ -304,11 +274,11 @@ every source suite and every rebuild.
 
 - Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
 - Agent status: CLEAR
-- Requires: `source-sampling-admission`,
-  `mapping-and-quality-rules`, `curated-source-method`, `dataset-package-locations`,
+- Requires: `mapping-and-quality-rules`, `curated-source-method`, `dataset-package-locations`,
   `prefetched-dataset-method`, `rebuild-from-raw`, `fragment-claims-follow-splits`
 - Dependencies: The accepted task records of the group and the [implementation
-  audit](../guide/planning-workflow.md#implementation-audits) checks.
+  audit](../guide/planning-workflow.md#implementation-audits) checks, including
+  [authorized sampling](current/source-management.md#sampling-authorization).
 - User-visible outcome: Every source runs on a verified, source-neutral engine. The audit record
   gives every check a result and every finding a disposition. The current-state page lists known
   limitations, and each scheduled finding is a plan task.

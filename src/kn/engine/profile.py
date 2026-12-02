@@ -1,12 +1,14 @@
 """Admit the single-response snapshot profile supported by this engine."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Never
 
 from kn.engine.checkpoints import DEFAULT_SCOPE, LIVE_NAMESPACE, StreamKey
 from kn.engine.http.policy import HttpPolicy, checked_url
 from kn.engine.outcomes import RunFailure
+from kn.engine.sampling import SamplingDecision
 from kn.review.model import digest
 from kn.sources.config import load_runtime_config
 from kn.sources.config.schema import CrawlerConfigError
@@ -28,10 +30,11 @@ class SnapshotProfile:
     required_fields: frozenset[str]
     min_records: int
     max_records: int
+    sampling: SamplingDecision | None
 
 
-def snapshot_profile(path: Path) -> SnapshotProfile:
-    config = load_runtime_config(path)
+def snapshot_profile(path: Path, *, allow_sampling: bool = False) -> SnapshotProfile:
+    config = load_runtime_config(path, allow_sampling=allow_sampling)
     access, cursor, raw, mapping, quality = (
         config[key] for key in ("access", "cursor", "raw", "mapping", "quality")
     )
@@ -41,16 +44,30 @@ def snapshot_profile(path: Path) -> SnapshotProfile:
         _unsupported(("access",), "use a single snapshot without pagination or watches")
     if cursor["strategy"] != "snapshot_hash" or raw["format"] != "warc":
         _unsupported(("cursor",), "use a snapshot_hash cursor with WARC captures")
-    _check_mapping(mapping, quality)
+    sampling = _sampling_decision(config)
+    if sampling is None:
+        _check_mapping(mapping, quality)
 
     endpoint = access["endpoints"][0]
     http = HttpPolicy.from_access(access)
+    if sampling is not None:
+        http = replace(
+            http,
+            allow_redirects=False,
+            etag=False,
+            last_modified=False,
+            max_requests=min(http.max_requests, sampling.max_requests),
+        )
     try:
         checked_url(http, endpoint)
     except RunFailure:
         _unsupported(("access", "endpoints", 0), "use a valid allowlisted HTTPS endpoint")
     return SnapshotProfile(
-        stream=StreamKey(config["identity"]["source_id"], DEFAULT_SCOPE, LIVE_NAMESPACE),
+        stream=StreamKey(
+            config["identity"]["source_id"],
+            DEFAULT_SCOPE,
+            LIVE_NAMESPACE if sampling is None else f"sample-{sampling.key}",
+        ),
         entry_point=config["parse"]["entry_point"],
         schema_fingerprint=config["parse"]["schema_fingerprint"],
         config_digest=digest(config),
@@ -64,7 +81,24 @@ def snapshot_profile(path: Path) -> SnapshotProfile:
         required_fields=frozenset(quality["required_fields"]),
         min_records=quality["expected_volume"]["min"],
         max_records=quality["expected_volume"]["max"],
+        sampling=sampling,
     )
+
+
+def _sampling_decision(config: dict[str, Any]) -> SamplingDecision | None:
+    approval = config["approval"]
+    if approval["state"] != "sampling_authorized":
+        return None
+    limits = approval["sampling"]
+    decision = SamplingDecision(
+        key=digest((config["identity"]["source_id"], approval["reference"])),
+        scope_digest=digest((approval, config["access"], config["raw"], config["rights"])),
+        expires_at=datetime.fromisoformat(limits["expires_at"]),
+        max_requests=limits["max_requests"],
+        max_bytes=limits["max_bytes"],
+    )
+    decision.check_expiry()
+    return decision
 
 
 def _check_mapping(mapping: dict[str, Any], quality: dict[str, Any]) -> None:

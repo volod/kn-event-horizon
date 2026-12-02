@@ -3,7 +3,9 @@
 import asyncio
 import re
 import ssl
+from contextlib import AbstractContextManager
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from typing import Literal, Protocol
 from urllib.parse import unquote
 
@@ -15,6 +17,7 @@ from kn.engine.http.policy import HttpPolicy, Validators, checked_url, origin
 from kn.engine.http.retry import REDIRECTS, TRANSIENT, backoff, response_failure, retry_after
 from kn.engine.http.robots import AGENT, Robots
 from kn.engine.outcomes import RunFailure
+from kn.engine.sampling import SamplingDecision
 
 _ROBOTS_LIMIT = 512_000
 _MAX_REDIRECTS = 5
@@ -24,6 +27,7 @@ _BEARER = re.compile(r"[A-Za-z0-9._~+/=-]+")
 class Usage(Protocol):
     def reserve(self) -> float: ...
     def received(self, size: int) -> None: ...
+    def body_allowance(self, limit: int) -> AbstractContextManager[int | None]: ...
     def defer(self, seconds: float) -> None: ...
 
 
@@ -130,30 +134,40 @@ class Fetcher:
         address = await network.address_for(url.host, url.port or 443, retry)
         await self._reserve()
         headers = self._headers(url, robots=robots)
-        async with network.exchange(url, address, headers, trust=self.trust) as response:
-            status = response.status_code
-            limit = (
-                min(self.policy.limits.max_payload_bytes, _ROBOTS_LIMIT)
-                if robots
-                else self.policy.limits.max_payload_bytes
-            )
-            delay = self._retry_delay(status, response.headers, retry)
-            if status == 304 and (
-                robots or not headers.keys() & {"If-None-Match", "If-Modified-Since"}
-            ):
-                raise RunFailure("payload_invalid")
-            body = await self._body(response, limit=limit) if status == 200 else b""
-            protocol: Literal["HTTP/1.0", "HTTP/1.1"] = (
-                "HTTP/1.0" if response.http_version == "HTTP/1.0" else "HTTP/1.1"
-            )
-            exchange = HttpExchange(
-                method="GET",
-                status=status,
-                request_headers=tuple(headers.items()),
-                response_headers=tuple(response.headers.multi_items()),
-                protocol=protocol,
-            )
-            return Response(url, exchange, body, response.headers.get("location"), delay)
+        limit = self.policy.limits.max_payload_bytes
+        if robots:
+            limit = min(limit, _ROBOTS_LIMIT)
+        with self.usage.body_allowance(limit) as allowance:
+            async with network.exchange(url, address, headers, trust=self.trust) as response:
+                return await self._read_response(response, url, headers, retry, limit, allowance)
+
+    async def _read_response(
+        self,
+        response: httpx.Response,
+        url: httpx.URL,
+        headers: dict[str, str],
+        retry: int,
+        limit: int,
+        allowance: int | None,
+    ) -> Response:
+        status = response.status_code
+        delay = self._retry_delay(status, response.headers, retry)
+        if status == 304 and not headers.keys() & {"If-None-Match", "If-Modified-Since"}:
+            raise RunFailure("payload_invalid")
+        body = (
+            await self._body(response, limit=limit, allowance=allowance) if status == 200 else b""
+        )
+        protocol: Literal["HTTP/1.0", "HTTP/1.1"] = (
+            "HTTP/1.0" if response.http_version == "HTTP/1.0" else "HTTP/1.1"
+        )
+        exchange = HttpExchange(
+            method="GET",
+            status=status,
+            request_headers=tuple(headers.items()),
+            response_headers=tuple(response.headers.multi_items()),
+            protocol=protocol,
+        )
+        return Response(url, exchange, body, response.headers.get("location"), delay)
 
     def _retry_delay(self, status: int, headers: httpx.Headers, retry: int) -> float:
         delay = backoff(retry) if status in TRANSIENT | {429} else 0.0
@@ -193,13 +207,17 @@ class Fetcher:
             and asyncio.get_running_loop().time() + delay < self.deadline
         )
 
-    async def _body(self, response: httpx.Response, *, limit: int) -> bytes:
+    async def _body(self, response: httpx.Response, *, limit: int, allowance: int | None) -> bytes:
+        if allowance is not None:
+            limit = allowance
         declared = response.headers.get("content-length", "").lstrip("0")
         if declared.isdecimal() and (len(declared) > len(str(limit)) or int(declared) > limit):
             raise RunFailure("budget_exhausted")
         body = bytearray()
         async for chunk in response.aiter_raw():
-            self.usage.received(len(chunk))
+            size = len(chunk) if allowance is None else min(len(chunk), limit - len(body))
+            if size:
+                self.usage.received(size)
             if len(body) + len(chunk) > limit:
                 raise RunFailure("budget_exhausted")
             body.extend(chunk)
@@ -223,10 +241,18 @@ async def fetch(
     usage: Usage,
     credential: str | None,
     validators: Validators | None,
+    *,
+    sampling: SamplingDecision | None = None,
 ) -> Response:
     fetcher = Fetcher(policy, endpoint, usage, credential, validators)
+    if sampling is not None:
+        sampling.check_expiry()
+        remaining = (sampling.expires_at - datetime.now(UTC)).total_seconds()
+        fetcher.deadline = min(fetcher.deadline, asyncio.get_running_loop().time() + remaining)
     try:
         async with asyncio.timeout_at(fetcher.deadline):
             return await fetcher.snapshot()
     except TimeoutError:
+        if sampling is not None:
+            sampling.check_expiry()
         raise RunFailure("transient_network") from None

@@ -41,3 +41,26 @@ def test_reviewed_https_endpoint_can_use_auth_and_conditionals(tmp_path: Path) -
     )
     path.write_text(yaml.safe_dump(config), encoding="ascii")
     assert snapshot_profile(path).endpoint == "https://data.example.com/v1/snapshot"
+
+
+def test_sampling_without_decision_reference_fails_validation(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    import yaml
+
+    config = yaml.safe_load(CANDIDATE.read_text(encoding="ascii"))
+    config["approval"] = {
+        "state": "sampling_authorized",
+        "approver": "fixture-owner",
+        "sampling": {
+            "endpoints": list(config["access"]["endpoints"]),
+            "max_requests": 2,
+            "max_bytes": 4096,
+            "expires_at": "2099-01-01T00:00:00Z",
+        },
+    }
+    path = tmp_path / "sample.yaml"
+    path.write_text(yaml.safe_dump(config), encoding="ascii")
+    assert main(["--json", "source", "run", str(path)]) == 1
+    error = json.loads(caplog.records[-1].message)["error"]
+    assert (error["path"], error["rule"]) == ("$/approval/reference", "required")

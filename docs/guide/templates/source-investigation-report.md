@@ -5,7 +5,8 @@ Use this template after an [authorized capture](../source-onboarding.md#3-captur
 ## Capture and coverage
 
 - Qualified source ID, investigator, configuration revision, and sampling approval reference.
-- Run ID, UTC capture time, archive record locators, and schema or codebook edition and fingerprint.
+- `archive_run_id`, `archive_batch_id`, and `archive_record_id` from `kn --json source run`.
+- UTC capture time and schema or codebook edition and fingerprint.
 - Endpoints or dataset subsets covered and actual requests, time and bytes against the budget.
 - Stop conditions encountered, missing pages or intervals, and other coverage gaps.
 

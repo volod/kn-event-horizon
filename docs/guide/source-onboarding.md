@@ -32,19 +32,24 @@ reference, scope, approved endpoints and hosts, data subset, expiry, limits on r
 bytes and rate, and retention and handling conditions. The approved sampling scope belongs
 in the dossier and configuration. Confirm the configuration records the applicable terms,
 permission and maintainer approval before collecting. Sampling uses `sampling_authorized`
-and ends when that budget, scope or approval expires. Record the state decision in the registry.
+and ends when that budget, scope or approval expires. Set `approval.approver` and
+`approval.reference` and declare the exact HTTPS endpoints, total requests, total encoded
+body bytes and expiry in `approval.sampling`. Record the state decision in the registry and
+apply it with `kn db upgrade`. See the [sampling profile rules](../impl/current/source-management.md#sampling-authorization).
 
 ## 3. Capture and investigate
 
-Use the allowed method and hosts with verified TLS, safe redirects, approved content types,
+Use the allowed method and endpoint with verified TLS, approved content types,
 and response and decoded size limits. Honor robots rules, access refusals and rate limits.
 Read credentials through approved environment aliases or secret files. Remove secrets from request
 metadata and stored URIs. Stop and record the reason when the approved scope cannot be honored.
 
-Write responses to the source's approved raw archive under
+Set up `KN_RAW_ARCHIVE_DIR`, then run `kn --json source run <profile>`. The engine saves
+the sample in the source's approved raw archive under
 `$KN_RAW_ARCHIVE_DIR/captures/<domain>/<source-id>/<run-id>/` before interpreting them. Configure the
-[archive root](../design/spec.md#storage-roots) before sampling. Record archive locators, actual
-budget usage and sample coverage in the
+[archive root](../design/spec.md#storage-roots) before sampling. Copy `archive_run_id`,
+`archive_batch_id`, `archive_record_id`, `requests_used` and `bytes_received` from the
+JSON result and record the sample coverage in the
 [investigation report](templates/source-investigation-report.md). Identify native keys,
 version and cursor fields, schema fingerprint, gaps, proposed contract and ontology mappings,
 failure modes and risks. Keep restricted details with the run evidence.

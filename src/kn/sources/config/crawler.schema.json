@@ -897,9 +897,24 @@
           ]
         },
         "approver": {"$ref": "#/$defs/text"},
-        "reference": {"$ref": "#/$defs/token"}
+        "reference": {"$ref": "#/$defs/token"},
+        "sampling": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "endpoints": {"type": "array", "minItems": 1, "uniqueItems": true,
+                          "items": {"type": "string", "format": "uri", "pattern": "^https://"}},
+            "max_requests": {"type": "integer", "minimum": 1, "maximum": 9223372036854775807},
+            "max_bytes": {"type": "integer", "minimum": 1, "maximum": 9223372036854775807},
+            "expires_at": {"type": "string", "format": "date-time"}
+          },
+          "required": ["endpoints", "max_requests", "max_bytes", "expires_at"]
+        }
       },
-      "required": ["state"]
+      "required": ["state"],
+      "if": {"properties": {"state": {"const": "sampling_authorized"}}},
+      "then": {"required": ["approver", "reference", "sampling"]},
+      "else": {"not": {"anyOf": [{"required": ["sampling"]}]}}
     },
     "verification": {
       "type": "object",
