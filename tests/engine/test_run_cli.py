@@ -22,3 +22,22 @@ def test_candidate_profile_is_not_executable(action: str, caplog: pytest.LogCapt
         "$/approval/state",
         "enabledState",
     )
+
+
+def test_reviewed_https_endpoint_can_use_auth_and_conditionals(tmp_path: Path) -> None:
+    import yaml
+
+    from kn.engine.profile import snapshot_profile
+    from tests.sources.lifecycle_support import stage_profile
+
+    path = stage_profile(tmp_path)
+    config = yaml.safe_load(path.read_text(encoding="ascii"))
+    config["access"].update(
+        endpoints=["https://data.example.com/v1/snapshot"],
+        allowed_hosts=["data.example.com"],
+        auth_env="TEST_SOURCE_TOKEN",
+        redirect_policy="allowlisted",
+        conditional_requests={"etag": True, "last_modified": True},
+    )
+    path.write_text(yaml.safe_dump(config), encoding="ascii")
+    assert snapshot_profile(path).endpoint == "https://data.example.com/v1/snapshot"

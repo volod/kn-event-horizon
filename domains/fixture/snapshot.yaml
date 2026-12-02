@@ -9,11 +9,11 @@ access:
   allowed_hosts: [fixture.localhost]
   redirect_policy: deny
   request_budget:
-    max_requests: 1
+    max_requests: 2
     timeout_seconds: 5
     max_response_bytes: 65536
     max_decoded_bytes: 65536
-  rate_limit: {requests: 1, per_seconds: 1}
+  rate_limit: {requests: 2, per_seconds: 1}
   conditional_requests: {etag: false, last_modified: false}
   content_types: [application/json]
 schedule: {cron: "0 */2 * * *", timezone: UTC}

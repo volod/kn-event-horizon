@@ -32,65 +32,6 @@ archive.
 
 ### Acquisition, mapping and replay -- `ingestion-engine`
 
-#### source-lifecycle-registry
-
-A reviewed lifecycle decision cannot reach the deployed catalogue. Rebuild loads every proposal row
-as `candidate`, and no command or reviewed input records `investigating`, `sampling_authorized`,
-`approved`, `enabled`, `paused`, `retired` or `rejected`. A source outside the proposal workbooks,
-such as the SATCOM package, a curated input or a counterpart instance, has no catalogue row, and
-enablement requires one. `kn source run` needs an `enabled` row, so no real source can run without
-hand-written SQL that the next rebuild erases.
-
-- Serves: `source-management` -- [Source management](../design/spec.md#source-management)
-- Agent status: CLEAR
-- Dependencies: Findings SMA-01 and SMA-02 of the [source management
-  audit](records/0061-source-management-source-management-implementation-audit.md#findings),
-  the reviewed [catalogue inputs](current/source-management.md#reviewed-inputs-and-identifiers)
-  and the [enablement rules](current/source-management.md#enablement-evidence).
-- User-visible outcome: A reviewed decision in Git sets a source's lifecycle state with its
-  approver, reference and date, and a rejection keeps its reason. Rebuild and upgrade apply every
-  decision, and `kn source list` shows it. A reviewed registration adds a qualified source ID that
-  no proposal row holds, so the terms reviews, sampling authorizations and enablement approvals
-  that name a catalogue state can record it.
-- Scope boundary: The decision and registration format, its validation, the allowed transitions,
-  and the catalogue load. Proposal rows keep their original cells and keys. Sampling admission
-  belongs to `source-sampling-admission`. No UI and no remote approval.
-- Data and artifact paths: `src/kn/sources/`, `domains/<domain>/seeds/`, `contracts/core/system/`,
-  `tests/sources/`, `tests/engine/`, `tests/integration/`.
-- Execution path: Fixture-first. Record each lifecycle state for fixture sources, register one
-  source outside the proposals, and rebuild twice. Then run the engine fixture source from its
-  reviewed decision instead of an inserted catalogue row.
-- Acceptance gates: Two rebuilds list identical states. An unknown source ID, a transition the
-  format does not allow, a rejection without its reason, and an `enabled` decision whose crawler
-  profile is not enabled are refused with stable error codes. The engine fixture runs from its
-  decision, and a `paused` decision leads to zero requests. `make ci` passes.
-- Documentation target: `current/source-management.md` listed in the
-  [areas index](current.md#areas).
-
-#### http-fetch-safety
-
-Every fetch must be safe and polite by construction.
-
-- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
-- Agent status: CLEAR
-- Dependencies: HTTPX as the justified dependency. Findings SMA-08 and SMA-09 of the
-  [source management audit](records/0061-source-management-source-management-implementation-audit.md#findings).
-- User-visible outcome: The engine fetches only allowlisted hosts and redirects over verified TLS,
-  within byte and request budgets. It uses conditional requests, honors `robots.txt`, `429`, and
-  `Retry-After`, and injects credentials from the environment with redaction.
-- Scope boundary: The HTTP client, SSRF guard, limits, backoff with jitter, error-code mapping, and
-  budget accounting. No browser automation.
-- Data and artifact paths: `src/kn/engine/http/`, `tests/engine/`.
-- Execution path: Use fixture servers for redirects, private-IP targets, oversized and compressed
-  bodies, `429`, `403`, and non-JSON `200` responses, a `robots.txt` that disallows the endpoint,
-  a second run inside the declared rate window, and an interruption after the first request.
-- Acceptance gates: Each hostile fixture produces its declared error code without a request to a
-  disallowed target. A path that `robots.txt` disallows receives no request. Consecutive runs stay
-  within `rate_limit`. Requests made by an interrupted attempt count toward its run's budget and
-  appear in `kn source status`. No secret appears in logs or WARC files.
-- Documentation target: `current/ingestion-engine.md` listed in the
-  [areas index](current.md#areas).
-
 #### source-sampling-admission
 
 The onboarding workflow captures an authorized sample into the raw archive before enablement, but
@@ -100,9 +41,10 @@ its authorization.
 
 - Serves: `source-management` -- [Source management](../design/spec.md#source-management)
 - Agent status: CLEAR
-- Requires: `source-lifecycle-registry`, `http-fetch-safety`
-- Dependencies: Finding SMA-03 of the [source management
-  audit](records/0061-source-management-source-management-implementation-audit.md#findings)
+- Dependencies: The [HTTP acquisition controls](current/ingestion-engine.md#http-acquisition)
+  and finding SMA-03 of the [source management
+  audit](records/0061-source-management-source-management-implementation-audit.md#findings),
+  the [reviewed lifecycle registry](current/source-management.md#reviewed-lifecycle-registry),
   and the [sampling authorization step](../guide/source-onboarding.md#2-obtain-sampling-authorization).
 - User-visible outcome: A `sampling_authorized` profile records the owner's decision, approved
   endpoints, request and byte budget, and expiry. `kn source run` captures a sample within that
@@ -158,7 +100,7 @@ Most source-specific behavior must live in configuration, not code.
 
 - Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
 - Agent status: CLEAR
-- Requires: `http-fetch-safety`, `tracked-claim-times-and-sets`
+- Requires: `tracked-claim-times-and-sets`
 - Dependencies: The [partial-update tracker and its crawler mapping helpers](current/object-identity.md#partial-update-tracking).
 - User-visible outcome: Crawler configurations map native fields to contract field IDs. They also
   map units with logged conversions, native codes to concepts with mapping types, classes and
@@ -238,10 +180,11 @@ its integration is dataset-specific code beside the engine.
 
 - Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
 - Agent status: CLEAR
-- Requires: `mapping-and-quality-rules`, `dataset-package-locations`, `source-lifecycle-registry`
+- Requires: `mapping-and-quality-rules`, `dataset-package-locations`
 - Dependencies: Finding DC-16 of the [data contracts audit](records/0017-data-contracts-data-contracts-implementation-audit.md#findings),
   the current [SATCOM import](current/data-contracts.md#source-preservation-and-import) as the first
-  dataset, and the `bulk_file` access method of the
+  dataset, the [reviewed lifecycle registry](current/source-management.md#reviewed-lifecycle-registry),
+  and the `bulk_file` access method of the
   [crawler configuration](../design/spec.md#source-management).
 - User-visible outcome: A prefetched dataset is a source with a reviewed configuration. `kn source
   run` reads its supplied package directory, archives the package in the raw archive, and loads the
@@ -361,7 +304,7 @@ every source suite and every rebuild.
 
 - Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
 - Agent status: CLEAR
-- Requires: `source-lifecycle-registry`, `http-fetch-safety`, `source-sampling-admission`,
+- Requires: `source-sampling-admission`,
   `mapping-and-quality-rules`, `curated-source-method`, `dataset-package-locations`,
   `prefetched-dataset-method`, `rebuild-from-raw`, `fragment-claims-follow-splits`
 - Dependencies: The accepted task records of the group and the [implementation
@@ -2076,6 +2019,8 @@ The target host must handle the declared load within the memory budget.
   reindex duration and peak memory.
   Profile the warmed PostgreSQL identity submit benchmark on the target host to diagnose the
   [scale gate miss recorded on the base tree](records/0058-ingestion-engine-ingestion-state-contracts.md#findings).
+  The [lifecycle registry record](records/0062-source-management-source-lifecycle-registry.md#findings)
+  reproduces it on the original revision for that task.
 - Acceptance gates: Dashboard and map p95 are at most 5 s. There is no out-of-memory failure. Any
   deviation is recorded with measurements. Record whether either archive shape meets the
   [reopening condition](future-research.md#raw-archive-format-selection----avro-and-iceberg-for-the-raw-archive).

@@ -1,14 +1,13 @@
 """Check cross-field constraints that the crawler schema cannot express."""
 
 from collections.abc import Hashable, Iterable
-from functools import cache
 from typing import Any
 from urllib.parse import parse_qsl, urlsplit
 
+from kn.archive.inputs import is_secret_query_parameter
 from kn.contracts.diagnostics import Location
 from kn.sources.config.schedule import schedule_problem
 from kn.sources.config.schema import CrawlerConfigError
-from kn.sources.seeds import reviewed_catalogue
 
 _RAW_REDISTRIBUTION = {
     "owner_private": {"forbidden"},
@@ -18,9 +17,10 @@ _RAW_REDISTRIBUTION = {
 }
 
 
-@cache
-def _reviewed_ids() -> frozenset[str]:
-    return frozenset(row["source_id"] for row in reviewed_catalogue())
+def _reviewed_ids() -> set[str]:
+    from kn.sources.seeds import reviewed_catalogue
+
+    return {row["source_id"] for row in reviewed_catalogue(validate_profiles=False)}
 
 
 def _identity(config: dict[str, Any], *, offline_catalogue: bool) -> str:
@@ -58,14 +58,14 @@ def _ordered(lower: float, upper: float, location: Location) -> None:
 
 def _endpoints(access: dict[str, Any]) -> None:
     allowed_hosts = set(access.get("allowed_hosts", ()))
-    secret_names = {name.casefold() for name in access.get("secret_query_parameters", ())}
+    secret_names = frozenset(name.casefold() for name in access.get("secret_query_parameters", ()))
     for index, endpoint in enumerate(access.get("endpoints", ())):
         location = ("access", "endpoints", index)
         parsed = urlsplit(endpoint)
         if parsed.hostname not in allowed_hosts:
             raise CrawlerConfigError(location, "allowedHost", "use an exact allowlisted host")
         if any(
-            key.casefold() in secret_names
+            is_secret_query_parameter(key.casefold(), secret_names)
             for key, _ in parse_qsl(parsed.query, keep_blank_values=True)
         ):
             raise CrawlerConfigError(

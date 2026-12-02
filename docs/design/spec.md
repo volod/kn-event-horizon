@@ -1158,8 +1158,10 @@ Sources are managed in two layers.
    `system.source_catalogue` by rebuild: 37 space, 65 microelectronics, and 17 GDELT rows. Each
    keeps its original identifier, priority, cadence, and access notes, which stay marked
    unverified. Lifecycle states are `candidate`, `investigating`, `sampling_authorized`,
-   `approved`, `enabled`, `paused`, `retired`, and `rejected`. The catalogue lists sources and
-   never enables them.
+   `approved`, `enabled`, `paused`, `retired`, and `rejected`. Reviewed Git inputs
+   register sources outside the proposals and record lifecycle decisions with an approver,
+   reference, and date. Rejections keep their reason. Rebuild and upgrade apply these inputs.
+   Running a source also requires an enabled crawler configuration.
 2. **Crawler configuration (Git, reviewed).** One YAML file per runnable source,
    `domains/<domain>/sources/<source-id>.yaml`, validated by a JSON Schema. Mapping, error
    handling, and monitoring are declared here. Code covers only parsing the configuration cannot
@@ -1209,7 +1211,8 @@ from a catalogue row alone.
 
 Evaluation:
 
-- The catalogue import loads every proposal row.
+- The catalogue loads every proposal row and applies reviewed registrations and lifecycle
+  decisions consistently across rebuilds and upgrades.
 - The schema rejects an enabled configuration without rights and approval.
 - Error-code mapping tests cover every code.
 - Status figures computed from run fixtures match expectations.
@@ -1877,8 +1880,8 @@ ready required tasks in written order before optional work.
 | 8 | `object-identity` | planned | KN IDs survive rebuilds; lifecycle, matching, partial-update, and lineage fixtures pass; calibrated classes meet the precision gate | [Registry, lifecycle, matching and change tracking](../impl/current/object-identity.md) |
 | 9 | `raw-archive` | shipped | WARC and blob round trips, compatible metadata reads, atomic commit, index recovery, redaction, retention, and integrity checks pass | [Archive, fetch ledger, verification and restore](../impl/current/raw-archive.md) |
 | 10 | `part-supply-model` | planned | Every vendor coverage group maps or records an exclusion; part, variant, offer, price, and substitute fixtures pass | - |
-| 11 | `source-management` | planned | Catalogue import, enablement validation, error mapping and onboarding fixture checks pass; run status matches fixtures | [Catalogue, crawler validation, onboarding and status](../impl/current/source-management.md) |
-| 12 | `ingestion-engine` | planned | Failure-mode fixtures yield declared statuses without cursor jumps; two rebuilds produce identical canonical tables; a prefetched package gives one snapshot from every location | [Fixture run, replay and checkpoint storage](../impl/current/ingestion-engine.md) |
+| 11 | `source-management` | planned | Catalogue import, lifecycle decisions, enablement validation, error mapping and onboarding fixture checks pass; run status matches fixtures | [Catalogue, crawler validation, onboarding and status](../impl/current/source-management.md) |
+| 12 | `ingestion-engine` | planned | Failure-mode fixtures yield declared statuses without cursor jumps; two rebuilds produce identical canonical tables; a prefetched package gives one snapshot from every location | [HTTP snapshots, replay and checkpoint storage](../impl/current/ingestion-engine.md) |
 | 13 | `data-interchange` | planned | Contract diffs enforce version bumps; packages reproduce and round-trip; upgrade chains and three-way sync fixtures pass | - |
 | 14 | `inventree-exchange` | planned | The target release imports deterministically; approved plans apply idempotently with read-back; schema drift blocks writes; the upgrade check classifies candidate releases; `vl-itree` passes read and write exchange | - |
 | 15 | `obsidian-export` | planned | Fixture vault verifies hashes and links, excludes restricted rights and secrets, and reproduces identically | - |

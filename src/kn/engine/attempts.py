@@ -20,6 +20,8 @@ from kn.sources.config.schema import CrawlerConfigError
 
 type Mode = Literal["fetch", "replay"]
 
+USAGE_METRICS = ("requests_used", "bytes_received")
+
 
 @dataclass(frozen=True, slots=True)
 class Attempt:
@@ -79,7 +81,7 @@ def register(
             **profile.stream.columns(), run_id=selected
         )
         run_id, number = selected, (connection.scalar(query) or 0) + 1
-    budget = profile.request_budget if mode == "fetch" else 0
+    budget = profile.http.max_requests if mode == "fetch" else 0
     attempt = Attempt(profile.stream, run_id, number, mode, datetime.now(UTC), budget)
     connection.execute(
         table.insert().values(
@@ -89,6 +91,8 @@ def register(
             config_sha256=profile.config_digest,
             code_sha256=code_digest,
             request_budget=budget,
+            requests_used=0,
+            bytes_received=0,
         )
     )
     return attempt
@@ -140,9 +144,20 @@ def finish(
             .insert()
             .values(**attempt.key(), error_no=1, observed_at=finished_at, error_code=error)
         )
+    run_key = {**attempt.stream.columns(), "run_id": attempt.run_id}
+    totals = (
+        connection.execute(
+            sa.select(
+                *(sa.func.sum(table.c[name]).label(name) for name in USAGE_METRICS)
+            ).filter_by(**run_key)
+        )
+        .mappings()
+        .one()
+    )
     return {
         **attempt.key(),
         **fields,
+        **{name: int(totals[name]) for name in USAGE_METRICS},
         "mode": attempt.mode,
         "request_budget": attempt.request_budget,
         "status": status,

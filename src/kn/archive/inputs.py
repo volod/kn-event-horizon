@@ -112,20 +112,31 @@ def _credential_values(name: str, value: str) -> tuple[str, ...]:
     return (value.strip(),)
 
 
+def is_secret_query_parameter(name: str, names: frozenset[str]) -> bool:
+    return name in _SECRET_QUERY or name in names or name.startswith(("x-amz-", "x-goog-"))
+
+
 def _query(parsed: SplitResult, policy: Redaction) -> tuple[list[str], tuple[str, ...]]:
-    names = _SECRET_QUERY | {name.casefold() for name in policy.query_parameters}
+    names = frozenset(name.casefold() for name in policy.query_parameters)
     parts = parsed.query.split("&") if parsed.query else []
     kept = []
     secrets: list[str] = []
     for part in parts:
         name, _, value = part.partition("=")
         name = unquote_plus(name).casefold()
-        if name in names or name.startswith(("x-amz-", "x-goog-")):
+        if is_secret_query_parameter(name, names):
             if value:
                 secrets.append(unquote_plus(value))
         else:
             kept.append(part)
     return kept, tuple(secrets)
+
+
+def capture_credentials(capture: Capture, policy: Redaction) -> tuple[str, ...]:
+    """Identify declared and inferred credential values before a payload is archived."""
+    _, query = _query(urlsplit(capture.origin_uri), policy)
+    inferred = (*query, *_header_secrets(capture, policy))
+    return (*policy.secret_values, *(value for value in inferred if len(value) >= 4))
 
 
 def _origin(
@@ -172,7 +183,7 @@ def _headers(
     return tuple(selected)
 
 
-def _encoding(headers: Headers) -> str:
+def content_encoding(headers: Headers) -> str:
     values = [
         value.strip().casefold() for name, value in headers if name.lower() == "content-encoding"
     ]
@@ -201,8 +212,8 @@ def _prepare_http(
     names = frozenset(name.lower() for name in policy.header_names)
     sent = _headers(http.request_headers, _REQUEST_HEADERS, names, secrets)
     received = _headers(http.response_headers, _RESPONSE_HEADERS, names, secrets)
-    encoding = _encoding(http.response_headers)
-    if encoding != _encoding(received):
+    encoding = content_encoding(http.response_headers)
+    if encoding != content_encoding(received):
         raise ArchiveError("content_encoding")
     # Only requests fully represented by the retained, bodyless request can share a payload.
     comparable = (

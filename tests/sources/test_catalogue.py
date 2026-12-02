@@ -22,15 +22,15 @@ ACCESS_FIELDS = {
 }
 
 
-def test_catalogue_contains_only_unique_unverified_candidates() -> None:
-    catalogue = reviewed_catalogue()
-    assert Counter(row["domain"] for row in catalogue) == {
+def test_catalogue_contains_all_unique_unverified_proposals() -> None:
+    catalogue = reviewed_catalogue(validate_profiles=False)
+    proposals = [row for row in catalogue if row["proposal_row"] is not None]
+    assert Counter(row["domain"] for row in proposals) == {
         "space": 37,
         "microelectronics": 65,
         "gdelt": 17,
     }
     assert len({row["source_id"] for row in catalogue}) == len(catalogue)
-    assert {row["lifecycle_state"] for row in catalogue} == {"candidate"}
     assert {row["access_verification"] for row in catalogue} == {"unverified"}
 
 
@@ -38,8 +38,14 @@ def test_catalogue_contains_only_unique_unverified_candidates() -> None:
 def test_proposal_rows_match_reviewed_seeds(domain: str, sheet: str) -> None:
     folder = ROOT / "domains" / domain / "seeds"
     proposal = json.loads((folder / "proposals" / sheet).read_text(encoding="ascii"))
-    reviewed = [row for row in reviewed_catalogue() if row["domain"] == domain]
-    assert read_seed(domain, folder / "sources.json") == reviewed
+    reviewed = [
+        row
+        for row in reviewed_catalogue(validate_profiles=False)
+        if row["domain"] == domain and row["proposal_row"] is not None
+    ]
+    candidates = read_seed(domain, folder / "sources.json")
+    assert {row["lifecycle_state"] for row in candidates} == {"candidate"}
+    assert [row["source_id"] for row in candidates] == [row["source_id"] for row in reviewed]
     records = {row["proposal_row"]: row for row in reviewed}
     assert set(records) == {row["source_row"] for row in proposal["records"]}
     for original in proposal["records"]:

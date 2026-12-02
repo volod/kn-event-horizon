@@ -9,6 +9,7 @@ from threading import Barrier
 import pytest
 import sqlalchemy as sa
 
+from kn import operations
 from kn.cli import main
 from kn.engine import runner
 from kn.engine.state import ATTEMPTS, BATCHES, CHECKPOINTS, ERRORS, state_table
@@ -19,6 +20,7 @@ from kn.identity.journal import LockedJournal
 from kn.identity.model import Match
 from kn.sources.catalogue import catalogue_table
 from tests.engine.conftest import SOURCE, ProfileFile, Site, build_database
+from tests.sources.lifecycle_support import append_pause
 
 
 def invoke(profile: ProfileFile, caplog: pytest.LogCaptureFixture, *replay: str, exit_code=0):
@@ -52,6 +54,10 @@ def test_admission_issues_no_requests(
             .where(catalogue_table().c.source_id == SOURCE)
             .values(lifecycle_state="enabled")
         )
+    profile.config["approval"]["reference"] = "different-review"
+    profile.save()
+    assert invoke(profile, caplog, exit_code=1)["error"]["rule"] == "lifecycleApproval"
+    profile.config["approval"]["reference"] = "fixture-enable-1"
     del profile.config["rights"]["permission"]
     profile.save()
     invalid = invoke(profile, caplog, exit_code=1)["error"]
@@ -83,6 +89,44 @@ def test_disabled_profiles_and_catalogue_rows_issue_no_requests(
     assert rows(engine, state_table(ATTEMPTS)) == []
 
 
+def test_pause_from_reviewed_upgrade_blocks_the_previously_runnable_source(
+    engine: sa.Engine,
+    engine_registry: Path,
+    profile: ProfileFile,
+    site: Site,
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(operations, "engine_from_env", lambda: engine)
+    caplog.set_level(logging.INFO, logger="kn.operator")
+    assert invoke(profile, caplog)["status"] == "success"
+    count = site.requests
+
+    enabled_manifest = engine_registry.read_text(encoding="ascii")
+    append_pause(engine_registry)
+    paused_manifest = engine_registry.read_text(encoding="ascii")
+    for _ in range(2):
+        assert main(["--json", "db", "upgrade"]) == 0
+    assert main(["--json", "source", "list"]) == 0
+    listed = json.loads(caplog.records[-1].message)["sources"]
+    source = next(row for row in listed if row["source_id"] == SOURCE)
+    assert source["lifecycle_state"] == "paused"
+    assert source["lifecycle_decision"]["reference"] == "fixture-pause"
+
+    engine_registry.write_text(enabled_manifest, encoding="ascii")
+    assert main(["--json", "db", "upgrade"]) == 1
+    error = json.loads(caplog.records[-1].message)["error"]
+    assert (error["code"], error["rule"]) == ("E_CONTRACT", "lifecycleHistory")
+    assert invoke(profile, caplog, exit_code=1)["error"]["rule"] == "catalogueState"
+    assert site.requests == count == 1
+    assert len(rows(engine, state_table(ATTEMPTS))) == 1
+
+    engine_registry.write_text(paused_manifest, encoding="ascii")
+    assert main(["--json", "db", "rebuild"]) == 0
+    assert main(["--json", "source", "list"]) == 0
+    assert json.loads(caplog.records[-1].message)["sources"] == listed
+
+
 def test_snapshot_is_idempotent_and_offline_replay_restores_claims(
     engine: sa.Engine,
     site: Site,
@@ -93,7 +137,7 @@ def test_snapshot_is_idempotent_and_offline_replay_restores_claims(
 ) -> None:
     first = invoke(profile, caplog)
     assert (first["status"], first["record_count"], first["claim_count"]) == ("success", 3, 3)
-    assert (first["checkpoint_revision"], first["requests_used"]) == (1, 1)
+    assert (first["checkpoint_revision"], first["requests_used"]) == (1, 2)
     captures = runner.Archive.configured().verify()
     assert captures == {"batches": 1, "captures": 1, "tombstones": 0, "status": "verified"}
     tables = evidence_tables()
@@ -117,7 +161,7 @@ def test_snapshot_is_idempotent_and_offline_replay_restores_claims(
         assert events == 15
 
     site_requests = site.requests
-    monkeypatch.setattr("kn.engine.captures.HTTPSConnection", forbid_network)
+    monkeypatch.setattr("kn.engine.http.network.address_for", forbid_network)
     archive_args = ("--archive-run-id", first["run_id"])
     assert invoke(profile, caplog, *archive_args)["status"] == "skipped"
     build_database(engine, tmp_path)
@@ -203,7 +247,7 @@ def test_resume_reuses_the_run_and_its_committed_checkpoint(
     assert resumed["checkpoint_revision"] == 2 and resumed["claim_count"] == 1
     expected_requests = int(interrupt == "before_capture")
     assert site.requests == count + expected_requests == 2
-    assert resumed["requests_used"] == expected_requests
+    assert resumed["requests_used"] == 2
     batches = rows(engine, state_table(BATCHES), "loaded_at")
     assert len(batches) == 2 and batches[-1]["archive_run_id"] == resumed["run_id"]
     assert len(rows(engine, evidence_tables()["claims"])) == 4

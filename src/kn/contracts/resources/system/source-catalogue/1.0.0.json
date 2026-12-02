@@ -70,7 +70,7 @@
           "logicalType": "string",
           "required": true,
           "primaryKey": false,
-          "description": "Original proposal resource name in the source language",
+          "description": "Original proposal resource name or reviewed registration label",
           "customProperties": [
             {
               "property": "kn.fieldId",
@@ -83,7 +83,7 @@
           "logicalType": "string",
           "required": true,
           "primaryKey": false,
-          "description": "Original proposal priority for investigation",
+          "description": "Proposal or registration priority for investigation",
           "customProperties": [
             {
               "property": "kn.fieldId",
@@ -104,7 +104,7 @@
           "logicalType": "string",
           "required": true,
           "primaryKey": false,
-          "description": "Original cadence as stated in the proposal",
+          "description": "Cadence stated in the proposal or reviewed registration",
           "customProperties": [
             {
               "property": "kn.fieldId",
@@ -117,7 +117,7 @@
           "logicalType": "string",
           "required": true,
           "primaryKey": false,
-          "description": "Canonical JSON of provisional access and limitation cells",
+          "description": "Canonical JSON of provisional access notes",
           "customProperties": [
             {
               "property": "kn.fieldId",
@@ -130,7 +130,7 @@
           "logicalType": "string",
           "required": true,
           "primaryKey": false,
-          "description": "Verification status of the proposal access notes",
+          "description": "Verification status of the provisional access notes",
           "customProperties": [
             {
               "property": "kn.fieldId",
@@ -149,7 +149,7 @@
           "logicalType": "string",
           "required": true,
           "primaryKey": false,
-          "description": "Lifecycle designation, independent of execution approval",
+          "description": "Current reviewed lifecycle state, independent of crawler execution approval",
           "customProperties": [
             {
               "property": "kn.fieldId",
@@ -173,7 +173,7 @@
         {
           "name": "proposal_workbook",
           "logicalType": "string",
-          "required": true,
+          "required": false,
           "primaryKey": false,
           "description": "Original workbook file name",
           "customProperties": [
@@ -186,7 +186,7 @@
         {
           "name": "proposal_sheet",
           "logicalType": "string",
-          "required": true,
+          "required": false,
           "primaryKey": false,
           "description": "Original workbook sheet name",
           "customProperties": [
@@ -199,7 +199,7 @@
         {
           "name": "proposal_sha256",
           "logicalType": "string",
-          "required": true,
+          "required": false,
           "primaryKey": false,
           "description": "SHA-256 of the original proposal workbook",
           "customProperties": [
@@ -212,7 +212,7 @@
         {
           "name": "proposal_row",
           "logicalType": "integer",
-          "required": true,
+          "required": false,
           "primaryKey": false,
           "description": "One-based row number in the original workbook",
           "customProperties": [
@@ -225,13 +225,39 @@
         {
           "name": "proposal_values_json",
           "logicalType": "string",
-          "required": true,
+          "required": false,
           "primaryKey": false,
           "description": "All proposal cells as canonical JSON including source text and nulls",
           "customProperties": [
             {
               "property": "kn.fieldId",
               "value": "system.source_catalogue.proposal_values_json"
+            }
+          ]
+        },
+        {
+          "name": "registration_json",
+          "logicalType": "string",
+          "required": false,
+          "primaryKey": false,
+          "description": "Canonical JSON with the approver, reference and date for non-proposal sources",
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "system.source_catalogue.registration_json"
+            }
+          ]
+        },
+        {
+          "name": "lifecycle_decisions_json",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "description": "Canonical JSON array of reviewed lifecycle decisions in order, empty for an undecided candidate",
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "system.source_catalogue.lifecycle_decisions_json"
             }
           ]
         }
@@ -256,7 +282,9 @@
               "system.source_catalogue.proposal_sheet",
               "system.source_catalogue.proposal_sha256",
               "system.source_catalogue.proposal_row",
-              "system.source_catalogue.proposal_values_json"
+              "system.source_catalogue.proposal_values_json",
+              "system.source_catalogue.registration_json",
+              "system.source_catalogue.lifecycle_decisions_json"
             ],
             "fieldContexts": {},
             "defaultFieldContext": "record"

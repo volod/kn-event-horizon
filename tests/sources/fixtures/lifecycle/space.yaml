@@ -1,0 +1,23 @@
+format: kn.source-catalogue.lifecycle.v1
+registrations:
+  - source_id: "space:fixture-snapshot"
+    label: Synthetic snapshot
+    priority: P2
+    cadence: on demand
+    approver: fixture-approver
+    reference: fixture-registration
+    date: "2026-11-23"
+decisions:
+  - {source_id: "space:row-4", state: investigating, approver: fixture-approver, reference: inv-4, date: "2026-11-23"}
+  - {source_id: "space:row-5", state: investigating, approver: fixture-approver, reference: inv-5, date: "2026-11-23"}
+  - {source_id: "space:row-5", state: sampling_authorized, approver: fixture-approver, reference: sample-5, date: "2026-11-24"}
+  - {source_id: "space:row-6", state: investigating, approver: fixture-approver, reference: inv-6, date: "2026-11-23"}
+  - {source_id: "space:row-6", state: approved, approver: fixture-approver, reference: approval-6, date: "2026-11-24"}
+  - {source_id: "space:row-7", state: investigating, approver: fixture-approver, reference: inv-7, date: "2026-11-23"}
+  - {source_id: "space:row-7", state: approved, approver: fixture-approver, reference: approval-7, date: "2026-11-24"}
+  - {source_id: "space:row-7", state: paused, approver: fixture-approver, reference: pause-7, date: "2026-11-25"}
+  - {source_id: "space:row-8", state: retired, approver: fixture-approver, reference: retire-8, date: "2026-11-23"}
+  - {source_id: "space:row-9", state: rejected, approver: fixture-approver, reference: reject-9, date: "2026-11-23", reason: "Permission could not be confirmed."}
+  - {source_id: "space:fixture-snapshot", state: investigating, approver: fixture-approver, reference: fixture-investigation, date: "2026-11-24"}
+  - {source_id: "space:fixture-snapshot", state: approved, approver: fixture-approver, reference: fixture-approval, date: "2026-11-25"}
+  - {source_id: "space:fixture-snapshot", state: enabled, approver: fixture-approver, reference: fixture-enable-1, date: "2026-11-26", profile: snapshot.yaml}

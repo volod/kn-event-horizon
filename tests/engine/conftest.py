@@ -1,10 +1,10 @@
 """A loopback HTTPS server and disposable database for the fixture source."""
 
-import shutil
 import ssl
 import subprocess
 from collections.abc import Iterator
-from dataclasses import dataclass
+from contextlib import suppress
+from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from secrets import token_hex
@@ -20,13 +20,19 @@ import kn.domains.space
 from kn.contracts.document import read_document
 from kn.db.rebuild import rebuild
 from kn.engine import runner
-from kn.sources.catalogue import catalogue_table
+from kn.engine.http import network
 from tests.integration.harness import ROOT, IntegrationDatabase
+from tests.sources.lifecycle_support import PAYLOAD, stage_profile, stage_registry
+from tests.sources.lifecycle_support import SOURCE as SOURCE
 
-SOURCE = "space:fixture-snapshot"
-PAYLOAD = ROOT / "tests/fixtures/fixture/snapshot.json"
 DOMAIN = ROOT / "domains/fixture"
-EVIDENCE = '<testsuite tests="1"><testcase name="test_fixture_profile"/></testsuite>'
+
+
+@dataclass
+class Reply:
+    status: int = 200
+    body: bytes = b""
+    headers: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass
@@ -34,6 +40,8 @@ class Site:
     body: bytes
     port: int = 0
     requests: int = 0
+    routes: dict[str, list[Reply]] = field(default_factory=dict)
+    hits: list[tuple[str, dict[str, str]]] = field(default_factory=list)
 
 
 @pytest.fixture
@@ -56,9 +64,9 @@ def site(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Site]:
             "-days",
             "1",
             "-subj",
-            "/CN=127.0.0.1",
+            "/CN=fixture.localhost",
             "-addext",
-            "subjectAltName=IP:127.0.0.1",
+            "subjectAltName=DNS:fixture.localhost,DNS:mirror.localhost",
         ],
         check=True,
         capture_output=True,
@@ -67,15 +75,39 @@ def site(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Site]:
     tls.load_cert_chain(cert, key)
     key.unlink()
     monkeypatch.setenv("SSL_CERT_FILE", str(cert))
+    resolve = network.address_for
+
+    async def fixture_address(host: str, port: int, retry: int = 0) -> str:
+        if host in {"fixture.localhost", "mirror.localhost", "wrong-cert.localhost"}:
+            assert port == fixture.port
+            return "127.0.0.1"
+        return await resolve(host, port, retry)
+
+    monkeypatch.setattr(network, "address_for", fixture_address)
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self) -> None:
-            fixture.requests += 1
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json")
-            self.send_header("Content-Length", str(len(fixture.body)))
+            fixture.hits.append(
+                (self.path, {name.lower(): value for name, value in self.headers.items()})
+            )
+            if self.path != "/robots.txt":
+                fixture.requests += 1
+            route = fixture.routes.get(self.path)
+            if route:
+                reply = route.pop(0) if len(route) > 1 else route[0]
+            elif self.path == "/robots.txt":
+                reply = Reply(status=404)
+            else:
+                reply = Reply(body=fixture.body, headers={"Content-Type": "application/json"})
+            self.send_response(reply.status)
+            for name, value in reply.headers.items():
+                self.send_header(name, value)
+            if "Content-Length" not in reply.headers:
+                self.send_header("Content-Length", str(len(reply.body)))
             self.end_headers()
-            self.wfile.write(fixture.body)
+            with suppress(BrokenPipeError, ConnectionResetError, ssl.SSLEOFError):
+                if reply.body:
+                    self.wfile.write(reply.body)
 
         def log_message(self, format: str, *args: object) -> None:
             return
@@ -107,43 +139,31 @@ def profile(site: Site, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Prof
     archive = tmp_path / "archive"
     monkeypatch.setenv("KN_RAW_ARCHIVE_DIR", str(archive))
     monkeypatch.setenv("KN_RAW_INDEX_DIR", "")
-    shutil.copy(PAYLOAD, tmp_path)
-    (tmp_path / "suite.xml").write_text(EVIDENCE, encoding="ascii")
-    config = read_document(DOMAIN / "snapshot.yaml")
+    path = stage_profile(tmp_path)
+    config = read_document(path)
     config["access"]["endpoints"] = [f"https://fixture.localhost:{site.port}/snapshot"]
-    profile = ProfileFile(tmp_path / "snapshot.yaml", config)
+    config["access"]["rate_limit"] = {"requests": 100, "per_seconds": 1}
+    profile = ProfileFile(path, config)
     profile.save()
     return profile
 
 
-def build_database(engine: sa.Engine, data_dir: Path, state: str = "enabled") -> None:
+def build_database(engine: sa.Engine, data_dir: Path) -> None:
     with engine.begin() as connection:
         rebuild(connection, data_dir=data_dir)
-        connection.execute(
-            catalogue_table()
-            .insert()
-            .values(
-                source_id=SOURCE,
-                domain="space",
-                original_id=None,
-                label="Synthetic snapshot",
-                priority="P2",
-                cadence="on demand",
-                access_notes_json="{}",
-                access_verification="unverified",
-                lifecycle_state=state,
-                proposal_workbook="fixture.json",
-                proposal_sheet="fixture",
-                proposal_sha256="0" * 64,
-                proposal_row=1000,
-                proposal_values_json="{}",
-            )
-        )
+
+
+@pytest.fixture
+def engine_registry(profile: ProfileFile, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    return stage_registry(tmp_path, monkeypatch)
 
 
 @pytest.fixture
 def engine(
-    integration_database: IntegrationDatabase, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    integration_database: IntegrationDatabase,
+    engine_registry: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> Iterator[sa.Engine]:
     name = f"kn_engine_{token_hex(8)}"
     database = sa.create_engine(

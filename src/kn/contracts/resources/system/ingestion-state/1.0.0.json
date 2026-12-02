@@ -930,6 +930,182 @@
           ]
         }
       ]
+    },
+    {
+      "name": "source_http_requests",
+      "logicalType": "object",
+      "physicalType": "table",
+      "description": "Durable outbound HTTP request reservations for source-wide rate policy and retry accounting.",
+      "properties": [
+        {
+          "name": "source_id",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": true,
+          "description": "Domain-qualified source identifier shared with the catalogue and archive",
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "system.source_http_requests.source_id"
+            }
+          ]
+        },
+        {
+          "name": "scope",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": true,
+          "description": "Stable source-local synchronization stream",
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "system.source_http_requests.scope"
+            }
+          ]
+        },
+        {
+          "name": "cursor_namespace",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": true,
+          "description": "Live or configured backfill cursor namespace within the stream",
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "system.source_http_requests.cursor_namespace"
+            }
+          ]
+        },
+        {
+          "name": "run_id",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": true,
+          "description": "Stable logical run identifier reused by its retries",
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "system.source_http_requests.run_id"
+            }
+          ]
+        },
+        {
+          "name": "attempt",
+          "logicalType": "integer",
+          "required": true,
+          "primaryKey": true,
+          "description": "One-based execution attempt within the logical run",
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "system.source_http_requests.attempt"
+            },
+            {
+              "property": "kn.foreignKey",
+              "value": {
+                "table": "source_run_attempts",
+                "fields": [
+                  "source_id",
+                  "scope",
+                  "cursor_namespace",
+                  "run_id",
+                  "attempt"
+                ],
+                "targetFields": [
+                  "source_id",
+                  "scope",
+                  "cursor_namespace",
+                  "run_id",
+                  "attempt"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "request_no",
+          "logicalType": "integer",
+          "required": true,
+          "primaryKey": true,
+          "description": "One-based durable reservation number within the attempt",
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "system.source_http_requests.request_no"
+            }
+          ]
+        },
+        {
+          "name": "reserved_at",
+          "logicalType": "timestamp",
+          "required": true,
+          "primaryKey": false,
+          "description": "Database time at which the outgoing HTTP request was reserved",
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "system.source_http_requests.reserved_at"
+            }
+          ]
+        },
+        {
+          "name": "retry_until",
+          "logicalType": "timestamp",
+          "required": false,
+          "primaryKey": false,
+          "description": "Earliest next request allowed by the response retry policy",
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "system.source_http_requests.retry_until"
+            }
+          ]
+        }
+      ],
+      "customProperties": [
+        {
+          "property": "kn.humanVerification",
+          "value": {
+            "strategy": "external",
+            "resolver": "contract-v1",
+            "recordFields": [
+              "system.source_http_requests.source_id",
+              "system.source_http_requests.scope",
+              "system.source_http_requests.cursor_namespace",
+              "system.source_http_requests.run_id",
+              "system.source_http_requests.attempt",
+              "system.source_http_requests.request_no",
+              "system.source_http_requests.reserved_at",
+              "system.source_http_requests.retry_until"
+            ],
+            "fieldContexts": {},
+            "defaultFieldContext": "record"
+          }
+        },
+        {
+          "property": "kn.index",
+          "value": [
+            {
+              "name": "source_http_requests_reserved_idx",
+              "fields": [
+                "source_id",
+                "reserved_at"
+              ],
+              "unique": false,
+              "method": "btree"
+            },
+            {
+              "name": "source_http_requests_retry_idx",
+              "fields": [
+                "source_id",
+                "retry_until"
+              ],
+              "unique": false,
+              "method": "btree"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

@@ -12,7 +12,7 @@ from kn.archive.model import BatchKey, Capture, Limits, Manifest, Metadata, Rete
 from kn.db.platform import role_name
 from kn.db.statements import ResetRole, SetRole
 from kn.engine.checkpoints import INITIAL_REVISION, Advance, StreamKey, advance_checkpoint
-from kn.engine.state import ATTEMPTS, BATCHES, CHECKPOINTS, ERRORS, state_table
+from kn.engine.state import ATTEMPTS, BATCHES, CHECKPOINTS, ERRORS, HTTP_REQUESTS, state_table
 
 STREAM = StreamKey("space:fixture", "catalogue", "live")
 STARTED = datetime(2026, 6, 1, 12, tzinfo=UTC)
@@ -58,6 +58,23 @@ def error_row(**changes: Any) -> dict[str, Any]:
         "observed_at": STARTED,
         "error_code": "transient_network",
         **changes,
+    }
+
+
+def request_row(
+    request_no: int,
+    reserved_at: datetime,
+    *,
+    run_id: str = RUN,
+    retry_until: datetime | None = None,
+) -> dict[str, Any]:
+    return {
+        **STREAM.columns(),
+        "run_id": run_id,
+        "attempt": 1,
+        "request_no": request_no,
+        "reserved_at": reserved_at,
+        "retry_until": retry_until,
     }
 
 
@@ -113,6 +130,15 @@ def ingestion_rows(capture: Metadata) -> dict[str, list[dict[str, Any]]]:
                 error_no=2, error_code="rate_limited", observed_at=STARTED + timedelta(minutes=1)
             ),
         ],
+        HTTP_REQUESTS: [
+            request_row(1, STARTED),
+            request_row(
+                2,
+                STARTED + timedelta(minutes=1),
+                retry_until=STARTED + timedelta(seconds=90),
+            ),
+            request_row(1, LOADED + timedelta(minutes=1), run_id="run-2"),
+        ],
         BATCHES: [
             batch_row(
                 attempt=2,
@@ -137,7 +163,7 @@ def ingestion_rows(capture: Metadata) -> dict[str, list[dict[str, Any]]]:
 def seed_ingestion_fixture(connection: Connection, capture: Metadata) -> None:
     rows = ingestion_rows(capture)
     connection.execute(SetRole(role_name("system", "loader")))
-    for name in (ATTEMPTS, ERRORS, BATCHES):
+    for name in (ATTEMPTS, ERRORS, HTTP_REQUESTS, BATCHES):
         table = state_table(name)
         # Separate inserts preserve the optional, unmeasured fields of each attempt.
         for row in rows[name]:
