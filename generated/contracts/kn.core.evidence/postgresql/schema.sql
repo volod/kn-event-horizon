@@ -62,6 +62,7 @@ CREATE TABLE evidence.claims (
 	claim_key TEXT NOT NULL,
 	kn_id TEXT NOT NULL,
 	field_id TEXT NOT NULL,
+	source_item_key TEXT,
 	conditions_json TEXT NOT NULL,
 	source_id TEXT NOT NULL,
 	record_id TEXT NOT NULL,
@@ -338,7 +339,7 @@ CREATE INDEX claims_evidence_idx ON evidence.claims USING btree (evidence_id);
 
 CREATE INDEX claims_subject_idx ON evidence.claims USING btree (kn_id, field_id);
 
-CREATE INDEX claims_version_idx ON evidence.claims USING btree (source_version_id);
+CREATE INDEX claims_version_idx ON evidence.claims USING btree (source_version_id, field_id, source_item_key);
 
 COMMENT ON TABLE evidence.claims IS 'Immutable claims about KN objects with claim-level provenance.';
 
@@ -347,6 +348,8 @@ COMMENT ON COLUMN evidence.claims.claim_key IS 'Deterministic SHA-256 of the cla
 COMMENT ON COLUMN evidence.claims.kn_id IS 'KN ID of the object the claim is about';
 
 COMMENT ON COLUMN evidence.claims.field_id IS 'Stable contract field ID the claim states';
+
+COMMENT ON COLUMN evidence.claims.source_item_key IS 'Stable SHA-256 key of a tracked set member, null for scalar claims';
 
 COMMENT ON COLUMN evidence.claims.conditions_json IS 'Canonical JSON object of conditions; {} when unconditioned';
 

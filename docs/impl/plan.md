@@ -32,46 +32,14 @@ archive.
 
 ### Acquisition, mapping and replay -- `ingestion-engine`
 
-#### tracked-claim-times-and-sets
-
-Partial-update tracking builds every claim without its stated times and accepts one statement per
-field. A tracked source therefore cannot feed two update-policy rules: a newer datasheet revision
-kept as another record conflicts with the older one instead of replacing it, because neither claim
-has a valid-from or published time, and a record that lists several items of an `accumulate`
-field, such as documents or aliases, can claim only one of them.
-
-- Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
-- Agent status: CLEAR
-- Dependencies: Finding EMA-10 of the [evidence model
-  audit](records/0053-evidence-model-evidence-model-implementation-audit.md#findings), the
-  [partial-update tracker](current/object-identity.md#partial-update-tracking) and the
-  [update-policy modes](current/evidence-model.md#canonical-selection).
-- User-visible outcome: A mapped statement carries its event, published and valid times with their
-  precision into its claim. A record can state several items of an `accumulate` field, each item
-  claims separately, and an item that a later version drops loses that record's support only.
-- Scope boundary: The statement and delivery shapes, item-level field hashes and change classes
-  for set-valued fields, and the claims and confirmations they imply, added so that existing v1
-  journal events and change sets keep their hashes. Mapping native fields to these shapes stays in
-  `mapping-and-quality-rules`, and the selection rules do not change.
-- Data and artifact paths: `src/kn/identity/tracking/`, `contracts/core/identity/`,
-  `tests/identity/`, `tests/evidence/`.
-- Execution path: Track two datasheet revisions as separate records with valid-from times and
-  project the fact. Track a record whose document list gains and then loses an item across
-  versions and project the `accumulate` fact.
-- Acceptance gates: The newer revision replaces the older one with `data_time` as the deciding
-  criterion. The `accumulate` fact holds the union of current items, and a dropped item leaves it
-  only when no other record still states it. Existing v1 journals replay with unchanged hashes,
-  change sets and claims. `make ci` passes.
-- Documentation target: `current/object-identity.md` listed in the [areas index](current.md#areas).
-
 #### mapping-and-quality-rules
 
 Most source-specific behavior must live in configuration, not code.
 
 - Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
 - Agent status: CLEAR
-- Requires: `tracked-claim-times-and-sets`
-- Dependencies: The [partial-update tracker and its crawler mapping helpers](current/object-identity.md#partial-update-tracking).
+- Dependencies: The [partial-update tracker, its timed statements and set statements, and its
+  crawler mapping helpers](current/object-identity.md#partial-update-tracking).
 - User-visible outcome: Crawler configurations map native fields to contract field IDs. They also
   map units with logged conversions, native codes to concepts with mapping types, classes and
   relations, identifiers and identity attributes, time semantics, and source record keys with

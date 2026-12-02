@@ -1,8 +1,7 @@
 """Plan one delivery against a record's validated identity history, without writing.
 
-A field's baseline is the hash of the record's latest claim for it, so a partial version
-compares each stated field with that field's previous statement, not with the whole previous
-version. A field the source first states as empty has nothing to clear and is not stated.
+A partial version compares stated fields with their previous claims. A complete set statement
+supersedes that record's support for prior members absent from the new membership.
 """
 
 import re
@@ -12,21 +11,14 @@ from typing import Literal
 
 from kn.identity.events import Event, event
 from kn.identity.journal import LockedJournal
-from kn.identity.model import Change, ChangeSet, FieldChange, Payload, Seen, SourceKey, Version
+from kn.identity.model import ChangeSet, FieldChange, Payload, Seen, SourceKey, Version
 from kn.identity.state import PENDING_MATCH, State
-from kn.identity.tracking.delivery import Delivery, Ordering, Statement
+from kn.identity.tracking.delivery import Delivery, Ordering
+from kn.identity.tracking.fields import Fields, baseline, classify
 
 type Outcome = Literal["current", "history", "seen"]
-CLAIMED = frozenset({"added", "changed", "emptied"})
 REASON = "Partial-update tracking"
 _NUMERIC = re.compile(r"[0-9]+")
-
-
-@dataclass(frozen=True)
-class Baseline:
-    digest: str
-    # The version whose change set created the record's current claim for the field.
-    version_id: str
 
 
 @dataclass(frozen=True)
@@ -37,7 +29,7 @@ class Tracked:
     outcome: Outcome
     # Fields that create claims or confirmations; empty for a version kept as history.
     changes: tuple[FieldChange, ...] = ()
-    baseline: dict[str, Baseline] = field(default_factory=dict)
+    baseline: Fields = field(default_factory=Fields)
 
 
 def owner(state: State, delivery: Delivery) -> str:
@@ -73,38 +65,6 @@ def current(
     return max(versions, key=lambda key: order(state.versions[key], ordering), default=None)
 
 
-def baseline(state: State, record: SourceKey, at: int | None = None) -> dict[str, Baseline]:
-    """Each field's latest claim hash from change sets recorded before a journal sequence."""
-    result: dict[str, Baseline] = {}
-    for version_id in state.record_versions.get(record.record_id, ()):
-        change_set = state.version_changes.get(version_id)
-        if change_set is not None and (at is None or state.positions[change_set] < at):
-            for item in state.changes[change_set].changes:
-                if item.change in CLAIMED and item.current_hash is not None:
-                    result[item.field_id] = Baseline(item.current_hash, version_id)
-    return result
-
-
-def classify(known: dict[str, Baseline], statements: tuple[Statement, ...]) -> list[FieldChange]:
-    stated = {item.field_id: item for item in statements}
-    return [_change(name, known.get(name), stated.get(name)) for name in sorted({*known, *stated})]
-
-
-def _change(name: str, known: Baseline | None, item: Statement | None) -> FieldChange:
-    previous = known.digest if known is not None else None
-    if item is None or (item.value is None and known is None):
-        return FieldChange(field_id=name, change="not_stated", previous_hash=previous)
-    current = item.digest
-    change: Change
-    if previous is None:
-        change = "added"
-    elif previous == current:
-        change = "unchanged"
-    else:
-        change = "emptied" if item.value is None else "changed"
-    return FieldChange(field_id=name, change=change, previous_hash=previous, current_hash=current)
-
-
 def prepare(
     locked: LockedJournal, delivery: Delivery, *, actor: str
 ) -> tuple[Tracked, tuple[Event, ...]]:
@@ -130,7 +90,7 @@ def prepare(
     if (
         head is not None
         and delivery.version is None
-        and state.versions[head].content_digest == delivery.content_digest
+        and state.versions[head].content_digest == incoming.content_digest
     ):
         return planner.seen(head)
     return planner.new(incoming)
@@ -168,13 +128,17 @@ class _Planner:
             )
         return tuple(result)
 
+    def _changes(self, known: Fields, version: Version) -> tuple[FieldChange, ...]:
+        empty = {item.field_id for item in self.delivery.statements if item.value is None}
+        return classify(known, version.field_hashes, empty)
+
     def history(self, incoming: Version) -> tuple[Tracked, tuple[Event, ...]]:
         events = self._events(incoming)
         return Tracked(self.kn_id, events[0].event_id, None, "history"), events
 
     def new(self, incoming: Version) -> tuple[Tracked, tuple[Event, ...]]:
         known = baseline(self.state, self.delivery.record)
-        changes = tuple(classify(known, self.delivery.statements))
+        changes = self._changes(known, incoming)
         version = self._events(incoming)[0]
         events = self._events(incoming, ChangeSet(version_id=version.event_id, changes=changes))
         tracked = Tracked(
@@ -185,7 +149,7 @@ class _Planner:
     def finish(self, version_id: str) -> tuple[Tracked, tuple[Event, ...]]:
         """An interrupted write recorded the current version but not yet its change set."""
         known = baseline(self.state, self.delivery.record)
-        changes = tuple(classify(known, self.delivery.statements))
+        changes = self._changes(known, self.state.versions[version_id])
         events = self._events(ChangeSet(version_id=version_id, changes=changes))
         tracked = Tracked(self.kn_id, version_id, events[0].event_id, "current", changes, known)
         return tracked, events
@@ -215,7 +179,7 @@ class _Planner:
         ):
             return Tracked(self.kn_id, version_id, None, "seen"), events
         known = baseline(self.state, delivery.record, at)
-        changes = tuple(classify(known, delivery.statements))
+        changes = self._changes(known, self.state.versions[version_id])
         return Tracked(self.kn_id, version_id, None, "seen", changes, known), events
 
     def repeat(self, version_id: str, head: str | None) -> tuple[Tracked, tuple[Event, ...]]:

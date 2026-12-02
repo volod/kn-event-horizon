@@ -6,29 +6,34 @@ from typing import Literal, Self
 from pydantic import Field, JsonValue, model_validator
 
 from kn.evidence.model import Evidence
-from kn.evidence.records import SourceString
+from kn.evidence.records import SourceString, Time, validity
 from kn.evidence.values import Missing, TextValue, Value
 from kn.evidence.vocabulary import AssertionType, EvidenceClass, LocatorKind
-from kn.identity.model import FieldHash, SourceKey, Version
+from kn.identity.model import FieldHash, ItemHash, SourceKey, Version, item_hash_digest
 from kn.review.model import Digest, Frozen, Instant, Text, digest
 
 # Versions of one record order by this basis, then by fetch time, then by version text.
 type Ordering = Literal["version", "updated", "fetch"]
 _NUMERIC = re.compile(r"[0-9]+")
+_TIMES = {"event", "published", "valid_from", "valid_to"}
 
 
-class Statement(Frozen):
-    """A mapped field that the record states; a null value means the source stated it empty."""
+class Reading(Frozen):
+    """Mapped evidence for a scalar field or one set member."""
 
-    field_id: Text
     value: Value | None = None
     original_value: SourceString | None = None
     original_unit: Text | None = None
     conditions: dict[str, JsonValue] = Field(default_factory=dict)
     locator: Text
+    event: Time | None = None
+    published: Time | None = None
+    valid_from: Time | None = None
+    valid_to: Time | None = None
 
     @model_validator(mode="after")
     def _tracker_owns_empty(self) -> Self:
+        validity(self.valid_from, self.valid_to)
         if isinstance(self.value, Missing) and self.value.reason == "source_empty":
             raise ValueError("state an empty field with a null value; tracking records it")
         if isinstance(self.value, TextValue) and not self.value.text.strip():
@@ -38,11 +43,53 @@ class Statement(Frozen):
     @property
     def digest(self) -> str:
         """The field hash: an empty statement hashes alike whatever its original text."""
-        context = {"conditions": self.conditions, "unit": self.original_unit}
+        times = self.model_dump(mode="json", include=_TIMES, exclude_none=True)
+        context = {"conditions": self.conditions, "unit": self.original_unit, **times}
         if self.value is None:
             return digest({**context, "empty": True})
         value = self.value.model_dump(mode="json")
         return digest({**context, "value": value, "original": self.original_value})
+
+
+class Statement(Reading):
+    """One stated scalar field; a null value means the source stated it empty."""
+
+    field_id: Text
+
+
+class SetItem(Reading):
+    value: Value = Field()
+
+    @model_validator(mode="after")
+    def _has_value(self) -> Self:
+        if isinstance(self.value, Missing):
+            raise ValueError("a set item must state a value")
+        return self
+
+    @property
+    def item_key(self) -> str:
+        # A conversion rule describes how the value was obtained, not the value itself.
+        value = self.value.model_dump(mode="json", exclude={"conversion_rule"})
+        return digest({"value": value, "conditions": self.conditions})
+
+
+class SetStatement(Frozen):
+    """The complete membership stated for one accumulate field in this delivery."""
+
+    field_id: Text
+    locator: Text
+    items: tuple[SetItem, ...]
+
+    @model_validator(mode="after")
+    def _unique_items(self) -> Self:
+        if len({item.item_key for item in self.items}) != len(self.items):
+            raise ValueError("a set states each item once")
+        return self
+
+    def field_hash(self) -> FieldHash:
+        hashes = (ItemHash(item_key=item.item_key, digest=item.digest) for item in self.items)
+        items = tuple(sorted(hashes, key=lambda item: item.item_key))
+        return FieldHash(field_id=self.field_id, digest=item_hash_digest(items), items=items)
 
 
 class Delivery(Frozen):
@@ -65,10 +112,12 @@ class Delivery(Frozen):
     assertion_type: AssertionType
     evidence_class: EvidenceClass
     statements: tuple[Statement, ...] = ()
+    sets: tuple[SetStatement, ...] = ()
 
     @model_validator(mode="after")
     def _consistent(self) -> Self:
-        if len({item.field_id for item in self.statements}) != len(self.statements):
+        fields: tuple[Statement | SetStatement, ...] = (*self.statements, *self.sets)
+        if len({item.field_id for item in fields}) != len(fields):
             raise ValueError("a delivery states each field once")
         if self.parent is not None and (
             self.parent == self.record or self.parent.source != self.record.source
@@ -81,7 +130,7 @@ class Delivery(Frozen):
         if self.ordering == "updated" and self.source_updated_at is None:
             raise ValueError("ordering by updated time requires the source updated time")
         # Refuse unusable provenance before anything reaches the durable journal.
-        self.evidence(self.statements[0].locator if self.statements else "/", self.fetched_at)
+        self.evidence(fields[0].locator if fields else "/", self.fetched_at)
         return self
 
     @property
@@ -91,21 +140,25 @@ class Delivery(Frozen):
 
     @property
     def field_hashes(self) -> tuple[FieldHash, ...]:
-        return tuple(
-            FieldHash(field_id=item.field_id, digest=item.digest)
-            for item in sorted(self.statements, key=lambda item: item.field_id)
-        )
+        hashes = [FieldHash(field_id=item.field_id, digest=item.digest) for item in self.statements]
+        hashes.extend(item.field_hash() for item in self.sets)
+        return tuple(sorted(hashes, key=lambda item: item.field_id))
 
     @property
     def content_digest(self) -> str:
-        return digest([item.model_dump(mode="json") for item in self.field_hashes])
+        return self._content_digest(self.field_hashes)
+
+    @staticmethod
+    def _content_digest(hashes: tuple[FieldHash, ...]) -> str:
+        return digest([item.model_dump(mode="json") for item in hashes])
 
     def version_payload(self) -> Version:
+        hashes = self.field_hashes
         return Version(
             record=self.record,
             version=self.version_text,
-            content_digest=self.content_digest,
-            field_hashes=self.field_hashes,
+            content_digest=self._content_digest(hashes),
+            field_hashes=hashes,
             observed_at=self.fetched_at,
             source_updated_at=self.source_updated_at,
             fetch_id=self.fetch_id,

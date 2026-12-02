@@ -18,7 +18,7 @@ Existing source verification labels retain their meanings and grant no human tim
 
 The registered `kn.core.evidence` ODCS contract,
 [`resources/evidence/claims/1.0.0.json`](../../../src/kn/contracts/resources/evidence/claims/1.0.0.json),
-shares the `evidence` schema with `kn.core.human_verification`. It defines 11 tables and 148
+shares the `evidence` schema with `kn.core.human_verification`. It defines 11 tables and 149
 fields at development version `1.0.0`.
 `make contract-compile` writes its reviewed artifacts under
 [`generated/contracts/kn.core.evidence/`](../../../generated/contracts/kn.core.evidence/docs/contract.md).
@@ -26,7 +26,7 @@ fields at development version `1.0.0`.
 | Table | Key | Holds |
 | --- | --- | --- |
 | `evidence_records` | `evidence_id` | Source, fetch and archive record IDs, redacted origin URI, fetch time, locator kind and locator, rights, licensed excerpt, code and contract digests, curator |
-| `claims` | `claim_key` | KN ID, stable field ID, conditions, source record and version, change set and kind, predecessor, decision reference, provenance copy, original value and unit, one typed value or missing reason, unit conversion, assertion type, evidence class, extraction confidence, imported source label, event/published/valid times with precision, observed and recorded times |
+| `claims` | `claim_key` | KN ID, stable field ID, conditions, source record and version, optional source item key, change set and kind, predecessor, decision reference, provenance copy, original value and unit, one typed value or missing reason, unit conversion, assertion type, evidence class, extraction confidence, imported source label, event/published/valid times with precision, observed and recorded times |
 | `claim_confirmations` | `confirmation_id` | Re-observation of an unchanged claim: source version, evidence, fetch, observed time |
 | `aliases` | `alias_id` | Weak alias with language, normalized key and normalizer, citing its claim; not unique |
 | `text_translations` | `translation_id` | Derived translation of a text claim with method and provenance; one per language |
@@ -79,7 +79,9 @@ evidence row's. Validation refuses:
 Keys are the shared `content_version` digest of the identifying columns. Recording times are
 first-seen columns outside the key, so rerunning the same raw record with the same code yields the
 same evidence ID and claim key. Any change to code digest, locator, source version, conditions or
-value gives a new key. A confirmation is keyed by claim, source version and fetch.
+value gives a new key. A tracked set claim also binds its `source_item_key` in the claim key.
+Scalar claim keys and record review target hashes retain their original format. The item key is
+available as a field review target. A confirmation is keyed by claim, source version and fetch.
 
 ## Idempotent writes
 
@@ -519,10 +521,6 @@ These include the accepted and scheduled findings of the
   A subject replays only at its own claim and decision times, about 2 ms per subject with 1,000
   unrelated decisions in the audit probe. Reopen this when refresh time is measurable against the
   operator workflow at the declared volume.
-- Tracked claims carry no event, published or valid time, and a delivery states each field once.
-  The `valid_from` and `published` time bases therefore see no data time on a tracked claim, and
-  a record can claim only one item of an `accumulate` field. `tracked-claim-times-and-sets` adds
-  both.
 
 ## Verification
 
@@ -548,6 +546,10 @@ These include the accepted and scheduled findings of the
   writes histories to PostgreSQL, checks as-of views and closed versions, idempotent rewrites and
   drift refusal. `tests/integration/test_review_refresh.py` checks that applied decisions
   reproduce every projected fact, outcome, item and decision row after two rebuilds.
+- `tests/identity/test_tracked_claims.py` projects a newer tracked revision by `valid_from` and
+  `published`, checks the union of members across records and replays a pre-change v1 journal.
+  `tests/integration/test_tracked_claim_projection.py` verifies SQL round trips, rollback retry,
+  fact projection and replay of the mapped deliveries after a rebuild.
 - `tests/review/` checks typed composite and locale targets, scope/purpose separation, key types,
   null completeness, UTC and clock errors, actor refusal, event digests, graph conflicts,
   revocation, retry identity, wire schemas and ODCS coverage validation.

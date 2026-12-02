@@ -80,7 +80,11 @@ def test_every_table_declares_record_human_verification_over_stable_ids() -> Non
     assert set(coverage) == set(evidence_tables())
     claims = coverage["claims"]
     stable = {field.field_id for field in evidence_contract().table("claims").fields}
-    assert set(claims.record_fields) == stable
+    item_key = "evidence.claims.source_item_key"
+    # The claim key binds item membership and preserves existing record review targets.
+    assert set(claims.record_fields) | {item_key} == stable
+    assert claims.field_context[item_key] == (*claims.record_fields, item_key)
+    assert "evidence.claims.claim_key" in claims.record_fields
     assert "evidence.claims.source_verification_label" in claims.record_fields
 
 

@@ -66,6 +66,8 @@ def jsonable(row: Row) -> dict[str, Any]:
     """Exact decimals as plain strings, UTC instants, and JSON columns parsed under their names."""
     result: dict[str, Any] = {}
     for name, value in row.items():
+        if name == "source_item_key" and value is None:
+            continue
         if isinstance(value, Decimal):
             value = format(value.normalize(), "f")
         elif isinstance(value, datetime):

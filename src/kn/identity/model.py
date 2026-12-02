@@ -5,7 +5,7 @@ from uuid import UUID
 
 from pydantic import AfterValidator, Field, model_validator
 
-from kn.review.model import Digest, Frozen, Instant, Text
+from kn.review.model import Digest, Frozen, Instant, Text, digest
 
 Authority = Literal["authoritative", "source_qualified", "weak"]
 Method = Literal["authoritative_key", "existing_link", "scored_match", "review_decision", "minted"]
@@ -39,8 +39,6 @@ class SourceKey(Frozen):
 
     @property
     def record_id(self) -> str:
-        from kn.review.model import digest
-
         return digest(self.model_dump(mode="json"))
 
 
@@ -149,9 +147,30 @@ class Attribute(Frozen):
     record: SourceKey | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
+class ItemHash(Frozen):
+    item_key: Digest
+    digest: Digest
+
+
 class FieldHash(Frozen):
     field_id: Text
     digest: Digest
+    # An empty tuple represents a stated empty set; omit this member for legacy scalars.
+    items: tuple[ItemHash, ...] | None = Field(default=None, exclude_if=lambda value: value is None)
+
+    @model_validator(mode="after")
+    def set_digest(self) -> Self:
+        if self.items is not None:
+            keys = [item.item_key for item in self.items]
+            if keys != sorted(set(keys)):
+                raise ValueError("set item hashes must be unique and ordered by item key")
+            if self.digest != item_hash_digest(self.items):
+                raise ValueError("set field digest must bind its item hashes")
+        return self
+
+
+def item_hash_digest(items: tuple[ItemHash, ...]) -> str:
+    return digest([item.model_dump(mode="json") for item in items])
 
 
 class Version(Frozen):
@@ -212,7 +231,7 @@ class Match(Frozen):
     trace: MatchTrace | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
-Change = Literal["added", "changed", "unchanged", "emptied", "not_stated"]
+Change = Literal["added", "changed", "unchanged", "emptied", "not_stated", "removed"]
 
 
 class FieldChange(Frozen):
@@ -222,6 +241,11 @@ class FieldChange(Frozen):
     change: Change
     previous_hash: Digest | None = None
     current_hash: Digest | None = None
+    item_key: Digest | None = Field(default=None, exclude_if=lambda value: value is None)
+
+    @property
+    def slot(self) -> tuple[str, str | None]:
+        return self.field_id, self.item_key
 
     @model_validator(mode="after")
     def hashes(self) -> Self:
@@ -232,6 +256,7 @@ class FieldChange(Frozen):
             "emptied": previous and current and self.previous_hash != self.current_hash,
             "unchanged": current and self.previous_hash == self.current_hash,
             "not_stated": not current,
+            "removed": previous and not current,
         }
         if not expected[self.change]:
             raise ValueError(f"field change {self.change} has inconsistent hashes")
