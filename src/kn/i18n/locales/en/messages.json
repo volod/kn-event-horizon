@@ -146,5 +146,11 @@
   "cli.review_confirm": "Human review by {reviewer}: {proposal}\nType {approval} to apply this exact review:",
   "cli.review_help": "list and decide review items",
   "cli.review_target_help": "prepare a record or field target from a typed query file",
-  "cli.review_auth_error": "Review decisions require approval by the local journal owner on a controlling terminal."
+  "cli.review_auth_error": "Review decisions require approval by the local journal owner on a controlling terminal.",
+  "cli.book_help": "import recovered book packages",
+  "cli.book_import_help": "verify a book-ocr knowledge package and stage its reviewed import",
+  "cli.book_package_help": "book package directory or ZIP",
+  "cli.book_source_help": "reviewed book source configuration",
+  "cli.book_ok": "Book package {snapshot_identity}: {status}. Report: {report}",
+  "cli.package_error": "E_PACKAGE: package refused ({reason}) {member}"
 }

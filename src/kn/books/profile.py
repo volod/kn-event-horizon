@@ -1,0 +1,99 @@
+"""Admit a reviewed `bulk_file` source whose package profile is the book-ocr package."""
+
+from dataclasses import dataclass
+from importlib import import_module
+from pathlib import Path
+from typing import Any, Never
+
+from kn.books.contract import (
+    FIXED_MEMBERS,
+    MANIFEST,
+    PACKAGE_CONTRACT,
+    PACKAGE_VERSION,
+    PINNED_CONTRACTS,
+)
+from kn.books.package import read_book_package
+from kn.engine.packages.files import PackageLimits
+from kn.review.model import digest
+from kn.sources.config import load_runtime_config
+from kn.sources.config.schema import CrawlerConfigError
+
+BULK_FILE = "bulk_file"
+BLOB = "blob"
+SNAPSHOT_HASH = "snapshot_hash"
+
+
+@dataclass(frozen=True, slots=True)
+class BookSourceProfile:
+    source_id: str
+    domain: str
+    config_digest: str
+    limits: PackageLimits
+    licence: str
+    export_policy: str
+    redistribution: str
+    owner_export_approval: str | None
+    approver: str
+    approval_reference: str
+
+
+def book_source_profile(path: Path) -> BookSourceProfile:
+    """The same admission as `kn source run`: a reviewed, enabled profile with its evidence."""
+    config = load_runtime_config(path)
+    access, raw, rights = config["access"], config["raw"], config["rights"]
+    package = access.get("package")
+    if access["method"] != BULK_FILE or package is None:
+        _unsupported(("access",), "declare a bulk_file source with a package profile")
+    contract = package["dataset_contract"]
+    if (contract["id"], contract["version"]) != (PACKAGE_CONTRACT, PACKAGE_VERSION):
+        _unsupported(
+            ("access", "package", "dataset_contract"),
+            "pin the reviewed book-ocr knowledge package contract",
+        )
+    expected = {item["path"] for item in package["expected_files"]}
+    if not {MANIFEST, *FIXED_MEMBERS} <= expected:
+        _unsupported(
+            ("access", "package", "expected_files"), "list every fixed book package member"
+        )
+    _check_parser(config["parse"])
+    if raw["format"] != BLOB or config["cursor"]["strategy"] != SNAPSHOT_HASH:
+        _unsupported(("raw", "format"), "archive book packages as blobs by snapshot hash")
+    return BookSourceProfile(
+        source_id=config["identity"]["source_id"],
+        domain=config["identity"]["source_id"].split(":", 1)[0],
+        config_digest=digest(config),
+        limits=PackageLimits.from_profile(package),
+        licence=rights["licence"],
+        export_policy=rights["export_policy"],
+        redistribution=raw["redistribution"],
+        owner_export_approval=rights.get("owner_export_approval_reference"),
+        approver=config["approval"]["approver"],
+        approval_reference=config["approval"]["reference"],
+    )
+
+
+def profile_summary(profile: BookSourceProfile) -> dict[str, Any]:
+    return {
+        "source_id": profile.source_id,
+        "config_digest": profile.config_digest,
+        "approval_reference": profile.approval_reference,
+    }
+
+
+def _check_parser(parse: dict[str, Any]) -> None:
+    """The entry point must name the shared reader, and the fingerprint the pinned contract."""
+    module, _, name = parse["entry_point"].partition(":")
+    try:
+        parser = getattr(import_module(module), name, None)
+    except ImportError:
+        parser = None
+    if parser is not read_book_package:
+        raise CrawlerConfigError(
+            ("parse", "entry_point"), "parserUnavailable", "name the shared book package reader"
+        )
+    if parse["schema_fingerprint"] != PINNED_CONTRACTS[PACKAGE_CONTRACT][1]:
+        _unsupported(("parse", "schema_fingerprint"), "pin the reviewed package schema digest")
+
+
+def _unsupported(location: tuple[str | int, ...], hint: str) -> Never:
+    raise CrawlerConfigError(location, "unsupportedProfile", hint)
