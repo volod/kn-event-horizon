@@ -24,6 +24,8 @@ def render_result(translator: Translator, command: str, result: dict[str, object
         if result["status"] == "exported":
             return translator.text("cli.skos_ok", **result)
         return translator.text("cli.seed_ok", **result)
+    if command == "book":
+        return translator.text("cli.book_ok", **result)
     if command == "db":
         return translator.text("cli.db_ok")
     if command == "raw":

@@ -1,0 +1,89 @@
+"""The shared package reader refuses what an unpacker must never follow."""
+
+import stat
+import warnings
+import zipfile
+from pathlib import Path
+
+import pytest
+
+from kn.engine.packages.files import (
+    PackageError,
+    PackageLimits,
+    read_package_files,
+    snapshot_identity,
+)
+
+LIMITS = PackageLimits(max_archive_bytes=1 << 20, max_unpacked_bytes=1 << 20, max_files=10)
+
+
+def _zip(path: Path, entries: list[tuple[zipfile.ZipInfo | str, bytes]]) -> Path:
+    with warnings.catch_warnings(), zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
+        # A duplicate name is the hostile input under test, not a writer mistake.
+        warnings.simplefilter("ignore", UserWarning)
+        for name, data in entries:
+            archive.writestr(name, data)
+    return path
+
+
+def _link(name: str) -> zipfile.ZipInfo:
+    info = zipfile.ZipInfo(name)
+    info.external_attr = (stat.S_IFLNK | 0o777) << 16
+    return info
+
+
+def test_a_directory_and_its_zip_have_one_identity(tmp_path: Path) -> None:
+    directory = tmp_path / "package"
+    (directory / "nested").mkdir(parents=True)
+    (directory / "a.json").write_bytes(b"{}")
+    (directory / "nested/b.txt").write_bytes(b"b")
+    archive = _zip(tmp_path / "p.zip", [("nested/b.txt", b"b"), ("a.json", b"{}")])
+    files = read_package_files(directory, LIMITS)
+    assert list(files) == ["a.json", "nested/b.txt"]
+    assert snapshot_identity(files) == snapshot_identity(read_package_files(archive, LIMITS))
+
+
+@pytest.mark.parametrize(
+    ("entries", "reason"),
+    [
+        ([("../escape.json", b"{}")], "unsafe_path"),
+        ([("/absolute.json", b"{}")], "unsafe_path"),
+        ([("dir\\file.json", b"{}")], "unsafe_path"),
+        ([(_link("link"), b"target")], "package_link"),
+        ([("folder/", b"")], "directory_entry"),
+        ([("a.json", b"1"), ("a.json", b"2")], "duplicate_name"),
+        ([(f"f{index}", b"") for index in range(11)], "too_many_files"),
+        ([("big", b"x" * ((1 << 20) + 1))], "unpacked_size"),
+    ],
+)
+def test_hostile_archives_are_refused(
+    tmp_path: Path, entries: list[tuple[zipfile.ZipInfo | str, bytes]], reason: str
+) -> None:
+    archive = _zip(tmp_path / "hostile.zip", entries)
+    with pytest.raises(PackageError) as error:
+        read_package_files(archive, LIMITS)
+    assert error.value.code == reason
+
+
+def test_an_oversized_archive_and_a_non_zip_are_refused(tmp_path: Path) -> None:
+    archive = _zip(tmp_path / "p.zip", [("a", b"a" * 64)])
+    with pytest.raises(PackageError, match="archive_size"):
+        read_package_files(archive, PackageLimits(10, 1 << 20, 10))
+    (tmp_path / "broken.zip").write_bytes(b"not a zip")
+    with pytest.raises(PackageError, match="archive_invalid"):
+        read_package_files(tmp_path / "broken.zip", LIMITS)
+    (tmp_path / "file.tar").write_bytes(b"")
+    with pytest.raises(PackageError, match="package_location"):
+        read_package_files(tmp_path / "file.tar", LIMITS)
+
+
+def test_a_directory_with_a_link_is_refused(tmp_path: Path) -> None:
+    directory = tmp_path / "package"
+    directory.mkdir()
+    (directory / "a.json").write_bytes(b"{}")
+    (directory / "link").symlink_to(directory / "a.json")
+    with pytest.raises(PackageError, match="package_link"):
+        read_package_files(directory, LIMITS)
+    (tmp_path / "alias").symlink_to(directory)
+    with pytest.raises(PackageError, match="package_link"):
+        read_package_files(tmp_path / "alias", LIMITS)

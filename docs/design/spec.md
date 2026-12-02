@@ -1309,6 +1309,55 @@ a general mechanism with tests, or the source stays disabled. When the Drive API
 package within the declared limits, the dataset stays on a local location with the reason
 recorded.
 
+### Book sources
+
+A reference book, such as a spacecraft engineering handbook, supplies documents, terminology, and
+source statements for a domain. It is evidence to cite, never an authority that writes facts.
+KN never recovers a scan itself. The owner recovers it with
+[book-ocr](https://github.com/volod/book-ocr) and supplies its knowledge package: a deterministic
+directory or ZIP of projected Markdown documents with page citations, the book's own ontology and
+SKOS scheme, taxonomy mapping proposals, a knowledge graph, a review summary, and a manifest of
+member digests. The [book-ocr integration design](integrations/book-ocr.md) records the contract.
+
+A book is a `bulk_file` source whose package profile pins the book-ocr package contract and its
+schema digests. `kn book import` admits it as `kn source run` admits a source: an enabled
+configuration with its rights review and evidence. It then:
+
+- verifies every member against the manifest, refuses a missing, changed, or unlisted member, a
+  link or unsafe path, a contract digest KN has not reviewed, and a member that records another
+  class than the manifest, before anything is staged;
+- keeps every document's evidence as a PDF page and character span, with origin
+  `urn:sha256:<book>`, the capture time, the importer's code digest, and the citation contract
+  digest; a span that touches an uncertainty marker is refused as evidence;
+- stages the book's ontology as a `native`, `unverified` concept scheme and classifies every
+  proposed concept, typed term, open proposal, mapping, and relation as `accepted`, `duplicate`,
+  `needs_mapping`, or `rejected` with a reason. A mapping is never accepted on import, a relation
+  is a reported assertion awaiting review, and a label equal to a reviewed KN concept is a mapping
+  question, never a merge;
+- binds the declared class to the source's reviewed rights. `local-only` requires a `forbidden`
+  or `owner_private` export policy, so nothing from the book reaches dashboards, Obsidian
+  exports, or interchange packages unless the owner opts in. `redistributable` is only the
+  operator's declaration, and KN's own export policy still decides;
+- reports the book's open review work (queue entries and open markers per page) as a quality
+  result, never a silent drop.
+
+The same package under the same configuration and code is `not_modified`, whether it arrives as a
+directory or a rebuilt ZIP. A book-ocr review decision is a transcription decision about the
+scan: it never becomes a human verification of a KN fact. KN mints its own IDs and records the
+book's concept IDs as source-qualified identifiers.
+
+Boundary: no recovery, OCR, or model inside KN; no book content in the repository; no automatic
+promotion of a book concept, mapping, or relation to reviewed vocabulary or canonical fact.
+
+Evaluation: at a pinned book-ocr release, the fixture package imports with page-and-span evidence
+for every document, a reconciliation report that classifies every proposed row with a reason, no
+export audience for `local-only`, and `not_modified` on repetition. Tampered, unlisted, hostile,
+drifted, and wider-rights packages are refused with stable reasons. Through the engine, the
+package is archived as a blob snapshot and replays to the same evidence and proposal keys.
+
+Negative result: a package whose evidence cannot be held as a page and span is refused rather than
+imported without locators.
+
 ### Data interchange
 
 Interchange separates three layers so that a change in one is absorbed by one mapping:
@@ -1896,6 +1945,7 @@ ready required tasks in written order before optional work.
 | 24 | `operations-hardening` | planned | Restore drill, performance gate, and security suite pass on the target host with measured objectives | - |
 | 25 | `release-readiness` | planned | Migration mode preserves data, refuses breaking changes and rebuild, freezes the interchange contract, and every evaluation has evidence | - |
 | 26 | `ai-extraction` | planned | Labeled fixtures show zero unsupported published claims within the VRAM budget; ingestion is unaffected without it | - |
+| 27 | `book-sources` | planned | The pinned fixture package imports with page-and-span evidence and a classified reconciliation, `local-only` has no export audience, repetition is `not_modified`, and hostile packages are refused | [Book package import](../impl/current/book-sources.md) |
 
 ## Extending This Specification
 

@@ -329,6 +329,107 @@ every source suite and every rebuild.
   failing regression test. `make ci` passes with the scheduled tasks in the plan.
 - Documentation target: `current/ingestion-engine.md` listed in the [areas index](current.md#areas).
 
+### Recovered book sources -- `book-sources`
+
+#### book-package-archive-load
+
+A book package is verified and staged for review under `DATA_DIR`, but it never enters the raw
+archive or the evidence store, so a rebuild cannot reproduce it and no claim can cite its spans.
+
+- Serves: `book-sources` -- [Book sources](../design/spec.md#book-sources)
+- Agent status: CLEAR
+- Requires: `ingestion-engine-implementation-audit`
+- Dependencies: The [staged book import](current/book-sources.md) and the
+  `prefetched-dataset-method` package path and location variable; the pinned book-ocr fixture
+  package in the `dev` extra.
+- User-visible outcome: `kn source run` of an enabled book source reads the package from its
+  location variable, archives it as one blob snapshot, writes the page-and-span evidence rows
+  through the evidence store, opens each reported relation as an unreviewed review item, and
+  stages the scheme proposals for the reviewed vocabulary import. Replay from the archive gives
+  the same evidence IDs and proposal keys.
+- Scope boundary: The book source through the shared prefetched path, its archive placement, the
+  evidence writes, the relation review items, and replay. No canonical fact, no reviewed seed
+  write, no claim extraction from book text, and no book-specific branch in engine code.
+- Data and artifact paths: `src/kn/books/`, `src/kn/engine/`, `tests/books/`, `tests/engine/`.
+- Execution path: Fixture-first with the pinned `book_ocr.testing` package: run, repeat, replay
+  from the archive, and rebuild.
+- Acceptance gates: The fixture run commits one blob snapshot and its evidence rows; a repeat is
+  `not_modified`; replay and rebuild reproduce every evidence ID and proposal key; a tampered
+  archive and a package with a missing or unlisted member are refused. `make ci` passes.
+- Documentation target: [Book sources](current/book-sources.md).
+
+#### book-export-exclusion
+
+The staged import marks a `local-only` book with no export audience, but no export path reads that
+mark yet, so nothing proves that its rows stay out of dashboards, Obsidian exports, and
+interchange packages.
+
+- Serves: `book-sources` -- [Book sources](../design/spec.md#book-sources)
+- Agent status: CLEAR
+- Requires: `book-package-archive-load`
+- Dependencies: The export audience in `kn.books.rights` and the rights filters of each export
+  path that exists when the task starts: the Obsidian export, interchange package export, and the
+  analytics marts.
+- User-visible outcome: A `local-only` book's documents, evidence, concepts, and relations never
+  appear in any KN export, and an owner-approved `owner_private` book reaches only the owner's
+  exports.
+- Scope boundary: A shared book-rights fixture that every export suite runs, and the filter calls
+  it needs. Export features themselves stay with their groups.
+- Data and artifact paths: `src/kn/books/rights.py`, `tests/books/`, and each export suite.
+- Execution path: Load the fixture book as `local-only`, `owner_private`, and `redistributable`
+  with a `permitted` policy, then run every existing export.
+- Acceptance gates: Every existing export holds zero rows from the `local-only` book and counts
+  them as excluded; the owner-approved case reaches only the owner audience; the export audit of
+  each later export group reruns this fixture. `make ci` passes.
+- Documentation target: [Book sources](current/book-sources.md).
+
+#### book-ocr-release-repin
+
+The book import pins the book-ocr release candidate. The final release follows the owner's checks
+and the consumer verification, and KN must re-pin it without silently accepting a contract change.
+
+- Serves: `book-sources` -- [Book sources](../design/spec.md#book-sources)
+- Agent status: CLEAR
+- Dependencies: The book-ocr `v1.0.0` tag and its release notes; until it exists the task waits.
+- User-visible outcome: KN's `dev` extra and lock pin the final release, and the book tests pass
+  against its fixture.
+- Scope boundary: The pin, the lock, `PINNED_CONTRACTS`, and the integration design. A changed
+  package schema version or digest reopens the consumer acceptance in both repositories instead
+  of being absorbed here.
+- Data and artifact paths: `pyproject.toml`, `uv.lock`, `src/kn/books/contract.py`,
+  `docs/design/integrations/book-ocr.md`.
+- Execution path: Re-pin, compare every contract digest with the release notes, and run
+  `tests/books/`.
+- Acceptance gates: The digests equal the release notes or the difference is routed to both
+  consumer acceptances; `tests/books/` passes against the final fixture; `make ci` passes.
+- Documentation target: [Book sources](current/book-sources.md).
+
+#### book-sources-implementation-audit
+
+A book is the first source whose evidence is a page and span of a document KN did not fetch, so a
+defect in its verification, locators, or rights would cite or export text KN cannot stand behind.
+
+- Serves: `book-sources` -- [Book sources](../design/spec.md#book-sources)
+- Agent status: CLEAR
+- Requires: `book-package-archive-load`, `book-export-exclusion`, `book-ocr-release-repin`
+- Dependencies: The accepted task records of the group, the book-ocr consumer acceptance record,
+  and the [implementation audit](../guide/planning-workflow.md#implementation-audits) checks.
+- User-visible outcome: Every clause of the book sources specification names its test, and every
+  finding has a disposition.
+- Scope boundary: Focus: package identity against `not_modified` across directory and ZIP forms
+  and importer changes; locators against citation sidecars and markers; classification against
+  KN's reviewed vocabulary; the class on every member and the export audience; replay and rebuild;
+  hostile archives. Fixes only; new behavior becomes plan tasks.
+- Data and artifact paths: `src/kn/books/`, `src/kn/engine/packages/`, `tests/books/`,
+  `docs/impl/plan.md`, and the task record.
+- Execution path: Rerun the group's acceptance commands, plant a marker-overlapping evidence
+  span, a member with another class, a rebuilt ZIP, and a changed configuration, and import a
+  whole recovered book on the owner's host.
+- Acceptance gates: Each planted hazard is refused or classified as the specification states; the
+  whole-book import's counts, time, and peak memory are recorded; every finding has a severity,
+  evidence, and a disposition, and no `blocker` is accepted. `make ci` passes.
+- Documentation target: [Book sources](current/book-sources.md).
+
 ### Parts and measurements -- `part-supply-model`
 
 #### vendor-information-coverage
@@ -2384,6 +2485,84 @@ prompts would be costly to unwind.
   regression test. `make ci` passes with the scheduled tasks in the plan.
 - Documentation target: `current/ai-extraction.md` listed in the [areas index](current.md#areas).
 
+### Book knowledge extensions -- `book-extensions`
+
+#### book-obsidian-references (optional)
+
+KN's evidence notes can name a book page, but the operator's book vault already holds the page's
+recovered text, so a reader has no route from a KN note to the passage it cites.
+
+- Serves: `book-sources` -- [Book sources](../design/spec.md#book-sources)
+- Agent status: CLEAR
+- Requires: `obsidian-export-implementation-audit`, `book-sources-implementation-audit`
+- Dependencies: The `vault_file` and `vault_anchor` of each citation row in the package.
+- User-visible outcome: A KN evidence note that cites a book names the PDF page and the book vault
+  note and anchor as an explicit reference.
+- Scope boundary: Explicit references only, never a wikilink into another vault; nothing for a
+  book whose export audience excludes the reader.
+- Data and artifact paths: `src/kn/books/`, the Obsidian export modules, `tests/books/`.
+- Execution path: Export the fixture book's evidence notes under each rights case.
+- Acceptance gates: Every cited span resolves to its vault reference; the vault link check treats
+  them as explicit references; restricted books add none. `make ci` passes.
+- Documentation target: [Book sources](current/book-sources.md).
+
+#### book-concept-identity-matching (optional)
+
+Book concepts and typed terms that equal a KN concept or object are classified `needs_mapping`,
+but nothing proposes the match, so the reviewer starts every one from a label.
+
+- Serves: `book-sources` -- [Book sources](../design/spec.md#book-sources)
+- Agent status: CLEAR
+- Requires: `book-sources-implementation-audit`
+- Dependencies: The identity match engine and the reviewed vocabulary.
+- User-visible outcome: Each `needs_mapping` concept and typed term carries scored match
+  candidates with their method, reviewable through `kn review`.
+- Scope boundary: Candidates only; a label alone never merges, and a decision stays a KN review.
+- Data and artifact paths: `src/kn/books/`, `src/kn/identity/matching/`, `tests/books/`.
+- Execution path: Plant equal, near, and conflicting labels in a fixture KN vocabulary.
+- Acceptance gates: Equal labels yield a top candidate, conflicting ones a review item, and no
+  candidate is accepted without a decision. `make ci` passes.
+- Documentation target: [Book sources](current/book-sources.md).
+
+#### book-claim-extraction (optional)
+
+A book's statements stay as text spans; KN cannot yet propose claims from them for review.
+
+- Serves: `book-sources` -- [Book sources](../design/spec.md#book-sources)
+- Agent status: RUN NEEDED
+- Requires: `ai-extraction-implementation-audit`, `book-sources-implementation-audit`
+- Dependencies: The local extraction service and its gate; a book whose rights permit
+  extraction.
+- User-visible outcome: Candidate claims from permitted book text cite their page and span,
+  carry the evidence class `extracted_candidate`, and wait for review.
+- Scope boundary: Permitted text only, never a span over a marker, never a published claim
+  without review, and never a book-ocr review decision as a human verification.
+- Data and artifact paths: `src/kn/books/`, the extraction modules, `tests/books/`.
+- Execution path: Labeled fixture spans from the pinned fixture package, then a declared local run
+  on a recovered book sample.
+- Acceptance gates: Zero unsupported claims on the labeled fixtures; every candidate resolves to
+  a page and span outside markers; precision and recall recorded. A model that cannot meet the
+  gate is not enabled. `make ci` passes.
+- Documentation target: [Book sources](current/book-sources.md).
+
+#### book-extensions-implementation-audit (optional)
+
+The extensions reach the Obsidian export, identity matching, and model extraction, where a book's
+rights or its uncertainty could leak into shared output.
+
+- Serves: `book-sources` -- [Book sources](../design/spec.md#book-sources)
+- Agent status: CLEAR
+- Requires: `book-obsidian-references`, `book-concept-identity-matching`,
+  `book-claim-extraction`
+- Dependencies: The accepted records of the group.
+- User-visible outcome: Every extension clause names its test and every finding its disposition.
+- Scope boundary: Rights per audience, marker spans, and review boundaries. Fixes only.
+- Data and artifact paths: `src/kn/books/`, `tests/books/`, and the task record.
+- Execution path: Rerun the group's acceptance commands with restricted and permitted books.
+- Acceptance gates: No restricted book content in any export, no accepted match or claim
+  without a decision, and `make ci` passes.
+- Documentation target: [Book sources](current/book-sources.md).
+
 ## Human-Assisted Tasks
 
 ### Ingestion engine -- `ingestion-engine`
@@ -2653,3 +2832,28 @@ Leaving the development phase is the owner's decision.
 - Execution path: The owner reviews the checklist and decides.
 - Acceptance gates: A recorded decision with its scope.
 - Documentation target: `current/release.md` listed in the [areas index](current.md#areas).
+
+### Book sources -- `book-sources`
+
+#### approve-book-source
+
+A real book is the owner's material under the owner's rights. Only the owner can review those
+rights and enable its source.
+
+- Serves: `book-sources` -- [Book sources](../design/spec.md#book-sources)
+- Agent status: HUMAN-GATED
+- Dependencies: Agent support: a book source configuration from the
+  [template](../guide/templates/book-source.yaml) kept outside the repository, the staged import
+  report of the book's package, and its enablement evidence. Human step that gates completion:
+  the owner records the rights review, the declared class, and the enabled decision.
+- User-visible outcome: An enabled book source whose rights review names its class and export
+  policy.
+- Scope boundary: One decision per book. No book content in the repository.
+- Data and artifact paths: The owner's private configuration directory and
+  `$DATA_DIR/book-import/`.
+- Execution path: The agent prepares the configuration and import report; the owner reviews and
+  enables.
+- Human step: Review the rights and approve the source.
+- Acceptance gates: The enabled configuration validates, its class equals the package's, and a
+  `local-only` book has no export audience.
+- Documentation target: [Book sources](current/book-sources.md).

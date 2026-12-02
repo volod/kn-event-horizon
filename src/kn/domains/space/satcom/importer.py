@@ -9,7 +9,8 @@ from sqlalchemy.engine import Connection
 from kn.contracts.loader import canonical
 from kn.contracts.model import Contract
 from kn.contracts.sqlalchemy import metadata
-from kn.domains.space.satcom.package import Package, file_manifest
+from kn.domains.space.satcom.package import Package
+from kn.engine.packages.files import file_manifest
 
 BATCH_SIZE = 500
 IMPORT_LOCK_NAMESPACE = 0x4B4E494D

@@ -17,9 +17,11 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from kn.archive.config import INDEX_VARIABLE, ROOT_VARIABLE
 from kn.archive.model import ArchiveError
+from kn.books import import_book_package
 from kn.contracts.diagnostics import ContractError
 from kn.db.rebuild import RebuildRefused
 from kn.engine.checkpoints import DEFAULT_SCOPE
+from kn.engine.packages.files import PackageError
 from kn.engine.runner import source_operation
 from kn.evidence.ranking import DEFAULT_AUDIENCE, Audience
 from kn.i18n import Translator
@@ -138,6 +140,7 @@ def build_parser(
         default=Path(os.environ.get("DATA_DIR", ".data")),
         help=tr.text("cli.data_dir_help"),
     )
+    _book_arguments(subcommands, tr, parser_class)
     vocabulary = subcommands.add_parser("vocabulary", help=tr.text("cli.vocabulary_help"))
     actions = vocabulary.add_subparsers(
         dest="action", required=True, title=tr.text("cli.commands"), parser_class=parser_class
@@ -157,6 +160,26 @@ def build_parser(
             help=tr.text("cli.data_dir_help"),
         )
     return parser
+
+
+def _book_arguments(
+    subcommands: "argparse._SubParsersAction[OperatorParser]",
+    tr: Translator,
+    parser_class: type[OperatorParser],
+) -> None:
+    book = subcommands.add_parser("book", help=tr.text("cli.book_help"))
+    actions = book.add_subparsers(
+        dest="action", required=True, title=tr.text("cli.commands"), parser_class=parser_class
+    )
+    command = actions.add_parser("import", help=tr.text("cli.book_import_help"))
+    command.add_argument("package", type=Path, help=tr.text("cli.book_package_help"))
+    command.add_argument("--source", type=Path, required=True, help=tr.text("cli.book_source_help"))
+    command.add_argument(
+        "--data-dir",
+        type=Path,
+        default=Path(os.environ.get("DATA_DIR", ".data")),
+        help=tr.text("cli.data_dir_help"),
+    )
 
 
 def _identity_arguments(
@@ -253,8 +276,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     except RebuildRefused:
         _report_error(translator.text("cli.rebuild_refused"), "E_INPUT", json_output)
         return 1
-    except ArchiveError as error:
-        _report_archive_error(translator, error, json_output)
+    except (ArchiveError, PackageError) as error:
+        _report_storage_error(translator, error, json_output)
         return 1
     except operator.IdentityAuthorizationError:
         code = "E_REVIEW_AUTH" if args.command == "review" else "E_IDENTITY_AUTH"
@@ -298,6 +321,17 @@ def _report_error(
     _LOG.error("%s", json.dumps({"error": error}, ensure_ascii=True) if json_output else message)
 
 
+def _report_storage_error(
+    translator: Translator, error: ArchiveError | PackageError, json_output: bool
+) -> None:
+    if isinstance(error, PackageError):
+        diagnostic = error.diagnostic()
+        message = translator.text("cli.package_error", **diagnostic)
+        _report_error(message, "E_PACKAGE", json_output, diagnostic)
+    else:
+        _report_archive_error(translator, error, json_output)
+
+
 def _report_archive_error(translator: Translator, error: ArchiveError, json_output: bool) -> None:
     details = {"reason": error.code}
     roots = {"archive_root_required": ROOT_VARIABLE, "index_root_required": INDEX_VARIABLE}
@@ -330,6 +364,8 @@ def _run(args: argparse.Namespace, translator: Translator) -> dict[str, object]:
         return _run_raw(args)
     if args.command == "source":
         return _run_source(args)
+    if args.command == "book":
+        return import_book_package(args.package, args.source, args.data_dir)
     if args.command == "vocabulary":
         if args.action == "export":
             return export_scheme(args.scheme, args.data_dir)

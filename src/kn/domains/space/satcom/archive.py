@@ -6,7 +6,8 @@ import tempfile
 from pathlib import Path
 
 from kn.contracts.loader import canonical
-from kn.domains.space.satcom.package import Package, file_manifest
+from kn.domains.space.satcom.package import Package
+from kn.engine.packages.files import file_manifest
 
 
 def archive(package: Package, data_dir: Path) -> Path:

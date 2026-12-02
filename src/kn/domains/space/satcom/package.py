@@ -1,14 +1,13 @@
 """Validate complete source packages before archiving or touching a database."""
 
 import csv
-import hashlib
 import io
 from dataclasses import dataclass
 from pathlib import Path
 
-from kn.contracts.loader import canonical
 from kn.contracts.model import Contract, Field, Table
 from kn.domains.space.satcom.validation import Row, row
+from kn.engine.packages.files import file_manifest, snapshot_identity
 
 CSV_DIRECTORY = "reference_tables_enriched"
 
@@ -28,17 +27,10 @@ class Package:
         }
 
 
-def file_manifest(files: dict[str, bytes]) -> list[dict[str, str | int]]:
-    return [
-        {"path": name, "sha256": hashlib.sha256(data).hexdigest(), "size_bytes": len(data)}
-        for name, data in sorted(files.items())
-    ]
-
-
 def read_package(path: Path, contract: Contract) -> Package:
     """Use contracted CSVs as the relational input; preserve every other package file as bytes."""
     files = _read_files(path)
-    import_id = hashlib.sha256(canonical(file_manifest(files)).encode()).hexdigest()
+    import_id = snapshot_identity(files)
     raw_rows: dict[str, list[dict[str, str]]] = {}
     rows: dict[str, list[Row]] = {}
     expected = {f"{CSV_DIRECTORY}/{table.name}.csv" for table in contract.tables if table.csv}
