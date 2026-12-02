@@ -15,7 +15,7 @@ default. Keep that journal with the archive to reproduce the same KN IDs on repl
 
 Enabled runs and replay require passing [crawler enablement evidence](source-management.md#enablement-evidence)
 and a deployed [enabled decision](source-management.md#reviewed-lifecycle-registry) with the
-same approver and reference. The runner supports one reviewed `http_json` endpoint, one
+same approver and reference. The HTTP runner supports one reviewed `http_json` endpoint, one
 `snapshot_hash` checkpoint stream (`default`, `live`), and WARC captures. Use the
 [crawler profile template](../../guide/templates/source-crawler-config.yaml) and the
 [HTTP controls below](#http-acquisition) to review an endpoint before enabling it.
@@ -38,6 +38,15 @@ drift, or invalid record key leaves the previous checkpoint and claims in place.
 
 Manual [authorized samples](source-management.md#sampling-authorization) use the same HTTP
 acquisition and archive path with a separate decision budget and attempt namespace.
+
+## Local prefetched packages
+
+For an enabled `bulk_file` profile with a package contract, an installed package adapter
+validates a local directory or ZIP and supplies the database projection. The shared runner
+handles location resolution, blob commits, attempts, and snapshot-hash checkpoints. Unchanged
+member content under the same configuration and code returns `not_modified`. Package
+projections replay from retained blobs during development rebuilds. The
+[book adapter](book-sources.md#run-and-replay-an-enabled-book-source) uses this path.
 
 ## HTTP acquisition
 
@@ -91,7 +100,7 @@ matching rule, and allows on ties. Robots rules are reused within the acquisitio
 ## Retry and replay
 
 The session lock covers registration, acquisition, and the load commit for one source and scope.
-A run keeps one batch named `snapshot` under
+An HTTP run keeps one batch named `snapshot` under
 `$KN_RAW_ARCHIVE_DIR/captures/<domain>/<source-id>/<run-id>/`. A fresh run retains a new response
 even when its bytes match the checkpoint. Unchanged bytes under the same profile and code produce
 no new identity events, claims, or revision.
@@ -215,8 +224,8 @@ these tables, including committed checkpoint lag and the last fetch confirmation
   [mapping and quality rules](../plan.md#mapping-and-quality-rules) and the source-specific tasks.
 - [Mapping and quality rules](../plan.md#mapping-and-quality-rules) owns generalized validation and
   per-record quarantine. The fixture engine accepts or stops the snapshot as a unit.
-- [Rebuild from raw](../plan.md#rebuild-from-raw) owns automatic discovery and full rebuild replay.
-  The fixture engine replays one explicitly selected batch. After `kn db rebuild`, replay each
+- [Rebuild from raw](../plan.md#rebuild-from-raw) owns full rebuild replay across acquisition
+  methods. The HTTP runner replays one explicitly selected batch. After `kn db rebuild`, replay each
   archived run of a loaded source before its next `kn source run`. A fetch first ends in
   `E_INPUT` and leaves an unfinished attempt that each retry resumes. Replay also requires an
   enabled profile and catalogue row, so a paused source cannot be restored yet.

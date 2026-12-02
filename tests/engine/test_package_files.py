@@ -87,3 +87,24 @@ def test_a_directory_with_a_link_is_refused(tmp_path: Path) -> None:
     (tmp_path / "alias").symlink_to(directory)
     with pytest.raises(PackageError, match="package_link"):
         read_package_files(tmp_path / "alias", LIMITS)
+
+
+def test_a_directory_member_is_bounded_at_its_observed_size(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    member = tmp_path / "a.json"
+    member.write_bytes(b"{}")
+    with pytest.raises(PackageError, match="unpacked_size"):
+        read_package_files(tmp_path, PackageLimits(10, 1, 10))
+
+    original_open = Path.open
+
+    def grow_before_read(path: Path, mode: str):
+        if path == member and mode == "rb":
+            with original_open(path, "ab") as writer:
+                writer.write(b"changed")
+        return original_open(path, mode)
+
+    monkeypatch.setattr(Path, "open", grow_before_read)
+    with pytest.raises(PackageError, match="package_changed"):
+        read_package_files(tmp_path, LIMITS)

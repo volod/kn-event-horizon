@@ -32,9 +32,16 @@ class SnapshotProfile:
     max_records: int
     sampling: SamplingDecision | None
 
+    @property
+    def request_budget(self) -> int:
+        return self.http.max_requests
+
 
 def snapshot_profile(path: Path, *, allow_sampling: bool = False) -> SnapshotProfile:
-    config = load_runtime_config(path, allow_sampling=allow_sampling)
+    return http_profile(load_runtime_config(path, allow_sampling=allow_sampling))
+
+
+def http_profile(config: dict[str, Any]) -> SnapshotProfile:
     access, cursor, raw, mapping, quality = (
         config[key] for key in ("access", "cursor", "raw", "mapping", "quality")
     )

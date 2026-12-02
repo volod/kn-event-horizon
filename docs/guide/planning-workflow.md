@@ -22,14 +22,14 @@ observed behavior, impact, and an acceptance check when scheduling an unfixed bu
 
 ## Task lanes
 
-Use **Agent Implementation Tasks** when an agent can reach acceptance using repository fixtures,
-deterministic tools, or an authorized non-interactive run:
+The forward plan uses one **Implementation Tasks** section. Tasks default to the agent lane
+when an agent can reach acceptance using repository fixtures, deterministic tools, or an
+authorized non-interactive run.
 
 - `CLEAR`: code, tests, and docs can finish locally.
 - `RUN NEEDED`: implementation is deterministic, but acceptance includes a declared heavier run.
 
-Use **Human-Assisted Tasks** when acceptance itself needs a person or authority unavailable to an
-agent:
+Use `Lane: HUMAN` when acceptance itself needs a person or authority unavailable to an agent.
 
 - `BLOCKED BY HUMAN`: an agent can prepare support, but a human-provided artifact gates completion.
 - `HUMAN-GATED`: the outcome is human judgment, authorization, private access, or spend approval.
@@ -44,20 +44,25 @@ that states what would reopen the question.
 Use the optional `Requires` field for open tasks that must leave the plan before work can start.
 List backticked task IDs separated by commas. IDs can refer to either lane. The integrity check
 rejects missing IDs, cycles, and required tasks that depend on optional work.
-Within each lane, prerequisites must appear before their dependents, including an ancestor
-reached through the other lane. Cross-lane gates keep their own lane and remain blocking.
+Every prerequisite must appear before its dependents in the written sequence, including when
+the tasks belong to different lanes. For each agent task with open human prerequisites, list all
+human tasks reachable through its `Requires` chain under `Human prerequisites`. The plan check
+rejects missing and stale entries. An approval stays in the human lane and applies to its
+declared scope.
 
 ```markdown
 - Requires: `prepare-fixtures`, `approve-inputs`
+- Human prerequisites: `approve-inputs`
 ```
 
 Use the required `Dependencies` field for external inputs, manual prerequisites, or evidence
 needed at acceptance. Use `none.` when there is no additional prerequisite. A human-lane task
 should name the specific input, decision, or authorization required and what an agent can prepare.
 
-Long prerequisite lists can continue on the next line with two spaces of indentation.
+Both prerequisite lists can continue on the next line with two spaces of indentation.
 
-`make plan-status` skips tasks with an open `Requires` entry, then lists priority in each lane.
+`make plan-status` reports how many agent tasks have human prerequisites. It skips tasks with an
+open `Requires` entry when it lists priority in each lane.
 Check the `Dependencies` field and the task's acceptance gates before starting.
 
 Tasks can label contracts and fixture-based storage work `Execution stage: MODEL`. Other work
@@ -87,21 +92,23 @@ Describe the unresolved operator problem in present or future tense.
 - Documentation target: [Current-state area](../impl/current.md#areas).
 ```
 
-The plan integrity gate requires every field. Human-lane tasks use a human-lane status. Optional
-agent work follows all required agent work; within the human lane it follows required work for
-the same capability.
+The plan integrity gate requires the fields above. `Lane` and the prerequisite fields apply as
+described in [Prerequisites and scheduling](#prerequisites-and-scheduling). Human tasks use a
+human-lane status. Optional agent work follows all required agent work. Optional human work
+follows required human work for the same capability.
 
 ## Ordering
 
-The agent lane consists of contiguous delivery groups. Name the group for an observable outcome,
-place prerequisites before dependents, and keep the specification owner in each task's `Serves`
-field. A group may cross capability boundaries. Keep required groups first. Human tasks retain
-their capability headings and explicit approvals. Scan past a blocked task to find independent
+Keep each delivery group's agent tasks together and name the group for an observable outcome.
+The group's tasks can serve different capabilities. Keep the specification owner in each task's
+`Serves` field. Place human tasks next to the preparation or handoff they gate, before any
+dependent task. Keep required agent groups first and scan past blocked tasks for independent
 ready work. MODEL and DELIVERY can occur in either order when dependencies permit it.
 
-End each group with `<group-id>-implementation-audit`. Its prerequisites cover every open member,
-including measured runs, directly or through another member. A consumer in another agent group
-requires the producing audit, directly or transitively. Name any human decisions separately.
+End each group's agent work with `<group-id>-implementation-audit`. Its prerequisites cover every
+open agent member, including measured runs, directly or through another member. A consumer in
+another agent group requires the producing audit, directly or transitively. Name any human
+decisions separately.
 Keep a human approval that enables the group's own run inside that dependency path. Split fixture
 delivery and external acceptance when one can be audited independently. Once only the audit
 remains, keep its heading and run it against accepted records.
@@ -190,9 +197,10 @@ Before reporting completion:
    [closed-research register](../impl/future-research.md) in the same change that removes the task
    from the plan, and link the section from the record. A task that reopened a closed question
    rewrites or removes that section as described in [Closed research](#closed-research).
-5. Remove the accepted task and its ID from downstream `Requires` fields. Add links to current
-   facts in `Dependencies` where useful. Mark a newly available capability `shipped` and link its current
-   documentation.
+5. Remove the accepted task and its ID from downstream `Requires` fields. Refresh the
+   `Human prerequisites` lists of affected agent tasks using their remaining dependency chains.
+   Add links to current facts in `Dependencies` where useful. Mark a newly available capability
+   `shipped` and link its current documentation.
 6. Run `make ci` on the resulting tree, including documentation links and spec-plan integrity.
    Capture the final counts and close the record when all gates pass.
 7. Review the diff and report verification, count changes, affected capabilities, and open gates.

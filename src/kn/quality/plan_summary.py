@@ -9,8 +9,8 @@ from pathlib import Path
 from kn.quality.plan_dependencies import prerequisites
 from kn.quality.plan_integrity import PLAN_DOC, integrity_findings
 from kn.quality.plan_model import (
-    AGENT_SECTION,
-    HUMAN_SECTION,
+    AGENT_LANE,
+    HUMAN_LANE,
     Task,
     read_tasks,
 )
@@ -22,8 +22,8 @@ _LOG = logging.getLogger(__name__)
 INVALID_PLAN_MESSAGE = "plan is invalid; run make lint-spec-plan"
 
 
-def _lane_priority(tasks: list[Task], section: str) -> str:
-    lane_tasks = [task for task in tasks if task.section == section]
+def _lane_priority(tasks: list[Task], lane: str) -> str:
+    lane_tasks = [task for task in tasks if task.lane == lane]
     candidates = (task for task in lane_tasks if not prerequisites(task))
     # The agent document order already follows audited delivery groups.
     task = min(
@@ -34,7 +34,8 @@ def _lane_priority(tasks: list[Task], section: str) -> str:
     if task is None:
         return "all waiting on prerequisites" if lane_tasks else "none"
     optional = " (optional)" if task.optional else ""
-    return f"{task.identifier}{optional} [{task.group}]"
+    group = task.serves if lane == HUMAN_LANE and task.serves else task.group
+    return f"{task.identifier}{optional} [{group}]"
 
 
 def summary_lines(project_root: Path) -> list[str]:
@@ -46,9 +47,11 @@ def summary_lines(project_root: Path) -> list[str]:
     status_counts = Counter(task.agent_status for task in tasks)
     lines = [
         f"tasks: {len(tasks)}",
-        f"agent lane: {sum(task.section == AGENT_SECTION for task in tasks)}",
-        f"human lane: {sum(task.section == HUMAN_SECTION for task in tasks)}",
+        f"agent lane: {sum(task.lane == AGENT_LANE for task in tasks)}",
+        f"human lane: {sum(task.lane == HUMAN_LANE for task in tasks)}",
     ]
+    human_blocked = sum("human prerequisites" in task.fields for task in tasks)
+    lines.append(f"agent tasks with human prerequisites: {human_blocked}")
     if status_counts:
         rendered = ", ".join(
             f"{status}={count}" for status, count in sorted(status_counts.items()) if status
@@ -59,8 +62,8 @@ def summary_lines(project_root: Path) -> list[str]:
         "execution stages: "
         + ", ".join(f"{stage}={count}" for stage, count in sorted(stages.items()))
     )
-    lines.append(f"priority agent task: {_lane_priority(tasks, AGENT_SECTION)}")
-    lines.append(f"priority human task: {_lane_priority(tasks, HUMAN_SECTION)}")
+    lines.append(f"priority agent task: {_lane_priority(tasks, AGENT_LANE)}")
+    lines.append(f"priority human task: {_lane_priority(tasks, HUMAN_LANE)}")
     return lines
 
 

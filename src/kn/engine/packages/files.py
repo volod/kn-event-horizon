@@ -91,10 +91,15 @@ def _directory(root: Path, limits: PackageLimits) -> dict[str, bytes]:
             raise PackageError("special_file", name)
         if len(files) == limits.max_files:
             raise PackageError("too_many_files")
-        data = item.read_bytes()
-        total += len(data)
-        if total > limits.max_unpacked_bytes:
+        remaining = limits.max_unpacked_bytes - total
+        size = item.stat().st_size
+        if size > remaining:
             raise PackageError("unpacked_size")
+        with item.open("rb") as stream:
+            data = stream.read(size + 1)
+        if len(data) != size:
+            raise PackageError("package_changed", name)
+        total += len(data)
         files[_checked_name(name)] = data
     return files
 
@@ -104,20 +109,24 @@ def _archive(path: Path, limits: PackageLimits) -> dict[str, bytes]:
         raise PackageError("archive_size")
     try:
         with zipfile.ZipFile(path) as archive:
-            entries = archive.infolist()
-            if len(entries) > limits.max_files:
-                raise PackageError("too_many_files")
-            if sum(entry.file_size for entry in entries) > limits.max_unpacked_bytes:
-                raise PackageError("unpacked_size")
-            files: dict[str, bytes] = {}
-            for entry in entries:
-                name = _checked_entry(entry)
-                if name in files:
-                    raise PackageError("duplicate_name", name)
-                files[name] = _bounded(archive, entry)
-            return files
-    except zipfile.BadZipFile:
+            return zip_members(archive, limits)
+    except (zipfile.BadZipFile, RuntimeError):
         raise PackageError("archive_invalid") from None
+
+
+def zip_members(archive: zipfile.ZipFile, limits: PackageLimits) -> dict[str, bytes]:
+    entries = archive.infolist()
+    if len(entries) > limits.max_files:
+        raise PackageError("too_many_files")
+    if sum(entry.file_size for entry in entries) > limits.max_unpacked_bytes:
+        raise PackageError("unpacked_size")
+    files: dict[str, bytes] = {}
+    for entry in entries:
+        name = _checked_entry(entry)
+        if name in files:
+            raise PackageError("duplicate_name", name)
+        files[name] = _bounded(archive, entry)
+    return files
 
 
 def _checked_entry(entry: zipfile.ZipInfo) -> str:

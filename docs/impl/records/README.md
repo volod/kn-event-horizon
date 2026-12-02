@@ -81,5 +81,6 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0064 | `book-package-staged-import` | [Book package staged import](0064-adhoc-book-package-staged-import.md) |
 | 0065 | `source-sampling-admission` | [Source sampling admission](0065-source-management-source-sampling-admission.md) |
 | 0066 | `tracked-claim-times-and-sets` | [Tracked claim times and sets](0066-object-identity-tracked-claim-times-and-sets.md) |
+| 0067 | `book-package-archive-load` (open) | [Book package archive load](0067-book-sources-book-package-archive-load.md) |
 
-Next unused sequence is `0067`.
+Next unused sequence is `0068`.

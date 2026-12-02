@@ -63,7 +63,10 @@ class BookPackage:
 
 
 def read_book_package(path: Path, limits: PackageLimits) -> BookPackage:
-    files = read_package_files(path, limits)
+    return verify_book_files(read_package_files(path, limits))
+
+
+def verify_book_files(files: dict[str, bytes]) -> BookPackage:
     if MANIFEST not in files:
         raise PackageError("missing_member", MANIFEST)
     manifest = _json(files[MANIFEST], MANIFEST)

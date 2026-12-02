@@ -23,11 +23,12 @@ from uuid import uuid4
 from kn.books.contract import PINNED_CONTRACTS, SUMMARY
 from kn.books.locators import LOCATOR_KIND, Document, corpus_index
 from kn.books.package import BookPackage, read_book_package
-from kn.books.profile import BookSourceProfile, book_source_profile, profile_summary
+from kn.books.profile import book_source_profile, profile_summary
 from kn.books.rights import BookRights, book_rights
 from kn.books.schemes import classify
+from kn.engine.packages.files import PackageError
 from kn.evidence.model import Evidence
-from kn.review.model import digest
+from kn.review.model import digest, utc
 from kn.semantic.seeds import reviewed_snapshot
 from kn.semantic.terms import normalized_label
 
@@ -42,7 +43,7 @@ _UNSAFE = re.compile(r"[^A-Za-z0-9_.-]")
 def import_book_package(package_path: Path, config_path: Path, data_dir: Path) -> dict[str, Any]:
     profile = book_source_profile(config_path)
     package = read_book_package(package_path, profile.limits)
-    rights = book_rights(profile, package.licence)
+    rights = book_rights(profile.policy, package.licence)
     code = code_digest()
     key = digest({"snapshot": package.identity, "config": profile.config_digest, "code": code})
     destination = data_dir / IMPORT_DIRECTORY / _UNSAFE.sub("_", profile.source_id) / key
@@ -50,8 +51,18 @@ def import_book_package(package_path: Path, config_path: Path, data_dir: Path) -
         _LOG.info("book package %s is unchanged", package.identity)
         return {**json.loads((destination / IMPORT_FILE).read_bytes()), "status": "not_modified"}
     documents = corpus_index(package)
-    evidence = _evidence(package, profile, rights, documents, code)
-    scheme = classify(package, documents, profile.domain, _reviewed_labels(profile.domain))
+    evidence = evidence_rows(
+        book_evidence(
+            documents,
+            rights,
+            profile.source_id,
+            f"book-package:{package.identity}",
+            book_origin(package),
+            capture_time(package),
+            code,
+        )
+    )
+    scheme = classify(package, documents, profile.domain, reviewed_labels(profile.domain))
     rows = [asdict(row) for row in scheme.rows]
     summary = {
         "import_key": key,
@@ -68,7 +79,7 @@ def import_book_package(package_path: Path, config_path: Path, data_dir: Path) -
         ),
         "evidence": len(evidence),
         "counts": _counts(rows),
-        "quality": _quality(package, documents),
+        "quality": quality_result(package, documents),
         "report": str(destination / "reconciliation.json"),
     }
     _publish(
@@ -94,34 +105,51 @@ def code_digest() -> str:
     )
 
 
-def _evidence(
-    package: BookPackage,
-    profile: BookSourceProfile,
-    rights: BookRights,
+def book_origin(package: BookPackage) -> str:
+    return f"urn:sha256:{package.source_sha256}"
+
+
+def capture_time(package: BookPackage) -> datetime:
+    try:
+        return utc(package.manifest["captured_at"])
+    except (KeyError, ValueError, OverflowError):
+        raise PackageError("member_shape", "manifest.json") from None
+
+
+def book_evidence(
     documents: Mapping[str, Document],
+    rights: BookRights,
+    source_id: str,
+    fetch_id: str,
+    origin_uri: str,
+    captured: datetime,
     code: str,
-) -> list[dict[str, Any]]:
-    captured = datetime.fromisoformat(str(package.manifest["captured_at"]))
-    rows: list[dict[str, Any]] = []
-    for document in documents.values():
-        for span in document.evidence_spans():
-            record = Evidence(
-                source_id=profile.source_id,
-                fetch_id=f"book-package:{package.identity}",
-                origin_uri=f"urn:sha256:{package.source_sha256}",
-                fetched_at=captured,
-                locator_kind=LOCATOR_KIND,
-                locator=span.locator(),
-                rights=rights.licence,
-                code_digest=code,
-                contract_digest=PINNED_CONTRACTS[CITATIONS_CONTRACT][1],
-                recorded_at=captured,
-            )
-            rows.append({"evidence_id": record.key, **record.model_dump(mode="json")})
-    return rows
+    archive_record_id: str | None = None,
+) -> tuple[Evidence, ...]:
+    return tuple(
+        Evidence(
+            source_id=source_id,
+            fetch_id=fetch_id,
+            archive_record_id=archive_record_id,
+            origin_uri=origin_uri,
+            fetched_at=captured,
+            locator_kind=LOCATOR_KIND,
+            locator=span.locator(),
+            rights=rights.licence,
+            code_digest=code,
+            contract_digest=PINNED_CONTRACTS[CITATIONS_CONTRACT][1],
+            recorded_at=captured,
+        )
+        for document in documents.values()
+        for span in document.evidence_spans()
+    )
 
 
-def _reviewed_labels(domain: str) -> dict[str, str]:
+def evidence_rows(evidence: tuple[Evidence, ...]) -> list[dict[str, Any]]:
+    return [{"evidence_id": item.key, **item.model_dump(mode="json")} for item in evidence]
+
+
+def reviewed_labels(domain: str) -> dict[str, str]:
     snapshot = reviewed_snapshot()
     concepts = {row["id"] for row in snapshot["concepts"]}
     labels: dict[str, str] = {}
@@ -153,7 +181,7 @@ def _counts(rows: list[dict[str, Any]]) -> dict[str, dict[str, int]]:
     return {kind: dict(sorted(counter.items())) for kind, counter in sorted(counts.items())}
 
 
-def _quality(package: BookPackage, documents: Mapping[str, Document]) -> dict[str, Any]:
+def quality_result(package: BookPackage, documents: Mapping[str, Document]) -> dict[str, Any]:
     """The book's open review work is a quality result of the import, never a silent drop."""
     summary = package.json(SUMMARY)
     corpus_markers = sum(len(document.markers) for document in documents.values())

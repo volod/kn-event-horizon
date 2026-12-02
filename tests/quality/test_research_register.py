@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from kn.quality.research_register import main, register_findings
-from tests.quality._plan_fixture import plan_with, task_block, write_project
+from tests.quality._plan_fixture import human_block, plan_with, task_block, write_project
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
@@ -78,8 +78,8 @@ def test_a_complete_section_passes_and_may_record_history(tmp_path: Path) -> Non
 
 
 def test_a_human_lane_task_can_own_the_reopening_path(tmp_path: Path) -> None:
-    approval = task_block(identifier="approve-input", status="HUMAN-GATED")
-    plan = plan_with(task_block(), human_blocks=(approval,))
+    approval = human_block("approve-input")
+    plan = plan_with(task_block(), approval)
     register = HEADER + closed_section(reopening="`approve-input`, `build-feature`")
 
     assert register_findings(write_register(tmp_path, register, plan=plan)) == []

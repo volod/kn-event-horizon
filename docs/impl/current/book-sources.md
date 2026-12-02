@@ -1,11 +1,47 @@
 # Book Sources
 
 KN verifies an owner-supplied [book-ocr](https://github.com/volod/book-ocr) knowledge package and
-stages its reviewed import: page-and-span evidence for every document and a reconciliation report
+stages it for review with page-and-span evidence for every document and a reconciliation report
 that classifies every proposed concept, typed term, open proposal, mapping, and relation. The
 contract is in the [book-ocr integration design](../../design/integrations/book-ocr.md).
 
-## Import a book package
+## Run and replay an enabled book source
+
+```bash
+export KN_BOOK_EXAMPLE_PACKAGE=local/books/package.zip
+kn --json source run BOOK-SOURCE.yaml
+kn --json source replay BOOK-SOURCE.yaml --archive-run-id FETCH_RUN_ID
+kn --json db rebuild
+```
+
+Configure PostgreSQL, the [raw archive root](raw-archive.md#configure-and-verify), and the
+[reviewed lifecycle decision](source-management.md#reviewed-lifecycle-registry) for the book.
+Use the profile's `access.package.location_env` in the environment or checkout's `.env`.
+A relative location resolves from the checkout root. The default directory comes from
+`access.package.default_directory` under `DATA_DIR`. Keep the package and rights materials private.
+The deployed enabled decision references a checkout-relative profile and its enablement evidence.
+
+The engine validates the package and commits one blob under
+`$KN_RAW_ARCHIVE_DIR/captures/<domain>/<source-id>/<archive-run-id>/snapshot/`.
+The blob is a ZIP of the verified members, with their bytes intact. Its comment records the
+versioned replay options and canonical member digest under the archive's payload hash. The
+snapshot identity depends on filenames and their contents. An unchanged directory, ZIP, or
+rebuilt ZIP under the same configuration and code gives `not_modified` with the same checkpoint.
+
+An applied snapshot writes page-and-span evidence with the raw capture's fetch and record IDs,
+the book's recorded capture time, and the citation contract digest. The operator queue lists
+reported relations as open `relation_candidate` items. The candidates name proposal keys in
+`$DATA_DIR/book-import/<domain>/<source-slug>/<archive-run-id>/reconciliation.json`.
+That report also contains the native, unverified scheme, classified rows, their evidence IDs,
+rights, and package quality. Use the reconciliation as input to vocabulary review.
+
+Replay reads retained archive bytes with no local package or raw index dependency. A development
+rebuild restores retained package snapshots in capture order, before replaying verification.
+The same capture reproduces the evidence IDs and proposal keys. A corrupted blob fails with
+`E_RAW_ARCHIVE`. An invalid live package returns `E_PACKAGE` with a reason and member. Rerun
+the same profile and code to recover a committed capture after an interrupted load.
+
+## Stage a package for review
 
 ```bash
 kn --json book import PACKAGE.zip --source BOOK-SOURCE.yaml [--data-dir DATA_DIR]
@@ -13,8 +49,8 @@ kn --json book import PACKAGE.zip --source BOOK-SOURCE.yaml [--data-dir DATA_DIR
 
 `PACKAGE` is the package directory or its ZIP. `BOOK-SOURCE.yaml` is an enabled `bulk_file`
 source built from the [book source template](../../guide/templates/book-source.yaml), with its
-rights review and the enablement evidence that `kn source run` requires. Keep a real book's
-configuration outside the repository.
+rights review and passing enablement evidence. The staged command accepts a private,
+standalone profile as well.
 
 The command writes `$DATA_DIR/book-import/<source-id>/<import-key>/`:
 
@@ -36,7 +72,7 @@ Errors: `E_SOURCE_CONFIG` for a configuration that is not an enabled book profil
 
 | Reason | Cause |
 | --- | --- |
-| `package_location`, `package_link`, `special_file` | Not a directory or ZIP, or a link or special file in it |
+| `package_location`, `package_link`, `special_file`, `package_changed` | Invalid location, link, special file, or file size changed during reading |
 | `unsafe_path`, `directory_entry`, `duplicate_name`, `encrypted_member` | Hostile ZIP entries |
 | `archive_size`, `unpacked_size`, `too_many_files`, `archive_invalid` | Declared limits and broken archives |
 | `missing_member`, `unlisted_member`, `member_digest`, `member_role` | The manifest disagrees with the files |
@@ -57,20 +93,26 @@ Errors: `E_SOURCE_CONFIG` for a configuration that is not an enabled book profil
 | `kn.books.schemes` | Classification and the SKOS consistency check |
 | `kn.books.rights` | Class-to-policy binding and the export audience |
 | `kn.books.importer` | The staged import and `not_modified` |
-| `kn.domains.space.books` | The space domain's parser entry point, the shared reader |
+| `kn.books.archive_load` | Evidence store writes, relation review items, and archive-keyed reconciliation |
+| `kn.engine.packages.runner` | Shared local acquisition, blob snapshots, checkpoints, and package rebuild |
+| `kn.domains.space.books` | The space domain's prefetched package adapter entry point |
 
 ## Verification
 
 - `tests/books/` builds the fixture package from the pinned `book_ocr.testing` release on the CPU
   and checks evidence, classification, rights, idempotency in directory and rebuilt-ZIP form, the
   refusals above, the configuration admission, and the command surface.
+- `tests/books/test_archive_load.py` runs the CLI against disposable PostgreSQL. It compares
+  retained members, evidence IDs, review items, and proposal keys after replay and rebuild.
+  It also tests invalid packages, blob tampering, configuration changes, and retry.
 - `tests/engine/test_package_files.py` checks the reader against hostile archives and links.
+- The [archive-load record](../records/0067-book-sources-book-package-archive-load.md)
+  tracks the fixture run and the remaining shared-engine acceptance.
 
 ## Known limitations
 
-- The import is staged under `DATA_DIR`. Archiving the package as a blob snapshot, loading the
-  evidence and relation candidates into the evidence store, and replay belong to
-  `book-package-archive-load`, after `prefetched-dataset-method`.
+- The local package path is available. Drive locations and SATCOM migration remain in the
+  [ingestion engine plan](../plan.md#dataset-package-locations).
 - KN's export paths do not exist yet, so the `local-only` exclusion is checked at import as the
   export audience; the export-time check is `book-export-exclusion`.
 - Printed cross-references (`references.json`) stay in the package and are not imported.

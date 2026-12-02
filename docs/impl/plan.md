@@ -5,11 +5,15 @@ in [current-state documentation](current.md). Product behavior and evaluation be
 [specification](../design/spec.md). Research questions that stopped, with what would reopen them,
 belong in the [closed-research register](future-research.md).
 
-The agent lane groups tasks by the result a consumer can use. Each delivery group ends with
-its implementation audit. `Serves` identifies the specification owner of each task. Open
-`Requires` entries gate work across both lanes. Choose the first ready required task in written
-order, checking its external dependencies, then optional extensions when required work waits.
-Human approvals stay in their own lane and apply only to the scope described there.
+Tasks share one dependency-ordered sequence. `Lane: HUMAN` identifies work that needs a
+person's input or decision. Agent tasks list every open human task they depend on directly or
+through another task under `Human prerequisites`. `Requires` defines scheduling gates.
+Choose the first ready required task in each lane, checking its external dependencies.
+Optional extensions follow required agent work.
+
+Delivery groups describe outcomes a consumer can use. Each group's agent work ends with its
+implementation audit. `Serves` identifies the specification owner. Human tasks appear where
+their inputs and decisions fit in the sequence.
 
 Follow the [contract and fixture checks](../guide/schema-first-development.md) for each group.
 The integrated model and backfill audit gates release approval. A consumer can start as soon as
@@ -28,7 +32,7 @@ Source tasks follow the [onboarding workflow](../guide/source-onboarding.md) and
 general engine changes, and reruns every earlier source suite plus a rebuild from the fixture
 archive.
 
-## Agent Implementation Tasks
+## Implementation Tasks
 
 ### Acquisition, mapping and replay -- `ingestion-engine`
 
@@ -111,6 +115,36 @@ version on Google Drive for unattended re-import.
   passes.
 - Documentation target: `current/data-contracts.md` listed in the [areas index](current.md#areas).
 
+#### publish-satcom-drive-package
+
+Unattended re-import from Google Drive needs the owner's published package and a read-only account
+that the owner shares it with.
+
+- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
+- Lane: HUMAN
+- Agent status: BLOCKED BY HUMAN
+- Requires: `dataset-package-locations`
+- Dependencies: The owner uploads the SATCOM package as one ZIP file to Google Drive, without
+  conversion to Google formats. The owner creates a Google Cloud service account with the Drive API
+  enabled, shares the file with it as a viewer, stores its key file under `$DATA_DIR/secrets/` with
+  mode `0600`, and sets `KN_SATCOM_SOURCE` and `KN_GDRIVE_CREDENTIALS_FILE` in `.env`. The owner
+  states the data rights (default `owner_private`) and whether periodic fetches are approved. An
+  agent prepares the checklist and the ZIP of `.data/satcom_enriched_package` with its SHA-256.
+- User-visible outcome: A recorded live fetch from the owner's Drive file, the rights and approval
+  decision, and the documented periodic command.
+- Scope boundary: Publication, access, and approval only. Credentials stay out of Git. Scheduled
+  collection beyond an operating-system timer comes with `scheduled-space-ingestion`.
+- Data and artifact paths: `.env` (local only), `$DATA_DIR/secrets/`,
+  `$KN_RAW_ARCHIVE_DIR/staging/space/satcom/`,
+  and the task record.
+- Execution path: The owner completes the checklist. The agent runs `make satcom-fetch
+  satcom-import` twice, then again after the owner uploads a changed revision.
+- Acceptance gates: The first fetch reaches the existing snapshot or imports a new one, the second
+  ends `not_modified` after one metadata request, and a changed revision imports a new snapshot
+  beside the earlier one. No key material appears in logs or the record. A refused access is a
+  valid negative result: it is recorded, and the dataset stays on its local location.
+- Documentation target: `current/data-contracts.md` listed in the [areas index](current.md#areas).
+
 #### prefetched-dataset-method
 
 Owner-supplied datasets arrive as prefetched files. The SATCOM package is the first of several, but
@@ -141,7 +175,9 @@ its integration is dataset-specific code beside the engine.
   `domains/space/sources/`, `tests/engine/`, `tests/domains/space/satcom/`.
 - Execution path: Add a second synthetic fixture dataset with failing tests first, then move the
   generic parts of the SATCOM adapter into the engine until both pass with the SATCOM suite
-  unchanged.
+  unchanged. Reuse the existing
+  [local package runner](current/ingestion-engine.md#local-prefetched-packages) and keep its
+  book fixture green.
 - Acceptance gates: Both datasets import, re-import as a no-op, and come back identically from the
   archive. No core module names a dataset. A tampered archive and a package with a missing or extra
   file are refused. `make ci` passes.
@@ -196,6 +232,8 @@ Schema changes during development must cost a rebuild, never a re-fetch or a los
   canonical row-hash comparison. No network access during rebuild.
 - Data and artifact paths: `src/kn/db/`, `src/kn/engine/replay.py`, `tests/integration/`.
 - Execution path: Rebuild the fixture archive twice and compare row hashes of all canonical tables.
+  Extend the existing development rebuild hook for retained local package blobs to the other
+  acquisition methods.
 - Acceptance gates: Two rebuilds are identical, including one with the ledger removed. A network
   call during rebuild fails the test.
   A tombstoned input stays suppressed after reindex and replay. Decisions re-attach or are reported.
@@ -269,17 +307,42 @@ every source suite and every rebuild.
 
 ### Recovered book sources -- `book-sources`
 
+#### approve-book-source
+
+A real book is the owner's material under the owner's rights. Only the owner can review those
+rights and enable its source.
+
+- Serves: `book-sources` -- [Book sources](../design/spec.md#book-sources)
+- Lane: HUMAN
+- Agent status: HUMAN-GATED
+- Dependencies: Agent support: a book source configuration from the
+  [template](../guide/templates/book-source.yaml), the staged import report, and its enablement
+  evidence. Keep the private files untracked and use a checkout-relative profile for enablement.
+  Human step that gates completion:
+  the owner records the rights review, the declared class, and the enabled decision.
+- User-visible outcome: An enabled book source whose rights review names its class and export
+  policy.
+- Scope boundary: One decision per book. No book content in the repository.
+- Data and artifact paths: The owner's private configuration directory and
+  `$DATA_DIR/book-import/`.
+- Execution path: The agent prepares the configuration and import report; the owner reviews and
+  enables.
+- Human step: Review the rights and approve the source.
+- Acceptance gates: The enabled configuration validates, its class equals the package's, and a
+  `local-only` book has no export audience.
+- Documentation target: [Book sources](current/book-sources.md).
+
 #### book-package-archive-load
 
-A book package is verified and staged for review under `DATA_DIR`, but it never enters the raw
-archive or the evidence store, so a rebuild cannot reproduce it and no claim can cite its spans.
+The local package runner archives and projects the pinned book fixture. Acceptance against
+the audited shared prefetched and rebuild paths remains open.
 
 - Serves: `book-sources` -- [Book sources](../design/spec.md#book-sources)
 - Agent status: CLEAR
 - Requires: `ingestion-engine-implementation-audit`
-- Dependencies: The [staged book import](current/book-sources.md) and the
-  `prefetched-dataset-method` package path and location variable; the pinned book-ocr fixture
-  package in the `dev` extra.
+- Dependencies: The [local implementation and fixture record](records/0067-book-sources-book-package-archive-load.md)
+  and the shared package path from `prefetched-dataset-method`. Reuse the pinned book-ocr fixture
+  in the `dev` extra.
 - User-visible outcome: `kn source run` of an enabled book source reads the package from its
   location variable, archives it as one blob snapshot, writes the page-and-span evidence rows
   through the evidence store, opens each reported relation as an unreviewed review item, and
@@ -289,8 +352,9 @@ archive or the evidence store, so a rebuild cannot reproduce it and no claim can
   evidence writes, the relation review items, and replay. No canonical fact, no reviewed seed
   write, no claim extraction from book text, and no book-specific branch in engine code.
 - Data and artifact paths: `src/kn/books/`, `src/kn/engine/`, `tests/books/`, `tests/engine/`.
-- Execution path: Fixture-first with the pinned `book_ocr.testing` package: run, repeat, replay
-  from the archive, and rebuild.
+- Execution path: Rerun `tests/books/test_archive_load.py` after the engine audit. Verify that
+  the book uses the same package location, batch, checkpoint, and rebuild interfaces as the
+  other prefetched datasets.
 - Acceptance gates: The fixture run commits one blob snapshot and its evidence rows; a repeat is
   `not_modified`; replay and rebuild reproduce every evidence ID and proposal key; a tampered
   archive and a package with a missing or unlisted member are refused. `make ci` passes.
@@ -656,6 +720,33 @@ counterparts depend on it costs a major contract version.
 
 ### InvenTree adapter and upgrade -- `inventree-exchange`
 
+#### provide-inventree-instance-access
+
+Reading the owner's InvenTree instance needs access the owner grants and data boundaries the owner
+sets.
+
+- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
+- Lane: HUMAN
+- Agent status: BLOCKED BY HUMAN
+- Dependencies: The owner provides the instance's HTTPS site URL and, when the proxy uses its
+  internal CA, the exported root certificate and its SHA-256 fingerprint for the instance profile.
+  The owner also provides a dedicated `kn-exchange` InvenTree user with view-only roles
+  `part_category`, `part`, and `purchase_order`, its token in the local environment, and the list
+  of allowed resources. An agent prepares the access checklist and the instance profile template
+  from the [vl-itree deployment
+  facts](../design/integrations/inventree.md#the-vl-itree-deployment) and the `vl-itree` API user
+  guide.
+- User-visible outcome: A non-secret instance profile draft and a recorded access decision.
+- Scope boundary: Access and facts only. Credentials stay out of Git. Write access is a separate
+  decision in `approve-inventree-write-exchange`.
+- Data and artifact paths: `interchange/inventree/instances/vl-itree.yaml`, and the task record.
+- Execution path: The owner supplies access. The agent records the non-secret profile and checks
+  the token with a read-only `GET /api/`.
+- Acceptance gates: The instance answers with its software and API versions using the provided
+  token, and the profile records the allowed resources.
+- Documentation target: `current/inventree-exchange.md` listed in the
+  [areas index](current.md#areas).
+
 #### inventree-test-service
 
 Compatibility claims need the target InvenTree release to test against, isolated from the owner's
@@ -685,6 +776,37 @@ instance.
   catalogue, and the API reports the expected counts. No port is published beyond loopback.
   `make ci` stays green without Docker.
 - Documentation target: A new `current/inventree-exchange.md` page listed in the
+  [areas index](current.md#areas).
+
+#### align-vl-itree-release
+
+`vl-itree` must run exactly the target InvenTree release that KN is tested against, over TLS, and
+with changed passwords, because it can run on another machine.
+
+- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
+- Lane: HUMAN
+- Agent status: HUMAN-GATED
+- Requires: `inventree-test-service`
+- Dependencies: The `vl-itree` release `v0.1.0` pins InvenTree `1.7.3` and meets the
+  [vl-itree requirements](../design/integrations/inventree.md#vl-itree-requirements) in the
+  repository. The owner deploys it on the instance through the release's one-time migration:
+  offline backup, password rotation, TLS settings, and start. The owner then reports the HTTPS
+  site URL, the certificate mode, and, in `internal` mode, the root certificate fingerprint. A
+  later target passes `inventree-upgrade-check` and gets a new `vl-itree` release tag.
+- User-visible outcome: `vl-itree` runs the target release from pinned images, serves HTTPS to
+  other machines, and refuses to start with unchanged passwords. `deploy/versions.yaml` records
+  InvenTree `1.7.3`, its image digest, and the `vl-itree` release tag `v0.1.0`.
+- Scope boundary: The
+  [vl-itree requirements](../design/integrations/inventree.md#vl-itree-requirements) and their
+  deployment, in the `vl-itree` repository. KN never deploys `vl-itree`.
+- Data and artifact paths: The `vl-itree` release tag `v0.1.0`, `deploy/versions.yaml`, and the
+  task record.
+- Execution path: The owner migrates and deploys the release. The agent records the versions that
+  the instance reports over HTTPS.
+- Acceptance gates: The instance reports version `1.7.3` and API version 570 over verified TLS
+  from another machine. Its image reference matches `deploy/versions.yaml`. The launcher refuses
+  a default password.
+- Documentation target: `current/inventree-exchange.md` listed in the
   [areas index](current.md#areas).
 
 #### inventree-schema-registry
@@ -877,6 +999,7 @@ The owner's instance must import correctly on the target release before any writ
 - Agent status: RUN NEEDED
 - Requires: `inventree-exchange-implementation-audit`, `provide-inventree-instance-access`,
   `align-vl-itree-release`
+- Human prerequisites: `align-vl-itree-release`, `provide-inventree-instance-access`
 - Dependencies: Read access to `vl-itree` on the target release over HTTPS, its CA certificate if
   it uses the proxy's internal CA, and network access to it from the run host.
 - User-visible outcome: An archived schema capture and a read-only import of `vl-itree`, with the
@@ -893,6 +1016,27 @@ The owner's instance must import correctly on the target release before any writ
 - Documentation target: `current/inventree-exchange.md` listed in the
   [areas index](current.md#areas).
 
+#### approve-inventree-write-exchange
+
+Writing KN knowledge into the owner's inventory is the owner's authorization.
+
+- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
+- Lane: HUMAN
+- Agent status: HUMAN-GATED
+- Requires: `inventree-write-export`, `vl-itree-read-acceptance`
+- Dependencies: An agent prepares a dry-run plan against `vl-itree` with its loss report and
+  conflicts, and proposes the export profile and field ownership.
+- User-visible outcome: An approval reference in the instance profile, a write-capable token for
+  `kn-exchange` with the fewest roles the export profile needs, and the approved first plan ID.
+- Scope boundary: Write authorization, the export profile, field ownership, and whether part and
+  category creation is enabled.
+- Data and artifact paths: `interchange/inventree/instances/vl-itree.yaml`, and the task record.
+- Execution path: The owner reviews the dry run, then approves, narrows, or rejects it.
+- Acceptance gates: The decision is recorded, and `kn source validate` accepts the instance profile
+  with its write approval.
+- Documentation target: `current/inventree-exchange.md` listed in the
+  [areas index](current.md#areas).
+
 #### identity-match-calibration
 
 Match probabilities mean something only after they are measured on real records.
@@ -901,6 +1045,7 @@ Match probabilities mean something only after they are measured on real records.
 - Agent status: RUN NEEDED
 - Research: yes
 - Requires: `vl-itree-read-acceptance`
+- Human prerequisites: `align-vl-itree-release`, `provide-inventree-instance-access`
 - Dependencies: Archived authorized samples that carry authoritative identifiers, starting with the
   `vl-itree` read import and the first vendor sources. Owner-labeled pairs are optional. The
   [match resolution](current/object-identity.md#match-resolution) gates, including the veto by a
@@ -927,6 +1072,8 @@ The first write into the owner's inventory must apply exactly as approved and ve
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: RUN NEEDED
 - Requires: `approve-inventree-write-exchange`, `inventree-exchange-implementation-audit`
+- Human prerequisites: `align-vl-itree-release`, `approve-inventree-write-exchange`,
+  `provide-inventree-instance-access`
 - Dependencies: The write approval, and a write-capable token for the `kn-exchange` user in the
   environment.
 - User-visible outcome: The approved first plan is applied to `vl-itree` with receipts and
@@ -946,6 +1093,8 @@ Verify the owner instance exchange and calibration handoff against its specifica
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: RUN NEEDED
 - Requires: `vl-itree-read-acceptance`, `identity-match-calibration`, `vl-itree-write-acceptance`
+- Human prerequisites: `align-vl-itree-release`, `approve-inventree-write-exchange`,
+  `provide-inventree-instance-access`
 - Dependencies: Group acceptance records and the
   [audit procedure](../guide/planning-workflow.md#implementation-audits).
 - User-visible outcome: The group has reproducible acceptance evidence and owned follow-up work.
@@ -1009,6 +1158,23 @@ Space sources need documented terms and limits before any sample is fetched.
   prohibitive terms is valid as a negative result.
 - Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
 
+#### authorize-space-source-sampling
+
+Fetching any space data sample needs the owner's authorization.
+
+- Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
+- Lane: HUMAN
+- Agent status: HUMAN-GATED
+- Requires: `space-source-terms-review`
+- Dependencies: The terms dossiers. An agent proposes a request budget per source.
+- User-visible outcome: A recorded authorization per pilot source, with budget, scope, and
+  conditions, and catalogue state `sampling_authorized`.
+- Scope boundary: Bounded sampling only, not scheduled collection.
+- Data and artifact paths: `domains/space/sources/dossiers/`, and the task record.
+- Execution path: The owner reviews each dossier and approves, narrows, or rejects it.
+- Acceptance gates: Each pilot source has a decision and budget, or a rejection with its reason.
+- Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
+
 #### space-source-celestrak-gp
 
 Catalog identity and constellation snapshots start from CelesTrak GP data.
@@ -1017,6 +1183,7 @@ Catalog identity and constellation snapshots start from CelesTrak GP data.
 - Agent status: CLEAR
 - Requires: `authorize-space-source-sampling`, `space-domain-contracts`,
   `ingestion-engine-implementation-audit`
+- Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: Sampling authorization with a request budget. The CelesTrak usage policy.
 - User-visible outcome: Selected constellation groups load as orbital element sets, spacecraft
   identities (NORAD and COSPAR as separate identifiers), and membership candidates with snapshot
@@ -1039,6 +1206,7 @@ Launch events, vehicles, providers, and pads come from Launch Library 2.
 - Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
 - Agent status: CLEAR
 - Requires: `space-source-celestrak-gp`
+- Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: Sampling authorization covering Launch Library 2. Its current rate limits and API
   version.
 - User-visible outcome: Agencies, launcher configurations, launch events (scheduled and actual
@@ -1061,6 +1229,7 @@ Maps need versioned, licence-reviewed reference boundaries.
 - Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
 - Agent status: CLEAR
 - Requires: `space-source-launch-library`
+- Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: Sampling authorization and the Natural Earth terms. The neutral-boundary policy
   wording.
 - User-visible outcome: Country polygons load with edition, validity, simplified BI copies, and
@@ -1082,6 +1251,7 @@ Service, tariff, and coverage facts need cited operator evidence.
 - Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
 - Agent status: CLEAR
 - Requires: `space-source-natural-earth`, `ingestion-engine-implementation-audit`
+- Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: Sampling authorization covering cited-page capture. A curator for at least two
   providers.
 - User-visible outcome: Curated observations for at least two of the four candidate providers load
@@ -1105,6 +1275,7 @@ The space domain must prove its acceptance criteria on archived samples before d
 - Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
 - Agent status: CLEAR
 - Requires: `space-source-operator-disclosures`
+- Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: Archived authorized samples from every pilot source.
 - User-visible outcome: One command rebuilds the space domain from the archive and runs the
   identity, time, provenance, and conflation checks.
@@ -1126,6 +1297,7 @@ domain.
 - Requires: `space-domain-contracts`, `space-source-terms-review`, `space-source-celestrak-gp`,
   `space-source-launch-library`, `space-source-natural-earth`,
   `space-source-operator-disclosures`, `space-elt-integration-gate`
+- Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Later domains copy verified source patterns. The audit record gives every
@@ -1145,6 +1317,26 @@ domain.
   superseded inputs are marked, not shown as current. Each source suite passes alone and together.
   Every finding has a severity, evidence, and a disposition, no `blocker` is accepted, and every fix
   starts from a failing regression test. `make ci` passes with the scheduled tasks in the plan.
+- Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
+
+#### approve-space-source-enablement
+
+Scheduled collection of space sources needs maintainer approval after review.
+
+- Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
+- Lane: HUMAN
+- Agent status: HUMAN-GATED
+- Requires: `space-elt-implementation-audit`
+- Dependencies: The investigation reports, passing fixtures, and the crawler configurations. An
+  agent prepares the approval checklist.
+- User-visible outcome: Approval references recorded in each crawler configuration, and catalogue
+  state `approved`.
+- Scope boundary: Licence, rate, permission, and redistribution sign-off per source.
+- Data and artifact paths: `domains/space/sources/`, and the task record.
+- Execution path: The maintainer reviews each checklist. The agent records the approvals, and
+  `kn source validate` confirms them.
+- Acceptance gates: Every enabled source validates with an approval reference. A rejected source
+  stays disabled.
 - Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
 
 ### Evidence vault export -- `obsidian-export`
@@ -1177,6 +1369,7 @@ The SATCOM knowledge needs a reviewed export profile on real data.
 - Serves: `obsidian-export` -- [Obsidian export](../design/spec.md#obsidian-export)
 - Agent status: CLEAR
 - Requires: `space-elt-implementation-audit`, `obsidian-export-core`
+- Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: Rights flags recorded by the space sources.
 - User-visible outcome: A `satcom_public` profile exports constellations, services, launchers,
   organizations, concepts, sources, and evidence, with separate `en` and `uk` vaults.
@@ -1196,6 +1389,7 @@ once a vault is shared.
 - Serves: `obsidian-export` -- [Obsidian export](../design/spec.md#obsidian-export)
 - Agent status: CLEAR
 - Requires: `obsidian-export-core`, `obsidian-space-profile`
+- Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Shared vaults come from a verified, deterministic export. The audit record
@@ -1267,6 +1461,7 @@ Approved space sources must run unattended within their budgets.
 - Agent status: RUN NEEDED
 - Requires: `kestra-flow-generation`, `approve-space-source-enablement`,
   `space-elt-implementation-audit`
+- Human prerequisites: `approve-space-source-enablement`, `authorize-space-source-sampling`
 - Dependencies: Enablement approval and a declared run window (default 72 hours) on a host with
   network access.
 - User-visible outcome: Approved space sources run on schedule with recorded statuses, budgets, and
@@ -1288,6 +1483,7 @@ sources run on them.
 - Serves: `orchestration` -- [Orchestration](../design/spec.md#orchestration)
 - Agent status: RUN NEEDED
 - Requires: `kestra-service`, `kestra-flow-generation`, `scheduled-space-ingestion`
+- Human prerequisites: `approve-space-source-enablement`, `authorize-space-source-sampling`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks. Review the scheduled run
   and its recorded source budgets.
@@ -1338,6 +1534,7 @@ Dashboards may read only reviewed, tested marts.
 - Serves: `space-dashboards` -- [Space dashboards](../design/spec.md#space-dashboards)
 - Agent status: CLEAR
 - Requires: `space-elt-implementation-audit`
+- Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: dbt Core and dbt-postgres in an isolated, pinned tool environment.
   [Source status projection](current/source-management.md#source-health-and-freshness)
   for the operations mart.
@@ -1380,6 +1577,7 @@ Dashboards must deploy reproducibly from one definition in both locales.
 - Serves: `space-dashboards` -- [Space dashboards](../design/spec.md#space-dashboards)
 - Agent status: CLEAR
 - Requires: `space-analytics-marts`, `dashboards-as-code`
+- Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: The read-only [lineage view](current/object-identity.md#lineage-lookup), which
   counts withheld rows for operators; this view must leave no restricted value, locator or count.
   A fact version's outcome, deciding criterion and runner-up describe the version when it opened
@@ -1406,6 +1604,7 @@ Operators need the SATCOM dashboards and map in both languages.
 - Serves: `space-dashboards` -- [Space dashboards](../design/spec.md#space-dashboards)
 - Agent status: CLEAR
 - Requires: `analyst-fact-explanation`
+- Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: A map basemap decision with lawful terms, or the no-basemap fallback.
 - User-visible outcome: The five space dashboards deploy in `en` and `uk`, with freshness
   indicators, evidence drill-down, and the coverage map.
@@ -1429,6 +1628,7 @@ right before other domains reuse the pattern.
 - Agent status: CLEAR
 - Requires: `superset-service`, `space-analytics-marts`, `dashboards-as-code`,
   `analyst-fact-explanation`, `space-dashboard-bundles`
+- Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Other domains reuse a verified dashboard pattern. The audit record gives
@@ -1449,6 +1649,24 @@ right before other domains reuse the pattern.
   severity, evidence, and a disposition, no `blocker` is accepted, and every fix starts from a
   failing regression test. `make ci` passes with the scheduled tasks in the plan.
 - Documentation target: `current/space-dashboards.md` listed in the [areas index](current.md#areas).
+
+#### review-space-dashboards
+
+Whether the SATCOM dashboards answer the operator's questions is the owner's judgment.
+
+- Serves: `space-dashboards` -- [Space dashboards](../design/spec.md#space-dashboards)
+- Lane: HUMAN
+- Agent status: HUMAN-GATED
+- Requires: `space-dashboards-implementation-audit`, `orchestration-implementation-audit`
+- Dependencies: The deployed bundles on scheduled live data. An agent prepares a review guide with
+  screenshots in both locales.
+- User-visible outcome: Owner acceptance, or a list of changes attached to the owning tasks.
+- Scope boundary: Product judgment on content, layout, and semantics.
+- Data and artifact paths: The task record.
+- Execution path: The owner walks the review guide, and the agent schedules any findings.
+- Acceptance gates: An acceptance or a change list is recorded.
+- Documentation target: `current/space-dashboards.md` listed in the
+  [areas index](current.md#areas).
 
 ### GDELT collection and correlation -- `gdelt-elt`
 
@@ -1492,6 +1710,24 @@ GDELT access paths need verified limits and dictionary editions before collectio
 - Documentation target: A new `current/gdelt-domain.md` page listed in the
   [areas index](current.md#areas).
 
+#### authorize-gdelt-collection
+
+GDELT dictionary and DOC watch collection needs the owner's authorization.
+
+- Serves: `gdelt-elt` -- [GDELT ELT](../design/spec.md#gdelt-elt)
+- Lane: HUMAN
+- Agent status: HUMAN-GATED
+- Requires: `gdelt-source-terms-review`
+- Dependencies: The GDELT dossier and the proposed watch topics and budgets prepared by an agent.
+- User-visible outcome: A recorded authorization for dictionaries and DOC watches, with budgets and
+  approved topics.
+- Scope boundary: Dictionaries and DOC watches only. Native streams and BigQuery need a separate
+  decision.
+- Data and artifact paths: `domains/gdelt/sources/dossiers/`, and the task record.
+- Execution path: The owner reviews the dossier and topics, then approves, narrows, or rejects.
+- Acceptance gates: A decision with budgets is recorded.
+- Documentation target: `current/gdelt-domain.md` listed in the [areas index](current.md#areas).
+
 #### gdelt-source-dictionaries
 
 Native codes must resolve against full official dictionaries, not workbook subsets.
@@ -1500,6 +1736,7 @@ Native codes must resolve against full official dictionaries, not workbook subse
 - Agent status: CLEAR
 - Requires: `gdelt-domain-contracts`, `authorize-gdelt-collection`,
   `ingestion-engine-implementation-audit`
+- Human prerequisites: `authorize-gdelt-collection`
 - Dependencies: Collection authorization covering the lookup files and the
   [pending actor/geography and GCAM rows](current/ontology-taxonomy/seeds.md#unmapped-rows-and-ownership).
 - User-visible outcome: CAMEO event codes, actor types, countries, known groups, GKG themes, and
@@ -1520,6 +1757,7 @@ Technology watches need bounded, honest media discovery.
 - Serves: `gdelt-elt` -- [GDELT ELT](../design/spec.md#gdelt-elt)
 - Agent status: CLEAR
 - Requires: `gdelt-source-dictionaries`
+- Human prerequisites: `authorize-gdelt-collection`
 - Dependencies: Approved watch manifests for space and microelectronics topics.
 - User-visible outcome: DOC 2.0 watch runs store article metadata with window splitting,
   truncation flags, and deduplication. Coverage statistics name the filters and gaps.
@@ -1540,6 +1778,7 @@ Media signals should point reviewers at domain entities without changing them.
 - Serves: `gdelt-elt` -- [GDELT ELT](../design/spec.md#gdelt-elt)
 - Agent status: CLEAR
 - Requires: `gdelt-source-doc-watches`, `space-elt-implementation-audit`
+- Human prerequisites: `authorize-gdelt-collection`, `authorize-space-source-sampling`
 - Dependencies: none.
 - User-visible outcome: Candidate links from GDELT documents to space entities appear in the review
   queue with evidence.
@@ -1559,6 +1798,7 @@ window defects would corrupt the domain silently.
 - Agent status: CLEAR
 - Requires: `gdelt-domain-contracts`, `gdelt-source-terms-review`, `gdelt-source-dictionaries`,
   `gdelt-source-doc-watches`, `gdelt-cross-domain-candidates`
+- Human prerequisites: `authorize-gdelt-collection`, `authorize-space-source-sampling`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Watch signals rest on verified, bounded collection. The audit record gives
@@ -1588,6 +1828,7 @@ Operators need the technology watch view with honest denominators.
 - Serves: `gdelt-dashboards` -- [GDELT dashboards](../design/spec.md#gdelt-dashboards)
 - Agent status: CLEAR
 - Requires: `gdelt-elt-implementation-audit`, `space-dashboards-implementation-audit`
+- Human prerequisites: `authorize-gdelt-collection`, `authorize-space-source-sampling`
 - Dependencies: none.
 - User-visible outcome: The `technology_signal_daily` mart and the watch section of the acquisition
   dashboard deploy in `en` and `uk`.
@@ -1609,6 +1850,7 @@ any visible failure.
 - Serves: `gdelt-dashboards` -- [GDELT dashboards](../design/spec.md#gdelt-dashboards)
 - Agent status: CLEAR
 - Requires: `gdelt-watch-dashboard`
+- Human prerequisites: `authorize-gdelt-collection`, `authorize-space-source-sampling`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Watch figures are shown to match their marts. The audit record gives every
@@ -1674,6 +1916,24 @@ Microelectronics sources need documented terms before sampling.
 - Documentation target: A new `current/microelectronics-domain.md` page listed in the
   [areas index](current.md#areas).
 
+#### authorize-microelectronics-sources
+
+Microelectronics sampling needs the owner's authorization.
+
+- Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
+- Lane: HUMAN
+- Agent status: HUMAN-GATED
+- Requires: `microelectronics-source-terms-review`
+- Dependencies: The dossiers and proposed budgets prepared by an agent.
+- User-visible outcome: Recorded authorizations for MLPerf Tiny, CORDIS, datasheet capture,
+  and official policy sources.
+- Scope boundary: First-wave sources only.
+- Data and artifact paths: `domains/microelectronics/sources/dossiers/`, and the task record.
+- Execution path: The owner reviews and decides per source.
+- Acceptance gates: Each first-wave source has a decision.
+- Documentation target: `current/microelectronics-domain.md` listed in the
+  [areas index](current.md#areas).
+
 #### microelectronics-source-mlperf-tiny
 
 The benchmark layer starts from published MLPerf Tiny results.
@@ -1682,6 +1942,7 @@ The benchmark layer starts from published MLPerf Tiny results.
 - Agent status: CLEAR
 - Requires: `microelectronics-domain-contracts`, `authorize-microelectronics-sources`,
   `ingestion-engine-implementation-audit`
+- Human prerequisites: `authorize-microelectronics-sources`
 - Dependencies: Sampling authorization covering MLPerf Tiny results.
 - User-visible outcome: Benchmark runs load with version, division, workload, boundary, and
   energy where reported, linked to systems and MPNs only through evidenced identity.
@@ -1701,6 +1962,7 @@ Funded research projects provide the prospective technology signal.
 - Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
 - Agent status: CLEAR
 - Requires: `microelectronics-source-mlperf-tiny`
+- Human prerequisites: `authorize-microelectronics-sources`
 - Dependencies: Sampling authorization covering the CORDIS datasets.
 - User-visible outcome: Relevant projects, participants, funding, and dates load, with technology
   tags as candidates for review.
@@ -1721,6 +1983,7 @@ Product baselines need exact datasheet observations for the watchlist families.
 - Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
 - Agent status: CLEAR
 - Requires: `microelectronics-source-cordis`, `ingestion-engine-implementation-audit`
+- Human prerequisites: `authorize-microelectronics-sources`
 - Dependencies: A curator and permitted datasheet access for the selected families.
 - User-visible outcome: Curated observations for selected MPNs load with datasheet revision, page,
   table, conditions, and qualifier.
@@ -1739,6 +2002,7 @@ Product baselines need exact datasheet observations for the watchlist families.
 - Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
 - Agent status: CLEAR
 - Requires: `microelectronics-curated-datasheets`, `authorize-microelectronics-sources`
+- Human prerequisites: `authorize-microelectronics-sources`
 - Dependencies: Official publications and source-specific approval for live samples.
 - User-visible outcome: Cited trade and export-control measures can be queried by target market
   and effective date, with source coverage and missing classifications visible.
@@ -1761,6 +2025,7 @@ comparisons depend on them.
 - Requires: `microelectronics-domain-contracts`, `microelectronics-source-terms-review`,
   `microelectronics-source-mlperf-tiny`, `microelectronics-source-cordis`,
   `microelectronics-curated-datasheets`, `target-market-policy-observations`
+- Human prerequisites: `authorize-microelectronics-sources`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Comparisons rest on verified product identity and observation conditions.
@@ -1793,6 +2058,7 @@ Comparisons need marts that only ever group matched condition sets.
   -- [Microelectronics dashboards](../design/spec.md#microelectronics-dashboards)
 - Agent status: CLEAR
 - Requires: `microelectronics-elt-implementation-audit`, `space-dashboards-implementation-audit`
+- Human prerequisites: `authorize-microelectronics-sources`, `authorize-space-source-sampling`
 - Dependencies: none.
 - User-visible outcome: The `analytics` schema holds one comparison mart per profile, a technology
   scouting mart with rubric inputs and missing-evidence flags, and a watch mart.
@@ -1814,6 +2080,8 @@ Analysts need matched-condition comparisons and the scouting view in both langua
 - Agent status: CLEAR
 - Requires: `microelectronics-comparison-marts`, `gdelt-dashboards-implementation-audit`,
   `microelectronics-elt-implementation-audit`
+- Human prerequisites: `authorize-gdelt-collection`, `authorize-microelectronics-sources`,
+  `authorize-space-source-sampling`
 - Dependencies: none.
 - User-visible outcome: Comparison dashboards per profile, a technology scouting view that shows
   the rubric as editable policy, and a watch view, all in `en` and `uk`.
@@ -1838,6 +2106,8 @@ plausible but wrong rankings.
   dashboards](../design/spec.md#microelectronics-dashboards)
 - Agent status: CLEAR
 - Requires: `microelectronics-comparison-marts`, `microelectronics-comparison-dashboards`
+- Human prerequisites: `authorize-gdelt-collection`, `authorize-microelectronics-sources`,
+  `authorize-space-source-sampling`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Comparisons are shown to group only matched conditions. The audit record
@@ -1869,6 +2139,8 @@ Release evaluation needs one integrated rebuild and backfill across the complete
 - Execution stage: MODEL
 - Requires: `data-interchange-implementation-audit`, `space-elt-implementation-audit`,
   `gdelt-elt-implementation-audit`, `microelectronics-elt-implementation-audit`
+- Human prerequisites: `authorize-gdelt-collection`, `authorize-microelectronics-sources`,
+  `authorize-space-source-sampling`
 - Dependencies: The [contract workflow](../guide/schema-first-development.md), registered
   core/domain contracts, reviewed seeds and deterministic fixture data. No live source is needed.
   [Record 0030](records/0030-data-contracts-development-model-baseline.md) prepares the
@@ -1904,6 +2176,8 @@ Later engines and counterpart adapters will depend on the shared model boundarie
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
 - Requires: `development-model-baseline`
+- Human prerequisites: `authorize-gdelt-collection`, `authorize-microelectronics-sources`,
+  `authorize-space-source-sampling`
 - Dependencies: The model task records and [implementation audit](../guide/planning-workflow.md#implementation-audits)
   checks. No live pipeline or owner access is needed.
 - User-visible outcome: The integrated model has a documented result for every audit check and
@@ -1929,6 +2203,8 @@ Release needs end-to-end proof that dashboards and maps work in both languages.
 - Agent status: CLEAR
 - Requires: `space-dashboards-implementation-audit`, `gdelt-dashboards-implementation-audit`,
   `microelectronics-dashboards-implementation-audit`
+- Human prerequisites: `authorize-gdelt-collection`, `authorize-microelectronics-sources`,
+  `authorize-space-source-sampling`
 - Dependencies: Browser automation when product browser surfaces exist. The available CLI and
   multilingual data checks are documented in
   [current acceptance coverage](current/localization.md#bilingual-acceptance); the open
@@ -1953,6 +2229,8 @@ Message keys, plural rules, and locale fallback need verification across dashboa
 - Serves: `localization` -- [Localization](../design/spec.md#localization)
 - Agent status: CLEAR
 - Requires: `bilingual-acceptance-suite`
+- Human prerequisites: `authorize-gdelt-collection`, `authorize-microelectronics-sources`,
+  `authorize-space-source-sampling`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Every dashboard and map works in `en` and `uk`. The audit record gives
@@ -1973,7 +2251,45 @@ Message keys, plural rules, and locale fallback need verification across dashboa
   plan.
 - Documentation target: `current/localization.md` listed in the [areas index](current.md#areas).
 
+#### review-ukrainian-terminology
+
+Core Ukrainian terminology needs review by a Ukrainian technical speaker.
+
+- Serves: `localization` -- [Localization](../design/spec.md#localization)
+- Lane: HUMAN
+- Agent status: HUMAN-GATED
+- Requires: `localization-implementation-audit`
+- Dependencies: A Ukrainian technical speaker named by the owner. An agent prepares a glossary
+  export of every `uk` UI string and every vocabulary label that still falls back to English, with
+  context and the [translation review fields](current/ontology-taxonomy/text.md#label-and-review-rules).
+- User-visible outcome: Reviewed Ukrainian terminology for dashboards, maps, and vocabulary labels.
+- Scope boundary: Review and corrections of catalogs and labels.
+- Data and artifact paths: `locales/uk/`, `domains/<domain>/seeds/`, and the task record.
+- Execution path: The agent exports the glossary. The reviewer annotates it. The agent applies the
+  corrections and reruns the bilingual checks.
+- Acceptance gates: The reviewer signs off in the task record, and the bilingual checks pass after
+  the corrections.
+- Documentation target: `current/localization.md` listed in the [areas index](current.md#areas).
+
 ### Security, recovery and performance -- `operations-hardening`
+
+#### provide-target-server-and-backup
+
+Measured operations need the real host and an off-host backup destination.
+
+- Serves: `operations-hardening` -- [Operations hardening](../design/spec.md#operations-hardening)
+- Lane: HUMAN
+- Agent status: BLOCKED BY HUMAN
+- Dependencies: The owner provides access to the target server (at least 32 GB RAM, 4 TB disk,
+  NVIDIA 16 GB VRAM), confirmed CPU, disk, and driver details, and an encrypted off-host backup
+  destination. An agent prepares the host checklist.
+- User-visible outcome: A recorded host profile and backup destination.
+- Scope boundary: Access and facts only. Credentials stay out of Git.
+- Data and artifact paths: `deploy/hosts/` (non-secret profile), and the task record.
+- Execution path: The owner supplies access, and the agent records the non-secret profile.
+- Acceptance gates: The host profile and backup destination are recorded, and the agent can reach
+  the host with the provided access.
+- Documentation target: `current/operations.md` listed in the [areas index](current.md#areas).
 
 #### reverse-proxy-auth
 
@@ -1982,6 +2298,7 @@ Superset and Kestra must not be reachable without TLS and authentication.
 - Serves: `operations-hardening` -- [Operations hardening](../design/spec.md#operations-hardening)
 - Agent status: CLEAR
 - Requires: `space-dashboards-implementation-audit`, `orchestration-implementation-audit`
+- Human prerequisites: `approve-space-source-enablement`, `authorize-space-source-sampling`
 - Dependencies: The owner's choice of authentication backend; the default is proxy basic or OIDC
   authentication on a private network.
 - User-visible outcome: Caddy fronts Superset and Kestra with TLS and authentication. Superset
@@ -2002,6 +2319,7 @@ Security properties need one consolidated, repeatable proof.
 - Agent status: CLEAR
 - Requires: `reverse-proxy-auth`, `obsidian-export-implementation-audit`,
   `ingestion-engine-implementation-audit`, `inventree-exchange-implementation-audit`
+- Human prerequisites: `approve-space-source-enablement`, `authorize-space-source-sampling`
 - Dependencies: none.
 - User-visible outcome: `make security` runs the checks for schema isolation, loader DDL denial,
   restricted-fact denial, unauthorized users, secrets in logs and ZIPs, SSRF, archive traversal,
@@ -2022,6 +2340,8 @@ Recovery objectives must be measured, not assumed.
 - Serves: `operations-hardening` -- [Operations hardening](../design/spec.md#operations-hardening)
 - Agent status: RUN NEEDED
 - Requires: `provide-target-server-and-backup`, `security-test-suite`
+- Human prerequisites: `approve-space-source-enablement`, `authorize-space-source-sampling`,
+  `provide-target-server-and-backup`
 - Dependencies: The target server, the off-host backup destination, and the archive
   [backup and restore order](current/raw-archive.md#back-up-and-restore).
 - User-visible outcome: Nightly backups of databases, globals, committed archive batches and
@@ -2045,6 +2365,8 @@ The target host must handle the declared load within the memory budget.
 - Serves: `operations-hardening` -- [Operations hardening](../design/spec.md#operations-hardening)
 - Agent status: RUN NEEDED
 - Requires: `backup-restore-drill`, `gdelt-dashboards-implementation-audit`
+- Human prerequisites: `approve-space-source-enablement`, `authorize-gdelt-collection`,
+  `authorize-space-source-sampling`, `provide-target-server-and-backup`
 - Dependencies: Access to the target server.
 - User-visible outcome: A measured report covering synthetic load, dashboard and map p95, ingestion
   memory, disk growth and the scale triggers for the raw archive index.
@@ -2075,6 +2397,8 @@ exposes the whole host.
 - Agent status: RUN NEEDED
 - Requires: `reverse-proxy-auth`, `security-test-suite`, `backup-restore-drill`,
   `performance-gate`
+- Human prerequisites: `approve-space-source-enablement`, `authorize-gdelt-collection`,
+  `authorize-space-source-sampling`, `provide-target-server-and-backup`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks. Inspect the measured
   restore and performance reports.
@@ -2125,6 +2449,7 @@ Verify the owner's decision and its effect on the published interface.
 - Serves: `ingestion-engine` -- [Specification](../design/spec.md#ingestion-engine)
 - Agent status: CLEAR
 - Requires: `publish-satcom-drive-package`, `ingestion-engine-implementation-audit`
+- Human prerequisites: `publish-satcom-drive-package`
 - Dependencies: The accepted human task record and its retained evidence.
 - User-visible outcome: Re-import behavior agrees with the recorded access decision.
 - Scope boundary: The authorized Drive access outcome, cache behavior and evidence handling.
@@ -2138,6 +2463,30 @@ Verify the owner's decision and its effect on the published interface.
 
 ### Release migration -- `release-readiness`
 
+#### approve-release
+
+Leaving the development phase is the owner's decision.
+
+- Serves: `release-readiness` -- [Release readiness](../design/spec.md#release-readiness)
+- Lane: HUMAN
+- Agent status: HUMAN-GATED
+- Requires: `review-ukrainian-terminology`, `review-space-dashboards`,
+  `counterpart-acceptance-implementation-audit`, `model-baseline-implementation-audit`,
+  `localization-implementation-audit`, `operations-hardening-implementation-audit`,
+  `vocabulary-namespace-implementation-audit`, `satcom-publication-implementation-audit`
+- Dependencies: The evidence of every capability evaluation, compiled by an agent into a release
+  checklist. Through their own prerequisites, these gates cover the bilingual suite, all three
+  domains' dashboards, scheduled ingestion, security, the restore drill, InvenTree exchange with
+  `vl-itree`, and identity calibration. If a newer stable InvenTree release exists at approval,
+  the upgrade check runs on it first, so the joint release ships on the newest stable release.
+- User-visible outcome: Approval of the release scope, or a narrowed scope with deferred
+  capabilities named.
+- Scope boundary: Release decision only.
+- Data and artifact paths: The task record.
+- Execution path: The owner reviews the checklist and decides.
+- Acceptance gates: A recorded decision with its scope.
+- Documentation target: `current/release.md` listed in the [areas index](current.md#areas).
+
 #### release-migration-mode
 
 After release approval, schema change must preserve data instead of rebuilding.
@@ -2146,6 +2495,11 @@ After release approval, schema change must preserve data instead of rebuilding.
 - Agent status: CLEAR
 - Research: yes
 - Requires: `approve-release`
+- Human prerequisites: `align-vl-itree-release`, `approve-inventree-write-exchange`,
+  `approve-release`, `approve-space-source-enablement`, `authorize-gdelt-collection`,
+  `authorize-microelectronics-sources`, `authorize-space-source-sampling`,
+  `provide-inventree-instance-access`, `provide-target-server-and-backup`,
+  `publish-satcom-drive-package`, `review-space-dashboards`, `review-ukrainian-terminology`
 - Dependencies: The release approval and its scope.
 - User-visible outcome: Contracts at `1.0.0` and versioned migrations generated from contract
   diffs. Destructive-change refusal, dataset versions, and the released-environment guard on
@@ -2168,6 +2522,11 @@ decision before the first versioned migration ships.
 - Serves: `release-readiness` -- [Release readiness](../design/spec.md#release-readiness)
 - Agent status: CLEAR
 - Requires: `release-migration-mode`
+- Human prerequisites: `align-vl-itree-release`, `approve-inventree-write-exchange`,
+  `approve-release`, `approve-space-source-enablement`, `authorize-gdelt-collection`,
+  `authorize-microelectronics-sources`, `authorize-space-source-sampling`,
+  `provide-inventree-instance-access`, `provide-target-server-and-backup`,
+  `publish-satcom-drive-package`, `review-space-dashboards`, `review-ukrainian-terminology`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: The first release migrates without losing durable state. The audit record
@@ -2242,6 +2601,8 @@ Listing every resource is wasteful once the instance can report its own changes.
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: CLEAR
 - Requires: `counterpart-acceptance-implementation-audit`
+- Human prerequisites: `align-vl-itree-release`, `approve-inventree-write-exchange`,
+  `provide-inventree-instance-access`
 - Dependencies: Access to `/api/audit/` for the exchange user on the target release.
 - User-visible outcome: Incremental imports read the InvenTree audit log as a change feed and fetch
   only the changed objects. A periodic full listing catches missed events.
@@ -2262,6 +2623,8 @@ Verify the incremental inventree updates handoff against its specification and t
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: CLEAR
 - Requires: `inventree-change-feed`
+- Human prerequisites: `align-vl-itree-release`, `approve-inventree-write-exchange`,
+  `provide-inventree-instance-access`
 - Dependencies: Group acceptance records and the
   [audit procedure](../guide/planning-workflow.md#implementation-audits).
 - User-visible outcome: The group has reproducible acceptance evidence and owned follow-up work.
@@ -2282,6 +2645,7 @@ Space-Track would corroborate catalog identity and status.
 - Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
 - Agent status: CLEAR
 - Requires: `space-elt-implementation-audit`
+- Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: An owner-provided Space-Track account and approval of its terms. Credentials stay
   in the environment only.
 - User-visible outcome: Catalog status corroboration claims linked by NORAD ID, kept separate from
@@ -2302,6 +2666,7 @@ UNOOSA registration and ITU filing evidence would add registration and intent fa
 - Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
 - Agent status: CLEAR
 - Requires: `space-elt-implementation-audit`
+- Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: A terms review and sampling authorization for UNOOSA and ITU Space Explorer.
 - User-visible outcome: Registration and filing records load as `regulatory_record` claims, never
   as deployment or ownership.
@@ -2319,6 +2684,7 @@ Verify the additional space sources handoff against its specification and the ne
 - Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
 - Agent status: CLEAR
 - Requires: `space-source-space-track`, `space-source-regulatory-registers`
+- Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: Group acceptance records and the
   [audit procedure](../guide/planning-workflow.md#implementation-audits).
 - User-visible outcome: The group has reproducible acceptance evidence and owned follow-up work.
@@ -2339,6 +2705,7 @@ Selected GKG, Events, and Mentions rows would add native context to watches.
 - Serves: `gdelt-elt` -- [GDELT ELT](../design/spec.md#gdelt-elt)
 - Agent status: CLEAR
 - Requires: `gdelt-elt-implementation-audit`
+- Human prerequisites: `authorize-gdelt-collection`, `authorize-space-source-sampling`
 - Dependencies: Collection authorization for the 15-minute files. BigQuery only with an approved
   budget.
 - User-visible outcome: Rows that match the watch criteria load with native grain and joins.
@@ -2359,6 +2726,7 @@ Verify the gdelt native stream sampling handoff against its specification and th
 - Serves: `gdelt-elt` -- [GDELT ELT](../design/spec.md#gdelt-elt)
 - Agent status: CLEAR
 - Requires: `gdelt-selective-native-streams`
+- Human prerequisites: `authorize-gdelt-collection`, `authorize-space-source-sampling`
 - Dependencies: Group acceptance records and the
   [audit procedure](../guide/planning-workflow.md#implementation-audits).
 - User-visible outcome: The group has reproducible acceptance evidence and owned follow-up work.
@@ -2379,6 +2747,7 @@ Local inference could propose candidate claims and translations from permitted t
 - Serves: `ai-extraction` -- [AI extraction](../design/spec.md#ai-extraction)
 - Agent status: RUN NEEDED
 - Requires: `space-elt-implementation-audit`
+- Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: The NVIDIA driver and Container Toolkit on the target host, and a model whose
   licence permits this use.
 - User-visible outcome: An optional `gpu` profile serves a benchmarked model. Candidate claims
@@ -2402,6 +2771,7 @@ prompts would be costly to unwind.
 - Serves: `ai-extraction` -- [AI extraction](../design/spec.md#ai-extraction)
 - Agent status: RUN NEEDED
 - Requires: `local-llm-candidate-extraction`
+- Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks. The rerun needs the `gpu`
   profile host that the extraction task uses.
@@ -2433,6 +2803,7 @@ recovered text, so a reader has no route from a KN note to the passage it cites.
 - Serves: `book-sources` -- [Book sources](../design/spec.md#book-sources)
 - Agent status: CLEAR
 - Requires: `obsidian-export-implementation-audit`, `book-sources-implementation-audit`
+- Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: The `vault_file` and `vault_anchor` of each citation row in the package.
 - User-visible outcome: A KN evidence note that cites a book names the PDF page and the book vault
   note and anchor as an explicit reference.
@@ -2469,6 +2840,7 @@ A book's statements stay as text spans; KN cannot yet propose claims from them f
 - Serves: `book-sources` -- [Book sources](../design/spec.md#book-sources)
 - Agent status: RUN NEEDED
 - Requires: `ai-extraction-implementation-audit`, `book-sources-implementation-audit`
+- Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: The local extraction service and its gate; a book whose rights permit
   extraction.
 - User-visible outcome: Candidate claims from permitted book text cite their page and span,
@@ -2492,6 +2864,7 @@ rights or its uncertainty could leak into shared output.
 - Agent status: CLEAR
 - Requires: `book-obsidian-references`, `book-concept-identity-matching`,
   `book-claim-extraction`
+- Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: The accepted records of the group.
 - User-visible outcome: Every extension clause names its test and every finding its disposition.
 - Scope boundary: Rights per audience, marker spans, and review boundaries. Fixes only.
@@ -2499,299 +2872,4 @@ rights or its uncertainty could leak into shared output.
 - Execution path: Rerun the group's acceptance commands with restricted and permitted books.
 - Acceptance gates: No restricted book content in any export, no accepted match or claim
   without a decision, and `make ci` passes.
-- Documentation target: [Book sources](current/book-sources.md).
-
-## Human-Assisted Tasks
-
-### Ingestion engine -- `ingestion-engine`
-
-#### publish-satcom-drive-package
-
-Unattended re-import from Google Drive needs the owner's published package and a read-only account
-that the owner shares it with.
-
-- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
-- Agent status: BLOCKED BY HUMAN
-- Requires: `dataset-package-locations`
-- Dependencies: The owner uploads the SATCOM package as one ZIP file to Google Drive, without
-  conversion to Google formats. The owner creates a Google Cloud service account with the Drive API
-  enabled, shares the file with it as a viewer, stores its key file under `$DATA_DIR/secrets/` with
-  mode `0600`, and sets `KN_SATCOM_SOURCE` and `KN_GDRIVE_CREDENTIALS_FILE` in `.env`. The owner
-  states the data rights (default `owner_private`) and whether periodic fetches are approved. An
-  agent prepares the checklist and the ZIP of `.data/satcom_enriched_package` with its SHA-256.
-- User-visible outcome: A recorded live fetch from the owner's Drive file, the rights and approval
-  decision, and the documented periodic command.
-- Scope boundary: Publication, access, and approval only. Credentials stay out of Git. Scheduled
-  collection beyond an operating-system timer comes with `scheduled-space-ingestion`.
-- Data and artifact paths: `.env` (local only), `$DATA_DIR/secrets/`,
-  `$KN_RAW_ARCHIVE_DIR/staging/space/satcom/`,
-  and the task record.
-- Execution path: The owner completes the checklist. The agent runs `make satcom-fetch
-  satcom-import` twice, then again after the owner uploads a changed revision.
-- Acceptance gates: The first fetch reaches the existing snapshot or imports a new one, the second
-  ends `not_modified` after one metadata request, and a changed revision imports a new snapshot
-  beside the earlier one. No key material appears in logs or the record. A refused access is a
-  valid negative result: it is recorded, and the dataset stays on its local location.
-- Documentation target: `current/data-contracts.md` listed in the [areas index](current.md#areas).
-
-### InvenTree exchange -- `inventree-exchange`
-
-#### provide-inventree-instance-access
-
-Reading the owner's InvenTree instance needs access the owner grants and data boundaries the owner
-sets.
-
-- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
-- Agent status: BLOCKED BY HUMAN
-- Dependencies: The owner provides the instance's HTTPS site URL and, when the proxy uses its
-  internal CA, the exported root certificate and its SHA-256 fingerprint for the instance profile.
-  The owner also provides a dedicated `kn-exchange` InvenTree user with view-only roles
-  `part_category`, `part`, and `purchase_order`, its token in the local environment, and the list
-  of allowed resources. An agent prepares the access checklist and the instance profile template
-  from the [vl-itree deployment
-  facts](../design/integrations/inventree.md#the-vl-itree-deployment) and the `vl-itree` API user
-  guide.
-- User-visible outcome: A non-secret instance profile draft and a recorded access decision.
-- Scope boundary: Access and facts only. Credentials stay out of Git. Write access is a separate
-  decision in `approve-inventree-write-exchange`.
-- Data and artifact paths: `interchange/inventree/instances/vl-itree.yaml`, and the task record.
-- Execution path: The owner supplies access. The agent records the non-secret profile and checks
-  the token with a read-only `GET /api/`.
-- Acceptance gates: The instance answers with its software and API versions using the provided
-  token, and the profile records the allowed resources.
-- Documentation target: `current/inventree-exchange.md` listed in the
-  [areas index](current.md#areas).
-
-#### align-vl-itree-release
-
-`vl-itree` must run exactly the target InvenTree release that KN is tested against, over TLS, and
-with changed passwords, because it can run on another machine.
-
-- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
-- Agent status: HUMAN-GATED
-- Requires: `inventree-test-service`
-- Dependencies: The `vl-itree` release `v0.1.0` pins InvenTree `1.7.3` and meets the
-  [vl-itree requirements](../design/integrations/inventree.md#vl-itree-requirements) in the
-  repository. The owner deploys it on the instance through the release's one-time migration:
-  offline backup, password rotation, TLS settings, and start. The owner then reports the HTTPS
-  site URL, the certificate mode, and, in `internal` mode, the root certificate fingerprint. A
-  later target passes `inventree-upgrade-check` and gets a new `vl-itree` release tag.
-- User-visible outcome: `vl-itree` runs the target release from pinned images, serves HTTPS to
-  other machines, and refuses to start with unchanged passwords. `deploy/versions.yaml` records
-  InvenTree `1.7.3`, its image digest, and the `vl-itree` release tag `v0.1.0`.
-- Scope boundary: The
-  [vl-itree requirements](../design/integrations/inventree.md#vl-itree-requirements) and their
-  deployment, in the `vl-itree` repository. KN never deploys `vl-itree`.
-- Data and artifact paths: The `vl-itree` release tag `v0.1.0`, `deploy/versions.yaml`, and the
-  task record.
-- Execution path: The owner migrates and deploys the release. The agent records the versions that
-  the instance reports over HTTPS.
-- Acceptance gates: The instance reports version `1.7.3` and API version 570 over verified TLS
-  from another machine. Its image reference matches `deploy/versions.yaml`. The launcher refuses
-  a default password.
-- Documentation target: `current/inventree-exchange.md` listed in the
-  [areas index](current.md#areas).
-
-#### approve-inventree-write-exchange
-
-Writing KN knowledge into the owner's inventory is the owner's authorization.
-
-- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
-- Agent status: HUMAN-GATED
-- Requires: `inventree-write-export`, `vl-itree-read-acceptance`
-- Dependencies: An agent prepares a dry-run plan against `vl-itree` with its loss report and
-  conflicts, and proposes the export profile and field ownership.
-- User-visible outcome: An approval reference in the instance profile, a write-capable token for
-  `kn-exchange` with the fewest roles the export profile needs, and the approved first plan ID.
-- Scope boundary: Write authorization, the export profile, field ownership, and whether part and
-  category creation is enabled.
-- Data and artifact paths: `interchange/inventree/instances/vl-itree.yaml`, and the task record.
-- Execution path: The owner reviews the dry run, then approves, narrows, or rejects it.
-- Acceptance gates: The decision is recorded, and `kn source validate` accepts the instance profile
-  with its write approval.
-- Documentation target: `current/inventree-exchange.md` listed in the
-  [areas index](current.md#areas).
-
-### Space ELT -- `space-elt`
-
-#### authorize-space-source-sampling
-
-Fetching any space data sample needs the owner's authorization.
-
-- Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
-- Agent status: HUMAN-GATED
-- Requires: `space-source-terms-review`
-- Dependencies: The terms dossiers. An agent proposes a request budget per source.
-- User-visible outcome: A recorded authorization per pilot source, with budget, scope, and
-  conditions, and catalogue state `sampling_authorized`.
-- Scope boundary: Bounded sampling only, not scheduled collection.
-- Data and artifact paths: `domains/space/sources/dossiers/`, and the task record.
-- Execution path: The owner reviews each dossier and approves, narrows, or rejects it.
-- Acceptance gates: Each pilot source has a decision and budget, or a rejection with its reason.
-- Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
-
-#### approve-space-source-enablement
-
-Scheduled collection of space sources needs maintainer approval after review.
-
-- Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
-- Agent status: HUMAN-GATED
-- Requires: `space-elt-implementation-audit`
-- Dependencies: The investigation reports, passing fixtures, and the crawler configurations. An
-  agent prepares the approval checklist.
-- User-visible outcome: Approval references recorded in each crawler configuration, and catalogue
-  state `approved`.
-- Scope boundary: Licence, rate, permission, and redistribution sign-off per source.
-- Data and artifact paths: `domains/space/sources/`, and the task record.
-- Execution path: The maintainer reviews each checklist. The agent records the approvals, and
-  `kn source validate` confirms them.
-- Acceptance gates: Every enabled source validates with an approval reference. A rejected source
-  stays disabled.
-- Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
-
-### Space dashboards -- `space-dashboards`
-
-#### review-space-dashboards
-
-Whether the SATCOM dashboards answer the operator's questions is the owner's judgment.
-
-- Serves: `space-dashboards` -- [Space dashboards](../design/spec.md#space-dashboards)
-- Agent status: HUMAN-GATED
-- Requires: `space-dashboards-implementation-audit`, `orchestration-implementation-audit`
-- Dependencies: The deployed bundles on scheduled live data. An agent prepares a review guide with
-  screenshots in both locales.
-- User-visible outcome: Owner acceptance, or a list of changes attached to the owning tasks.
-- Scope boundary: Product judgment on content, layout, and semantics.
-- Data and artifact paths: The task record.
-- Execution path: The owner walks the review guide, and the agent schedules any findings.
-- Acceptance gates: An acceptance or a change list is recorded.
-- Documentation target: `current/space-dashboards.md` listed in the
-  [areas index](current.md#areas).
-
-### GDELT ELT -- `gdelt-elt`
-
-#### authorize-gdelt-collection
-
-GDELT dictionary and DOC watch collection needs the owner's authorization.
-
-- Serves: `gdelt-elt` -- [GDELT ELT](../design/spec.md#gdelt-elt)
-- Agent status: HUMAN-GATED
-- Requires: `gdelt-source-terms-review`
-- Dependencies: The GDELT dossier and the proposed watch topics and budgets prepared by an agent.
-- User-visible outcome: A recorded authorization for dictionaries and DOC watches, with budgets and
-  approved topics.
-- Scope boundary: Dictionaries and DOC watches only. Native streams and BigQuery need a separate
-  decision.
-- Data and artifact paths: `domains/gdelt/sources/dossiers/`, and the task record.
-- Execution path: The owner reviews the dossier and topics, then approves, narrows, or rejects.
-- Acceptance gates: A decision with budgets is recorded.
-- Documentation target: `current/gdelt-domain.md` listed in the [areas index](current.md#areas).
-
-### Microelectronics ELT -- `microelectronics-elt`
-
-#### authorize-microelectronics-sources
-
-Microelectronics sampling needs the owner's authorization.
-
-- Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
-- Agent status: HUMAN-GATED
-- Requires: `microelectronics-source-terms-review`
-- Dependencies: The dossiers and proposed budgets prepared by an agent.
-- User-visible outcome: Recorded authorizations for MLPerf Tiny, CORDIS, datasheet capture,
-  and official policy sources.
-- Scope boundary: First-wave sources only.
-- Data and artifact paths: `domains/microelectronics/sources/dossiers/`, and the task record.
-- Execution path: The owner reviews and decides per source.
-- Acceptance gates: Each first-wave source has a decision.
-- Documentation target: `current/microelectronics-domain.md` listed in the
-  [areas index](current.md#areas).
-
-### Localization -- `localization`
-
-#### review-ukrainian-terminology
-
-Core Ukrainian terminology needs review by a Ukrainian technical speaker.
-
-- Serves: `localization` -- [Localization](../design/spec.md#localization)
-- Agent status: HUMAN-GATED
-- Requires: `localization-implementation-audit`
-- Dependencies: A Ukrainian technical speaker named by the owner. An agent prepares a glossary
-  export of every `uk` UI string and every vocabulary label that still falls back to English, with
-  context and the [translation review fields](current/ontology-taxonomy/text.md#label-and-review-rules).
-- User-visible outcome: Reviewed Ukrainian terminology for dashboards, maps, and vocabulary labels.
-- Scope boundary: Review and corrections of catalogs and labels.
-- Data and artifact paths: `locales/uk/`, `domains/<domain>/seeds/`, and the task record.
-- Execution path: The agent exports the glossary. The reviewer annotates it. The agent applies the
-  corrections and reruns the bilingual checks.
-- Acceptance gates: The reviewer signs off in the task record, and the bilingual checks pass after
-  the corrections.
-- Documentation target: `current/localization.md` listed in the [areas index](current.md#areas).
-
-### Operations hardening -- `operations-hardening`
-
-#### provide-target-server-and-backup
-
-Measured operations need the real host and an off-host backup destination.
-
-- Serves: `operations-hardening` -- [Operations hardening](../design/spec.md#operations-hardening)
-- Agent status: BLOCKED BY HUMAN
-- Dependencies: The owner provides access to the target server (at least 32 GB RAM, 4 TB disk,
-  NVIDIA 16 GB VRAM), confirmed CPU, disk, and driver details, and an encrypted off-host backup
-  destination. An agent prepares the host checklist.
-- User-visible outcome: A recorded host profile and backup destination.
-- Scope boundary: Access and facts only. Credentials stay out of Git.
-- Data and artifact paths: `deploy/hosts/` (non-secret profile), and the task record.
-- Execution path: The owner supplies access, and the agent records the non-secret profile.
-- Acceptance gates: The host profile and backup destination are recorded, and the agent can reach
-  the host with the provided access.
-- Documentation target: `current/operations.md` listed in the [areas index](current.md#areas).
-
-### Release readiness -- `release-readiness`
-
-#### approve-release
-
-Leaving the development phase is the owner's decision.
-
-- Serves: `release-readiness` -- [Release readiness](../design/spec.md#release-readiness)
-- Agent status: HUMAN-GATED
-- Requires: `review-ukrainian-terminology`, `review-space-dashboards`,
-  `counterpart-acceptance-implementation-audit`, `model-baseline-implementation-audit`,
-  `localization-implementation-audit`, `operations-hardening-implementation-audit`,
-  `vocabulary-namespace-implementation-audit`, `satcom-publication-implementation-audit`
-- Dependencies: The evidence of every capability evaluation, compiled by an agent into a release
-  checklist. Through their own prerequisites, these gates cover the bilingual suite, all three
-  domains' dashboards, scheduled ingestion, security, the restore drill, InvenTree exchange with
-  `vl-itree`, and identity calibration. If a newer stable InvenTree release exists at approval,
-  the upgrade check runs on it first, so the joint release ships on the newest stable release.
-- User-visible outcome: Approval of the release scope, or a narrowed scope with deferred
-  capabilities named.
-- Scope boundary: Release decision only.
-- Data and artifact paths: The task record.
-- Execution path: The owner reviews the checklist and decides.
-- Acceptance gates: A recorded decision with its scope.
-- Documentation target: `current/release.md` listed in the [areas index](current.md#areas).
-
-### Book sources -- `book-sources`
-
-#### approve-book-source
-
-A real book is the owner's material under the owner's rights. Only the owner can review those
-rights and enable its source.
-
-- Serves: `book-sources` -- [Book sources](../design/spec.md#book-sources)
-- Agent status: HUMAN-GATED
-- Dependencies: Agent support: a book source configuration from the
-  [template](../guide/templates/book-source.yaml) kept outside the repository, the staged import
-  report of the book's package, and its enablement evidence. Human step that gates completion:
-  the owner records the rights review, the declared class, and the enabled decision.
-- User-visible outcome: An enabled book source whose rights review names its class and export
-  policy.
-- Scope boundary: One decision per book. No book content in the repository.
-- Data and artifact paths: The owner's private configuration directory and
-  `$DATA_DIR/book-import/`.
-- Execution path: The agent prepares the configuration and import report; the owner reviews and
-  enables.
-- Human step: Review the rights and approve the source.
-- Acceptance gates: The enabled configuration validates, its class equals the package's, and a
-  `local-only` book has no export audience.
 - Documentation target: [Book sources](current/book-sources.md).
