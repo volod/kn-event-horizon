@@ -52,6 +52,8 @@ access:
   #   uri_field: cited_uri
   #   capture_time_field: captured_at
   #   curator_field: curator
+  #   cited_sources: {operator.example: "space:row-4"} # Reviewed citation host and catalogue ID.
+  #   capture_hosts: [operator.example] # Hosts approved for supplied HTML copies.
   #
   # bulk_file with a prefetched package replaces endpoints. A Drive package keeps the network
   # controls with allowed_hosts [www.googleapis.com] and redirect_policy deny.

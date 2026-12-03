@@ -4,7 +4,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime
 from functools import cache
 from pathlib import Path
-from typing import Any, Never
+from typing import Any, Never, Protocol
 
 from kn.contracts.model import Contract
 from kn.contracts.registry import registered_contracts
@@ -18,6 +18,20 @@ from kn.engine.sampling import SamplingDecision
 from kn.review.model import digest
 from kn.sources.config import load_runtime_config
 from kn.sources.config.schema import CrawlerConfigError
+
+
+class MappingProfile(Protocol):
+    @property
+    def stream(self) -> StreamKey: ...
+
+    @property
+    def schema_fingerprint(self) -> str: ...
+
+    @property
+    def mapping(self) -> MappingRules | None: ...
+
+    @property
+    def quality(self) -> QualityRules | None: ...
 
 
 @dataclass(frozen=True, slots=True)

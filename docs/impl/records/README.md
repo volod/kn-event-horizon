@@ -83,5 +83,6 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0066 | `tracked-claim-times-and-sets` | [Tracked claim times and sets](0066-object-identity-tracked-claim-times-and-sets.md) |
 | 0067 | `book-package-archive-load` (open) | [Book package archive load](0067-book-sources-book-package-archive-load.md) |
 | 0068 | `mapping-and-quality-rules` | [Mapping and quality rules](0068-ingestion-engine-mapping-and-quality-rules.md) |
+| 0069 | `curated-source-method` | [Curated source method](0069-ingestion-engine-curated-source-method.md) |
 
-Next unused sequence is `0069`.
+Next unused sequence is `0070`.

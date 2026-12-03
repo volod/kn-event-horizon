@@ -36,28 +36,6 @@ archive.
 
 ### Acquisition, mapping and replay -- `ingestion-engine`
 
-#### curated-source-method
-
-Facts without a permitted machine-readable source need a disciplined manual path.
-
-- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
-- Agent status: CLEAR
-- Dependencies: The [mapping rules](current/ingestion-engine.md#mapping-rules) and
-  [quality rules](current/ingestion-engine.md#quality-rules) that curated rows go through.
-- User-visible outcome: Analysts add rows to `domains/<domain>/curation/` files, each with the cited
-  URI, capture time, and curator. `kn source run` loads them through the same mapping and
-  validation, and stores WARC captures of cited pages where permitted.
-- Scope boundary: The curated file format, its validation, and evidence capture. A curated claim
-  takes the rank of the source it cites in [canonical selection](current/evidence-model.md#canonical-selection).
-  No editing UI.
-- Data and artifact paths: `src/kn/engine/curated/`, `domains/fixture/curation/`,
-  `tests/engine/`.
-- Execution path: Fixture curated files with valid, missing-evidence, and conflicting rows.
-- Acceptance gates: A row without a cited URI and capture time is rejected. Conflicts reach the
-  review queue. Rebuild reproduces curated claims.
-- Documentation target: `current/ingestion-engine.md` listed in the
-  [areas index](current.md#areas).
-
 #### dataset-package-locations
 
 The SATCOM package can only be read from a local directory, so the owner cannot publish a new
@@ -198,9 +176,11 @@ Schema changes during development must cost a rebuild, never a re-fetch or a los
 
 - Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
 - Agent status: CLEAR
-- Requires: `curated-source-method`, `prefetched-dataset-method`, `capture-retention-enforcement`
+- Requires: `prefetched-dataset-method`, `capture-retention-enforcement`
 - Dependencies: Findings SMA-10 and SMA-11 of the [source management
   audit](records/0061-source-management-source-management-implementation-audit.md#findings).
+  [Curated observation rebuild](current/ingestion-engine.md#curated-observations) already
+  restores curated batches from committed WARC.
 - User-visible outcome: `kn db rebuild` replays the committed archive, curated files, prefetched
   datasets, and decision logs through current code, and reports orphaned decisions. It can replay
   after the loss of the raw ledger.
@@ -208,8 +188,8 @@ Schema changes during development must cost a rebuild, never a re-fetch or a los
   canonical row-hash comparison. No network access during rebuild.
 - Data and artifact paths: `src/kn/db/`, `src/kn/engine/replay.py`, `tests/integration/`.
 - Execution path: Rebuild the fixture archive twice and compare row hashes of all canonical tables.
-  Extend the existing development rebuild hook for retained local package blobs to the other
-  acquisition methods.
+  Extend the existing development rebuild hooks for local package blobs and curated WARC
+  snapshots to the remaining acquisition methods.
 - Acceptance gates: Two rebuilds are identical, including one with the ledger removed. A network
   call during rebuild fails the test.
   A tombstoned input stays suppressed after reindex and replay. Decisions re-attach or are reported.
@@ -256,7 +236,7 @@ every source suite and every rebuild.
 
 - Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
 - Agent status: CLEAR
-- Requires: `curated-source-method`, `dataset-package-locations`, `prefetched-dataset-method`,
+- Requires: `dataset-package-locations`, `prefetched-dataset-method`,
   `rebuild-from-raw`, `fragment-claims-follow-splits`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks, including

@@ -126,7 +126,7 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "source_id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*:[A-Za-z0-9][A-Za-z0-9_.-]*$(?!\\n)"},
+        "source_id": {"$ref": "#/$defs/sourceId"},
         "labels": {"$ref": "#/$defs/labels"},
         "owner": {"$ref": "#/$defs/text"}
       },
@@ -156,10 +156,7 @@
         },
         "allowed_hosts": {
           "type": "array",
-          "items": {
-            "type": "string",
-            "pattern": "^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$(?!\\n)"
-          },
+          "items": {"$ref": "#/$defs/hostname"},
           "minItems": 1,
           "uniqueItems": true
         },
@@ -367,10 +364,25 @@
         "directory": {"$ref": "#/$defs/relativePath"},
         "uri_field": {"$ref": "#/$defs/field"},
         "capture_time_field": {"$ref": "#/$defs/field"},
-        "curator_field": {"$ref": "#/$defs/field"}
+        "curator_field": {"$ref": "#/$defs/field"},
+        "cited_sources": {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/hostname"},
+          "additionalProperties": {"$ref": "#/$defs/sourceId"}
+        },
+        "capture_hosts": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/hostname"},
+          "uniqueItems": true
+        }
       },
       "required": ["directory", "uri_field", "capture_time_field", "curator_field"]
     },
+    "hostname": {
+      "type": "string",
+      "pattern": "^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$(?!\\n)"
+    },
+    "sourceId": {"type": "string", "pattern": "^[a-z][a-z0-9_]*:[A-Za-z0-9][A-Za-z0-9_.-]*$(?!\\n)"},
     "package": {
       "type": "object",
       "additionalProperties": false,

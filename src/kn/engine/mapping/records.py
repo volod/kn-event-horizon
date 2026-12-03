@@ -69,6 +69,7 @@ def map_record(
             contract_digest=context.contract_digest,
             assertion_type="declared",
             evidence_class="primary",
+            citation=context.citation,
             statements=tuple(statements),
             sets=tuple(sets),
         )

@@ -38,7 +38,7 @@ class Candidate:
 
     @property
     def sources(self) -> frozenset[str]:
-        return frozenset(item.claim.source_id for item in self.claims)
+        return frozenset(item.criteria.source_id for item in self.claims)
 
     @property
     def keys(self) -> tuple[str, ...]:
@@ -167,7 +167,7 @@ def _same_source_newest(top: list[Candidate], policy: UpdatePolicy) -> list[Cand
     """Tied candidates ordered newest first, when one source states all of them."""
     level = strength(top[0].best, policy)
     leading = [[item for item in c.claims if strength(item, policy) == level] for c in top]
-    sources = {item.claim.source_id for claims in leading for item in claims}
+    sources = {item.criteria.source_id for claims in leading for item in claims}
     times = [claims[0].criteria.data_time for claims in leading]
     if len(sources) != 1 or None in times:
         return None

@@ -1,0 +1,33 @@
+{
+  "records": [
+    {
+      "_class": "satellite",
+      "id": "statement-a",
+      "object": "SC-1",
+      "name": "Synthetic spacecraft",
+      "mass": 176500,
+      "cited_uri": "https://operator-a.example/mass",
+      "captured_at": "2026-01-05T10:00:00+02:00",
+      "curator": "fixture-analyst",
+      "capture_file": "operator-a.html"
+    },
+    {
+      "_class": "satellite",
+      "id": "statement-b",
+      "object": "SC-1",
+      "name": "Synthetic spacecraft",
+      "mass": 171000,
+      "cited_uri": "https://operator-b.example/mass",
+      "captured_at": "2026-01-05T08:00:00Z",
+      "curator": "fixture-analyst"
+    },
+    {
+      "_class": "satellite",
+      "id": "incomplete",
+      "object": "SC-2",
+      "name": "Incomplete",
+      "mass": 170000,
+      "curator": "fixture-analyst"
+    }
+  ]
+}

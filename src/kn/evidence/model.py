@@ -43,6 +43,7 @@ OriginUri = Annotated[Text, Field(pattern=r"^[A-Za-z][A-Za-z0-9+.-]*:\S+$")]
 class Evidence(Record):
     TABLE: ClassVar[str] = "evidence_records"
     KEY: ClassVar[str] = "evidence_id"
+    KEY_OMIT_NULL: ClassVar[frozenset[str]] = frozenset({"cited_source_id"})
 
     source_id: Text
     fetch_id: Text
@@ -57,11 +58,14 @@ class Evidence(Record):
     code_digest: Digest
     contract_digest: Digest
     curator: Text | None = None
+    cited_source_id: Text | None = None
     recorded_at: Instant
 
     @model_validator(mode="after")
     def _provenance(self) -> Self:
         _redacted(self.origin_uri)
+        if self.cited_source_id is not None and self.curator is None:
+            raise ValueError("a cited source requires a curator")
         if (self.excerpt is None) != (self.excerpt_rights is None):
             raise ValueError("store an excerpt only with the rights that permit it")
         if self.fetched_at > self.recorded_at:

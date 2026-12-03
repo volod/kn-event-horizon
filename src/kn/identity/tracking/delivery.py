@@ -1,6 +1,7 @@
 """One mapped delivery of a source record: the fields it states and where it came from."""
 
 import re
+from datetime import datetime
 from typing import Literal, Self
 
 from pydantic import Field, JsonValue, model_validator
@@ -92,6 +93,13 @@ class SetStatement(Frozen):
         return FieldHash(field_id=self.field_id, digest=item_hash_digest(items), items=items)
 
 
+class Citation(Frozen):
+    origin_uri: Text
+    captured_at: Instant
+    curator: Text
+    source_id: Text | None = None
+
+
 class Delivery(Frozen):
     """A record as one fetch delivered it. Fields it omits are not stated."""
 
@@ -111,6 +119,7 @@ class Delivery(Frozen):
     contract_digest: Digest
     assertion_type: AssertionType
     evidence_class: EvidenceClass
+    citation: Citation | None = None
     statements: tuple[Statement, ...] = ()
     sets: tuple[SetStatement, ...] = ()
 
@@ -140,9 +149,30 @@ class Delivery(Frozen):
 
     @property
     def field_hashes(self) -> tuple[FieldHash, ...]:
-        hashes = [FieldHash(field_id=item.field_id, digest=item.digest) for item in self.statements]
-        hashes.extend(item.field_hash() for item in self.sets)
+        hashes = [
+            FieldHash(field_id=item.field_id, digest=self._attributed(item.digest))
+            for item in self.statements
+        ]
+        for group in self.sets:
+            field = group.field_hash()
+            if self.citation is not None:
+                items = tuple(
+                    ItemHash(item_key=item.item_key, digest=self._attributed(item.digest))
+                    for item in field.items or ()
+                )
+                field = FieldHash(
+                    field_id=group.field_id, digest=item_hash_digest(items), items=items
+                )
+            hashes.append(field)
         return tuple(sorted(hashes, key=lambda item: item.field_id))
+
+    def _attributed(self, reading: str) -> str:
+        cited = self.citation
+        return reading if cited is None else digest((reading, cited.origin_uri, cited.source_id))
+
+    @property
+    def observed_at(self) -> datetime:
+        return self.citation.captured_at if self.citation else self.fetched_at
 
     @property
     def content_digest(self) -> str:
@@ -167,16 +197,19 @@ class Delivery(Frozen):
         )
 
     def evidence(self, locator: str, recorded_at: Instant) -> Evidence:
+        cited = self.citation
         return Evidence(
             source_id=self.record.source,
             fetch_id=self.fetch_id,
             archive_record_id=self.archive_record_id,
-            origin_uri=self.origin_uri,
-            fetched_at=self.fetched_at,
+            origin_uri=cited.origin_uri if cited else self.origin_uri,
+            fetched_at=self.observed_at,
             locator_kind=self.locator_kind,
             locator=locator,
             rights=self.rights,
             code_digest=self.code_digest,
             contract_digest=self.contract_digest,
+            curator=cited.curator if cited else None,
+            cited_source_id=cited.source_id if cited else None,
             recorded_at=recorded_at,
         )

@@ -12,6 +12,7 @@ import sqlalchemy as sa
 from kn import operations
 from kn.cli import main
 from kn.engine import runner
+from kn.engine import snapshot as snapshot_runner
 from kn.engine.state import ATTEMPTS, BATCHES, CHECKPOINTS, ERRORS, state_table
 from kn.evidence.store import evidence_tables
 from kn.evidence.text import display
@@ -219,9 +220,10 @@ def test_resume_reuses_the_run_and_its_committed_checkpoint(
     with monkeypatch.context() as patch:
         if interrupt == "during_identity":
             patch.setattr(LockedJournal, "append_batch", interrupt_mint(LockedJournal.append_batch))
+        elif interrupt == "before_capture":
+            patch.setattr(runner, "archived_snapshot", interrupt_run)
         else:
-            function = "archived_snapshot" if interrupt == "before_capture" else "finish"
-            patch.setattr(runner, function, interrupt_run)
+            patch.setattr(snapshot_runner, "finish", interrupt_run)
         with pytest.raises(KeyboardInterrupt):
             invoke(profile, caplog)
     attempts = rows(engine, state_table(ATTEMPTS), "started_at")

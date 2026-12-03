@@ -188,10 +188,16 @@ def _assess(claim: Claim, policy: UpdatePolicy, context: Context) -> Assessed:
     reviews = context.reviews
     decided = claim.decision_ref is not None and claim.decision_ref in reviews.decisions
     reviewed = decided or claim.key in reviews.selected
-    table_rank = context.ranks.rank(claim.source_id, claim.field_id)
+    cited = claim.evidence.cited_source_id
+    source = cited or claim.source_id
+    table_rank: Rank = (
+        "unranked"
+        if claim.evidence.curator is not None and cited is None
+        else context.ranks.rank(source, claim.field_id)
+    )
     rank: Rank = "owner_entered" if reviewed else table_rank
     criteria = Criteria(
-        source_id=claim.source_id,
+        source_id=source,
         source_rank=rank,
         evidence_class=claim.evidence_class,
         data_time=data_time(claim, policy),
@@ -216,7 +222,7 @@ def _exclusion(
     evidence = EVIDENCE_ORDER.index(claim.evidence_class)
     checks: tuple[tuple[bool, Exclusion], ...] = (
         (not context.audience.permits(claim.evidence.rights), "rights"),
-        (is_signal(claim.source_id), "signal"),
+        (is_signal(claim.source_id) or is_signal(criteria.source_id), "signal"),
         (claim.evidence_class == NEVER_ELIGIBLE_CLASS, "extracted_candidate"),
         (claim.key in context.reviews.rejected, "rejected"),
         (
