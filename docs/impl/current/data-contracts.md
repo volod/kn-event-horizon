@@ -149,10 +149,11 @@ Destructive downgrades are refused. The full-model release gate remains `release
 
 ## Source preservation and import
 
-`make satcom-validate` reads `$DATA_DIR/satcom_enriched_package` without writing. `make satcom-import`
-validates, archives, checks the installed contract, and imports it into `space`. `kn space satcom
-validate|import <directory>` accepts another package in the same source format. Make loads `.env`
-and resolves `DATA_DIR` from the project root through the shared shell helpers.
+`make satcom-validate` checks the package without writing. It reads the configured directory or
+ZIP directly and uses the last verified stage for Drive. `make satcom-import` validates, archives,
+checks the installed contract, and imports the package into `space`. `kn space satcom
+validate|import <location>` accepts an explicit directory or ZIP. Make loads `.env` and resolves
+relative paths from the project root through the shared shell helpers.
 
 The adapter reads exactly the 28 contracted CSV files and their ordered headers. It rejects
 missing or extra CSV files, malformed row widths, duplicate primary keys, broken references,
@@ -186,6 +187,41 @@ loads the typed projection, raw rows and import manifest. Deferred constraints r
 on failure. An import lock serializes identical snapshots. The archive has its own atomic staging
 and retry behavior.
 
+## SATCOM package locations and staging
+
+Set `KN_SATCOM_SOURCE` in `.env` to a directory, a `.zip` path, or `gdrive:<file-id>`. The
+default is `$DATA_DIR/satcom_enriched_package`. Set `KN_RAW_ARCHIVE_DIR` for staging, then run
+`make satcom-fetch satcom-import`. The fetch reads the supplied package and publishes a complete
+run under `$KN_RAW_ARCHIVE_DIR/staging/space/satcom/<run-id>/`. The versioned `manifest.json`
+records the unpacked snapshot hash, sizes and counts, location hash, and ZIP checksum when
+applicable. A completed run holds the files in `package/` and retains the ZIP as `archive.zip`
+when the location supplied one.
+
+The paired Make targets import the verified staged bytes, including for the default directory.
+On its own, `make satcom-import` reads the most recent successful stage for a configured location.
+With the location unset, standalone import reads the default directory in place. After fetching
+an explicit location with `kn space satcom fetch <location>`, use `kn space satcom import <location>
+--staged` to select its stage. Drive imports use the stage. A failed fetch leaves the previous
+stage available for retry and stops the paired Make invocation before import.
+
+For Drive, set `KN_GDRIVE_CREDENTIALS_FILE` to a service-account key file kept under
+`$DATA_DIR/secrets/` with mode `0600`. Enable Drive API v3 for the account's project and share the
+ZIP with the account as a viewer. Upload one ZIP with regular-file entries relative to the package
+root, using Stored or Deflate compression. The fetch limits ZIPs to 64 MiB, unpacked bytes to
+256 MiB, and members to 512. It refuses Google-native items and folders and checks the downloaded
+size and SHA-256 before unpacking. OAuth exchanges the signed assertion at
+`oauth2.googleapis.com`. Drive metadata and media use `www.googleapis.com` with the read-only
+scope and no redirects. [Google service-account OAuth][google-oauth], [Drive files.get][drive-get].
+
+If the Drive checksum matches a verified stage, the fetch reports `not_modified` after one
+Drive metadata request and reuses that stage. The service-account token exchange is separate.
+Rebuilding the ZIP with the same unpacked files keeps the same snapshot and import is a no-op for
+an already loaded snapshot. Live owner publication and a changed revision from Drive are tracked
+in [publish-satcom-drive-package](../plan.md#publish-satcom-drive-package).
+
+[google-oauth]: https://developers.google.com/identity/protocols/oauth2/service-account
+[drive-get]: https://developers.google.com/workspace/drive/api/reference/rest/v3/files/get
+
 ## Observed package and limitations
 
 The supplied package has 12,755 rows, 5,392 claims, 1,590 gaps, 807 source entity IDs, and 618 source
@@ -211,10 +247,10 @@ ontology content, runtime semantic policies and interchange compilation remain s
 
 Known limitations, with what would reopen them:
 
-- The prefetched-dataset path is SATCOM-specific: its own commands (`kn space satcom`), bookkeeping
-  tables, archive directory (`$DATA_DIR/satcom-import/`), and a `kn.sourceProfile` fixed to
-  `satcom-csv/1`, and rebuild does not restore it. `prefetched-dataset-method` in the
-  [plan](../plan.md) generalizes it before the next dataset.
+- The SATCOM import uses its own commands (`kn space satcom`), bookkeeping tables, archive
+  directory (`$DATA_DIR/satcom-import/`), and `kn.sourceProfile` of `satcom-csv/1`.
+  `prefetched-dataset-method` in the [plan](../plan.md) moves SATCOM to the shared loader
+  and adds SATCOM rebuild from the raw archive.
 - Registered contracts are package resources under `src/kn/contracts/resources/`, so source
   installations and wheels deploy the same bytes. The specification's `contracts/core/` and
   `domains/<domain>/contracts/` layout applies once contracts outside the package are deployed;
@@ -237,6 +273,9 @@ Known limitations, with what would reopen them:
   additive release-style evolution, concurrent platform bootstrap and existing role isolation.
 - `make db-verify`: Alembic head, installed contract digest, structural drift, role attributes,
   schema isolation, table/sequence default privileges and PostGIS. Probe tables are rolled back.
+- `tests/engine/test_package_staging.py` exercises Drive through a network-free API stub.
+  [Record 0070](../records/0070-ingestion-engine-dataset-package-locations.md) tracks staging and
+  Make evidence and the remaining full-package acceptance run.
 - `make model-baseline`: compile all registered contracts, rebuild and replay combined fixtures
   twice, and compare every stored value and complete marker. This covers the registered subset;
   the remaining shared/domain models and the integrated checkpoint remain open acceptance work.

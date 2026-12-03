@@ -38,36 +38,28 @@ archive.
 
 #### dataset-package-locations
 
-The SATCOM package can only be read from a local directory, so the owner cannot publish a new
-version on Google Drive for unattended re-import.
+SATCOM package staging is available for directories, ZIPs and Drive file IDs. The fixture and
+PostGIS checks pass. Acceptance still needs the owner's original package for snapshot
+`7ec6001f...`, which was absent from the local input and archive locations during implementation.
 
 - Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
-- Agent status: CLEAR
-- Dependencies: The [prefetched datasets](../design/spec.md#ingestion-engine) design and the current
-  [SATCOM import](current/data-contracts.md#source-preservation-and-import). Unit tests use a local
-  stub of the Drive API; the live run belongs to `publish-satcom-drive-package`.
-- User-visible outcome: `KN_SATCOM_SOURCE` in `.env` selects a local directory, a local ZIP, or
-  `gdrive:<file-id>`, and `make satcom-fetch` stages that package under
-  `$KN_RAW_ARCHIVE_DIR/staging/space/satcom/<run-id>/` for `make satcom-import`. An unchanged Drive
-  file ends `not_modified` after one metadata request.
-- Scope boundary: The location resolver; the Drive v3 metadata and download client with a
-  read-only service-account key from `KN_GDRIVE_CREDENTIALS_FILE`; SHA-256 verification; safe
-  unpacking with file-count and size limits, the staging run directory with its manifest, and the
-  SATCOM commands as the first user. The module names no dataset, so `prefetched-dataset-method`
-  reuses it.
-  This task stages packages for the existing import. Commit to the shared archive in
-  `prefetched-dataset-method`. No scheduler, no other Drive operation, and no link-sharing URLs.
-- Data and artifact paths: `src/kn/engine/packages/`, `Makefile`, `.env.example`, `pyproject.toml`,
-  `uv.lock`, `$KN_RAW_ARCHIVE_DIR/staging/space/satcom/`, `tests/engine/`.
-- Execution path: Write failing tests first: one snapshot identity from a fixture directory, its
-  ZIP, and the Drive stub; `not_modified`; hostile ZIPs; a Google-native item; a SHA-256 mismatch; a
-  missing key file; and no key path or token in logs. Then implement, adding `google-auth` as the
-  one runtime dependency with its lock update.
-- Acceptance gates: The prefetched-dataset evaluation items pass on fixtures without network access.
-  `make satcom-fetch satcom-import` from a ZIP of `.data/satcom_enriched_package` reaches the
-  existing snapshot `7ec6001f...` as a no-op. Output and logs hold no key material. `make ci`
-  passes.
-- Documentation target: `current/data-contracts.md` listed in the [areas index](current.md#areas).
+- Agent status: RUN NEEDED
+- Dependencies: The original `satcom_enriched_package` directory or its byte-equivalent ZIP and
+  a governed PostgreSQL database. The
+  [task record](records/0070-ingestion-engine-dataset-package-locations.md) holds the implementation
+  and fixture evidence. Live Drive access belongs to `publish-satcom-drive-package`.
+- User-visible outcome: The original owner-supplied package stages from a ZIP and re-imports as a
+  no-op on its existing snapshot.
+- Scope boundary: Finish the original-package run and fix any in-scope findings. The shared
+  archive commit stays with `prefetched-dataset-method`.
+- Data and artifact paths: `$DATA_DIR/satcom_enriched_package` or its equivalent ZIP,
+  `$KN_RAW_ARCHIVE_DIR/staging/space/satcom/`, and the task record.
+- Execution path: Confirm that the unpacked package gives `7ec6001f...` and import it from the
+  directory if the database lacks that snapshot. Set `KN_SATCOM_SOURCE` to the ZIP and run
+  `make satcom-fetch satcom-import`.
+- Acceptance gates: The existing snapshot `7ec6001f...` reports `already_imported`. Record the
+  result, remove this task and its dependency edges, and run `make ci`.
+- Documentation target: [SATCOM package locations and staging](current/data-contracts.md#satcom-package-locations-and-staging).
 
 #### publish-satcom-drive-package
 

@@ -1276,8 +1276,9 @@ item must be a ZIP file. Google Docs, Sheets, and folder items are refused: conv
 and a folder is not one snapshot. Unpacking refuses absolute and parent paths, links, duplicate
 names, and archives over the declared file count or unpacked size. The snapshot identity covers the
 unpacked files, so republishing identical files is a no-op even when the ZIP was rebuilt, and each
-changed snapshot imports beside the earlier ones. Only `www.googleapis.com` is contacted, through
-the allowlist and TLS checks of [source safety](#source-safety-and-data-rights). The key file path
+changed snapshot imports beside the earlier ones. Drive metadata and data use
+`www.googleapis.com`. Service-account token exchange uses `oauth2.googleapis.com`. Both use the
+fixed endpoints and TLS checks of [source safety](#source-safety-and-data-rights). The key file path
 comes from the environment, and the key never appears in Git, logs, raw records, or stored URIs.
 The Drive file ID may be committed, because only the shared service account can read the file.
 Periodic re-import runs through [orchestration](#orchestration); before that, an operating-system

@@ -86,14 +86,21 @@ def _tls_refused(error: BaseException | None) -> bool:
 
 @asynccontextmanager
 async def exchange(
-    url: httpx.URL, address: str, headers: dict[str, str], *, trust: ssl.SSLContext
+    url: httpx.URL,
+    address: str,
+    headers: dict[str, str],
+    *,
+    trust: ssl.SSLContext,
+    method: str = "GET",
+    content: bytes | None = None,
 ) -> AsyncIterator[httpx.Response]:
     # A fresh pool per exchange prevents reuse across different TLS origins on a shared IP.
     # Send directly through the transport so HTTPX never logs URIs, handles cookies or redirects.
     request = httpx.Request(
-        "GET",
+        method,
         url.copy_with(host=address),
         headers={**headers, "Host": url.netloc.decode("ascii")},
+        content=content,
         extensions={"sni_hostname": url.host},
     )
     token = _PRIVATE_EXCHANGE.set(True)

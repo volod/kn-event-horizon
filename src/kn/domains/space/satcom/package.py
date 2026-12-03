@@ -5,11 +5,20 @@ import io
 from dataclasses import dataclass
 from pathlib import Path
 
+from kn.archive.model import MIB
 from kn.contracts.model import Contract, Field, Table
 from kn.domains.space.satcom.validation import Row, row
-from kn.engine.packages.files import file_manifest, snapshot_identity
+from kn.engine.packages.files import (
+    PackageLimits,
+    file_manifest,
+    read_package_files,
+    snapshot_identity,
+)
 
 CSV_DIRECTORY = "reference_tables_enriched"
+SATCOM_LIMITS = PackageLimits(
+    max_archive_bytes=64 * MIB, max_unpacked_bytes=256 * MIB, max_files=512
+)
 
 
 @dataclass(frozen=True)
@@ -29,7 +38,10 @@ class Package:
 
 def read_package(path: Path, contract: Contract) -> Package:
     """Use contracted CSVs as the relational input; preserve every other package file as bytes."""
-    files = _read_files(path)
+    return parse_package(read_package_files(path, SATCOM_LIMITS), contract)
+
+
+def parse_package(files: dict[str, bytes], contract: Contract) -> Package:
     import_id = snapshot_identity(files)
     raw_rows: dict[str, list[dict[str, str]]] = {}
     rows: dict[str, list[Row]] = {}
@@ -47,18 +59,6 @@ def read_package(path: Path, contract: Contract) -> Package:
     package = Package(import_id, files, rows, raw_rows)
     _references(package, contract)
     return package
-
-
-def _read_files(path: Path) -> dict[str, bytes]:
-    if not path.is_dir() or path.is_symlink():
-        raise ValueError("package must be an existing directory, not a symlink")
-    files = {}
-    for file in sorted(path.rglob("*")):
-        if file.is_symlink():
-            raise ValueError("package symlinks are refused")
-        if file.is_file():
-            files[file.relative_to(path).as_posix()] = file.read_bytes()
-    return files
 
 
 def _read_table(

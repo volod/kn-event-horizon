@@ -20,6 +20,7 @@ from kn.archive.model import ArchiveError
 from kn.books import import_book_package
 from kn.contracts.diagnostics import ContractError
 from kn.db.rebuild import RebuildRefused
+from kn.domains.space.satcom.operations import satcom_operation
 from kn.engine.checkpoints import DEFAULT_SCOPE
 from kn.engine.packages.files import PackageError
 from kn.engine.runner import source_operation
@@ -39,7 +40,6 @@ from kn.operations import (
     lineage_operation,
     raw_reindex_operation,
     raw_verify_operation,
-    satcom_operation,
     source_list_operation,
 )
 from kn.quality.project_root import discover_project_root
@@ -132,12 +132,12 @@ def build_parser(
         dest="dataset", required=True, title=tr.text("cli.commands"), parser_class=parser_class
     )
     satcom = datasets.add_parser("satcom", help=tr.text("cli.satcom_help"))
-    satcom.add_argument("action", choices=("validate", "import"))
-    satcom.add_argument("source", type=Path, help=tr.text("cli.source_help"))
+    satcom.add_argument("action", choices=("fetch", "validate", "import"))
+    satcom.add_argument("source", nargs="?", help=tr.text("cli.source_help"))
+    satcom.add_argument("--staged", action="store_true", help=tr.text("cli.satcom_staged_help"))
     satcom.add_argument(
         "--data-dir",
         type=Path,
-        default=Path(os.environ.get("DATA_DIR", ".data")),
         help=tr.text("cli.data_dir_help"),
     )
     _book_arguments(subcommands, tr, parser_class)
@@ -370,7 +370,7 @@ def _run(args: argparse.Namespace, translator: Translator) -> dict[str, object]:
         if args.action == "export":
             return export_scheme(args.scheme, args.data_dir)
         return import_proposals(discover_project_root(), args.data_dir, check=args.check)
-    return satcom_operation(args.action, args.source, args.data_dir)
+    return satcom_operation(args.action, args.source, args.data_dir, staged=args.staged)
 
 
 def _run_source(args: argparse.Namespace) -> dict[str, object]:
