@@ -75,9 +75,12 @@ class Evidence(Record):
 class Claim(Record):
     TABLE: ClassVar[str] = "claims"
     KEY: ClassVar[str] = "claim_key"
+    # Scalar claims keep their original content keys.
+    KEY_OMIT_NULL: ClassVar[frozenset[str]] = frozenset({"source_item_key"})
 
     kn_id: KnId
     field_id: Text
+    source_item_key: Digest | None = Field(default=None, exclude_if=lambda value: value is None)
     conditions: dict[str, JsonValue] = Field(default_factory=dict)
     source_id: Text
     record_id: Digest
@@ -126,6 +129,7 @@ class Claim(Record):
         return {
             "kn_id": self.kn_id,
             "field_id": self.field_id,
+            "source_item_key": self.source_item_key,
             "conditions_json": json_object(self.conditions),
             "source_id": self.source_id,
             "record_id": self.record_id,

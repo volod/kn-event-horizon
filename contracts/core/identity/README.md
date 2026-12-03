@@ -30,8 +30,12 @@ schemas with their Python models.
 Partial-update tracking appends a version and its change set, or a `record_seen` sighting of an
 already recorded version in a later fetch. Each field change's hashes must agree with its class:
 `added` has only a current hash, `changed` and `emptied` have two different hashes, `unchanged`
-has two equal hashes and `not_stated` has no current hash. Replay also checks current hashes
-against the version's field hashes.
+has two equal hashes, `removed` has only a previous hash, and `not_stated` has no current hash.
+A set field hash includes a sorted `items` list of member keys and their reading hashes. An
+explicit empty list records a stated empty set. Changes for individual members carry `item_key`.
+Replay matches current hashes to the version's field or member hashes and requires every stated
+member to be accounted for. Earlier v1 versions and changes omit both set properties and keep
+their hashes.
 
 A forced merge can carry a second authoritative identifier observation in its payload. The
 existing matching identifier must belong to the other active participant and be valid at the

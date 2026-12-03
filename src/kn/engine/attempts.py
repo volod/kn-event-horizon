@@ -5,7 +5,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from hashlib import sha256
-from typing import Literal
+from typing import Literal, Protocol
 from uuid import NAMESPACE_URL, uuid4, uuid5
 
 import sqlalchemy as sa
@@ -14,13 +14,23 @@ from sqlalchemy.engine import Connection, RowMapping
 from kn.contracts.model import canonical
 from kn.engine.checkpoints import StreamKey
 from kn.engine.outcomes import ErrorCode, Metrics, Status
-from kn.engine.profile import SnapshotProfile
 from kn.engine.state import ATTEMPTS, ERRORS, state_table
 from kn.sources.config.schema import CrawlerConfigError
 
 type Mode = Literal["fetch", "replay"]
 
 USAGE_METRICS = ("requests_used", "bytes_received")
+
+
+class AttemptProfile(Protocol):
+    @property
+    def stream(self) -> StreamKey: ...
+
+    @property
+    def config_digest(self) -> str: ...
+
+    @property
+    def request_budget(self) -> int: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,7 +63,7 @@ def source_lock(connection: Connection, stream: StreamKey) -> Iterator[None]:
 
 
 def register(
-    connection: Connection, profile: SnapshotProfile, code_digest: str, archive_run_id: str | None
+    connection: Connection, profile: AttemptProfile, code_digest: str, archive_run_id: str | None
 ) -> Attempt:
     table = state_table(ATTEMPTS)
     mode: Mode = "fetch" if archive_run_id is None else "replay"
@@ -81,7 +91,7 @@ def register(
             **profile.stream.columns(), run_id=selected
         )
         run_id, number = selected, (connection.scalar(query) or 0) + 1
-    budget = profile.http.max_requests if mode == "fetch" else 0
+    budget = profile.request_budget if mode == "fetch" else 0
     attempt = Attempt(profile.stream, run_id, number, mode, datetime.now(UTC), budget)
     connection.execute(
         table.insert().values(
@@ -128,7 +138,7 @@ def finish(
         "record_count": metrics.record_count,
         "claim_count": metrics.claim_count,
         "reject_count": 0,
-        "quarantine_count": 0,
+        "quarantine_count": metrics.quarantine_count,
         "bytes_received": metrics.bytes_received,
         "requests_used": metrics.requests_used,
     }

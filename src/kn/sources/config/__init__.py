@@ -15,10 +15,11 @@ def load_crawler_config(path: Path) -> dict[str, Any]:
     return _load(path, offline_catalogue=True)
 
 
-def load_runtime_config(path: Path) -> dict[str, Any]:
+def load_runtime_config(path: Path, *, allow_sampling: bool = False) -> dict[str, Any]:
     """Validate enablement evidence before the runner checks the deployed catalogue."""
     config = _load(path, offline_catalogue=False)
-    if config["approval"]["state"] != "enabled":
+    states = {"enabled", "sampling_authorized"} if allow_sampling else {"enabled"}
+    if config["approval"]["state"] not in states:
         raise CrawlerConfigError(
             ("approval", "state"), "enabledState", "use a reviewed enabled profile"
         )

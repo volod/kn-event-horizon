@@ -45,8 +45,8 @@ def _decisions(value: object) -> list[dict[str, str]]:
     return decisions
 
 
-def require_enabled_source(
-    connection: Connection, source_id: str, approver: str, reference: str
+def require_source_decision(
+    connection: Connection, source_id: str, approver: str, reference: str, *, state: str
 ) -> None:
     table = catalogue_table()
     row = (
@@ -58,18 +58,18 @@ def require_enabled_source(
         .mappings()
         .one_or_none()
     )
-    if row is None or row[_STATE] != "enabled":
+    if row is None or row[_STATE] != state:
         raise CrawlerConfigError(
             ("identity", "source_id"),
             "catalogueState",
-            "use a source enabled in the deployed catalogue",
+            "match the lifecycle state in the deployed catalogue",
         )
     decisions = _decisions(row[_HISTORY])
     if not decisions or (
         decisions[-1]["state"],
         decisions[-1]["approver"],
         decisions[-1]["reference"],
-    ) != ("enabled", approver, reference):
+    ) != (state, approver, reference):
         raise CrawlerConfigError(
             ("approval",),
             "lifecycleApproval",

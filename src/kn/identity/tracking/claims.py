@@ -7,8 +7,9 @@ from kn.evidence.records import Record
 from kn.evidence.values import Missing
 from kn.evidence.vocabulary import ChangeKind
 from kn.identity.model import Change, FieldChange
-from kn.identity.tracking.changes import Baseline, Tracked
-from kn.identity.tracking.delivery import Delivery, Statement
+from kn.identity.tracking.changes import Tracked
+from kn.identity.tracking.delivery import Delivery, Reading
+from kn.identity.tracking.fields import Fields
 from kn.review.model import Instant
 
 # Change classes that create a claim, and the claim's change kind.
@@ -16,33 +17,37 @@ CLAIM_KINDS: dict[Change, ChangeKind] = {
     "added": "added",
     "changed": "changed",
     "emptied": "emptied",
+    "removed": "emptied",
 }
 
 
 class ClaimIndex(Protocol):
-    def claim(self, record_id: str, field_id: str, version_id: str) -> str | None:
-        """The stored claim a record version made for a field, if any."""
+    def claim(
+        self, record_id: str, field_id: str, version_id: str, item_key: str | None
+    ) -> str | None:
+        """The stored claim a record version made for a scalar field or set member."""
         ...
 
 
 def evidence_rows(
     tracked: Tracked, delivery: Delivery, claims: ClaimIndex, recorded_at: Instant
 ) -> tuple[Record, ...]:
-    """Added, changed and emptied fields claim; unchanged fields confirm; others do nothing.
+    """Claims and confirmations for the stated scalar fields and set members.
 
     A claim the version already made, for example before a later merge moved the record, is
     kept and not written again.
     """
-    stated = {item.field_id: item for item in delivery.statements}
+    stated: dict[tuple[str, str | None], Reading] = {
+        (item.field_id, None): item for item in delivery.statements
+    }
+    for group in delivery.sets:
+        stated.update(((group.field_id, item.item_key), item) for item in group.items)
+    removals = {group.field_id: Reading(locator=group.locator) for group in delivery.sets}
     record_id = delivery.record.record_id
     result: list[Record] = []
     for change in tracked.changes:
-        if change.change in CLAIM_KINDS:
-            if claims.claim(record_id, change.field_id, tracked.version_id) is None:
-                item = stated[change.field_id]
-                result.append(_claim(tracked, delivery, claims, change, item, recorded_at))
-        elif change.change == "unchanged":
-            item = stated[change.field_id]
+        if change.change == "unchanged":
+            item = stated[change.slot]
             result.append(
                 Confirmation(
                     claim_key=_previous(claims, record_id, change, tracked.baseline),
@@ -52,6 +57,16 @@ def evidence_rows(
                     recorded_at=recorded_at,
                 )
             )
+            continue
+        if change.change not in CLAIM_KINDS:
+            continue
+        if (
+            claims.claim(record_id, change.field_id, tracked.version_id, change.item_key)
+            is not None
+        ):
+            continue
+        item = removals[change.field_id] if change.change == "removed" else stated[change.slot]
+        result.append(_claim(tracked, delivery, claims, change, item, recorded_at))
     return tuple(result)
 
 
@@ -60,7 +75,7 @@ def _claim(
     delivery: Delivery,
     claims: ClaimIndex,
     change: FieldChange,
-    item: Statement,
+    item: Reading,
     recorded_at: Instant,
 ) -> Claim:
     record_id = delivery.record.record_id
@@ -70,6 +85,7 @@ def _claim(
     return Claim(
         kn_id=tracked.kn_id,
         field_id=change.field_id,
+        source_item_key=change.item_key,
         conditions=item.conditions,
         source_id=delivery.record.source,
         record_id=record_id,
@@ -83,16 +99,18 @@ def _claim(
         value=item.value if item.value is not None else Missing(reason="source_empty"),
         assertion_type=delivery.assertion_type,
         evidence_class=delivery.evidence_class,
+        event=item.event,
+        published=item.published,
+        valid_from=item.valid_from,
+        valid_to=item.valid_to,
         observed_at=delivery.fetched_at,
         recorded_at=recorded_at,
     )
 
 
-def _previous(
-    claims: ClaimIndex, record_id: str, change: FieldChange, baseline: dict[str, Baseline]
-) -> str:
-    known = baseline[change.field_id]
-    key = claims.claim(record_id, change.field_id, known.version_id)
+def _previous(claims: ClaimIndex, record_id: str, change: FieldChange, baseline: Fields) -> str:
+    known = baseline.previous(change)
+    key = claims.claim(record_id, change.field_id, known.version_id, change.item_key)
     if key is None:
         raise ValueError(
             f"the record's previous claim for {change.field_id} is missing; "

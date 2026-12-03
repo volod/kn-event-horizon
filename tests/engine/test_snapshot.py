@@ -70,7 +70,7 @@ def test_disabled_profiles_and_catalogue_rows_issue_no_requests(
     engine: sa.Engine, site: Site, profile: ProfileFile, caplog: pytest.LogCaptureFixture
 ) -> None:
     approval = profile.config["approval"]
-    for state in ("paused", "retired", "approved", "sampling_authorized"):
+    for state in ("paused", "retired", "approved"):
         profile.config["approval"] = {**approval, "state": state}
         profile.save()
         for replay in ((), ("--archive-run-id", "fixture-run")):

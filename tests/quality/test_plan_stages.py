@@ -6,7 +6,13 @@ import pytest
 
 from kn.quality.plan_integrity import integrity_findings
 from kn.quality.plan_summary import summary_lines
-from tests.quality._plan_fixture import plan_with, task_block, write_project
+from tests.quality._plan_fixture import (
+    human_block,
+    plan_with,
+    task_block,
+    waiting_on,
+    write_project,
+)
 
 
 def staged(
@@ -48,8 +54,9 @@ def test_human_model_prerequisite_is_preserved(tmp_path: Path) -> None:
     model = staged("model").replace(
         "- Dependencies: none.", "- Requires: `owner-choice`\n- Dependencies: none."
     )
-    human = staged("owner-choice", status="HUMAN-GATED")
-    root = write_project(tmp_path, plan=plan_with(model, human_blocks=(human,)))
+    human = human_block("owner-choice")
+    plan = plan_with(human, waiting_on(model, "owner-choice"), audit_human=("owner-choice",))
+    root = write_project(tmp_path, plan=plan)
     assert integrity_findings(root) == []
     lines = summary_lines(root)
     assert "priority agent task: all waiting on prerequisites" in lines

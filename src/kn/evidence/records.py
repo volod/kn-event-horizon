@@ -79,6 +79,7 @@ class Record(Frozen):
     KEY: ClassVar[str]
     FIRST_SEEN: ClassVar[frozenset[str]] = frozenset({"recorded_at"})
     MUTABLE: ClassVar[frozenset[str]] = frozenset()
+    KEY_OMIT_NULL: ClassVar[frozenset[str]] = frozenset()
 
     def columns(self) -> dict[str, Any]:
         """Column values other than the key, in native SQL types."""
@@ -92,5 +93,9 @@ class Record(Frozen):
         """The same content digest as human verification uses, over the identifying columns."""
         excluded = self.FIRST_SEEN | self.MUTABLE
         return content_version(
-            {name: value for name, value in self.columns().items() if name not in excluded}
+            {
+                name: value
+                for name, value in self.columns().items()
+                if name not in excluded and (value is not None or name not in self.KEY_OMIT_NULL)
+            }
         )

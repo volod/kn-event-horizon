@@ -205,10 +205,21 @@ trusted source adapter in a caller-owned PostgreSQL READ COMMITTED transaction, 
 or its parent is linked. A `Delivery` names the `SourceKey`, an optional parent record of the same
 source, the source version and updated time, the `ordering`, the fetch ID, archive record ID,
 fetch time, origin URI, locator kind, rights, code and contract digests, assertion type, evidence
-class and one `Statement` per stated field. A statement holds a typed claim value, or null when the
-source stated the field empty, with the original value and unit, conditions and its locator. A
-field the delivery omits is not stated. Blank text and `source_empty` are refused as values,
-because tracking owns emptiness.
+class. Supply scalar fields in `statements` and fields with an `accumulate` update policy in
+`sets`. Each field ID appears once per delivery. A scalar `Statement` holds a typed claim value,
+or null when the source stated it empty, with the original value and unit, conditions and locator.
+A `SetStatement(field_id=..., locator=..., items=...)` holds the complete membership the record
+states for that field. Each `SetItem` holds a typed value and its own locator, with optional
+original value, unit and conditions. The set locator identifies the list when a member is dropped.
+Use `items=()` for a stated empty list and omit a field whose membership the record did not state.
+Blank text and `source_empty` are refused as input values. Set members also refuse other missing
+reasons and duplicate member keys.
+
+Scalar statements and set members accept optional `event`, `published`, `valid_from` and
+`valid_to` as `kn.evidence.records.Time(at=..., precision=...)`. Offset instants normalize to UTC,
+and a validity interval with both bounds must be nonempty. The claim keeps every stated time and
+its precision. The fetch time supplies the observed time. Source updated time orders record
+versions independently of how canonical selection compares their claims.
 
 `kn.identity.tracking.mapping` reads a reviewed crawler mapping. `record_key` keeps one key field's
 exact text, or joins several as a canonical JSON array, and reports `record_key_missing`.
@@ -220,22 +231,34 @@ updated time field, and `fetch` otherwise.
 
 Versions of one record order by the numeric source version or the source updated time, then fetch
 time, then version text. A source without a version gets one version per fetch. Each field hash
-covers the typed value, original value, original unit and conditions; an empty statement hashes
-alike whatever its original text. Each field compares with the record's latest claim for it, so a
-partial version changes only what it states:
+covers the typed value, original value, original unit, conditions and any stated times with their
+precision. An empty statement hashes alike whatever its original text. A set member key hashes
+its normalized typed value and conditions. Original text, unit conversion rule, times and locators
+do not affect member identity. Each set hash binds the ordered list of member keys and their
+reading hashes, so source list order has no effect. Partial versions compare stated fields or
+members with their latest claims:
 
 | Class | Condition | Evidence rows |
 | --- | --- | --- |
-| `added` | No earlier claim for the field | New claim |
-| `changed` | A different value, or a value after an emptied claim | New claim superseding the record's previous claim |
+| `added` | First claim for a field or member | New claim |
+| `changed` | Reading hash changed, or a removed member reappears | New claim superseding the record's previous claim |
 | `unchanged` | The same hash as the previous claim | Confirmation of that claim with the new version, fetch and observed time |
-| `emptied` | Stated empty after a value | New `source_empty` claim superseding the previous one; nothing is cleared |
-| `not_stated` | Omitted, or first stated empty with nothing to clear | None |
+| `emptied` | A scalar field is stated empty after a value | New `source_empty` claim superseding the previous one |
+| `removed` | A stated set omits a previously supported member | New `source_empty` claim superseding only this record's claim for the member |
+| `not_stated` | Field omitted, or a scalar first stated empty with nothing to clear | None |
 
-The change set lists every field the record has claimed or the delivery states. It is a journal
-event citing its version, which carries the fetch ID, archive record ID and code digest; claims
-cite the version and change set. A delivery whose content equals the current version without a
-new source version, or a repeat of a recorded source version in another fetch, appends a
+For a record that formerly tracked an `accumulate` field as a scalar, its first set statement
+supersedes the scalar claim and establishes set tracking for future current versions. Replay those
+earlier deliveries with their original scalar shape. A dropped member stays in the projected
+union while another record still supports it. [Canonical selection](evidence-model.md#canonical-selection)
+
+The change set records scalar fields and member-level changes. It is a journal event citing its
+version, which carries the fetch ID, archive record ID and code digest. A set field hash nests its
+member hashes, including an empty list for a stated empty set. Claims cite the version and change
+set. Set claims also store the member as `source_item_key` so retries and confirmations address the
+exact claim. Scalar deliveries with no stated times keep their existing v1 event and claim hashes.
+A delivery whose content equals the current version without a new source version, or a repeat
+of a recorded source version in another fetch, appends a
 `record_seen` event instead of a version. It advances `last_seen` and confirms the current claims.
 A version that orders before the current one is kept as history: it records its hashes and
 advances `last_seen`, but has no change set, claims or confirmations. A record that stops
@@ -249,8 +272,9 @@ the evidence rows. A rerun writes nothing new and keeps claims the version alrea
 a merge. A recorded source version delivered again with different content is refused, as is a
 missing previous claim.
 
-Replay checks that change-set hashes are consistent with their class and equal their version's
-field hashes, and that a sighting cites a known version in a new fetch.
+Replay checks that change-set hashes are consistent with their class and match their version's
+field or member hashes. It requires every stated member to have a matching change and validates
+sightings against known versions and fetches.
 `kn.identity.tracking.changes.prepare` plans a delivery against a locked journal without writing.
 
 ## Durable journal and minting
@@ -448,10 +472,6 @@ and the [evidence model audit](../records/0053-evidence-model-evidence-model-imp
 - A weak-key fragment has no link of its own, so a split cannot assign the claims it made before
   the split. Lineage reports them as `claim_successor_missing`, and the fact projection leaves
   them unattributed until `fragment-claims-follow-splits`.
-- A statement carries no event, published or valid time, so a tracked claim has none, and a
-  delivery states each field once. Two revisions kept as separate records of one source therefore
-  conflict under `priority` instead of the newer replacing the older, and a record can claim only
-  one item of an `accumulate` field. `tracked-claim-times-and-sets` adds both.
 
 Acceptance evidence is retained in
 [record 0033](../records/0033-object-identity-identity-registry-contracts.md),
@@ -461,5 +481,6 @@ Acceptance evidence is retained in
 [record 0045](../records/0045-object-identity-partial-update-tracking.md),
 [record 0046](../records/0046-object-identity-canonical-fact-selection.md),
 [record 0047](../records/0047-object-identity-object-lineage-lookup.md),
-[record 0048](../records/0048-object-identity-identity-incremental-writes.md) and
-[record 0049](../records/0049-object-identity-object-identity-implementation-audit.md).
+[record 0048](../records/0048-object-identity-identity-incremental-writes.md),
+[record 0049](../records/0049-object-identity-object-identity-implementation-audit.md) and
+[record 0066](../records/0066-object-identity-tracked-claim-times-and-sets.md).

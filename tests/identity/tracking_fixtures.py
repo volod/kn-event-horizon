@@ -13,7 +13,7 @@ from kn.identity.journal import Journal
 from kn.identity.model import Link, Merge, SourceKey
 from kn.identity.tracking.changes import Tracked, prepare
 from kn.identity.tracking.claims import evidence_rows
-from kn.identity.tracking.delivery import Delivery, Statement
+from kn.identity.tracking.delivery import Delivery, SetItem, SetStatement, Statement
 from kn.review.model import digest
 
 T0 = datetime(2026, 4, 1, 8, tzinfo=UTC)
@@ -22,6 +22,18 @@ SOURCE = "microelectronics:fixture-distributor"
 RECORD = SourceKey(source=SOURCE, key="OFFER-00042")
 FRAGMENT = SourceKey(source=SOURCE, key="OFFER-00042/break-100")
 PRICE, PACKAGE, VOLTAGE = "part.unit_price", "part.package", "part.voltage_max"
+DOCUMENTS = "part.documents"
+
+
+def documents(*names: str) -> SetStatement:
+    return SetStatement(
+        field_id=DOCUMENTS,
+        locator="/documents",
+        items=tuple(
+            SetItem(value=TextValue(text=name, language="und"), locator=f"/documents/{index}")
+            for index, name in enumerate(names)
+        ),
+    )
 
 
 def price(amount: str, locator: str = "/price") -> Statement:
@@ -77,13 +89,15 @@ class MemoryClaims:
         self.claims: dict[str, Claim] = {}
         self.confirmations: dict[str, Confirmation] = {}
 
-    def claim(self, record_id: str, field_id: str, version_id: str) -> str | None:
+    def claim(
+        self, record_id: str, field_id: str, version_id: str, item_key: str | None
+    ) -> str | None:
         return next(
             (
                 key
                 for key, item in sorted(self.claims.items())
-                if (item.record_id, item.field_id, item.source_version_id)
-                == (record_id, field_id, version_id)
+                if (item.record_id, item.field_id, item.source_version_id, item.source_item_key)
+                == (record_id, field_id, version_id, item_key)
             ),
             None,
         )
@@ -128,6 +142,20 @@ def link(journal: Journal, record: SourceKey) -> str:
             )
         )
     return kn_id
+
+
+def link_existing(journal: Journal, record: SourceKey, kn_id: str) -> None:
+    with journal.locked() as locked:
+        locked.append(
+            event(
+                Link(record=record, kn_id=kn_id, method="existing_link"),
+                previous=locked.head,
+                occurred_at=T0,
+                actor=ACTOR,
+                reason="Fixture linked record",
+                evidence="archive:fixture",
+            )
+        )
 
 
 def merge(journal: Journal, kn_id: str, survivor: str) -> None:

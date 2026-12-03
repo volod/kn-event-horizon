@@ -32,7 +32,9 @@ class SqlClaims:
         self.connection = connection
         self.table = table
 
-    def claim(self, record_id: str, field_id: str, version_id: str) -> str | None:
+    def claim(
+        self, record_id: str, field_id: str, version_id: str, item_key: str | None
+    ) -> str | None:
         table = self.table
         query = (
             sa.select(table.c.claim_key)
@@ -40,6 +42,7 @@ class SqlClaims:
                 table.c.source_version_id == version_id,
                 table.c.record_id == record_id,
                 table.c.field_id == field_id,
+                table.c.source_item_key == item_key,
             )
             .order_by(table.c.claim_key)
             .limit(1)

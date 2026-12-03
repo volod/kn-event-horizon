@@ -1,0 +1,76 @@
+"""Loaded batch bookkeeping shared by snapshot acquisition and replay."""
+
+from datetime import datetime
+
+import sqlalchemy as sa
+from sqlalchemy.engine import Connection, RowMapping
+
+from kn.archive import Archive
+from kn.archive.model import ArchiveError, BatchKey
+from kn.engine.attempts import Attempt
+from kn.engine.checkpoints import StreamKey
+from kn.engine.outcomes import RunFailure
+from kn.engine.state import ATTEMPTS, BATCHES, state_table
+
+
+def batch_applied(connection: Connection, stream: StreamKey, key: BatchKey) -> bool:
+    table = state_table(BATCHES)
+    applied = sa.select(table.c.run_id).filter_by(
+        **stream.columns(), archive_run_id=key.run_id, archive_batch_id=key.batch_id
+    )
+    return connection.scalar(applied) is not None
+
+
+def checkpoint_batch(
+    connection: Connection, attempt: Attempt, checkpoint: RowMapping
+) -> RowMapping:
+    batch = state_table(BATCHES)
+    attempts = state_table(ATTEMPTS)
+    attempt_key = (*attempt.stream.columns(), "run_id", "attempt")
+    joined = batch.join(
+        attempts, sa.and_(*(batch.c[name] == attempts.c[name] for name in attempt_key))
+    )
+    query = sa.select(batch, attempts.c.config_sha256, attempts.c.code_sha256).select_from(joined)
+    key = {
+        **attempt.stream.columns(),
+        "run_id": checkpoint["run_id"],
+        "batch_id": checkpoint["batch_id"],
+    }
+    return (
+        connection.execute(query.where(*(batch.c[name] == value for name, value in key.items())))
+        .mappings()
+        .one()
+    )
+
+
+def batch_key(source: str, row: RowMapping) -> BatchKey:
+    return BatchKey(
+        domain=source.partition(":")[0],
+        source_id=source,
+        run_id=row["archive_run_id"],
+        batch_id=row["archive_batch_id"],
+    )
+
+
+def archive_time(archive: Archive, key: BatchKey, previous: RowMapping) -> datetime:
+    prior = batch_key(key.source_id, previous)
+    try:
+        return archive.batch(prior).last_capture_at
+    except (ArchiveError, OSError):
+        raise RunFailure("integrity_lost") from None
+
+
+def register_batch(
+    connection: Connection, attempt: Attempt, key: BatchKey, loaded_at: datetime
+) -> None:
+    connection.execute(
+        state_table(BATCHES)
+        .insert()
+        .values(
+            **attempt.key(),
+            batch_id=key.batch_id,
+            archive_run_id=key.run_id,
+            archive_batch_id=key.batch_id,
+            loaded_at=loaded_at,
+        )
+    )

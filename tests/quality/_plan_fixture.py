@@ -35,6 +35,19 @@ Describe future product behavior.
 """
 
 
+def human_block(
+    identifier: str, *, capability: str = "feature", status: str = "HUMAN-GATED"
+) -> str:
+    return task_block(identifier, capability=capability, status=status).replace(
+        "- Agent status:", "- Lane: HUMAN\n- Agent status:"
+    )
+
+
+def waiting_on(block: str, *identifiers: str) -> str:
+    ids = ", ".join(f"`{identifier}`" for identifier in identifiers)
+    return block.replace("- Dependencies:", f"- Human prerequisites: {ids}\n- Dependencies:")
+
+
 def audit_block(group: str, members: tuple[str, ...], optional: bool = False) -> str:
     block = task_block(f"{group}-implementation-audit", optional=optional)
     if members:
@@ -43,28 +56,20 @@ def audit_block(group: str, members: tuple[str, ...], optional: bool = False) ->
     return block
 
 
-def plan_with(*blocks: str, human_blocks: tuple[str, ...] = ()) -> str:
-    agent_content = "\n".join(blocks) if blocks else "No open agent tasks."
-    if blocks:
-        ids = tuple(block.split()[1] for block in blocks)
-        agent_content += "\n" + audit_block(
-            "feature", ids, "(optional)" in blocks[0].splitlines()[0]
-        )
-    human_content = "\n".join(human_blocks) if human_blocks else "No open human tasks."
+def plan_with(*blocks: str, audit_human: tuple[str, ...] = ()) -> str:
+    content = "\n".join(blocks) if blocks else "No open tasks."
+    agent = [block for block in blocks if "- Lane: HUMAN\n" not in block]
+    if agent:
+        ids = tuple(block.split()[1] for block in agent)
+        audit = audit_block("feature", ids, "(optional)" in agent[0].splitlines()[0])
+        content += "\n" + (waiting_on(audit, *audit_human) if audit_human else audit)
     return f"""# Plan
 
-## Agent Implementation Tasks
+## Implementation Tasks
 
 ### Feature -- `feature`
 
-{agent_content}
-
-## Human-Assisted Tasks
-
-### Feature -- `feature`
-
-{human_content}
-"""
+{content}"""
 
 
 def write_project(root: Path, *, spec: str = SPEC, plan: str | None = None) -> Path:

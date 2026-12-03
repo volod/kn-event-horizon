@@ -5,6 +5,8 @@ from importlib import import_module
 from pathlib import Path
 from typing import Any, Never
 
+from pydantic import BaseModel, ConfigDict, JsonValue
+
 from kn.books.contract import (
     FIXED_MEMBERS,
     MANIFEST,
@@ -13,12 +15,14 @@ from kn.books.contract import (
     PINNED_CONTRACTS,
 )
 from kn.books.package import read_book_package
+from kn.books.rights import BookPolicy
+from kn.engine.packages.adapter import PackageAdapter
 from kn.engine.packages.files import PackageLimits
+from kn.engine.packages.profile import BULK_FILE
 from kn.review.model import digest
 from kn.sources.config import load_runtime_config
 from kn.sources.config.schema import CrawlerConfigError
 
-BULK_FILE = "bulk_file"
 BLOB = "blob"
 SNAPSHOT_HASH = "snapshot_hash"
 
@@ -29,10 +33,7 @@ class BookSourceProfile:
     domain: str
     config_digest: str
     limits: PackageLimits
-    licence: str
-    export_policy: str
-    redistribution: str
-    owner_export_approval: str | None
+    policy: BookPolicy
     approver: str
     approval_reference: str
 
@@ -40,7 +41,22 @@ class BookSourceProfile:
 def book_source_profile(path: Path) -> BookSourceProfile:
     """The same admission as `kn source run`: a reviewed, enabled profile with its evidence."""
     config = load_runtime_config(path)
-    access, raw, rights = config["access"], config["raw"], config["rights"]
+    validate_book_config(config)
+    _check_parser(config["parse"])
+    package = config["access"]["package"]
+    return BookSourceProfile(
+        source_id=config["identity"]["source_id"],
+        domain=config["identity"]["source_id"].split(":", 1)[0],
+        config_digest=digest(config),
+        limits=PackageLimits.from_profile(package),
+        policy=book_policy(config),
+        approver=config["approval"]["approver"],
+        approval_reference=config["approval"]["reference"],
+    )
+
+
+def validate_book_config(config: dict[str, Any]) -> None:
+    access, raw = config["access"], config["raw"]
     package = access.get("package")
     if access["method"] != BULK_FILE or package is None:
         _unsupported(("access",), "declare a bulk_file source with a package profile")
@@ -55,21 +71,37 @@ def book_source_profile(path: Path) -> BookSourceProfile:
         _unsupported(
             ("access", "package", "expected_files"), "list every fixed book package member"
         )
-    _check_parser(config["parse"])
+    if config["parse"]["schema_fingerprint"] != PINNED_CONTRACTS[PACKAGE_CONTRACT][1]:
+        _unsupported(("parse", "schema_fingerprint"), "pin the reviewed package schema digest")
     if raw["format"] != BLOB or config["cursor"]["strategy"] != SNAPSHOT_HASH:
         _unsupported(("raw", "format"), "archive book packages as blobs by snapshot hash")
-    return BookSourceProfile(
-        source_id=config["identity"]["source_id"],
-        domain=config["identity"]["source_id"].split(":", 1)[0],
-        config_digest=digest(config),
-        limits=PackageLimits.from_profile(package),
+
+
+def book_policy(config: dict[str, Any]) -> BookPolicy:
+    rights = config["rights"]
+    return BookPolicy(
         licence=rights["licence"],
         export_policy=rights["export_policy"],
-        redistribution=raw["redistribution"],
-        owner_export_approval=rights.get("owner_export_approval_reference"),
-        approver=config["approval"]["approver"],
-        approval_reference=config["approval"]["reference"],
+        redistribution=config["raw"]["redistribution"],
+        owner_export_approved=bool(rights.get("owner_export_approval_reference")),
     )
+
+
+class BookOptions(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    policy: BookPolicy
+    min_documents: int
+    max_documents: int
+
+
+def book_replay_options(config: dict[str, Any]) -> dict[str, JsonValue]:
+    validate_book_config(config)
+    volume = config["quality"]["expected_volume"]
+    options = BookOptions(
+        policy=book_policy(config), min_documents=volume["min"], max_documents=volume["max"]
+    )
+    return options.model_dump(mode="json")
 
 
 def profile_summary(profile: BookSourceProfile) -> dict[str, Any]:
@@ -81,18 +113,18 @@ def profile_summary(profile: BookSourceProfile) -> dict[str, Any]:
 
 
 def _check_parser(parse: dict[str, Any]) -> None:
-    """The entry point must name the shared reader, and the fingerprint the pinned contract."""
+    """Accept the book adapter and existing profiles that name the shared reader."""
     module, _, name = parse["entry_point"].partition(":")
     try:
         parser = getattr(import_module(module), name, None)
     except ImportError:
         parser = None
-    if parser is not read_book_package:
+    if parser is not read_book_package and not (
+        isinstance(parser, PackageAdapter) and parser.configure is book_replay_options
+    ):
         raise CrawlerConfigError(
             ("parse", "entry_point"), "parserUnavailable", "name the shared book package reader"
         )
-    if parse["schema_fingerprint"] != PINNED_CONTRACTS[PACKAGE_CONTRACT][1]:
-        _unsupported(("parse", "schema_fingerprint"), "pin the reviewed package schema digest")
 
 
 def _unsupported(location: tuple[str | int, ...], hint: str) -> Never:

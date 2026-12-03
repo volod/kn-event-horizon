@@ -67,6 +67,7 @@ class Claims(_kn_pydantic.BaseModel):
     claim_key: _kn_builtins.str = _kn_pydantic.Field(alias='claim_key', description='Deterministic SHA-256 of the claim content and its evidence', json_schema_extra={'x-kn': {'fieldId': 'evidence.claims.claim_key'}})
     kn_id: _kn_builtins.str = _kn_pydantic.Field(alias='kn_id', description='KN ID of the object the claim is about', json_schema_extra={'x-kn': {'fieldId': 'evidence.claims.kn_id'}})
     field_id: _kn_builtins.str = _kn_pydantic.Field(alias='field_id', description='Stable contract field ID the claim states', json_schema_extra={'x-kn': {'fieldId': 'evidence.claims.field_id'}})
+    source_item_key: _kn_builtins.str | None = _kn_pydantic.Field(default=None, alias='source_item_key', description='Stable SHA-256 key of a tracked set member, null for scalar claims', json_schema_extra={'x-kn': {'fieldId': 'evidence.claims.source_item_key'}})
     conditions_json: _kn_builtins.str = _kn_pydantic.Field(alias='conditions_json', description='Canonical JSON object of conditions; {} when unconditioned', json_schema_extra={'x-kn': {'fieldId': 'evidence.claims.conditions_json'}})
     source_id: _kn_builtins.str = _kn_pydantic.Field(alias='source_id', description='Qualified source catalogue ID', json_schema_extra={'x-kn': {'fieldId': 'evidence.claims.source_id'}})
     record_id: _kn_builtins.str = _kn_pydantic.Field(alias='record_id', description='Identity source record that stated the value', json_schema_extra={'x-kn': {'fieldId': 'evidence.claims.record_id'}})

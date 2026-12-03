@@ -30,3 +30,4 @@ class Metrics:
     bytes_received: int = 0
     record_count: int = 0
     claim_count: int = 0
+    quarantine_count: int = 0

@@ -333,6 +333,19 @@
           "description": "Stable contract field ID the claim states"
         },
         {
+          "name": "source_item_key",
+          "logicalType": "string",
+          "required": false,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "evidence.claims.source_item_key"
+            }
+          ],
+          "description": "Stable SHA-256 key of a tracked set member, null for scalar claims"
+        },
+        {
           "name": "conditions_json",
           "logicalType": "string",
           "required": true,
@@ -1110,7 +1123,9 @@
             {
               "name": "claims_version_idx",
               "fields": [
-                "source_version_id"
+                "source_version_id",
+                "field_id",
+                "source_item_key"
               ],
               "method": "btree",
               "unique": false

@@ -1,16 +1,34 @@
 """Record keys, versions and stated fields read through a reviewed crawler mapping."""
 
+import re
 from collections.abc import Mapping
 from datetime import datetime
 from typing import Any
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from kn.contracts.model import canonical
+from kn.evidence.records import Time
+from kn.evidence.vocabulary import TimePrecision
 from kn.identity.model import SourceKey
 from kn.identity.tracking.delivery import Ordering
 
 type Native = Mapping[str, Any]
 UPDATED = "updated_at"
+_PARTIAL: dict[int, tuple[str, TimePrecision]] = {4: ("%Y", "year"), 7: ("%Y-%m", "month")}
+_ISO_TIME = re.compile(r"T(\d{2})(:\d{2})?(:\d{2})?(\.\d+)?")
+# The finest strptime directive in a declared format gives the stated precision.
+_DIRECTIVES: tuple[tuple[str, TimePrecision], ...] = (
+    ("%f", "subsecond"),
+    ("%S", "second"),
+    ("%M", "minute"),
+    ("%H", "hour"),
+    ("%I", "hour"),
+    ("%d", "day"),
+    ("%j", "day"),
+    ("%m", "month"),
+    ("%b", "month"),
+    ("%B", "month"),
+)
 
 
 def ordering(mapping: Native) -> Ordering:
@@ -41,17 +59,45 @@ def updated_at(mapping: Native, native: Native) -> datetime | None:
     """The source updated time; a naive value needs the mapping's declared time zone."""
     for item in mapping.get("time_fields", ()):
         if _updated(item) and (value := _text(native.get(item["native"]))) is not None:
-            parsed = (
-                datetime.strptime(value, item["format"])
-                if "format" in item
-                else datetime.fromisoformat(value)
-            )
-            if parsed.tzinfo is None:
-                if "timezone" not in item:
-                    raise ValueError("time_invalid")
-                parsed = parsed.replace(tzinfo=ZoneInfo(item["timezone"]))
-            return parsed
+            return stated_time(item, value).at
     return None
+
+
+def stated_time(item: Native, value: str) -> Time:
+    """A time field's value with the precision it states.
+
+    Without a declared `format`, ISO 8601 text is read, including a bare year or year-month.
+    A value without an offset needs the field's declared time zone. Errors are `time_invalid`.
+    """
+    try:
+        if "format" in item:
+            parsed = datetime.strptime(value, item["format"])
+            precision: TimePrecision = next(
+                (level for code, level in _DIRECTIVES if code in item["format"]), "year"
+            )
+        elif len(value) in _PARTIAL:
+            pattern, precision = _PARTIAL[len(value)]
+            parsed = datetime.strptime(value, pattern)
+        else:
+            parsed = datetime.fromisoformat(value)
+            precision = _iso_precision(value)
+        if parsed.tzinfo is None:
+            if "timezone" not in item:
+                raise ValueError("naive time")
+            parsed = parsed.replace(tzinfo=ZoneInfo(item["timezone"]))
+        return Time(at=parsed, precision=precision)
+    except (ValueError, OverflowError, ZoneInfoNotFoundError):
+        raise ValueError("time_invalid") from None
+
+
+def _iso_precision(value: str) -> TimePrecision:
+    match = _ISO_TIME.search(value.replace(" ", "T", 1))
+    if match is None:
+        return "day"
+    _, minute, second, fraction = match.groups()
+    if fraction:
+        return "subsecond"
+    return "second" if second else "minute" if minute else "hour"
 
 
 def stated(mapping: Native, native: Native) -> dict[str, Any]:
@@ -63,7 +109,7 @@ def stated(mapping: Native, native: Native) -> dict[str, Any]:
     for item in mapping["fields"]:
         if item["native"] in native:
             value = native[item["native"]]
-            result[item["field_id"]] = None if _empty(value) else value
+            result[item["field_id"]] = None if is_empty(value) else value
     return result
 
 
@@ -71,14 +117,14 @@ def _updated(item: Native) -> bool:
     return item.get("semantics") == UPDATED
 
 
-def _empty(value: object) -> bool:
+def is_empty(value: object) -> bool:
     if isinstance(value, str):
         return not value.strip()
     return value is None or (isinstance(value, list | dict) and not value)
 
 
 def _text(value: object) -> str | None:
-    if isinstance(value, bool) or _empty(value):
+    if isinstance(value, bool) or is_empty(value):
         return None
     if isinstance(value, int | str):
         return str(value)

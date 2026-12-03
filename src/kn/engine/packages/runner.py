@@ -1,0 +1,242 @@
+"""Acquire, apply, and replay local package snapshots through shared ingestion state."""
+
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from pydantic import JsonValue
+from sqlalchemy.engine import Connection, RowMapping
+
+from kn.archive import Archive
+from kn.archive.model import ArchiveError, BatchKey, Metadata
+from kn.engine.attempts import Attempt, finish, register, source_lock
+from kn.engine.checkpoints import INITIAL_REVISION, Advance, advance_checkpoint, latest_checkpoint
+from kn.engine.outcomes import ErrorCode, Metrics, RunFailure
+from kn.engine.packages.adapter import (
+    PackageAdapter,
+    PackageProjection,
+    package_code_digest,
+    resolve_adapter,
+)
+from kn.engine.packages.bundle import (
+    CAPTURE_KEY,
+    PACKAGE_BATCH,
+    PACKAGE_MIME,
+    Recipe,
+    commit_package,
+    package_record_id,
+    read_package,
+)
+from kn.engine.packages.files import PackageError, read_package_files, snapshot_identity
+from kn.engine.packages.profile import PackageProfile, PackageStream
+from kn.engine.snapshot_state import (
+    archive_time,
+    batch_applied,
+    batch_key,
+    checkpoint_batch,
+    register_batch,
+)
+from kn.sources.catalogue import require_source_decision
+
+
+@dataclass(frozen=True, slots=True)
+class ArchivedPackage:
+    capture: Metadata
+    snapshot: str
+    projection: PackageProjection
+
+
+def package_operation(
+    connection: Connection, config: dict[str, Any], data_dir: Path, archive_run_id: str | None
+) -> dict[str, object]:
+    profile = PackageProfile.from_config(config)
+    stream = profile.registration.stream
+    source_id = stream.source_id
+    domain = source_id.partition(":")[0]
+    with source_lock(connection, stream):
+        with connection.begin():
+            approval = config["approval"]
+            require_source_decision(
+                connection, source_id, approval["approver"], approval["reference"], state="enabled"
+            )
+            adapter = resolve_adapter(profile.entry_point, domain)
+            options = adapter.configure(config)
+            code = package_code_digest(profile.entry_point, adapter)
+            archive = Archive.configured()
+            attempt = register(connection, profile.registration, code, archive_run_id)
+            checkpoint = latest_checkpoint(connection, stream)
+        key = BatchKey(
+            domain=domain,
+            source_id=source_id,
+            run_id=archive_run_id or attempt.run_id,
+            batch_id=PACKAGE_BATCH,
+        )
+        try:
+            if archive_run_id is not None:
+                package = _read_archived(archive, package_record_id(archive, key), key=key)
+            elif (record_id := _committed_record(archive, key)) is not None:
+                package = _read_archived(archive, record_id, key=key)
+            else:
+                files = read_package_files(profile.location(data_dir), profile.limits)
+                snapshot = snapshot_identity(files)
+                with connection.begin():
+                    if _unchanged(
+                        connection, archive, attempt, checkpoint, snapshot, profile, code
+                    ):
+                        return finish(
+                            connection, attempt, Metrics(), "not_modified", _revision(checkpoint)
+                        )
+                package = _commit(archive, key, profile, adapter, options, code, files, snapshot)
+        except (PackageError, ArchiveError, OSError) as error:
+            with connection.begin():
+                failure: ErrorCode = (
+                    "payload_invalid" if isinstance(error, PackageError) else "integrity_lost"
+                )
+                finish(connection, attempt, Metrics(), "failed", _revision(checkpoint), failure)
+            raise
+        try:
+            with connection.begin():
+                return _apply(connection, data_dir, archive, attempt, checkpoint, package)
+        except RunFailure as error:
+            with connection.begin():
+                return finish(
+                    connection, attempt, Metrics(), error.status, _revision(checkpoint), error.code
+                )
+
+
+def _commit(
+    archive: Archive,
+    key: BatchKey,
+    profile: PackageProfile,
+    adapter: PackageAdapter,
+    options: dict[str, JsonValue],
+    code: str,
+    files: dict[str, bytes],
+    snapshot: str,
+) -> ArchivedPackage:
+    for name in profile.expected_files:
+        if name not in files:
+            raise PackageError("missing_member", name)
+    projection = adapter.prepare(files, key.source_id, options)
+    recipe = Recipe(
+        entry_point=profile.entry_point,
+        options=options,
+        snapshot=snapshot,
+        unpacked_bytes=sum(map(len, files.values())),
+        files=len(files),
+    )
+    capture = commit_package(
+        archive,
+        key,
+        recipe,
+        files,
+        projection,
+        profile.registration.config_digest,
+        code,
+        profile.retention_days,
+    )
+    return ArchivedPackage(capture, snapshot, projection)
+
+
+def _revision(checkpoint: RowMapping | None) -> int:
+    return INITIAL_REVISION if checkpoint is None else int(checkpoint["revision"])
+
+
+def _unchanged(
+    connection: Connection,
+    archive: Archive,
+    attempt: Attempt,
+    checkpoint: RowMapping | None,
+    snapshot: str,
+    profile: PackageProfile,
+    code: str,
+) -> bool:
+    if checkpoint is None or checkpoint["cursor_token"] != snapshot:
+        return False
+    prior = checkpoint_batch(connection, attempt, checkpoint)
+    key = batch_key(attempt.stream.source_id, prior)
+    record_id = package_record_id(archive, key)
+    capture = archive.metadata(record_id)
+    if (capture.config_sha256, capture.code_sha256) != (profile.registration.config_digest, code):
+        return False
+    archive.replay(record_id, None)
+    return True
+
+
+def _committed_record(archive: Archive, key: BatchKey) -> str | None:
+    try:
+        return package_record_id(archive, key)
+    except ArchiveError as error:
+        if error.code != "archive_file_missing":
+            raise
+        return None
+
+
+def _read_archived(archive: Archive, record_id: str, *, key: BatchKey) -> ArchivedPackage:
+    capture, recipe, files = read_package(archive, record_id)
+    if capture.batch != key or capture.key != CAPTURE_KEY:
+        raise ArchiveError("package_capture")
+    try:
+        adapter = resolve_adapter(recipe.entry_point, key.domain)
+        projection = adapter.prepare(files, key.source_id, recipe.options)
+    except PackageError:
+        raise ArchiveError("package_projection") from None
+    if projection.origin_uri != capture.origin_uri or projection.access != capture.retention.access:
+        raise ArchiveError("package_provenance")
+    return ArchivedPackage(capture, recipe.snapshot, projection)
+
+
+def _apply(
+    connection: Connection,
+    data_dir: Path,
+    archive: Archive,
+    attempt: Attempt,
+    checkpoint: RowMapping | None,
+    package: ArchivedPackage,
+) -> dict[str, object]:
+    capture = package.capture
+    key = capture.batch
+    revision = _revision(checkpoint)
+    if batch_applied(connection, attempt.stream, key):
+        return finish(connection, attempt, Metrics(), "skipped", revision)
+    if checkpoint is not None and attempt.mode == "replay":
+        prior = checkpoint_batch(connection, attempt, checkpoint)
+        if capture.fetched_at < archive_time(archive, key, prior):
+            return finish(connection, attempt, Metrics(), "skipped", revision)
+    details = package.projection.load(connection, data_dir, capture)
+    register_batch(connection, attempt, key, capture.fetched_at)
+    advance = Advance(
+        attempt.run_id, key.batch_id, "snapshot_hash", package.snapshot, capture.fetched_at
+    )
+    revision = advance_checkpoint(connection, attempt.stream, advance, expected_revision=revision)
+    metrics = Metrics(record_count=package.projection.record_count)
+    return {
+        **finish(connection, attempt, metrics, "success", revision),
+        **details,
+        "archive_run_id": key.run_id,
+        "archive_batch_id": key.batch_id,
+        "archive_record_id": capture.record_id,
+        "snapshot_identity": package.snapshot,
+    }
+
+
+def replay_packages(connection: Connection, data_dir: Path) -> None:
+    """Restore package projections before the review journal inside the rebuild transaction."""
+    try:
+        archive = Archive.configured(use_index=False)
+    except ArchiveError as error:
+        if error.code != "archive_root_required":
+            raise
+        return
+    if not archive.root.exists():
+        return
+    for capture in archive.iter_metadata():
+        if capture.mime_type != PACKAGE_MIME:
+            continue
+        key = capture.batch
+        record_id = package_record_id(archive, key)
+        package = _read_archived(archive, record_id, key=key)
+        registration = PackageStream.for_source(key.source_id, capture.config_sha256)
+        attempt = register(connection, registration, capture.code_sha256, key.run_id)
+        checkpoint = latest_checkpoint(connection, attempt.stream)
+        _apply(connection, data_dir, archive, attempt, checkpoint, package)

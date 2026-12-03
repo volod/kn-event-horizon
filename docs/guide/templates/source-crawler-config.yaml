@@ -111,17 +111,24 @@ parse:
 mapping:
   record_key: [id]
   version_field: updated_at
+  # type is text (default), number (default with a unit), boolean, date (YYYY, YYYY-MM or
+  # YYYY-MM-DD) or concept (default for coded fields). cardinality: many maps a JSON list to a
+  # set of items. A unit comes from the engine units table and converts to its normalized unit.
   fields:
     - {native: name, field_id: example.record.name}
     # - {native: height, field_id: example.record.height, unit: km}
-  # Keep native codes quoted, such as "001".
+    # - {native: tags, field_id: example.record.tags, cardinality: many}
+  # Keep native codes quoted, such as "001". An unlisted code stays the source's string.
   # codes: [{native: category, code: "001", concept: example.concept, mapping_type: exactMatch}]
-  # classes: [{native: kind, class_id: example.class}]
-  # relations: [{native: operator, relation_id: example.relation}]
-  # identifiers: [{native: id, namespace: example, authority_level: source_qualified}]
+  # The parser reports each record's native class; a record of an unlisted class is quarantined.
+  # classes: [{native: satellite, class_id: example.class}]
+  # The native field holds the record key, or a list of keys, of related records of this source.
+  # relations: [{native: operator_id, relation_id: example.relation}]
+  # identifiers: [{native: cospar_id, namespace: cospar, issuing_authority: COSPAR,
+  #                authority_level: authoritative}]
   # identity_attributes:
-  #   - {native: name, field_id: example.record.name, normalizer: casefold, comparator: exact,
-  #      authority_level: weak}
+  #   - {native: name, field_id: example.record.name, normalizer: casefold-v1,
+  #      comparator: exact, authority_level: weak}
   time_fields:
     - {native: updated_at, semantics: updated_at, timezone: UTC}
 
@@ -131,7 +138,9 @@ quality:
   ranges: []
   expected_volume: {min: 1, max: 1000}
   quarantine_limit: 5
-  batch_stop: [record_key_missing, time_invalid, schema_drift]
+  # schema_drift and integrity_lost always stop a runnable batch. The other conditions stop it
+  # when listed; otherwise a record is quarantined or the run ends partial.
+  batch_stop: [record_key_missing, time_invalid, schema_drift, integrity_lost]
 
 # Source conditions mapped to standard codes. HTTP 304, 401, 403 and 429 have fixed codes.
 errors:
@@ -162,9 +171,15 @@ rights:
 approval:
   # candidate, investigating, sampling_authorized, approved, enabled, paused, retired or rejected.
   state: candidate
-  # Enablement records the owner decision:
+  # Enablement and sampling record the owner decision:
   # approver: source-owner
   # reference: example-enablement-1
+  # sampling_authorized also requires:
+  # sampling:
+  #   endpoints: [https://data.example.com/catalogue.json]
+  #   max_requests: 2
+  #   max_bytes: 1048576
+  #   expires_at: "2030-01-01T00:00:00Z"
 
 # Enablement links checkout-relative fixtures and the passing pytest JUnit XML report:
 # verification:

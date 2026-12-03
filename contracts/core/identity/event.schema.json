@@ -233,7 +233,8 @@
             "changed",
             "unchanged",
             "emptied",
-            "not_stated"
+            "not_stated",
+            "removed"
           ],
           "title": "Change",
           "type": "string"
@@ -263,6 +264,19 @@
           ],
           "default": null,
           "title": "Current Hash"
+        },
+        "item_key": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Item Key"
         }
       },
       "required": [
@@ -285,6 +299,21 @@
           "pattern": "^[0-9a-f]{64}$",
           "title": "Digest",
           "type": "string"
+        },
+        "items": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/ItemHash"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Items"
         }
       },
       "required": [
@@ -364,6 +393,27 @@
         "valid_from"
       ],
       "title": "Identifier",
+      "type": "object"
+    },
+    "ItemHash": {
+      "additionalProperties": false,
+      "properties": {
+        "item_key": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Item Key",
+          "type": "string"
+        },
+        "digest": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Digest",
+          "type": "string"
+        }
+      },
+      "required": [
+        "item_key",
+        "digest"
+      ],
+      "title": "ItemHash",
       "type": "object"
     },
     "Link": {

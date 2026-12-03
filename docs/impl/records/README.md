@@ -79,5 +79,9 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0062 | `source-lifecycle-registry` | [Source lifecycle registry](0062-source-management-source-lifecycle-registry.md) |
 | 0063 | `http-fetch-safety` | [HTTP fetch safety](0063-ingestion-engine-http-fetch-safety.md) |
 | 0064 | `book-package-staged-import` | [Book package staged import](0064-adhoc-book-package-staged-import.md) |
+| 0065 | `source-sampling-admission` | [Source sampling admission](0065-source-management-source-sampling-admission.md) |
+| 0066 | `tracked-claim-times-and-sets` | [Tracked claim times and sets](0066-object-identity-tracked-claim-times-and-sets.md) |
+| 0067 | `book-package-archive-load` (open) | [Book package archive load](0067-book-sources-book-package-archive-load.md) |
+| 0068 | `mapping-and-quality-rules` | [Mapping and quality rules](0068-ingestion-engine-mapping-and-quality-rules.md) |
 
-Next unused sequence is `0065`.
+Next unused sequence is `0069`.

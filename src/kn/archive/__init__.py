@@ -80,7 +80,8 @@ class Archive:
             if not catalog.withdrawn(located.entry):
                 yield read_metadata(located)
 
-    def replay(self, identifier: str, output: BinaryIO) -> Metadata:
+    def replay(self, identifier: str, output: BinaryIO | None) -> Metadata:
+        """Verify retained bytes and optionally copy them to a caller-owned stream."""
         catalog = cache(self._catalog)
         located = self._resolve(identifier, catalog)
         metadata = read_metadata(located)

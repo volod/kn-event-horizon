@@ -57,6 +57,15 @@ acceptance on both sides.
 `rights.licence` in the configuration must equal the declared class. A package that records
 another class on any member is refused.
 
+## Archive and replay
+
+The [book source runner](../../impl/current/book-sources.md#run-and-replay-an-enabled-book-source)
+uses a local prefetched package adapter. The raw archive stores a ZIP of the verified members,
+with the replay options in its comment. KN links each evidence row to the blob's capture.
+Proposal keys identify rows within that capture. Each reported relation opens a workflow item
+whose candidate points to its proposal key. The reconciliation remains input to vocabulary
+review.
+
 ## Dependency order
 
 ```text

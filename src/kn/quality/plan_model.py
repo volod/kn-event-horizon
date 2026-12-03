@@ -5,9 +5,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 REGISTRY_HEADING = "## Capability Registry"
-AGENT_SECTION = "Agent Implementation Tasks"
-HUMAN_SECTION = "Human-Assisted Tasks"
-PLAN_SECTIONS = (AGENT_SECTION, HUMAN_SECTION)
+PLAN_SECTION = "Implementation Tasks"
+AGENT_LANE = "AGENT"
+HUMAN_LANE = "HUMAN"
+PLAN_LANES = (AGENT_LANE, HUMAN_LANE)
 MODEL_STAGE = "MODEL"
 DELIVERY_STAGE = "DELIVERY"
 EXECUTION_STAGES = (MODEL_STAGE, DELIVERY_STAGE)
@@ -40,6 +41,10 @@ class Task:
     group: str
     optional: bool
     fields: dict[str, str] = field(default_factory=dict)
+
+    @property
+    def lane(self) -> str:
+        return self.fields.get("lane", AGENT_LANE)
 
     @property
     def serves(self) -> str | None:
@@ -92,7 +97,7 @@ def read_registry(spec: Path) -> list[Capability]:
 def _plan_content(plan: Path) -> str:
     content = plan.read_text(encoding="utf-8")
     return re.sub(
-        r"(?m)^- Requires:[^\n]*(?:\n  [^\n]+)+",
+        r"(?m)^- (?:Requires|Human prerequisites):[^\n]*(?:\n  [^\n]+)+",
         lambda match: " ".join(line.strip() for line in match.group().splitlines()),
         content,
     )

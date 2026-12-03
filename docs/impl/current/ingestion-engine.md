@@ -13,28 +13,127 @@ checkout's `.env` with `source scripts/shared/common.sh && kn_load_env` when usi
 settings. Both commands accept `--data-dir` and use the identity journal under `DATA_DIR` by
 default. Keep that journal with the archive to reproduce the same KN IDs on replay.
 
-Execution requires passing [crawler enablement evidence](source-management.md#enablement-evidence)
+Enabled runs and replay require passing [crawler enablement evidence](source-management.md#enablement-evidence)
 and a deployed [enabled decision](source-management.md#reviewed-lifecycle-registry) with the
-same approver and reference. The runner supports one reviewed `http_json` endpoint, one
-`snapshot_hash` checkpoint stream (`default`, `live`), and WARC captures. Use the
-[crawler profile template](../../guide/templates/source-crawler-config.yaml) and the
-[HTTP controls below](#http-acquisition) to review an endpoint before enabling it.
+same approver and reference. The HTTP runner supports one reviewed `http_json` endpoint, optionally
+[paginated](#pagination), one `snapshot_hash` checkpoint stream (`default`, `live`), and WARC
+captures. Use the [crawler profile template](../../guide/templates/source-crawler-config.yaml) and
+the [HTTP controls below](#http-acquisition) to review an endpoint before enabling it.
 
-The loader resolves the native record key through the identity registry and tracks changes
-to the declared text fields. The text claim keeps the exact original, source language, and a
-JSON Pointer into its WARC response. Use the [shared text selector](localization.md#source-data-and-translations)
+The installed parser returns native records: JSON values by native field name, a JSON Pointer,
+an optional source language and an optional native class. The crawler configuration then
+[maps every record](#mapping-rules) to typed claims, identity inputs and relations, and the
+[quality rules](#quality-rules) quarantine records or stop the batch. The loader resolves each
+record through the identity registry, tracks its field-level changes, and projects the canonical
+facts that the load touched. A text claim keeps the exact original, source language, and a JSON
+Pointer into its WARC response. Use the [shared text selector](localization.md#source-data-and-translations)
 to display an original when the requested language and English are unavailable. Missing language
 is `und`. Claim and evidence recording times derive from the archived observation time for
 deterministic replay. The attempt and batch keep the actual load times.
 
-The command writes an attempt and reports its run ID, attempt number, status, record and claim
-counts, request use, received bytes, and committed checkpoint revision in JSON. `success` marks
-an applied snapshot. `not_modified` marks a conditional confirmation or identical bytes under
-the same configuration and code. `skipped` marks an already applied or superseded archive batch
-or a replayed 304. `failed` and `blocked` exit
-with status 1 and report a stable error code. Admission errors use `E_SOURCE_CONFIG` before
-acquisition. The parser validates the entire snapshot before loading. A malformed body, schema
-drift, or invalid record key leaves the previous checkpoint and claims in place.
+The command writes an attempt and reports its run ID, attempt number, status, record, claim and
+quarantine counts, request use, received bytes, committed checkpoint revision and, once the batch
+was mapped, a `quality` summary in JSON. `success` marks an applied snapshot with every record
+loaded. `partial` marks an applied snapshot with quarantined records, an unresolved relation or
+a non-stopping condition, or a listing that stopped before its last page. `not_modified` marks a
+conditional confirmation or identical bytes under the same configuration and code. `skipped`
+marks an already applied or superseded archive batch or a replayed 304. `failed` and `blocked`
+exit with status 1 and report a stable error code. Admission errors use `E_SOURCE_CONFIG` before
+acquisition. The engine maps and checks the entire batch before loading. A malformed first page,
+schema drift, lost key integrity or a listed batch-stop condition leaves the previous checkpoint
+and claims in place.
+
+## Mapping rules
+
+`kn.engine.mapping` compiles the reviewed `mapping` block at admission and applies it to every
+record. The core has no source-specific branches.
+
+| Mapping | Effect |
+| --- | --- |
+| `record_key`, `version_field` | The [tracker's mapping helpers](object-identity.md#partial-update-tracking) build the source record key and version. |
+| `fields` | `type` is `text` (default), `number` (default with a `unit`), `boolean`, `date` (`YYYY`, `YYYY-MM` or `YYYY-MM-DD`) or `concept` (default for a coded field). `cardinality: many` maps a JSON list to an item set; repeated items count once. |
+| `fields[].unit` | Converts exactly to the quantity's normalized unit and records `original_unit`, `normalized_unit` and the conversion rule, such as `g-to-kg`, or `identity`. |
+| `codes` | Maps a native code of a concept field to a concept ID. A code without a mapping stays the exact source string with language `zxx`. Each batch counts the mapping types it used. |
+| `classes` | Maps the record's native class to an entity class, which selects the parser's identity profile for that class. |
+| `relations` | The native field holds one or more record keys of the same source. After identity resolution each becomes an object-valued item of the relation field. |
+| `identifiers` | Authoritative identifiers with their issuing authority become authoritative match keys. |
+| `identity_attributes` | Become match attributes; each must equal an attribute of the identity profile. |
+| `time_fields` | `published_at` fills published time, `valid_from` and `effective_at` fill valid-from, `valid_to` fills valid-to, and `observed_at` and `source_timestamp` fill event time, each with its stated precision. `updated_at` orders record versions. A value without an offset needs the field's `timezone`. |
+
+A field omitted by the record is not stated. A null, blank or empty value is stated empty, and an
+empty list states an empty set. A value the declared type cannot read exactly, such as `unknown`,
+`NaN`, a boolean in a number field or a list in a scalar field, quarantines the record as
+`value_invalid`. Nothing becomes zero or a default. Numbers keep their exact decimal, and a
+conversion that would need rounding is refused.
+
+The units table in `kn.engine.mapping.units` covers mass, length, time, frequency, power, energy,
+voltage, current, pressure, data size, data rate, angle and temperature. Admission refuses an
+unknown unit symbol, a unit on a non-number field, a code mapping without a concept field, two
+time fields for one claim time, an unknown time zone, an identifier below `authoritative` or without
+its issuing authority, and a duplicate contract field ID. When a registered contract declares the
+field, its logical type must accept the mapped type, and a declared `kn.units` quantity type and
+normalized unit must match the mapped unit. A test keeps the units table covering every quantity
+type that registered contracts declare.
+
+## Quality rules
+
+`kn.engine.quality` applies the `quality` block to every parsed record before loading.
+
+- A required native field that is missing or empty is `required_missing`. A number outside its
+  declared range is `out_of_range`. Ranges apply to mapped number fields in their native unit.
+- A record with any finding is quarantined and not loaded. Other records still load.
+- `schema_drift` and `integrity_lost` concern the whole batch, so a runnable profile must list
+  them in `batch_stop`. A duplicate record key, an unreadable record locator or an identity profile
+  that changes between pages loses integrity.
+- `record_key_missing` and `time_invalid` stop the batch when listed and otherwise quarantine the
+  record.
+- `quarantine_limit` applies when more records are quarantined than the limit. Together with
+  `volume_out_of_range`, it stops the batch when listed and otherwise makes the run `partial`
+  with the condition recorded. A listing that ended early is not checked against the expected
+  volume.
+
+A stopped batch ends `failed` with `integrity_lost`, or `schema_drift`, and loads nothing. A
+quarantine-only run advances the checkpoint, because every record of the snapshot was processed.
+The attempt stores `quarantine_count`; `reject_count` stays 0 because the engine quarantines
+instead of rejecting. The full report is written to
+`$DATA_DIR/ingestion/<run-id>/quality-<attempt>.json`. It lists each quarantined record's JSON
+Pointer, archive record ID and findings by rule and native field. It contains no native values,
+so a reviewer opens the evidence in the raw archive. The summary also counts unit conversions
+and concept mapping types, and the engine logs them.
+
+After a load, the engine refreshes the canonical fact history of each touched subject whose field
+declares a `kn.updatePolicy` in the registered contracts, using the
+[fact projection](evidence-model.md#fact-projection) and applied review decisions.
+
+## Pagination
+
+`access.pagination` declares how the endpoint pages. `next_link` and `cursor` read the dotted
+`response_field` of each JSON page. `cursor` sends its value as `parameter`. `page` and `offset`
+send `parameter`, with `page_size_parameter` and `page_size` when declared, and stop at an empty
+page or a page shorter than `page_size`. A next link resolves against the current page and must
+keep the endpoint's origin, so credentials and robots checks never move to another host. Paged
+profiles cannot use conditional requests.
+
+All pages of a run share one fetcher, its robots rules, request budget and deadline. Each page is
+archived as `page-0001`, `page-0002` and so on in the run's one `snapshot` batch, at most 256
+pages. If a later page fails, its fetch is refused, its body cannot be read, its next link
+leaves the origin or repeats, or the budget or page limit ends the listing, then the batch keeps
+the pages before it. Those pages load and the run ends `partial` with that error code. The
+checkpoint stays where it was. The checkpoint token of a paged snapshot is a digest of its ordered
+page digests. Replay derives completeness from the retained pages alone: a last page that still
+names a next page reports `integrity_lost` for a listing whose transport failure left no capture.
+
+Manual [authorized samples](source-management.md#sampling-authorization) use the same HTTP
+acquisition and archive path with a separate decision budget and attempt namespace.
+
+## Local prefetched packages
+
+For an enabled `bulk_file` profile with a package contract, an installed package adapter
+validates a local directory or ZIP and supplies the database projection. The shared runner
+handles location resolution, blob commits, attempts, and snapshot-hash checkpoints. Unchanged
+member content under the same configuration and code returns `not_modified`. Package
+projections replay from retained blobs during development rebuilds. The
+[book adapter](book-sources.md#run-and-replay-an-enabled-book-source) uses this path.
 
 ## HTTP acquisition
 
@@ -88,7 +187,7 @@ matching rule, and allows on ties. Robots rules are reused within the acquisitio
 ## Retry and replay
 
 The session lock covers registration, acquisition, and the load commit for one source and scope.
-A run keeps one batch named `snapshot` under
+An HTTP run keeps one batch named `snapshot` under
 `$KN_RAW_ARCHIVE_DIR/captures/<domain>/<source-id>/<run-id>/`. A fresh run retains a new response
 even when its bytes match the checkpoint. Unchanged bytes under the same profile and code produce
 no new identity events, claims, or revision.
@@ -199,6 +298,15 @@ source scripts/shared/common.sh && kn_load_env && kn_db_test_env
 .venv/bin/python -m pytest tests/engine tests/integration/test_ingestion_state.py
 ```
 
+The [mapping fixture suite](../../../tests/engine/test_mapped_run.py) and the
+[paged fixture suite](../../../tests/engine/test_paged_run.py) run the
+[mapped parser](../../../domains/fixture/mapped_fixture.py) through the same harness. They cover
+quarantine, each batch-stop condition, unmapped codes, unit conversion, relations, fact
+projection, complete and partial pagination, and replay after a rebuild. Network-free unit tests
+in `tests/engine/test_mapping.py`, `test_mapping_admission.py`, `test_quality.py` and
+`test_pagination.py` cover every mapping type, admission refusal, quality condition and paging
+strategy.
+
 The [engine skeleton record](../records/0059-ingestion-engine-engine-skeleton.md) contains
 acceptance evidence and recovery findings. The
 [HTTP fetch safety record](../records/0063-ingestion-engine-http-fetch-safety.md) records
@@ -208,12 +316,26 @@ these tables, including committed checkpoint lag and the last fetch confirmation
 
 ## Known limitations
 
-- The HTTP entry point loads one snapshot. Pagination and generalized mapping are covered by
-  [mapping and quality rules](../plan.md#mapping-and-quality-rules) and the source-specific tasks.
-- [Mapping and quality rules](../plan.md#mapping-and-quality-rules) owns generalized validation and
-  per-record quarantine. The fixture engine accepts or stops the snapshot as a unit.
-- [Rebuild from raw](../plan.md#rebuild-from-raw) owns automatic discovery and full rebuild replay.
-  The fixture engine replays one explicitly selected batch. After `kn db rebuild`, replay each
+These are accepted findings of the
+[mapping and quality rules record](../records/0068-ingestion-engine-mapping-and-quality-rules.md#findings).
+
+- The HTTP entry point loads one snapshot, paged or not. `updated_since`, `id_range` and `window`
+  cursors and query watches belong to the source-specific tasks that need them.
+- A claim does not store the SKOS mapping type of the code that produced its concept. The
+  reviewed configuration binds it through the capture's configuration digest, and each run
+  counts the types it used. Reopen when a consumer needs the type per claim.
+- Relations load as object-valued item sets on the relation field. The engine does not open
+  `relation_assertions` rows. A relation whose target has no single current object is left
+  unstated and the run ends `partial`. Reopen when a consumer reads relation assertions.
+- Identifiers below `authoritative` are refused, because the identity registry matches only
+  authoritative keys. Map them as `identity_attributes`.
+- A record that the matcher sends to identity review blocks the whole batch, as before.
+- Refreshing touched facts reads every stored claim when a touched field declares an update
+  policy. Reopen when a load of a policy field exceeds its run budget.
+- A duplicate record key across pages stops the batch, even when offset pagination shifted under
+  concurrent source changes.
+- [Rebuild from raw](../plan.md#rebuild-from-raw) owns full rebuild replay across acquisition
+  methods. The HTTP runner replays one explicitly selected batch. After `kn db rebuild`, replay each
   archived run of a loaded source before its next `kn source run`. A fetch first ends in
   `E_INPUT` and leaves an unfinished attempt that each retry resumes. Replay also requires an
   enabled profile and catalogue row, so a paused source cannot be restored yet.

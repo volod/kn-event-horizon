@@ -3,7 +3,14 @@
 from pathlib import Path
 
 from kn.quality.plan_integrity import integrity_findings
-from tests.quality._plan_fixture import audit_block, plan_with, task_block, write_project
+from tests.quality._plan_fixture import (
+    audit_block,
+    human_block,
+    plan_with,
+    task_block,
+    waiting_on,
+    write_project,
+)
 
 
 def test_group_without_closing_audit_is_rejected(tmp_path: Path) -> None:
@@ -18,16 +25,11 @@ def test_audit_must_wait_for_the_measured_run(tmp_path: Path) -> None:
 
 
 def test_cross_lane_consumer_needs_reviewed_producer(tmp_path: Path) -> None:
-    approval = task_block("approve", status="HUMAN-GATED") + "\n- Requires: `produce`\n"
-    plan = plan_with(task_block("produce"), human_blocks=(approval,))
-    consumer = task_block("consume") + "\n- Requires: `approve`\n"
-    plan = plan.replace(
-        "## Human-Assisted Tasks",
-        "### Use -- `use`\n"
-        + consumer
-        + audit_block("use", ("consume",))
-        + "\n## Human-Assisted Tasks",
-    )
+    producer = plan_with(task_block("produce"))
+    approval = human_block("approve") + "\n- Requires: `produce`\n"
+    consumer = waiting_on(task_block("consume") + "\n- Requires: `approve`\n", "approve")
+    audit = waiting_on(audit_block("use", ("consume",)), "approve")
+    plan = f"{producer}\n### Use -- `use`\n\n{approval}\n{consumer}\n{audit}"
     root = write_project(tmp_path, plan=plan)
     assert any("require producer audit" in f for f in integrity_findings(root))
     path = root / "docs/impl/plan.md"

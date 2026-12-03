@@ -5,7 +5,13 @@ from pathlib import Path
 import pytest
 
 from kn.quality.plan_integrity import integrity_findings
-from tests.quality._plan_fixture import plan_with, task_block, write_project
+from tests.quality._plan_fixture import (
+    human_block,
+    plan_with,
+    task_block,
+    waiting_on,
+    write_project,
+)
 
 
 def _requires(block: str, identifier: str) -> str:
@@ -34,8 +40,8 @@ def test_prerequisite_order_crosses_capability_groups(tmp_path: Path) -> None:
 
 def test_agent_prerequisite_through_a_human_gate_must_also_come_first(tmp_path: Path) -> None:
     dependent = _requires(task_block("dependent"), "approval")
-    approval = _requires(task_block("approval", status="HUMAN-GATED"), "prepare")
-    plan = plan_with(dependent, task_block("prepare"), human_blocks=(approval,))
+    approval = _requires(human_block("approval"), "prepare")
+    plan = plan_with(dependent, approval, task_block("prepare"))
     findings = integrity_findings(write_project(tmp_path, plan=plan))
     assert any("dependent" in item and "prepare" in item and "before" in item for item in findings)
 
@@ -59,19 +65,41 @@ def test_required_work_after_another_capability_optional_task_is_rejected(tmp_pa
     assert any("agent task order" in item and "required" in item for item in findings)
 
 
-def test_human_gates_stay_in_their_lane_without_becoming_agent_authorization(
-    tmp_path: Path,
-) -> None:
-    dependent = _requires(task_block("dependent"), "approval")
-    human = task_block("approval", status="HUMAN-GATED")
-    root = write_project(tmp_path, plan=plan_with(dependent, human_blocks=(human,)))
-    assert integrity_findings(root) == []
-
-
-def test_human_capability_groups_still_follow_the_registry(tmp_path: Path) -> None:
-    human = task_block("approval", status="HUMAN-GATED")
-    earlier = task_block("foundation-approval", capability="foundation", status="HUMAN-GATED")
-    plan = plan_with(task_block(), human_blocks=(human,))
-    plan += f"\n### Foundation -- `foundation`\n\n{earlier}"
+def test_human_prerequisite_cannot_follow_its_agent_dependent(tmp_path: Path) -> None:
+    human = human_block("approval")
+    dependent = waiting_on(_requires(task_block("dependent"), "approval"), "approval")
+    plan = plan_with(dependent, human, audit_human=("approval",))
     findings = integrity_findings(write_project(tmp_path, plan=plan))
-    assert any("Human-Assisted Tasks" in item and "registry order" in item for item in findings)
+    assert any("dependent" in item and "approval" in item and "before" in item for item in findings)
+
+
+def test_agent_prerequisite_cannot_follow_its_human_dependent(tmp_path: Path) -> None:
+    plan = plan_with(_requires(human_block("approval"), "prepare"), task_block("prepare"))
+    findings = integrity_findings(write_project(tmp_path, plan=plan))
+    assert any("approval" in item and "prepare" in item and "before" in item for item in findings)
+
+
+def test_interleaved_human_gates_are_explicit_and_may_cross_groups(tmp_path: Path) -> None:
+    human = human_block("approval", capability="foundation")
+    dependent = waiting_on(_requires(task_block("dependent"), "approval"), "approval")
+    plan = plan_with(human, dependent, audit_human=("approval",))
+    assert integrity_findings(write_project(tmp_path, plan=plan)) == []
+
+
+def test_human_prerequisites_include_transitive_gates_and_reject_stale_ids(tmp_path: Path) -> None:
+    first = waiting_on(_requires(task_block("collect"), "approval"), "approval")
+    second = waiting_on(_requires(task_block("use"), "collect"), "unrelated")
+    plan = plan_with(human_block("approval"), first, second, audit_human=("approval",))
+    findings = integrity_findings(write_project(tmp_path, plan=plan))
+    assert any("`use`" in item and "missing `approval`" in item for item in findings)
+    assert any("`use`" in item and "unexpected `unrelated`" in item for item in findings)
+
+
+def test_invalid_lane_and_human_prerequisite_syntax_are_rejected(tmp_path: Path) -> None:
+    invalid = human_block("review").replace("- Lane: HUMAN", "- Lane: OWNER")
+    task = task_block().replace(
+        "- Dependencies:", "- Human prerequisites: unquoted\n- Dependencies:"
+    )
+    findings = integrity_findings(write_project(tmp_path, plan=plan_with(invalid, task)))
+    assert any("Lane must be AGENT or HUMAN" in item for item in findings)
+    assert any("Human prerequisites must list comma-separated" in item for item in findings)

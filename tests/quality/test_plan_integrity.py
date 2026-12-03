@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from kn.quality.plan_integrity import integrity_findings, main
-from tests.quality._plan_fixture import SPEC, plan_with, task_block, write_project
+from tests.quality._plan_fixture import SPEC, human_block, plan_with, task_block, write_project
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
@@ -42,16 +42,15 @@ def test_human_status_in_the_agent_lane_is_rejected(tmp_path: Path) -> None:
 
     findings = integrity_findings(write_project(tmp_path, plan=plan))
 
-    assert any("invalid in 'Agent Implementation Tasks'" in finding for finding in findings)
+    assert any("invalid in the AGENT lane" in finding for finding in findings)
 
 
 def test_clear_status_in_the_human_lane_is_rejected(tmp_path: Path) -> None:
-    human = task_block(identifier="review-feature", status="CLEAR")
-    plan = plan_with(human_blocks=(human,))
+    plan = plan_with(human_block("review-feature", status="CLEAR"))
 
     findings = integrity_findings(write_project(tmp_path, plan=plan))
 
-    assert any("invalid in 'Human-Assisted Tasks'" in finding for finding in findings)
+    assert any("invalid in the HUMAN lane" in finding for finding in findings)
 
 
 def test_required_work_cannot_follow_optional_work(tmp_path: Path) -> None:
@@ -116,12 +115,10 @@ def test_agent_delivery_group_cannot_recur(tmp_path: Path) -> None:
     foundation = task_block(identifier="build-foundation", capability="foundation")
     repeat = task_block(identifier="more-foundation", capability="foundation")
     plan = (
-        plan_with(task_block())
-        .replace("### Feature", f"### Foundation -- `foundation`\n\n{foundation}\n### Feature", 1)
-        .replace(
-            "## Human-Assisted Tasks",
-            f"### Foundation -- `foundation`\n\n{repeat}\n## Human-Assisted Tasks",
+        plan_with(task_block()).replace(
+            "### Feature", f"### Foundation -- `foundation`\n\n{foundation}\n### Feature", 1
         )
+        + f"\n### Foundation -- `foundation`\n\n{repeat}"
     )
 
     findings = integrity_findings(write_project(tmp_path, plan=plan))

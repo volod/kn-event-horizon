@@ -1,9 +1,10 @@
 # Book source template, version 1: one recovered book as a prefetched book-ocr package.
 #
-# Copy to the owner's private configuration directory, never to the repository: a book source
-# names a real book. Replace every example value, keep the package profile, and import with:
+# Keep real book content and private rights records untracked. The enabled lifecycle decision
+# references a checkout-relative profile. Replace the examples and keep the package profile.
 #
-#   kn --json book import PACKAGE.zip --source BOOK-SOURCE.yaml
+#   KN_BOOK_EXAMPLE_PACKAGE=PACKAGE.zip kn --json source run BOOK-SOURCE.yaml
+#   kn --json book import PACKAGE.zip --source BOOK-SOURCE.yaml  # stage for review
 #
 # The package profile pins book-ocr knowledge package 1.0.0. `rights.licence` must equal the
 # class the operator declared to book-ocr (`local-only` or `redistributable`); a `local-only`

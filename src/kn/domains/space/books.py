@@ -1,5 +1,5 @@
-"""Recovered reference books reach the space domain through the shared book package reader."""
+"""Recovered reference books use the shared prefetched package engine."""
 
-from kn.books.package import read_book_package as parse
+from kn.books.archive_load import adapter as parse
 
 __all__ = ["parse"]

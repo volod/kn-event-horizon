@@ -1,9 +1,9 @@
-"""Validate that the written lanes can be read in dependency and delivery-group order."""
+"""Validate written dependency order, human prerequisites, and reviewed handoffs."""
 
 from itertools import groupby
 
-from kn.quality.plan_dependencies import prerequisites
-from kn.quality.plan_model import AGENT_SECTION, Task
+from kn.quality.plan_dependencies import prerequisites, task_id_list
+from kn.quality.plan_model import AGENT_LANE, HUMAN_LANE, Task
 
 
 def _ancestors(task: Task, by_id: dict[str, Task]) -> set[str]:
@@ -22,12 +22,10 @@ def _prerequisite_order_findings(tasks: list[Task]) -> list[str]:
     positions = {task.identifier: index for index, task in enumerate(tasks)}
     by_id = {task.identifier: task for task in tasks}
     return [
-        f"`{task.identifier}`: place prerequisite `{identifier}` before its dependent "
-        f"in '{task.section}'"
+        f"`{task.identifier}`: place prerequisite `{identifier}` before its dependent in the plan"
         for task in tasks
         for identifier in sorted(_ancestors(task, by_id))
-        if by_id[identifier].section == task.section
-        and positions[identifier] > positions[task.identifier]
+        if positions[identifier] > positions[task.identifier]
     ]
 
 
@@ -35,7 +33,7 @@ def _group_findings(tasks: list[Task]) -> list[str]:
     findings: list[str] = []
     seen: set[str] = set()
     by_id = {task.identifier: task for task in tasks}
-    lane = [task for task in tasks if task.section == AGENT_SECTION]
+    lane = [task for task in tasks if task.lane == AGENT_LANE]
     optional_seen = False
     for group, items in groupby(lane, key=lambda task: task.group):
         members = list(items)
@@ -67,13 +65,13 @@ def _handoff_findings(tasks: list[Task]) -> list[str]:
     by_id = {task.identifier: task for task in tasks}
     findings: list[str] = []
     for task in tasks:
-        if task.section != AGENT_SECTION:
+        if task.lane != AGENT_LANE:
             continue
         ancestors = _ancestors(task, by_id)
         missing = set()
         for identifier in sorted(ancestors):
             producer = by_id[identifier]
-            if producer.section != AGENT_SECTION or task.group == producer.group:
+            if producer.lane != AGENT_LANE or task.group == producer.group:
                 continue
             audit = f"{producer.group}-implementation-audit"
             if audit not in ancestors:
@@ -84,6 +82,42 @@ def _handoff_findings(tasks: list[Task]) -> list[str]:
     return findings
 
 
+def human_prerequisites(task: Task, by_id: dict[str, Task]) -> set[str]:
+    """Find the open human tasks anywhere on a task's prerequisite paths."""
+    return {
+        identifier for identifier in _ancestors(task, by_id) if by_id[identifier].lane == HUMAN_LANE
+    }
+
+
+def _human_prerequisite_findings(task: Task, by_id: dict[str, Task]) -> list[str]:
+    field = task.fields.get("human prerequisites")
+    if task.lane != AGENT_LANE:
+        if field is not None:
+            return [f"`{task.identifier}`: Human prerequisites applies to agent tasks"]
+        return []
+    declared = [] if field is None else task_id_list(field)
+    if declared is None or len(set(declared)) != len(declared):
+        return [
+            f"`{task.identifier}`: Human prerequisites must list comma-separated "
+            "backticked task IDs without repeats"
+        ]
+    actual = set(declared)
+    expected = human_prerequisites(task, by_id)
+    return [
+        f"`{task.identifier}`: Human prerequisites missing `{identifier}`"
+        for identifier in sorted(expected - actual)
+    ] + [
+        f"`{task.identifier}`: Human prerequisites has unexpected `{identifier}`"
+        for identifier in sorted(actual - expected)
+    ]
+
+
 def task_order_findings(tasks: list[Task]) -> list[str]:
     """Check written order, audit coverage and reviewed handoffs across lanes."""
-    return _prerequisite_order_findings(tasks) + _group_findings(tasks) + _handoff_findings(tasks)
+    by_id = {task.identifier: task for task in tasks}
+    return (
+        _prerequisite_order_findings(tasks)
+        + [finding for task in tasks for finding in _human_prerequisite_findings(task, by_id)]
+        + _group_findings(tasks)
+        + _handoff_findings(tasks)
+    )

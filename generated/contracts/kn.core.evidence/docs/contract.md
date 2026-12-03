@@ -2,7 +2,7 @@
 
 Version: 1.0.0
 
-Digest: `539f354352f7e10de470acd85b9f5c94a26ce11a655144fba7e58fccf7eaae15`
+Digest: `3bf5ba5e1f80ad24806905c2f3997e537e3c1f66c697294139a0a943ac8143d2`
 
 Storage schema: `evidence`
 
@@ -74,6 +74,7 @@ Immutable claims about KN objects with claim-level provenance.
 | claim_key | evidence.claims.claim_key | string | True | True | Deterministic SHA-256 of the claim content and its evidence |
 | kn_id | evidence.claims.kn_id | string | True | False | KN ID of the object the claim is about |
 | field_id | evidence.claims.field_id | string | True | False | Stable contract field ID the claim states |
+| source_item_key | evidence.claims.source_item_key | string | False | False | Stable SHA-256 key of a tracked set member, null for scalar claims |
 | conditions_json | evidence.claims.conditions_json | string | True | False | Canonical JSON object of conditions; {} when unconditioned |
 | source_id | evidence.claims.source_id | string | True | False | Qualified source catalogue ID |
 | record_id | evidence.claims.record_id | string | True | False | Identity source record that stated the value |

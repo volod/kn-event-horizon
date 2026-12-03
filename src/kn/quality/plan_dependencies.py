@@ -6,6 +6,12 @@ from graphlib import CycleError, TopologicalSorter
 from kn.quality.plan_model import Task
 
 _TASK_ID = re.compile(r"`([a-z0-9][a-z0-9-]*)`")
+_TASK_LIST = re.compile(rf"{_TASK_ID.pattern}(?:,\s*{_TASK_ID.pattern})*")
+
+
+def task_id_list(value: str) -> list[str] | None:
+    """Parse a non-empty, comma-separated list of backticked IDs."""
+    return _TASK_ID.findall(value) if _TASK_LIST.fullmatch(value) else None
 
 
 def prerequisites(task: Task) -> list[str]:
@@ -16,9 +22,7 @@ def prerequisites(task: Task) -> list[str]:
 def _task_findings(task: Task, tasks_by_id: dict[str, Task]) -> list[str]:
     where = f"`{task.identifier}`"
     findings: list[str] = []
-    if "requires" in task.fields and not re.fullmatch(
-        rf"{_TASK_ID.pattern}(?:,\s*{_TASK_ID.pattern})*", task.fields["requires"]
-    ):
+    if "requires" in task.fields and task_id_list(task.fields["requires"]) is None:
         findings.append(f"{where}: Requires must list comma-separated backticked task IDs")
     for identifier in prerequisites(task):
         prerequisite = tasks_by_id.get(identifier)

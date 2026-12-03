@@ -9,10 +9,11 @@ from pathlib import Path
 
 from kn.quality.plan_dependencies import dependency_findings
 from kn.quality.plan_model import (
-    AGENT_SECTION,
+    AGENT_LANE,
     EXECUTION_STAGES,
-    HUMAN_SECTION,
-    PLAN_SECTIONS,
+    HUMAN_LANE,
+    PLAN_LANES,
+    PLAN_SECTION,
     Capability,
     Task,
     read_registry,
@@ -77,16 +78,16 @@ def _task_identity_findings(task: Task, known: set[str], identifiers: set[str]) 
     if task.identifier in identifiers:
         findings.append(f"{where}: task id is duplicated")
     identifiers.add(task.identifier)
-    if task.section not in PLAN_SECTIONS:
-        findings.append(f"{where}: task is outside a recognized plan lane")
+    if task.section != PLAN_SECTION:
+        findings.append(f"{where}: task is outside the implementation sequence")
+    if task.lane not in PLAN_LANES:
+        findings.append(f"{where}: Lane must be AGENT or HUMAN")
     if not task.group:
         findings.append(f"{where}: task has no capability group")
     if task.serves is None:
         findings.append(f"{where}: no valid `Serves` capability id")
     elif task.serves not in known:
         findings.append(f"{where}: serves unregistered capability `{task.serves}`")
-    elif task.section == HUMAN_SECTION and task.group != task.serves:
-        findings.append(f"{where}: serves `{task.serves}` under `{task.group}`")
     return findings
 
 
@@ -103,15 +104,15 @@ def _task_metadata_findings(task: Task) -> list[str]:
 
 
 def _task_status_findings(task: Task) -> list[str]:
-    allowed_by_section = {
-        AGENT_SECTION: AGENT_STATUSES,
-        HUMAN_SECTION: HUMAN_STATUSES,
+    allowed_by_lane = {
+        AGENT_LANE: AGENT_STATUSES,
+        HUMAN_LANE: HUMAN_STATUSES,
     }
-    allowed = allowed_by_section.get(task.section, ())
+    allowed = allowed_by_lane.get(task.lane, ())
     if task.agent_status is None or task.agent_status in allowed:
         return []
     where = f"{PLAN_DOC}: `{task.identifier}`"
-    return [f"{where}: status '{task.agent_status}' is invalid in '{task.section}'"]
+    return [f"{where}: status '{task.agent_status}' is invalid in the {task.lane} lane"]
 
 
 def _task_findings(capabilities: list[Capability], tasks: list[Task]) -> list[str]:
@@ -125,21 +126,13 @@ def _task_findings(capabilities: list[Capability], tasks: list[Task]) -> list[st
     return findings
 
 
-def _section_order_findings(line: list[str], tasks: list[Task], section: str) -> list[str]:
-    ranks = {group: index for index, group in enumerate(line)}
-    groups = [task.group for task in tasks if task.section == section and task.group in ranks]
-    ranked = [ranks[group] for group in groups]
-    if ranked == sorted(ranked):
-        return []
-    return [f"{PLAN_DOC}: groups in '{section}' do not follow registry order: {groups}"]
-
-
-def _optional_order_findings(tasks: list[Task], section: str) -> list[str]:
+def _optional_order_findings(tasks: list[Task], lane: str) -> list[str]:
     findings: list[str] = []
     by_group: dict[str, list[Task]] = defaultdict(list)
     for task in tasks:
-        if task.section == section:
-            by_group[task.group].append(task)
+        if task.lane == lane:
+            group = (task.serves or task.group) if lane == HUMAN_LANE else task.group
+            by_group[group].append(task)
     for group, group_tasks in by_group.items():
         optional_seen = False
         for task in group_tasks:
@@ -152,13 +145,8 @@ def _optional_order_findings(tasks: list[Task], section: str) -> list[str]:
     return findings
 
 
-def _order_findings(capabilities: list[Capability], tasks: list[Task]) -> list[str]:
-    line = [capability.identifier for capability in capabilities]
-    findings: list[str] = []
-    for section in PLAN_SECTIONS:
-        if section == HUMAN_SECTION:
-            findings.extend(_section_order_findings(line, tasks, section))
-        findings.extend(_optional_order_findings(tasks, section))
+def _order_findings(tasks: list[Task]) -> list[str]:
+    findings = [finding for lane in PLAN_LANES for finding in _optional_order_findings(tasks, lane)]
     findings.extend(f"{PLAN_DOC}: {finding}" for finding in task_order_findings(tasks))
     return findings
 
@@ -171,9 +159,8 @@ def _plan_text_findings(plan: Path) -> list[str]:
             findings.append(f"{PLAN_DOC}:{number}: malformed task heading")
         if _HISTORY_WORD.search(line) or _ISO_DATE.search(line):
             findings.append(f"{PLAN_DOC}:{number}: forward plan contains history or a date")
-    for section in PLAN_SECTIONS:
-        if f"## {section}" not in text:
-            findings.append(f"{PLAN_DOC}: missing required lane '{section}'")
+    if f"## {PLAN_SECTION}" not in text.splitlines():
+        findings.append(f"{PLAN_DOC}: missing required section '{PLAN_SECTION}'")
     return findings
 
 
@@ -194,7 +181,7 @@ def integrity_findings(project_root: Path) -> list[str]:
         _registry_findings(capabilities, tasks)
         + _task_findings(capabilities, tasks)
         + [f"{PLAN_DOC}: {finding}" for finding in dependency_findings(tasks)]
-        + _order_findings(capabilities, tasks)
+        + _order_findings(tasks)
         + _plan_text_findings(plan)
     )
 

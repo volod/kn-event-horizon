@@ -168,6 +168,26 @@ def validate_semantics(config: dict[str, Any], *, offline_catalogue: bool = True
     cursor = config["cursor"]
     if cursor["strategy"] == "window":
         _ordered(cursor["overlap_seconds"], cursor["window_seconds"], ("cursor", "overlap_seconds"))
+    _sampling(config)
     _access(config, domain)
     _data_rules(config)
     _rights(config)
+
+
+def _sampling(config: dict[str, Any]) -> None:
+    approval = config["approval"]
+    if approval["state"] != "sampling_authorized":
+        return
+    endpoints = set(config["access"].get("endpoints", ()))
+    if not endpoints or not endpoints <= set(approval["sampling"]["endpoints"]):
+        raise CrawlerConfigError(
+            ("access", "endpoints"), "samplingEndpoint", "use only approved sample endpoints"
+        )
+    if config["rights"].get("permission") != "granted":
+        raise CrawlerConfigError(
+            ("rights", "permission"), "samplingPermission", "record granted permission"
+        )
+    if config["raw"]["redistribution"] != "forbidden":
+        raise CrawlerConfigError(
+            ("raw", "redistribution"), "samplingRedistribution", "keep sample captures internal"
+        )
