@@ -155,7 +155,8 @@ checks the installed contract, and imports the package into `space`. `kn space s
 validate|import <location>` accepts an explicit directory or ZIP. Make loads `.env` and resolves
 relative paths from the project root through the shared shell helpers.
 
-The adapter reads exactly the 28 contracted CSV files and their ordered headers. It rejects
+The adapter reads exactly the 28 contracted CSV files under `reference_tables_enriched/` and
+checks their ordered headers. It rejects
 missing or extra CSV files, malformed row widths, duplicate primary keys, broken references,
 required blanks, invalid calendar dates, enum errors, non-finite or excessive decimals, malformed
 booleans, and out-of-range integers. Missing numeric values remain null; zero and false survive.
@@ -274,8 +275,9 @@ Known limitations, with what would reopen them:
 - `make db-verify`: Alembic head, installed contract digest, structural drift, role attributes,
   schema isolation, table/sequence default privileges and PostGIS. Probe tables are rolled back.
 - `tests/engine/test_package_staging.py` exercises Drive through a network-free API stub.
-  [Record 0070](../records/0070-ingestion-engine-dataset-package-locations.md) tracks staging and
-  Make evidence and the remaining full-package acceptance run.
+  A PostGIS acceptance run with the owner-supplied enriched ZIP reproduced the original
+  `7ec6001f...` snapshot and returned `already_imported` after the directory import.
+  [Staging and import evidence](../records/0070-ingestion-engine-dataset-package-locations.md#owner-supplied-enriched-zip).
 - `make model-baseline`: compile all registered contracts, rebuild and replay combined fixtures
   twice, and compare every stored value and complete marker. This covers the registered subset;
   the remaining shared/domain models and the integrated checkpoint remain open acceptance work.

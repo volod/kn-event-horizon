@@ -84,6 +84,6 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0067 | `book-package-archive-load` (open) | [Book package archive load](0067-book-sources-book-package-archive-load.md) |
 | 0068 | `mapping-and-quality-rules` | [Mapping and quality rules](0068-ingestion-engine-mapping-and-quality-rules.md) |
 | 0069 | `curated-source-method` | [Curated source method](0069-ingestion-engine-curated-source-method.md) |
-| 0070 | `dataset-package-locations` (open) | [Dataset package locations](0070-ingestion-engine-dataset-package-locations.md) |
+| 0070 | `dataset-package-locations` | [Dataset package locations](0070-ingestion-engine-dataset-package-locations.md) |
 
 Next unused sequence is `0071`.

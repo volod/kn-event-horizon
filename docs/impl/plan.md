@@ -36,31 +36,6 @@ archive.
 
 ### Acquisition, mapping and replay -- `ingestion-engine`
 
-#### dataset-package-locations
-
-SATCOM package staging is available for directories, ZIPs and Drive file IDs. The fixture and
-PostGIS checks pass. Acceptance still needs the owner's original package for snapshot
-`7ec6001f...`, which was absent from the local input and archive locations during implementation.
-
-- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
-- Agent status: RUN NEEDED
-- Dependencies: The original `satcom_enriched_package` directory or its byte-equivalent ZIP and
-  a governed PostgreSQL database. The
-  [task record](records/0070-ingestion-engine-dataset-package-locations.md) holds the implementation
-  and fixture evidence. Live Drive access belongs to `publish-satcom-drive-package`.
-- User-visible outcome: The original owner-supplied package stages from a ZIP and re-imports as a
-  no-op on its existing snapshot.
-- Scope boundary: Finish the original-package run and fix any in-scope findings. The shared
-  archive commit stays with `prefetched-dataset-method`.
-- Data and artifact paths: `$DATA_DIR/satcom_enriched_package` or its equivalent ZIP,
-  `$KN_RAW_ARCHIVE_DIR/staging/space/satcom/`, and the task record.
-- Execution path: Confirm that the unpacked package gives `7ec6001f...` and import it from the
-  directory if the database lacks that snapshot. Set `KN_SATCOM_SOURCE` to the ZIP and run
-  `make satcom-fetch satcom-import`.
-- Acceptance gates: The existing snapshot `7ec6001f...` reports `already_imported`. Record the
-  result, remove this task and its dependency edges, and run `make ci`.
-- Documentation target: [SATCOM package locations and staging](current/data-contracts.md#satcom-package-locations-and-staging).
-
 #### publish-satcom-drive-package
 
 Unattended re-import from Google Drive needs the owner's published package and a read-only account
@@ -69,13 +44,13 @@ that the owner shares it with.
 - Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
 - Lane: HUMAN
 - Agent status: BLOCKED BY HUMAN
-- Requires: `dataset-package-locations`
 - Dependencies: The owner uploads the SATCOM package as one ZIP file to Google Drive, without
   conversion to Google formats. The owner creates a Google Cloud service account with the Drive API
   enabled, shares the file with it as a viewer, stores its key file under `$DATA_DIR/secrets/` with
   mode `0600`, and sets `KN_SATCOM_SOURCE` and `KN_GDRIVE_CREDENTIALS_FILE` in `.env`. The owner
-  states the data rights (default `owner_private`) and whether periodic fetches are approved. An
-  agent prepares the checklist and the ZIP of `.data/satcom_enriched_package` with its SHA-256.
+  states the data rights (default `owner_private`) and whether periodic fetches are approved.
+  The verified `$DATA_DIR/satcom_enriched_package.zip` and its SHA-256 are documented in the
+  [package locations record](records/0070-ingestion-engine-dataset-package-locations.md#owner-supplied-enriched-zip).
 - User-visible outcome: A recorded live fetch from the owner's Drive file, the rights and approval
   decision, and the documented periodic command.
 - Scope boundary: Publication, access, and approval only. Credentials stay out of Git. Scheduled
@@ -98,7 +73,6 @@ its integration is dataset-specific code beside the engine.
 
 - Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
 - Agent status: CLEAR
-- Requires: `dataset-package-locations`
 - Dependencies: Finding DC-16 of the [data contracts audit](records/0017-data-contracts-data-contracts-implementation-audit.md#findings),
   the current [SATCOM import](current/data-contracts.md#source-preservation-and-import) as the first
   dataset, the [reviewed lifecycle registry](current/source-management.md#reviewed-lifecycle-registry),
@@ -110,12 +84,12 @@ its integration is dataset-specific code beside the engine.
   tests, and evidence unchanged, and a further dataset needs only its contract, configuration, and
   parser.
 - Scope boundary: A package profile in the source configuration (expected files and headers, CSV
-  dialect, snapshot identity); package locations from `dataset-package-locations`, with the
-  location variable named in the configuration; shared import, file, and raw-cell bookkeeping keyed
-  by source ID
-  instead of per-dataset tables; a `kn.sourceProfile` that is not fixed to `satcom-csv/1`; archive
-  placement in committed blob batches under `$KN_RAW_ARCHIVE_DIR/captures/`; and replay from the
-  archive. Preserve every SATCOM file byte for byte and keep every cell.
+  dialect, snapshot identity); reuse the
+  [package location and staging module](current/ingestion-engine.md#local-prefetched-packages)
+  with the location variable named in the configuration. Shared tables key import, file, and
+  raw-cell bookkeeping by source ID. Support additional `kn.sourceProfile` values, commit blob
+  batches under `$KN_RAW_ARCHIVE_DIR/captures/`, and replay from the archive. Preserve every SATCOM
+  file byte for byte and keep every cell.
   Execute no formulas or SQL. Identical bytes are a no-op. No fetching from the network.
 - Data and artifact paths: `src/kn/engine/`, `src/kn/domains/space/satcom/`,
   `domains/space/sources/`, `tests/engine/`, `tests/domains/space/satcom/`.
@@ -228,8 +202,7 @@ every source suite and every rebuild.
 
 - Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
 - Agent status: CLEAR
-- Requires: `dataset-package-locations`, `prefetched-dataset-method`,
-  `rebuild-from-raw`, `fragment-claims-follow-splits`
+- Requires: `prefetched-dataset-method`, `rebuild-from-raw`, `fragment-claims-follow-splits`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks, including
   [authorized sampling](current/source-management.md#sampling-authorization).

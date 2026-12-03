@@ -63,11 +63,11 @@ version on Google Drive for unattended re-import.
 | --- | --- | --- | --- |
 | PKG-01 | major | Added reader regressions initially accepted Windows drive paths, the dot path, and colliding file/directory names. Staging could fail when writing the extracted tree. | Ingestion engine. Fixed path and collision validation before materialization. |
 | PKG-02 | major | Added reader regressions initially accepted BZIP2 and LZMA. Python ZIP reads for those methods can decompress beyond the caller's requested read size in one step. | Ingestion engine. Fixed by admitting Stored and Deflate ZIP members. |
-| PKG-03 | blocker | The original SATCOM directory, ZIP and archive for the documented `7ec6001f...` snapshot were absent. The production Make path was exercised with the checked-in sample. | Ingestion engine. Original-package acceptance remains open in `dataset-package-locations`. |
+| PKG-03 | blocker | The original SATCOM directory, ZIP and archive for the documented `7ec6001f...` snapshot were initially absent. The production Make path was exercised with the checked-in sample. | Ingestion engine. Resolved with the owner-supplied enriched ZIP and the original-package run below. |
 
 ## Acceptance evidence
 
-Status: open for the original-package run.
+Status: accepted on 2026-12-03.
 
 - The added tests first failed on missing staging behavior and on the unsafe ZIP cases above.
   The network-free suite now covers directory/ZIP/Drive identity, unchanged and republished ZIP
@@ -95,14 +95,39 @@ Status: open for the original-package run.
   `tests/integration/test_satcom.py` passed all three cases against fresh PostGIS. Evidence is in
   `rebuild-and-satcom.xml` in the run directory. The `make ci-checks` and `make lint-md` checks
   also passed after that test-only correction, and `make skos-reference-check` passed separately.
-- The sample has a different hash from the original `7ec6001f...` snapshot. A read-only query
-  against the local governed database also returned false for that import ID. Restore the
-  original package and seed that snapshot before repeating the ZIP no-op check. The live Drive
-  run remains in `publish-satcom-drive-package`.
+
+### Owner-supplied ASTRA ZIP
+
+`KN_SATCOM_SOURCE=.data/satcom_astra_final_package.zip make satcom-fetch` staged all 71 files
+under `$KN_RAW_ARCHIVE_DIR/staging/space/satcom/fc337597b1cc4d1fafcd8483d749de15/`. The staged ZIP
+and source ZIP share SHA-256 `ebef6f5915e03eef250f74d4353a7e639c64c31577c31b24b40ba8eb15c3dae5`.
+Recomputing the snapshot from the staged files gave
+`85755cbd4681a7d649b234a0d2c7959e3dd271fd0c85ecc5e1ac830af93c4e53`.
+
+`kn --json space satcom validate --staged` with the same location returned `E_INPUT`.
+All 28 contracted CSV names and ordered headers are present in `reference_tables/`.
+The importer expects those files in `reference_tables_enriched/`. An in-memory mapping to that
+directory passed the existing row and reference checks for all 10,118 rows across 28 tables.
+The staged ZIP and its member paths were preserved. No database import ran for ASTRA. Logs are in
+`$DATA_DIR/ingestion/satcom-astra-staging-xbfZdlRj/`.
+
+### Owner-supplied enriched ZIP
+
+`$DATA_DIR/satcom_enriched_package.zip` validated 12,755 rows across 28 tables and reproduced
+snapshot `7ec6001f0d41b91f287003ba00c893c08a96ba69ad0979d7fb1707ded6b0c7dd`. Its ZIP SHA-256
+is `542a8bf8ada333c320bb875f17b428b80bd8c8e3baffa536a4acfc4bcf0672e5`.
+
+A read-only query found the snapshot absent from the existing database. In disposable PostGIS,
+`kn --json space satcom import <staged-package-directory>` seeded that snapshot.
+`make -j2 satcom-fetch satcom-import` with `KN_SATCOM_SOURCE` set to the enriched ZIP staged
+the same snapshot and reported `already_imported`. The 34-file stage and byte-identical ZIP
+are under `$KN_RAW_ARCHIVE_DIR/staging/space/satcom/61e378dddcc74188b6521293048165e9/`.
+Evidence is in `$DATA_DIR/ingestion/satcom-enriched-acceptance-wPwK85Gz/`.
+The closing `make ci` run passed all checks and 1,683 unit tests.
 
 ## Handoff
 
-Plan counts stayed at 111 tasks, with 98 agent tasks and 13 human tasks. `CLEAR` moved from 84
-to 83 and `RUN NEEDED` from 14 to 15. The ingestion-engine capability remains planned pending
-its audit. `dataset-package-locations` retains its dependent tasks until the full-package run
-passes.
+Plan counts went from 111 to 110 tasks and from 98 to 97 agent tasks. The human count stayed
+at 13, `CLEAR` stayed at 83, and `RUN NEEDED` moved from 15 to 14. The ingestion-engine
+capability remains planned pending its audit. The next agent task is `prefetched-dataset-method`.
+Live Drive publication and owner approval remain in `publish-satcom-drive-package`.
