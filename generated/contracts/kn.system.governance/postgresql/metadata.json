@@ -1,1 +1,49 @@
-{"contract_digest":"e7000add899f2410545fcecfce284780101ecde63c854c3a17a128ffcb7f008e","contract_version":"1.0.0","schema":"system","tables":{"installed_contracts":{"checks":[],"columns":[{"comment":"ODCS id of the deployed storage contract","name":"contract_id","nullable":false,"type":"TEXT"},{"comment":"Semantic version of the deployed contract","name":"version","nullable":false,"type":"TEXT"},{"comment":"Canonical SHA-256 digest of the contract and its reference catalog","name":"digest","nullable":false,"type":"TEXT"},{"comment":"KN schema that holds the contract's tables","name":"storage_schema","nullable":false,"type":"TEXT"},{"comment":"Canonical JSON array of the contract's table names","name":"managed_tables_json","nullable":false,"type":"TEXT"}],"comment":"One row per deployed storage contract: the installed-contract marker.","foreign_keys":[],"indexes":[],"partition_by":null,"primary_key":["contract_id"]}}}
+{
+  "contract_digest": "e7000add899f2410545fcecfce284780101ecde63c854c3a17a128ffcb7f008e",
+  "contract_version": "1.0.0",
+  "schema": "system",
+  "tables": {
+    "installed_contracts": {
+      "checks": [],
+      "columns": [
+        {
+          "comment": "ODCS id of the deployed storage contract",
+          "name": "contract_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Semantic version of the deployed contract",
+          "name": "version",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Canonical SHA-256 digest of the contract and its reference catalog",
+          "name": "digest",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "KN schema that holds the contract's tables",
+          "name": "storage_schema",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Canonical JSON array of the contract's table names",
+          "name": "managed_tables_json",
+          "nullable": false,
+          "type": "TEXT"
+        }
+      ],
+      "comment": "One row per deployed storage contract: the installed-contract marker.",
+      "foreign_keys": [],
+      "indexes": [],
+      "partition_by": null,
+      "primary_key": [
+        "contract_id"
+      ]
+    }
+  }
+}

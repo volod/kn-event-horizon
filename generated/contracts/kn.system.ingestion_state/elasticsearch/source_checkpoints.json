@@ -1,1 +1,44 @@
-{"_meta":{"contract_digest":"30561830107a4ed455668342f0323f54a299699e7ddec8a646c8e75eb8d997e9","contract_version":"1.0.0","decimal_encoding":"exact base-10 strings"},"date_detection":false,"dynamic":"strict","numeric_detection":false,"properties":{"advanced_at":{"format":"strict_date_time","type":"date"},"batch_id":{"type":"keyword"},"cursor_namespace":{"type":"keyword"},"cursor_strategy":{"type":"keyword"},"cursor_token":{"type":"keyword"},"revision":{"type":"long"},"run_id":{"type":"keyword"},"scope":{"type":"keyword"},"source_id":{"type":"keyword"},"watermark_at":{"format":"strict_date_time","type":"date"}}}
+{
+  "_meta": {
+    "contract_digest": "30561830107a4ed455668342f0323f54a299699e7ddec8a646c8e75eb8d997e9",
+    "contract_version": "1.0.0",
+    "decimal_encoding": "exact base-10 strings"
+  },
+  "date_detection": false,
+  "dynamic": "strict",
+  "numeric_detection": false,
+  "properties": {
+    "advanced_at": {
+      "format": "strict_date_time",
+      "type": "date"
+    },
+    "batch_id": {
+      "type": "keyword"
+    },
+    "cursor_namespace": {
+      "type": "keyword"
+    },
+    "cursor_strategy": {
+      "type": "keyword"
+    },
+    "cursor_token": {
+      "type": "keyword"
+    },
+    "revision": {
+      "type": "long"
+    },
+    "run_id": {
+      "type": "keyword"
+    },
+    "scope": {
+      "type": "keyword"
+    },
+    "source_id": {
+      "type": "keyword"
+    },
+    "watermark_at": {
+      "format": "strict_date_time",
+      "type": "date"
+    }
+  }
+}

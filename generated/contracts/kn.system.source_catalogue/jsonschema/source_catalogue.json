@@ -1,1 +1,237 @@
-{"$schema":"https://json-schema.org/draft/2020-12/schema","additionalProperties":false,"properties":{"access_notes_json":{"type":"string","x-kn":{"fieldId":"system.source_catalogue.access_notes_json"}},"access_verification":{"enum":["unverified"],"type":"string","x-kn":{"enum":["unverified"],"fieldId":"system.source_catalogue.access_verification"}},"cadence":{"type":"string","x-kn":{"fieldId":"system.source_catalogue.cadence"}},"domain":{"enum":["space","microelectronics","gdelt"],"type":"string","x-kn":{"enum":["space","microelectronics","gdelt"],"fieldId":"system.source_catalogue.domain"}},"label":{"type":"string","x-kn":{"fieldId":"system.source_catalogue.label"}},"lifecycle_decisions_json":{"type":"string","x-kn":{"fieldId":"system.source_catalogue.lifecycle_decisions_json"}},"lifecycle_state":{"enum":["candidate","investigating","sampling_authorized","approved","enabled","paused","retired","rejected"],"type":"string","x-kn":{"enum":["candidate","investigating","sampling_authorized","approved","enabled","paused","retired","rejected"],"fieldId":"system.source_catalogue.lifecycle_state"}},"original_id":{"anyOf":[{"type":"string","x-kn":{"fieldId":"system.source_catalogue.original_id"}},{"type":"null"}]},"priority":{"enum":["P0","P1","P2"],"type":"string","x-kn":{"enum":["P0","P1","P2"],"fieldId":"system.source_catalogue.priority"}},"proposal_row":{"anyOf":[{"maximum":9223372036854775807,"minimum":-9223372036854775808,"type":"integer","x-kn":{"fieldId":"system.source_catalogue.proposal_row"}},{"type":"null"}]},"proposal_sha256":{"anyOf":[{"type":"string","x-kn":{"fieldId":"system.source_catalogue.proposal_sha256"}},{"type":"null"}]},"proposal_sheet":{"anyOf":[{"type":"string","x-kn":{"fieldId":"system.source_catalogue.proposal_sheet"}},{"type":"null"}]},"proposal_values_json":{"anyOf":[{"type":"string","x-kn":{"fieldId":"system.source_catalogue.proposal_values_json"}},{"type":"null"}]},"proposal_workbook":{"anyOf":[{"type":"string","x-kn":{"fieldId":"system.source_catalogue.proposal_workbook"}},{"type":"null"}]},"registration_json":{"anyOf":[{"type":"string","x-kn":{"fieldId":"system.source_catalogue.registration_json"}},{"type":"null"}]},"source_id":{"type":"string","x-kn":{"fieldId":"system.source_catalogue.source_id"}}},"required":["source_id","domain","label","priority","cadence","access_notes_json","access_verification","lifecycle_state","lifecycle_decisions_json"],"type":"object","x-kn":{"humanVerification":{"defaultFieldContext":"record","fieldContexts":{},"recordFields":["system.source_catalogue.source_id","system.source_catalogue.domain","system.source_catalogue.original_id","system.source_catalogue.label","system.source_catalogue.priority","system.source_catalogue.cadence","system.source_catalogue.access_notes_json","system.source_catalogue.access_verification","system.source_catalogue.lifecycle_state","system.source_catalogue.proposal_workbook","system.source_catalogue.proposal_sheet","system.source_catalogue.proposal_sha256","system.source_catalogue.proposal_row","system.source_catalogue.proposal_values_json","system.source_catalogue.registration_json","system.source_catalogue.lifecycle_decisions_json"],"resolver":"contract-v1","strategy":"external"}}}
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "access_notes_json": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "system.source_catalogue.access_notes_json"
+      }
+    },
+    "access_verification": {
+      "enum": [
+        "unverified"
+      ],
+      "type": "string",
+      "x-kn": {
+        "enum": [
+          "unverified"
+        ],
+        "fieldId": "system.source_catalogue.access_verification"
+      }
+    },
+    "cadence": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "system.source_catalogue.cadence"
+      }
+    },
+    "domain": {
+      "enum": [
+        "space",
+        "microelectronics",
+        "gdelt"
+      ],
+      "type": "string",
+      "x-kn": {
+        "enum": [
+          "space",
+          "microelectronics",
+          "gdelt"
+        ],
+        "fieldId": "system.source_catalogue.domain"
+      }
+    },
+    "label": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "system.source_catalogue.label"
+      }
+    },
+    "lifecycle_decisions_json": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "system.source_catalogue.lifecycle_decisions_json"
+      }
+    },
+    "lifecycle_state": {
+      "enum": [
+        "candidate",
+        "investigating",
+        "sampling_authorized",
+        "approved",
+        "enabled",
+        "paused",
+        "retired",
+        "rejected"
+      ],
+      "type": "string",
+      "x-kn": {
+        "enum": [
+          "candidate",
+          "investigating",
+          "sampling_authorized",
+          "approved",
+          "enabled",
+          "paused",
+          "retired",
+          "rejected"
+        ],
+        "fieldId": "system.source_catalogue.lifecycle_state"
+      }
+    },
+    "original_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "system.source_catalogue.original_id"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "priority": {
+      "enum": [
+        "P0",
+        "P1",
+        "P2"
+      ],
+      "type": "string",
+      "x-kn": {
+        "enum": [
+          "P0",
+          "P1",
+          "P2"
+        ],
+        "fieldId": "system.source_catalogue.priority"
+      }
+    },
+    "proposal_row": {
+      "anyOf": [
+        {
+          "maximum": 9223372036854775807,
+          "minimum": -9223372036854775808,
+          "type": "integer",
+          "x-kn": {
+            "fieldId": "system.source_catalogue.proposal_row"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "proposal_sha256": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "system.source_catalogue.proposal_sha256"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "proposal_sheet": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "system.source_catalogue.proposal_sheet"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "proposal_values_json": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "system.source_catalogue.proposal_values_json"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "proposal_workbook": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "system.source_catalogue.proposal_workbook"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "registration_json": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "system.source_catalogue.registration_json"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "source_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "system.source_catalogue.source_id"
+      }
+    }
+  },
+  "required": [
+    "source_id",
+    "domain",
+    "label",
+    "priority",
+    "cadence",
+    "access_notes_json",
+    "access_verification",
+    "lifecycle_state",
+    "lifecycle_decisions_json"
+  ],
+  "type": "object",
+  "x-kn": {
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "system.source_catalogue.source_id",
+        "system.source_catalogue.domain",
+        "system.source_catalogue.original_id",
+        "system.source_catalogue.label",
+        "system.source_catalogue.priority",
+        "system.source_catalogue.cadence",
+        "system.source_catalogue.access_notes_json",
+        "system.source_catalogue.access_verification",
+        "system.source_catalogue.lifecycle_state",
+        "system.source_catalogue.proposal_workbook",
+        "system.source_catalogue.proposal_sheet",
+        "system.source_catalogue.proposal_sha256",
+        "system.source_catalogue.proposal_row",
+        "system.source_catalogue.proposal_values_json",
+        "system.source_catalogue.registration_json",
+        "system.source_catalogue.lifecycle_decisions_json"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    }
+  }
+}

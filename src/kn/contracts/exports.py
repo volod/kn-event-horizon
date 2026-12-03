@@ -1,12 +1,13 @@
 """Engine artifacts derived from one supported logical profile."""
 
 import hashlib
+import json
 from typing import Any
 
 from kn.contracts.ddl import postgresql_ddl
 from kn.contracts.diagnostics import ContractError
 from kn.contracts.field_exports import json_field
-from kn.contracts.model import Contract, Field, Table, canonical
+from kn.contracts.model import Contract, Field, Table
 from kn.contracts.physical import EXACTLY_ONE, column_names, extensions, presence_rules
 from kn.contracts.postgresql import manifest as postgresql_manifest
 from kn.contracts.templates import contract_docs, dbt_sources, pydantic_models
@@ -118,17 +119,22 @@ def _json_presence(table: Table, rule: dict[str, Any]) -> dict[str, Any]:
     return {"anyOf": [{"allOf": present}, {"not": {"anyOf": present}}]}
 
 
+def artifact_json(value: object) -> str:
+    """Serialize review artifacts as stable, line-oriented ASCII JSON."""
+    return json.dumps(value, ensure_ascii=True, indent=2, sort_keys=True) + "\n"
+
+
 def artifacts(contract: Contract) -> dict[str, str]:
-    """Canonical content is independent of input object order and machine paths."""
+    """Generated content is independent of input object order and machine paths."""
     result = {
-        "postgresql/metadata.json": canonical(postgresql_manifest(contract)) + "\n",
+        "postgresql/metadata.json": artifact_json(postgresql_manifest(contract)),
         "postgresql/schema.sql": postgresql_ddl(contract),
         "pydantic/models.py": pydantic_models(contract),
         # JSON is a YAML 1.2 subset, giving dbt a deterministic, escaped YAML document.
-        "dbt/sources.yaml": canonical(dbt_sources(contract)) + "\n",
+        "dbt/sources.yaml": artifact_json(dbt_sources(contract)),
         "docs/contract.md": contract_docs(contract),
-        "contract.json": contract.document_json + "\n",
-        "references.json": contract.references_json + "\n",
+        "contract.json": artifact_json(json.loads(contract.document_json)),
+        "references.json": artifact_json(json.loads(contract.references_json)),
     }
     for table in sorted(contract.tables, key=lambda table: table.name):
         for engine, content in [
@@ -136,7 +142,7 @@ def artifacts(contract: Contract) -> dict[str, str]:
             ("elasticsearch", elasticsearch(contract, table)),
             ("jsonschema", json_schema(table)),
         ]:
-            result[f"{engine}/{table.name}.json"] = canonical(content) + "\n"
+            result[f"{engine}/{table.name}.json"] = artifact_json(content)
     return result
 
 

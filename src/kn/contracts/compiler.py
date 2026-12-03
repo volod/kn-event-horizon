@@ -7,8 +7,8 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from kn.contracts.diagnostics import ContractError
-from kn.contracts.exports import artifacts
-from kn.contracts.model import Contract, canonical
+from kn.contracts.exports import artifact_json, artifacts
+from kn.contracts.model import Contract
 from kn.contracts.names import IDENTIFIER_BODY
 
 # Committed review output: one directory per contract, beside other generators' directories.
@@ -49,7 +49,7 @@ def compile_contract(contract: Contract, output: Path | None = None, check: bool
         "artifacts": {name: hashlib.sha256(value).hexdigest() for name, value in content.items()},
     }
     destination = output if output is not None else default_output(contract)
-    content["manifest.json"] = (canonical(manifest) + "\n").encode("ascii")
+    content["manifest.json"] = artifact_json(manifest).encode("ascii")
     _safe_paths(destination, content)
     if check:
         _check(destination, content)
