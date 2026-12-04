@@ -36,6 +36,7 @@ acceptance on both sides.
 | `ontology/mappings.json` | Mapping candidates | Never accepted on import |
 | `ontology/graph.json` | Typed terms and relation candidates | `entity` nodes are identity questions; only `asserted` edges become reported relation candidates |
 | `review/summary.json` | Import quality result | Queue entries and open markers per page, checked against the corpus markers |
+| Scan-condition record (planned in book-ocr's `book-package-scan-defects`) | Evidence links and import quality result | A repeated page's evidence names its first copy and is not counted twice; missing printed pages and chapters are reported; owned by `book-package-scan-condition` |
 
 ## Classification
 
@@ -73,6 +74,7 @@ book-ocr v1.0.0rc1 (fixture, schema)  -> KN dev pin and staged import (available
 KN prefetched-dataset-method          -> book-package-archive-load
                                       -> book-export-exclusion
 book-ocr v1.0.0 (final)               -> book-ocr-release-repin
+book-ocr book-package-scan-defects    -> book-package-scan-condition (package schema change)
 approve-book-source (owner)           -> a real book enabled
 book-ocr book-kn-consumer-acceptance  <- a committed KN revision with the staged import and the pin
 ```

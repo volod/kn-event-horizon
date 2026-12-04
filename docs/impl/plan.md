@@ -327,6 +327,37 @@ and the consumer verification, and KN must re-pin it without silently accepting 
   consumer acceptances; `tests/books/` passes against the final fixture; `make ci` passes.
 - Documentation target: [Book sources](current/book-sources.md).
 
+#### book-package-scan-condition
+
+A scan can hold pages twice and lack others. The target book's scan repeats 56 pages, so one
+printed passage would become two evidence rows that count as independent support, and a citation
+to a printed page the scan lacks finds nothing with no record of why. book-ocr marks these
+defects in its vault and will carry them in the package as one scan-condition record
+([book-ocr `book-package-scan-defects`](https://github.com/volod/book-ocr/blob/main/docs/impl/plan.md#book-package-scan-defects)).
+
+- Serves: `book-sources` -- [Book sources](../design/spec.md#book-sources)
+- Agent status: CLEAR
+- Requires: `book-package-archive-load`
+- Dependencies: The book-ocr release whose package schema carries the scan-condition record of
+  the book-ocr plan task
+  [`book-package-scan-defects`](https://github.com/volod/book-ocr/blob/main/docs/impl/plan.md#book-package-scan-defects).
+  Its schema change reopens the consumer acceptance in both repositories.
+- User-visible outcome: A page the scan repeats adds no second piece of independent evidence: its
+  evidence names the first copy. The import report lists the printed pages and chapters the
+  scan lacks and each page's recorded defect.
+- Scope boundary: Verifying and reading the record, linking a repeated page's evidence to its
+  first copy, the import report, and the integration design's member table. The archive keeps
+  the package as published, and book-ocr's detectors stay book-ocr's.
+- Data and artifact paths: `src/kn/books/`, `tests/books/`,
+  `docs/design/integrations/book-ocr.md`.
+- Execution path: Pin the book-ocr fixture that carries the record, then import it with its
+  planted repeated run and folio gap.
+- Acceptance gates: Each repeated page's evidence names its first copy and is not counted twice;
+  the report names the gap's printed range and its contents chapter; a record naming a page
+  outside the manifest's page count refuses the package; replay reproduces every evidence ID.
+  `make ci` passes.
+- Documentation target: [Book sources](current/book-sources.md).
+
 #### book-sources-implementation-audit
 
 A book is the first source whose evidence is a page and span of a document KN did not fetch, so a
@@ -334,7 +365,8 @@ defect in its verification, locators, or rights would cite or export text KN can
 
 - Serves: `book-sources` -- [Book sources](../design/spec.md#book-sources)
 - Agent status: CLEAR
-- Requires: `book-package-archive-load`, `book-export-exclusion`, `book-ocr-release-repin`
+- Requires: `book-package-archive-load`, `book-export-exclusion`, `book-ocr-release-repin`,
+  `book-package-scan-condition`
 - Dependencies: The accepted task records of the group, the book-ocr consumer acceptance record,
   and the [implementation audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Every clause of the book sources specification names its test, and every
