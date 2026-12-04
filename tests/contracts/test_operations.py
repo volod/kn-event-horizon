@@ -11,6 +11,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from kn import cli, operations
 from kn.contracts import load_contract
 from kn.contracts.sqlalchemy import metadata
+from kn.domains.space.satcom import operations as satcom_operations
 
 
 def test_contract_and_space_commands_use_the_real_profile(
@@ -29,13 +30,15 @@ def test_import_command_archives_and_is_idempotent(
     engine = sa.create_engine("sqlite://")
     contract = load_contract()
     metadata(contract, "").create_all(engine)
-    monkeypatch.setattr(operations, "engine_from_env", lambda: engine)
-    monkeypatch.setattr(operations, "verify_contracts", lambda *a: None)
+    monkeypatch.setattr(satcom_operations, "engine_from_env", lambda: engine)
+    monkeypatch.setattr(satcom_operations, "verify_contracts", lambda *a: None)
     # PostgreSQL review coordination is exercised by the committed CLI integration test.
-    monkeypatch.setattr(operations.review_store, "lock", lambda _connection: None)
-    monkeypatch.setattr(operations.review_store, "replay", lambda *_args, **_kwargs: ())
-    real_import = operations.import_package
-    monkeypatch.setattr(operations, "import_package", lambda c, p, m: real_import(c, p, m, ""))
+    monkeypatch.setattr(satcom_operations.review_store, "lock", lambda _connection: None)
+    monkeypatch.setattr(satcom_operations.review_store, "replay", lambda *_args, **_kwargs: ())
+    real_import = satcom_operations.import_package
+    monkeypatch.setattr(
+        satcom_operations, "import_package", lambda c, p, m: real_import(c, p, m, "")
+    )
     # Keep the in-memory database alive across command invocations.
     monkeypatch.setattr(engine, "dispose", lambda: None)
     arguments = [

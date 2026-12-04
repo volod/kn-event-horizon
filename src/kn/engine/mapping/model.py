@@ -7,7 +7,7 @@ from typing import Any
 from kn.archive.model import Metadata
 from kn.identity.matching.observe import Observation
 from kn.identity.model import SourceKey
-from kn.identity.tracking.delivery import Delivery
+from kn.identity.tracking.delivery import Citation, Delivery
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,3 +51,4 @@ class Context:
     source_id: str
     capture: Metadata
     contract_digest: str
+    citation: Citation | None = None

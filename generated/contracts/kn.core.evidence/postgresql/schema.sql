@@ -135,6 +135,7 @@ CREATE TABLE evidence.evidence_records (
 	code_digest TEXT NOT NULL,
 	contract_digest TEXT NOT NULL,
 	curator TEXT,
+	cited_source_id TEXT,
 	recorded_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	CONSTRAINT pk_evidence_records PRIMARY KEY (evidence_id),
 	CONSTRAINT ck_evidence_records_locator_kind_enum CHECK (locator_kind IN ('json_pointer', 'row', 'page', 'offset')),
@@ -458,6 +459,8 @@ COMMENT ON COLUMN evidence.evidence_records.code_digest IS 'SHA-256 of the parse
 COMMENT ON COLUMN evidence.evidence_records.contract_digest IS 'Digest of the contract the parser applied';
 
 COMMENT ON COLUMN evidence.evidence_records.curator IS 'Curator of a curated observation';
+
+COMMENT ON COLUMN evidence.evidence_records.cited_source_id IS 'Catalogue ID of the cited source, when resolved by a reviewed curation profile';
 
 COMMENT ON COLUMN evidence.evidence_records.recorded_at IS 'UTC time KN recorded the evidence';
 

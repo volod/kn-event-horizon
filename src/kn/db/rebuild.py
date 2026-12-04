@@ -12,6 +12,7 @@ from kn.db.governance import deployment, upgrade, verify
 from kn.db.platform import SCHEMAS, apply_platform
 from kn.db.seeds import load_reviewed_seeds
 from kn.db.verification import verify_compiled_catalog
+from kn.engine.curated.runner import replay_curated
 from kn.engine.packages.runner import replay_packages
 from kn.engine.state import CONTRACT_ID as INGESTION_CONTRACT
 from kn.identity.checkpoint import DropCheckpointInvalidator
@@ -78,6 +79,7 @@ def rebuild(
             contract.contract_id for contract in deployed
         ):
             replay_packages(connection, directory)
+            replay_curated(connection, directory)
         report = _replay_reviews(connection, deployed, directory, restored_ids)
         verify(connection, deployed)
         verify_compiled_catalog(connection, deployed)

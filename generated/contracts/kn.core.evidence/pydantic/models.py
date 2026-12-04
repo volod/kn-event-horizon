@@ -131,6 +131,7 @@ class EvidenceRecords(_kn_pydantic.BaseModel):
     code_digest: _kn_builtins.str = _kn_pydantic.Field(alias='code_digest', description='SHA-256 of the parser or mapping code', json_schema_extra={'x-kn': {'fieldId': 'evidence.evidence_records.code_digest'}})
     contract_digest: _kn_builtins.str = _kn_pydantic.Field(alias='contract_digest', description='Digest of the contract the parser applied', json_schema_extra={'x-kn': {'fieldId': 'evidence.evidence_records.contract_digest'}})
     curator: _kn_builtins.str | None = _kn_pydantic.Field(default=None, alias='curator', description='Curator of a curated observation', json_schema_extra={'x-kn': {'fieldId': 'evidence.evidence_records.curator'}})
+    cited_source_id: _kn_builtins.str | None = _kn_pydantic.Field(default=None, alias='cited_source_id', description='Catalogue ID of the cited source, when resolved by a reviewed curation profile', json_schema_extra={'x-kn': {'fieldId': 'evidence.evidence_records.cited_source_id'}})
     recorded_at: _kn_pydantic.AwareDatetime = _kn_pydantic.Field(alias='recorded_at', description='UTC time KN recorded the evidence', json_schema_extra={'x-kn': {'fieldId': 'evidence.evidence_records.recorded_at'}})
 
     @_kn_pydantic.model_validator(mode='after')

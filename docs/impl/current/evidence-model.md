@@ -152,6 +152,11 @@ to the stable field IDs equal to it or below it at a dot boundary (`microelectro
 and an unlisted source is `unranked`. A claim named by an accepted review selection, or a
 `decided` claim whose decision is accepted, ranks `owner_entered`.
 
+[Curated observations](ingestion-engine.md#curated-observations) use the reviewed catalogue ID in
+their evidence's `cited_source_id` for ranking, same-source time comparisons and corroboration.
+A direct claim and a curated copy from its publisher count as one source for corroboration.
+A curated citation without a resolved catalogue ID is `unranked`.
+
 A claim is eligible when its evidence rights are permitted for the `Audience` (`internal` permits
 all), it is not a signal (`gdelt:` sources) or an `extracted_candidate`, whatever the policy
 minimums say, it is not rejected, a `decided` claim has its accepted decision, and it meets the
@@ -501,9 +506,7 @@ These include the accepted and scheduled findings of the
   that was later merged are not closed automatically. Rebuild the projection after a merge. The
   [lineage lookup](object-identity.md#lineage-lookup) reports such a fact as
   `fact_subject_superseded`.
-- A curated claim ranks by its own `source_id`. Ranking it as the source it cites arrives with
-  `curated-source-method`.
-- Corroboration counts distinct `source_id` values; syndicated copies under different source IDs
+- Corroboration counts distinct effective source IDs. Syndicated copies under different source IDs
   are not detected.
 - A fact version's outcome, deciding criterion and runner-up describe it when it opened, so they
   can differ between arrival orders that end in the same canonical value, items and members. A

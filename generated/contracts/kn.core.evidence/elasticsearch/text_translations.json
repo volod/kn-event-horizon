@@ -1,1 +1,34 @@
-{"_meta":{"contract_digest":"3bf5ba5e1f80ad24806905c2f3997e537e3c1f66c697294139a0a943ac8143d2","contract_version":"1.0.0","decimal_encoding":"exact base-10 strings"},"date_detection":false,"dynamic":"strict","numeric_detection":false,"properties":{"claim_key":{"type":"keyword"},"language":{"type":"keyword"},"method":{"type":"keyword"},"provenance":{"type":"keyword"},"recorded_at":{"format":"strict_date_time","type":"date"},"text":{"type":"keyword"},"translation_id":{"type":"keyword"}}}
+{
+  "_meta": {
+    "contract_digest": "2fee03f0bf6173e8d98b5514987ee2861fe5cbbb9005f3ec224015cdc8824dca",
+    "contract_version": "1.0.0",
+    "decimal_encoding": "exact base-10 strings"
+  },
+  "date_detection": false,
+  "dynamic": "strict",
+  "numeric_detection": false,
+  "properties": {
+    "claim_key": {
+      "type": "keyword"
+    },
+    "language": {
+      "type": "keyword"
+    },
+    "method": {
+      "type": "keyword"
+    },
+    "provenance": {
+      "type": "keyword"
+    },
+    "recorded_at": {
+      "format": "strict_date_time",
+      "type": "date"
+    },
+    "text": {
+      "type": "keyword"
+    },
+    "translation_id": {
+      "type": "keyword"
+    }
+  }
+}

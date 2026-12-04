@@ -88,6 +88,10 @@ def _raw_result(translator: Translator, result: dict[str, object]) -> str:
 
 
 def _artifact_result(translator: Translator, result: dict[str, object]) -> str:
+    if "staging" in result:
+        if result["status"] == "not_modified":
+            return translator.text("cli.satcom_not_modified", **result)
+        return translator.text("cli.satcom_fetched", **result)
     if "tables" in result:
         tables = result["tables"]
         assert isinstance(tables, dict)

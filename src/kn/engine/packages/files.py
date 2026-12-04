@@ -9,8 +9,9 @@ directory and a ZIP of the same files have one identity.
 import hashlib
 import stat
 import zipfile
+import zlib
 from dataclasses import dataclass
-from pathlib import Path, PurePosixPath
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
 
 from kn.contracts.loader import canonical
@@ -70,10 +71,15 @@ def snapshot_identity(files: dict[str, bytes]) -> str:
 
 
 def _checked_name(name: str) -> str:
-    if not name or "\\" in name or "\x00" in name:
+    if not name or name.startswith("/") or "\\" in name or "\x00" in name:
         raise PackageError("unsafe_path", ascii(name))
     pure = PurePosixPath(name)
-    if pure.is_absolute() or ".." in pure.parts or pure.as_posix() != name:
+    if (
+        not pure.parts
+        or ".." in pure.parts
+        or pure.as_posix() != name
+        or PureWindowsPath(name).drive
+    ):
         raise PackageError("unsafe_path", ascii(name))
     return name
 
@@ -110,7 +116,7 @@ def _archive(path: Path, limits: PackageLimits) -> dict[str, bytes]:
     try:
         with zipfile.ZipFile(path) as archive:
             return zip_members(archive, limits)
-    except (zipfile.BadZipFile, RuntimeError):
+    except (zipfile.BadZipFile, RuntimeError, EOFError, OSError, zlib.error):
         raise PackageError("archive_invalid") from None
 
 
@@ -120,23 +126,31 @@ def zip_members(archive: zipfile.ZipFile, limits: PackageLimits) -> dict[str, by
         raise PackageError("too_many_files")
     if sum(entry.file_size for entry in entries) > limits.max_unpacked_bytes:
         raise PackageError("unpacked_size")
-    files: dict[str, bytes] = {}
+    members: dict[str, zipfile.ZipInfo] = {}
     for entry in entries:
         name = _checked_entry(entry)
-        if name in files:
-            raise PackageError("duplicate_name", name)
-        files[name] = _bounded(archive, entry)
-    return files
+        if name in members:
+            raise PackageError("duplicate_name", ascii(name))
+        members[name] = entry
+    for name in members:
+        if any(parent.as_posix() in members for parent in PurePosixPath(name).parents):
+            raise PackageError("path_collision", ascii(name))
+    return {name: _bounded(archive, entry) for name, entry in members.items()}
 
 
 def _checked_entry(entry: zipfile.ZipInfo) -> str:
-    name = entry.filename
+    name = entry.orig_filename
     if entry.is_dir():
         raise PackageError("directory_entry", ascii(name))
     if entry.flag_bits & _ZIP_ENCRYPTED_FLAG:
         raise PackageError("encrypted_member", ascii(name))
-    if stat.S_ISLNK(entry.external_attr >> 16):
+    if entry.compress_type not in {zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED}:
+        raise PackageError("compression_method", ascii(name))
+    mode = stat.S_IFMT(entry.external_attr >> 16)
+    if mode == stat.S_IFLNK:
         raise PackageError("package_link", ascii(name))
+    if mode not in {0, stat.S_IFREG}:
+        raise PackageError("special_file", ascii(name))
     return _checked_name(name)
 
 
@@ -150,4 +164,6 @@ def _bounded(archive: zipfile.ZipFile, entry: zipfile.ZipInfo) -> bytes:
             if remaining < 0:
                 raise PackageError("unpacked_size", entry.filename)
             chunks.append(chunk)
+    if remaining:
+        raise PackageError("archive_invalid", ascii(entry.filename))
     return b"".join(chunks)

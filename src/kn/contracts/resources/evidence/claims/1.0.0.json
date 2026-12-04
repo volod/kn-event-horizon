@@ -210,6 +210,19 @@
           "description": "Curator of a curated observation"
         },
         {
+          "name": "cited_source_id",
+          "logicalType": "string",
+          "required": false,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "evidence.evidence_records.cited_source_id"
+            }
+          ],
+          "description": "Catalogue ID of the cited source, when resolved by a reviewed curation profile"
+        },
+        {
           "name": "recorded_at",
           "logicalType": "timestamp",
           "required": true,

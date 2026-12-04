@@ -55,6 +55,30 @@ def test_repeated_claims_from_one_source_add_no_rank_and_no_corroboration() -> N
     assert alone is not None and alone.fact.verification_state == "unreviewed"
 
 
+def test_curated_and_direct_claims_from_same_publisher_count_once() -> None:
+    owner_copy = stated(OWNER, "1250")
+    cited = owner_copy.evidence.model_copy(update={"curator": "analyst", "cited_source_id": MAKER})
+    curated = owner_copy.model_copy(update={"evidence": cited})
+    selection = choose([curated, stated(MAKER, "1250")])
+    assert selection is not None
+    assert selection.fact.verification_state == "unreviewed"
+    assert selection.fact.winner_criteria.source_id == MAKER
+    assert selection.fact.winner_criteria.source_rank == "first_party"
+    assert not selection.fact.owner_override
+
+
+def test_unlisted_curated_citation_stays_unranked() -> None:
+    owner_copy = stated(OWNER, "1300")
+    curated = owner_copy.model_copy(
+        update={"evidence": owner_copy.evidence.model_copy(update={"curator": "analyst"})}
+    )
+    maker = stated(MAKER, "1250")
+    selection = choose([curated, maker])
+    assert selection is not None and selection.fact.claim_key == maker.key
+    assert selection.fact.runner_up_criteria is not None
+    assert selection.fact.runner_up_criteria.source_rank == "unranked"
+
+
 def test_an_owner_value_outranks_the_maker_and_is_flagged_for_review() -> None:
     owner = stated(OWNER, "1200")
     maker = stated(MAKER, "1250")

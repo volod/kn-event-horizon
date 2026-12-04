@@ -1,8 +1,6 @@
 """Run or replay a single archived snapshot through the registered loader."""
 
 from collections.abc import Callable
-from dataclasses import dataclass
-from datetime import UTC, datetime
 from pathlib import Path
 
 from pydantic import TypeAdapter
@@ -14,25 +12,18 @@ from kn.db.connection import engine_from_env
 from kn.engine.adapter import Adapter, engine_code_digests, load_adapter
 from kn.engine.archived import ArchivedPages
 from kn.engine.attempts import Attempt, finish, register, source_lock
-from kn.engine.batch import map_pages
 from kn.engine.captures import SNAPSHOT_BATCH, archived_snapshot
-from kn.engine.checkpoints import INITIAL_REVISION, Advance, advance_checkpoint, latest_checkpoint
+from kn.engine.checkpoints import INITIAL_REVISION, latest_checkpoint
+from kn.engine.curated.profile import CURATED_FILE, CuratedProfile
+from kn.engine.curated.runner import curated_operation
 from kn.engine.http.usage import RequestUsage
-from kn.engine.loader import load_records
-from kn.engine.outcomes import Metrics, RunFailure, Status
+from kn.engine.outcomes import Metrics, RunFailure
 from kn.engine.packages.profile import BULK_FILE
 from kn.engine.packages.runner import package_operation
 from kn.engine.profile import SnapshotProfile, deployed_contracts, http_profile
-from kn.engine.quality.report import BatchStop, QualityReport
 from kn.engine.sampling import SamplingLedger
-from kn.engine.snapshot_state import (
-    archive_time,
-    batch_applied,
-    batch_key,
-    checkpoint_batch,
-    register_batch,
-)
-from kn.identity.journal import Journal
+from kn.engine.snapshot import SnapshotRun, run_snapshot
+from kn.engine.snapshot_state import batch_key, checkpoint_batch
 from kn.review.model import digest
 from kn.sources.catalogue import require_source_decision
 from kn.sources.config import load_runtime_config
@@ -47,13 +38,20 @@ def source_operation(
     config = load_runtime_config(path, allow_sampling=archive_run_id is None)
     if archive_run_id is not None:
         _RUN_ID.validate_python(archive_run_id)
-    is_package = config["access"]["method"] == BULK_FILE
-    profile = None if is_package else http_profile(config)
+    method = config["access"]["method"]
+    contracts = deployed_contracts()
+    profile: SnapshotProfile | CuratedProfile | None
+    if method == CURATED_FILE:
+        profile = CuratedProfile.compile(config, contracts)
+    else:
+        profile = None if method == BULK_FILE else http_profile(config)
     engine = engine_from_env()
     try:
         with engine.connect() as connection:
             if profile is None:
                 return package_operation(connection, config, data_dir, archive_run_id)
+            if isinstance(profile, CuratedProfile):
+                return curated_operation(connection, profile, data_dir, archive_run_id, contracts)
             return _http_operation(connection, profile, data_dir, archive_run_id)
     finally:
         engine.dispose()
@@ -78,8 +76,22 @@ def _http_operation(
             attempt = register(connection, profile, adapter.code_digest, archive_run_id)
             checkpoint = latest_checkpoint(connection, profile.stream)
         key = _archive_key(profile, archive_run_id or attempt.run_id)
-        run = _Run(connection, data_dir, archive, profile, adapter, attempt)
-        return _run(run, key, checkpoint)
+        run = SnapshotRun(connection, data_dir, archive, profile, adapter, attempt)
+
+        def acquire(metrics: Metrics) -> ArchivedPages:
+            usage = RequestUsage(connection, attempt, profile.http, metrics)
+            prior = _conditional_batch(connection, profile, attempt, checkpoint)
+            return archived_snapshot(
+                archive,
+                profile,
+                key,
+                adapter.code_digest,
+                usage if attempt.mode == "fetch" else None,
+                prior,
+                _counter(adapter),
+            )
+
+        return run_snapshot(run, key, checkpoint, deployed_contracts(), acquire)
 
 
 def _run_sample(connection: Connection, profile: SnapshotProfile) -> dict[str, object]:
@@ -127,110 +139,8 @@ def _archive_key(profile: SnapshotProfile, run_id: str) -> BatchKey:
     )
 
 
-@dataclass(frozen=True, slots=True)
-class _Run:
-    connection: Connection
-    data_dir: Path
-    archive: Archive
-    profile: SnapshotProfile
-    adapter: Adapter
-    attempt: Attempt
-
-
-def _run(run: _Run, key: BatchKey, checkpoint: RowMapping | None) -> dict[str, object]:
-    connection, profile, attempt = run.connection, run.profile, run.attempt
-    metrics = Metrics()
-    report: QualityReport | None = None
-    revision = checkpoint["revision"] if checkpoint is not None else INITIAL_REVISION
-    try:
-        usage = (
-            RequestUsage(connection, attempt, profile.http, metrics)
-            if attempt.mode == "fetch"
-            else None
-        )
-        prior = _conditional_batch(connection, profile, attempt, checkpoint)
-        archived = archived_snapshot(
-            run.archive, profile, key, run.adapter.code_digest, usage, prior, _counter(run.adapter)
-        )
-        with connection.begin():
-            skip = _skip_status(connection, run.archive, attempt, key, archived, checkpoint)
-            if skip is not None:
-                return finish(connection, attempt, metrics, skip, revision)
-            try:
-                batch = map_pages(profile, run.adapter.parse, archived.pages, archived.failure)
-            except BatchStop as stop:
-                report = stop.report
-                raise
-            report = batch.report
-            metrics.record_count = batch.records
-            metrics.quarantine_count = len(report.quarantined)
-            journal = Journal(run.data_dir)
-            loaded = load_records(connection, journal, batch.groups, deployed_contracts())
-            metrics.claim_count = loaded.claims
-            if loaded.unresolved_relations:
-                report.note("relation_unresolved")
-            loaded_at = datetime.now(UTC)
-            register_batch(connection, attempt, key, loaded_at)
-            if batch.failure is None:
-                advance = Advance(
-                    attempt.run_id, key.batch_id, "snapshot_hash", archived.token, loaded_at
-                )
-                revision = advance_checkpoint(
-                    connection, attempt.stream, advance, expected_revision=revision
-                )
-            status: Status = "partial" if report.incomplete else "success"
-            error = batch.failure.code if batch.failure is not None else None
-            return _reported(
-                run, report, finish(connection, attempt, metrics, status, revision, error)
-            )
-    except RunFailure as error:
-        with connection.begin():
-            result = finish(connection, attempt, metrics, error.status, revision, error.code)
-        return _reported(run, report, result)
-
-
 def _counter(adapter: Adapter) -> Callable[[bytes], int]:
     return lambda body: len(adapter.parse(body).records)
-
-
-def _reported(
-    run: _Run, report: QualityReport | None, result: dict[str, object]
-) -> dict[str, object]:
-    if report is None:
-        return result
-    report.write(run.data_dir, run.attempt.run_id, run.attempt.number)
-    return {**result, "quality": report.summary()}
-
-
-def _skip_status(
-    connection: Connection,
-    archive: Archive,
-    attempt: Attempt,
-    key: BatchKey,
-    archived: ArchivedPages,
-    checkpoint: RowMapping | None,
-) -> Status | None:
-    capture = archived.first
-    if batch_applied(connection, attempt.stream, key):
-        return "skipped"
-    if capture.status == 304:
-        return "skipped" if attempt.mode == "replay" else "not_modified"
-    if checkpoint is None:
-        return None
-    if checkpoint["cursor_strategy"] != "snapshot_hash":
-        raise RunFailure("integrity_lost", "blocked")
-    same_payload = checkpoint["cursor_token"] == archived.token
-    if not same_payload and attempt.mode == "fetch":
-        return None
-    previous = checkpoint_batch(connection, attempt, checkpoint)
-    if same_payload and (previous["config_sha256"], previous["code_sha256"]) == (
-        capture.config_sha256,
-        capture.code_sha256,
-    ):
-        return "not_modified"
-    if attempt.mode == "replay" and archived.fetched_at < archive_time(archive, key, previous):
-        return "skipped"
-    return None
 
 
 def _conditional_batch(

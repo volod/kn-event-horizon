@@ -73,19 +73,11 @@ def _endpoints(access: dict[str, Any]) -> None:
             )
 
 
-def _access(config: dict[str, Any], domain: str) -> None:
+def _access(config: dict[str, Any], domain: str, *, offline_catalogue: bool) -> None:
     access = config["access"]
     _endpoints(access)
     if curated := access.get("curated"):
-        location = ("access", "curated")
-        if curated["directory"].split("/")[:3] != ["domains", domain, "curation"]:
-            raise CrawlerConfigError(
-                (*location, "directory"), "curationPath", "use the domain curation directory"
-            )
-        _unique(
-            (curated[field] for field in ("uri_field", "capture_time_field", "curator_field")),
-            location,
-        )
+        _curation(config, curated, domain, offline_catalogue=offline_catalogue)
     if package := access.get("package"):
         location = ("access", "package")
         expected = package["expected_files"]
@@ -98,6 +90,29 @@ def _access(config: dict[str, Any], domain: str) -> None:
                 "use a quote character distinct from the delimiter",
             )
     _watches(access.get("watches", []), config["cursor"])
+
+
+def _curation(
+    config: dict[str, Any], curated: dict[str, Any], domain: str, *, offline_catalogue: bool
+) -> None:
+    location = ("access", "curated")
+    if curated["directory"].split("/")[:3] != ["domains", domain, "curation"]:
+        raise CrawlerConfigError(
+            (*location, "directory"), "curationPath", "use the domain curation directory"
+        )
+    fields = [curated[field] for field in ("uri_field", "capture_time_field", "curator_field")]
+    _unique(fields, location)
+    if "capture_file" in fields:
+        raise CrawlerConfigError(location, "citationField", "reserve capture_file for page copies")
+    cited = set(curated.get("cited_sources", {}).values())
+    if config["identity"]["source_id"] in cited or (
+        cited and offline_catalogue and not cited <= _reviewed_ids()
+    ):
+        raise CrawlerConfigError(
+            (*location, "cited_sources"),
+            "catalogueReference",
+            "cite known catalogue sources distinct from the curation source",
+        )
 
 
 def _watches(watches: list[dict[str, Any]], cursor: dict[str, Any]) -> None:
@@ -169,7 +184,7 @@ def validate_semantics(config: dict[str, Any], *, offline_catalogue: bool = True
     if cursor["strategy"] == "window":
         _ordered(cursor["overlap_seconds"], cursor["window_seconds"], ("cursor", "overlap_seconds"))
     _sampling(config)
-    _access(config, domain)
+    _access(config, domain, offline_catalogue=offline_catalogue)
     _data_rules(config)
     _rights(config)
 

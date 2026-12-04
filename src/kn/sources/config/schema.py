@@ -25,7 +25,7 @@ class CrawlerConfigError(ContractError):
 
 
 @_FORMATS.checks("date-time", raises=ValueError)
-def _date_time(value: object) -> bool:
+def valid_offset_timestamp(value: object) -> bool:
     if not isinstance(value, str):
         return True
     if not _TIMESTAMP.fullmatch(value):
@@ -35,7 +35,7 @@ def _date_time(value: object) -> bool:
 
 
 @_FORMATS.checks("uri", raises=ValueError)
-def _uri(value: object) -> bool:
+def valid_web_uri(value: object) -> bool:
     if not isinstance(value, str):
         return True
     parsed = urlsplit(value)

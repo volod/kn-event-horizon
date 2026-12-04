@@ -1276,8 +1276,9 @@ item must be a ZIP file. Google Docs, Sheets, and folder items are refused: conv
 and a folder is not one snapshot. Unpacking refuses absolute and parent paths, links, duplicate
 names, and archives over the declared file count or unpacked size. The snapshot identity covers the
 unpacked files, so republishing identical files is a no-op even when the ZIP was rebuilt, and each
-changed snapshot imports beside the earlier ones. Only `www.googleapis.com` is contacted, through
-the allowlist and TLS checks of [source safety](#source-safety-and-data-rights). The key file path
+changed snapshot imports beside the earlier ones. Drive metadata and data use
+`www.googleapis.com`. Service-account token exchange uses `oauth2.googleapis.com`. Both use the
+fixed endpoints and TLS checks of [source safety](#source-safety-and-data-rights). The key file path
 comes from the environment, and the key never appears in Git, logs, raw records, or stored URIs.
 The Drive file ID may be committed, because only the shared service account can read the file.
 Periodic re-import runs through [orchestration](#orchestration); before that, an operating-system
@@ -1931,7 +1932,7 @@ ready required tasks in written order before optional work.
 | 9 | `raw-archive` | shipped | WARC and blob round trips, compatible metadata reads, atomic commit, index recovery, redaction, retention, and integrity checks pass | [Archive, fetch ledger, verification and restore](../impl/current/raw-archive.md) |
 | 10 | `part-supply-model` | planned | Every vendor coverage group maps or records an exclusion; part, variant, offer, price, and substitute fixtures pass | - |
 | 11 | `source-management` | shipped | Catalogue import, lifecycle decisions, bounded sampling, enablement validation, error mapping and onboarding fixture checks pass; run status matches fixtures | [Catalogue, crawler validation, onboarding and status](../impl/current/source-management.md) |
-| 12 | `ingestion-engine` | planned | Failure-mode fixtures yield declared statuses without cursor jumps; two rebuilds produce identical canonical tables; a prefetched package gives one snapshot from every location | [HTTP snapshots, replay and checkpoint storage](../impl/current/ingestion-engine.md) |
+| 12 | `ingestion-engine` | planned | Failure-mode fixtures yield declared statuses without cursor jumps; two rebuilds produce identical canonical tables; a prefetched package gives one snapshot from every location | [HTTP and curated snapshots, replay and checkpoints](../impl/current/ingestion-engine.md) |
 | 13 | `data-interchange` | planned | Contract diffs enforce version bumps; packages reproduce and round-trip; upgrade chains and three-way sync fixtures pass | - |
 | 14 | `inventree-exchange` | planned | The target release imports deterministically; approved plans apply idempotently with read-back; schema drift blocks writes; the upgrade check classifies candidate releases; `vl-itree` passes read and write exchange | - |
 | 15 | `obsidian-export` | planned | Fixture vault verifies hashes and links, excludes restricted rights and secrets, and reproduces identically | - |

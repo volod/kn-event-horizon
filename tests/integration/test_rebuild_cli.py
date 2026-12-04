@@ -12,6 +12,7 @@ from sqlalchemy.engine import Engine
 from kn import cli, operations
 from kn.contracts.registry import registered_contracts
 from kn.db.governance import verify
+from kn.domains.space.satcom import operations as satcom_operations
 from kn.review.journal import Journal
 from kn.review.targets import ContractResolver
 from tests.integration.harness import IntegrationDatabase
@@ -34,6 +35,7 @@ def test_cli_rebuild_commits_repeatably_and_released_guard_preserves_data(
         admin.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
         try:
             monkeypatch.setattr(operations, "engine_from_env", lambda: engine)
+            monkeypatch.setattr(satcom_operations, "engine_from_env", lambda: engine)
             monkeypatch.setenv("KN_ENVIRONMENT", "development")
             monkeypatch.setenv("DATA_DIR", str(tmp_path))
             assert cli.main(["--json", "db", "rebuild"]) == 0

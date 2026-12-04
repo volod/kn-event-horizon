@@ -43,6 +43,68 @@ acquisition. The engine maps and checks the entire batch before loading. A malfo
 schema drift, lost key integrity or a listed batch-stop condition leaves the previous checkpoint
 and claims in place.
 
+## Curated observations
+
+Use an enabled `curated_file` profile with `snapshot_hash` and `raw.format: warc`. Set
+`access.curated.directory` to a directory under `domains/<domain>/curation/` in the checkout.
+Run from the checkout with the same `kn source run` and `kn source replay` commands above.
+The installed domain parser reads each top-level `.json` file in filename order and returns
+native records, including the configured citation fields and their original JSON Pointers.
+Filenames use ASCII letters, digits, dots, underscores and hyphens. The input is limited to 64
+files and 16 MiB of observation and page bytes per snapshot.
+
+```yaml
+access:
+  method: curated_file
+  curated:
+    directory: domains/space/curation/observations
+    uri_field: cited_uri
+    capture_time_field: captured_at
+    curator_field: curator
+    cited_sources:
+      operator-a.example: space:row-4
+    capture_hosts: [operator-a.example]
+```
+
+Each row provides an HTTP(S) citation URI, an ISO 8601 capture time with an explicit offset at
+or before ingestion, and a curator handle. Missing or invalid citation fields quarantine that
+row as `citation_missing` or `citation_invalid`. A citation with user information or a secret
+parameter in its query or fragment fails as `payload_invalid` before archiving. The record key
+identifies one statement across snapshots. Give independent statements distinct keys and use the
+domain's identity mapping to link them to the same object. They go through the usual mapping and
+quality rules. Where a field has an update policy, equal-rank conflicting values reach
+`kn review list` through canonical selection.
+
+`cited_sources` optionally maps exact HTTPS hosts on the standard port to reviewed catalogue
+IDs. The cited ID determines [canonical rank](evidence-model.md#canonical-selection). Other
+citations are unranked. The claim keeps its ingestion source and a JSON Pointer into the
+original WARC observation file. The cited URI, capture time, curator and resolved catalogue ID
+are stored on the evidence. A correction to the URI or cited catalogue ID supersedes the
+affected statements even when their values agree. Existing development databases need the
+[development rebuild](data-contracts/rebuild.md) to install the nullable `cited_source_id`.
+
+Use `capture_hosts` to record the exact HTTPS hosts whose HTML may be retained under the
+profile's reviewed rights. To attach a copy, set the row's `capture_file` to the basename of
+an existing `.html` file in the directory's `pages/` subdirectory. The runner archives the
+supplied bytes, cited URI (without a fragment), and capture time as a WARC resource. A copy
+from an unapproved host blocks the run with `permission_denied`. A missing, empty, or
+invalid attachment fails it with `payload_invalid`. A link by itself is sufficient when
+retention is unavailable. The runner makes zero HTTP requests.
+
+The archive batch is named `curated`. It holds the reviewed profile, exact observation files,
+and permitted page copies. Resolve a claim's `archive_record_id` to its observation file.
+Find a page copy in the same manifest by its cited URI and capture time. Explicit replay
+uses the reviewed profile and parser version that produced the batch. Development
+`kn db rebuild` restores committed curated batches with their retained profiles and installed
+parsers before replaying review decisions. Keep the identity journal with the archive.
+The curated rebuild reads the committed manifests with or without the fetch ledger.
+
+The [curation fixtures](../../../domains/fixture/curation/observations.json) and
+[CLI acceptance suite](../../../tests/engine/test_curated_run.py) exercise the local method,
+including page-copy permission, citation quarantine, canonical conflicts, interruption,
+and two archive-only rebuilds. The [task record](../records/0069-ingestion-engine-curated-source-method.md)
+lists the acceptance evidence.
+
 ## Mapping rules
 
 `kn.engine.mapping` compiles the reviewed `mapping` block at admission and applies it to every
@@ -134,6 +196,10 @@ handles location resolution, blob commits, attempts, and snapshot-hash checkpoin
 member content under the same configuration and code returns `not_modified`. Package
 projections replay from retained blobs during development rebuilds. The
 [book adapter](book-sources.md#run-and-replay-an-enabled-book-source) uses this path.
+
+The source-neutral staging module also resolves local directories, local ZIPs, and Drive file
+IDs. The [SATCOM Make targets](data-contracts.md#satcom-package-locations-and-staging) use it
+before the SATCOM-specific import.
 
 ## HTTP acquisition
 
@@ -335,7 +401,8 @@ These are accepted findings of the
 - A duplicate record key across pages stops the batch, even when offset pagination shifted under
   concurrent source changes.
 - [Rebuild from raw](../plan.md#rebuild-from-raw) owns full rebuild replay across acquisition
-  methods. The HTTP runner replays one explicitly selected batch. After `kn db rebuild`, replay each
+  methods. Curated observations are restored during development rebuild. The HTTP runner
+  replays one explicitly selected batch. After `kn db rebuild`, replay each HTTP
   archived run of a loaded source before its next `kn source run`. A fetch first ends in
   `E_INPUT` and leaves an unfinished attempt that each retry resumes. Replay also requires an
   enabled profile and catalogue row, so a paused source cannot be restored yet.

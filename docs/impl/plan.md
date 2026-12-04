@@ -36,61 +36,6 @@ archive.
 
 ### Acquisition, mapping and replay -- `ingestion-engine`
 
-#### curated-source-method
-
-Facts without a permitted machine-readable source need a disciplined manual path.
-
-- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
-- Agent status: CLEAR
-- Dependencies: The [mapping rules](current/ingestion-engine.md#mapping-rules) and
-  [quality rules](current/ingestion-engine.md#quality-rules) that curated rows go through.
-- User-visible outcome: Analysts add rows to `domains/<domain>/curation/` files, each with the cited
-  URI, capture time, and curator. `kn source run` loads them through the same mapping and
-  validation, and stores WARC captures of cited pages where permitted.
-- Scope boundary: The curated file format, its validation, and evidence capture. A curated claim
-  takes the rank of the source it cites in [canonical selection](current/evidence-model.md#canonical-selection).
-  No editing UI.
-- Data and artifact paths: `src/kn/engine/curated/`, `domains/fixture/curation/`,
-  `tests/engine/`.
-- Execution path: Fixture curated files with valid, missing-evidence, and conflicting rows.
-- Acceptance gates: A row without a cited URI and capture time is rejected. Conflicts reach the
-  review queue. Rebuild reproduces curated claims.
-- Documentation target: `current/ingestion-engine.md` listed in the
-  [areas index](current.md#areas).
-
-#### dataset-package-locations
-
-The SATCOM package can only be read from a local directory, so the owner cannot publish a new
-version on Google Drive for unattended re-import.
-
-- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
-- Agent status: CLEAR
-- Dependencies: The [prefetched datasets](../design/spec.md#ingestion-engine) design and the current
-  [SATCOM import](current/data-contracts.md#source-preservation-and-import). Unit tests use a local
-  stub of the Drive API; the live run belongs to `publish-satcom-drive-package`.
-- User-visible outcome: `KN_SATCOM_SOURCE` in `.env` selects a local directory, a local ZIP, or
-  `gdrive:<file-id>`, and `make satcom-fetch` stages that package under
-  `$KN_RAW_ARCHIVE_DIR/staging/space/satcom/<run-id>/` for `make satcom-import`. An unchanged Drive
-  file ends `not_modified` after one metadata request.
-- Scope boundary: The location resolver; the Drive v3 metadata and download client with a
-  read-only service-account key from `KN_GDRIVE_CREDENTIALS_FILE`; SHA-256 verification; safe
-  unpacking with file-count and size limits, the staging run directory with its manifest, and the
-  SATCOM commands as the first user. The module names no dataset, so `prefetched-dataset-method`
-  reuses it.
-  This task stages packages for the existing import. Commit to the shared archive in
-  `prefetched-dataset-method`. No scheduler, no other Drive operation, and no link-sharing URLs.
-- Data and artifact paths: `src/kn/engine/packages/`, `Makefile`, `.env.example`, `pyproject.toml`,
-  `uv.lock`, `$KN_RAW_ARCHIVE_DIR/staging/space/satcom/`, `tests/engine/`.
-- Execution path: Write failing tests first: one snapshot identity from a fixture directory, its
-  ZIP, and the Drive stub; `not_modified`; hostile ZIPs; a Google-native item; a SHA-256 mismatch; a
-  missing key file; and no key path or token in logs. Then implement, adding `google-auth` as the
-  one runtime dependency with its lock update.
-- Acceptance gates: The prefetched-dataset evaluation items pass on fixtures without network access.
-  `make satcom-fetch satcom-import` from a ZIP of `.data/satcom_enriched_package` reaches the
-  existing snapshot `7ec6001f...` as a no-op. Output and logs hold no key material. `make ci`
-  passes.
-- Documentation target: `current/data-contracts.md` listed in the [areas index](current.md#areas).
-
 #### publish-satcom-drive-package
 
 Unattended re-import from Google Drive needs the owner's published package and a read-only account
@@ -99,13 +44,13 @@ that the owner shares it with.
 - Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
 - Lane: HUMAN
 - Agent status: BLOCKED BY HUMAN
-- Requires: `dataset-package-locations`
 - Dependencies: The owner uploads the SATCOM package as one ZIP file to Google Drive, without
   conversion to Google formats. The owner creates a Google Cloud service account with the Drive API
   enabled, shares the file with it as a viewer, stores its key file under `$DATA_DIR/secrets/` with
   mode `0600`, and sets `KN_SATCOM_SOURCE` and `KN_GDRIVE_CREDENTIALS_FILE` in `.env`. The owner
-  states the data rights (default `owner_private`) and whether periodic fetches are approved. An
-  agent prepares the checklist and the ZIP of `.data/satcom_enriched_package` with its SHA-256.
+  states the data rights (default `owner_private`) and whether periodic fetches are approved.
+  The verified `$DATA_DIR/satcom_enriched_package.zip` and its SHA-256 are documented in the
+  [package locations record](records/0070-ingestion-engine-dataset-package-locations.md#owner-supplied-enriched-zip).
 - User-visible outcome: A recorded live fetch from the owner's Drive file, the rights and approval
   decision, and the documented periodic command.
 - Scope boundary: Publication, access, and approval only. Credentials stay out of Git. Scheduled
@@ -128,7 +73,6 @@ its integration is dataset-specific code beside the engine.
 
 - Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
 - Agent status: CLEAR
-- Requires: `dataset-package-locations`
 - Dependencies: Finding DC-16 of the [data contracts audit](records/0017-data-contracts-data-contracts-implementation-audit.md#findings),
   the current [SATCOM import](current/data-contracts.md#source-preservation-and-import) as the first
   dataset, the [reviewed lifecycle registry](current/source-management.md#reviewed-lifecycle-registry),
@@ -140,12 +84,12 @@ its integration is dataset-specific code beside the engine.
   tests, and evidence unchanged, and a further dataset needs only its contract, configuration, and
   parser.
 - Scope boundary: A package profile in the source configuration (expected files and headers, CSV
-  dialect, snapshot identity); package locations from `dataset-package-locations`, with the
-  location variable named in the configuration; shared import, file, and raw-cell bookkeeping keyed
-  by source ID
-  instead of per-dataset tables; a `kn.sourceProfile` that is not fixed to `satcom-csv/1`; archive
-  placement in committed blob batches under `$KN_RAW_ARCHIVE_DIR/captures/`; and replay from the
-  archive. Preserve every SATCOM file byte for byte and keep every cell.
+  dialect, snapshot identity); reuse the
+  [package location and staging module](current/ingestion-engine.md#local-prefetched-packages)
+  with the location variable named in the configuration. Shared tables key import, file, and
+  raw-cell bookkeeping by source ID. Support additional `kn.sourceProfile` values, commit blob
+  batches under `$KN_RAW_ARCHIVE_DIR/captures/`, and replay from the archive. Preserve every SATCOM
+  file byte for byte and keep every cell.
   Execute no formulas or SQL. Identical bytes are a no-op. No fetching from the network.
 - Data and artifact paths: `src/kn/engine/`, `src/kn/domains/space/satcom/`,
   `domains/space/sources/`, `tests/engine/`, `tests/domains/space/satcom/`.
@@ -198,9 +142,11 @@ Schema changes during development must cost a rebuild, never a re-fetch or a los
 
 - Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
 - Agent status: CLEAR
-- Requires: `curated-source-method`, `prefetched-dataset-method`, `capture-retention-enforcement`
+- Requires: `prefetched-dataset-method`, `capture-retention-enforcement`
 - Dependencies: Findings SMA-10 and SMA-11 of the [source management
   audit](records/0061-source-management-source-management-implementation-audit.md#findings).
+  [Curated observation rebuild](current/ingestion-engine.md#curated-observations) already
+  restores curated batches from committed WARC.
 - User-visible outcome: `kn db rebuild` replays the committed archive, curated files, prefetched
   datasets, and decision logs through current code, and reports orphaned decisions. It can replay
   after the loss of the raw ledger.
@@ -208,8 +154,8 @@ Schema changes during development must cost a rebuild, never a re-fetch or a los
   canonical row-hash comparison. No network access during rebuild.
 - Data and artifact paths: `src/kn/db/`, `src/kn/engine/replay.py`, `tests/integration/`.
 - Execution path: Rebuild the fixture archive twice and compare row hashes of all canonical tables.
-  Extend the existing development rebuild hook for retained local package blobs to the other
-  acquisition methods.
+  Extend the existing development rebuild hooks for local package blobs and curated WARC
+  snapshots to the remaining acquisition methods.
 - Acceptance gates: Two rebuilds are identical, including one with the ledger removed. A network
   call during rebuild fails the test.
   A tombstoned input stays suppressed after reindex and replay. Decisions re-attach or are reported.
@@ -256,8 +202,7 @@ every source suite and every rebuild.
 
 - Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
 - Agent status: CLEAR
-- Requires: `curated-source-method`, `dataset-package-locations`, `prefetched-dataset-method`,
-  `rebuild-from-raw`, `fragment-claims-follow-splits`
+- Requires: `prefetched-dataset-method`, `rebuild-from-raw`, `fragment-claims-follow-splits`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks, including
   [authorized sampling](current/source-management.md#sampling-authorization).

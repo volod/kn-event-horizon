@@ -48,10 +48,13 @@ def test_a_directory_and_its_zip_have_one_identity(tmp_path: Path) -> None:
     [
         ([("../escape.json", b"{}")], "unsafe_path"),
         ([("/absolute.json", b"{}")], "unsafe_path"),
+        ([("C:/absolute.json", b"{}")], "unsafe_path"),
+        ([(".", b"{}")], "unsafe_path"),
         ([("dir\\file.json", b"{}")], "unsafe_path"),
         ([(_link("link"), b"target")], "package_link"),
         ([("folder/", b"")], "directory_entry"),
         ([("a.json", b"1"), ("a.json", b"2")], "duplicate_name"),
+        ([("a.json/child", b"1"), ("a.json", b"2")], "path_collision"),
         ([(f"f{index}", b"") for index in range(11)], "too_many_files"),
         ([("big", b"x" * ((1 << 20) + 1))], "unpacked_size"),
     ],
@@ -75,6 +78,15 @@ def test_an_oversized_archive_and_a_non_zip_are_refused(tmp_path: Path) -> None:
     (tmp_path / "file.tar").write_bytes(b"")
     with pytest.raises(PackageError, match="package_location"):
         read_package_files(tmp_path / "file.tar", LIMITS)
+
+
+@pytest.mark.parametrize("method", [zipfile.ZIP_BZIP2, zipfile.ZIP_LZMA])
+def test_compression_must_support_bounded_reads(tmp_path: Path, method: int) -> None:
+    path = tmp_path / "compressed.zip"
+    with zipfile.ZipFile(path, "w", compression=method) as archive:
+        archive.writestr("a.json", b"{}")
+    with pytest.raises(PackageError, match="compression_method"):
+        read_package_files(path, LIMITS)
 
 
 def test_a_directory_with_a_link_is_refused(tmp_path: Path) -> None:

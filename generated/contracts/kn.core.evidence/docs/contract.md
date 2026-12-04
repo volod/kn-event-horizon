@@ -2,7 +2,7 @@
 
 Version: 1.0.0
 
-Digest: `3bf5ba5e1f80ad24806905c2f3997e537e3c1f66c697294139a0a943ac8143d2`
+Digest: `2fee03f0bf6173e8d98b5514987ee2861fe5cbbb9005f3ec224015cdc8824dca`
 
 Storage schema: `evidence`
 
@@ -134,6 +134,7 @@ Fetch-level provenance of claims: origin, locator, rights and digests.
 | code_digest | evidence.evidence_records.code_digest | string | True | False | SHA-256 of the parser or mapping code |
 | contract_digest | evidence.evidence_records.contract_digest | string | True | False | Digest of the contract the parser applied |
 | curator | evidence.evidence_records.curator | string | False | False | Curator of a curated observation |
+| cited_source_id | evidence.evidence_records.cited_source_id | string | False | False | Catalogue ID of the cited source, when resolved by a reviewed curation profile |
 | recorded_at | evidence.evidence_records.recorded_at | timestamp | True | False | UTC time KN recorded the evidence |
 
 ## relation_assertions

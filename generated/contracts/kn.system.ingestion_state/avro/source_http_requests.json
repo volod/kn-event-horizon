@@ -1,1 +1,138 @@
-{"fields":[{"kn.extensions":{"fieldId":"system.source_http_requests.source_id"},"kn.fieldId":"system.source_http_requests.source_id","name":"source_id","type":"string"},{"kn.extensions":{"fieldId":"system.source_http_requests.scope"},"kn.fieldId":"system.source_http_requests.scope","name":"scope","type":"string"},{"kn.extensions":{"fieldId":"system.source_http_requests.cursor_namespace"},"kn.fieldId":"system.source_http_requests.cursor_namespace","name":"cursor_namespace","type":"string"},{"kn.extensions":{"fieldId":"system.source_http_requests.run_id"},"kn.fieldId":"system.source_http_requests.run_id","name":"run_id","type":"string"},{"kn.extensions":{"fieldId":"system.source_http_requests.attempt","foreignKey":{"fields":["source_id","scope","cursor_namespace","run_id","attempt"],"table":"source_run_attempts","targetFields":["source_id","scope","cursor_namespace","run_id","attempt"]}},"kn.fieldId":"system.source_http_requests.attempt","name":"attempt","type":"long"},{"kn.extensions":{"fieldId":"system.source_http_requests.request_no"},"kn.fieldId":"system.source_http_requests.request_no","name":"request_no","type":"long"},{"kn.extensions":{"fieldId":"system.source_http_requests.reserved_at"},"kn.fieldId":"system.source_http_requests.reserved_at","name":"reserved_at","type":{"logicalType":"timestamp-micros","type":"long"}},{"default":null,"kn.extensions":{"fieldId":"system.source_http_requests.retry_until"},"kn.fieldId":"system.source_http_requests.retry_until","name":"retry_until","type":["null",{"logicalType":"timestamp-micros","type":"long"}]}],"kn.contractDigest":"30561830107a4ed455668342f0323f54a299699e7ddec8a646c8e75eb8d997e9","kn.contractVersion":"1.0.0","kn.extensions":{"humanVerification":{"defaultFieldContext":"record","fieldContexts":{},"recordFields":["system.source_http_requests.source_id","system.source_http_requests.scope","system.source_http_requests.cursor_namespace","system.source_http_requests.run_id","system.source_http_requests.attempt","system.source_http_requests.request_no","system.source_http_requests.reserved_at","system.source_http_requests.retry_until"],"resolver":"contract-v1","strategy":"external"},"index":[{"fields":["source_id","reserved_at"],"method":"btree","name":"source_http_requests_reserved_idx","unique":false},{"fields":["source_id","retry_until"],"method":"btree","name":"source_http_requests_retry_idx","unique":false}]},"name":"source_http_requests","namespace":"kn.system","type":"record"}
+{
+  "fields": [
+    {
+      "kn.extensions": {
+        "fieldId": "system.source_http_requests.source_id"
+      },
+      "kn.fieldId": "system.source_http_requests.source_id",
+      "name": "source_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "system.source_http_requests.scope"
+      },
+      "kn.fieldId": "system.source_http_requests.scope",
+      "name": "scope",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "system.source_http_requests.cursor_namespace"
+      },
+      "kn.fieldId": "system.source_http_requests.cursor_namespace",
+      "name": "cursor_namespace",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "system.source_http_requests.run_id"
+      },
+      "kn.fieldId": "system.source_http_requests.run_id",
+      "name": "run_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "system.source_http_requests.attempt",
+        "foreignKey": {
+          "fields": [
+            "source_id",
+            "scope",
+            "cursor_namespace",
+            "run_id",
+            "attempt"
+          ],
+          "table": "source_run_attempts",
+          "targetFields": [
+            "source_id",
+            "scope",
+            "cursor_namespace",
+            "run_id",
+            "attempt"
+          ]
+        }
+      },
+      "kn.fieldId": "system.source_http_requests.attempt",
+      "name": "attempt",
+      "type": "long"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "system.source_http_requests.request_no"
+      },
+      "kn.fieldId": "system.source_http_requests.request_no",
+      "name": "request_no",
+      "type": "long"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "system.source_http_requests.reserved_at"
+      },
+      "kn.fieldId": "system.source_http_requests.reserved_at",
+      "name": "reserved_at",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "system.source_http_requests.retry_until"
+      },
+      "kn.fieldId": "system.source_http_requests.retry_until",
+      "name": "retry_until",
+      "type": [
+        "null",
+        {
+          "logicalType": "timestamp-micros",
+          "type": "long"
+        }
+      ]
+    }
+  ],
+  "kn.contractDigest": "30561830107a4ed455668342f0323f54a299699e7ddec8a646c8e75eb8d997e9",
+  "kn.contractVersion": "1.0.0",
+  "kn.extensions": {
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "system.source_http_requests.source_id",
+        "system.source_http_requests.scope",
+        "system.source_http_requests.cursor_namespace",
+        "system.source_http_requests.run_id",
+        "system.source_http_requests.attempt",
+        "system.source_http_requests.request_no",
+        "system.source_http_requests.reserved_at",
+        "system.source_http_requests.retry_until"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "index": [
+      {
+        "fields": [
+          "source_id",
+          "reserved_at"
+        ],
+        "method": "btree",
+        "name": "source_http_requests_reserved_idx",
+        "unique": false
+      },
+      {
+        "fields": [
+          "source_id",
+          "retry_until"
+        ],
+        "method": "btree",
+        "name": "source_http_requests_retry_idx",
+        "unique": false
+      }
+    ]
+  },
+  "name": "source_http_requests",
+  "namespace": "kn.system",
+  "type": "record"
+}

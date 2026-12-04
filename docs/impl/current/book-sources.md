@@ -111,8 +111,10 @@ Errors: `E_SOURCE_CONFIG` for a configuration that is not an enabled book profil
 
 ## Known limitations
 
-- The local package path is available. Drive locations and SATCOM migration remain in the
-  [ingestion engine plan](../plan.md#dataset-package-locations).
+- Book packages use local locations. The
+  [SATCOM staging commands](data-contracts.md#satcom-package-locations-and-staging) support Drive.
+  Integration with the shared package runner remains in
+  [prefetched-dataset-method](../plan.md#prefetched-dataset-method).
 - KN's export paths do not exist yet, so the `local-only` exclusion is checked at import as the
   export audience; the export-time check is `book-export-exclusion`.
 - Printed cross-references (`references.json`) stay in the package and are not imported.

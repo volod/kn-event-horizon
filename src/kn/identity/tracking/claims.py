@@ -53,7 +53,7 @@ def evidence_rows(
                     claim_key=_previous(claims, record_id, change, tracked.baseline),
                     source_version_id=tracked.version_id,
                     evidence=delivery.evidence(item.locator, recorded_at),
-                    observed_at=delivery.fetched_at,
+                    observed_at=delivery.observed_at,
                     recorded_at=recorded_at,
                 )
             )
@@ -103,7 +103,7 @@ def _claim(
         published=item.published,
         valid_from=item.valid_from,
         valid_to=item.valid_to,
-        observed_at=delivery.fetched_at,
+        observed_at=delivery.observed_at,
         recorded_at=recorded_at,
     )
 

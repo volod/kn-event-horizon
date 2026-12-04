@@ -165,7 +165,7 @@ quality-report: ## Report Python/shell files over the 250-line soft limit
 	@find src tests scripts -type f \( -name '*.py' -o -name '*.sh' \) -print0 | \
 		xargs -0 -r wc -l | awk '$$2 != "total" && $$1 > 250 {print}' | sort -nr
 
-.PHONY: contract-check contract-compile satcom-validate satcom-import db-upgrade
+.PHONY: contract-check contract-compile satcom-fetch satcom-validate satcom-import db-upgrade
 contract-check: ## Validate open contracts and check committed generated/ output byte for byte
 	@cd "$(PROJECT_ROOT)" && "$(VENV)/bin/kn" contract lint
 	@cd "$(PROJECT_ROOT)" && "$(VENV)/bin/kn" contract compile --check
@@ -187,14 +187,24 @@ contract-toolchain-check: ## Run the locked external linter/exporter in an isola
 		"$${tool[@]}" export jsonschema tests/contracts/fixtures/valid.yaml \
 		--output "$$artifact_dir/export.json"
 
+satcom-fetch: ## Stage the configured SATCOM package without writing to the database
+	@source "$(PROJECT_ROOT)/scripts/shared/common.sh" && kn_load_env && cd "$(PROJECT_ROOT)" && \
+		"$(VENV)/bin/kn" space satcom fetch --data-dir "$(DATA_ROOT)"
+
 satcom-validate: ## Validate the supplied SATCOM package without writing
-	@"$(VENV)/bin/kn" space satcom validate "$(DATA_ROOT)/satcom_enriched_package"
+	@source "$(PROJECT_ROOT)/scripts/shared/common.sh" && kn_load_env && cd "$(PROJECT_ROOT)" && \
+		"$(VENV)/bin/kn" space satcom validate --data-dir "$(DATA_ROOT)"
+
+ifneq ($(filter satcom-fetch,$(MAKECMDGOALS)),)
+satcom-import: satcom-fetch
+satcom-import: SATCOM_STAGE_OPTION := --staged
+endif
 
 satcom-import: ## Archive and import SATCOM into the governed database
-	@source "$(PROJECT_ROOT)/scripts/shared/common.sh"; kn_load_env; \
+	@source "$(PROJECT_ROOT)/scripts/shared/common.sh" && kn_load_env && cd "$(PROJECT_ROOT)" && \
 		KN_DATABASE_URL="postgresql://postgres@127.0.0.1:$$(kn_db_host_port)/kn" \
 		KN_DATABASE_PASSWORD_FILE="$$(kn_db_password_file)" \
-		"$(VENV)/bin/kn" space satcom import "$(DATA_ROOT)/satcom_enriched_package" --data-dir "$(DATA_ROOT)"
+		"$(VENV)/bin/kn" space satcom import --data-dir "$(DATA_ROOT)" $(SATCOM_STAGE_OPTION)
 
 db-upgrade: ## Apply Python platform policy and versioned Alembic migrations
 	@source "$(PROJECT_ROOT)/scripts/shared/common.sh"; kn_load_env; kn_db_govern upgrade

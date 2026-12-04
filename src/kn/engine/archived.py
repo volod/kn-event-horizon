@@ -33,6 +33,7 @@ class ArchivedPages:
     paged: bool
     # Why a paged listing ended before its last page, if it did.
     failure: RunFailure | None = None
+    snapshot_token: str | None = None
 
     @property
     def first(self) -> Metadata:
@@ -42,6 +43,8 @@ class ArchivedPages:
     @property
     def token(self) -> str:
         """A single response keeps its payload digest; pages bind their ordered digests."""
+        if self.snapshot_token is not None:
+            return self.snapshot_token
         if not self.paged:
             return self.first.payload_sha256
         return digest([page.capture.payload_sha256 for page in self.pages])

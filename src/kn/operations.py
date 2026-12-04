@@ -13,22 +13,15 @@ from kn.contracts.lint import lint_contract
 from kn.contracts.loader import canonical
 from kn.contracts.model import Contract
 from kn.contracts.registry import registered_contracts
-from kn.contracts.schemas import SATCOM
 from kn.db.connection import engine_from_env
-from kn.db.governance import upgrade, verify, verify_contracts
+from kn.db.governance import upgrade, verify
 from kn.db.rebuild import rebuild, rebuild_data_dir, require_development
 from kn.db.seeds import apply_source_catalogue
-from kn.domains.space.satcom.archive import archive
-from kn.domains.space.satcom.importer import import_package
-from kn.domains.space.satcom.package import read_package
 from kn.evidence.lineage import SqlEvidenceRows
 from kn.evidence.ranking import Audience
 from kn.identity.journal import Journal
 from kn.identity.lineage import lineage, target
-from kn.review import store as review_store
-from kn.review.journal import Journal as ReviewJournal
 from kn.review.reports import ReplayReport, write_report
-from kn.review.targets import ContractResolver
 from kn.sources.catalogue import list_sources
 
 
@@ -88,38 +81,6 @@ def database_operation(action: str) -> dict[str, object]:
         result: dict[str, object] = {"status": "verified"}
         if directory is not None and report:
             result["verification_replay"] = str(write_report(directory, report))
-        return result
-    finally:
-        engine.dispose()
-
-
-def satcom_operation(action: str, source: Path, data_dir: Path) -> dict[str, object]:
-    contract = load_contract(SATCOM)
-    package = read_package(source, contract)
-    if action == "validate":
-        return package.manifest()
-    data_dir = rebuild_data_dir(data_dir)
-    destination = archive(package, data_dir)
-    contracts = registered_contracts()
-    engine = engine_from_env()
-    try:
-        with engine.begin() as connection:
-            review_store.lock(connection)
-            verify_contracts(connection, contracts)
-            changed = import_package(connection, package, contract)
-            report = review_store.replay(
-                connection,
-                ReviewJournal(data_dir),
-                ContractResolver.registered(contracts),
-                contract_id=contract.contract_id,
-            )
-        result: dict[str, object] = {
-            "import_id": package.import_id,
-            "status": "imported" if changed else "already_imported",
-            "archive": str(destination),
-        }
-        if report:
-            result["verification_replay"] = str(write_report(data_dir, report))
         return result
     finally:
         engine.dispose()

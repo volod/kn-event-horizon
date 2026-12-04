@@ -6,8 +6,8 @@ ends the batch after the pages before it, which load as a partial result.
 """
 
 import logging
-from collections.abc import Iterator, Sequence
-from dataclasses import dataclass, field
+from collections.abc import Callable, Iterator, Sequence
+from dataclasses import dataclass, field, replace
 
 from kn.archive.model import Metadata
 from kn.engine.adapter import Parser, Snapshot
@@ -15,21 +15,23 @@ from kn.engine.mapping.model import Context, MappedRecord, NativeRecord, Problem
 from kn.engine.mapping.records import map_record
 from kn.engine.mapping.rules import MappingRules
 from kn.engine.outcomes import RunFailure
-from kn.engine.profile import SnapshotProfile
+from kn.engine.profile import MappingProfile
 from kn.engine.quality.report import BatchStop, QualityReport
 from kn.engine.quality.rules import QualityRules
 from kn.evidence.values import ConceptValue, NumberValue
 from kn.identity.profiles import Profile
-from kn.identity.tracking.delivery import Delivery, Reading
+from kn.identity.tracking.delivery import Citation, Delivery, Reading
 
 _LOG = logging.getLogger("kn.engine.mapping")
 PAGINATION_INCOMPLETE = "pagination_incomplete"
+type CiteRow = Callable[[NativeRecord, Metadata], Citation | tuple[Problem, ...]]
 
 
 @dataclass(frozen=True, slots=True)
 class Page:
     capture: Metadata
     payload: bytes
+    cite: CiteRow | None = None
 
 
 @dataclass(slots=True)
@@ -45,7 +47,7 @@ class MappedBatch:
 
 
 def map_pages(
-    profile: SnapshotProfile,
+    profile: MappingProfile,
     parse: Parser,
     pages: Sequence[Page],
     failure: RunFailure | None = None,
@@ -60,7 +62,7 @@ def map_pages(
 
 
 def _map(
-    batch: MappedBatch, profile: SnapshotProfile, parse: Parser, pages: Sequence[Page]
+    batch: MappedBatch, profile: MappingProfile, parse: Parser, pages: Sequence[Page]
 ) -> MappedBatch:
     rules, quality = profile.mapping, profile.quality
     assert rules is not None and quality is not None
@@ -70,14 +72,14 @@ def _map(
         try:
             snapshot = parse(page.payload)
         except RunFailure as error:
-            if number == 0 or error.code == "schema_drift":
+            if number == 0 or page.cite is not None or error.code == "schema_drift":
                 raise
             batch.failure = error
             break
         profiles = _page_profiles(profile, snapshot, profiles)
         context = Context(profile.stream.source_id, page.capture, profile.schema_fingerprint)
         for row in snapshot.records:
-            _record(batch, rules, quality, context, row, mapped)
+            _record(batch, rules, quality, context, row, mapped, page.cite)
     if batch.failure is not None:
         batch.report.note(PAGINATION_INCOMPLETE)
     if len({item.delivery.record for item in mapped}) != len(mapped):
@@ -89,7 +91,7 @@ def _map(
 
 
 def _page_profiles(
-    profile: SnapshotProfile, snapshot: Snapshot, previous: dict[str, Profile]
+    profile: MappingProfile, snapshot: Snapshot, previous: dict[str, Profile]
 ) -> dict[str, Profile]:
     """Every page states the reviewed schema and the same identity profiles."""
     if snapshot.schema_fingerprint != profile.schema_fingerprint:
@@ -107,11 +109,18 @@ def _record(
     context: Context,
     row: NativeRecord,
     mapped: list[MappedRecord],
+    cite: CiteRow | None,
 ) -> None:
     batch.report.records += 1
     if not row.locator.startswith("/"):
         raise BatchStop("integrity_lost")
     problems: list[Problem] = quality.check(row.fields)
+    if cite is not None:
+        citation = cite(row, context.capture)
+        if isinstance(citation, tuple):
+            problems.extend(citation)
+        else:
+            context = replace(context, citation=citation)
     result = map_record(rules, context, row)
     if isinstance(result, MappedRecord) and not problems:
         mapped.append(result)
