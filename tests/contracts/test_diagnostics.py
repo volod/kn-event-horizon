@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 
 from kn import cli
-from kn.contracts.schemas import SATCOM
+from kn.domains.space.satcom import SATCOM_CONTRACT
 from tests.contracts.test_compiler import compiler_document
 
 type Mutation = Callable[[dict[str, Any]], None]
@@ -93,7 +93,7 @@ def test_profile_refusals_are_located_contract_diagnostics(
 def test_reference_diagnostics_point_at_document_indexes(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    data = json.loads(SATCOM.read_text(encoding="ascii"))
+    data = json.loads(SATCOM_CONTRACT.read_text(encoding="ascii"))
     field = data["schema"][4]["properties"][1]
     field["customProperties"].append(
         {

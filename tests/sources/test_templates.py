@@ -19,7 +19,9 @@ KEY = re.compile(r"(?:^|[\s{,#-])([a-z_]+):(?=\s|$)", re.MULTILINE)
 
 def _required(node: Any) -> Iterator[str]:
     if isinstance(node, dict):
-        yield from node.get("required", ())
+        required = node.get("required")
+        if isinstance(required, list):
+            yield from required
         for key, value in node.items():
             if key not in COUNTERPART_ONLY:
                 yield from _required(value)

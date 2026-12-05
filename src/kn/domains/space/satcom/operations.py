@@ -6,9 +6,9 @@ from kn.archive.config import archive_root
 from kn.contracts import load_contract
 from kn.contracts.model import Contract
 from kn.contracts.registry import registered_contracts
-from kn.contracts.schemas import SATCOM
 from kn.db.connection import engine_from_env
 from kn.db.governance import verify_contracts
+from kn.domains.space.satcom import SATCOM_CONTRACT
 from kn.domains.space.satcom.archive import archive
 from kn.domains.space.satcom.importer import import_package
 from kn.domains.space.satcom.package import SATCOM_LIMITS, Package, parse_package, read_package
@@ -36,7 +36,7 @@ def satcom_operation(
     location = resolve_location(source or configured, data_dir / _DEFAULT_DIRECTORY, root)
     if action == "fetch":
         return _fetch(root, location)
-    contract = load_contract(SATCOM)
+    contract = load_contract(SATCOM_CONTRACT)
     if staged:
         package = parse_package(_staging(root).latest_files(location), contract)
     else:

@@ -1,0 +1,179 @@
+{
+  "contract_digest": "f44250816c6f42f2bcc1803c1a3b4af31b6293615739b729be51fedfa72e1524",
+  "contract_version": "1.0.0",
+  "schema": "system",
+  "tables": {
+    "dataset_files": {
+      "checks": [],
+      "columns": [
+        {
+          "comment": null,
+          "name": "source_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": null,
+          "name": "import_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": null,
+          "name": "path",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": null,
+          "name": "sha256",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": null,
+          "name": "size_bytes",
+          "nullable": false,
+          "type": "BIGINT"
+        }
+      ],
+      "comment": null,
+      "foreign_keys": [
+        {
+          "columns": [
+            "source_id",
+            "import_id"
+          ],
+          "deferrable": true,
+          "initially": "DEFERRED",
+          "name": "fk_dataset_files_source_id_import_id",
+          "targets": [
+            "system.dataset_imports.source_id",
+            "system.dataset_imports.import_id"
+          ]
+        }
+      ],
+      "indexes": [],
+      "partition_by": null,
+      "primary_key": [
+        "source_id",
+        "import_id",
+        "path"
+      ]
+    },
+    "dataset_imports": {
+      "checks": [],
+      "columns": [
+        {
+          "comment": null,
+          "name": "source_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": null,
+          "name": "import_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": null,
+          "name": "contract_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": null,
+          "name": "contract_version",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": null,
+          "name": "contract_digest",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": null,
+          "name": "adapter_version",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": null,
+          "name": "archive_record_id",
+          "nullable": false,
+          "type": "TEXT"
+        }
+      ],
+      "comment": null,
+      "foreign_keys": [],
+      "indexes": [],
+      "partition_by": null,
+      "primary_key": [
+        "source_id",
+        "import_id"
+      ]
+    },
+    "dataset_rows": {
+      "checks": [],
+      "columns": [
+        {
+          "comment": null,
+          "name": "source_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": null,
+          "name": "import_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": null,
+          "name": "table_name",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": null,
+          "name": "row_number",
+          "nullable": false,
+          "type": "BIGINT"
+        },
+        {
+          "comment": null,
+          "name": "cells_json",
+          "nullable": false,
+          "type": "TEXT"
+        }
+      ],
+      "comment": null,
+      "foreign_keys": [
+        {
+          "columns": [
+            "source_id",
+            "import_id"
+          ],
+          "deferrable": true,
+          "initially": "DEFERRED",
+          "name": "fk_dataset_rows_source_id_import_id",
+          "targets": [
+            "system.dataset_imports.source_id",
+            "system.dataset_imports.import_id"
+          ]
+        }
+      ],
+      "indexes": [],
+      "partition_by": null,
+      "primary_key": [
+        "source_id",
+        "import_id",
+        "table_name",
+        "row_number"
+      ]
+    }
+  }
+}

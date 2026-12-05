@@ -190,15 +190,40 @@ acquisition and archive path with a separate decision budget and attempt namespa
 
 ## Local prefetched packages
 
-For an enabled `bulk_file` profile with a package contract, an installed package adapter
-validates a local directory or ZIP and supplies the database projection. The shared runner
-handles location resolution, blob commits, attempts, and snapshot-hash checkpoints. Unchanged
-member content under the same configuration and code returns `not_modified`. Package
-projections replay from retained blobs during development rebuilds. The
-[book adapter](book-sources.md#run-and-replay-an-enabled-book-source) uses this path.
+An enabled `bulk_file` source runs with `kn source run <profile>`. Set the profile's
+`location_env` variable to a local directory or ZIP. Unset, the runner uses
+`$DATA_DIR/<default_directory>`. Set `access.package.input` to `staged` to read the verified
+stage for that location and source. The default, `direct`, reads the supplied package.
+The [SATCOM Make targets](data-contracts.md#satcom-package-locations-and-staging) can prepare
+a stage.
 
-The [SATCOM Make targets](data-contracts.md#satcom-package-locations-and-staging) can stage
-a local directory or ZIP before import.
+A CSV profile pins the registered dataset contract ID, version and digest, lists each member
+and its ordered headers, and declares the delimiter, quote character and UTF-8 encoding.
+Files are required unless an entry sets `required: false`. CSV profiles refuse unlisted
+members by default. Manifest-driven adapters such as [books](book-sources.md) validate their
+dynamic members through the adapter.
+
+The runner archives one ZIP blob with the exact member bytes and replay options under
+`$KN_RAW_ARCHIVE_DIR/captures/<domain>/<source-id>/<run-id>/snapshot/`. Its snapshot hash
+covers all member paths and bytes. ZIP repacking preserves the hash. Repeated CSV snapshots
+under the same profile and code return `not_modified` after verifying the retained blob.
+The relational loader writes the typed projection plus `system.dataset_imports`,
+`system.dataset_files` and `system.dataset_rows` in one transaction. All three shared
+tables use `source_id` and `import_id`. Raw rows store the original cell strings as JSON.
+Source formulas and supplied scripts are inert data.
+
+To add a CSV dataset, register an ODCS contract and provide an installed adapter in its
+domain. The shared `csv_adapter` maps `<table>.csv` to the table marked `kn.csv` and
+supplies `dataset_source_id` and `import_id` as typed key fields. Its contract declares
+a versioned source profile such as `gauges-csv/1`. Existing SATCOM keys are preserved
+by its domain adapter.
+
+`kn source replay <profile> --archive-run-id <run-id>` verifies and opens the retained
+package. Development rebuild restores committed package projections and checkpoints before
+applying verification decisions, without the original location or stage. Packages with missing
+or unlisted files, wrong ordered headers, invalid rows, or damaged blobs fail before projection.
+The [acceptance record](../records/0071-ingestion-engine-prefetched-dataset-method.md)
+covers SATCOM, a synthetic CSV dataset, and the existing book fixture.
 
 ## HTTP acquisition
 

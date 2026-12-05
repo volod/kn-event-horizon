@@ -3,6 +3,7 @@
 import pytest
 
 from kn.db.rebuild import rebuild
+from kn.domains.space.satcom import SATCOM_CONTRACT
 
 
 @pytest.mark.parametrize("environment", [None, "released", "production", "Development", ""])
@@ -37,7 +38,7 @@ def test_schema_checksum_tampering_is_refused(tmp_path, monkeypatch: pytest.Monk
     (resource / "odcs-3.1.0.json").write_text("{}")
     monkeypatch.setattr(schemas, "RESOURCES", resource)
     with pytest.raises(ValueError, match="checksum"):
-        load_contract()
+        load_contract(SATCOM_CONTRACT)
 
 
 def test_password_file_connection_hides_credentials(

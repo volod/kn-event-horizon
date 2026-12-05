@@ -8,7 +8,7 @@ from jsonschema import Draft201909Validator, FormatChecker
 
 from kn.contracts.diagnostics import ContractError, Location, schema_error
 from kn.contracts.document import read_document
-from kn.contracts.schemas import SATCOM, pinned_schemas
+from kn.contracts.schemas import pinned_schemas
 
 SEMVER = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
 
@@ -57,7 +57,7 @@ def _walk(node: Any, path: Location, registry: dict[str, Any]) -> None:
                 _walk(child, (*path, key), registry)
 
 
-def lint_contract(path: Path = SATCOM) -> dict[str, Any]:
+def lint_contract(path: Path) -> dict[str, Any]:
     """Return validated source metadata; lint does not claim it can be compiled."""
     odcs, registry = pinned_schemas()
     data = read_document(path)

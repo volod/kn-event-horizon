@@ -182,7 +182,10 @@ secret parameter or a recognized credential field such as `api_key` fail validat
   contain the cited URI, capture time and curator.
 - `bulk_file` with `access.package` declares a location variable, a default path under
   `DATA_DIR`, a versioned dataset contract, expected files and CSV headers and dialect, and
-  unpacking limits. The location variable selects a local directory or ZIP.
+  unpacking limits. The location variable selects a local directory or ZIP. A package
+  can require a verified stage with `input: staged`. Entries can declare optional files
+  with `required: false`. [Local package execution](ingestion-engine.md#local-prefetched-packages)
+  describes the validation and archive rules.
 - `http_json` with `access.watches` declares bilingual query aliases, owner, purpose, lookback,
   split floor and result cap. These profiles require a window cursor.
 - `adapter_api` declares the reviewed `inventree` adapter, resource allowlist and `limit`

@@ -1,0 +1,110 @@
+{
+  "apiVersion": "v3.1.0",
+  "kind": "DataContract",
+  "id": "kn.space.gauges",
+  "name": "Synthetic gauges",
+  "version": "1.0.0",
+  "status": "draft",
+  "domain": "space",
+  "customProperties": [
+    {
+      "property": "kn.storageSchema",
+      "value": "space"
+    },
+    {
+      "property": "kn.sourceProfile",
+      "value": "gauges-csv/1"
+    }
+  ],
+  "schema": [
+    {
+      "name": "gauges",
+      "physicalType": "table",
+      "logicalType": "object",
+      "customProperties": [
+        {
+          "property": "kn.csv",
+          "value": true
+        },
+        {
+          "property": "kn.humanVerification",
+          "value": {
+            "strategy": "external",
+            "resolver": "contract-v1",
+            "recordFields": [
+              "space.fixture.gauges.dataset_source_id",
+              "space.fixture.gauges.import_id",
+              "space.fixture.gauges.id",
+              "space.fixture.gauges.label",
+              "space.fixture.gauges.height"
+            ],
+            "fieldContexts": {},
+            "defaultFieldContext": "record"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "dataset_source_id",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": true,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "space.fixture.gauges.dataset_source_id"
+            }
+          ]
+        },
+        {
+          "name": "import_id",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": true,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "space.fixture.gauges.import_id"
+            }
+          ]
+        },
+        {
+          "name": "id",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": true,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "space.fixture.gauges.id"
+            }
+          ]
+        },
+        {
+          "name": "label",
+          "logicalType": "string",
+          "required": false,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "space.fixture.gauges.label"
+            }
+          ]
+        },
+        {
+          "name": "height",
+          "logicalType": "number",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "space.fixture.gauges.height"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

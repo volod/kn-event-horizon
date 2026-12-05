@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "import_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "system.dataset_files.import_id",
+        "foreignKey": {
+          "fields": [
+            "source_id",
+            "import_id"
+          ],
+          "table": "dataset_imports",
+          "targetFields": [
+            "source_id",
+            "import_id"
+          ]
+        }
+      }
+    },
+    "path": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "system.dataset_files.path"
+      }
+    },
+    "sha256": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "system.dataset_files.sha256"
+      }
+    },
+    "size_bytes": {
+      "maximum": 9223372036854775807,
+      "minimum": -9223372036854775808,
+      "type": "integer",
+      "x-kn": {
+        "fieldId": "system.dataset_files.size_bytes"
+      }
+    },
+    "source_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "system.dataset_files.source_id"
+      }
+    }
+  },
+  "required": [
+    "source_id",
+    "import_id",
+    "path",
+    "sha256",
+    "size_bytes"
+  ],
+  "type": "object",
+  "x-kn": {
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "system.dataset_files.source_id",
+        "system.dataset_files.import_id",
+        "system.dataset_files.path",
+        "system.dataset_files.sha256",
+        "system.dataset_files.size_bytes"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    }
+  }
+}

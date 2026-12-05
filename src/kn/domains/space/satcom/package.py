@@ -1,108 +1,39 @@
-"""Validate complete source packages before archiving or touching a database."""
+"""Read the historical SATCOM package shape through the shared CSV parser."""
 
-import csv
-import io
-from dataclasses import dataclass
 from pathlib import Path
 
 from kn.archive.model import MIB
-from kn.contracts.model import Contract, Field, Table
-from kn.domains.space.satcom.validation import Row, row
-from kn.engine.packages.files import (
-    PackageLimits,
-    file_manifest,
-    read_package_files,
-    snapshot_identity,
-)
+from kn.contracts.model import Contract
+from kn.engine.packages.files import PackageLimits, read_package_files
+from kn.engine.packages.layout import CsvDialect
+from kn.engine.packages.tabular import Package, parse_tables
+
+__all__ = ["CSV_DIRECTORY", "SATCOM_LIMITS", "Package", "parse_package", "read_package"]
 
 CSV_DIRECTORY = "reference_tables_enriched"
 SATCOM_LIMITS = PackageLimits(
     max_archive_bytes=64 * MIB, max_unpacked_bytes=256 * MIB, max_files=512
 )
-
-
-@dataclass(frozen=True)
-class Package:
-    import_id: str
-    files: dict[str, bytes]
-    rows: dict[str, list[Row]]
-    raw_rows: dict[str, list[dict[str, str]]]
-
-    def manifest(self) -> dict[str, object]:
-        return {
-            "import_id": self.import_id,
-            "tables": {name: len(rows) for name, rows in self.rows.items()},
-            "files": file_manifest(self.files),
-        }
+DIALECT = CsvDialect(encoding="utf-8-sig", delimiter=",", quotechar='"')
 
 
 def read_package(path: Path, contract: Contract) -> Package:
-    """Use contracted CSVs as the relational input; preserve every other package file as bytes."""
     return parse_package(read_package_files(path, SATCOM_LIMITS), contract)
 
 
+def csv_members(contract: Contract) -> dict[str, str]:
+    return {
+        table.name: f"{CSV_DIRECTORY}/{table.name}.csv" for table in contract.tables if table.csv
+    }
+
+
 def parse_package(files: dict[str, bytes], contract: Contract) -> Package:
-    import_id = snapshot_identity(files)
-    raw_rows: dict[str, list[dict[str, str]]] = {}
-    rows: dict[str, list[Row]] = {}
-    expected = {f"{CSV_DIRECTORY}/{table.name}.csv" for table in contract.tables if table.csv}
+    members = csv_members(contract)
+    expected = set(members.values())
     actual = {name for name in files if name.startswith(f"{CSV_DIRECTORY}/")}
     if actual != expected:
         raise ValueError(
             f"CSV files differ from contract: missing={sorted(expected - actual)}, "
             f"unexpected={sorted(actual - expected)}"
         )
-    for table in contract.tables:
-        if not table.csv:
-            continue
-        raw_rows[table.name], rows[table.name] = _read_table(table, files, import_id)
-    package = Package(import_id, files, rows, raw_rows)
-    _references(package, contract)
-    return package
-
-
-def _read_table(
-    table: Table, files: dict[str, bytes], import_id: str
-) -> tuple[list[dict[str, str]], list[Row]]:
-    data = files[f"{CSV_DIRECTORY}/{table.name}.csv"].decode("utf-8-sig")
-    reader = csv.DictReader(io.StringIO(data, newline=""), strict=True)
-    headers = [field.name for field in table.fields if field.name != "import_id"]
-    if reader.fieldnames != headers:
-        raise ValueError(f"{table.name}: CSV headers differ from contract")
-    raw_rows = []
-    rows = []
-    for line, raw in enumerate(reader, start=2):
-        if None in raw or any(value is None for value in raw.values()):
-            raise ValueError(f"{table.name}:{line}: CSV row width differs from header")
-        raw_rows.append(raw)
-        rows.append(row(table, raw, import_id, line))
-    return raw_rows, rows
-
-
-def _references(package: Package, contract: Contract) -> None:
-    keys = {table.name: _table_keys(package, table) for table in contract.tables if table.csv}
-    for table in contract.tables:
-        if table.csv:
-            for field in table.fields:
-                _reference(package, table, field, keys)
-
-
-def _table_keys(package: Package, table: Table) -> set[tuple[object, ...]]:
-    values = [tuple(item[name] for name in table.primary_key) for item in package.rows[table.name]]
-    if len(set(values)) != len(values):
-        raise ValueError(f"{table.name}: duplicate primary key")
-    return set(values)
-
-
-def _reference(
-    package: Package, table: Table, field: Field, keys: dict[str, set[tuple[object, ...]]]
-) -> None:
-    ref = field.reference
-    if ref is None or ref.table not in keys:
-        return
-    for line, item in enumerate(package.rows[table.name], start=2):
-        values = tuple(item[name] for name in ref.fields)
-        if all(value is not None for value in values) and values not in keys[ref.table]:
-            raise ValueError(
-                f"{table.name}:{line}:{field.name}: unresolved {ref.table}.{ref.target_fields}"
-            )
+    return parse_tables(files, contract, members, DIALECT)

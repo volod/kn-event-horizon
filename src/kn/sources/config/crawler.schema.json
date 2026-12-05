@@ -377,6 +377,8 @@
           },
           "required": ["id", "version"]
         },
+        "input": {"enum": ["direct", "staged"]},
+        "additional_files": {"enum": ["forbid", "parser"]},
         "expected_files": {
           "type": "array",
           "items": {
@@ -384,6 +386,7 @@
             "additionalProperties": false,
             "properties": {
               "path": {"$ref": "#/$defs/relativePath"},
+              "required": {"type": "boolean"},
               "headers": {
                 "type": "array",
                 "items": {"$ref": "#/$defs/field"},

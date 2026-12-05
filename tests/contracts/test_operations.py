@@ -11,6 +11,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from kn import cli, operations
 from kn.contracts import load_contract
 from kn.contracts.sqlalchemy import metadata
+from kn.domains.space.satcom import SATCOM_CONTRACT
 from kn.domains.space.satcom import operations as satcom_operations
 
 
@@ -28,7 +29,7 @@ def test_import_command_archives_and_is_idempotent(
     source_package: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     engine = sa.create_engine("sqlite://")
-    contract = load_contract()
+    contract = load_contract(SATCOM_CONTRACT)
     metadata(contract, "").create_all(engine)
     monkeypatch.setattr(satcom_operations, "engine_from_env", lambda: engine)
     monkeypatch.setattr(satcom_operations, "verify_contracts", lambda *a: None)

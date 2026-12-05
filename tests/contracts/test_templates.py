@@ -14,12 +14,13 @@ from kn.contracts.compiler import compile_contract
 from kn.contracts.diagnostics import ContractError
 from kn.contracts.exports import artifacts
 from kn.contracts.registry import registered_contracts
+from kn.domains.space.satcom import SATCOM_CONTRACT
 from tests.contracts.test_compiler import compiler_document, write_document
 
 
 def test_native_models_preserve_exact_types_and_reject_lossy_values() -> None:
     namespace: dict = {}
-    contract = load_contract()
+    contract = load_contract(SATCOM_CONTRACT)
     exec(compile(artifacts(contract)["pydantic/models.py"], "models.py", "exec"), namespace)
     model = namespace["EvidenceClaims"]
     values = {
@@ -118,7 +119,7 @@ def test_each_contract_checks_its_own_default_directory(
         compile_contract(contract, check=True)
     compile_contract(contract)
     compile_contract(contract, check=True)
-    compile_contract(load_contract(), check=True)
+    compile_contract(load_contract(SATCOM_CONTRACT), check=True)
     assert {path.name for path in (tmp_path / "generated" / "contracts").iterdir()} == {
         contract.contract_id,
         *(registered.contract_id for registered in registered_contracts()),
@@ -153,7 +154,7 @@ def test_reference_definitions_participate_in_digest(tmp_path: Path) -> None:
 
 def test_previous_manifest_cannot_delete_unmanaged_files(tmp_path: Path) -> None:
     output = tmp_path / "generated"
-    contract = load_contract()
+    contract = load_contract(SATCOM_CONTRACT)
     compile_contract(contract, output)
     protected = tmp_path / "protected.txt"
     protected.write_text("keep")
@@ -170,7 +171,7 @@ def test_additive_evolution_refuses_unimplemented_new_metadata(change: str) -> N
     from kn.contracts import Field
     from kn.contracts.evolution import additions
 
-    previous = load_contract()
+    previous = load_contract(SATCOM_CONTRACT)
     current = replace(previous, version="1.1.0")
     table = current.tables[0]
     if change == "index":

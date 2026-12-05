@@ -13,9 +13,9 @@ from kn.contracts.names import IDENTIFIER, MAX_IDENTIFIER
 from kn.contracts.physical import validate_physical
 from kn.contracts.profile import validate_profile
 from kn.contracts.references import resolve_extensions
-from kn.contracts.schemas import SATCOM, platform_policy
+from kn.contracts.schemas import platform_policy
 
-__all__ = ["IDENTIFIER", "SATCOM", "canonical", "load_contract"]
+__all__ = ["IDENTIFIER", "canonical", "load_contract"]
 NAME_HINT = f"use a unique lowercase SQL identifier of at most {MAX_IDENTIFIER} characters"
 
 
@@ -51,7 +51,7 @@ def _catalog(references: Path | None) -> dict[str, Any]:
     return read_document(references) if references is not None else {}
 
 
-def load_contract(path: Path = SATCOM, *, references: Path | None = None) -> Contract:
+def load_contract(path: Path, *, references: Path | None = None) -> Contract:
     """Validate the pinned standard and supported profile before interpreting any model."""
     data = lint_contract(path)
     validate_profile(data)

@@ -60,9 +60,13 @@ access:
   #   location_env: KN_EXAMPLE_SOURCE
   #   default_directory: example-package
   #   dataset_contract: {id: example.dataset, version: 1.0.0}
+  #   input: direct # Use staged to require a verified local stage.
+  #   additional_files: forbid # Use parser for manifest-driven membership.
   #   expected_files:
   #     - path: records.csv
   #       headers: [id, name]
+  #     - path: readme.txt
+  #       required: false
   #   csv_dialect: {delimiter: ",", quotechar: "\"", encoding: utf-8}
   #   limits: {max_archive_bytes: 10485760, max_unpacked_bytes: 52428800, max_files: 10}
   #

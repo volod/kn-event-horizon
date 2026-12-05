@@ -40,43 +40,29 @@ Network acquisition fetches approved remote source sites and APIs. Owner-supplie
 are imported from a local directory or ZIP. Google Drive package publication and import are
 [future possibilities](../design/spec.md#ingestion-engine).
 
-#### prefetched-dataset-method
+#### approve-satcom-source
 
-Owner-supplied datasets arrive as prefetched files. The SATCOM package is the first of several, but
-its integration is dataset-specific code beside the engine.
+The SATCOM source runner has a candidate profile. The source owner must review the
+local package configuration and handling conditions before enabling it.
 
-- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
-- Agent status: CLEAR
-- Dependencies: Finding DC-16 of the [data contracts audit](records/0017-data-contracts-data-contracts-implementation-audit.md#findings),
-  the current [SATCOM import](current/data-contracts.md#source-preservation-and-import) as the first
-  dataset, the [reviewed lifecycle registry](current/source-management.md#reviewed-lifecycle-registry),
-  and the `bulk_file` access method of the
-  [crawler configuration](../design/spec.md#source-management).
-- User-visible outcome: A prefetched dataset is a source with a reviewed configuration. `kn source
-  run` reads its supplied package directory, archives the package in the raw archive, and loads the
-  typed projection and raw cells through the engine loader. SATCOM moves to this path with its data,
-  tests, and evidence unchanged, and a further dataset needs only its contract, configuration, and
-  parser.
-- Scope boundary: A package profile in the source configuration (expected files and headers, CSV
-  dialect, snapshot identity); reuse the
-  [package location and staging module](current/ingestion-engine.md#local-prefetched-packages)
-  with the location variable named in the configuration. Shared tables key import, file, and
-  raw-cell bookkeeping by source ID. Support additional `kn.sourceProfile` values, commit blob
-  batches under `$KN_RAW_ARCHIVE_DIR/captures/`, and replay from the archive. Preserve every SATCOM
-  file byte for byte and keep every cell.
-  Execute no formulas or SQL. Identical bytes are a no-op. No fetching from the network.
-- Data and artifact paths: `src/kn/engine/`, `src/kn/domains/space/satcom/`,
-  `domains/space/sources/`, `tests/engine/`, `tests/domains/space/satcom/`.
-- Execution path: Add a second synthetic fixture dataset with failing tests first, then move the
-  generic parts of the SATCOM adapter into the engine until both pass with the SATCOM suite
-  unchanged. Reuse the existing
-  [local package runner](current/ingestion-engine.md#local-prefetched-packages) and keep its
-  book fixture green.
-- Acceptance gates: Both datasets import, re-import as a no-op, and come back identically from the
-  archive. No core module names a dataset. A tampered archive and a package with a missing or extra
-  file are refused. `make ci` passes.
-- Documentation target: `current/ingestion-engine.md` listed in the
-  [areas index](current.md#areas).
+- Serves: `source-management` -- [Source management](../design/spec.md#source-management)
+- Lane: HUMAN
+- Agent status: HUMAN-GATED
+- Dependencies: The [candidate profile](../../domains/space/sources/satcom.yaml), the
+  [terms dossier](../../domains/space/sources/dossiers/satcom.md), and the
+  [prefetched dataset acceptance](records/0071-ingestion-engine-prefetched-dataset-method.md).
+- User-visible outcome: The owner can run the approved enriched SATCOM package through
+  `kn source run` using the reviewed registry and retain its capture for rebuild.
+- Scope boundary: Review the local package, its retention, private handling and enablement.
+  Remote collection and distribution require their own decisions.
+- Data and artifact paths: `domains/space/sources/`, the space lifecycle registry, and
+  `$KN_RAW_ARCHIVE_DIR/captures/space/space:satcom/`.
+- Execution path: Record the owner decision, review the profile and passing fixture evidence,
+  enable it in the registry, and run the approved local package.
+- Human step: Approve the local handling terms and the reviewed profile.
+- Acceptance gates: The enabled registry decision names the reviewed profile and approver.
+  The first approved run has a verified snapshot and the recorded handling terms.
+- Documentation target: [Data contracts](current/data-contracts.md#source-preservation-and-import).
 
 #### capture-retention-enforcement
 
@@ -116,11 +102,12 @@ Schema changes during development must cost a rebuild, never a re-fetch or a los
 
 - Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
 - Agent status: CLEAR
-- Requires: `prefetched-dataset-method`, `capture-retention-enforcement`
+- Requires: `capture-retention-enforcement`
 - Dependencies: Findings SMA-10 and SMA-11 of the [source management
   audit](records/0061-source-management-source-management-implementation-audit.md#findings).
-  [Curated observation rebuild](current/ingestion-engine.md#curated-observations) already
-  restores curated batches from committed WARC.
+  [Curated observation rebuild](current/ingestion-engine.md#curated-observations) restores
+  curated batches from committed WARC. [Prefetched dataset acceptance](records/0071-ingestion-engine-prefetched-dataset-method.md)
+  covers package blob replay.
 - User-visible outcome: `kn db rebuild` replays the committed archive, curated files, prefetched
   datasets, and decision logs through current code, and reports orphaned decisions. It can replay
   after the loss of the raw ledger.
@@ -176,7 +163,7 @@ every source suite and every rebuild.
 
 - Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
 - Agent status: CLEAR
-- Requires: `prefetched-dataset-method`, `rebuild-from-raw`, `fragment-claims-follow-splits`
+- Requires: `rebuild-from-raw`, `fragment-claims-follow-splits`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks, including
   [authorized sampling](current/source-management.md#sampling-authorization).
@@ -236,8 +223,8 @@ the audited shared prefetched and rebuild paths remains open.
 - Agent status: CLEAR
 - Requires: `ingestion-engine-implementation-audit`
 - Dependencies: The [local implementation and fixture record](records/0067-book-sources-book-package-archive-load.md)
-  and the shared package path from `prefetched-dataset-method`. Reuse the pinned book-ocr fixture
-  in the `dev` extra.
+  and the [shared package runner](current/ingestion-engine.md#local-prefetched-packages).
+  Reuse the pinned book-ocr fixture in the `dev` extra.
 - User-visible outcome: `kn source run` of an enabled book source reads the package from its
   location variable, archives it as one blob snapshot, writes the page-and-span evidence rows
   through the evidence store, opens each reported relation as an unreviewed review item, and
