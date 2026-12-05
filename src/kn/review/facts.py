@@ -2,6 +2,7 @@
 
 from collections.abc import Collection, Mapping, Sequence
 from datetime import datetime
+from functools import partial
 
 import sqlalchemy as sa
 from sqlalchemy.engine import Connection
@@ -14,6 +15,7 @@ from kn.evidence.projection import history, subjects, successors, write
 from kn.evidence.ranking import Context, RankTable
 from kn.evidence.read import claims
 from kn.evidence.store import evidence_tables
+from kn.identity.claim_placement import fragment_successor
 from kn.identity.journal import Journal
 from kn.review.model import Decision
 from kn.review.selection import accepted_reviews
@@ -54,7 +56,7 @@ def refresh(
         else {(kn_id, field) for item, field in touched for kn_id in state.resolve(item)}
     )
     stored = list(claims(connection, tables))
-    grouped, _ = subjects(stored, state.resolve)
+    grouped, _ = subjects(stored, state.resolve, split_owner=partial(fragment_successor, state))
     superseded = successors(stored)
     reviews = accepted_reviews(applied(connection))
     context = Context(ranks=RankTable.read(), reviews=reviews, resolve=state.resolve)

@@ -32,11 +32,20 @@ class Tracked:
     baseline: Fields = field(default_factory=Fields)
 
 
-def owner(state: State, delivery: Delivery, before: int | None = None) -> str:
-    """The record's own active link wins; a weak-key fragment follows its parent's link."""
-    for key in (delivery.record, delivery.parent):
-        if key is not None and (kn_id := state.link_owner(key, before)) is not None:
-            return kn_id
+def _owner(state: State, delivery: Delivery, before: int | None) -> tuple[str, str | None]:
+    """Return the claim owner and the parent link used for a fragment, if any."""
+    if before is not None:
+        recorded = state.events[before - 1].payload
+        if isinstance(recorded, Version) and recorded.parent_link_id is not None:
+            parent = state.holdings[recorded.parent_link_id]
+            return parent.owner_before(before), recorded.parent_link_id
+    if (kn_id := state.link_owner(delivery.record, before)) is not None:
+        return kn_id, None
+    if delivery.parent is not None:
+        holding = state.record_link(delivery.parent, before)
+        if holding is not None:
+            kn_id = holding.kn_id if before is None else holding.owner_before(before)
+            return kn_id, holding.event.event_id
     raise ValueError("link the record or its parent record before tracking its changes")
 
 
@@ -74,7 +83,7 @@ def prepare(
     pending = state.pending_match() is not None
     if pending and position is None:
         raise ValueError(PENDING_MATCH)
-    kn_id = owner(state, delivery, position)
+    kn_id, parent_link_id = _owner(state, delivery, position)
     head = current(state, record, delivery.ordering)
     planner = _Planner(locked, delivery, kn_id, actor)
     if known is not None:
@@ -82,7 +91,7 @@ def prepare(
         if pending and events:
             raise ValueError(PENDING_MATCH)
         return tracked, events
-    incoming = delivery.version_payload()
+    incoming = delivery.version_payload(parent_link_id=parent_link_id)
     if head is not None and order(incoming, delivery.ordering) < order(
         state.versions[head], delivery.ordering
     ):

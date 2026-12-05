@@ -156,13 +156,19 @@ class State:
         """Current and closed links of one source record, in journal order."""
         return [self.holdings[key] for key in self.record_links.get(record_key(record), ())]
 
-    def link_owner(self, record: SourceKey, before: int | None = None) -> str | None:
+    def record_link(self, record: SourceKey, before: int | None = None) -> Holding | None:
+        """The link active at the current head or immediately before a journal position."""
         for holding in self.links(record):
-            if before is None and holding.ended_event is None:
-                return holding.kn_id
-            if before is not None and holding.was_active(before):
-                return holding.owner_before(before)
+            active = holding.ended_event is None if before is None else holding.was_active(before)
+            if active:
+                return holding
         return None
+
+    def link_owner(self, record: SourceKey, before: int | None = None) -> str | None:
+        holding = self.record_link(record, before)
+        if holding is None:
+            return None
+        return holding.kn_id if before is None else holding.owner_before(before)
 
     def identifiers(self, namespace: str, value: str) -> list[Holding]:
         """Every recorded validity interval of one identifier, in journal order."""

@@ -40,33 +40,6 @@ Network acquisition fetches approved remote source sites and APIs. Owner-supplie
 are imported from a local directory or ZIP. Google Drive package publication and import are
 [future possibilities](../design/spec.md#ingestion-engine).
 
-#### fragment-claims-follow-splits
-
-A weak-key fragment claims through its parent record's link and has no link of its own, so a split
-cannot assign its claims. They leave lineage and canonical selection until the raw replay tracks
-the fragment again.
-
-- Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
-- Agent status: CLEAR
-- Dependencies: Finding OIA-05 of the [object identity
-  audit](records/0049-object-identity-object-identity-implementation-audit.md#findings) and the
-  `claim_successor_missing` gap of the [lineage lookup](current/object-identity.md#lineage-lookup).
-- User-visible outcome: After a split, each claim of a weak-key fragment belongs to the successor
-  that holds its parent record, in `kn lineage` and in the fact projection, without a rebuild.
-- Scope boundary: Durable fragment-to-parent lineage in the identity journal, added as an optional
-  field so existing v1 event hashes stay valid, and its use by the lineage view and the fact
-  projection. Splits still assign links, identifiers and attributes. Tracking never runs the
-  matcher.
-- Data and artifact paths: `src/kn/identity/`, `src/kn/evidence/`, `contracts/core/identity/`,
-  `tests/identity/`, `tests/evidence/`.
-- Execution path: Start from `test_a_fragment_claim_that_no_split_successor_holds_is_a_gap`. Track a
-  parent and a fragment, split the parent's object, then project facts and look up both successors.
-- Acceptance gates: The fragment's claims appear under exactly one successor in lineage and the
-  fact projection, and no `claim_successor_missing` gap remains. A parent record relinked to another
-  object takes later fragment claims with it. Existing v1 journals replay with unchanged hashes.
-  `make ci` passes.
-- Documentation target: `current/object-identity.md` listed in the [areas index](current.md#areas).
-
 #### ingestion-engine-implementation-audit
 
 Every source runs through the engine, so a defect in fetch safety, mapping, or replay would recur in
@@ -74,10 +47,9 @@ every source suite and every rebuild.
 
 - Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
 - Agent status: CLEAR
-- Requires: `fragment-claims-follow-splits`
-- Dependencies: [Rebuild from raw](current/ingestion-engine.md#rebuild-from-raw), the accepted
-  task records of the group and the [implementation
-  audit](../guide/planning-workflow.md#implementation-audits) checks, including
+- Dependencies: [Rebuild from raw](current/ingestion-engine.md#rebuild-from-raw),
+  [fragment claim split placement][fragment-placement-record], the group's accepted task records,
+  and the [implementation audit](../guide/planning-workflow.md#implementation-audits) checks, including
   [authorized sampling](current/source-management.md#sampling-authorization).
 - User-visible outcome: Every source runs on a verified, source-neutral engine. The audit record
   gives every check a result and every finding a disposition. The current-state page lists known
@@ -2680,3 +2652,5 @@ rights or its uncertainty could leak into shared output.
 - Acceptance gates: No restricted book content in any export, no accepted match or claim
   without a decision, and `make ci` passes.
 - Documentation target: [Book sources](current/book-sources.md).
+
+[fragment-placement-record]: records/0075-object-identity-fragment-claims-follow-splits.md

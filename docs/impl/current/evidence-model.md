@@ -217,11 +217,13 @@ member fills and a departed one replaces.
 
 ## Fact projection
 
-`kn.evidence.projection.subjects(claims, resolve)` groups claims by subject under their terminal
-survivor, using `State.resolve` from the identity registry. An emptied claim joins its
-predecessor's subject. A claim about a split object names no single subject and is returned as
-unattributed. `successors(claims)` gives, for each superseded claim, when its first successor was
-recorded, whatever that successor's subject.
+`kn.evidence.projection.subjects(claims, resolve, split_owner=...)` groups claims by subject under
+their terminal survivor, using `State.resolve` from the identity registry. Fact refresh passes the
+identity placement function to assign a fragment claim through its version's recorded parent link
+when the object has split. An emptied claim joins its predecessor's subject. Claims whose split
+object resolves to several successors without fragment placement are returned as unattributed.
+`successors(claims)` gives, for each superseded claim, when its first successor was recorded,
+whatever that successor's subject.
 `history(subject, claims, policy, context, superseded, withdrawn=...)` replays selection at every claim
 recording time of the subject, every time a decision about its claims changes and every time
 `superseded` retires one of them, using only decisions recorded by then. The withdrawal time
@@ -514,10 +516,10 @@ These include the accepted and scheduled findings of the
   `kn.updatePolicy`; the queue stores decisions and exposes applied `Reviews` without inventing a
   policy. The CLI refreshes canonical histories for fields with a registered policy. Fixture tests
   exercise selection with explicit policies.
-- Fact history uses current identity resolution for every version; facts stored under a KN ID
-  that was later merged are not closed automatically. Rebuild the projection after a merge. The
-  [lineage lookup](object-identity.md#lineage-lookup) reports such a fact as
-  `fact_subject_superseded`.
+- Fact history uses current identity resolution for every version. The
+  [lineage lookup](object-identity.md#lineage-lookup) reports stored facts under superseded KN IDs
+  as `fact_subject_superseded`. Use `refresh(..., replace_history=True)` to replace those histories
+  from the stored claims after a merge or split.
 - Corroboration counts distinct effective source IDs. Syndicated copies under different source IDs
   are not detected.
 - A fact version's outcome, deciding criterion and runner-up describe it when it opened, so they

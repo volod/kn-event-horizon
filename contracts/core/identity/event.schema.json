@@ -1024,6 +1024,19 @@
           "pattern": "^[0-9a-f]{64}$",
           "title": "Code Digest",
           "type": "string"
+        },
+        "parent_link_id": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent Link Id"
         }
       },
       "required": [

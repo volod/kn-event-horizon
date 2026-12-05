@@ -1,7 +1,7 @@
 """Canonical fact projection: subjects under survivors, knowledge-time versions and writes.
 
-Claims about a merged object are selected under its survivor. A claim whose object was split
-into several successors names no single subject; it stays unattributed until it is re-stated.
+Claims about a merged object are selected under its survivor. Claims about a split object can
+follow a source link to one successor.
 An emptied claim states no value under any condition set, so it joins its predecessor's subject.
 A claim superseded by a claim of another subject, such as a correction of its conditions, leaves
 selection when its successor is recorded (`successors`).
@@ -10,7 +10,7 @@ claims changes, so its versions depend only on stored data. `write` stores them 
 closes replaced versions.
 """
 
-from collections.abc import Collection, Iterable, Mapping
+from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from itertools import chain
@@ -27,11 +27,13 @@ from kn.evidence.records import Record
 from kn.evidence.selection import Selection, Subject, select
 from kn.evidence.store import evidence_tables, record
 
+type SplitOwner = Callable[[str, str, tuple[str, ...]], str | None]
+
 
 def subjects(
-    claims: Iterable[Claim], resolve: Resolve
+    claims: Iterable[Claim], resolve: Resolve, *, split_owner: SplitOwner | None = None
 ) -> tuple[dict[Subject, list[Claim]], list[Claim]]:
-    """Claims by survivor subject, and the claims of split objects that name no single one."""
+    """Claims by terminal subject, and any claims that cannot be placed."""
     known = list(claims)
     by_key = {claim.key: claim for claim in known}
     grouped: dict[Subject, list[Claim]] = {}
@@ -39,10 +41,13 @@ def subjects(
     for claim in known:
         home = _home(claim, by_key)
         targets = resolve(home.kn_id)
-        if len(targets) != 1:
+        owner = targets[0] if len(targets) == 1 else None
+        if owner is None and split_owner is not None:
+            owner = split_owner(home.record_id, home.source_version_id, targets)
+        if owner is None:
             unattributed.append(claim)
             continue
-        grouped.setdefault(Subject.of(home, targets[0]), []).append(claim)
+        grouped.setdefault(Subject.of(home, owner), []).append(claim)
     return grouped, unattributed
 
 

@@ -10,8 +10,8 @@ from kn.evidence.ranking import Audience
 from kn.evidence.records import Record
 from kn.identity.journal import Journal
 from kn.identity.lineage import lineage
-from kn.identity.model import Assignment, SourceKey, Split
-from tests.identity.lineage_fixtures import S1, S2, MemoryRows, append, facts, mint_object
+from kn.identity.model import Assignment, ChangeSet, FieldChange, Merge, SourceKey, Split, Unlink
+from tests.identity.lineage_fixtures import S1, S2, X2, MemoryRows, append, facts, mint_object
 from tests.identity.test_lineage import assert_complete
 from tests.identity.tracking_fixtures import (
     FRAGMENT,
@@ -21,6 +21,7 @@ from tests.identity.tracking_fixtures import (
     T0,
     MemoryClaims,
     delivery,
+    link_existing,
     linked_journal,
     package,
     price,
@@ -91,27 +92,112 @@ def test_the_selected_facts_trace_to_their_archives_and_keep_the_late_version(
     assert record["last_seen"] == "2026-04-01T12:00:00Z"
 
 
-def test_a_fragment_claim_that_no_split_successor_holds_is_a_gap(tmp_path: Path) -> None:
-    """A weak-key fragment has no link of its own, so a split cannot assign its claims."""
-    journal, kn_id = linked_journal(tmp_path)
-    claims = MemoryClaims()
-    rows = [
-        *track(journal, claims, delivery(price("1.00"), fetch=1))[1],
-        *track(journal, claims, delivery(price("0.90"), fetch=2, record=FRAGMENT, parent=RECORD))[
-            1
-        ],
-    ]
+def _split_parent(journal: Journal, kn_id: str) -> None:
     for successor in (S1, S2):
         mint_object(journal, successor, SourceKey(source="fixture:split", key=successor))
     owned = journal.state().owned(kn_id)
     assignments = tuple(Assignment(item_id=key, successor=S1) for key in owned)
     split = Split(kn_id=kn_id, successors=(S1, S2), assignments=assignments)
     append(journal, split, T0 + timedelta(hours=5), "decision:fixture-split")
-    (fragment,) = (row for row in rows if getattr(row, "record_id", None) == FRAGMENT.record_id)
-    state = journal.state()
+
+
+@pytest.mark.parametrize("replace_link", [False, True], ids=["original-link", "replacement-link"])
+def test_a_fragment_claim_follows_its_parent_link_to_one_split_successor(
+    tmp_path: Path, replace_link: bool
+) -> None:
+    journal, kn_id = linked_journal(tmp_path)
+    claims = MemoryClaims()
+    _, parent_rows, _ = track(journal, claims, delivery(package("SOT-23"), fetch=1))
+    item = delivery(price("0.90"), fetch=2, record=FRAGMENT, parent=RECORD)
+    _, (fragment,), _ = track(journal, claims, item)
+    (parent_link_id,) = journal.state().owned(kn_id)
+    if replace_link:
+        append(journal, Unlink(kn_id=kn_id, record=RECORD), T0 + timedelta(hours=3))
+        link_existing(journal, RECORD, kn_id)
+    _split_parent(journal, kn_id)
+
+    reopened = Journal(tmp_path)
+    state = reopened.state()
+    parent = state.link_owner(RECORD)
+    assert parent == S1
+    rows = MemoryRows((*parent_rows, fragment, *facts(reopened, claims)))
+    first = lineage(state, rows, S1, field_id=PRICE)
+    second = lineage(state, rows, S2, field_id=PRICE)
+    assert_complete(first)
+    assert_complete(second)
+    assert [row["claim_key"] for row in first["claims"]] == [fragment.key]
+    assert [row["claim_key"] for row in first["facts"]] == [fragment.key]
+    (source,) = (row for row in first["records"] if row["record_id"] == FRAGMENT.record_id)
+    assert source["versions"][0]["parent_link_id"] == parent_link_id
+    assert parent_link_id in {link["link_id"] for link in first["links"]}
+    assert second["claims"] == second["facts"] == []
+    restricted = lineage(state, rows, S1, audience=Audience(rights=frozenset()))
+    assert restricted["claims"] == restricted["gaps"] == []
+    assert restricted["withheld"]["claims"] == 2
+
+
+@pytest.mark.parametrize("old_successor", [S1, X2], ids=["relink", "relink-then-merge"])
+def test_a_parent_relink_takes_later_fragment_claims_to_the_new_object(
+    tmp_path: Path, old_successor: str
+) -> None:
+    journal, kn_id = linked_journal(tmp_path)
+    claims = MemoryClaims()
+    original = delivery(price("0.90"), fetch=1, record=FRAGMENT, parent=RECORD)
+    old, (first,), _ = track(journal, claims, original)
+    _split_parent(journal, kn_id)
+    append(journal, Unlink(kn_id=S1, record=RECORD), T0 + timedelta(hours=6))
+    link_existing(journal, RECORD, S2)
+    later = delivery(price("0.87"), fetch=7, record=FRAGMENT, parent=RECORD)
+    new, (second,), _ = track(journal, claims, later)
+    assert old.kn_id == kn_id and new.kn_id == S2
+    assert second.supersedes == first.key
+    if old_successor != S1:
+        mint_object(journal, old_successor, SourceKey(source="fixture:merge", key=old_successor))
+        append(
+            journal,
+            Merge(kn_id=S1, survivor=old_successor),
+            T0 + timedelta(hours=8),
+            "decision:fixture-merge",
+        )
+
+    reopened = Journal(tmp_path)
+    state = reopened.state()
+    rows = MemoryRows((first, second, *facts(reopened, claims)))
+    for successor, claim in ((old_successor, first), (S2, second)):
+        result = lineage(state, rows, successor)
+        assert_complete(result)
+        assert [row["claim_key"] for row in result["claims"]] == [claim.key]
+    assert lineage(state, rows, old_successor)["facts"] == []
+    assert [row["claim_key"] for row in lineage(state, rows, S2)["facts"]] == [second.key]
+
+    original_bytes = reopened.path.read_bytes()
+    restored = MemoryClaims()
+    assert track(reopened, restored, original.model_copy(update={"parent": None}))[0] == old
+    assert track(reopened, restored, later)[0] == new
+    assert restored.claims == claims.claims
+    assert reopened.path.read_bytes() == original_bytes
+
+
+def test_a_legacy_fragment_claim_with_no_recorded_parent_remains_a_gap(tmp_path: Path) -> None:
+    journal, kn_id = linked_journal(tmp_path)
+    claims = MemoryClaims()
+    item = delivery(price("0.90"), fetch=1, record=FRAGMENT, parent=RECORD)
+    version = item.version_payload()
+    version_id = append(journal, version, item.fetched_at)
+    (field,) = version.field_hashes
+    change = FieldChange(field_id=PRICE, change="added", current_hash=field.digest)
+    append(journal, ChangeSet(version_id=version_id, changes=(change,)), item.fetched_at)
+    original = journal.path.read_bytes()
+    _, (fragment,), _ = track(Journal(tmp_path), claims, item)
+    assert journal.path.read_bytes() == original
+    assert b"parent_link_id" not in original
+    _split_parent(journal, kn_id)
+    assert journal.path.read_bytes().startswith(original)
+
+    state = Journal(tmp_path).state()
+    rows = MemoryRows((fragment, *facts(journal, claims)))
     for successor in (S1, S2):
-        result = lineage(state, MemoryRows(rows), successor)
-        assert FRAGMENT.record_id not in {row["record_id"] for row in result["claims"]}
-        assert {"kind": "claim_successor_missing", "reference": fragment.key} in result["gaps"]
-    restricted = lineage(state, MemoryRows(rows), S1, audience=Audience(rights=frozenset()))
-    assert restricted["gaps"] == []
+        found = lineage(state, rows, successor)
+        assert found["claims"] == found["facts"] == []
+        assert found["gaps"] == [{"kind": "claim_successor_missing", "reference": fragment.key}]
+    assert lineage(state, rows, S1, audience=Audience(rights=frozenset()))["gaps"] == []

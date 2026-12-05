@@ -184,6 +184,8 @@ class Version(Frozen):
     fetch_id: Text
     archive_record_id: Text
     code_digest: Digest
+    # Only fragments using a parent's link record it. Omission preserves earlier v1 hashes.
+    parent_link_id: Digest | None = Field(default=None, exclude_if=lambda value: value is None)
 
     @model_validator(mode="after")
     def unique_fields(self) -> Self:
