@@ -1,21 +1,30 @@
 """Durable logical withdrawals with optional deletion of isolated objects."""
 
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
 from kn.archive.catalog import Catalog, Located, tombstone_path
 from kn.archive.files import (
-    checked_path,
     publish,
     reclaim_staging,
     source_lock,
     source_staging,
     staging,
-    sync_directory,
+    sync_publication,
     synced_write,
 )
 from kn.archive.inputs import valid_key
 from kn.archive.model import ArchiveError, BatchKey, Tombstone, encode
+from kn.archive.purges import persist_purge, purge_objects
+
+
+@dataclass(frozen=True, slots=True)
+class Withdrawal:
+    located: Located
+    reason: str
+    at: datetime
+    purge: bool
 
 
 def withdraw(
@@ -38,14 +47,8 @@ def withdraw(
         catalog = Catalog.load(root, domain=domain, source_id=source)
         reclaim_staging(root, *source_staging(domain, source))
         affected = _affected(catalog, identifier)
-        stones = tuple(
-            _persist(root, catalog, located, reason, withdrawn_at.astimezone(UTC))
-            for located in affected
-        )
-        if purge:
-            for located in affected:
-                _purge(located)
-        return stones
+        plans = tuple(Withdrawal(located, reason, withdrawn_at, purge) for located in affected)
+        return withdraw_locked(root, catalog, plans)
 
 
 def _affected(catalog: Catalog, identifier: str) -> tuple[Located, ...]:
@@ -59,13 +62,31 @@ def _affected(catalog: Catalog, identifier: str) -> tuple[Located, ...]:
     return (target, *dependents)
 
 
+def withdraw_locked(
+    root: Path,
+    catalog: Catalog,
+    plans: tuple[Withdrawal, ...],
+) -> tuple[Tombstone, ...]:
+    stones = tuple(
+        _persist(root, catalog, plan.located, plan.reason, plan.at.astimezone(UTC))
+        for plan in plans
+    )
+    catalog.tombstones.update((stone.record_id, stone) for stone in stones)
+    purges = [(plan, stone) for plan, stone in zip(plans, stones, strict=True) if plan.purge]
+    for _, stone in purges:
+        persist_purge(root, stone)
+    for plan, _ in purges:
+        purge_objects(plan.located)
+    return stones
+
+
 def _persist(
     root: Path, catalog: Catalog, located: Located, reason: str, withdrawn_at: datetime
 ) -> Tombstone:
     identifier = located.entry.record_id
     destination = tombstone_path(root, identifier)
     if existing := catalog.tombstones.get(identifier):
-        sync_directory(destination.parent)
+        sync_publication(destination, root)
         return existing
     stone = Tombstone(
         version=1,
@@ -81,11 +102,3 @@ def _persist(
         synced_write(pending, encode(stone))
         publish(pending, destination, root)
     return stone
-
-
-def _purge(located: Located) -> None:
-    for relative in located.objects():
-        path = checked_path(located.directory, relative)
-        if path.parent.is_dir():
-            path.unlink(missing_ok=True)
-            sync_directory(path.parent)

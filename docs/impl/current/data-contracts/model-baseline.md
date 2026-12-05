@@ -1,8 +1,8 @@
 # Registered Model Baseline Check
 
 `make model-baseline` provides combined-registry fixture validation for governance, the source
-catalogue, SATCOM, semantic, human verification, identity, evidence and ingestion state
-contracts. These define 78 tables and 764 fields. The full checkpoint in the
+catalogue, SATCOM, semantic, human verification, identity, evidence, ingestion state and
+prefetched dataset bookkeeping. These define 81 tables and 783 fields. The full checkpoint in the
 [plan](../../plan.md) also requires supply, exchange and canonical domain fixtures. Each delivery
 group extends the subset check. The integrated result and its audit gate release approval.
 
@@ -21,7 +21,7 @@ artifacts preserve source text and exact typed values, including nulls, zero and
 
 The integration harness supplies a development-mode, caller-owned transaction. Both rebuilds,
 seed loads and imports roll back at test teardown, preserving the shared database. No live fetch
-or runtime engine runs, and no source SQL or formula executes. Deferred fixture references are
+runs, and source SQL and formulas stay inert. Deferred fixture references are
 checked explicitly before the next rebuild; the test does not alter unrelated constraint timing.
 The check also runs as part of `make test-integration` and `make ci-local`.
 
@@ -31,14 +31,16 @@ The check also runs as part of `make test-integration` and `make ci-local`.
 performs two all-schema rebuilds through the normal Alembic path. Each rebuild loads the
 reviewed source catalogue and vocabulary seeds, imports the reference-closed 168-row real SATCOM
 mixture as the space loader, and loads the synthetic semantic fixture as the semantic loader.
-The evidence loader writes one consistent row of every evidence table. Reimporting SATCOM and
-rewriting the evidence rows must be no-ops. The fixture supplies decimal weights, condition values,
-aware timestamps, multilingual labels, nulls and a translation review reference alongside the
-reviewed seeds.
+The system loader opens the committed SATCOM package blob and checks its shared import, file
+and cell rows against the original source projection. The evidence loader writes one
+consistent row of every evidence table. Reimporting SATCOM and rewriting the evidence rows
+must be no-ops. The fixture supplies decimal weights, condition values, aware timestamps,
+multilingual labels, nulls and a translation review reference alongside the reviewed seeds.
 
-All 78 tables must contain representative data. Every typed SATCOM row and original CSV cell must
+All 81 tables must contain representative data. Every typed SATCOM row and original CSV cell must
 equal the source fixture, and every semantic field must equal the reviewed seed or native fixture
-value. All 119 catalogue rows must equal the reviewed seeds. The test reads every column and
+value. The catalogue must match the reviewed seeds, including the 119 proposals and the
+SATCOM lifecycle registration. The test reads every column and
 orders rows by the contract's primary keys. The two rebuilds must yield identical snapshots,
 including snapshot identifiers, semantic keys, review references, original human decision
 times/actors/IDs and every field of each contract marker.

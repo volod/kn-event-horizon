@@ -7,7 +7,7 @@ import pytest
 import sqlalchemy as sa
 
 from kn.engine import runner
-from kn.engine.state import CHECKPOINTS, state_table
+from kn.engine.state import ATTEMPTS, BATCHES, CHECKPOINTS, ERRORS, state_table
 from tests.engine.conftest import ProfileFile, Reply, Site, build_database
 from tests.engine.test_mapped_run import RECORDS, body, claims_by_field, configure
 from tests.engine.test_snapshot import forbid_network, invoke, rows
@@ -58,6 +58,7 @@ def test_pages_load_together_and_a_partial_listing_keeps_the_cursor(
     assert "Sich-2M" in names
     (checkpoint,) = rows(engine, state_table(CHECKPOINTS))
     assert checkpoint["run_id"] == complete["run_id"]
+    cursor_token = checkpoint["cursor_token"]
 
     paged(profile, site, [json_reply(RECORDS[:2], next="/snapshot?page=2"), Reply(status=404)])
     profile.config["access"]["request_budget"]["max_requests"] = 2
@@ -65,20 +66,31 @@ def test_pages_load_together_and_a_partial_listing_keeps_the_cursor(
     exhausted = invoke(profile, caplog)
     assert (exhausted["status"], exhausted["error_code"]) == ("partial", "budget_exhausted")
 
-    # Replay checks the profile digest of the original capture.
+    claims = claims_by_field(engine)
+    # Rebuild has both retained profiles, even though the operator switches back to the first one.
     profile.config["access"]["request_budget"]["max_requests"] = 10
     profile.save()
     monkeypatch.setattr("kn.engine.http.network.address_for", forbid_network)
     build_database(engine, tmp_path)
-    # Replay restores archived runs in capture order, as after any development rebuild.
-    restored = invoke(profile, caplog, "--archive-run-id", complete["run_id"])
-    assert (restored["status"], restored["checkpoint_revision"]) == ("success", 1)
-    replayed = invoke(profile, caplog, "--archive-run-id", partial["run_id"])
-    assert (replayed["status"], replayed["error_code"], replayed["checkpoint_revision"]) == (
-        "partial",
-        "payload_invalid",
-        1,
+    assert claims_by_field(engine) == claims
+    complete_id, partial_id, exhausted_id = (
+        result["run_id"] for result in (complete, partial, exhausted)
     )
+    batches = rows(engine, state_table(BATCHES), "loaded_at")
+    assert [batch["archive_run_id"] for batch in batches] == [complete_id, partial_id, exhausted_id]
+    attempts = {row["run_id"]: row for row in rows(engine, state_table(ATTEMPTS))}
+    errors = {row["run_id"]: row["error_code"] for row in rows(engine, state_table(ERRORS))}
+    assert [attempts[batch["run_id"]]["status"] for batch in batches] == [
+        "success",
+        "partial",
+        "partial",
+    ]
+    assert errors[batches[1]["run_id"]] == "payload_invalid"
+    (checkpoint,) = rows(engine, state_table(CHECKPOINTS))
+    assert checkpoint["run_id"] == batches[0]["run_id"]
+    assert (checkpoint["revision"], checkpoint["cursor_token"]) == (1, cursor_token)
+    assert invoke(profile, caplog, "--archive-run-id", complete_id)["status"] == "skipped"
+    assert invoke(profile, caplog, "--archive-run-id", partial_id)["status"] == "skipped"
 
 
 def test_a_next_link_to_another_origin_stops_the_listing(

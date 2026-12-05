@@ -17,11 +17,12 @@ make satcom-import
 All tables inside KN schemas are disposable, including obsolete tables absent from the current
 contract. This replaces the earlier SATCOM-only rebuild that kept unmanaged tables inside `space`.
 Separate databases, schemas outside the KN list, PostGIS in `public`, and files under `DATA_DIR`
-are preserved. A rebuild clears imported SATCOM rows; restore them explicitly with the import
-command. The rebuild replays identity events, loads reviewed seeds, then restores human
-verification for exact targets already present. SATCOM targets can stay pending until the import
-restores their snapshot. See the [replay reports](../evidence-model.md#durable-history-and-conflicts).
-Raw archive replay remains planned.
+are preserved. The rebuild replays identity events and reviewed seeds, restores withdrawals and
+[committed source batches](../ingestion-engine.md#rebuild-from-raw), then reattaches verification
+for exact targets. SATCOM snapshots acquired via the prefetched source method replay from blobs.
+Use the separate import command to restore rows from the legacy `satcom-import` directory.
+Those targets can stay pending until the import restores their snapshot. See the
+[replay reports](../evidence-model.md#reattachment-and-verification).
 
 ## Execution and transaction boundary
 
@@ -45,9 +46,9 @@ references and the migration marker must stay consistent. The shared platform ad
 serializes bootstrap, upgrade and rebuild. Rebuild reflects only KN tables without following
 foreign keys outside them, drops the tables without cascade, then drops the empty schemas with
 SQLAlchemy `DropSchema`, which PostgreSQL applies as `RESTRICT`. The drop also removes the
-migration-owned checkpoint function. Identity replay, reviewed seeds, human verification replay
-and catalog verification all run inside the rebuild transaction. The CLI writes a private report
-for verification targets after commit.
+migration-owned checkpoint function. Identity replay, reviewed seeds, archive replay, human
+verification replay and catalog verification all run inside the rebuild transaction. The CLI
+writes a private report for verification targets after commit.
 
 External dependencies refuse instead of being cascaded away. Non-table schema objects that the
 compiler does not manage, such as views, functions or standalone sequences, also refuse if they
@@ -98,7 +99,9 @@ views. It also records every SQL string the rebuild sends and finds no `CREATE T
 schemas and checks that the catalog, a sentinel row and verification are unchanged. Destructive
 probes roll back and leave the original database in place. Run `make test-integration` against local
 PostGIS, or `make ci-local` for both the required CI gate and local-only tests.
-The [combined fixture check](model-baseline.md) rebuilds the complete registered set twice with
+The [archive rebuild fixture](../ingestion-engine.md#rebuild-from-raw) compares every registered
+table by row hash with and without the fetch ledger. The [combined fixture check](model-baseline.md)
+rebuilds the complete registered set twice with
 the source catalogue, real SATCOM, semantic rows, identity history and human decision fixtures; its
 full-model checkpoint remains open.
 

@@ -37,6 +37,7 @@ class MappingProfile(Protocol):
 @dataclass(frozen=True, slots=True)
 class SnapshotProfile:
     stream: StreamKey
+    config: dict[str, Any]
     entry_point: str
     schema_fingerprint: str
     config_digest: str
@@ -60,7 +61,9 @@ def snapshot_profile(path: Path, *, allow_sampling: bool = False) -> SnapshotPro
     return http_profile(load_runtime_config(path, allow_sampling=allow_sampling))
 
 
-def http_profile(config: dict[str, Any]) -> SnapshotProfile:
+def http_profile(
+    config: dict[str, Any], contracts: tuple[Contract, ...] | None = None
+) -> SnapshotProfile:
     access, cursor, raw, mapping, quality = (
         config[key] for key in ("access", "cursor", "raw", "mapping", "quality")
     )
@@ -74,7 +77,9 @@ def http_profile(config: dict[str, Any]) -> SnapshotProfile:
     pagination = None if sampling is not None else Pagination.from_access(access)
     if pagination is not None and any(access["conditional_requests"].values()):
         _unsupported(("access", "conditional_requests"), "disable conditional paged requests")
-    rules = None if sampling is not None else compile_mapping(mapping, deployed_contracts())
+    if contracts is None:
+        contracts = deployed_contracts()
+    rules = None if sampling is not None else compile_mapping(mapping, contracts)
     checks = None if rules is None else QualityRules.from_config(quality, rules.number_fields())
 
     endpoint = access["endpoints"][0]
@@ -97,6 +102,7 @@ def http_profile(config: dict[str, Any]) -> SnapshotProfile:
             DEFAULT_SCOPE,
             LIVE_NAMESPACE if sampling is None else f"sample-{sampling.key}",
         ),
+        config=config,
         entry_point=config["parse"]["entry_point"],
         schema_fingerprint=config["parse"]["schema_fingerprint"],
         config_digest=digest(config),

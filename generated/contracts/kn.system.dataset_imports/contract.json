@@ -1,0 +1,325 @@
+{
+  "apiVersion": "v3.1.0",
+  "customProperties": [
+    {
+      "property": "kn.storageSchema",
+      "value": "system"
+    }
+  ],
+  "id": "kn.system.dataset_imports",
+  "kind": "DataContract",
+  "name": "KN prefetched dataset imports",
+  "schema": [
+    {
+      "customProperties": [
+        {
+          "property": "kn.humanVerification",
+          "value": {
+            "defaultFieldContext": "record",
+            "fieldContexts": {},
+            "recordFields": [
+              "system.dataset_imports.source_id",
+              "system.dataset_imports.import_id",
+              "system.dataset_imports.contract_id",
+              "system.dataset_imports.contract_version",
+              "system.dataset_imports.contract_digest",
+              "system.dataset_imports.adapter_version",
+              "system.dataset_imports.archive_record_id"
+            ],
+            "resolver": "contract-v1",
+            "strategy": "external"
+          }
+        }
+      ],
+      "logicalType": "object",
+      "name": "dataset_imports",
+      "physicalType": "table",
+      "properties": [
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "system.dataset_imports.source_id"
+            }
+          ],
+          "logicalType": "string",
+          "name": "source_id",
+          "primaryKey": true,
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "system.dataset_imports.import_id"
+            }
+          ],
+          "logicalType": "string",
+          "name": "import_id",
+          "primaryKey": true,
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "system.dataset_imports.contract_id"
+            }
+          ],
+          "logicalType": "string",
+          "name": "contract_id",
+          "primaryKey": false,
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "system.dataset_imports.contract_version"
+            }
+          ],
+          "logicalType": "string",
+          "name": "contract_version",
+          "primaryKey": false,
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "system.dataset_imports.contract_digest"
+            }
+          ],
+          "logicalType": "string",
+          "name": "contract_digest",
+          "primaryKey": false,
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "system.dataset_imports.adapter_version"
+            }
+          ],
+          "logicalType": "string",
+          "name": "adapter_version",
+          "primaryKey": false,
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "system.dataset_imports.archive_record_id"
+            }
+          ],
+          "logicalType": "string",
+          "name": "archive_record_id",
+          "primaryKey": false,
+          "required": true
+        }
+      ]
+    },
+    {
+      "customProperties": [
+        {
+          "property": "kn.humanVerification",
+          "value": {
+            "defaultFieldContext": "record",
+            "fieldContexts": {},
+            "recordFields": [
+              "system.dataset_files.source_id",
+              "system.dataset_files.import_id",
+              "system.dataset_files.path",
+              "system.dataset_files.sha256",
+              "system.dataset_files.size_bytes"
+            ],
+            "resolver": "contract-v1",
+            "strategy": "external"
+          }
+        }
+      ],
+      "logicalType": "object",
+      "name": "dataset_files",
+      "physicalType": "table",
+      "properties": [
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "system.dataset_files.source_id"
+            }
+          ],
+          "logicalType": "string",
+          "name": "source_id",
+          "primaryKey": true,
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "system.dataset_files.import_id"
+            },
+            {
+              "property": "kn.foreignKey",
+              "value": {
+                "fields": [
+                  "source_id",
+                  "import_id"
+                ],
+                "table": "dataset_imports",
+                "targetFields": [
+                  "source_id",
+                  "import_id"
+                ]
+              }
+            }
+          ],
+          "logicalType": "string",
+          "name": "import_id",
+          "primaryKey": true,
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "system.dataset_files.path"
+            }
+          ],
+          "logicalType": "string",
+          "name": "path",
+          "primaryKey": true,
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "system.dataset_files.sha256"
+            }
+          ],
+          "logicalType": "string",
+          "name": "sha256",
+          "primaryKey": false,
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "system.dataset_files.size_bytes"
+            }
+          ],
+          "logicalType": "integer",
+          "name": "size_bytes",
+          "primaryKey": false,
+          "required": true
+        }
+      ]
+    },
+    {
+      "customProperties": [
+        {
+          "property": "kn.humanVerification",
+          "value": {
+            "defaultFieldContext": "record",
+            "fieldContexts": {},
+            "recordFields": [
+              "system.dataset_rows.source_id",
+              "system.dataset_rows.import_id",
+              "system.dataset_rows.table_name",
+              "system.dataset_rows.row_number",
+              "system.dataset_rows.cells_json"
+            ],
+            "resolver": "contract-v1",
+            "strategy": "external"
+          }
+        }
+      ],
+      "logicalType": "object",
+      "name": "dataset_rows",
+      "physicalType": "table",
+      "properties": [
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "system.dataset_rows.source_id"
+            }
+          ],
+          "logicalType": "string",
+          "name": "source_id",
+          "primaryKey": true,
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "system.dataset_rows.import_id"
+            },
+            {
+              "property": "kn.foreignKey",
+              "value": {
+                "fields": [
+                  "source_id",
+                  "import_id"
+                ],
+                "table": "dataset_imports",
+                "targetFields": [
+                  "source_id",
+                  "import_id"
+                ]
+              }
+            }
+          ],
+          "logicalType": "string",
+          "name": "import_id",
+          "primaryKey": true,
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "system.dataset_rows.table_name"
+            }
+          ],
+          "logicalType": "string",
+          "name": "table_name",
+          "primaryKey": true,
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "system.dataset_rows.row_number"
+            }
+          ],
+          "logicalType": "integer",
+          "name": "row_number",
+          "primaryKey": true,
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "system.dataset_rows.cells_json"
+            }
+          ],
+          "logicalType": "string",
+          "name": "cells_json",
+          "primaryKey": false,
+          "required": true
+        }
+      ]
+    }
+  ],
+  "status": "draft",
+  "version": "1.0.0"
+}

@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "cells_json": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "system.dataset_rows.cells_json"
+      }
+    },
+    "import_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "system.dataset_rows.import_id",
+        "foreignKey": {
+          "fields": [
+            "source_id",
+            "import_id"
+          ],
+          "table": "dataset_imports",
+          "targetFields": [
+            "source_id",
+            "import_id"
+          ]
+        }
+      }
+    },
+    "row_number": {
+      "maximum": 9223372036854775807,
+      "minimum": -9223372036854775808,
+      "type": "integer",
+      "x-kn": {
+        "fieldId": "system.dataset_rows.row_number"
+      }
+    },
+    "source_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "system.dataset_rows.source_id"
+      }
+    },
+    "table_name": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "system.dataset_rows.table_name"
+      }
+    }
+  },
+  "required": [
+    "source_id",
+    "import_id",
+    "table_name",
+    "row_number",
+    "cells_json"
+  ],
+  "type": "object",
+  "x-kn": {
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "system.dataset_rows.source_id",
+        "system.dataset_rows.import_id",
+        "system.dataset_rows.table_name",
+        "system.dataset_rows.row_number",
+        "system.dataset_rows.cells_json"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    }
+  }
+}

@@ -1,6 +1,5 @@
 """Run or replay a single archived snapshot through the registered loader."""
 
-from collections.abc import Callable
 from pathlib import Path
 
 from pydantic import TypeAdapter
@@ -9,13 +8,14 @@ from sqlalchemy.engine import Connection, RowMapping
 from kn.archive import Archive
 from kn.archive.model import BatchKey, Segment
 from kn.db.connection import engine_from_env
-from kn.engine.adapter import Adapter, engine_code_digests, load_adapter
+from kn.engine.adapter import engine_code_digests, load_adapter
 from kn.engine.archived import ArchivedPages
 from kn.engine.attempts import Attempt, finish, register, source_lock
 from kn.engine.captures import SNAPSHOT_BATCH, archived_snapshot
 from kn.engine.checkpoints import INITIAL_REVISION, latest_checkpoint
 from kn.engine.curated.profile import CURATED_FILE, CuratedProfile
 from kn.engine.curated.runner import curated_operation
+from kn.engine.http.profiles import retain_profile
 from kn.engine.http.usage import RequestUsage
 from kn.engine.outcomes import Metrics, RunFailure
 from kn.engine.packages.profile import BULK_FILE
@@ -73,6 +73,7 @@ def _http_operation(
             )
             adapter = load_adapter(profile.entry_point)
             archive = Archive.configured()
+            retain_profile(archive.root, profile.config)
             attempt = register(connection, profile, adapter.code_digest, archive_run_id)
             checkpoint = latest_checkpoint(connection, profile.stream)
         key = _archive_key(profile, archive_run_id or attempt.run_id)
@@ -88,7 +89,7 @@ def _http_operation(
                 adapter.code_digest,
                 usage if attempt.mode == "fetch" else None,
                 prior,
-                _counter(adapter),
+                adapter.count,
             )
 
         return run_snapshot(run, key, checkpoint, deployed_contracts(), acquire)
@@ -108,6 +109,7 @@ def _run_sample(connection: Connection, profile: SnapshotProfile) -> dict[str, o
         )
         decision.check_expiry()
         archive = Archive.configured()
+        retain_profile(archive.root, profile.config)
         attempt = register(connection, profile, code_digest, None)
     key = _archive_key(profile, attempt.run_id)
     metrics = Metrics()
@@ -137,10 +139,6 @@ def _archive_key(profile: SnapshotProfile, run_id: str) -> BatchKey:
     return BatchKey(
         domain=source.partition(":")[0], source_id=source, run_id=run_id, batch_id=SNAPSHOT_BATCH
     )
-
-
-def _counter(adapter: Adapter) -> Callable[[bytes], int]:
-    return lambda body: len(adapter.parse(body).records)
 
 
 def _conditional_batch(

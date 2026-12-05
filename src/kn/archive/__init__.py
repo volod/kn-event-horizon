@@ -21,12 +21,14 @@ from kn.archive.model import (
     ArchiveError,
     BatchKey,
     Capture,
+    Entry,
     Limits,
     Manifest,
     Metadata,
     Redaction,
     Tombstone,
 )
+from kn.archive.purges import reapply, recorded_purges, remaining_objects
 from kn.archive.reader import (
     check_revisit,
     read_metadata,
@@ -35,6 +37,7 @@ from kn.archive.reader import (
     verify_remaining_objects,
 )
 from kn.archive.retention import withdraw
+from kn.archive.sweep import BeforeWithdrawal, RetentionPolicy, enforce
 from kn.archive.writer import commit
 
 _DEFAULT_REDACTION = Redaction()
@@ -91,6 +94,8 @@ class Archive:
 
     def verify(self) -> dict[str, object]:
         catalog = self._catalog()
+        purged = {stone.record_id for stone in recorded_purges(self.root, catalog)}
+        restored = []
         directories: dict[Path, set[str]] = {}
         retained = 0
         for located in catalog.records.values():
@@ -99,7 +104,10 @@ class Archive:
                 located.entry.payload_path.partition("/")[0]
             )
             target = catalog.target(located)
-            if catalog.withdrawn(located.entry):
+            if located.entry.record_id in purged:
+                if remaining_objects(located):
+                    restored.append(located.entry.record_id)
+            elif catalog.withdrawn(located.entry):
                 verify_remaining_objects(
                     located, removal_recorded=located.entry.record_id in catalog.tombstones
                 )
@@ -113,7 +121,8 @@ class Archive:
             "batches": catalog.batches,
             "captures": retained,
             "tombstones": len(catalog.tombstones),
-            "status": "verified",
+            "status": "purge_required" if restored else "verified",
+            **({"restored_purges": sorted(restored)} if restored else {}),
         }
 
     def withdraw(
@@ -122,6 +131,27 @@ class Archive:
         hint = self._index_hint(identifier)
         batch = None if hint is None else hint.batch
         return withdraw(self.root, identifier, reason, withdrawn_at, purge=purge, batch=batch)
+
+    def enforce_retention(
+        self,
+        at: datetime,
+        policy: RetentionPolicy,
+        *,
+        before_withdrawal: BeforeWithdrawal | None = None,
+        withdrawn_at: datetime | None = None,
+    ) -> list[str]:
+        return enforce(
+            self.root, self._catalog(), at, policy, before_withdrawal, withdrawn_at or at
+        )
+
+    def tombstones(self) -> tuple[Tombstone, ...]:
+        return tuple(self._catalog().tombstones.values())
+
+    def reapply_purges(self) -> list[str]:
+        return reapply(self.root, self._catalog())
+
+    def is_tombstoned(self, capture: Entry | Metadata) -> bool:
+        return is_withdrawn(self.root, capture.record_id, capture.revisit_of)
 
     def _catalog(self) -> Catalog:
         if not self.root.is_dir():

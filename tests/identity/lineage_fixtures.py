@@ -8,6 +8,7 @@ is split after both of its records were tracked; the second record has restricte
 from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 from datetime import timedelta
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -15,6 +16,7 @@ from kn.evidence.lineage import TABLE_KEYS, Row
 from kn.evidence.projection import history, subjects, successors
 from kn.evidence.ranking import Audience, Context
 from kn.evidence.records import Record
+from kn.identity.claim_placement import fragment_successor
 from kn.identity.events import event
 from kn.identity.journal import Journal
 from kn.identity.model import (
@@ -198,7 +200,9 @@ def _split(journal: Journal, claims: MemoryClaims) -> list[Record]:
 def facts(journal: Journal, claims: MemoryClaims) -> list[Record]:
     """Fact histories of every survivor subject for the internal and partner audiences."""
     state = journal.state()
-    grouped, _ = subjects(claims.claims.values(), state.resolve)
+    grouped, _ = subjects(
+        claims.claims.values(), state.resolve, split_owner=partial(fragment_successor, state)
+    )
     superseded = successors(claims.claims.values())
     rows: list[Record] = []
     for audience in (Audience(), PARTNER):

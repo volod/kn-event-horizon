@@ -1,0 +1,21 @@
+{
+  "artifacts": {
+    "avro/dataset_files.json": "1a756e1ba5319e693d29d59e7b2f4243f9dfaf87b099e547ef78cecf152cff46",
+    "avro/dataset_imports.json": "dfb727e33bea84eb398cd0b8a6d0f1e508aab9f09e723f6dc6a0e15524e179cf",
+    "avro/dataset_rows.json": "f8495c6188ca6f2c53cd77fd979db371439b1561fb3bd3acde1e7bac724a986e",
+    "contract.json": "cade681335aee2e2c454080b0bfa76b88029efb58689c11281a5ee9f1fadcc9e",
+    "dbt/sources.yaml": "373b33dcd2004558bd734732cb6ef90237eea27e729baacc035c49aca9bd2647",
+    "docs/contract.md": "d8e08f8b6eba55be2c07c12e45d66b8cb863449e73756a598f725dcf4afef2bf",
+    "elasticsearch/dataset_files.json": "f87fdeb0ba5dac5d899759e1c0b17abc1d84b3ed294022bd507852443cd96bd3",
+    "elasticsearch/dataset_imports.json": "e45d435dc4b9f0a6b1f1586218667f189ac2b804f2ab610c26b1a17762bc7aea",
+    "elasticsearch/dataset_rows.json": "576ae7166f8a4ba5dac723944a6de56f09687cb79ed440b19638259cf1d1046d",
+    "jsonschema/dataset_files.json": "dd70fcf2ab07b3d2248e3195bb20e1f55bce14ffbf6c14609b9097db84c73962",
+    "jsonschema/dataset_imports.json": "67359180b94492c2817db12a7602654f1eabca1bf6165a98cb0f13607c589a00",
+    "jsonschema/dataset_rows.json": "213c974e1158f0dd4421b38205f87c7bcdc3ac67af57b1cee4bd8b10445e7eda",
+    "postgresql/metadata.json": "0646ac93959a79a97850100331127fb2e03e240e9d0d317a8597194bc4c736cb",
+    "postgresql/schema.sql": "ece78500eb3e5ceb85f265a7c355b24eac9ee57b0b5d40b1861208cbdb471b2b",
+    "pydantic/models.py": "d24dd19fc74a61a9be80baa62d4303c577b1921e5bdaaadd07f7a75bded75cde",
+    "references.json": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+  },
+  "contract_digest": "f44250816c6f42f2bcc1803c1a3b4af31b6293615739b729be51fedfa72e1524"
+}

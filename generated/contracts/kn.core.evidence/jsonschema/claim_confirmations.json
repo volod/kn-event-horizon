@@ -10,7 +10,7 @@
           "fields": [
             "claim_key"
           ],
-          "table": "claims",
+          "table": "claim_evidence_status",
           "targetFields": [
             "claim_key"
           ]

@@ -1,5 +1,8 @@
 # Record 0070 - Dataset package locations
 
+Google Drive package support and its publication task were later withdrawn. See the
+[current local workflow](../current/data-contracts.md#satcom-package-locations-and-staging).
+
 ## Work contract
 
 ```markdown

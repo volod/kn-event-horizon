@@ -42,6 +42,8 @@ from tests.integration.identity_fixtures import seed_identity_fixture
 from tests.integration.ingestion_fixtures import (
     assert_ingestion_snapshot,
     fixture_archive,
+    fixture_dataset_blob,
+    seed_dataset_fixture,
     seed_ingestion_fixture,
 )
 from tests.integration.review_fixtures import (
@@ -62,6 +64,7 @@ FIXTURE_OWNERS = {
     "kn.system.governance",
     "kn.system.source_catalogue",
     CONTRACT_ID,
+    "kn.system.dataset_imports",
     "kn.space.satcom",
     "kn.core.semantic",
     "kn.core.human_verification",
@@ -81,6 +84,18 @@ def _snapshot(connection: Connection, contracts: Sequence[Contract]) -> dict[str
                 ).mappings()
             ]
     return result
+
+
+def _assert_dataset_snapshot(snapshot: dict[str, list[dict]], record_id: str) -> None:
+    (entry,) = snapshot["system.dataset_imports"]
+    assert entry["archive_record_id"] == record_id
+    assert entry["source_id"] == "space:satcom"
+    for relation in ("files", "rows"):
+        records = snapshot[f"system.dataset_{relation}"]
+        assert {row["source_id"] for row in records} == {"space:satcom"}
+        assert [
+            {key: value for key, value in row.items() if key != "source_id"} for row in records
+        ] == (snapshot[f"space.satcom_{relation}"])
 
 
 def _encoded(value: object) -> dict[str, str]:
@@ -229,6 +244,7 @@ def test_registered_model_fixture_rebuild_is_lossless_and_repeatable(
     archived = archive(package, tmp_path)
     raw_archive = Archive(tmp_path / "raw-archive")
     manifest = fixture_archive(raw_archive.root)
+    dataset_blob = fixture_dataset_blob(raw_archive, package)
     semantic_fixture = text_fixture()
     validate_model(semantic_fixture, REFERENCES)
     semantic_fixture = native_rows(semantic, semantic_fixture)
@@ -254,10 +270,18 @@ def test_registered_model_fixture_rebuild_is_lossless_and_repeatable(
         _drain_references(connection, evidence)
         capture = raw_archive.metadata(manifest.captures[0].record_id)
         seed_ingestion_fixture(connection, capture)
+        seed_dataset_fixture(connection, raw_archive, dataset_blob, satcom)
+        imports = next(
+            contract
+            for contract in contracts
+            if contract.contract_id == "kn.system.dataset_imports"
+        )
+        _drain_references(connection, imports)
         _drain_references(connection, ingestion_contract())
         verify(connection, contracts)
         snapshot = _snapshot(connection, contracts)
         _assert_satcom(snapshot, package, satcom)
+        _assert_dataset_snapshot(snapshot, dataset_blob)
         assert_ingestion_snapshot(snapshot, capture)
         _assert_semantic(snapshot, semantic, semantic_fixture)
         assert snapshot[TABLE_NAME] == sorted(

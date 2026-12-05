@@ -1,19 +1,17 @@
 # Data Contracts and Space Example Import
 
-The space domain has an initial SATCOM source dataset: owner-supplied, prefetched files from a real
-space source, kept as the first data integration example. More prefetched datasets will follow
-through a shared path (`prefetched-dataset-method` in the [plan](../plan.md)); today the adapter is
-SATCOM-specific. SATCOM is a subset of space, not a domain, service, or PostgreSQL schema of its
-own. This implementation supplies the first bounded profile
-of the [data contracts capability](../../design/spec.md#data-contracts). The remaining ontology content,
-matching, interchange and raw replay work stays in the [plan](../plan.md).
+The owner-supplied SATCOM example is a prefetched dataset in the space domain. Its
+[package adapter](ingestion-engine.md#local-prefetched-packages) uses the shared local
+ingestion path alongside its existing operator commands. The remaining ontology content,
+matching, interchange and full raw replay work stays in the [plan](../plan.md).
 
 ## One definition for each model
 
 `src/kn/contracts/resources/satcom/1.0.0.json` is the ODCS source of truth for the example dataset.
 It declares `domain: space` and storage schema `space`. It contains all 28 CSV tables and three
-bookkeeping tables: `satcom_imports`, `satcom_files`, and `satcom_rows`. The bundled resources ship
-in the wheel, so validation and deployment do not need network access.
+compatibility tables: `satcom_imports`, `satcom_files`, and `satcom_rows`. The registered
+`kn.system.dataset_imports` contract provides source-scoped bookkeeping for the shared loader.
+Both contracts ship in the wheel.
 
 ## Deployment set
 
@@ -25,10 +23,13 @@ deployment order, with paths relative to the registry and an optional reference 
   "contracts": [
     {"path": "system/1.0.0.json"},
     {"path": "system/source-catalogue/1.0.0.json"},
+    {"path": "system/ingestion-state/1.0.0.json"},
+    {"path": "system/dataset-imports/1.0.0.json"},
     {"path": "satcom/1.0.0.json"},
     {"path": "semantic/1.0.0.json"},
     {"path": "evidence/1.0.0.json"},
-    {"path": "identity/1.0.0.json", "references": "identity/references.json"}
+    {"path": "identity/1.0.0.json", "references": "identity/references.json"},
+    {"path": "evidence/claims/1.0.0.json"}
   ]
 }
 ```
@@ -47,9 +48,9 @@ Several contracts can share a schema; the SATCOM dataset and later prefetched da
 any reference, and `kn db upgrade|verify|rebuild` load the registry before opening a connection.
 
 `kn db upgrade` and `kn db rebuild` create every registered contract as its schema owner through the
-Alembic baseline and record each marker row. `kn db verify`, every upgrade and rebuild, and every
-import check that the marker rows equal the registry (no missing, extra or drifted contract), that
-the structure of every registered table matches its contract, and that every table in a KN schema
+Alembic baseline and record each marker row. `kn db verify`, every upgrade and rebuild, and the standalone
+SATCOM importer check that the marker rows equal the registry, that the structure of every
+registered table matches its contract, and that every table in a KN schema
 belongs to a registered contract or is one of the internal tables, `system.alembic_version` and
 `identity.projection_checkpoint`. Partitions count with their parent. To register a contract, add
 its file and entry, run `make contract-compile`, and rebuild the development database.
@@ -94,8 +95,10 @@ schema objects come from SQLAlchemy metadata, and the platform policy from typed
 
 The [shared human verification protocol](evidence-model.md) adds a registered decision-log contract
 and typed record/field targets, UTC/null semantics, authenticated reviewer context, durable history
-and transactional application. The registry defines 78 tables and 764 fields, including the
-[ingestion state contracts](ingestion-engine.md). Every table declares coverage for its record
+and transactional application. The registry defines 81 tables and 783 fields, including the
+[ingestion state](ingestion-engine.md) and
+[prefetched dataset](ingestion-engine.md#local-prefetched-packages) contracts.
+Every table declares coverage for its record
 and fields. The registry validates this at registration, and
 [the shared read projection](evidence-model.md#current-verification-reads) exposes the current
 metadata with audience filtering.
@@ -126,7 +129,8 @@ For a development model edit:
 1. Edit the `1.0.0` contract, baseline if needed, and regression fixtures.
 2. Run `make contract-compile`, review the `generated/` diff, and run `make ci`.
 3. Set `KN_ENVIRONMENT=development` and run `make db-rebuild`.
-4. Run `make satcom-import` to restore the example dataset from the source package.
+4. For a legacy SATCOM snapshot absent from the raw archive, rerun the legacy import or
+   backfill its preserved package through the enabled source profile.
 
 Rebuild now recreates all ten KN schemas, removes obsolete KN tables, loads registered reviewed
 seeds and verifies the compiled catalog. It preserves external schemas and durable files. External
@@ -149,11 +153,30 @@ Destructive downgrades are refused. The full-model release gate remains `release
 
 ## Source preservation and import
 
-`make satcom-validate` checks the package without writing. It reads the configured directory or
-ZIP directly and uses the last verified stage for Drive. `make satcom-import` validates, archives,
-checks the installed contract, and imports the package into `space`. `kn space satcom
-validate|import <location>` accepts an explicit directory or ZIP. Make loads `.env` and resolves
-relative paths from the project root through the shared shell helpers.
+The source owner enabled [`space:satcom`](../../../domains/space/sources/satcom.yaml) for
+operator-initiated private local import and replay. The
+[terms dossier](../../../domains/space/sources/dossiers/satcom.md) records the supplied edition,
+3,650-day raw retention, owner-private export and forbidden redistribution. The
+[approval record](../records/0072-source-management-approve-satcom-source.md) identifies the
+reviewed profile, registry decision and first verified capture.
+
+From the checkout, configure the governed database and `KN_RAW_ARCHIVE_DIR`, then apply the
+lifecycle registry and run the source. For the supplied ZIP in the data directory, use
+`KN_SATCOM_SOURCE` to select it explicitly.
+The database must have the current contract baseline. A development database that predates
+the shared dataset tables needs the [development rebuild workflow](data-contracts/rebuild.md).
+
+```bash
+kn db upgrade
+KN_SATCOM_SOURCE="$DATA_DIR/satcom_enriched_package.zip" \
+  kn --json source run domains/space/sources/satcom.yaml
+kn --json raw verify
+```
+
+The runner records one capture under `$KN_RAW_ARCHIVE_DIR/captures/space/space:satcom/` and
+the source-scoped bookkeeping alongside the existing `space` projection.
+`make satcom-validate` checks a directory or ZIP. The legacy `make satcom-import` and
+`kn space satcom import <location>` remain available for standalone local imports.
 
 The adapter reads exactly the 28 contracted CSV files under `reference_tables_enriched/` and
 checks their ordered headers. It rejects
@@ -175,22 +198,21 @@ Different source snapshots coexist, including conflicting assertions; identical 
 The same snapshot under a different contract digest is refused until an explicit development replay
 or reviewed migration. The import manifest records contract version, digest and adapter profile.
 
-Before the database transaction, every supplied file is copied byte-for-byte into
-`$DATA_DIR/satcom-import/<digest>/package/`, with a manifest beside it. This includes the workbook,
-PDF, dictionaries, validation report and original reference `schema.sql`. That supplied SQL file is
-archived evidence only; the application never reads it as executable schema. The adapter executes
-no source formulas or SQL. Existing archives are verified, and tampering is refused. Symlinks in
-source packages are refused. A failed database load leaves the archive available for retry.
+The source runner preserves every declared member byte for byte in the committed raw
+archive. The profile includes the workbook, PDF, dictionaries, validation report and
+supplied `schema.sql`. Source formulas, SQL and scripts stay inert. An unchanged
+package reuses its capture. A failed load leaves the blob available for replay.
 
-`satcom_files` records every file hash and length; `satcom_rows` preserves every original CSV cell
-as canonical JSON, including empty strings and lexical decimals. A single database transaction
-loads the typed projection, raw rows and import manifest. Deferred constraints roll everything back
-on failure. An import lock serializes identical snapshots. The archive has its own atomic staging
-and retry behavior.
+The standalone command keeps its immutable copy in
+`$DATA_DIR/satcom-import/<digest>/package/` with a manifest beside it. To bring a
+legacy snapshot into the raw archive, point `KN_SATCOM_SOURCE` at its preserved
+`package/` directory and run the enabled profile. The shared loader preserves the
+snapshot ID, old table keys and verification targets. The new source-scoped rows
+include file digests and every CSV cell, including empty strings and lexical decimals.
 
 ## SATCOM package locations and staging
 
-Set `KN_SATCOM_SOURCE` in `.env` to a directory, a `.zip` path, or `gdrive:<file-id>`. The
+Set `KN_SATCOM_SOURCE` in `.env` to a local directory or `.zip` path. The
 default is `$DATA_DIR/satcom_enriched_package`. Set `KN_RAW_ARCHIVE_DIR` for staging, then run
 `make satcom-fetch satcom-import`. The fetch reads the supplied package and publishes a complete
 run under `$KN_RAW_ARCHIVE_DIR/staging/space/satcom/<run-id>/`. The versioned `manifest.json`
@@ -199,29 +221,12 @@ applicable. A completed run holds the files in `package/` and retains the ZIP as
 when the location supplied one.
 
 The paired Make targets import the verified staged bytes, including for the default directory.
-On its own, `make satcom-import` reads the most recent successful stage for a configured location.
-With the location unset, standalone import reads the default directory in place. After fetching
-an explicit location with `kn space satcom fetch <location>`, use `kn space satcom import <location>
---staged` to select its stage. Drive imports use the stage. A failed fetch leaves the previous
-stage available for retry and stops the paired Make invocation before import.
+Standalone import reads the configured local package or the default directory directly. After
+fetching an explicit location with `kn space satcom fetch <location>`, use
+`kn space satcom import <location> --staged` to select its verified stage. A failed fetch leaves
+the previous stage available and stops the paired Make invocation before import.
 
-For Drive, set `KN_GDRIVE_CREDENTIALS_FILE` to a service-account key file kept under
-`$DATA_DIR/secrets/` with mode `0600`. Enable Drive API v3 for the account's project and share the
-ZIP with the account as a viewer. Upload one ZIP with regular-file entries relative to the package
-root, using Stored or Deflate compression. The fetch limits ZIPs to 64 MiB, unpacked bytes to
-256 MiB, and members to 512. It refuses Google-native items and folders and checks the downloaded
-size and SHA-256 before unpacking. OAuth exchanges the signed assertion at
-`oauth2.googleapis.com`. Drive metadata and media use `www.googleapis.com` with the read-only
-scope and no redirects. [Google service-account OAuth][google-oauth], [Drive files.get][drive-get].
-
-If the Drive checksum matches a verified stage, the fetch reports `not_modified` after one
-Drive metadata request and reuses that stage. The service-account token exchange is separate.
-Rebuilding the ZIP with the same unpacked files keeps the same snapshot and import is a no-op for
-an already loaded snapshot. Live owner publication and a changed revision from Drive are tracked
-in [publish-satcom-drive-package](../plan.md#publish-satcom-drive-package).
-
-[google-oauth]: https://developers.google.com/identity/protocols/oauth2/service-account
-[drive-get]: https://developers.google.com/workspace/drive/api/reference/rest/v3/files/get
+Repacking a ZIP with the same unpacked files preserves its snapshot identity.
 
 ## Observed package and limitations
 
@@ -248,16 +253,10 @@ ontology content, runtime semantic policies and interchange compilation remain s
 
 Known limitations, with what would reopen them:
 
-- The SATCOM import uses its own commands (`kn space satcom`), bookkeeping tables, archive
-  directory (`$DATA_DIR/satcom-import/`), and `kn.sourceProfile` of `satcom-csv/1`.
-  `prefetched-dataset-method` in the [plan](../plan.md) moves SATCOM to the shared loader
-  and adds SATCOM rebuild from the raw archive.
 - Registered contracts are package resources under `src/kn/contracts/resources/`, so source
   installations and wheels deploy the same bytes. The specification's `contracts/core/` and
   `domains/<domain>/contracts/` layout applies once contracts outside the package are deployed;
   the registry then needs a reviewed path rule for them.
-- `load_contract()` without a path still loads the SATCOM contract for the SATCOM adapter and its
-  tests. Deployment code no longer relies on it; `prefetched-dataset-method` removes the default.
 - The digest covers the source document as written. Reordering tables or `customProperties`
   entries changes the digest and `contract.json`, though every other artifact is byte-identical
   after masking the digest, so a reorder costs a development rebuild or a release version bump.
@@ -274,7 +273,7 @@ Known limitations, with what would reopen them:
   additive release-style evolution, concurrent platform bootstrap and existing role isolation.
 - `make db-verify`: Alembic head, installed contract digest, structural drift, role attributes,
   schema isolation, table/sequence default privileges and PostGIS. Probe tables are rolled back.
-- `tests/engine/test_package_staging.py` exercises Drive through a network-free API stub.
+- `tests/engine/test_package_staging.py` covers local staging, snapshot identity and failed refreshes.
   A PostGIS acceptance run with the owner-supplied enriched ZIP reproduced the original
   `7ec6001f...` snapshot and returned `already_imported` after the directory import.
   [Staging and import evidence](../records/0070-ingestion-engine-dataset-package-locations.md#owner-supplied-enriched-zip).

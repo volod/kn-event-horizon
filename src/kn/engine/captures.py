@@ -161,7 +161,12 @@ def _validators(
     policy = profile.http
     if prior is None or not (policy.etag or policy.last_modified):
         return None
-    metadata = archive.metadata(capture_ids(archive, profile, prior)[0])
+    try:
+        metadata = archive.metadata(capture_ids(archive, profile, prior)[0])
+    except ArchiveError as error:
+        if error.code == "capture_tombstoned":
+            return None
+        raise
     if (
         metadata.config_sha256 != profile.config_digest
         or metadata.code_sha256 != code_digest

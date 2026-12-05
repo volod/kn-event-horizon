@@ -8,18 +8,20 @@ from pydantic import ValidationError
 
 from kn.evidence.values import Missing, TextValue
 from kn.identity.events import event
-from kn.identity.model import ChangeSet, FieldChange, Seen
+from kn.identity.model import ChangeSet, FieldChange, Seen, Unlink
 from kn.identity.state import replay
 from kn.identity.tracking import mapping
 from kn.identity.tracking.delivery import Statement
 from kn.review.model import digest
 from tests.identity.tracking_fixtures import (
+    FRAGMENT,
     PRICE,
     RECORD,
     SOURCE,
     T0,
     MemoryClaims,
     delivery,
+    link_existing,
     linked_journal,
     price,
     track,
@@ -144,6 +146,28 @@ def _append(events, payload):
             evidence="archive:test",
         ),
     )
+
+
+def test_replay_refuses_invalid_fragment_links(tmp_path: Path) -> None:
+    journal, kn_id = linked_journal(tmp_path)
+    mint, parent_link = journal.read()
+    fragment = delivery(price("1"), fetch=1, record=FRAGMENT)
+    parent = fragment.version_payload(parent_link_id=parent_link.event_id)
+    other_source = fragment.model_copy(
+        update={"record": FRAGMENT.model_copy(update={"source": "fixture:other"})}
+    )
+    cross_source = other_source.version_payload(parent_link_id=parent_link.event_id)
+    own_record = delivery(price("1"), fetch=1).version_payload(parent_link_id=parent_link.event_id)
+    no_link = fragment.version_payload(parent_link_id=mint.event_id)
+    for payload in (cross_source, own_record, no_link):
+        with pytest.raises(ValueError, match="another record's active link"):
+            replay(_append(journal.read(), payload))
+    closed = _append(journal.read(), Unlink(record=RECORD, kn_id=kn_id))
+    with pytest.raises(ValueError, match="another record's active link"):
+        replay(_append(closed, parent))
+    link_existing(journal, FRAGMENT, kn_id)
+    with pytest.raises(ValueError, match="another record's active link"):
+        replay(_append(journal.read(), parent))
 
 
 def test_replay_checks_change_set_hashes_and_sightings(tmp_path: Path) -> None:

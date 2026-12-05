@@ -306,6 +306,174 @@
             "defaultFieldContext": "record",
             "fieldContexts": {},
             "recordFields": [
+              "evidence.claim_evidence_status.claim_key",
+              "evidence.claim_evidence_status.record_id",
+              "evidence.claim_evidence_status.source_version_id",
+              "evidence.claim_evidence_status.field_id",
+              "evidence.claim_evidence_status.source_item_key",
+              "evidence.claim_evidence_status.archive_record_id",
+              "evidence.claim_evidence_status.status",
+              "evidence.claim_evidence_status.tombstoned_at"
+            ],
+            "resolver": "contract-v1",
+            "strategy": "external"
+          }
+        },
+        {
+          "property": "kn.presence",
+          "value": [
+            {
+              "fields": [
+                "archive_record_id",
+                "tombstoned_at"
+              ],
+              "name": "archive_withdrawal",
+              "rule": "all_or_none"
+            }
+          ]
+        },
+        {
+          "property": "kn.index",
+          "value": [
+            {
+              "fields": [
+                "source_version_id",
+                "field_id",
+                "source_item_key"
+              ],
+              "method": "btree",
+              "name": "claim_evidence_status_version_idx",
+              "unique": false
+            }
+          ]
+        }
+      ],
+      "description": "Claim identities and durable evidence withdrawal status, even after raw replay omits purged values.",
+      "logicalType": "object",
+      "name": "claim_evidence_status",
+      "physicalType": "table",
+      "properties": [
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "evidence.claim_evidence_status.claim_key"
+            }
+          ],
+          "description": "Stable claim key, including claims whose payload cannot be rebuilt",
+          "logicalType": "string",
+          "name": "claim_key",
+          "primaryKey": true,
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "evidence.claim_evidence_status.record_id"
+            }
+          ],
+          "description": "Source record identity",
+          "logicalType": "string",
+          "name": "record_id",
+          "primaryKey": false,
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "evidence.claim_evidence_status.source_version_id"
+            }
+          ],
+          "description": "Source record version that made the claim",
+          "logicalType": "string",
+          "name": "source_version_id",
+          "primaryKey": false,
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "evidence.claim_evidence_status.field_id"
+            }
+          ],
+          "description": "Stable field identifier",
+          "logicalType": "string",
+          "name": "field_id",
+          "primaryKey": false,
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "evidence.claim_evidence_status.source_item_key"
+            }
+          ],
+          "description": "Set member identity when the claim describes a set item",
+          "logicalType": "string",
+          "name": "source_item_key",
+          "primaryKey": false,
+          "required": false
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "evidence.claim_evidence_status.archive_record_id"
+            }
+          ],
+          "description": "Withdrawn archive record ID when evidence is tombstoned",
+          "logicalType": "string",
+          "name": "archive_record_id",
+          "primaryKey": false,
+          "required": false
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.enum",
+              "value": [
+                "available",
+                "evidence_tombstoned"
+              ]
+            },
+            {
+              "property": "kn.fieldId",
+              "value": "evidence.claim_evidence_status.status"
+            }
+          ],
+          "description": "Availability of the claim's originating evidence",
+          "logicalType": "string",
+          "name": "status",
+          "primaryKey": false,
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "evidence.claim_evidence_status.tombstoned_at"
+            }
+          ],
+          "description": "UTC time the archive withdrew the capture",
+          "logicalType": "timestamp",
+          "name": "tombstoned_at",
+          "primaryKey": false,
+          "required": false
+        }
+      ]
+    },
+    {
+      "customProperties": [
+        {
+          "property": "kn.humanVerification",
+          "value": {
+            "defaultFieldContext": "record",
+            "fieldContexts": {},
+            "recordFields": [
               "evidence.claims.claim_key",
               "evidence.claims.kn_id",
               "evidence.claims.field_id",
@@ -630,7 +798,7 @@
                 "fields": [
                   "supersedes"
                 ],
-                "table": "claims",
+                "table": "claim_evidence_status",
                 "targetFields": [
                   "claim_key"
                 ]
@@ -1222,7 +1390,7 @@
                 "fields": [
                   "claim_key"
                 ],
-                "table": "claims",
+                "table": "claim_evidence_status",
                 "targetFields": [
                   "claim_key"
                 ]

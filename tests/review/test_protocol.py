@@ -1,5 +1,6 @@
 """Shared decisions refuse spoofing and preserve exact human provenance."""
 
+import os
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -124,6 +125,19 @@ def test_log_is_idempotent_and_refuses_corruption(tmp_path: Path) -> None:
         stream.write(b'{"torn":')
     with pytest.raises(ValueError, match="journal"):
         log.read()
+
+
+def test_first_domain_decision_keeps_all_journal_directories_private(tmp_path: Path) -> None:
+    from kn.review.authorization import authorized_storage
+    from kn.review.journal import Journal
+
+    log = Journal(tmp_path, "fixture")
+    previous_umask = os.umask(0o002)
+    try:
+        log.append(event())
+    finally:
+        os.umask(previous_umask)
+    assert authorized_storage(tmp_path, (log.path,), os.getuid())
 
 
 def test_conflict_cannot_be_resolved_by_ordinary_acceptance() -> None:

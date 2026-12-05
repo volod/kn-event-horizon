@@ -1,7 +1,7 @@
 """Canonical fact projection: subjects under survivors, knowledge-time versions and writes.
 
-Claims about a merged object are selected under its survivor. A claim whose object was split
-into several successors names no single subject; it stays unattributed until it is re-stated.
+Claims about a merged object are selected under its survivor. Claims about a split object can
+follow a source link to one successor.
 An emptied claim states no value under any condition set, so it joins its predecessor's subject.
 A claim superseded by a claim of another subject, such as a correction of its conditions, leaves
 selection when its successor is recorded (`successors`).
@@ -10,7 +10,7 @@ claims changes, so its versions depend only on stored data. `write` stores them 
 closes replaced versions.
 """
 
-from collections.abc import Collection, Iterable, Mapping
+from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from itertools import chain
@@ -27,11 +27,13 @@ from kn.evidence.records import Record
 from kn.evidence.selection import Selection, Subject, select
 from kn.evidence.store import evidence_tables, record
 
+type SplitOwner = Callable[[str, str, tuple[str, ...]], str | None]
+
 
 def subjects(
-    claims: Iterable[Claim], resolve: Resolve
+    claims: Iterable[Claim], resolve: Resolve, *, split_owner: SplitOwner | None = None
 ) -> tuple[dict[Subject, list[Claim]], list[Claim]]:
-    """Claims by survivor subject, and the claims of split objects that name no single one."""
+    """Claims by terminal subject, and any claims that cannot be placed."""
     known = list(claims)
     by_key = {claim.key: claim for claim in known}
     grouped: dict[Subject, list[Claim]] = {}
@@ -39,10 +41,13 @@ def subjects(
     for claim in known:
         home = _home(claim, by_key)
         targets = resolve(home.kn_id)
-        if len(targets) != 1:
+        owner = targets[0] if len(targets) == 1 else None
+        if owner is None and split_owner is not None:
+            owner = split_owner(home.record_id, home.source_version_id, targets)
+        if owner is None:
             unattributed.append(claim)
             continue
-        grouped.setdefault(Subject.of(home, targets[0]), []).append(claim)
+        grouped.setdefault(Subject.of(home, owner), []).append(claim)
     return grouped, unattributed
 
 
@@ -93,6 +98,8 @@ def history(
     policy: UpdatePolicy,
     context: Context,
     superseded: Mapping[str, datetime] | None = None,
+    *,
+    withdrawn: Mapping[str, datetime] | None = None,
 ) -> list[Version]:
     """Fact versions in knowledge order; a version ends when the next starts or nothing applies.
 
@@ -105,17 +112,29 @@ def history(
     keys = {claim.key for claim in known}
     retiring = {key: at for key, at in (superseded or {}).items() if key in keys}
     recorded = {claim.recorded_at for claim in known} | set(retiring.values())
-    times = sorted(recorded | _review_times(context.reviews, known))
+    removed = {key: at for key, at in (withdrawn or {}).items() if key in keys}
+    times = sorted(recorded | set(removed.values()) | _review_times(context.reviews, known))
     versions: list[Version] = []
     current: Selection | None = None
     for instant in times:
-        visible = [claim for claim in known if claim.recorded_at <= instant]
+        visible = _visible_claims(known, instant, removed)
         at = replace(context, reviews=context.reviews.at(instant))
         retired = frozenset(key for key, time in retiring.items() if time <= instant)
         result = select(subject, visible, policy, at, instant, current, retired)
         arrived = {claim.key for claim in visible if claim.recorded_at == instant}
         current = _record(versions, current, result, instant, arrived)
     return versions
+
+
+def _visible_claims(
+    claims: list[Claim], instant: datetime, withdrawn: Mapping[str, datetime]
+) -> list[Claim]:
+    return [
+        claim
+        for claim in claims
+        if claim.recorded_at <= instant
+        and (claim.key not in withdrawn or instant < withdrawn[claim.key])
+    ]
 
 
 def _record(

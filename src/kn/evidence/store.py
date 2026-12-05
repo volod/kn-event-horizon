@@ -11,6 +11,7 @@ from kn.contracts.loader import load_contract
 from kn.contracts.model import Contract
 from kn.contracts.schemas import RESOURCES
 from kn.contracts.sqlalchemy import metadata
+from kn.evidence.availability import ClaimEvidenceStatus
 from kn.evidence.model import Claim, Confirmation
 from kn.evidence.records import Record
 
@@ -37,6 +38,7 @@ def record(
 
     The caller owns the transaction. Foreign keys are deferred, so rows may arrive in any
     order within it. A key already stored with other content fails the whole batch.
+    The count covers evidence rows, excluding the claim identity projection.
     """
     if not connection.in_transaction():
         raise ValueError("evidence writes require a caller-owned transaction")
@@ -44,6 +46,9 @@ def record(
     added = 0
     with connection.begin_nested():
         for item in _expanded(records):
+            if isinstance(item, Claim):
+                status = ClaimEvidenceStatus.available(item)
+                _write(connection, tables[status.TABLE], status)
             added += _write(connection, tables[item.TABLE], item)
     return added
 

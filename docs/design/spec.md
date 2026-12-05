@@ -175,7 +175,7 @@ At publication, each mart row or exported fact must have supporting evidence per
 audience and use. This covers interchange packages and values written to a counterpart such as
 InvenTree. Recompute the selection using eligible evidence. A restricted source cannot
 supply the winning value through an unrestricted citation. Rebuild and restore apply the current
-rights decisions and tombstones before opening reader access.
+rights decisions and the current withdrawal and purge records before opening reader access.
 
 | Domain | Unit of analysis | Fixture that detects a wrong join or count |
 | --- | --- | --- |
@@ -231,6 +231,8 @@ Raw storage uses [dedicated roots](#storage-roots).
 | --- | --- |
 | `$KN_RAW_ARCHIVE_DIR/captures/<domain>/<source-id>/<run-id>/` | Committed batches |
 | `$KN_RAW_ARCHIVE_DIR/tombstones/` | Retention and withdrawal records |
+| `$KN_RAW_ARCHIVE_DIR/purges/` | Durable archive object removal records |
+| `$KN_RAW_ARCHIVE_DIR/claim-withdrawals/` | Claim identities affected by capture withdrawal |
 | `$KN_RAW_ARCHIVE_DIR/staging/` | Unpublished inputs and batches |
 | `$KN_RAW_INDEX_DIR/` | Rebuildable Parquet fetch ledger |
 
@@ -576,7 +578,7 @@ review output and cannot redefine contracts.
 SATCOM is the first prefetched source dataset: owner-supplied files from a real space source,
 integrated as a data example. More prefetched datasets follow it, and each comes through the same
 shared path as any `bulk_file` source, with its own contract and no dataset-specific engine code.
-Its package can stay local or be published on Google Drive, as described under
+Its package is imported from local storage, as described under
 [prefetched datasets](#ingestion-engine).
 The initial SATCOM import contract preserves all 28 reference tables, native textual IDs,
 composite keys, deferrable references, enums, decimal values, partial dates, claims, source
@@ -1172,7 +1174,7 @@ Sources are managed in two layers.
 | --- | --- |
 | identity | Catalogue reference, labels in `en` and `uk`, owner |
 | access | Method (`http_json`, `http_csv`, `http_xml`, `feed`, `bulk_file`, `curated_file`, `html_permitted`, `adapter_api` with a named reviewed adapter such as `inventree`), endpoints, allowed hosts, redirect policy, auth environment alias, request budget, rate limits, conditional requests |
-| schedule | Cron in UTC, freshness threshold (default twice the schedule interval) |
+| schedule | UTC cron with a default freshness threshold of twice the schedule interval, or operator-initiated runs with an explicit freshness threshold |
 | cursor | `snapshot_hash`, `updated_since`, `id_range`, or `window` with overlap; separate backfill namespace |
 | raw | Format (`warc` or `blob`), retention, redistribution |
 | parse | Parser entry point under `kn.domains.<domain>`, native schema or codebook edition, schema fingerprint |
@@ -1180,7 +1182,7 @@ Sources are managed in two layers.
 | quality | Required fields, ranges, expected volume, quarantine limit, batch-stop conditions |
 | errors | Source conditions -> standard error codes and retry class |
 | monitoring | Freshness SLA, alert thresholds, expected record counts |
-| rights | Terms URI, reviewer and review time, licence, export policy, retention |
+| rights | HTTPS terms URI or a local prefetched package dossier, reviewer and review time, licence, export policy, retention |
 | approval | State, approver, approval reference, and approved endpoints, total requests, total body bytes and expiry for sampling |
 
 `kn source validate` refuses an enabled configuration that lacks a rights review, an approval
@@ -1201,7 +1203,7 @@ errors are never retried.
    source's suite is rerun.
 5. Review and merge.
 6. The owner approves enablement (a human-lane task).
-7. Scheduled runs begin.
+7. Runs follow the approved cron schedule or start on operator request for a manual profile.
 
 Status monitoring covers, per source: last success, last attempt, state, a stale flag, record,
 claim, reject, and quarantine counts, bytes, requests used against the budget, cursor lag, and the
@@ -1266,23 +1268,13 @@ a copy can move without a Git change. Unset, the location is the configured defa
 | --- | --- | --- |
 | Local directory | A path | Read in place |
 | Local archive | A path ending in `.zip` | Unpacked into the run directory |
-| Google Drive file | `gdrive:<file-id>` | Drive API v3, read-only, with a service-account key from a secret file |
+Staging writes package runs under `$KN_RAW_ARCHIVE_DIR/staging/<domain>/<source-id>/<run-id>/`.
+ZIP readers enforce limits on archive size, unpacked bytes and member count, and refuse absolute
+and parent paths, links and duplicate names. Snapshot identity covers the unpacked files, so
+repacking identical files preserves the snapshot. Changed snapshots import beside earlier ones.
 
-A Drive fetch reads the file's metadata first: name, MIME type, size, SHA-256, and head revision.
-When the SHA-256 equals the last fetched one, the run ends `not_modified` after that one request.
-Otherwise the fetch downloads within the declared size limit, checks the bytes against the SHA-256,
-and stages them to `$KN_RAW_ARCHIVE_DIR/staging/<domain>/<source-id>/<run-id>/` before unpacking. The
-item must be a ZIP file. Google Docs, Sheets, and folder items are refused: conversion changes bytes,
-and a folder is not one snapshot. Unpacking refuses absolute and parent paths, links, duplicate
-names, and archives over the declared file count or unpacked size. The snapshot identity covers the
-unpacked files, so republishing identical files is a no-op even when the ZIP was rebuilt, and each
-changed snapshot imports beside the earlier ones. Drive metadata and data use
-`www.googleapis.com`. Service-account token exchange uses `oauth2.googleapis.com`. Both use the
-fixed endpoints and TLS checks of [source safety](#source-safety-and-data-rights). The key file path
-comes from the environment, and the key never appears in Git, logs, raw records, or stored URIs.
-The Drive file ID may be committed, because only the shared service account can read the file.
-Periodic re-import runs through [orchestration](#orchestration); before that, an operating-system
-timer may run the same command.
+Network acquisition fetches approved remote source sites and APIs under the source onboarding and
+safety rules. Google Drive publication and package import are possible future extensions.
 
 **TDD growth rule.** The engine starts as a skeleton proven on a synthetic fixture source. Each real
 source then adds failing fixture tests first, then the general engine change that makes them pass.
@@ -1291,8 +1283,7 @@ suites plus a full rebuild from the fixture archive. Logs are structured English
 redacted.
 
 Boundary: no exactly-once network claim, and no per-source special cases inside the core.
-Prefetched datasets use no link-sharing download URLs, no Drive folder listing, no writes to Drive,
-and no coding-agent connector in the pipeline.
+Prefetched datasets use local paths.
 
 Evaluation:
 
@@ -1301,15 +1292,12 @@ Evaluation:
   source each produce the declared status, with no cursor jump and with secrets redacted.
 - Existing good facts are kept and marked stale.
 - Two rebuilds produce identical canonical tables by row hash.
-- The same package files give the same snapshot identity from a local directory, a local ZIP, and
-  a Drive file. An unchanged Drive file costs one metadata request and imports nothing.
-- A ZIP with a parent path, a link, a duplicate name, or too many or too large files, a Google-native
-  Drive item, and a download whose SHA-256 differs from its metadata are refused before import.
+- The same package files give the same snapshot identity from a local directory and a local ZIP.
+- A ZIP with a parent path, a link, a duplicate name, or too many or too large files is refused
+  before import.
 
 Negative result: when a source cannot be expressed by configuration plus a parser, the engine gains
-a general mechanism with tests, or the source stays disabled. When the Drive API cannot serve the
-package within the declared limits, the dataset stays on a local location with the reason
-recorded.
+a general mechanism with tests, or the source stays disabled.
 
 ### Book sources
 
@@ -1658,8 +1646,9 @@ Kestra OSS runs standalone with a PostgreSQL backend in its own `kestra` databas
 Process task runner inside a dedicated non-root image that contains the pinned `kn` package and
 runs `kn source run`. No host Docker socket is mounted.
 
-Flows are generated from enabled crawler configurations: namespace `kn.<domain>`, flow ID equal to
-the source slug, cron in UTC, concurrency 1, and retries only for transient error classes. They are
+Flows are generated from enabled crawler configurations with an approved cron schedule. They use
+namespace `kn.<domain>`, the source slug as flow ID, UTC cron, concurrency 1, and retries only
+for transient error classes. They are
 deployed through the Kestra API with scoped credentials, and a check detects drift. dbt refreshes
 are debounced. The engine stays fully usable without Kestra through the CLI. Kestra's native
 administration UI uses English.
@@ -1669,7 +1658,7 @@ external input.
 
 Evaluation:
 
-- Flow generation is deterministic.
+- Flow generation is deterministic and selects only enabled sources with a cron schedule.
 - A scheduled run over a declared window records correct statuses within request budgets.
 - A worker killed mid-run retries without duplicates.
 - A restart resumes from the committed checkpoints.
@@ -1807,7 +1796,8 @@ missing conditions.
 - **Access.** A reverse proxy with TLS and authentication fronts Superset and Kestra on a private
   network. Superset roles are `analyst_read`, `dashboard_author`, and `admin`.
 - **Backups.** Nightly compressed per-database backups plus globals, committed batches and
-  tombstones from `KN_RAW_ARCHIVE_DIR`, decision logs, the identity event log, the exchange ledger,
+  withdrawal and purge records from `KN_RAW_ARCHIVE_DIR`, decision logs, the identity event log,
+  the exchange ledger,
   and Git release artifacts. Rebuild the fetch index in `KN_RAW_INDEX_DIR` after restoring the archive.
   Copies are kept for 7 days daily and 4 weeks weekly. Proposed objectives are RPO <= 24 h and
   RTO <= 8 h, validated by a restore drill. An off-host encrypted destination is required beyond

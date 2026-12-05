@@ -1,0 +1,487 @@
+version: 1
+identity:
+  source_id: space:satcom
+  labels:
+    en: SATCOM supplied dataset
+    uk: "\u041D\u0430\u0434\u0430\u043D\u0438\u0439 \u043D\u0430\u0431\u0456\u0440\
+      \ \u0421\u0410\u0422\u041A\u041E\u041C"
+  owner: space-maintainers
+access:
+  method: bulk_file
+  package:
+    location_env: KN_SATCOM_SOURCE
+    default_directory: satcom_enriched_package
+    dataset_contract:
+      id: kn.space.satcom
+      version: 1.0.0
+    expected_files:
+    - path: reference_tables_enriched/aliases_crosswalk.csv
+      headers:
+      - alias_id
+      - entity_id
+      - alias
+      - alias_type
+      - valid_from
+      - valid_to
+      - source_id
+      - notes
+    - path: reference_tables_enriched/classifications.csv
+      headers:
+      - class_id
+      - scheme
+      - code
+      - label_uk
+      - label_en
+      - parent_class_id
+      - definition_uk
+      - origin
+    - path: reference_tables_enriched/compatibility.csv
+      headers:
+      - compatibility_id
+      - subject_id
+      - program_id
+      - compatibility_type
+      - status
+      - claim_id
+    - path: reference_tables_enriched/constellations_programs.csv
+      headers:
+      - program_id
+      - name
+      - entity_kind
+      - orbit_class
+      - primary_segment
+      - lifecycle_status
+      - status_as_of
+      - operator_org_id
+      - owner_org_id
+      - country_iso2
+      - user_class
+      - coverage_scope
+      - planned_spacecraft_total
+      - first_launch_date
+      - service_start_date
+      - altitude_km_nominal
+      - inclination_deg_nominal
+      - isl_type
+      - ukraine_service_status
+      - website_url
+      - notes
+    - path: reference_tables_enriched/countries.csv
+      headers:
+      - country_iso2
+      - name_uk
+      - name_en
+      - region
+      - is_ukraine_neighbor
+    - path: reference_tables_enriched/deployment_observations.csv
+      headers:
+      - observation_id
+      - program_id
+      - spacecraft_model_id
+      - status_metric
+      - count
+      - observation_date
+      - definition_uk
+      - information_character
+      - claim_id
+    - path: reference_tables_enriched/enabling_devices_technologies.csv
+      headers:
+      - tech_id
+      - name
+      - category
+      - vendor_org_id
+      - example_products
+      - function_uk
+      - expected_effect_uk
+      - effect_evidence_type
+      - application_conditions_uk
+      - maturity
+      - compatibility_uk
+      - dependencies_uk
+      - customer_relevance_uk
+      - claim_id
+    - path: reference_tables_enriched/entity_classifications.csv
+      headers:
+      - entity_id
+      - class_id
+      - basis
+    - path: reference_tables_enriched/entity_registry.csv
+      headers:
+      - entity_id
+      - entity_table
+      - display_name
+    - path: reference_tables_enriched/evidence_claims.csv
+      headers:
+      - claim_id
+      - entity_id
+      - field_key
+      - raw_value
+      - value_num
+      - value_text
+      - unit
+      - qualifier
+      - value_min
+      - value_max
+      - fact_date
+      - valid_from
+      - valid_to
+      - access_date
+      - source_id
+      - locator
+      - quote
+      - information_character
+      - comment
+      - contradiction_group
+      - is_canonical
+      - selection_rule
+      - formula
+      - input_claim_ids
+      - verification_status
+      - origin
+    - path: reference_tables_enriched/field_dictionary.csv
+      headers:
+      - field_key
+      - entity_table
+      - field_group
+      - unit
+      - description_uk
+      - applies_to
+    - path: reference_tables_enriched/financial_observations.csv
+      headers:
+      - fin_id
+      - entity_id
+      - basis
+      - comparison_group
+      - amount
+      - currency
+      - amount_usd_nominal
+      - fx_id
+      - fact_date
+      - period_start
+      - period_end
+      - counterparty_org_id
+      - price_region
+      - package_scope
+      - claim_id
+      - notes
+    - path: reference_tables_enriched/fx_rates.csv
+      headers:
+      - fx_id
+      - currency
+      - usd_per_unit
+      - rate_date
+      - source_id
+      - notes
+    - path: reference_tables_enriched/ground_infrastructure.csv
+      headers:
+      - ground_id
+      - name
+      - infra_type
+      - operator_org_id
+      - program_id
+      - country_iso2
+      - location_text
+      - sites_count
+      - bands_text
+      - status
+      - claim_id
+      - notes
+    - path: reference_tables_enriched/launch_configurations.csv
+      headers:
+      - config_id
+      - lv_id
+      - config_name
+      - recovery_mode
+      - orbit_type
+      - altitude_km
+      - apogee_km
+      - inclination_deg
+      - payload_kg
+      - qualifier
+      - claim_id
+      - notes
+    - path: reference_tables_enriched/launch_events_contracts.csv
+      headers:
+      - event_id
+      - event_type
+      - program_id
+      - lv_id
+      - customer_org_id
+      - provider_org_id
+      - announced_date
+      - event_date
+      - window_start
+      - window_end
+      - launches_count
+      - spacecraft_count
+      - status
+      - claim_id
+      - notes
+    - path: reference_tables_enriched/launch_vehicles.csv
+      headers:
+      - lv_id
+      - name
+      - family
+      - provider_org_id
+      - country_iso2
+      - status
+      - first_flight_date
+      - stages
+      - reusability
+      - height_m
+      - diameter_m
+      - liftoff_mass_t
+      - fairing_diameter_m
+      - fairing_height_m
+      - flights_total
+      - flights_successful
+      - flights_as_of
+      - export_access_note
+      - notes
+    - path: reference_tables_enriched/opportunity_evidence.csv
+      headers:
+      - opportunity_id
+      - claim_id
+    - path: reference_tables_enriched/organization_relationships.csv
+      headers:
+      - relationship_id
+      - from_org_id
+      - to_org_id
+      - relationship_type
+      - share_pct
+      - start_date
+      - end_date
+      - program_id
+      - claim_id
+      - notes
+    - path: reference_tables_enriched/organizations.csv
+      headers:
+      - org_id
+      - name
+      - legal_name
+      - country_iso2
+      - org_type
+      - ownership_type
+      - parent_org_id
+      - status
+      - website_url
+      - public_contact_channel
+      - competencies
+      - notes
+    - path: reference_tables_enriched/parameter_gaps.csv
+      headers:
+      - gap_id
+      - entity_id
+      - field_key
+      - field_group
+      - null_reason
+      - decision_impact
+      - next_step_uk
+    - path: reference_tables_enriched/partnerships_opportunities.csv
+      headers:
+      - opportunity_id
+      - opportunity_type
+      - title_uk
+      - counterparty_org_id
+      - program_id
+      - factual_basis_uk
+      - required_competencies_uk
+      - dependencies_uk
+      - open_questions_uk
+      - analyst_assumption_uk
+      - readiness
+      - ukraine_access_note
+      - basis_claim_id
+    - path: reference_tables_enriched/program_organizations.csv
+      headers:
+      - program_id
+      - org_id
+      - role
+      - claim_id
+    - path: reference_tables_enriched/search_coverage.csv
+      headers:
+      - coverage_id
+      - category
+      - region
+      - sources_checked
+      - entities_found
+      - open_gaps_uk
+      - saturation
+      - check_date
+    - path: reference_tables_enriched/services_offerings.csv
+      headers:
+      - service_id
+      - name
+      - provider_org_id
+      - program_id
+      - service_type
+      - channel
+      - region_scope
+      - ukraine_availability
+      - dl_mbps_claimed
+      - ul_mbps_claimed
+      - latency_ms_claimed
+      - sla_note
+      - terms_note
+      - claim_id
+      - notes
+    - path: reference_tables_enriched/sources.csv
+      headers:
+      - source_id
+      - url
+      - title
+      - publisher
+      - document_date
+      - document_revision
+      - document_type
+      - language
+      - access_date
+      - http_status
+      - content_kind
+      - content_sha256
+      - verification_status
+      - archive_url
+      - notes
+    - path: reference_tables_enriched/spacecraft_models.csv
+      headers:
+      - spacecraft_model_id
+      - program_id
+      - name
+      - generation
+      - manufacturer_org_id
+      - bus_platform
+      - launch_mass_kg
+      - dry_mass_kg
+      - power_kw
+      - design_life_years
+      - payload_architecture
+      - design_capacity_gbps
+      - isl_type
+      - first_launch_date
+      - norad_id
+      - cospar_id
+      - orbital_position
+      - notes
+    - path: reference_tables_enriched/terminal_models.csv
+      headers:
+      - terminal_id
+      - name
+      - family
+      - revision
+      - manufacturer_org_id
+      - primary_program_id
+      - form_factor
+      - service_class
+      - antenna_type
+      - multi_orbit
+      - aperture_w_mm
+      - aperture_h_mm
+      - depth_mm
+      - mass_antenna_kg
+      - mass_with_mount_kg
+      - mass_device_with_battery_kg
+      - mass_idu_kg
+      - mass_psu_kg
+      - mass_with_mount_cable_kg
+      - mass_installed_kg
+      - mass_packaged_kg
+      - mass_unspecified_kg
+      - mass_basis_note
+      - power_idle_w
+      - power_typical_w
+      - power_avg_min_w
+      - power_avg_max_w
+      - power_peak_w
+      - dc_input_min_v
+      - dc_input_max_v
+      - dl_peak_mbps
+      - ul_peak_mbps
+      - speed_basis
+      - eirp_dbw
+      - gt_dbk
+      - fov_deg
+      - min_elevation_deg
+      - ip_rating
+      - temp_min_c
+      - temp_max_c
+      - interfaces
+      - availability_status
+      - availability_as_of
+      - notes
+    - path: catalog_enriched_ua.md
+      required: false
+    - path: dashboard_enriched.pdf
+      required: false
+    - path: data_dictionary_enriched_ua.md
+      required: false
+    - path: enrichment_validation.json
+      required: false
+    - path: satcom_constellations_global_enriched.xlsx
+      required: false
+    - path: schema.sql
+      required: false
+    - path: source-note.txt
+      required: false
+    csv_dialect:
+      encoding: utf-8-sig
+      delimiter: ','
+      quotechar: '"'
+    limits:
+      max_archive_bytes: 67108864
+      max_unpacked_bytes: 268435456
+      max_files: 512
+    additional_files: forbid
+schedule:
+  manual: true
+  timezone: UTC
+  freshness_seconds: 1209600
+cursor:
+  strategy: snapshot_hash
+  backfill_namespace: history
+raw:
+  format: blob
+  retention_days: 3650
+  redistribution: forbidden
+parse:
+  entry_point: kn.domains.space.satcom.adapter:adapter
+  native_schema: satcom-csv/1
+  schema_fingerprint: da2abfeadfbdca862c6144358576422fa5b48dcf078aad6a28478f2a65187246
+mapping:
+  record_key:
+  - import_id
+  fields: []
+quality:
+  required_fields: []
+  ranges: []
+  expected_volume:
+    min: 0
+    max: 1000000
+  quarantine_limit: 0
+  batch_stop:
+  - schema_drift
+  - integrity_lost
+errors: []
+monitoring:
+  freshness_sla_seconds: 21600
+  alert_thresholds:
+    consecutive_failures: 3
+    cursor_lag_seconds: 21600
+  expected_records:
+    min: 0
+    max: 1000000
+rights:
+  permission: granted
+  terms_file: domains/space/sources/dossiers/satcom.md
+  reviewer: source-owner
+  reviewed_at: '2026-12-05T14:11:07Z'
+  licence: Owner permission for private local import
+  export_policy: owner_private
+  retention_days: 3650
+approval:
+  state: enabled
+  approver: source-owner
+  reference: approve-satcom-source-0072
+verification:
+  fixtures:
+  - tests/domains/space/satcom/real_sample.json
+  test_report: domains/space/sources/dossiers/satcom-fixtures.xml

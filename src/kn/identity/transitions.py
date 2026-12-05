@@ -60,7 +60,7 @@ def _reclassify(state: State, payload: Reclassify, event: Event) -> None:
     state.set_status(item, "retired", event.event_id)
     state.redirect(item, (payload.successor.kn_id,), event.event_id)
     for holding in state.owned(payload.kn_id).values():
-        state.transfer(holding, payload.successor.kn_id)
+        state.transfer(holding, payload.successor.kn_id, event)
 
 
 def _merge(state: State, payload: Merge, event: Event) -> None:
@@ -73,7 +73,7 @@ def _merge(state: State, payload: Merge, event: Event) -> None:
     state.redirect(item, (target.kn_id,), event.event_id)
     state.revise(target, event.event_id)
     for holding in state.owned(item.kn_id).values():
-        state.transfer(holding, target.kn_id)
+        state.transfer(holding, target.kn_id, event)
 
 
 def _require_authority(state: State, merge: Merge, proof: Identifier, at: datetime) -> None:
@@ -117,4 +117,4 @@ def _split(state: State, payload: Split, event: Event) -> None:
     for key in payload.successors:
         state.revise(state.objects[key], event.event_id)
     for key, holding in owned.items():
-        state.transfer(holding, assignments[key])
+        state.transfer(holding, assignments[key], event)

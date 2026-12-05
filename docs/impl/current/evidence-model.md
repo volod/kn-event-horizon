@@ -18,7 +18,7 @@ Existing source verification labels retain their meanings and grant no human tim
 
 The registered `kn.core.evidence` ODCS contract,
 [`resources/evidence/claims/1.0.0.json`](../../../src/kn/contracts/resources/evidence/claims/1.0.0.json),
-shares the `evidence` schema with `kn.core.human_verification`. It defines 11 tables and 149
+shares the `evidence` schema with `kn.core.human_verification`. It defines 12 tables and 158
 fields at development version `1.0.0`.
 `make contract-compile` writes its reviewed artifacts under
 [`generated/contracts/kn.core.evidence/`](../../../generated/contracts/kn.core.evidence/docs/contract.md).
@@ -27,6 +27,7 @@ fields at development version `1.0.0`.
 | --- | --- | --- |
 | `evidence_records` | `evidence_id` | Source, fetch and archive record IDs, redacted origin URI, fetch time, locator kind and locator, rights, licensed excerpt, code and contract digests, curator |
 | `claims` | `claim_key` | KN ID, stable field ID, conditions, source record and version, optional source item key, change set and kind, predecessor, decision reference, provenance copy, original value and unit, one typed value or missing reason, unit conversion, assertion type, evidence class, extraction confidence, imported source label, event/published/valid times with precision, observed and recorded times |
+| `claim_evidence_status` | `claim_key` | Claim identity, source record and version, field and optional set item, availability, withdrawn archive record ID and UTC withdrawal time |
 | `claim_confirmations` | `confirmation_id` | Re-observation of an unchanged claim: source version, evidence, fetch, observed time |
 | `aliases` | `alias_id` | Weak alias with language, normalized key and normalizer, citing its claim; not unique |
 | `text_translations` | `translation_id` | Derived translation of a text claim with method and provenance; one per language |
@@ -82,6 +83,11 @@ same evidence ID and claim key. Any change to code digest, locator, source versi
 value gives a new key. A tracked set claim also binds its `source_item_key` in the claim key.
 Scalar claim keys and record review target hashes retain their original format. The item key is
 available as a field review target. A confirmation is keyed by claim, source version and fetch.
+Claim writes register the claim
+identity in `claim_evidence_status`. Its status defaults to `available`. A
+[retention sweep](ingestion-engine.md#capture-retention) marks the identity
+`evidence_tombstoned`. Predecessors and confirmations reference that identity, which survives
+even when a rebuild has no payload for the withdrawn claim.
 
 ## Idempotent writes
 
@@ -211,14 +217,17 @@ member fills and a departed one replaces.
 
 ## Fact projection
 
-`kn.evidence.projection.subjects(claims, resolve)` groups claims by subject under their terminal
-survivor, using `State.resolve` from the identity registry. An emptied claim joins its
-predecessor's subject. A claim about a split object names no single subject and is returned as
-unattributed. `successors(claims)` gives, for each superseded claim, when its first successor was
-recorded, whatever that successor's subject.
-`history(subject, claims, policy, context, superseded)` replays selection at every claim
+`kn.evidence.projection.subjects(claims, resolve, split_owner=...)` groups claims by subject under
+their terminal survivor, using `State.resolve` from the identity registry. Fact refresh passes the
+identity placement function to assign a fragment claim through its version's recorded parent link
+when the object has split. An emptied claim joins its predecessor's subject. Claims whose split
+object resolves to several successors without fragment placement are returned as unattributed.
+`successors(claims)` gives, for each superseded claim, when its first successor was recorded,
+whatever that successor's subject.
+`history(subject, claims, policy, context, superseded, withdrawn=...)` replays selection at every claim
 recording time of the subject, every time a decision about its claims changes and every time
-`superseded` retires one of them, using only decisions recorded by then. It returns `Version`s with
+`superseded` retires one of them, using only decisions recorded by then. The withdrawal time
+ends a claim's eligibility for selection. It returns `Version`s with
 half-open knowledge intervals. Decisions about other claims add no replay, so the cost of a
 subject does not grow with the size of the review log. Pass `successors` of every stored claim,
 as the review CLI's refresh does. A claim that changes nothing a version states, such as an
@@ -472,7 +481,12 @@ journals, reapplies exact matches idempotently and reports each decision as `app
 `stale`, or `incompatible`. A missing claim candidate is an orphan even if its queue row survives.
 Unresolved events remain in the log. `list` reports unattached events without applying them.
 A decision whose SQL transaction failed can be recovered with replay, retaining its original actor,
-times and ID. Automatic replay after raw restoration remains owned by `rebuild-from-raw`.
+times and ID. [Development rebuild](ingestion-engine.md#rebuild-from-raw) restores queue decisions
+and direct approvals from root and domain journals after archive replay. Its private
+`verification_replay` report includes exact target IDs and states, plus decision IDs for queue
+entries. Missing evidence targets are orphaned. Missing targets from separately restored datasets
+stay pending. Changed targets stay stale and retain their original decisions only in the journal.
+New domain journals create both `decisions/` and the domain directory with owner-only access.
 
 Verification is network-free: `tests/review/` covers protocol, causal selection, safe paths and
 English/JSON goldens; `tests/integration/test_review_queue.py`,
@@ -502,10 +516,10 @@ These include the accepted and scheduled findings of the
   `kn.updatePolicy`; the queue stores decisions and exposes applied `Reviews` without inventing a
   policy. The CLI refreshes canonical histories for fields with a registered policy. Fixture tests
   exercise selection with explicit policies.
-- Fact history uses current identity resolution for every version; facts stored under a KN ID
-  that was later merged are not closed automatically. Rebuild the projection after a merge. The
-  [lineage lookup](object-identity.md#lineage-lookup) reports such a fact as
-  `fact_subject_superseded`.
+- Fact history uses current identity resolution for every version. The
+  [lineage lookup](object-identity.md#lineage-lookup) reports stored facts under superseded KN IDs
+  as `fact_subject_superseded`. Use `refresh(..., replace_history=True)` to replace those histories
+  from the stored claims after a merge or split.
 - Corroboration counts distinct effective source IDs. Syndicated copies under different source IDs
   are not detected.
 - A fact version's outcome, deciding criterion and runner-up describe it when it opened, so they

@@ -1,17 +1,21 @@
 """Refresh canonical histories using applied queue decisions and declared field policies."""
 
 from collections.abc import Collection, Mapping, Sequence
+from datetime import datetime
+from functools import partial
 
 import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 
 from kn.contracts.model import Contract
 from kn.contracts.physical import extensions
+from kn.evidence.availability import TOMBSTONED, ClaimEvidenceStatus
 from kn.evidence.policy import UpdatePolicy
 from kn.evidence.projection import history, subjects, successors, write
 from kn.evidence.ranking import Context, RankTable
 from kn.evidence.read import claims
 from kn.evidence.store import evidence_tables
+from kn.identity.claim_placement import fragment_successor
 from kn.identity.journal import Journal
 from kn.review.model import Decision
 from kn.review.selection import accepted_reviews
@@ -31,6 +35,7 @@ def refresh(
     tables: Mapping[str, sa.Table] | None = None,
     *,
     touched: Collection[tuple[str, str]] | None = None,
+    replace_history: bool = False,
 ) -> None:
     """Rewrite fact histories of declared fields; `touched` limits them to (KN ID, field ID).
 
@@ -41,6 +46,9 @@ def refresh(
     policies = _policies(contracts, touched)
     if not policies:
         return
+    if replace_history:
+        _clear_histories(connection, tables, policies)
+    withdrawn = _withdrawn(connection, tables)
     state = identity.state()
     scope = (
         None
@@ -48,14 +56,33 @@ def refresh(
         else {(kn_id, field) for item, field in touched for kn_id in state.resolve(item)}
     )
     stored = list(claims(connection, tables))
-    grouped, _ = subjects(stored, state.resolve)
+    grouped, _ = subjects(stored, state.resolve, split_owner=partial(fragment_successor, state))
     superseded = successors(stored)
     reviews = accepted_reviews(applied(connection))
     context = Context(ranks=RankTable.read(), reviews=reviews, resolve=state.resolve)
     for subject, values in grouped.items():
         policy = policies.get(subject.field_id)
         if policy is not None and (scope is None or (subject.kn_id, subject.field_id) in scope):
-            write(connection, history(subject, values, policy, context, superseded), tables)
+            versions = history(subject, values, policy, context, superseded, withdrawn=withdrawn)
+            write(connection, versions, tables)
+
+
+def _clear_histories(
+    connection: Connection, tables: Mapping[str, sa.Table], policies: Mapping[str, UpdatePolicy]
+) -> None:
+    facts, outcomes = tables["canonical_facts"], tables["selection_outcomes"]
+    fields = facts.c.field_id.in_(policies)
+    versions = sa.select(facts.c.fact_version_id).where(fields)
+    connection.execute(outcomes.delete().where(outcomes.c.fact_version_id.in_(versions)))
+    connection.execute(facts.delete().where(fields))
+
+
+def _withdrawn(connection: Connection, tables: Mapping[str, sa.Table]) -> dict[str, datetime]:
+    status = tables[ClaimEvidenceStatus.TABLE]
+    query = sa.select(status.c.claim_key, status.c.tombstoned_at).where(
+        status.c.status == TOMBSTONED
+    )
+    return {row.claim_key: row.tombstoned_at for row in connection.execute(query)}
 
 
 def _policies(

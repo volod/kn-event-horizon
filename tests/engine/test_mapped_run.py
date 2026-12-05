@@ -179,8 +179,9 @@ def test_bad_rows_quarantine_and_mapped_claims_load(
     assert (again["status"], again["claim_count"]) == ("not_modified", 0)
     monkeypatch.setattr("kn.engine.http.network.address_for", forbid_network)
     build_database(engine, tmp_path)
+    assert claims_by_field(engine) == claims
     replayed = invoke(profile, caplog, "--archive-run-id", result["run_id"])
-    assert (replayed["status"], replayed["quarantine_count"]) == ("partial", 1)
+    assert replayed["status"] == "skipped"
     assert claims_by_field(engine) == claims
 
 

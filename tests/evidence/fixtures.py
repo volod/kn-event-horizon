@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
+from kn.evidence.availability import ClaimEvidenceStatus
 from kn.evidence.facts import CanonicalFact, SelectionOutcome
 from kn.evidence.model import Alias, Claim, Confirmation, Evidence
 from kn.evidence.policy import Criteria
@@ -144,6 +145,7 @@ def one_of_each() -> list[Record]:
     return [
         mass,
         name,
+        ClaimEvidenceStatus.available(mass),
         Confirmation(
             claim_key=mass.key,
             source_version_id=VERSION_2,

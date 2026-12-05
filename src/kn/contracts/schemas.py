@@ -10,7 +10,6 @@ from jsonschema import Draft201909Validator
 from kn.contracts.diagnostics import ContractError
 
 RESOURCES = Path(__file__).parent / "resources"
-SATCOM = RESOURCES / "satcom" / "1.0.0.json"
 PLATFORM = RESOURCES / "platform.json"
 SCHEMA_FILES = ("odcs-3.1.0.json", "kn-extensions.json")
 

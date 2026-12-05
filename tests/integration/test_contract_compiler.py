@@ -9,6 +9,7 @@ from psycopg import sql
 
 from kn.contracts import load_contract
 from kn.contracts.ddl import postgresql_ddl
+from kn.domains.space.satcom import SATCOM_CONTRACT
 from tests.contracts.test_compiler import compiler_document, reference_catalog, write_document
 from tests.integration.harness import IntegrationDatabase, ScratchSchemas
 
@@ -17,7 +18,7 @@ def test_generated_ddl_applies_complete_satcom_model(
     integration_database: IntegrationDatabase, scratch_schemas: ScratchSchemas
 ) -> None:
     schema = scratch_schemas.schema("compiled_satcom")
-    contract = replace(load_contract(), schema=schema)
+    contract = replace(load_contract(SATCOM_CONTRACT), schema=schema)
     with integration_database.connect() as connection:
         connection.execute(postgresql_ddl(contract))
         rows = connection.execute(

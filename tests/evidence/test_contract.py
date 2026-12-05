@@ -20,6 +20,7 @@ from tests.evidence.fixtures import claim, one_of_each
 
 GENERATED = Path(__file__).parents[2] / "generated" / "contracts" / "kn.core.evidence"
 ENUMS = {
+    ("claim_evidence_status", "status"): vocabulary.ClaimAvailability,
     ("claims", "missing_reason"): vocabulary.MissingReason,
     ("claims", "assertion_type"): vocabulary.AssertionType,
     ("claims", "evidence_class"): vocabulary.EvidenceClass,

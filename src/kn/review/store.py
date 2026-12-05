@@ -1,6 +1,6 @@
 """Transactional PostgreSQL projection of trusted write-ahead human decisions."""
 
-from collections.abc import Callable, Collection
+from collections.abc import Callable, Collection, Sequence
 from datetime import datetime
 from functools import cache
 
@@ -97,20 +97,23 @@ def replay_target(
 
 def replay(
     connection: Connection,
-    journal: Journal,
+    journal: Journal | Sequence[Journal],
     resolver: TargetResolver,
     *,
     complete: bool = False,
     contract_id: str | None = None,
     restored_ids: frozenset[str] = frozenset(),
+    orphan_contracts: frozenset[str] = frozenset(),
 ) -> ReplayReport:
     """Reapply the trusted journal atomically; leave unresolved events in durable history."""
     lock(connection)
     with connection.begin_nested():
         groups: dict[Target, dict[str, Decision]] = {}
-        for event in journal.read():
-            if contract_id is None or event.target.contract_id in {contract_id, DECISION_CONTRACT}:
-                groups.setdefault(event.target, {})[event.decision_id] = event
+        journals = (journal,) if isinstance(journal, Journal) else journal
+        for log in journals:
+            for event in log.read():
+                if _direct_target(event, contract_id):
+                    groups.setdefault(event.target, {})[event.decision_id] = event
         report = {}
         audit_targets = {}
         for target, events in groups.items():
@@ -118,10 +121,21 @@ def replay(
                 audit_targets[target] = events
             else:
                 report[target.target_id] = _restore_target(
-                    connection, resolver, target, events, complete, restored_ids
+                    connection,
+                    resolver,
+                    target,
+                    events,
+                    complete or target.contract_id in orphan_contracts,
+                    restored_ids,
                 )
         report.update(_restore_audit_targets(connection, resolver, audit_targets, complete))
         return tuple(report[key] for key in sorted(report))
+
+
+def _direct_target(event: Decision, contract_id: str | None) -> bool:
+    return event.queue is None and (
+        contract_id is None or event.target.contract_id in {contract_id, DECISION_CONTRACT}
+    )
 
 
 def _restore_audit_targets(

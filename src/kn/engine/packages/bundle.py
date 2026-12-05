@@ -20,6 +20,7 @@ from kn.archive.model import (
 from kn.contracts.model import canonical
 from kn.engine.packages.adapter import PackageProjection
 from kn.engine.packages.files import PackageError, PackageLimits, snapshot_identity, zip_members
+from kn.engine.packages.layout import PackageLayout
 from kn.review.model import Digest
 
 PACKAGE_MIME = "application/vnd.kn.prefetched-package+zip"
@@ -33,6 +34,7 @@ class Recipe(BaseModel):
     version: VersionOne = 1
     entry_point: str
     options: dict[str, JsonValue]
+    layout: PackageLayout | None = None
     snapshot: Digest
     unpacked_bytes: Annotated[int, Field(ge=0)]
     files: Annotated[int, Field(ge=1)]

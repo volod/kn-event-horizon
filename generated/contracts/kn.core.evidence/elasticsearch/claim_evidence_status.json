@@ -1,0 +1,37 @@
+{
+  "_meta": {
+    "contract_digest": "753ddd4d1c310c7d62390428a96507352a86f0cbdf99dfcf5dba4c1979fc7a61",
+    "contract_version": "1.0.0",
+    "decimal_encoding": "exact base-10 strings"
+  },
+  "date_detection": false,
+  "dynamic": "strict",
+  "numeric_detection": false,
+  "properties": {
+    "archive_record_id": {
+      "type": "keyword"
+    },
+    "claim_key": {
+      "type": "keyword"
+    },
+    "field_id": {
+      "type": "keyword"
+    },
+    "record_id": {
+      "type": "keyword"
+    },
+    "source_item_key": {
+      "type": "keyword"
+    },
+    "source_version_id": {
+      "type": "keyword"
+    },
+    "status": {
+      "type": "keyword"
+    },
+    "tombstoned_at": {
+      "format": "strict_date_time",
+      "type": "date"
+    }
+  }
+}

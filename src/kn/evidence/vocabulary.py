@@ -13,6 +13,7 @@ type MissingReason = Literal[
 type AssertionType = Literal["declared", "observed", "derived", "reported"]
 # Highest first: selection ranks a primary declaration above a secondary report.
 type EvidenceClass = Literal["primary", "secondary", "derived", "extracted_candidate"]
+type ClaimAvailability = Literal["available", "evidence_tombstoned"]
 type ChangeKind = Literal["added", "changed", "emptied", "decided"]
 type TimePrecision = Literal["year", "month", "day", "hour", "minute", "second", "subsecond"]
 type LocatorKind = Literal["json_pointer", "row", "page", "offset"]

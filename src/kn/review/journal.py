@@ -58,6 +58,9 @@ class Journal:
         directory = self.path.parent
         if any(part.is_symlink() for part in (self.path, *self.path.parents)):
             raise ValueError("decision journal path must not contain symlinks")
+        domain_journal = directory.parent != self.data_dir
+        if domain_journal:
+            directory.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         directory.mkdir(parents=True, exist_ok=True, mode=0o700)
         fd = os.open(self.path, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
         with os.fdopen(fd, "r+b") as stream:
@@ -66,7 +69,7 @@ class Journal:
             _sync_directory(directory)
             # A newly created decisions/ directory must itself survive a crash as well.
             _sync_directory(directory.parent)
-            if directory.parent != self.data_dir:
+            if domain_journal:
                 _sync_directory(self.data_dir)
             yield LockedJournal(stream)
 

@@ -1,0 +1,102 @@
+<?xml version='1.0' encoding='us-ascii'?>
+<testsuites name="pytest tests">
+  <testsuite name="satcom-prefetched-approval" errors="0" failures="0" skipped="0" tests="97" time="11.755">
+    <testcase classname="tests.sources.test_config_enablement" name="test_enabled_local_package_accepts_its_terms_dossier" time="0.279" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_enabled_local_package_requires_an_existing_contained_terms_file[missing]" time="0.032" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_enabled_local_package_requires_an_existing_contained_terms_file[empty]" time="0.028" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_enabled_local_package_requires_an_existing_contained_terms_file[outside]" time="0.030" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_remote_source_refuses_local_terms_file" time="0.020" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_local_package_refuses_two_terms_references" time="0.022" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_enablement_requires_every_review_and_evidence_field[rights-permission]" time="0.018" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_enablement_requires_every_review_and_evidence_field[rights-terms_uri]" time="0.019" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_enablement_requires_every_review_and_evidence_field[rights-reviewer]" time="0.020" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_enablement_requires_every_review_and_evidence_field[rights-reviewed_at]" time="0.019" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_enablement_requires_every_review_and_evidence_field[rights-licence]" time="0.019" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_enablement_requires_every_review_and_evidence_field[rights-export_policy]" time="0.018" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_enablement_requires_every_review_and_evidence_field[rights-retention_days]" time="0.016" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_enablement_requires_every_review_and_evidence_field[approval-approver]" time="0.023" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_enablement_requires_every_review_and_evidence_field[approval-reference]" time="0.029" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_enablement_requires_every_review_and_evidence_field[verification-fixtures]" time="0.032" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_enablement_requires_every_review_and_evidence_field[verification-test_report]" time="0.042" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_enabled_config_validates_review_and_artifacts[rights-permission-pending-const]" time="0.027" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_enabled_config_validates_review_and_artifacts[rights-permission-denied-const]" time="0.021" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_enabled_config_validates_review_and_artifacts[rights-reviewed_at-2026-02-31T00:00:00Z-format]" time="0.025" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_enabled_config_validates_review_and_artifacts[rights-reviewed_at-2026-11-23T00:00:00-format]" time="0.016" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_enabled_config_validates_review_and_artifacts[rights-reviewed_at-2026-11-23T00:00:00+05:99-format]" time="0.016" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_enabled_config_validates_review_and_artifacts[rights-retention_days-15-range]" time="0.021" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_enabled_config_validates_review_and_artifacts[approval-reference--pattern]" time="0.016" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_enabled_config_validates_review_and_artifacts[identity-source_id-space:unknown-catalogueReference]" time="0.021" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_enabled_config_validates_review_and_artifacts[verification-test_report-missing.xml-evidenceFile]" time="0.021" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_enabled_config_validates_review_and_artifacts[verification-fixtures-value9-evidenceFile]" time="0.020" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_enabled_config_validates_review_and_artifacts[verification-fixtures-value10-pattern]" time="0.017" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_incomplete_and_failed_reports_refuse_enablement[&lt;testsuite tests=&quot;0&quot;/&gt;]" time="0.021" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_incomplete_and_failed_reports_refuse_enablement[&lt;testsuite tests=&quot;2&quot;&gt;&lt;testcase name=&quot;source&quot;/&gt;&lt;/testsuite&gt;]" time="0.020" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_incomplete_and_failed_reports_refuse_enablement[&lt;testsuite failures=&quot;1&quot;&gt;&lt;testcase name=&quot;source&quot;/&gt;&lt;/testsuite&gt;]" time="0.021" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_incomplete_and_failed_reports_refuse_enablement[&lt;testsuite&gt;&lt;testcase name=&quot;source&quot;&gt;&lt;failure/&gt;&lt;/testcase&gt;&lt;/testsuite&gt;]" time="0.020" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_incomplete_and_failed_reports_refuse_enablement[&lt;testsuite&gt;&lt;testcase name=&quot;source&quot;&gt;&lt;error/&gt;&lt;/testcase&gt;&lt;/testsuite&gt;]" time="0.020" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_incomplete_and_failed_reports_refuse_enablement[&lt;testsuite&gt;&lt;testcase name=&quot;source&quot;&gt;&lt;skipped/&gt;&lt;/testcase&gt;&lt;/testsuite&gt;]" time="0.021" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_incomplete_and_failed_reports_refuse_enablement[&lt;testsuite&gt;&lt;testcase name=&quot;source&quot;/&gt;&lt;testsuite failures=&quot;1&quot;/&gt;&lt;/testsuite&gt;]" time="0.021" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_incomplete_and_failed_reports_refuse_enablement[&lt;testsuites&gt;&lt;testsuite&gt;&lt;testcase name=&quot;source&quot;/&gt;&lt;/testsuite&gt;&lt;testcase/&gt;&lt;/testsuites&gt;]" time="0.020" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_incomplete_and_failed_reports_refuse_enablement[&lt;testsuites&gt;&lt;testcase/&gt;&lt;/testsuites&gt;]" time="0.021" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_incomplete_and_failed_reports_refuse_enablement[&lt;testsuite&gt;&lt;testcase/&gt;&lt;/testsuite&gt;]" time="0.020" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_incomplete_and_failed_reports_refuse_enablement[&lt;!DOCTYPE testsuite&gt;&lt;testsuite&gt;&lt;testcase name=&quot;source&quot;/&gt;&lt;/testsuite&gt;]" time="0.021" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_incomplete_and_failed_reports_refuse_enablement[&lt;testsuite]" time="0.020" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_raw_redistribution_cannot_exceed_reviewed_rights[forbidden-restricted]" time="0.017" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_raw_redistribution_cannot_exceed_reviewed_rights[owner_private-permitted]" time="0.017" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_raw_redistribution_cannot_exceed_reviewed_rights[restricted-permitted]" time="0.017" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_missing_evidence_block_is_required" time="0.014" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_utf16_report_cannot_bypass_the_doctype_check" time="0.018" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_empty_evidence_file_refuses_enablement" time="0.018" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_fixture_symlinks_cannot_escape_evidence_root" time="0.018" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_evidence_paths_are_checkout_relative" time="0.053" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_cli_reports_source_validation" time="0.059" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_cli_redacts_input_and_returns_stable_diagnostic[access: [-$-syntax]" time="0.005" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_cli_redacts_input_and_returns_stable_diagnostic[version: 1\nversion: 2\n-$-duplicate]" time="0.006" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_cli_redacts_input_and_returns_stable_diagnostic[identity: &amp;id {}\nparse: *id\n-$-alias]" time="0.005" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_cli_redacts_input_and_returns_stable_diagnostic[secret-like-field: value\n-$-additionalProperties]" time="0.006" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_cli_redacts_input_and_returns_stable_diagnostic[version: 1\nidentity: {example-secret-value: '\\x00'}-$/identity-additionalProperties]" time="0.006" />
+    <testcase classname="tests.sources.test_config_enablement" name="test_cli_redacts_input_and_returns_stable_diagnostic[version: 1\nidentity: {example-secret-value: &quot;\\0&quot;}-$-character]" time="0.006" />
+    <testcase classname="tests.sources.test_schedule" name="test_longest_interval_spans_the_largest_gap_between_runs[* * * * *-60]" time="0.032" />
+    <testcase classname="tests.sources.test_schedule" name="test_longest_interval_spans_the_largest_gap_between_runs[0 */2 * * *-7200]" time="0.000" />
+    <testcase classname="tests.sources.test_schedule" name="test_longest_interval_spans_the_largest_gap_between_runs[30 6,18 * * *-43200]" time="0.033" />
+    <testcase classname="tests.sources.test_schedule" name="test_longest_interval_spans_the_largest_gap_between_runs[*/15 9-17 * * 1-5-227700]" time="0.037" />
+    <testcase classname="tests.sources.test_schedule" name="test_longest_interval_spans_the_largest_gap_between_runs[0 12 * * 7-604800]" time="0.029" />
+    <testcase classname="tests.sources.test_schedule" name="test_longest_interval_spans_the_largest_gap_between_runs[0 12 * * 0-604800]" time="0.000" />
+    <testcase classname="tests.sources.test_schedule" name="test_longest_interval_spans_the_largest_gap_between_runs[0 0 31 * *-5270400]" time="0.022" />
+    <testcase classname="tests.sources.test_schedule" name="test_longest_interval_spans_the_largest_gap_between_runs[0 0 1 1 *-31622400]" time="0.017" />
+    <testcase classname="tests.sources.test_schedule" name="test_longest_interval_spans_the_largest_gap_between_runs[0 0 29 2 *-252374400]" time="0.017" />
+    <testcase classname="tests.sources.test_schedule" name="test_unusable_schedules_are_refused[0 0 30 2 *-cronNeverRuns]" time="0.024" />
+    <testcase classname="tests.sources.test_schedule" name="test_unusable_schedules_are_refused[0 0 31 4,6,9,11 *-cronNeverRuns]" time="0.025" />
+    <testcase classname="tests.sources.test_schedule" name="test_unusable_schedules_are_refused[0 0 1 * 1-cronDays]" time="0.008" />
+    <testcase classname="tests.sources.test_schedule" name="test_unusable_schedules_are_refused[0 0 */2 * 1-5-cronDays]" time="0.007" />
+    <testcase classname="tests.sources.test_schedule" name="test_unusable_schedules_are_refused[0 0 * *-cron]" time="0.007" />
+    <testcase classname="tests.sources.test_schedule" name="test_manual_source_uses_explicit_freshness_without_cron" time="0.005" />
+    <testcase classname="tests.sources.test_schedule" name="test_manual_and_cron_schedules_are_distinct[schedule0-freshness_seconds-required]" time="0.004" />
+    <testcase classname="tests.sources.test_schedule" name="test_manual_and_cron_schedules_are_distinct[schedule1-cron-not]" time="0.004" />
+    <testcase classname="tests.sources.test_schedule" name="test_manual_and_cron_schedules_are_distinct[schedule2-cron-required]" time="0.005" />
+    <testcase classname="tests.sources.test_templates" name="test_template_is_a_valid_candidate_profile" time="0.041" />
+    <testcase classname="tests.sources.test_templates" name="test_template_names_every_property_the_schema_can_require" time="0.001" />
+    <testcase classname="tests.domains.space.satcom.test_package" name="test_real_mixture_preserves_raw_cells_and_typed_values" time="0.502" />
+    <testcase classname="tests.domains.space.satcom.test_package" name="test_bad_real_mixtures_fail_before_import[sources-url--required]" time="0.504" />
+    <testcase classname="tests.domains.space.satcom.test_package" name="test_bad_real_mixtures_fail_before_import[evidence_claims-value_num-NaN-decimal]" time="0.498" />
+    <testcase classname="tests.domains.space.satcom.test_package" name="test_bad_real_mixtures_fail_before_import[evidence_claims-source_id-SRC-MISSING-unresolved]" time="0.496" />
+    <testcase classname="tests.domains.space.satcom.test_package" name="test_bad_real_mixtures_fail_before_import[evidence_claims-is_canonical-yes-true or false]" time="0.644" />
+    <testcase classname="tests.domains.space.satcom.test_package" name="test_bad_real_mixtures_fail_before_import[evidence_claims-qualifier-made_up-enum]" time="0.820" />
+    <testcase classname="tests.domains.space.satcom.test_package" name="test_bad_real_mixtures_fail_before_import[evidence_claims-fact_date-2026-02-30-day]" time="0.871" />
+    <testcase classname="tests.domains.space.satcom.test_package" name="test_bad_real_mixtures_fail_before_import[deployment_observations-count-1.2-integer]" time="0.673" />
+    <testcase classname="tests.domains.space.satcom.test_package" name="test_duplicate_composite_key_is_rejected" time="1.519" />
+    <testcase classname="tests.domains.space.satcom.test_package" name="test_missing_extra_columns_and_files_are_rejected" time="1.436" />
+    <testcase classname="tests.domains.space.satcom.test_package" name="test_archive_retains_every_file_and_refuses_tampering" time="0.729" />
+    <testcase classname="tests.domains.space.satcom.test_package" name="test_two_snapshots_coexist_and_repeated_import_is_idempotent" time="0.823" />
+    <testcase classname="tests.domains.space.satcom.test_package" name="test_decimal_blank_zero_and_precision_are_distinct[-None]" time="0.000" />
+    <testcase classname="tests.domains.space.satcom.test_package" name="test_decimal_blank_zero_and_precision_are_distinct[0-expected1]" time="0.000" />
+    <testcase classname="tests.domains.space.satcom.test_package" name="test_decimal_blank_zero_and_precision_are_distinct[0.000000000000000001-expected2]" time="0.000" />
+    <testcase classname="tests.domains.space.satcom.test_package" name="test_unrepresentable_decimals_are_refused[1e9]" time="0.000" />
+    <testcase classname="tests.domains.space.satcom.test_package" name="test_unrepresentable_decimals_are_refused[Infinity]" time="0.000" />
+    <testcase classname="tests.domains.space.satcom.test_package" name="test_unrepresentable_decimals_are_refused[0.0000000000000000001]" time="0.000" />
+    <testcase classname="tests.domains.space.satcom.test_package" name="test_unrepresentable_decimals_are_refused[100000000000000000000]" time="0.000" />
+    <testcase classname="tests.domains.space.satcom.test_package" name="test_partial_dates_keep_their_precision[2026]" time="0.000" />
+    <testcase classname="tests.domains.space.satcom.test_package" name="test_partial_dates_keep_their_precision[2026-11]" time="0.000" />
+    <testcase classname="tests.domains.space.satcom.test_package" name="test_partial_dates_keep_their_precision[2026-11-22]" time="0.000" />
+  </testsuite>
+</testsuites>

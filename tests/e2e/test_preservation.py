@@ -8,6 +8,7 @@ import sqlalchemy as sa
 
 from kn.contracts import load_contract
 from kn.contracts.sqlalchemy import metadata
+from kn.domains.space.satcom import SATCOM_CONTRACT
 from kn.domains.space.satcom.archive import archive
 from kn.domains.space.satcom.importer import import_package
 from kn.domains.space.satcom.package import CSV_DIRECTORY, read_package
@@ -34,7 +35,7 @@ def test_untranslated_messages_survive_archive_import_and_replay(
         writer = csv.DictWriter(stream, fieldnames=headers)
         writer.writeheader()
         writer.writerows(rows)
-    contract = load_contract()
+    contract = load_contract(SATCOM_CONTRACT)
     package = read_package(source_package, contract)
     destination = archive(package, tmp_path / "archive")
     restored = read_package(destination / "package", contract)

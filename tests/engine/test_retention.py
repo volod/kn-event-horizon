@@ -1,0 +1,124 @@
+"""The retention command and offline rebuild with real PostgreSQL projections."""
+
+import json
+import shutil
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+import pytest
+import sqlalchemy as sa
+
+from kn import operations
+from kn.archive import Archive
+from kn.cli import main
+from kn.engine import retention, runner
+from kn.evidence.store import evidence_tables
+from tests.engine.conftest import ProfileFile
+from tests.engine.test_curated_run import _correct_citation
+from tests.engine.test_curated_run import profile as profile
+from tests.engine.test_mapped_run import MASS, claims_by_field, policy_contract
+from tests.engine.test_snapshot import invoke, rows
+from tests.sources.lifecycle_support import SOURCE
+
+
+@pytest.fixture
+def retention_command(
+    engine: sa.Engine, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> list[str]:
+    monkeypatch.setattr(runner, "deployed_contracts", policy_contract)
+    monkeypatch.setattr("kn.engine.curated.runner.deployed_contracts", policy_contract)
+    monkeypatch.setattr(retention, "deployed_contracts", policy_contract)
+    monkeypatch.setattr(operations, "engine_from_env", lambda: engine)
+    policy = tmp_path / "retention.json"
+    policy.write_text(json.dumps({"purge_scopes": [SOURCE.replace(":", ".")]}), encoding="ascii")
+    return ["--json", "raw", "enforce-retention", "--policy", str(policy)]
+
+
+def _expiry(archive: Archive, run_id: str) -> str:
+    timestamps: list[datetime] = []
+    for item in archive.iter_metadata():
+        if item.batch.run_id == run_id:
+            assert item.retention.expires_at is not None
+            timestamps.append(item.retention.expires_at)
+    return max(timestamps).isoformat()
+
+
+def _withdrawn(engine: sa.Engine) -> list[dict[str, Any]]:
+    table = evidence_tables()["claim_evidence_status"]
+    return [
+        row for row in rows(engine, table, "claim_key") if row["status"] == "evidence_tombstoned"
+    ]
+
+
+def _current_mass(engine: sa.Engine) -> set[str]:
+    facts = evidence_tables()["canonical_facts"]
+    return {
+        row["claim_key"]
+        for row in rows(engine, facts)
+        if row["knowledge_to"] is None and row["field_id"] == MASS
+    }
+
+
+def test_retention_survives_rebuild_with_a_retained_successor(
+    engine: sa.Engine,
+    profile: ProfileFile,
+    caplog: pytest.LogCaptureFixture,
+    tmp_path: Path,
+    retention_command: list[str],
+) -> None:
+    first = invoke(profile, caplog)
+    old = {row["claim_key"] for row in rows(engine, evidence_tables()["claims"])}
+    _correct_citation(engine, profile, caplog, tmp_path)
+    archive = Archive.configured()
+    (new,) = [row for row in claims_by_field(engine)[MASS] if row["supersedes"]]
+    kept = archive.metadata(new["fetch_id"]).batch.run_id
+    cutoff = _expiry(archive, first["run_id"])
+    assert main([*retention_command, "--at", cutoff]) == 0
+    marked = _withdrawn(engine)
+    assert {row["claim_key"] for row in marked} == old
+    times = {stone.record_id: stone.withdrawn_at for stone in archive.tombstones()}
+    assert all(row["tombstoned_at"] == times[row["archive_record_id"]] for row in marked)
+    assert {item.batch.run_id for item in archive.iter_metadata()} == {kept}
+    assert main([*retention_command, "--at", cutoff]) == 0
+    assert json.loads(caplog.messages[-1]) == {
+        "claims_updated": 0,
+        "status": "retention_enforced",
+        "withdrawn": [],
+    }
+    assert _withdrawn(engine) == marked
+    assert _current_mass(engine) == {new["claim_key"]}
+
+    shutil.rmtree(tmp_path / "domains")
+    assert main(["--json", "db", "rebuild"]) == 0
+    assert _withdrawn(engine) == marked
+    assert claims_by_field(engine)[MASS] == [new]
+    assert _current_mass(engine) == {new["claim_key"]}
+    assert archive.verify()["status"] == "verified"
+
+
+def test_rebuild_recovers_claim_status_after_aborted_database_projection(
+    engine: sa.Engine,
+    profile: ProfileFile,
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+    retention_command: list[str],
+) -> None:
+    first = invoke(profile, caplog)
+    archive = Archive.configured()
+    keys = {row["claim_key"] for row in rows(engine, evidence_tables()["claims"])}
+    command = [*retention_command, "--at", _expiry(archive, first["run_id"])]
+
+    def interrupt(*args: object) -> None:
+        raise KeyboardInterrupt
+
+    with monkeypatch.context() as patch:
+        patch.setattr(retention, "project", interrupt)
+        with pytest.raises(KeyboardInterrupt):
+            main(command)
+
+    assert _withdrawn(engine) == []
+    assert tuple(archive.iter_metadata()) == ()
+    assert main(["--json", "db", "rebuild"]) == 0
+    assert {row["claim_key"] for row in _withdrawn(engine)} == keys
+    assert rows(engine, evidence_tables()["claims"]) == []

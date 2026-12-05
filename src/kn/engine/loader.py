@@ -19,6 +19,7 @@ from kn.identity.matching.resolve import resolve
 from kn.identity.model import Match, SourceKey
 from kn.identity.profiles import Profile
 from kn.identity.state import State
+from kn.identity.tracking.changes import delivery_position
 from kn.identity.tracking.delivery import Delivery, SetItem, SetStatement
 from kn.identity.tracking.writer import track
 from kn.review.facts import refresh
@@ -88,10 +89,11 @@ def _prepare(locked: LockedJournal, requests: Sequence[Request]) -> None:
         match = pending.payload
         assert isinstance(match, Match) and match.trace is not None
         retry = by_request.get(match.trace.request_digest)
-        if retry is None:
+        if retry is not None:
+            profile, incoming, item = retry
+            record(locked, profile, incoming, actor=ACTOR, evidence=item.delivery.archive_record_id)
+        elif by_request.keys() - state.requests.keys():
             raise RunFailure("integrity_lost", "blocked")
-        profile, incoming, item = retry
-        record(locked, profile, incoming, actor=ACTOR, evidence=item.delivery.archive_record_id)
 
 
 def _with_relations(state: State, item: MappedRecord) -> tuple[Delivery, int]:
@@ -99,8 +101,9 @@ def _with_relations(state: State, item: MappedRecord) -> tuple[Delivery, int]:
         return item.delivery, 0
     sets = list(item.delivery.sets)
     unresolved = 0
+    before = delivery_position(state, item.delivery)
     for relation in item.relations:
-        statement = _relation(state, relation)
+        statement = _relation(state, relation, before)
         if statement is None:
             unresolved += 1
         else:
@@ -108,11 +111,11 @@ def _with_relations(state: State, item: MappedRecord) -> tuple[Delivery, int]:
     return item.delivery.model_copy(update={"sets": tuple(sets)}), unresolved
 
 
-def _relation(state: State, relation: RelationRef) -> SetStatement | None:
+def _relation(state: State, relation: RelationRef, before: int | None) -> SetStatement | None:
     """The stated targets as object members, or None when any target is not one object."""
     items: dict[str, SetItem] = {}
     for target, locator in relation.targets:
-        kn_id = _current_object(state, target)
+        kn_id = _linked_object(state, target, before)
         if kn_id is None:
             return None
         member = SetItem(value=ObjectValue(kn_id=kn_id), original_value=target.key, locator=locator)
@@ -122,9 +125,9 @@ def _relation(state: State, relation: RelationRef) -> SetStatement | None:
     )
 
 
-def _current_object(state: State, record_key: SourceKey) -> str | None:
-    active = [item.kn_id for item in state.links(record_key) if item.ended_event is None]
-    if len(active) != 1:
-        return None
-    survivors = state.resolve(active[0])
+def _linked_object(state: State, record_key: SourceKey, before: int | None) -> str | None:
+    kn_id = state.link_owner(record_key, before)
+    if kn_id is None or before is not None:
+        return kn_id
+    survivors = state.resolve(kn_id)
     return survivors[0] if len(survivors) == 1 else None
