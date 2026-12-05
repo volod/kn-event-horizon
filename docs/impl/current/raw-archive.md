@@ -159,10 +159,11 @@ and deletion scope. Each sweep returns the record IDs of new withdrawals.
 
 ## Back up and restore
 
-Back up `captures/`, `tombstones/`, `purges/`, and `claim-withdrawals/` with their relative
-paths. `locks/` and `staging/` hold no committed state. Use a filesystem snapshot for a
-coherent live copy. For a direct copy, pause retention and copy the committed directories
-together so the backup includes each purge's tombstone and each withdrawal's claim receipts.
+Back up `captures/`, `tombstones/`, `purges/`, `claim-withdrawals/` and `http-profiles/` with
+their relative paths. [Development rebuild](ingestion-engine.md#rebuild-from-raw) uses the profiles
+to replay HTTP captures. `locks/` and `staging/` hold no committed state. Use a filesystem
+snapshot for a coherent live copy. For a direct copy, pause capture and retention and copy the
+directories together so the backup includes each purge's tombstone and each withdrawal's receipts.
 
 Restore the backup at the desired archive root and apply the current `tombstones/`, `purges/`
 and `claim-withdrawals/` before opening reader access. Run `kn --json raw verify`. Its

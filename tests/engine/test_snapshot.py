@@ -20,6 +20,7 @@ from kn.identity.events import Event
 from kn.identity.journal import LockedJournal
 from kn.identity.model import Match
 from kn.sources.catalogue import catalogue_table
+from kn.sources.lifecycle import State
 from tests.engine.conftest import SOURCE, ProfileFile, Site, build_database
 from tests.sources.lifecycle_support import append_pause
 
@@ -90,28 +91,31 @@ def test_disabled_profiles_and_catalogue_rows_issue_no_requests(
     assert rows(engine, state_table(ATTEMPTS)) == []
 
 
-def test_pause_from_reviewed_upgrade_blocks_the_previously_runnable_source(
+@pytest.mark.parametrize("state", ("paused", "retired"))
+def test_inactive_source_rebuild_restores_claims_and_blocks_acquisition(
     engine: sa.Engine,
     engine_registry: Path,
     profile: ProfileFile,
     site: Site,
     caplog: pytest.LogCaptureFixture,
     monkeypatch: pytest.MonkeyPatch,
+    state: State,
 ) -> None:
     monkeypatch.setattr(operations, "engine_from_env", lambda: engine)
     caplog.set_level(logging.INFO, logger="kn.operator")
     assert invoke(profile, caplog)["status"] == "success"
+    claims = rows(engine, evidence_tables()["claims"], "claim_key")
     count = site.requests
 
     enabled_manifest = engine_registry.read_text(encoding="ascii")
-    append_pause(engine_registry)
-    paused_manifest = engine_registry.read_text(encoding="ascii")
+    append_pause(engine_registry, state)
+    inactive_manifest = engine_registry.read_text(encoding="ascii")
     for _ in range(2):
         assert main(["--json", "db", "upgrade"]) == 0
     assert main(["--json", "source", "list"]) == 0
     listed = json.loads(caplog.records[-1].message)["sources"]
     source = next(row for row in listed if row["source_id"] == SOURCE)
-    assert source["lifecycle_state"] == "paused"
+    assert source["lifecycle_state"] == state
     assert source["lifecycle_decision"]["reference"] == "fixture-pause"
 
     engine_registry.write_text(enabled_manifest, encoding="ascii")
@@ -122,10 +126,13 @@ def test_pause_from_reviewed_upgrade_blocks_the_previously_runnable_source(
     assert site.requests == count == 1
     assert len(rows(engine, state_table(ATTEMPTS))) == 1
 
-    engine_registry.write_text(paused_manifest, encoding="ascii")
+    engine_registry.write_text(inactive_manifest, encoding="ascii")
+    monkeypatch.setattr("kn.engine.http.network.address_for", forbid_network)
     assert main(["--json", "db", "rebuild"]) == 0
+    assert rows(engine, evidence_tables()["claims"], "claim_key") == claims
     assert main(["--json", "source", "list"]) == 0
     assert json.loads(caplog.records[-1].message)["sources"] == listed
+    assert invoke(profile, caplog, exit_code=1)["error"]["rule"] == "catalogueState"
 
 
 def test_snapshot_is_idempotent_and_offline_replay_restores_claims(
@@ -166,9 +173,11 @@ def test_snapshot_is_idempotent_and_offline_replay_restores_claims(
     archive_args = ("--archive-run-id", first["run_id"])
     assert invoke(profile, caplog, *archive_args)["status"] == "skipped"
     build_database(engine, tmp_path)
+    assert rows(engine, tables["claims"], "claim_key") == claims
+    assert rows(engine, tables["evidence_records"], "evidence_id") == evidence
     replayed = invoke(profile, caplog, *archive_args)
     assert (replayed["status"], replayed["requests_used"], replayed["bytes_received"]) == (
-        "success",
+        "skipped",
         0,
         0,
     )
@@ -263,6 +272,32 @@ def interrupt_mint(append):
         append(locked, values)
 
     return interrupted
+
+
+def test_rebuild_replays_prior_claims_before_finishing_an_interrupted_match(
+    engine: sa.Engine,
+    site: Site,
+    profile: ProfileFile,
+    caplog: pytest.LogCaptureFixture,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    assert invoke(profile, caplog)["claim_count"] == 3
+    document = json.loads(site.body)
+    document["records"][0]["name"] = "Revised name"
+    document["records"].append({"id": "new", "name": "New record"})
+    site.body = json.dumps(document).encode("ascii")
+    with monkeypatch.context() as patch:
+        patch.setattr(LockedJournal, "append_batch", interrupt_mint(LockedJournal.append_batch))
+        with pytest.raises(KeyboardInterrupt):
+            runner.source_operation(profile.path, tmp_path)
+    monkeypatch.setattr("kn.engine.http.network.address_for", forbid_network)
+    build_database(engine, tmp_path)
+    claims = rows(engine, evidence_tables()["claims"], "claim_key")
+    assert len(claims) == 5
+    (revised,) = [row for row in claims if row["value_text"] == "Revised name"]
+    assert revised["supersedes"] in {row["claim_key"] for row in claims}
+    assert all(row["status"] == "success" for row in rows(engine, state_table(ATTEMPTS)))
 
 
 def interrupt_run(*args: object, **kwargs: object) -> None:

@@ -447,10 +447,10 @@ and the [evidence model audit](../records/0053-evidence-model-evidence-model-imp
   stays in the name. Names never discriminate, so this affects only review recall. Reopen this
   when an organization calibration report shows missed held-out pairs that differ only by legal
   form.
-- Claims and confirmations live in the evidence tables, which rebuild drops and does not restore
-  from the identity journal. Tracking the same deliveries again in their original order reproduces
-  the same claims and confirmations from the journaled change sets. Until the raw replay of
-  `rebuild-from-raw` does this, a delivery whose previous claim is missing refuses.
+- [Development rebuild](ingestion-engine.md#rebuild-from-raw) reconstructs claims and confirmations
+  from archived deliveries and journaled change sets. A repeated capture uses the link owner at
+  its original journal position, even after a merge or relink. Keep withdrawal receipts with the
+  journal so retained deliveries can still refer to claims whose payloads were removed.
 - A late version stays history even for fields that newer partial versions never stated. Its
   hashes and raw record remain, and replay in version order would claim them.
 - Ordering by source version requires numeric versions. A source with an opaque version string

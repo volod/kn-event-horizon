@@ -53,6 +53,16 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
             item.add_marker(INTEGRATION_MARKER)
 
 
+@pytest.fixture(autouse=True)
+def isolate_integration_archive(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Rebuild only fixture archives explicitly configured by a test."""
+    if request.node.get_closest_marker(INTEGRATION_MARKER) is not None:
+        monkeypatch.setenv("KN_RAW_ARCHIVE_DIR", "")
+        monkeypatch.setenv("KN_RAW_INDEX_DIR", "")
+
+
 @pytest.fixture(scope="session")
 def integration_database() -> IntegrationDatabase:
     """The configured database, checked once per session. Skips when none is configured.

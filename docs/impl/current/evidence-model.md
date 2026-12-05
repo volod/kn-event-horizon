@@ -479,7 +479,12 @@ journals, reapplies exact matches idempotently and reports each decision as `app
 `stale`, or `incompatible`. A missing claim candidate is an orphan even if its queue row survives.
 Unresolved events remain in the log. `list` reports unattached events without applying them.
 A decision whose SQL transaction failed can be recovered with replay, retaining its original actor,
-times and ID. Automatic replay after raw restoration remains owned by `rebuild-from-raw`.
+times and ID. [Development rebuild](ingestion-engine.md#rebuild-from-raw) restores queue decisions
+and direct approvals from root and domain journals after archive replay. Its private
+`verification_replay` report includes exact target IDs and states, plus decision IDs for queue
+entries. Missing evidence targets are orphaned. Missing targets from separately restored datasets
+stay pending. Changed targets stay stale and retain their original decisions only in the journal.
+New domain journals create both `decisions/` and the domain directory with owner-only access.
 
 Verification is network-free: `tests/review/` covers protocol, causal selection, safe paths and
 English/JSON goldens; `tests/integration/test_review_queue.py`,

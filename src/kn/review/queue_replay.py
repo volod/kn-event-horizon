@@ -16,6 +16,7 @@ from kn.review.journal import Journal
 from kn.review.model import Decision
 from kn.review.queue import Item, items
 from kn.review.queue_store import ItemResolver, apply_fact_event, journals
+from kn.review.reports import ReplayEntry, ReplayReport, ReplayState
 from kn.review.targets import ContractResolver, TargetUnavailable
 
 
@@ -29,7 +30,28 @@ def reattach(
     identity_store.lock(connection)
     store.lock(connection)
     with connection.begin_nested():
-        return _reattach(connection, data_dir, resolver, tables, identity)
+        return [
+            {"decision_id": event.decision_id, "state": state}
+            for event, state in _reattach(connection, data_dir, resolver, tables, identity)
+        ]
+
+
+def replay_queue(
+    connection: Connection, data_dir: Path, resolver: ContractResolver
+) -> ReplayReport:
+    """Restore queue decisions after their items and candidates have been projected."""
+    return tuple(
+        ReplayEntry(
+            event.target.target_id,
+            event.target.contract_id,
+            event.target.dataset,
+            state,
+            event.decision_id,
+        )
+        for event, state in _reattach(
+            connection, data_dir, resolver, None, IdentityJournal(data_dir), queue_only=True
+        )
+    )
 
 
 def _reattach(
@@ -38,24 +60,45 @@ def _reattach(
     resolver: ContractResolver,
     tables: Mapping[str, sa.Table] | None,
     identity: IdentityJournal,
-) -> list[dict[str, str]]:
+    *,
+    queue_only: bool = False,
+) -> list[tuple[Decision, ReplayState]]:
+    logs = [
+        (log, events)
+        for log in journals(data_dir)
+        if (events := [event for event in log.read() if not queue_only or event.queue is not None])
+    ]
+    if not logs:
+        return []
     available = items(connection, resolver, identity, tables)
     report = []
-    for log in journals(data_dir):
-        valid = []
-        for event in log.read():
-            state = attachment_state(connection, resolver, available, event)
-            if state == "applied":
-                try:
-                    _restore_effects(connection, identity, event)
-                except TargetUnavailable as unavailable:
-                    state = unavailable.state
-                else:
-                    valid.append(event.decision_id)
-                    apply_fact_event(connection, event, tables)
-            report.append({"decision_id": event.decision_id, "state": state})
-        _replay_ids(connection, log, tuple(valid))
-    return sorted(report, key=lambda entry: entry["decision_id"])
+    for log, events in logs:
+        restored = [
+            (event, _restore_event(connection, identity, resolver, available, event, tables))
+            for event in events
+        ]
+        _replay_ids(connection, log, tuple(e.decision_id for e, s in restored if s == "applied"))
+        report.extend(restored)
+    return sorted(report, key=lambda entry: entry[0].decision_id)
+
+
+def _restore_event(
+    connection: Connection,
+    identity: IdentityJournal,
+    resolver: ContractResolver,
+    available: Mapping[str, Item],
+    event: Decision,
+    tables: Mapping[str, sa.Table] | None,
+) -> ReplayState:
+    state = attachment_state(connection, resolver, available, event)
+    if state != "applied":
+        return state
+    try:
+        _restore_effects(connection, identity, event)
+    except TargetUnavailable as error:
+        return "orphan" if error.state == "missing" else error.state
+    apply_fact_event(connection, event, tables)
+    return "applied"
 
 
 def attachment_state(
@@ -63,7 +106,7 @@ def attachment_state(
     resolver: ContractResolver,
     available: Mapping[str, Item],
     event: Decision,
-) -> str:
+) -> ReplayState:
     try:
         if event.queue is None:
             resolver.resolve(connection, event.target)

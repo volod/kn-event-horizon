@@ -336,11 +336,11 @@ interrupted attempts. See [HTTP acquisition and run accounting](ingestion-engine
 The [sampling admission record](../records/0065-source-management-source-sampling-admission.md)
 preserves loopback checks for capture, expiry, scope, budget and interrupted runs.
 
+[Development rebuild](ingestion-engine.md#rebuild-from-raw) restores committed batches after a
+source is paused or retired. Its catalogue state still controls new source operations.
+
 ## Known limitations
 
-- Replay requires an enabled source, and a fetch after a development rebuild that has not
-  replayed the archive ends in `E_INPUT` with an unfinished attempt.
-  [Rebuild from raw](../plan.md#rebuild-from-raw) owns both.
 - A profile outside the enabled and sampling-authorized states validates with its schedule
   and reports its state.
   `kn source run` and `kn source replay` refuse it with `enabledState` before any request.

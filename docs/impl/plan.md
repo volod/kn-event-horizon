@@ -40,39 +40,6 @@ Network acquisition fetches approved remote source sites and APIs. Owner-supplie
 are imported from a local directory or ZIP. Google Drive package publication and import are
 [future possibilities](../design/spec.md#ingestion-engine).
 
-#### rebuild-from-raw
-
-Schema changes during development must cost a rebuild, never a re-fetch or a lost decision.
-
-- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
-- Agent status: CLEAR
-- Dependencies: [Capture retention and claim status replay](current/ingestion-engine.md#capture-retention).
-  Findings SMA-10 and SMA-11 of the [source management
-  audit](records/0061-source-management-source-management-implementation-audit.md#findings).
-  [Curated observation rebuild](current/ingestion-engine.md#curated-observations) restores
-  curated batches from committed WARC. [Prefetched dataset acceptance](records/0071-ingestion-engine-prefetched-dataset-method.md)
-  covers package blob replay.
-- User-visible outcome: `kn db rebuild` replays the committed archive, curated files, prefetched
-  datasets, and decision logs through current code, and reports orphaned decisions. It can replay
-  after the loss of the raw ledger.
-- Scope boundary: Replay ordering, the replay of every source suite in `make ci-local`, and
-  canonical row-hash comparison. No network access during rebuild.
-- Data and artifact paths: `src/kn/db/`, `src/kn/engine/replay.py`, `tests/integration/`.
-- Execution path: Rebuild the fixture archive twice and compare row hashes of all canonical tables.
-  Extend the existing development rebuild hooks for local package blobs and curated WARC
-  snapshots to the remaining acquisition methods.
-- Acceptance gates: Two rebuilds are identical, including one with the ledger removed. A network
-  call during rebuild fails the test.
-  A tombstoned input stays suppressed after reindex and replay. Decisions re-attach or are reported.
-  Human-verification times, reviewers and decision IDs survive replay exactly. A changed or missing
-  target remains stale, pending or orphaned, and never receives a newly fabricated verification.
-  A paused or retired source's committed batches replay while `kn source run` stays refused for
-  it. After a rebuild, `kn source run` of a replayed source ends with a declared status, never
-  `E_INPUT` with an unfinished attempt.
-  `make ci-local` runs the rebuild on every change, and `make ci` stays green without a database.
-- Documentation target: `current/ingestion-engine.md` listed in the
-  [areas index](current.md#areas).
-
 #### fragment-claims-follow-splits
 
 A weak-key fragment claims through its parent record's link and has no link of its own, so a split
@@ -107,8 +74,9 @@ every source suite and every rebuild.
 
 - Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
 - Agent status: CLEAR
-- Requires: `rebuild-from-raw`, `fragment-claims-follow-splits`
-- Dependencies: The accepted task records of the group and the [implementation
+- Requires: `fragment-claims-follow-splits`
+- Dependencies: [Rebuild from raw](current/ingestion-engine.md#rebuild-from-raw), the accepted
+  task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks, including
   [authorized sampling](current/source-management.md#sampling-authorization).
 - User-visible outcome: Every source runs on a verified, source-neutral engine. The audit record

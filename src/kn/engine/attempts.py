@@ -12,6 +12,7 @@ import sqlalchemy as sa
 from sqlalchemy.engine import Connection, RowMapping
 
 from kn.contracts.model import canonical
+from kn.db.platform import LOCK_NAMESPACE
 from kn.engine.checkpoints import StreamKey
 from kn.engine.outcomes import ErrorCode, Metrics, Status
 from kn.engine.state import ATTEMPTS, ERRORS, state_table
@@ -41,6 +42,7 @@ class Attempt:
     mode: Mode
     started_at: datetime
     request_budget: int
+    restoring: bool = False
 
     def key(self) -> dict[str, str | int]:
         return {**self.stream.columns(), "run_id": self.run_id, "attempt": self.number}
@@ -53,6 +55,7 @@ def source_lock(connection: Connection, stream: StreamKey) -> Iterator[None]:
     identifier = int.from_bytes(sha256(key.encode("ascii")).digest()[:8], signed=True)
     try:
         with connection.begin():
+            connection.execute(sa.select(sa.func.pg_advisory_lock_shared(LOCK_NAMESPACE, 0)))
             connection.execute(sa.select(sa.func.pg_advisory_lock(identifier)))
         yield
     finally:
@@ -60,10 +63,16 @@ def source_lock(connection: Connection, stream: StreamKey) -> Iterator[None]:
         if not connection.invalidated:
             with connection.begin():
                 connection.execute(sa.select(sa.func.pg_advisory_unlock(identifier)))
+                connection.execute(sa.select(sa.func.pg_advisory_unlock_shared(LOCK_NAMESPACE, 0)))
 
 
 def register(
-    connection: Connection, profile: AttemptProfile, code_digest: str, archive_run_id: str | None
+    connection: Connection,
+    profile: AttemptProfile,
+    code_digest: str,
+    archive_run_id: str | None,
+    *,
+    restored_at: datetime | None = None,
 ) -> Attempt:
     table = state_table(ATTEMPTS)
     mode: Mode = "fetch" if archive_run_id is None else "replay"
@@ -92,7 +101,15 @@ def register(
         )
         run_id, number = selected, (connection.scalar(query) or 0) + 1
     budget = profile.request_budget if mode == "fetch" else 0
-    attempt = Attempt(profile.stream, run_id, number, mode, datetime.now(UTC), budget)
+    attempt = Attempt(
+        profile.stream,
+        run_id,
+        number,
+        mode,
+        restored_at if restored_at is not None else datetime.now(UTC),
+        budget,
+        restoring=restored_at is not None,
+    )
     connection.execute(
         table.insert().values(
             **attempt.key(),
@@ -133,7 +150,9 @@ def finish(
     revision: int,
     error: ErrorCode | None = None,
 ) -> dict[str, object]:
-    finished_at = max(datetime.now(UTC), attempt.started_at)
+    finished_at = (
+        attempt.started_at if attempt.restoring else max(datetime.now(UTC), attempt.started_at)
+    )
     fields = {
         "record_count": metrics.record_count,
         "claim_count": metrics.claim_count,

@@ -33,6 +33,7 @@ def refresh(
     tables: Mapping[str, sa.Table] | None = None,
     *,
     touched: Collection[tuple[str, str]] | None = None,
+    replace_history: bool = False,
 ) -> None:
     """Rewrite fact histories of declared fields; `touched` limits them to (KN ID, field ID).
 
@@ -43,6 +44,8 @@ def refresh(
     policies = _policies(contracts, touched)
     if not policies:
         return
+    if replace_history:
+        _clear_histories(connection, tables, policies)
     withdrawn = _withdrawn(connection, tables)
     state = identity.state()
     scope = (
@@ -60,6 +63,16 @@ def refresh(
         if policy is not None and (scope is None or (subject.kn_id, subject.field_id) in scope):
             versions = history(subject, values, policy, context, superseded, withdrawn=withdrawn)
             write(connection, versions, tables)
+
+
+def _clear_histories(
+    connection: Connection, tables: Mapping[str, sa.Table], policies: Mapping[str, UpdatePolicy]
+) -> None:
+    facts, outcomes = tables["canonical_facts"], tables["selection_outcomes"]
+    fields = facts.c.field_id.in_(policies)
+    versions = sa.select(facts.c.fact_version_id).where(fields)
+    connection.execute(outcomes.delete().where(outcomes.c.fact_version_id.in_(versions)))
+    connection.execute(facts.delete().where(fields))
 
 
 def _withdrawn(connection: Connection, tables: Mapping[str, sa.Table]) -> dict[str, datetime]:

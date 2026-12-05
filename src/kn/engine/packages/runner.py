@@ -22,7 +22,6 @@ from kn.engine.packages.adapter import (
 from kn.engine.packages.bundle import (
     CAPTURE_KEY,
     PACKAGE_BATCH,
-    PACKAGE_MIME,
     Recipe,
     commit_package,
     package_record_id,
@@ -251,23 +250,21 @@ def _apply(
     }
 
 
-def replay_packages(connection: Connection, data_dir: Path) -> None:
-    """Restore package projections before the review journal inside the rebuild transaction."""
+def replay_package(
+    connection: Connection, data_dir: Path, archive: Archive, capture: Metadata
+) -> None:
+    """Restore a committed package projection and its checkpoint."""
+    key = capture.batch
+    record_id = package_record_id(archive, key)
     try:
-        archive = Archive.configured(use_index=False)
+        package = _read_archived(archive, record_id, key=key)
     except ArchiveError as error:
-        if error.code != "archive_root_required":
+        if error.code != "capture_tombstoned":
             raise
         return
-    if not archive.root.exists():
-        return
-    for capture in archive.iter_metadata():
-        if capture.mime_type != PACKAGE_MIME:
-            continue
-        key = capture.batch
-        record_id = package_record_id(archive, key)
-        package = _read_archived(archive, record_id, key=key)
-        registration = PackageStream.for_source(key.source_id, capture.config_sha256)
-        attempt = register(connection, registration, capture.code_sha256, key.run_id)
-        checkpoint = latest_checkpoint(connection, attempt.stream)
-        _apply(connection, data_dir, archive, attempt, checkpoint, package)
+    registration = PackageStream.for_source(key.source_id, capture.config_sha256)
+    attempt = register(
+        connection, registration, capture.code_sha256, key.run_id, restored_at=capture.fetched_at
+    )
+    checkpoint = latest_checkpoint(connection, attempt.stream)
+    _apply(connection, data_dir, archive, attempt, checkpoint, package)

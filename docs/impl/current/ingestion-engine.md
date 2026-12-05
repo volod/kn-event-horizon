@@ -29,7 +29,7 @@ facts that the load touched. A text claim keeps the exact original, source langu
 Pointer into its WARC response. Use the [shared text selector](localization.md#source-data-and-translations)
 to display an original when the requested language and English are unavailable. Missing language
 is `und`. Claim and evidence recording times derive from the archived observation time for
-deterministic replay. The attempt and batch keep the actual load times.
+deterministic replay. Live attempts and batches keep the actual load times.
 
 The command writes an attempt and reports its run ID, attempt number, status, record, claim and
 quarantine counts, request use, received bytes, committed checkpoint revision and, once the batch
@@ -42,6 +42,58 @@ exit with status 1 and report a stable error code. Admission errors use `E_SOURC
 acquisition. The engine maps and checks the entire batch before loading. A malformed first page,
 schema drift, lost key integrity or a listed batch-stop condition leaves the previous checkpoint
 and claims in place.
+
+## Rebuild from raw
+
+`KN_ENVIRONMENT=development make db-rebuild` recreates PostgreSQL and replays committed HTTP
+responses, curated WARC observations and prefetched package blobs. Back up the raw archive
+and the identity, claim-withdrawal and human decision journals under `DATA_DIR`. Rebuild reads
+the archive without a fetch ledger and never opens a source connection. The
+[development rebuild](data-contracts/rebuild.md) describes its transaction and deployment guard.
+
+After replaying identity history, loading reviewed seeds and restoring withdrawal receipts, the
+engine walks retained captures by capture time and fetch ID. It applies each HTTP snapshot once,
+each curated batch at its recipe capture, and each package at its blob capture. Installed
+adapters parse those inputs against the retained configuration and capture metadata. Rebuilt
+attempts spend zero HTTP requests, and their times and reconstructed checkpoints derive from
+the captures. A conditional 304 is skipped. A retained prefix or subset of a paginated response
+with missing pages can load as partial without advancing the checkpoint. Withdrawn captures
+stay suppressed, and capture-only sampling runs produce no claims. Existing identity links
+and relation targets resolve at the original journal position for repeated deliveries.
+
+The current lifecycle still governs explicit `kn source run` and `kn source replay`. Rebuild
+also restores committed batches from paused and retired sources using the profile that originally
+admitted them. Source operations share the deployment lock across registration, capture and load,
+so a rebuild waits for an active source operation to finish.
+
+HTTP source operations retain the validated profile in
+`$KN_RAW_ARCHIVE_DIR/http-profiles/<config_sha256>.json`. It contains the reviewed settings and
+environment variable names for authentication. Store this directory alongside the captures.
+For older HTTP batches without the retained profile, recover the exact original YAML or JSON.
+An admitted `kn source replay` with that profile retains it. For an inactive profile, load the
+checkout environment and retain the original file with this command.
+
+```bash
+.venv/bin/python - PROFILE.yaml <<'PY'
+import sys
+from pathlib import Path
+
+from kn.archive import Archive
+from kn.engine.http.profiles import retain_profile
+from kn.sources.config import load_status_config
+
+profile = load_status_config(Path(sys.argv[1]))
+retain_profile(Archive.configured(use_index=False).root, profile)
+PY
+```
+
+A missing or changed profile reports `http_replay_profile_missing` or
+`http_replay_profile_digest` and rolls back the database rebuild. Journaled source versions remain
+immutable. A parser change that produces different content under an existing source version
+also refuses rebuild. The
+[rebuild acceptance record](../records/0074-ingestion-engine-rebuild-from-raw.md) covers row hashes,
+withdrawals, lifecycle state, and exact decision reattachment. `make ci-local` runs the source
+fixture suites and the combined archive rebuild.
 
 ## Curated observations
 
@@ -470,9 +522,3 @@ These are accepted findings of the
   policy. Reopen when a load of a policy field exceeds its run budget.
 - A duplicate record key across pages stops the batch, even when offset pagination shifted under
   concurrent source changes.
-- [Rebuild from raw](../plan.md#rebuild-from-raw) owns full rebuild replay across acquisition
-  methods. Curated observations are restored during development rebuild. The HTTP runner
-  replays one explicitly selected batch. After `kn db rebuild`, replay each HTTP
-  archived run of a loaded source before its next `kn source run`. A fetch first ends in
-  `E_INPUT` and leaves an unfinished attempt that each retry resumes. Replay also requires an
-  enabled profile and catalogue row, so a paused source cannot be restored yet.

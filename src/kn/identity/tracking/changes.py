@@ -32,13 +32,11 @@ class Tracked:
     baseline: Fields = field(default_factory=Fields)
 
 
-def owner(state: State, delivery: Delivery) -> str:
+def owner(state: State, delivery: Delivery, before: int | None = None) -> str:
     """The record's own active link wins; a weak-key fragment follows its parent's link."""
     for key in (delivery.record, delivery.parent):
-        if key is not None:
-            for holding in state.links(key):
-                if holding.ended_event is None:
-                    return holding.kn_id
+        if key is not None and (kn_id := state.link_owner(key, before)) is not None:
+            return kn_id
     raise ValueError("link the record or its parent record before tracking its changes")
 
 
@@ -70,18 +68,20 @@ def prepare(
 ) -> tuple[Tracked, tuple[Event, ...]]:
     """The outcome and the events still to append; a retried delivery appends nothing new."""
     state = locked.state
-    if state.pending_match() is not None:
-        raise ValueError(PENDING_MATCH)
-    kn_id = owner(state, delivery)
     record = delivery.record
-    key = (record.source, record.key, delivery.version_text)
-    known = state.version_keys.get(key)
-    if known is None and delivery.version is None:
-        known = _sighted(state, delivery)
+    known = _known_version(state, delivery)
+    position = _recorded_delivery(state, delivery, known)
+    pending = state.pending_match() is not None
+    if pending and position is None:
+        raise ValueError(PENDING_MATCH)
+    kn_id = owner(state, delivery, position)
     head = current(state, record, delivery.ordering)
     planner = _Planner(locked, delivery, kn_id, actor)
     if known is not None:
-        return planner.repeat(known, head)
+        tracked, events = planner.repeat(known, head)
+        if pending and events:
+            raise ValueError(PENDING_MATCH)
+        return tracked, events
     incoming = delivery.version_payload()
     if head is not None and order(incoming, delivery.ordering) < order(
         state.versions[head], delivery.ordering
@@ -94,6 +94,25 @@ def prepare(
     ):
         return planner.seen(head)
     return planner.new(incoming)
+
+
+def delivery_position(state: State, delivery: Delivery) -> int | None:
+    """The original journal position of a repeated capture, including sightings."""
+    return _recorded_delivery(state, delivery, _known_version(state, delivery))
+
+
+def _known_version(state: State, delivery: Delivery) -> str | None:
+    record = delivery.record
+    known = state.version_keys.get((record.source, record.key, delivery.version_text))
+    return _sighted(state, delivery) if known is None and delivery.version is None else known
+
+
+def _recorded_delivery(state: State, delivery: Delivery, version_id: str | None) -> int | None:
+    if version_id is None:
+        return None
+    if state.versions[version_id].fetch_id == delivery.fetch_id:
+        return state.positions[version_id]
+    return state.sightings.get((version_id, delivery.fetch_id))
 
 
 def _sighted(state: State, delivery: Delivery) -> str | None:

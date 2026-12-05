@@ -36,9 +36,12 @@ def profile(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> ProfileFile:
     monkeypatch.setenv("KN_RAW_INDEX_DIR", "")
     monkeypatch.setattr("kn.engine.http.network.address_for", forbid_network)
     path = stage_profile(tmp_path)
-    profile = ProfileFile(path, read_document(path))
+    return configure_curated(ProfileFile(path, read_document(path)), tmp_path)
+
+
+def configure_curated(profile: ProfileFile, root: Path) -> ProfileFile:
     directory = "domains/space/curation"
-    shutil.copytree(DOMAIN / "curation", tmp_path / directory)
+    shutil.copytree(DOMAIN / "curation", root / directory)
     profile.config["access"] = {
         "method": "curated_file",
         "curated": {

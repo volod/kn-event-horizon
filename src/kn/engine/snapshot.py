@@ -4,17 +4,18 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Protocol
 
 from sqlalchemy.engine import Connection, RowMapping
 
 from kn.archive import Archive
-from kn.archive.model import BatchKey
+from kn.archive.model import ArchiveError, BatchKey, Metadata
 from kn.contracts.model import Contract
-from kn.engine.adapter import Adapter
+from kn.engine.adapter import Adapter, load_adapter
 from kn.engine.archived import ArchivedPages
-from kn.engine.attempts import Attempt, finish
+from kn.engine.attempts import Attempt, AttemptProfile, finish, register
 from kn.engine.batch import map_pages
-from kn.engine.checkpoints import INITIAL_REVISION, Advance, advance_checkpoint
+from kn.engine.checkpoints import INITIAL_REVISION, Advance, advance_checkpoint, latest_checkpoint
 from kn.engine.loader import load_records
 from kn.engine.outcomes import Metrics, RunFailure, Status
 from kn.engine.profile import MappingProfile
@@ -34,6 +35,32 @@ class SnapshotRun:
     attempt: Attempt
 
 
+class ReplayProfile(MappingProfile, AttemptProfile, Protocol):
+    """Both archived mapping and attempt registration use the same source profile."""
+
+    @property
+    def entry_point(self) -> str: ...
+
+
+def restore_snapshot(
+    connection: Connection,
+    data_dir: Path,
+    archive: Archive,
+    capture: Metadata,
+    profile: ReplayProfile,
+    contracts: Sequence[Contract],
+    read: Callable[[Adapter], ArchivedPages],
+) -> None:
+    adapter = load_adapter(profile.entry_point)
+    key = capture.batch
+    attempt = register(
+        connection, profile, capture.code_sha256, key.run_id, restored_at=capture.fetched_at
+    )
+    checkpoint = latest_checkpoint(connection, attempt.stream)
+    run = SnapshotRun(connection, data_dir, archive, profile, adapter, attempt)
+    run_snapshot(run, key, checkpoint, contracts, lambda _: read(adapter))
+
+
 def run_snapshot(
     run: SnapshotRun,
     key: BatchKey,
@@ -45,19 +72,13 @@ def run_snapshot(
     metrics = Metrics()
     report: QualityReport | None = None
     revision = checkpoint["revision"] if checkpoint is not None else INITIAL_REVISION
-    restoring = connection.in_transaction()
+    restoring = attempt.restoring
     transaction = connection.begin_nested if restoring else connection.begin
     try:
         archived = acquire(metrics)
         with transaction():
             identity_lock(connection)
-            captures = (
-                (page.capture for page in archived.pages)
-                if restoring
-                else run.archive.batch(key).captures
-            )
-            if any(run.archive.is_tombstoned(capture) for capture in captures):
-                raise RunFailure("integrity_lost")
+            _check_retained(run, key, archived)
             skip = _skip_status(connection, run.archive, attempt, key, archived, checkpoint)
             if skip is not None:
                 return finish(connection, attempt, metrics, skip, revision)
@@ -74,7 +95,7 @@ def run_snapshot(
             metrics.claim_count = loaded.claims
             if loaded.unresolved_relations:
                 report.note("relation_unresolved")
-            loaded_at = datetime.now(UTC)
+            loaded_at = archived.fetched_at if restoring else datetime.now(UTC)
             register_batch(connection, attempt, key, loaded_at)
             if batch.failure is None:
                 advance = Advance(
@@ -95,6 +116,21 @@ def run_snapshot(
         with transaction():
             result = finish(connection, attempt, metrics, error.status, revision, error.code)
         return _reported(run, report, result, restoring)
+    except ArchiveError as error:
+        if not restoring or error.code != "capture_tombstoned":
+            raise
+        with transaction():
+            return finish(connection, attempt, metrics, "skipped", revision)
+
+
+def _check_retained(run: SnapshotRun, key: BatchKey, archived: ArchivedPages) -> None:
+    captures = (
+        (page.capture for page in archived.pages)
+        if run.attempt.restoring
+        else run.archive.batch(key).captures
+    )
+    if any(run.archive.is_tombstoned(capture) for capture in captures):
+        raise RunFailure("integrity_lost")
 
 
 def _reported(

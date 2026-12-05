@@ -13,7 +13,7 @@ from io import BytesIO
 from kn.archive import Archive
 from kn.archive.files import decoded_size
 from kn.archive.inputs import content_encoding
-from kn.archive.model import ArchiveError, BatchKey, Headers, Metadata
+from kn.archive.model import ArchiveError, BatchKey, Entry, Headers, Metadata
 from kn.engine.batch import Page
 from kn.engine.http.retry import response_failure
 from kn.engine.outcomes import RunFailure
@@ -70,6 +70,10 @@ def decode(body: bytes, headers: Headers, limit: int) -> bytes:
 
 
 def capture_ids(archive: Archive, profile: SnapshotProfile, key: BatchKey) -> tuple[str, ...]:
+    return tuple(entry.record_id for entry in _entries(archive, profile, key))
+
+
+def _entries(archive: Archive, profile: SnapshotProfile, key: BatchKey) -> list[Entry]:
     """Record IDs in page order; the batch layout must match the profile's pagination."""
     captures = sorted(archive.batch(key).captures, key=lambda entry: entry.key)
     keys = [entry.key for entry in captures]
@@ -80,7 +84,7 @@ def capture_ids(archive: Archive, profile: SnapshotProfile, key: BatchKey) -> tu
     )
     if keys != expected:
         raise RunFailure("integrity_lost")
-    return tuple(entry.record_id for entry in captures)
+    return captures
 
 
 def read_pages(
@@ -90,16 +94,23 @@ def read_pages(
     code_digest: str,
     count: Counter | None = None,
     failure: RunFailure | None = None,
+    *,
+    restoring: bool = False,
 ) -> ArchivedPages:
     pages: list[Page] = []
-    for record_id in capture_ids(archive, profile, key):
+    for entry in _entries(archive, profile, key):
+        if restoring and archive.is_tombstoned(entry):
+            failure = RunFailure("integrity_lost")
+            continue
         try:
-            pages.append(_read_page(archive, profile, key, code_digest, record_id))
+            pages.append(_read_page(archive, profile, key, code_digest, entry.record_id))
         except RunFailure as error:
             if not pages or error.code == "integrity_lost":
                 raise
             failure = failure or error
             break
+    if not pages:
+        raise ArchiveError("capture_tombstoned")
     if failure is None and count is not None:
         failure = _unfinished(profile, pages[-1], len(pages), count)
     return ArchivedPages(tuple(pages), profile.pagination is not None, failure)
