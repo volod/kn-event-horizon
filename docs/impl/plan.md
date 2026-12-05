@@ -40,30 +40,6 @@ Network acquisition fetches approved remote source sites and APIs. Owner-supplie
 are imported from a local directory or ZIP. Google Drive package publication and import are
 [future possibilities](../design/spec.md#ingestion-engine).
 
-#### approve-satcom-source
-
-The SATCOM source runner has a candidate profile. The source owner must review the
-local package configuration and handling conditions before enabling it.
-
-- Serves: `source-management` -- [Source management](../design/spec.md#source-management)
-- Lane: HUMAN
-- Agent status: HUMAN-GATED
-- Dependencies: The [candidate profile](../../domains/space/sources/satcom.yaml), the
-  [terms dossier](../../domains/space/sources/dossiers/satcom.md), and the
-  [prefetched dataset acceptance](records/0071-ingestion-engine-prefetched-dataset-method.md).
-- User-visible outcome: The owner can run the approved enriched SATCOM package through
-  `kn source run` using the reviewed registry and retain its capture for rebuild.
-- Scope boundary: Review the local package, its retention, private handling and enablement.
-  Remote collection and distribution require their own decisions.
-- Data and artifact paths: `domains/space/sources/`, the space lifecycle registry, and
-  `$KN_RAW_ARCHIVE_DIR/captures/space/space:satcom/`.
-- Execution path: Record the owner decision, review the profile and passing fixture evidence,
-  enable it in the registry, and run the approved local package.
-- Human step: Approve the local handling terms and the reviewed profile.
-- Acceptance gates: The enabled registry decision names the reviewed profile and approver.
-  The first approved run has a verified snapshot and the recorded handling terms.
-- Documentation target: [Data contracts](current/data-contracts.md#source-preservation-and-import).
-
 #### capture-retention-enforcement
 
 Captures record an expiry and a deletion scope, but nothing withdraws a capture whose retention
@@ -1356,15 +1332,15 @@ Schedules must follow reviewed crawler configurations, not hand-edited flows.
 - Requires: `kestra-service`
 - Dependencies: Scoped Kestra API credentials in the environment.
 - User-visible outcome: `kn flows generate` and `kn flows deploy` produce one flow per enabled
-  source (namespace `kn.<domain>`, cron in UTC, concurrency 1, transient-only retries) and detect
-  drift.
-- Scope boundary: Generation, deployment, the drift check, and debounced dbt refresh hooks. No
-  flows for disabled sources.
+  source with a UTC cron schedule (namespace `kn.<domain>`, concurrency 1, transient-only
+  retries) and detect drift.
+- Scope boundary: Generation, deployment, the drift check, and debounced dbt refresh hooks for
+  approved cron profiles.
 - Data and artifact paths: `src/kn/orchestration/`, `generated/kestra/`, `tests/orchestration/`.
 - Execution path: Golden-file tests for generated YAML, plus a deployment test against the local
   service.
-- Acceptance gates: Generation is byte-identical twice. A disabled source yields no flow. Drift is
-  reported.
+- Acceptance gates: Generation is byte-identical twice. Disabled and operator-initiated sources
+  yield no flows. Drift is reported.
 - Documentation target: `current/orchestration.md` listed in the [areas index](current.md#areas).
 
 #### scheduled-space-ingestion

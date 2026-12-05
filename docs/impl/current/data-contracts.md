@@ -153,10 +153,28 @@ Destructive downgrades are refused. The full-model release gate remains `release
 
 ## Source preservation and import
 
-The [SATCOM profile](../../../domains/space/sources/satcom.yaml) pins the enriched package
-shape. Once [enabled by its owner](../plan.md#approve-satcom-source), run
-`kn source run domains/space/sources/satcom.yaml`. The runner records the capture and the
-source-scoped bookkeeping alongside the existing `space` projection.
+The source owner enabled [`space:satcom`](../../../domains/space/sources/satcom.yaml) for
+operator-initiated private local import and replay. The
+[terms dossier](../../../domains/space/sources/dossiers/satcom.md) records the supplied edition,
+3,650-day raw retention, owner-private export and forbidden redistribution. The
+[approval record](../records/0072-source-management-approve-satcom-source.md) identifies the
+reviewed profile, registry decision and first verified capture.
+
+From the checkout, configure the governed database and `KN_RAW_ARCHIVE_DIR`, then apply the
+lifecycle registry and run the source. For the supplied ZIP in the data directory, use
+`KN_SATCOM_SOURCE` to select it explicitly.
+The database must have the current contract baseline. A development database that predates
+the shared dataset tables needs the [development rebuild workflow](data-contracts/rebuild.md).
+
+```bash
+kn db upgrade
+KN_SATCOM_SOURCE="$DATA_DIR/satcom_enriched_package.zip" \
+  kn --json source run domains/space/sources/satcom.yaml
+kn --json raw verify
+```
+
+The runner records one capture under `$KN_RAW_ARCHIVE_DIR/captures/space/space:satcom/` and
+the source-scoped bookkeeping alongside the existing `space` projection.
 `make satcom-validate` checks a directory or ZIP. The legacy `make satcom-import` and
 `kn space satcom import <location>` remain available for standalone local imports.
 

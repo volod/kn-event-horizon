@@ -39,7 +39,8 @@ multilingual labels, nulls and a translation review reference alongside the revi
 
 All 81 tables must contain representative data. Every typed SATCOM row and original CSV cell must
 equal the source fixture, and every semantic field must equal the reviewed seed or native fixture
-value. All 119 catalogue rows must equal the reviewed seeds. The test reads every column and
+value. The catalogue must match the reviewed seeds, including the 119 proposals and the
+SATCOM lifecycle registration. The test reads every column and
 orders rows by the contract's primary keys. The two rebuilds must yield identical snapshots,
 including snapshot identifiers, semantic keys, review references, original human decision
 times/actors/IDs and every field of each contract marker.

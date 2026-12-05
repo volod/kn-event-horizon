@@ -15,6 +15,7 @@ from kn.sources.config import load_crawler_config
 from kn.sources.config.schema import CrawlerConfigError
 
 CONFIG = Path(__file__).parent / "fixtures" / "config" / "http.yaml"
+PACKAGE_CONFIG = CONFIG.with_name("package.yaml")
 PASSING_REPORT = (
     '<testsuites><testsuite tests="1" errors="0" failures="0" skipped="0">'
     '<testcase name="test_source_fixture"/></testsuite></testsuites>'
@@ -50,6 +51,49 @@ def _write(root: Path, config: dict[str, Any]) -> Path:
     path = root / "config.yaml"
     path.write_text(yaml.safe_dump(config, sort_keys=False), encoding="ascii")
     return path
+
+
+@pytest.fixture
+def local_package(enabled: dict[str, Any], tmp_path: Path) -> dict[str, Any]:
+    enabled["access"] = read_document(PACKAGE_CONFIG)["access"]
+    del enabled["rights"]["terms_uri"]
+    enabled["rights"]["terms_file"] = "fixtures/terms.md"
+    (tmp_path / "fixtures/terms.md").write_text("# Local terms\n", encoding="ascii")
+    return enabled
+
+
+def test_enabled_local_package_accepts_its_terms_dossier(
+    local_package: dict[str, Any], tmp_path: Path
+) -> None:
+    assert load_crawler_config(_write(tmp_path, local_package))["rights"] == local_package["rights"]
+
+
+@pytest.mark.parametrize("condition", ["missing", "empty", "outside"])
+def test_enabled_local_package_requires_an_existing_contained_terms_file(
+    local_package: dict[str, Any], tmp_path: Path, condition: str
+) -> None:
+    terms = tmp_path / local_package["rights"]["terms_file"]
+    terms.unlink()
+    if condition == "empty":
+        terms.touch()
+    if condition == "outside":
+        terms.symlink_to(CONFIG)
+    with pytest.raises(CrawlerConfigError, match=r"\$/rights/terms_file: evidenceFile"):
+        load_crawler_config(_write(tmp_path, local_package))
+
+
+def test_remote_source_refuses_local_terms_file(enabled: dict[str, Any], tmp_path: Path) -> None:
+    enabled["rights"]["terms_file"] = "fixtures/terms.md"
+    with pytest.raises(CrawlerConfigError, match=r"\$/rights/terms_file: not"):
+        load_crawler_config(_write(tmp_path, enabled))
+
+
+def test_local_package_refuses_two_terms_references(
+    local_package: dict[str, Any], tmp_path: Path
+) -> None:
+    local_package["rights"]["terms_uri"] = "https://example.test/terms"
+    with pytest.raises(CrawlerConfigError, match=r"\$/rights/terms_uri: not"):
+        load_crawler_config(_write(tmp_path, local_package))
 
 
 @pytest.mark.parametrize(

@@ -82,6 +82,7 @@ access:
   #     min_window_seconds: 900
 
 schedule:
+  # For operator-initiated runs, replace cron with manual: true and set freshness_seconds.
   # Five numeric fields in UTC. Restrict the day of month or the day of week, not both.
   cron: "0 */6 * * *"
   timezone: UTC
@@ -166,6 +167,7 @@ rights:
   permission: pending
   # Enablement records the review with granted permission:
   # terms_uri: https://data.example.org/terms
+  # terms_file: domains/space/sources/dossiers/example.md  # Local package alternative to terms_uri
   # reviewer: rights-reviewer
   # reviewed_at: "2026-01-01T00:00:00Z"
   # licence: Example licence 1.0

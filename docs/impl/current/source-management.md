@@ -3,7 +3,9 @@
 A [development rebuild or upgrade](data-contracts/rebuild.md) loads the reviewed source
 catalogue into `system.source_catalogue`. The proposal snapshots contribute 37 space, 65
 microelectronics, and 17 GDELT candidates with unverified access notes. The domain lifecycle
-files can register additional sources and apply reviewed state changes. Running a source
+files register additional sources and apply reviewed state changes. The space registry includes
+the [owner-approved SATCOM package](data-contracts.md#source-preservation-and-import) as an
+enabled, operator-initiated source. Running a source
 requires a separately validated crawler profile and a matching deployed decision for enablement
 or bounded sampling.
 
@@ -58,6 +60,10 @@ evidence files. An invalid profile or an ID absent from the deployed catalogue r
 | Counts, bytes, and requests | Record, claim, reject and quarantine counts, bytes received, and requests used and budget come from the latest attempt. JSON uses `null` for unmeasured figures and keeps a measured zero. English text displays missing values as `unknown`. |
 | `checkpoint_revision`, `cursor_lag_seconds` | The greatest committed checkpoint revision, or zero before the first. For a time watermark, lag is elapsed whole seconds, clamped to zero for a future watermark. Otherwise status uses the latest attempt's stored lag when present. |
 | `last_error_code` | Latest recorded error observation for the stream, even after a later error-free run. Observation time orders errors; run ID, attempt and occurrence number break ties. |
+
+An operator-initiated profile sets `schedule.manual: true` and an explicit positive
+`schedule.freshness_seconds`. Cron and manual schedules are mutually exclusive. UTC applies to
+both.
 
 The stable JSON result is under `source_status`. The operations mart can consume that row or use
 `kn.sources.status.read_source_status(connection, stream, policy)` with
@@ -161,7 +167,7 @@ The validator works offline using the packaged schema and reviewed catalogue.
 | --- | --- |
 | `identity` | Exact qualified `source_id`, bilingual labels and owner. Drafts can use a proposed qualified ID. Enablement requires an ID in the reviewed catalogue. |
 | `access` | Method, endpoints and controls, plus the matching file, watch, or adapter profile where applicable. |
-| `schedule` | Five-field numeric cron in UTC, including ranges, lists and steps on wildcards or ranges. Restrict either the day of month or the day of week, because cron implementations combine the two differently (`cronDays`). The schedule must match at least one calendar date (`cronNeverRuns`). Set `freshness_seconds` to override the default stale threshold of twice the longest gap between runs. |
+| `schedule` | Five-field numeric cron in UTC, or [operator-initiated runs](#source-health-and-freshness) with `manual: true` and explicit freshness. Cron supports ranges, lists and steps on wildcards or ranges. Restrict either the day of month or the day of week (`cronDays`). The expression must match at least one calendar date (`cronNeverRuns`). Set `freshness_seconds` to override the cron default of twice the longest gap between runs. |
 | `cursor` | `snapshot_hash`, `updated_since`, `id_range`, or `window`, with the fields and overlap required by the strategy, and a backfill namespace distinct from `live`. |
 | `raw` | `warc` or `blob`, retention in days (at most 36,525, like the reviewed rights retention) and redistribution policy. |
 | `parse` | `kn.domains.<domain>.<module>:<function>`, native schema or codebook edition, and a SHA-256 schema fingerprint. Validation checks the names against the profile and its owning domain. |
@@ -226,8 +232,11 @@ existing decision use `samplingExpired` and `samplingDecisionChanged`.
 ### Enablement evidence
 
 Use `approval.state: enabled` with an approver and an approval reference. The corresponding
-rights review must record granted permission, a terms URI, reviewer, review timestamp with
-offset, licence, export policy, and retention. Raw retention must fit within the review.
+rights review must record granted permission, reviewer, review timestamp with offset, licence,
+export policy, retention, and a terms reference. Use an HTTPS `rights.terms_uri`, or use
+`rights.terms_file` for a local prefetched package with a checked-in dossier. The dossier must
+be a nonempty file inside the checkout. For a standalone profile, resolve the path from its
+containing directory. Raw retention must fit within the review.
 Raw redistribution must also fit the export policy. Both `owner_private` and `forbidden`
 require `raw.redistribution: forbidden`. A restricted export policy permits forbidden or
 restricted raw redistribution.
@@ -335,7 +344,8 @@ preserves loopback checks for capture, expiry, scope, budget and interrupted run
 - A profile outside the enabled and sampling-authorized states validates with its schedule
   and reports its state.
   `kn source run` and `kn source replay` refuse it with `enabledState` before any request.
-  [Flow generation](../plan.md#kestra-flow-generation) must emit flows only for enabled sources.
+  [Flow generation](../plan.md#kestra-flow-generation) requires an enabled source with a cron
+  schedule.
 - Status flags failures only when `monitoring.alert_thresholds.consecutive_failures` is set, and
   an unfinished attempt is not a failure. Such a stream turns stale after its threshold. Reopen
   when the operations mart defines alerting on the other declared thresholds.

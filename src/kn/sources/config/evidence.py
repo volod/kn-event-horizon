@@ -55,13 +55,17 @@ def _passing_suites(root: ElementTree.Element, suites: list[ElementTree.Element]
     return bool(cases) and all(case.get("name", "").strip() for case in cases)
 
 
-def verify_evidence(source: Path, fixtures: list[str], test_report: str) -> None:
+def verify_evidence(
+    source: Path, fixtures: list[str], test_report: str, *, terms_file: str | None = None
+) -> None:
     """Use checkout-relative evidence, or file-relative evidence for a standalone profile."""
     directory = source.absolute().parent.resolve()
     try:
         root = discover_project_root(directory)
     except FileNotFoundError:
         root = directory
+    if terms_file is not None:
+        _contained_file(root, terms_file, ("rights", "terms_file"))
     for index, fixture in enumerate(fixtures):
         _contained_file(root, fixture, ("verification", "fixtures", index))
     location = ("verification", "test_report")

@@ -1,3 +1,29 @@
 format: kn.source-catalogue.lifecycle.v1
-registrations: []
-decisions: []
+registrations:
+- source_id: space:satcom
+  label: SATCOM supplied dataset
+  priority: P2
+  cadence: On demand
+  access_notes:
+    input: Owner-supplied enriched local package
+  approver: source-owner
+  reference: approve-satcom-source-0072
+  date: '2026-12-05'
+decisions:
+- source_id: space:satcom
+  state: investigating
+  approver: source-owner
+  reference: approve-satcom-source-0072
+  date: '2026-12-05'
+- source_id: space:satcom
+  state: approved
+  approver: source-owner
+  reference: approve-satcom-source-0072
+  date: '2026-12-05'
+  reason: Private local import of the supplied enriched package under the reviewed dossier.
+- source_id: space:satcom
+  state: enabled
+  approver: source-owner
+  reference: approve-satcom-source-0072
+  date: '2026-12-05'
+  profile: domains/space/sources/satcom.yaml

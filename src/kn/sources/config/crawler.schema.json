@@ -43,6 +43,10 @@
   ],
   "allOf": [
     {
+      "if": {"properties": {"access": {"not": {"required": ["package"]}}}, "required": ["access"]},
+      "then": {"properties": {"rights": {"not": {"anyOf": [{"required": ["terms_file"]}]}}}}
+    },
+    {
       "if": {
         "properties": {"approval": {"properties": {"state": {"const": "enabled"}}, "required": ["state"]}},
         "required": ["approval"]
@@ -52,14 +56,16 @@
         "properties": {
           "rights": {
             "required": [
-              "terms_uri",
               "reviewer",
               "reviewed_at",
               "licence",
               "export_policy",
               "retention_days"
             ],
-            "properties": {"permission": {"const": "granted"}}
+            "properties": {"permission": {"const": "granted"}},
+            "if": {"required": ["terms_file"]},
+            "then": {"not": {"anyOf": [{"required": ["terms_uri"]}]}},
+            "else": {"required": ["terms_uri"]}
           },
           "approval": {"required": ["approver", "reference"]}
         }
@@ -498,10 +504,14 @@
       "additionalProperties": false,
       "properties": {
         "cron": {"$ref": "#/$defs/text"},
+        "manual": {"const": true},
         "timezone": {"const": "UTC"},
         "freshness_seconds": {"type": "integer", "minimum": 1}
       },
-      "required": ["cron", "timezone"]
+      "required": ["timezone"],
+      "if": {"required": ["manual"]},
+      "then": {"required": ["freshness_seconds"], "not": {"anyOf": [{"required": ["cron"]}]}},
+      "else": {"required": ["cron"]}
     },
     "cursor": {
       "type": "object",
@@ -856,6 +866,7 @@
       "additionalProperties": false,
       "properties": {
         "terms_uri": {"$ref": "#/$defs/httpsUri"},
+        "terms_file": {"$ref": "#/$defs/relativePath"},
         "reviewer": {"$ref": "#/$defs/text"},
         "reviewed_at": {"type": "string", "format": "date-time"},
         "licence": {"$ref": "#/$defs/text"},

@@ -9,6 +9,7 @@ from kn.contracts.document import read_document
 from kn.sources.config import load_crawler_config
 from kn.sources.config.schedule import longest_interval_seconds
 from kn.sources.config.schema import CrawlerConfigError
+from kn.sources.status import monitoring_policy
 from tests.sources.test_config import CONFIGS, write_config
 
 DAY = 86400
@@ -48,3 +49,30 @@ def test_unusable_schedules_are_refused(tmp_path: Path, cron: str, rule: str) ->
     with pytest.raises(CrawlerConfigError) as caught:
         load_crawler_config(write_config(tmp_path, config))
     assert (caught.value.path, caught.value.rule) == ("$/schedule/cron", rule)
+
+
+def test_manual_source_uses_explicit_freshness_without_cron(tmp_path: Path) -> None:
+    config = read_document(CONFIGS / "package.yaml")
+    config["schedule"] = {"manual": True, "timezone": "UTC", "freshness_seconds": DAY}
+    assert (
+        monitoring_policy(load_crawler_config(write_config(tmp_path, config))).freshness_seconds
+        == DAY
+    )
+
+
+@pytest.mark.parametrize(
+    ("schedule", "field", "rule"),
+    [
+        ({"manual": True}, "freshness_seconds", "required"),
+        ({"manual": True, "freshness_seconds": DAY, "cron": "0 3 * * 1"}, "cron", "not"),
+        ({}, "cron", "required"),
+    ],
+)
+def test_manual_and_cron_schedules_are_distinct(
+    tmp_path: Path, schedule: dict[str, object], field: str, rule: str
+) -> None:
+    config = read_document(CONFIGS / "package.yaml")
+    config["schedule"] = {"timezone": "UTC", **schedule}
+    with pytest.raises(CrawlerConfigError) as caught:
+        load_crawler_config(write_config(tmp_path, config))
+    assert (caught.value.path, caught.value.rule) == (f"$/schedule/{field}", rule)

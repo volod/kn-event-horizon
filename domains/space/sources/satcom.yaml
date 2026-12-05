@@ -432,8 +432,9 @@ access:
       max_files: 512
     additional_files: forbid
 schedule:
-  cron: 0 3 * * 1
+  manual: true
   timezone: UTC
+  freshness_seconds: 1209600
 cursor:
   strategy: snapshot_hash
   backfill_namespace: history
@@ -469,7 +470,18 @@ monitoring:
     min: 0
     max: 1000000
 rights:
-  permission: pending
+  permission: granted
+  terms_file: domains/space/sources/dossiers/satcom.md
+  reviewer: source-owner
+  reviewed_at: '2026-12-05T14:11:07Z'
+  licence: Owner permission for private local import
   export_policy: owner_private
+  retention_days: 3650
 approval:
-  state: candidate
+  state: enabled
+  approver: source-owner
+  reference: approve-satcom-source-0072
+verification:
+  fixtures:
+  - tests/domains/space/satcom/real_sample.json
+  test_report: domains/space/sources/dossiers/satcom-fixtures.xml

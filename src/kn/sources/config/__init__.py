@@ -43,7 +43,9 @@ def _load(path: Path, *, offline_catalogue: bool, verify_enablement: bool = True
     validate_schema(config)
     validate_semantics(config, offline_catalogue=offline_catalogue)
     if verify_enablement and config["approval"]["state"] == "enabled":
-        verify_evidence(path, **config["verification"])
+        verify_evidence(
+            path, **config["verification"], terms_file=config["rights"].get("terms_file")
+        )
     return config
 
 

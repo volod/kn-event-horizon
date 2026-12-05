@@ -1172,7 +1172,7 @@ Sources are managed in two layers.
 | --- | --- |
 | identity | Catalogue reference, labels in `en` and `uk`, owner |
 | access | Method (`http_json`, `http_csv`, `http_xml`, `feed`, `bulk_file`, `curated_file`, `html_permitted`, `adapter_api` with a named reviewed adapter such as `inventree`), endpoints, allowed hosts, redirect policy, auth environment alias, request budget, rate limits, conditional requests |
-| schedule | Cron in UTC, freshness threshold (default twice the schedule interval) |
+| schedule | UTC cron with a default freshness threshold of twice the schedule interval, or operator-initiated runs with an explicit freshness threshold |
 | cursor | `snapshot_hash`, `updated_since`, `id_range`, or `window` with overlap; separate backfill namespace |
 | raw | Format (`warc` or `blob`), retention, redistribution |
 | parse | Parser entry point under `kn.domains.<domain>`, native schema or codebook edition, schema fingerprint |
@@ -1180,7 +1180,7 @@ Sources are managed in two layers.
 | quality | Required fields, ranges, expected volume, quarantine limit, batch-stop conditions |
 | errors | Source conditions -> standard error codes and retry class |
 | monitoring | Freshness SLA, alert thresholds, expected record counts |
-| rights | Terms URI, reviewer and review time, licence, export policy, retention |
+| rights | HTTPS terms URI or a local prefetched package dossier, reviewer and review time, licence, export policy, retention |
 | approval | State, approver, approval reference, and approved endpoints, total requests, total body bytes and expiry for sampling |
 
 `kn source validate` refuses an enabled configuration that lacks a rights review, an approval
@@ -1201,7 +1201,7 @@ errors are never retried.
    source's suite is rerun.
 5. Review and merge.
 6. The owner approves enablement (a human-lane task).
-7. Scheduled runs begin.
+7. Runs follow the approved cron schedule or start on operator request for a manual profile.
 
 Status monitoring covers, per source: last success, last attempt, state, a stale flag, record,
 claim, reject, and quarantine counts, bytes, requests used against the budget, cursor lag, and the
@@ -1644,8 +1644,9 @@ Kestra OSS runs standalone with a PostgreSQL backend in its own `kestra` databas
 Process task runner inside a dedicated non-root image that contains the pinned `kn` package and
 runs `kn source run`. No host Docker socket is mounted.
 
-Flows are generated from enabled crawler configurations: namespace `kn.<domain>`, flow ID equal to
-the source slug, cron in UTC, concurrency 1, and retries only for transient error classes. They are
+Flows are generated from enabled crawler configurations with an approved cron schedule. They use
+namespace `kn.<domain>`, the source slug as flow ID, UTC cron, concurrency 1, and retries only
+for transient error classes. They are
 deployed through the Kestra API with scoped credentials, and a check detects drift. dbt refreshes
 are debounced. The engine stays fully usable without Kestra through the CLI. Kestra's native
 administration UI uses English.
@@ -1655,7 +1656,7 @@ external input.
 
 Evaluation:
 
-- Flow generation is deterministic.
+- Flow generation is deterministic and selects only enabled sources with a cron schedule.
 - A scheduled run over a declared window records correct statuses within request budgets.
 - A worker killed mid-run retries without duplicates.
 - A restart resumes from the committed checkpoints.

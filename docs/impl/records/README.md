@@ -86,5 +86,6 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0069 | `curated-source-method` | [Curated source method](0069-ingestion-engine-curated-source-method.md) |
 | 0070 | `dataset-package-locations` | [Dataset package locations](0070-ingestion-engine-dataset-package-locations.md) |
 | 0071 | `prefetched-dataset-method` | [Prefetched dataset method](0071-ingestion-engine-prefetched-dataset-method.md) |
+| 0072 | `approve-satcom-source` | [Approve SATCOM source](0072-source-management-approve-satcom-source.md) |
 
-Next unused sequence is `0072`.
+Next unused sequence is `0073`.
