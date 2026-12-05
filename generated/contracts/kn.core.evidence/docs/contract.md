@@ -2,7 +2,7 @@
 
 Version: 1.0.0
 
-Digest: `2fee03f0bf6173e8d98b5514987ee2861fe5cbbb9005f3ec224015cdc8824dca`
+Digest: `753ddd4d1c310c7d62390428a96507352a86f0cbdf99dfcf5dba4c1979fc7a61`
 
 Storage schema: `evidence`
 
@@ -64,6 +64,21 @@ Re-observations of unchanged claim values.
 | fetch_id | evidence.claim_confirmations.fetch_id | string | True | False | Fetch ID of the re-observation |
 | observed_at | evidence.claim_confirmations.observed_at | timestamp | True | False | UTC time of the re-observation |
 | recorded_at | evidence.claim_confirmations.recorded_at | timestamp | True | False | UTC time KN recorded the confirmation |
+
+## claim_evidence_status
+
+Claim identities and durable evidence withdrawal status, even after raw replay omits purged values.
+
+| Field | Stable ID | Type | Required | Primary key | Description |
+| --- | --- | --- | --- | --- | --- |
+| claim_key | evidence.claim_evidence_status.claim_key | string | True | True | Stable claim key, including claims whose payload cannot be rebuilt |
+| record_id | evidence.claim_evidence_status.record_id | string | True | False | Source record identity |
+| source_version_id | evidence.claim_evidence_status.source_version_id | string | True | False | Source record version that made the claim |
+| field_id | evidence.claim_evidence_status.field_id | string | True | False | Stable field identifier |
+| source_item_key | evidence.claim_evidence_status.source_item_key | string | False | False | Set member identity when the claim describes a set item |
+| archive_record_id | evidence.claim_evidence_status.archive_record_id | string | False | False | Withdrawn archive record ID when evidence is tombstoned |
+| status | evidence.claim_evidence_status.status | string | True | False | Availability of the claim's originating evidence |
+| tombstoned_at | evidence.claim_evidence_status.tombstoned_at | timestamp | False | False | UTC time the archive withdrew the capture |
 
 ## claims
 

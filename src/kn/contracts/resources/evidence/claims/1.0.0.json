@@ -301,6 +301,174 @@
       ]
     },
     {
+      "name": "claim_evidence_status",
+      "logicalType": "object",
+      "physicalType": "table",
+      "description": "Claim identities and durable evidence withdrawal status, even after raw replay omits purged values.",
+      "properties": [
+        {
+          "name": "claim_key",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": true,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "evidence.claim_evidence_status.claim_key"
+            }
+          ],
+          "description": "Stable claim key, including claims whose payload cannot be rebuilt"
+        },
+        {
+          "name": "record_id",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "evidence.claim_evidence_status.record_id"
+            }
+          ],
+          "description": "Source record identity"
+        },
+        {
+          "name": "source_version_id",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "evidence.claim_evidence_status.source_version_id"
+            }
+          ],
+          "description": "Source record version that made the claim"
+        },
+        {
+          "name": "field_id",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "evidence.claim_evidence_status.field_id"
+            }
+          ],
+          "description": "Stable field identifier"
+        },
+        {
+          "name": "source_item_key",
+          "logicalType": "string",
+          "required": false,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "evidence.claim_evidence_status.source_item_key"
+            }
+          ],
+          "description": "Set member identity when the claim describes a set item"
+        },
+        {
+          "name": "archive_record_id",
+          "logicalType": "string",
+          "required": false,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "evidence.claim_evidence_status.archive_record_id"
+            }
+          ],
+          "description": "Withdrawn archive record ID when evidence is tombstoned"
+        },
+        {
+          "name": "status",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.enum",
+              "value": [
+                "available",
+                "evidence_tombstoned"
+              ]
+            },
+            {
+              "property": "kn.fieldId",
+              "value": "evidence.claim_evidence_status.status"
+            }
+          ],
+          "description": "Availability of the claim's originating evidence"
+        },
+        {
+          "name": "tombstoned_at",
+          "logicalType": "timestamp",
+          "required": false,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "evidence.claim_evidence_status.tombstoned_at"
+            }
+          ],
+          "description": "UTC time the archive withdrew the capture"
+        }
+      ],
+      "customProperties": [
+        {
+          "property": "kn.humanVerification",
+          "value": {
+            "recordFields": [
+              "evidence.claim_evidence_status.claim_key",
+              "evidence.claim_evidence_status.record_id",
+              "evidence.claim_evidence_status.source_version_id",
+              "evidence.claim_evidence_status.field_id",
+              "evidence.claim_evidence_status.source_item_key",
+              "evidence.claim_evidence_status.archive_record_id",
+              "evidence.claim_evidence_status.status",
+              "evidence.claim_evidence_status.tombstoned_at"
+            ],
+            "fieldContexts": {},
+            "defaultFieldContext": "record",
+            "strategy": "external",
+            "resolver": "contract-v1"
+          }
+        },
+        {
+          "property": "kn.presence",
+          "value": [
+            {
+              "name": "archive_withdrawal",
+              "rule": "all_or_none",
+              "fields": [
+                "archive_record_id",
+                "tombstoned_at"
+              ]
+            }
+          ]
+        },
+        {
+          "property": "kn.index",
+          "value": [
+            {
+              "name": "claim_evidence_status_version_idx",
+              "fields": [
+                "source_version_id",
+                "field_id",
+                "source_item_key"
+              ],
+              "unique": false,
+              "method": "btree"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "claims",
       "logicalType": "object",
       "physicalType": "table",
@@ -454,7 +622,7 @@
             {
               "property": "kn.foreignKey",
               "value": {
-                "table": "claims",
+                "table": "claim_evidence_status",
                 "fields": [
                   "supersedes"
                 ],
@@ -1183,7 +1351,7 @@
             {
               "property": "kn.foreignKey",
               "value": {
-                "table": "claims",
+                "table": "claim_evidence_status",
                 "fields": [
                   "claim_key"
                 ],

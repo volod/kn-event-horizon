@@ -14,6 +14,7 @@ from kn.db.seeds import load_reviewed_seeds
 from kn.db.verification import verify_compiled_catalog
 from kn.engine.curated.runner import replay_curated
 from kn.engine.packages.runner import replay_packages
+from kn.engine.retention import restore_claim_status
 from kn.engine.state import CONTRACT_ID as INGESTION_CONTRACT
 from kn.identity.checkpoint import DropCheckpointInvalidator
 from kn.identity.journal import Journal
@@ -75,9 +76,10 @@ def rebuild(
             identity = replay_identity(connection, Journal(directory))
             restored_ids = frozenset(key for _, key in references(identity.reviewed))
         load_reviewed_seeds(connection)
-        if {INGESTION_CONTRACT, "kn.core.evidence"}.issubset(
-            contract.contract_id for contract in deployed
-        ):
+        contract_ids = {contract.contract_id for contract in deployed}
+        if "kn.core.evidence" in contract_ids:
+            restore_claim_status(connection)
+        if {INGESTION_CONTRACT, "kn.core.evidence"} <= contract_ids:
             replay_packages(connection, directory)
             replay_curated(connection, directory)
         report = _replay_reviews(connection, deployed, directory, restored_ids)

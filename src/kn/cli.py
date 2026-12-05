@@ -38,7 +38,9 @@ from kn.operations import (
     contract_operation,
     database_operation,
     lineage_operation,
+    raw_reapply_purges_operation,
     raw_reindex_operation,
+    raw_retention_operation,
     raw_verify_operation,
     source_list_operation,
 )
@@ -122,6 +124,10 @@ def build_parser(
     raw = subcommands.add_parser("raw", help=tr.text("cli.raw_help"))
     raw_actions = raw.add_subparsers(dest="action", required=True, parser_class=parser_class)
     raw_actions.add_parser("verify", help=tr.text("cli.raw_verify_help"))
+    raw_actions.add_parser("reapply-purges", help=tr.text("cli.raw_purges_help"))
+    retention = raw_actions.add_parser("enforce-retention", help=tr.text("cli.raw_retention_help"))
+    retention.add_argument("--at", help=tr.text("cli.raw_at_help"))
+    retention.add_argument("--policy", type=Path, help=tr.text("cli.raw_policy_help"))
     reindex = raw_actions.add_parser("reindex", help=tr.text("cli.raw_reindex_help"))
     reindex.add_argument("--domain", help=tr.text("cli.raw_domain_help"))
     reindex.add_argument("--source", help=tr.text("cli.raw_source_help"))
@@ -311,7 +317,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         else render_result(translator, args.command, result)
     )
     _LOG.info("%s", output)
-    return int(args.command == "source" and result.get("status") in {"blocked", "failed"})
+    return _operation_exit(args.command, result.get("status"))
+
+
+def _operation_exit(command: str, status: object) -> int:
+    return int(
+        status == "purge_required" or (command == "source" and status in {"blocked", "failed"})
+    )
 
 
 def _report_error(
@@ -388,6 +400,10 @@ def _run_source(args: argparse.Namespace) -> dict[str, object]:
 def _run_raw(args: argparse.Namespace) -> dict[str, object]:
     if args.action == "reindex":
         return raw_reindex_operation(args.domain, args.source, args.since, args.before)
+    if args.action == "enforce-retention":
+        return raw_retention_operation(args.policy, args.at)
+    if args.action == "reapply-purges":
+        return raw_reapply_purges_operation()
     return raw_verify_operation()
 
 

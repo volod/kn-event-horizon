@@ -299,6 +299,52 @@ in capture order when restoring a new stream. An older capture cannot move a liv
 backward. The fixture harness rebuilds the database with the same identity journal and compares
 every restored claim and evidence field with the original load.
 
+## Capture retention
+
+Run `kn raw enforce-retention` with the configured archive and PostgreSQL database. The sweep
+uses the current UTC time by default. `--at` accepts an ISO 8601 timestamp with a UTC offset.
+A recorded `expires_at` at or before that cutoff causes a withdrawal with reason
+`retention_expired`. A later reviewed rule can shorten the maximum age or end retention for a
+source. The command processes captures fetched at or before the cutoff and records withdrawals
+at the time of the sweep.
+
+Pass a reviewed JSON policy with `--policy PATH` when applying source rules or physical deletion.
+For example, this policy reduces retention for `space:example` to seven days and purges withdrawn
+captures whose stored deletion scope is `space.example`.
+
+```json
+{
+  "sources": {"space:example": {"retention_days": 7}},
+  "purge_scopes": ["space.example"]
+}
+```
+
+A source rule accepts `retention_days` from 0 to 36525, `withdraw: true` to end retention for
+the source, and an optional reason code that defaults to `source_retention_ended`. Expiry from
+the original capture remains binding. Scope names match exactly, and the same scope applies
+to a capture and its revisits. The default policy withdraws expired captures logically.
+The command consumes reviewed decisions supplied by source management. Operators or their
+orchestrator determine when to run it.
+
+The command reports new capture withdrawals and the number of newly marked claims. It matches
+claims by their evidence's archive record ID, or by fetch ID for a stored capture whose evidence
+omits the record ID. It writes version 1 identifier receipts to `claim-withdrawals/` before
+publishing tombstones. Those receipts hold claim and source-version identifiers and bind to the
+archive record ID. A tombstone activates its receipts. The SQL projection records
+`evidence_tombstoned` in `evidence.claim_evidence_status` and refreshes affected canonical facts.
+The sweep also reconciles tombstones written earlier through the archive API.
+
+Development rebuild reapplies the status receipts before replaying retained inputs. A retained
+successor or confirmation can still reference a withdrawn claim key. In curated rebuild, batches
+with a retained recipe replay their remaining observation files, and batches without a retained
+recipe or observations are skipped. Retained captures still replay by ID through the archive.
+
+Rerun the command at the same cutoff to repair interrupted SQL projection. It adds no durable
+records when all work is complete. [Archive backup and restore](raw-archive.md#back-up-and-restore)
+covers reapplying purges to restored bytes. The
+[retention task record](../records/0073-ingestion-engine-capture-retention-enforcement.md)
+captures the archive and PostgreSQL acceptance checks.
+
 ## Registered storage
 
 The registered `kn.system.ingestion_state` version `1.0.0`

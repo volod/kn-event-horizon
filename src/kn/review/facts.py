@@ -1,12 +1,14 @@
 """Refresh canonical histories using applied queue decisions and declared field policies."""
 
 from collections.abc import Collection, Mapping, Sequence
+from datetime import datetime
 
 import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 
 from kn.contracts.model import Contract
 from kn.contracts.physical import extensions
+from kn.evidence.availability import TOMBSTONED, ClaimEvidenceStatus
 from kn.evidence.policy import UpdatePolicy
 from kn.evidence.projection import history, subjects, successors, write
 from kn.evidence.ranking import Context, RankTable
@@ -41,6 +43,7 @@ def refresh(
     policies = _policies(contracts, touched)
     if not policies:
         return
+    withdrawn = _withdrawn(connection, tables)
     state = identity.state()
     scope = (
         None
@@ -55,7 +58,16 @@ def refresh(
     for subject, values in grouped.items():
         policy = policies.get(subject.field_id)
         if policy is not None and (scope is None or (subject.kn_id, subject.field_id) in scope):
-            write(connection, history(subject, values, policy, context, superseded), tables)
+            versions = history(subject, values, policy, context, superseded, withdrawn=withdrawn)
+            write(connection, versions, tables)
+
+
+def _withdrawn(connection: Connection, tables: Mapping[str, sa.Table]) -> dict[str, datetime]:
+    status = tables[ClaimEvidenceStatus.TABLE]
+    query = sa.select(status.c.claim_key, status.c.tombstoned_at).where(
+        status.c.status == TOMBSTONED
+    )
+    return {row.claim_key: row.tombstoned_at for row in connection.execute(query)}
 
 
 def _policies(

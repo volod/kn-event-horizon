@@ -175,7 +175,7 @@ At publication, each mart row or exported fact must have supporting evidence per
 audience and use. This covers interchange packages and values written to a counterpart such as
 InvenTree. Recompute the selection using eligible evidence. A restricted source cannot
 supply the winning value through an unrestricted citation. Rebuild and restore apply the current
-rights decisions and tombstones before opening reader access.
+rights decisions and the current withdrawal and purge records before opening reader access.
 
 | Domain | Unit of analysis | Fixture that detects a wrong join or count |
 | --- | --- | --- |
@@ -231,6 +231,8 @@ Raw storage uses [dedicated roots](#storage-roots).
 | --- | --- |
 | `$KN_RAW_ARCHIVE_DIR/captures/<domain>/<source-id>/<run-id>/` | Committed batches |
 | `$KN_RAW_ARCHIVE_DIR/tombstones/` | Retention and withdrawal records |
+| `$KN_RAW_ARCHIVE_DIR/purges/` | Durable archive object removal records |
+| `$KN_RAW_ARCHIVE_DIR/claim-withdrawals/` | Claim identities affected by capture withdrawal |
 | `$KN_RAW_ARCHIVE_DIR/staging/` | Unpublished inputs and batches |
 | `$KN_RAW_INDEX_DIR/` | Rebuildable Parquet fetch ledger |
 
@@ -1794,7 +1796,8 @@ missing conditions.
 - **Access.** A reverse proxy with TLS and authentication fronts Superset and Kestra on a private
   network. Superset roles are `analyst_read`, `dashboard_author`, and `admin`.
 - **Backups.** Nightly compressed per-database backups plus globals, committed batches and
-  tombstones from `KN_RAW_ARCHIVE_DIR`, decision logs, the identity event log, the exchange ledger,
+  withdrawal and purge records from `KN_RAW_ARCHIVE_DIR`, decision logs, the identity event log,
+  the exchange ledger,
   and Git release artifacts. Rebuild the fetch index in `KN_RAW_INDEX_DIR` after restoring the archive.
   Copies are kept for 7 days daily and 4 weeks weekly. Proposed objectives are RPO <= 24 h and
   RTO <= 8 h, validated by a restore drill. An off-host encrypted destination is required beyond

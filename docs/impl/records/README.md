@@ -88,4 +88,8 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0071 | `prefetched-dataset-method` | [Prefetched dataset method](0071-ingestion-engine-prefetched-dataset-method.md) |
 | 0072 | `approve-satcom-source` | [Approve SATCOM source](0072-source-management-approve-satcom-source.md) |
 
-Next unused sequence is `0073`.
+| 0073 | `capture-retention-enforcement` | [Retention record][retention-record] |
+
+Next unused sequence is `0074`.
+
+[retention-record]: 0073-ingestion-engine-capture-retention-enforcement.md

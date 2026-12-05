@@ -21,6 +21,7 @@ from kn.engine.profile import MappingProfile
 from kn.engine.quality.report import BatchStop, QualityReport
 from kn.engine.snapshot_state import archive_time, batch_applied, checkpoint_batch, register_batch
 from kn.identity.journal import Journal
+from kn.identity.store import lock as identity_lock
 
 
 @dataclass(frozen=True, slots=True)
@@ -49,6 +50,14 @@ def run_snapshot(
     try:
         archived = acquire(metrics)
         with transaction():
+            identity_lock(connection)
+            captures = (
+                (page.capture for page in archived.pages)
+                if restoring
+                else run.archive.batch(key).captures
+            )
+            if any(run.archive.is_tombstoned(capture) for capture in captures):
+                raise RunFailure("integrity_lost")
             skip = _skip_status(connection, run.archive, attempt, key, archived, checkpoint)
             if skip is not None:
                 return finish(connection, attempt, metrics, skip, revision)

@@ -58,6 +58,20 @@ CREATE TABLE evidence.claim_confirmations (
 	CONSTRAINT pk_claim_confirmations PRIMARY KEY (confirmation_id)
 );
 
+CREATE TABLE evidence.claim_evidence_status (
+	claim_key TEXT NOT NULL,
+	record_id TEXT NOT NULL,
+	source_version_id TEXT NOT NULL,
+	field_id TEXT NOT NULL,
+	source_item_key TEXT,
+	archive_record_id TEXT,
+	status TEXT NOT NULL,
+	tombstoned_at TIMESTAMP WITH TIME ZONE,
+	CONSTRAINT pk_claim_evidence_status PRIMARY KEY (claim_key),
+	CONSTRAINT ck_claim_evidence_status_status_enum CHECK (status IN ('available', 'evidence_tombstoned')),
+	CONSTRAINT ck_claim_evidence_status_archive_withdrawal_presence CHECK (num_nonnulls(archive_record_id, tombstoned_at) IN (0, 2))
+);
+
 CREATE TABLE evidence.claims (
 	claim_key TEXT NOT NULL,
 	kn_id TEXT NOT NULL,
@@ -310,7 +324,7 @@ COMMENT ON COLUMN evidence.canonical_facts.knowledge_from IS 'Inclusive UTC know
 
 COMMENT ON COLUMN evidence.canonical_facts.knowledge_to IS 'Exclusive UTC knowledge end; null while current';
 
-ALTER TABLE evidence.claim_confirmations ADD CONSTRAINT fk_claim_confirmations_claim_key FOREIGN KEY(claim_key) REFERENCES evidence.claims (claim_key) DEFERRABLE INITIALLY DEFERRED;
+ALTER TABLE evidence.claim_confirmations ADD CONSTRAINT fk_claim_confirmations_claim_key FOREIGN KEY(claim_key) REFERENCES evidence.claim_evidence_status (claim_key) DEFERRABLE INITIALLY DEFERRED;
 
 ALTER TABLE evidence.claim_confirmations ADD CONSTRAINT fk_claim_confirmations_evidence_id FOREIGN KEY(evidence_id) REFERENCES evidence.evidence_records (evidence_id) DEFERRABLE INITIALLY DEFERRED;
 
@@ -332,9 +346,29 @@ COMMENT ON COLUMN evidence.claim_confirmations.observed_at IS 'UTC time of the r
 
 COMMENT ON COLUMN evidence.claim_confirmations.recorded_at IS 'UTC time KN recorded the confirmation';
 
+CREATE INDEX claim_evidence_status_version_idx ON evidence.claim_evidence_status USING btree (source_version_id, field_id, source_item_key);
+
+COMMENT ON TABLE evidence.claim_evidence_status IS 'Claim identities and durable evidence withdrawal status, even after raw replay omits purged values.';
+
+COMMENT ON COLUMN evidence.claim_evidence_status.claim_key IS 'Stable claim key, including claims whose payload cannot be rebuilt';
+
+COMMENT ON COLUMN evidence.claim_evidence_status.record_id IS 'Source record identity';
+
+COMMENT ON COLUMN evidence.claim_evidence_status.source_version_id IS 'Source record version that made the claim';
+
+COMMENT ON COLUMN evidence.claim_evidence_status.field_id IS 'Stable field identifier';
+
+COMMENT ON COLUMN evidence.claim_evidence_status.source_item_key IS 'Set member identity when the claim describes a set item';
+
+COMMENT ON COLUMN evidence.claim_evidence_status.archive_record_id IS 'Withdrawn archive record ID when evidence is tombstoned';
+
+COMMENT ON COLUMN evidence.claim_evidence_status.status IS 'Availability of the claim''s originating evidence';
+
+COMMENT ON COLUMN evidence.claim_evidence_status.tombstoned_at IS 'UTC time the archive withdrew the capture';
+
 ALTER TABLE evidence.claims ADD CONSTRAINT fk_claims_evidence_id FOREIGN KEY(evidence_id) REFERENCES evidence.evidence_records (evidence_id) DEFERRABLE INITIALLY DEFERRED;
 
-ALTER TABLE evidence.claims ADD CONSTRAINT fk_claims_supersedes FOREIGN KEY(supersedes) REFERENCES evidence.claims (claim_key) DEFERRABLE INITIALLY DEFERRED;
+ALTER TABLE evidence.claims ADD CONSTRAINT fk_claims_supersedes FOREIGN KEY(supersedes) REFERENCES evidence.claim_evidence_status (claim_key) DEFERRABLE INITIALLY DEFERRED;
 
 CREATE INDEX claims_evidence_idx ON evidence.claims USING btree (evidence_id);
 

@@ -162,7 +162,12 @@ def read_recipe(archive: Archive, metadata: Metadata) -> dict[str, Any]:
 
 
 def read_snapshot(
-    archive: Archive, key: BatchKey, profile: CuratedProfile, *, code_digest: str
+    archive: Archive,
+    key: BatchKey,
+    profile: CuratedProfile,
+    *,
+    code_digest: str,
+    restoring: bool = False,
 ) -> ArchivedPages:
     entries = archive.batch(key).captures
     manifest = {entry.key: entry for entry in entries}
@@ -171,6 +176,24 @@ def read_snapshot(
         raise ArchiveError("curated_manifest")
     expected = (profile.config_digest, code_digest)
     _check_capture(archive.replay(recipe.record_id, None), RECIPE_MIME, expected)
+    observations, copies = _snapshot_entries(archive, manifest, restoring)
+    annex = tuple(archive.replay(entry.record_id, None) for entry in copies)
+    size = sum(item.payload_size for item in annex)
+    for item in annex:
+        _check_capture(item, _HTML, expected)
+    pages = _read_observations(archive, profile, observations, expected, size)
+    token = digest(
+        (
+            [(page.capture.origin_uri, page.capture.payload_sha256) for page in pages],
+            [(item.origin_uri, item.fetched_at.isoformat(), item.payload_sha256) for item in annex],
+        )
+    )
+    return ArchivedPages(pages, False, snapshot_token=token)
+
+
+def _snapshot_entries(
+    archive: Archive, manifest: dict[str, Entry], restoring: bool
+) -> tuple[list[Entry], list[Entry]]:
     observations = sorted(
         (entry for entry in manifest.values() if entry.key.startswith(_ROW_PREFIX)),
         key=lambda entry: entry.key,
@@ -185,18 +208,12 @@ def read_snapshot(
         or len(observations) + len(copies) != len(manifest)
     ):
         raise ArchiveError("curated_manifest")
-    annex = tuple(archive.replay(entry.record_id, None) for entry in copies)
-    size = sum(item.payload_size for item in annex)
-    for item in annex:
-        _check_capture(item, _HTML, expected)
-    pages = _read_observations(archive, profile, observations, expected, size)
-    token = digest(
-        (
-            [(page.capture.origin_uri, page.capture.payload_sha256) for page in pages],
-            [(item.origin_uri, item.fetched_at.isoformat(), item.payload_sha256) for item in annex],
-        )
-    )
-    return ArchivedPages(pages, False, snapshot_token=token)
+    if restoring:
+        observations = [entry for entry in observations if not archive.is_tombstoned(entry)]
+        copies = [entry for entry in copies if not archive.is_tombstoned(entry)]
+        if not observations:
+            raise ArchiveError("capture_tombstoned")
+    return observations, copies
 
 
 def _read_observations(

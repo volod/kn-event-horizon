@@ -2,7 +2,8 @@
 
 The local archive commits approved captures and replays retained bytes by record ID or fetch ID.
 It uses WARC 1.1 via `warcio` and streamed, SHA-256-addressed blobs. The Python entry point is
-`kn.archive.Archive`. The operator commands are `kn raw verify` and `kn raw reindex`. See the
+`kn.archive.Archive`. The operator commands cover verification, reindex, retention enforcement,
+and purge recovery. See the
 [raw archive specification](../../design/spec.md#raw-archive), the
 [storage](../records/0055-raw-archive-warc-raw-store.md) and
 [fetch ledger](../records/0056-raw-archive-raw-fetch-ledger.md) task records, and the
@@ -20,11 +21,12 @@ kn raw verify
 kn --json raw verify
 ```
 
-Verification reads committed manifests, objects, WARC records, revisit targets, and tombstones
-without network or database access. It checks paths, byte lengths, SHA-256 digests, gzip member
-boundaries, and capture schema versions. It reports batch, retained capture, and tombstone counts
-on success. A failure exits with status 1. Archive diagnostics use `E_RAW_ARCHIVE` with a reason
-that excludes paths and raw input values. Run full verification against a quiescent archive.
+Verification reads committed manifests, objects, WARC records, revisit targets, tombstones,
+and purge records offline. It checks paths, byte lengths, SHA-256 digests, gzip member
+boundaries, and capture schema versions, then reports batch, retained capture and tombstone
+counts. If purged objects are present, verification exits 1 with `status: purge_required`
+and `restored_purges` listing each affected record ID. A storage integrity error exits 1 with
+`E_RAW_ARCHIVE` and a reason code. Run full verification against a quiescent archive.
 
 Verification cannot see a batch directory that disappeared as a whole, because the archive keeps
 no list of its batches. A later reindex against the previous fetch ledger view reports such a
@@ -139,8 +141,10 @@ metadata locator can be read directly without inflating the body.
 `Archive.withdraw(record_or_fetch_id, reason, withdrawn_at, purge=False)` persists immutable
 tombstones under `tombstones/`. The reason is an operator reason code. Tombstones hide affected
 captures from lookup and replay, including revisits of a withdrawn target. With `purge=True`,
-isolated objects are removed after each affected capture has a durable tombstone. Retrying a
-withdrawal completes interrupted publication or removal. With an index root configured, the
+all affected captures get durable tombstones and purge records before isolated objects are removed.
+Each `purges/<record-uuid>.json` document binds its version 1 record ID to the SHA-256 of the
+encoded tombstone. Tombstones keep their version 1 format. Retrying a withdrawal completes
+interrupted publication or removal. With an index root configured, the
 withdrawal finds the capture's source through the ledger. Without one, it scans every manifest.
 
 A tombstone whose batch is absent from the archive is kept as detached. It still counts as a
@@ -148,23 +152,25 @@ tombstone, makes a lookup of its record ID report `capture_tombstoned`, and supp
 capture and its revisits if the batch is restored later. A tombstone that names a capture which
 its present batch lacks is refused with `tombstone_capture`.
 
-Engine integration owns source approval and capture scheduling.
-[`capture-retention-enforcement`](../plan.md#capture-retention-enforcement) owns expiry, claim
-updates for withdrawn evidence, and durable purge records.
+The [retention sweep](ingestion-engine.md#capture-retention) applies reviewed policy and capture
+expiry, then projects claim status. `Archive.enforce_retention(at, policy)` performs the archive
+portion. It takes one source lock at a time and reads the capture descriptor to determine expiry
+and deletion scope. Each sweep returns the record IDs of new withdrawals.
 
 ## Back up and restore
 
-Back up `captures/` and `tombstones/` with their relative paths. `locks/` and `staging/` hold no
-committed state. With writers running, copy `captures/` completely before `tombstones/`, or copy
-from a filesystem snapshot. A batch either appears whole or is absent, a purge removes objects only
-after their tombstone is durable, and a tombstone copied without its batch stays detached. Copying
-in the other order can capture a purge midway without its tombstone, which verification refuses.
+Back up `captures/`, `tombstones/`, `purges/`, and `claim-withdrawals/` with their relative
+paths. `locks/` and `staging/` hold no committed state. Use a filesystem snapshot for a
+coherent live copy. For a direct copy, pause retention and copy the committed directories
+together so the backup includes each purge's tombstone and each withdrawal's claim receipts.
 
-To restore, copy the backup to any archive root and apply the current tombstones before opening
-reader access. Then run `kn raw verify`, and run `kn raw reindex` with `KN_RAW_INDEX_DIR` pointing
-to an empty root or to a retained index. A retained index that covers captures committed after the
-backup makes reindex report `capture_lost`. That report names the recovery point; accept it as
-described above. Replay by ID works from the archive alone with the index root unset.
+Restore the backup at the desired archive root and apply the current `tombstones/`, `purges/`
+and `claim-withdrawals/` before opening reader access. Run `kn --json raw verify`. Its
+`restored_purges` list includes a capture when any object covered by its purge remains, including
+after an interrupted purge. Run `kn raw reapply-purges` to remove those objects using the current
+archive root. Run verification again and, if using the ledger, run `kn raw reindex`. A retained
+index covering captures committed after the backup reports `capture_lost`. Replay by ID works
+with the index root unset.
 
 ## Independent checks and verification
 
@@ -187,9 +193,9 @@ the CRLF framing of the records unchanged.
 
 ## Known limitations
 
-- A purge is not recorded beyond its tombstone. Restoring a backup taken before a purge keeps the
-  capture suppressed, but its bytes return without a report. Nothing withdraws a capture whose
-  `expires_at` has passed. `capture-retention-enforcement` owns both.
+- Purges performed by older code have only version 1 tombstones. A restored legacy tombstone
+  continues to suppress reads. Apply the known purge again with the current code to create its
+  durable purge record.
 - Read-time checks reapply the current default redaction. If a later release treats another
   query parameter or header value as a credential, older captures that hold one stop reading with
   `capture_redaction` or a related code. Withdraw and purge them, then fetch again. The

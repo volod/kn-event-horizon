@@ -40,46 +40,14 @@ Network acquisition fetches approved remote source sites and APIs. Owner-supplie
 are imported from a local directory or ZIP. Google Drive package publication and import are
 [future possibilities](../design/spec.md#ingestion-engine).
 
-#### capture-retention-enforcement
-
-Captures record an expiry and a deletion scope, but nothing withdraws a capture whose retention
-ended, claims that cite a withdrawn capture never become `evidence_tombstoned`, and a purge leaves
-no record beyond its tombstone. Restoring a backup taken before a purge therefore brings the
-removed bytes back while `kn raw verify` still reports success.
-
-- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
-- Agent status: CLEAR
-- Dependencies: Findings RAA-07 and RAA-08 of the [raw archive
-  audit](records/0057-raw-archive-raw-archive-implementation-audit.md#findings), the retention rules
-  of the [fetch ledger specification](../design/spec.md#capture-schema-and-fetch-ledger), and the
-  current [withdrawal interface](current/raw-archive.md#layout-and-withdrawal).
-- User-visible outcome: The engine withdraws each capture whose source policy or expiry ends its
-  retention, with a reason code, and purges it where its deletion scope requires. Claims that cite
-  it become `evidence_tombstoned` and stay so after a rebuild. A purge leaves a durable record, so
-  verification of a restored archive names every purged capture whose bytes came back until the
-  purge is applied again.
-- Scope boundary: Expiry and policy selection, the purge record as a new versioned archive file
-  that leaves version 1 tombstones readable, claim status changes and their replay, and the restore
-  report. Rights decisions stay with source management and schedules with orchestration.
-- Data and artifact paths: `src/kn/archive/`, `src/kn/engine/`, `tests/archive/`, `tests/engine/`.
-- Execution path: Fixture-first. Expire one of two captures and withdraw a revisit target with a
-  purge. Restore a backup taken before the purge with the current tombstones, verify, and purge
-  again.
-- Acceptance gates: An expired capture is withdrawn once, and a rerun writes nothing new. Its
-  claims are `evidence_tombstoned` before and after a rebuild. Verification of the restored backup
-  names each purged capture until the purge is applied again. Afterwards its bytes are gone and
-  every retained capture replays. The `committed-v1` archive fixture still reads. `make ci` passes.
-- Documentation target: `current/raw-archive.md` and `current/ingestion-engine.md` listed in the
-  [areas index](current.md#areas).
-
 #### rebuild-from-raw
 
 Schema changes during development must cost a rebuild, never a re-fetch or a lost decision.
 
 - Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
 - Agent status: CLEAR
-- Requires: `capture-retention-enforcement`
-- Dependencies: Findings SMA-10 and SMA-11 of the [source management
+- Dependencies: [Capture retention and claim status replay](current/ingestion-engine.md#capture-retention).
+  Findings SMA-10 and SMA-11 of the [source management
   audit](records/0061-source-management-source-management-implementation-audit.md#findings).
   [Curated observation rebuild](current/ingestion-engine.md#curated-observations) restores
   curated batches from committed WARC. [Prefetched dataset acceptance](records/0071-ingestion-engine-prefetched-dataset-method.md)
@@ -2234,16 +2202,18 @@ Recovery objectives must be measured, not assumed.
   `provide-target-server-and-backup`
 - Dependencies: The target server, the off-host backup destination, and the archive
   [backup and restore order](current/raw-archive.md#back-up-and-restore).
-- User-visible outcome: Nightly backups of databases, globals, committed archive batches and
-  tombstones, decision logs, the identity event log, and the exchange ledger. A written runbook
+- User-visible outcome: Nightly backups of databases, globals, committed archive batches,
+  withdrawal and purge records, decision logs, the identity event log, and the exchange ledger.
+  A written runbook
   covers recovery with and without the optional fetch-index backup.
 - Scope boundary: Backup jobs, retention, the restore drill into an isolated instance, and
   achieved RPO and RTO.
 - Data and artifact paths: `deploy/backup/`, `docs/guide/operations-runbook.md`,
   `$DATA_DIR/backups/`, and the task record.
-- Execution path: Restore into an isolated stack with an explicit archive root, apply current
-  tombstones before opening reader access, rebuild the fetch index in its configured root, and
-  verify hashes, constraints and dashboard queries. Time the drill including index recovery.
+- Execution path: Restore into an isolated stack with an explicit archive root. Apply current
+  withdrawal records and reapply reported purges before opening reader access. Rebuild the fetch
+  index in its configured root and verify hashes, constraints and dashboard queries. Time the drill
+  including index recovery.
 - Acceptance gates: The restore passes its checks with the index backup withheld. The achieved
   RPO and RTO are recorded against the proposed 24 h and 8 h objectives.
 - Documentation target: `current/operations.md` listed in the [areas index](current.md#areas).

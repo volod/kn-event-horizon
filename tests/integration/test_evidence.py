@@ -98,7 +98,9 @@ def test_every_reference_resolves_and_reinserting_a_key_is_a_no_op(
         _check_references(connection, tables)
         before = {name: _rows(connection, table) for name, table in tables.items()}
         assert all(before.values())
-        assert added == sum(len(items) for items in before.values())
+        assert added == sum(
+            len(items) for name, items in before.items() if name != "claim_evidence_status"
+        )
         assert record(connection, rows, tables) == 0
         later = T0 + timedelta(days=90)
         rerun = claim(recorded_at=later, evidence=evidence(recorded_at=later))

@@ -17,6 +17,7 @@ from kn.db.connection import engine_from_env
 from kn.db.governance import upgrade, verify
 from kn.db.rebuild import rebuild, rebuild_data_dir, require_development
 from kn.db.seeds import apply_source_catalogue
+from kn.engine.retention import enforce_retention, read_policy
 from kn.evidence.lineage import SqlEvidenceRows
 from kn.evidence.ranking import Audience
 from kn.identity.journal import Journal
@@ -98,6 +99,30 @@ def source_list_operation() -> dict[str, object]:
 def raw_verify_operation() -> dict[str, object]:
     try:
         return Archive.configured(use_index=False).verify()
+    except OSError:
+        raise ArchiveError("archive_io") from None
+
+
+def raw_retention_operation(path: Path | None, cutoff: str | None) -> dict[str, object]:
+    try:
+        archive = Archive.configured(use_index=False)
+        at, policy = read_policy(path, cutoff)
+        engine = engine_from_env()
+        try:
+            with engine.begin() as connection:
+                return enforce_retention(
+                    connection, archive, Journal(rebuild_data_dir()), at, policy
+                )
+        finally:
+            engine.dispose()
+    except OSError:
+        raise ArchiveError("archive_io") from None
+
+
+def raw_reapply_purges_operation() -> dict[str, object]:
+    try:
+        purged = Archive.configured(use_index=False).reapply_purges()
+        return {"status": "purges_reapplied", "purged": purged}
     except OSError:
         raise ArchiveError("archive_io") from None
 

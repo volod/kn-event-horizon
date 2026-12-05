@@ -8,6 +8,7 @@ import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 
 from kn.evidence import store as evidence_store
+from kn.evidence.availability import ClaimEvidenceStatus
 from kn.evidence.records import Record
 from kn.identity import store
 from kn.identity.journal import Journal, LockedJournal
@@ -26,7 +27,7 @@ class Receipt:
 
 
 class SqlClaims:
-    """Claim lookup by the record version that made it, through `claims_version_idx`."""
+    """Look up the claim identity even when replay omits its purged value."""
 
     def __init__(self, connection: Connection, table: sa.Table) -> None:
         self.connection = connection
@@ -69,7 +70,7 @@ def track(
     if recorded_at < delivery.fetched_at:
         raise ValueError("claims cannot be recorded before their fetch")
     tables = tables or evidence_store.evidence_tables()
-    claims = SqlClaims(connection, tables["claims"])
+    claims = SqlClaims(connection, tables[ClaimEvidenceStatus.TABLE])
 
     def write(locked: LockedJournal) -> tuple[Tracked, tuple[Record, ...]]:
         tracked, events = prepare(locked, delivery, actor=actor)

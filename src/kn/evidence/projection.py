@@ -93,6 +93,8 @@ def history(
     policy: UpdatePolicy,
     context: Context,
     superseded: Mapping[str, datetime] | None = None,
+    *,
+    withdrawn: Mapping[str, datetime] | None = None,
 ) -> list[Version]:
     """Fact versions in knowledge order; a version ends when the next starts or nothing applies.
 
@@ -105,17 +107,29 @@ def history(
     keys = {claim.key for claim in known}
     retiring = {key: at for key, at in (superseded or {}).items() if key in keys}
     recorded = {claim.recorded_at for claim in known} | set(retiring.values())
-    times = sorted(recorded | _review_times(context.reviews, known))
+    removed = {key: at for key, at in (withdrawn or {}).items() if key in keys}
+    times = sorted(recorded | set(removed.values()) | _review_times(context.reviews, known))
     versions: list[Version] = []
     current: Selection | None = None
     for instant in times:
-        visible = [claim for claim in known if claim.recorded_at <= instant]
+        visible = _visible_claims(known, instant, removed)
         at = replace(context, reviews=context.reviews.at(instant))
         retired = frozenset(key for key, time in retiring.items() if time <= instant)
         result = select(subject, visible, policy, at, instant, current, retired)
         arrived = {claim.key for claim in visible if claim.recorded_at == instant}
         current = _record(versions, current, result, instant, arrived)
     return versions
+
+
+def _visible_claims(
+    claims: list[Claim], instant: datetime, withdrawn: Mapping[str, datetime]
+) -> list[Claim]:
+    return [
+        claim
+        for claim in claims
+        if claim.recorded_at <= instant
+        and (claim.key not in withdrawn or instant < withdrawn[claim.key])
+    ]
 
 
 def _record(

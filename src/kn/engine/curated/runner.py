@@ -95,7 +95,11 @@ def replay_curated(connection: Connection, data_dir: Path) -> None:
         profile = CuratedProfile.compile(config, contracts)
         if profile.stream.source_id != key.source_id:
             raise ArchiveError("curated_recipe_scope")
-        _restore(connection, data_dir, archive, key, profile, recipe.code_sha256, contracts)
+        try:
+            _restore(connection, data_dir, archive, key, profile, recipe.code_sha256, contracts)
+        except ArchiveError as error:
+            if error.code != "capture_tombstoned":
+                raise
 
 
 def _restore(
@@ -108,7 +112,7 @@ def _restore(
     contracts: tuple[Contract, ...],
 ) -> None:
     adapter = load_adapter(profile.entry_point)
-    snapshot = read_snapshot(archive, key, profile, code_digest=code)
+    snapshot = read_snapshot(archive, key, profile, code_digest=code, restoring=True)
     attempt = register(connection, profile, code, key.run_id)
     checkpoint = latest_checkpoint(connection, attempt.stream)
     run = SnapshotRun(connection, data_dir, archive, profile, adapter, attempt)

@@ -38,6 +38,7 @@ from kn.engine.snapshot_state import (
     checkpoint_batch,
     register_batch,
 )
+from kn.identity.store import lock as identity_lock
 from kn.sources.catalogue import require_source_decision
 from kn.sources.config.schema import CrawlerConfigError
 
@@ -176,7 +177,12 @@ def _unchanged(
         or (record_id := snapshot_record(connection, source, snapshot)) is None
     ):
         return False
-    capture = archive.metadata(record_id)
+    try:
+        capture = archive.metadata(record_id)
+    except ArchiveError as error:
+        if error.code == "capture_tombstoned":
+            return False
+        raise
     if (capture.config_sha256, capture.code_sha256) != (profile.registration.config_digest, code):
         return False
     archive.replay(record_id, None)
@@ -216,7 +222,10 @@ def _apply(
     checkpoint: RowMapping | None,
     package: ArchivedPackage,
 ) -> dict[str, object]:
+    identity_lock(connection)
     capture = package.capture
+    if archive.is_tombstoned(capture):
+        raise RunFailure("integrity_lost")
     key = capture.batch
     revision = _revision(checkpoint)
     if batch_applied(connection, attempt.stream, key):
