@@ -36,35 +36,9 @@ archive.
 
 ### Acquisition, mapping and replay -- `ingestion-engine`
 
-#### publish-satcom-drive-package
-
-Unattended re-import from Google Drive needs the owner's published package and a read-only account
-that the owner shares it with.
-
-- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
-- Lane: HUMAN
-- Agent status: BLOCKED BY HUMAN
-- Dependencies: The owner uploads the SATCOM package as one ZIP file to Google Drive, without
-  conversion to Google formats. The owner creates a Google Cloud service account with the Drive API
-  enabled, shares the file with it as a viewer, stores its key file under `$DATA_DIR/secrets/` with
-  mode `0600`, and sets `KN_SATCOM_SOURCE` and `KN_GDRIVE_CREDENTIALS_FILE` in `.env`. The owner
-  states the data rights (default `owner_private`) and whether periodic fetches are approved.
-  The verified `$DATA_DIR/satcom_enriched_package.zip` and its SHA-256 are documented in the
-  [package locations record](records/0070-ingestion-engine-dataset-package-locations.md#owner-supplied-enriched-zip).
-- User-visible outcome: A recorded live fetch from the owner's Drive file, the rights and approval
-  decision, and the documented periodic command.
-- Scope boundary: Publication, access, and approval only. Credentials stay out of Git. Scheduled
-  collection beyond an operating-system timer comes with `scheduled-space-ingestion`.
-- Data and artifact paths: `.env` (local only), `$DATA_DIR/secrets/`,
-  `$KN_RAW_ARCHIVE_DIR/staging/space/satcom/`,
-  and the task record.
-- Execution path: The owner completes the checklist. The agent runs `make satcom-fetch
-  satcom-import` twice, then again after the owner uploads a changed revision.
-- Acceptance gates: The first fetch reaches the existing snapshot or imports a new one, the second
-  ends `not_modified` after one metadata request, and a changed revision imports a new snapshot
-  beside the earlier one. No key material appears in logs or the record. A refused access is a
-  valid negative result: it is recorded, and the dataset stays on its local location.
-- Documentation target: `current/data-contracts.md` listed in the [areas index](current.md#areas).
+Network acquisition fetches approved remote source sites and APIs. Owner-supplied SATCOM packages
+are imported from a local directory or ZIP. Google Drive package publication and import are
+[future possibilities](../design/spec.md#ingestion-engine).
 
 #### prefetched-dataset-method
 
@@ -2393,27 +2367,6 @@ Verify the owner's decision and its effect on the published interface.
   assign every finding and run `make ci`.
 - Documentation target: [Ontology and taxonomy](current/ontology-taxonomy.md).
 
-### Published SATCOM package -- `satcom-publication`
-
-#### satcom-publication-implementation-audit
-
-Verify the owner's decision and its effect on the published interface.
-
-- Serves: `ingestion-engine` -- [Specification](../design/spec.md#ingestion-engine)
-- Agent status: CLEAR
-- Requires: `publish-satcom-drive-package`, `ingestion-engine-implementation-audit`
-- Human prerequisites: `publish-satcom-drive-package`
-- Dependencies: The accepted human task record and its retained evidence.
-- User-visible outcome: Re-import behavior agrees with the recorded access decision.
-- Scope boundary: The authorized Drive access outcome, cache behavior and evidence handling.
-- Data and artifact paths: The owner task record, its artifacts and the numbered audit record.
-- Execution path: Check permitted run receipts or the documented refusal and local fallback.
-  Repeat cache and credential-redaction fixtures without issuing a new live request.
-- Acceptance gates: Check the group's evidence and downstream compatibility under the
-  [audit procedure](../guide/planning-workflow.md#implementation-audits). Fix or gate blockers,
-  assign every finding and run `make ci`.
-- Documentation target: [Data contracts](current/data-contracts.md).
-
 ### Release migration -- `release-readiness`
 
 #### approve-release
@@ -2426,7 +2379,7 @@ Leaving the development phase is the owner's decision.
 - Requires: `review-ukrainian-terminology`, `review-space-dashboards`,
   `counterpart-acceptance-implementation-audit`, `model-baseline-implementation-audit`,
   `localization-implementation-audit`, `operations-hardening-implementation-audit`,
-  `vocabulary-namespace-implementation-audit`, `satcom-publication-implementation-audit`
+  `vocabulary-namespace-implementation-audit`
 - Dependencies: The evidence of every capability evaluation, compiled by an agent into a release
   checklist. Through their own prerequisites, these gates cover the bilingual suite, all three
   domains' dashboards, scheduled ingestion, security, the restore drill, InvenTree exchange with
@@ -2452,7 +2405,7 @@ After release approval, schema change must preserve data instead of rebuilding.
   `approve-release`, `approve-space-source-enablement`, `authorize-gdelt-collection`,
   `authorize-microelectronics-sources`, `authorize-space-source-sampling`,
   `provide-inventree-instance-access`, `provide-target-server-and-backup`,
-  `publish-satcom-drive-package`, `review-space-dashboards`, `review-ukrainian-terminology`
+  `review-space-dashboards`, `review-ukrainian-terminology`
 - Dependencies: The release approval and its scope.
 - User-visible outcome: Contracts at `1.0.0` and versioned migrations generated from contract
   diffs. Destructive-change refusal, dataset versions, and the released-environment guard on
@@ -2479,7 +2432,7 @@ decision before the first versioned migration ships.
   `approve-release`, `approve-space-source-enablement`, `authorize-gdelt-collection`,
   `authorize-microelectronics-sources`, `authorize-space-source-sampling`,
   `provide-inventree-instance-access`, `provide-target-server-and-backup`,
-  `publish-satcom-drive-package`, `review-space-dashboards`, `review-ukrainian-terminology`
+  `review-space-dashboards`, `review-ukrainian-terminology`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: The first release migrates without losing durable state. The audit record

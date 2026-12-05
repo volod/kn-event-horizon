@@ -111,8 +111,7 @@ Errors: `E_SOURCE_CONFIG` for a configuration that is not an enabled book profil
 
 ## Known limitations
 
-- Book packages use local locations. The
-  [SATCOM staging commands](data-contracts.md#satcom-package-locations-and-staging) support Drive.
+- Book packages use local locations.
   Integration with the shared package runner remains in
   [prefetched-dataset-method](../plan.md#prefetched-dataset-method).
 - KN's export paths do not exist yet, so the `local-only` exclusion is checked at import as the

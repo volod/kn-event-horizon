@@ -576,7 +576,7 @@ review output and cannot redefine contracts.
 SATCOM is the first prefetched source dataset: owner-supplied files from a real space source,
 integrated as a data example. More prefetched datasets follow it, and each comes through the same
 shared path as any `bulk_file` source, with its own contract and no dataset-specific engine code.
-Its package can stay local or be published on Google Drive, as described under
+Its package is imported from local storage, as described under
 [prefetched datasets](#ingestion-engine).
 The initial SATCOM import contract preserves all 28 reference tables, native textual IDs,
 composite keys, deferrable references, enums, decimal values, partial dates, claims, source
@@ -1266,23 +1266,13 @@ a copy can move without a Git change. Unset, the location is the configured defa
 | --- | --- | --- |
 | Local directory | A path | Read in place |
 | Local archive | A path ending in `.zip` | Unpacked into the run directory |
-| Google Drive file | `gdrive:<file-id>` | Drive API v3, read-only, with a service-account key from a secret file |
+Staging writes package runs under `$KN_RAW_ARCHIVE_DIR/staging/<domain>/<source-id>/<run-id>/`.
+ZIP readers enforce limits on archive size, unpacked bytes and member count, and refuse absolute
+and parent paths, links and duplicate names. Snapshot identity covers the unpacked files, so
+repacking identical files preserves the snapshot. Changed snapshots import beside earlier ones.
 
-A Drive fetch reads the file's metadata first: name, MIME type, size, SHA-256, and head revision.
-When the SHA-256 equals the last fetched one, the run ends `not_modified` after that one request.
-Otherwise the fetch downloads within the declared size limit, checks the bytes against the SHA-256,
-and stages them to `$KN_RAW_ARCHIVE_DIR/staging/<domain>/<source-id>/<run-id>/` before unpacking. The
-item must be a ZIP file. Google Docs, Sheets, and folder items are refused: conversion changes bytes,
-and a folder is not one snapshot. Unpacking refuses absolute and parent paths, links, duplicate
-names, and archives over the declared file count or unpacked size. The snapshot identity covers the
-unpacked files, so republishing identical files is a no-op even when the ZIP was rebuilt, and each
-changed snapshot imports beside the earlier ones. Drive metadata and data use
-`www.googleapis.com`. Service-account token exchange uses `oauth2.googleapis.com`. Both use the
-fixed endpoints and TLS checks of [source safety](#source-safety-and-data-rights). The key file path
-comes from the environment, and the key never appears in Git, logs, raw records, or stored URIs.
-The Drive file ID may be committed, because only the shared service account can read the file.
-Periodic re-import runs through [orchestration](#orchestration); before that, an operating-system
-timer may run the same command.
+Network acquisition fetches approved remote source sites and APIs under the source onboarding and
+safety rules. Google Drive publication and package import are possible future extensions.
 
 **TDD growth rule.** The engine starts as a skeleton proven on a synthetic fixture source. Each real
 source then adds failing fixture tests first, then the general engine change that makes them pass.
@@ -1291,8 +1281,7 @@ suites plus a full rebuild from the fixture archive. Logs are structured English
 redacted.
 
 Boundary: no exactly-once network claim, and no per-source special cases inside the core.
-Prefetched datasets use no link-sharing download URLs, no Drive folder listing, no writes to Drive,
-and no coding-agent connector in the pipeline.
+Prefetched datasets use local paths.
 
 Evaluation:
 
@@ -1301,15 +1290,12 @@ Evaluation:
   source each produce the declared status, with no cursor jump and with secrets redacted.
 - Existing good facts are kept and marked stale.
 - Two rebuilds produce identical canonical tables by row hash.
-- The same package files give the same snapshot identity from a local directory, a local ZIP, and
-  a Drive file. An unchanged Drive file costs one metadata request and imports nothing.
-- A ZIP with a parent path, a link, a duplicate name, or too many or too large files, a Google-native
-  Drive item, and a download whose SHA-256 differs from its metadata are refused before import.
+- The same package files give the same snapshot identity from a local directory and a local ZIP.
+- A ZIP with a parent path, a link, a duplicate name, or too many or too large files is refused
+  before import.
 
 Negative result: when a source cannot be expressed by configuration plus a parser, the engine gains
-a general mechanism with tests, or the source stays disabled. When the Drive API cannot serve the
-package within the declared limits, the dataset stays on a local location with the reason
-recorded.
+a general mechanism with tests, or the source stays disabled.
 
 ### Book sources
 

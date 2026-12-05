@@ -197,9 +197,8 @@ member content under the same configuration and code returns `not_modified`. Pac
 projections replay from retained blobs during development rebuilds. The
 [book adapter](book-sources.md#run-and-replay-an-enabled-book-source) uses this path.
 
-The source-neutral staging module also resolves local directories, local ZIPs, and Drive file
-IDs. The [SATCOM Make targets](data-contracts.md#satcom-package-locations-and-staging) use it
-before the SATCOM-specific import.
+The [SATCOM Make targets](data-contracts.md#satcom-package-locations-and-staging) can stage
+a local directory or ZIP before import.
 
 ## HTTP acquisition
 

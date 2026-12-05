@@ -118,7 +118,7 @@
     "expected": {
       "exit_code": 0,
       "stderr": "",
-      "stdout": "usage: kn space satcom [-h] [--staged] [--data-dir DATA_DIR]\n                       {fetch,validate,import} [source]\n\narguments:\n  {fetch,validate,import}\n  source                package directory, ZIP path, or gdrive:<file-id>\n\noptions:\n  -h, --help            show this help message and exit\n  --staged              read the last verified staged package\n  --data-dir DATA_DIR   runtime data directory\n"
+      "stdout": "usage: kn space satcom [-h] [--staged] [--data-dir DATA_DIR]\n                       {fetch,validate,import} [source]\n\narguments:\n  {fetch,validate,import}\n  source                local package directory or ZIP path\n\noptions:\n  -h, --help            show this help message and exit\n  --staged              read the last verified staged package\n  --data-dir DATA_DIR   runtime data directory\n"
     },
     "id": "satcom-help"
   },

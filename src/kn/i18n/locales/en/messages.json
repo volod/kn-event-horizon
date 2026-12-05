@@ -23,7 +23,7 @@
   "cli.rebuild_refused": "E_INPUT: rebuild requires KN_ENVIRONMENT=development; a released or unmarked environment is never rebuilt.",
   "cli.references_help": "local compiler reference catalog (JSON or YAML)",
   "cli.satcom_help": "fetch, validate, or import the SATCOM example dataset",
-  "cli.source_help": "package directory, ZIP path, or gdrive:<file-id>",
+  "cli.source_help": "local package directory or ZIP path",
   "cli.satcom_staged_help": "read the last verified staged package",
   "cli.satcom_fetched": "success: Staged SATCOM snapshot {import_id} at {staging}",
   "cli.satcom_not_modified": "not_modified: SATCOM snapshot {import_id} is staged at {staging}",

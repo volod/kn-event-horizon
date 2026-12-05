@@ -266,31 +266,7 @@
           }
         },
         {
-          "if": {"properties": {"package": {"required": ["drive"]}}, "required": ["package"]},
-          "then": {
-            "required": [
-              "allowed_hosts",
-              "redirect_policy",
-              "request_budget",
-              "rate_limit",
-              "conditional_requests",
-              "content_types"
-            ],
-            "properties": {
-              "allowed_hosts": {"const": ["www.googleapis.com"]},
-              "redirect_policy": {"const": "deny"}
-            }
-          }
-        },
-        {
-          "if": {
-            "not": {
-              "anyOf": [
-                {"required": ["endpoints"]},
-                {"properties": {"package": {"required": ["drive"]}}, "required": ["package"]}
-              ]
-            }
-          },
+          "if": {"not": {"required": ["endpoints"]}},
           "then": {
             "not": {
               "anyOf": [
@@ -449,12 +425,6 @@
             "max_files": {"type": "integer", "minimum": 1}
           },
           "required": ["max_archive_bytes", "max_unpacked_bytes", "max_files"]
-        },
-        "drive": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {"service_account_key_file_env": {"$ref": "#/$defs/env"}},
-          "required": ["service_account_key_file_env"]
         }
       },
       "required": ["location_env", "default_directory", "dataset_contract", "expected_files", "limits"],

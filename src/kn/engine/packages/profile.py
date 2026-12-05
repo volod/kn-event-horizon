@@ -8,7 +8,8 @@ from typing import Any
 from dotenv import dotenv_values
 
 from kn.engine.checkpoints import DEFAULT_SCOPE, LIVE_NAMESPACE, StreamKey
-from kn.engine.packages.files import PackageError, PackageLimits
+from kn.engine.packages.files import PackageLimits
+from kn.engine.packages.locations import resolve_location
 from kn.quality.project_root import discover_project_root
 from kn.review.model import digest
 from kn.sources.config.schema import CrawlerConfigError
@@ -68,9 +69,4 @@ class PackageProfile:
         if configured is None:
             root = discover_project_root()
             configured = dotenv_values(root / ".env", interpolate=False).get(self.location_env)
-        if not configured:
-            return data_dir / self.default_directory
-        if configured.startswith("gdrive:"):
-            raise PackageError("package_location")
-        path = Path(configured)
-        return path if path.is_absolute() else (root or discover_project_root()) / path
+        return resolve_location(configured, data_dir / self.default_directory, root)

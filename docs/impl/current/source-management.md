@@ -182,8 +182,7 @@ secret parameter or a recognized credential field such as `api_key` fail validat
   contain the cited URI, capture time and curator.
 - `bulk_file` with `access.package` declares a location variable, a default path under
   `DATA_DIR`, a versioned dataset contract, expected files and CSV headers and dialect, and
-  unpacking limits. Drive profiles add the key-file environment alias and bounded network
-  controls for `www.googleapis.com`.
+  unpacking limits. The location variable selects a local directory or ZIP.
 - `http_json` with `access.watches` declares bilingual query aliases, owner, purpose, lookback,
   split floor and result cap. These profiles require a window cursor.
 - `adapter_api` declares the reviewed `inventree` adapter, resource allowlist and `limit`

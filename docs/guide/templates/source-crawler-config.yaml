@@ -55,8 +55,7 @@ access:
   #   cited_sources: {operator.example: "space:row-4"} # Reviewed citation host and catalogue ID.
   #   capture_hosts: [operator.example] # Hosts approved for supplied HTML copies.
   #
-  # bulk_file with a prefetched package replaces endpoints. A Drive package keeps the network
-  # controls with allowed_hosts [www.googleapis.com] and redirect_policy deny.
+  # bulk_file with a local prefetched package replaces endpoints.
   # package:
   #   location_env: KN_EXAMPLE_SOURCE
   #   default_directory: example-package
@@ -66,7 +65,6 @@ access:
   #       headers: [id, name]
   #   csv_dialect: {delimiter: ",", quotechar: "\"", encoding: utf-8}
   #   limits: {max_archive_bytes: 10485760, max_unpacked_bytes: 52428800, max_files: 10}
-  #   drive: {service_account_key_file_env: KN_GDRIVE_CREDENTIALS_FILE}
   #
   # http_json query watches require a window cursor:
   # watches:

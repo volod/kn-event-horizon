@@ -13,7 +13,6 @@ from kn.archive.files import (
     check_directories,
     copy_payload,
     exclusive_lock,
-    file_info,
     mkdirs,
     open_regular,
     publish,
@@ -26,7 +25,6 @@ from kn.archive.files import (
 )
 from kn.archive.model import ArchiveError, ByteCount, Digest, Document, VersionOne
 from kn.contracts.model import canonical
-from kn.engine.packages.drive import Drive, DriveMetadata
 from kn.engine.packages.files import (
     ZIP_SUFFIX,
     PackageError,
@@ -34,7 +32,6 @@ from kn.engine.packages.files import (
     read_package_files,
     snapshot_identity,
 )
-from kn.engine.packages.locations import DriveLocation, PackageLocation
 
 _ARCHIVE = "archive.zip"
 _MANIFEST = "manifest.json"
@@ -56,7 +53,7 @@ class Manifest(Document):
 
 @dataclass(frozen=True, slots=True)
 class StagedPackage:
-    status: Literal["success", "not_modified"]
+    status: Literal["success"]
     path: Path
     manifest: Manifest
 
@@ -70,42 +67,19 @@ class PackageStaging:
         self.limits = limits
         self.directory = root.joinpath("staging", *self.scope)
 
-    def fetch(self, location: PackageLocation, credentials: Path | None = None) -> StagedPackage:
+    def fetch(self, location: Path) -> StagedPackage:
         key = _location_key(location)
         lock = self.root.joinpath("locks", "package-staging", *self.scope)
         check_directories(self.root, lock.parent)
         with exclusive_lock(lock):
             reclaim_staging(self.root, *self.scope)
             with staging(self.root, *self.scope) as pending:
-                checksum: str | None
-                if isinstance(location, DriveLocation):
-                    drive = Drive(location, credentials)
-                    metadata = drive.metadata(self.limits.max_archive_bytes)
-                    if cached := self._cached(key, metadata):
-                        return cached
-                    drive.download(pending / _ARCHIVE, metadata)
-                    files = self._read_files(pending / _ARCHIVE)
-                    checksum = metadata.checksum
-                else:
-                    files, checksum = self._local(location, pending)
+                files, checksum = self._local(location, pending)
                 return self._publish(pending, key, files, checksum)
 
-    def latest_files(self, location: PackageLocation) -> dict[str, bytes]:
+    def latest_files(self, location: Path) -> dict[str, bytes]:
         path, manifest = self._latest(_location_key(location))
         return self._verified_files(path, manifest)
-
-    def _cached(self, key: str, metadata: DriveMetadata) -> StagedPackage | None:
-        try:
-            path, manifest = self._latest(key)
-            if manifest.archive_sha256 != metadata.checksum:
-                return None
-            info = file_info(path / _ARCHIVE, metadata.size)
-            if (info.sha256, info.size) != (metadata.checksum, metadata.size):
-                return None
-            self._verified_files(path, manifest)
-        except (ArchiveError, PackageError, OSError):
-            return None
-        return StagedPackage("not_modified", path, manifest)
 
     def _latest(self, key: str) -> tuple[Path, Manifest]:
         latest = self.directory / "latest"
@@ -186,6 +160,5 @@ class PackageStaging:
         return StagedPackage("success", path, manifest)
 
 
-def _location_key(location: PackageLocation) -> str:
-    value = str(location) if isinstance(location, Path) else f"gdrive:{location.file_id}"
-    return sha256(value.encode("utf-8", errors="surrogateescape")).hexdigest()
+def _location_key(location: Path) -> str:
+    return sha256(str(location).encode("utf-8", errors="surrogateescape")).hexdigest()

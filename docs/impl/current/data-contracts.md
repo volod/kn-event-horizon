@@ -150,7 +150,7 @@ Destructive downgrades are refused. The full-model release gate remains `release
 ## Source preservation and import
 
 `make satcom-validate` checks the package without writing. It reads the configured directory or
-ZIP directly and uses the last verified stage for Drive. `make satcom-import` validates, archives,
+ZIP directly. `make satcom-import` validates, archives,
 checks the installed contract, and imports the package into `space`. `kn space satcom
 validate|import <location>` accepts an explicit directory or ZIP. Make loads `.env` and resolves
 relative paths from the project root through the shared shell helpers.
@@ -190,7 +190,7 @@ and retry behavior.
 
 ## SATCOM package locations and staging
 
-Set `KN_SATCOM_SOURCE` in `.env` to a directory, a `.zip` path, or `gdrive:<file-id>`. The
+Set `KN_SATCOM_SOURCE` in `.env` to a local directory or `.zip` path. The
 default is `$DATA_DIR/satcom_enriched_package`. Set `KN_RAW_ARCHIVE_DIR` for staging, then run
 `make satcom-fetch satcom-import`. The fetch reads the supplied package and publishes a complete
 run under `$KN_RAW_ARCHIVE_DIR/staging/space/satcom/<run-id>/`. The versioned `manifest.json`
@@ -199,29 +199,12 @@ applicable. A completed run holds the files in `package/` and retains the ZIP as
 when the location supplied one.
 
 The paired Make targets import the verified staged bytes, including for the default directory.
-On its own, `make satcom-import` reads the most recent successful stage for a configured location.
-With the location unset, standalone import reads the default directory in place. After fetching
-an explicit location with `kn space satcom fetch <location>`, use `kn space satcom import <location>
---staged` to select its stage. Drive imports use the stage. A failed fetch leaves the previous
-stage available for retry and stops the paired Make invocation before import.
+Standalone import reads the configured local package or the default directory directly. After
+fetching an explicit location with `kn space satcom fetch <location>`, use
+`kn space satcom import <location> --staged` to select its verified stage. A failed fetch leaves
+the previous stage available and stops the paired Make invocation before import.
 
-For Drive, set `KN_GDRIVE_CREDENTIALS_FILE` to a service-account key file kept under
-`$DATA_DIR/secrets/` with mode `0600`. Enable Drive API v3 for the account's project and share the
-ZIP with the account as a viewer. Upload one ZIP with regular-file entries relative to the package
-root, using Stored or Deflate compression. The fetch limits ZIPs to 64 MiB, unpacked bytes to
-256 MiB, and members to 512. It refuses Google-native items and folders and checks the downloaded
-size and SHA-256 before unpacking. OAuth exchanges the signed assertion at
-`oauth2.googleapis.com`. Drive metadata and media use `www.googleapis.com` with the read-only
-scope and no redirects. [Google service-account OAuth][google-oauth], [Drive files.get][drive-get].
-
-If the Drive checksum matches a verified stage, the fetch reports `not_modified` after one
-Drive metadata request and reuses that stage. The service-account token exchange is separate.
-Rebuilding the ZIP with the same unpacked files keeps the same snapshot and import is a no-op for
-an already loaded snapshot. Live owner publication and a changed revision from Drive are tracked
-in [publish-satcom-drive-package](../plan.md#publish-satcom-drive-package).
-
-[google-oauth]: https://developers.google.com/identity/protocols/oauth2/service-account
-[drive-get]: https://developers.google.com/workspace/drive/api/reference/rest/v3/files/get
+Repacking a ZIP with the same unpacked files preserves its snapshot identity.
 
 ## Observed package and limitations
 
@@ -274,7 +257,7 @@ Known limitations, with what would reopen them:
   additive release-style evolution, concurrent platform bootstrap and existing role isolation.
 - `make db-verify`: Alembic head, installed contract digest, structural drift, role attributes,
   schema isolation, table/sequence default privileges and PostGIS. Probe tables are rolled back.
-- `tests/engine/test_package_staging.py` exercises Drive through a network-free API stub.
+- `tests/engine/test_package_staging.py` covers local staging, snapshot identity and failed refreshes.
   A PostGIS acceptance run with the owner-supplied enriched ZIP reproduced the original
   `7ec6001f...` snapshot and returned `already_imported` after the directory import.
   [Staging and import evidence](../records/0070-ingestion-engine-dataset-package-locations.md#owner-supplied-enriched-zip).
