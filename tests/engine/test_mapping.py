@@ -7,7 +7,7 @@ import pytest
 
 from kn.contracts.physical import extensions
 from kn.contracts.registry import registered_contracts
-from kn.engine.mapping.model import MappedRecord, NativeRecord, Problem
+from kn.engine.mapping.model import InvalidRecord, MappedRecord, NativeRecord, Problem
 from kn.engine.mapping.records import map_record
 from kn.engine.mapping.units import UNITS, unit
 from kn.engine.mapping.values import CODE_LANGUAGE
@@ -36,8 +36,8 @@ def mapped(**changes: object) -> MappedRecord:
 
 def problems(row: NativeRecord, **changes: object) -> tuple[Problem, ...]:
     result = map_record(rules(**changes), context(), row)
-    assert isinstance(result, tuple), result
-    return result
+    assert isinstance(result, InvalidRecord), result
+    return result.problems
 
 
 def values(record: MappedRecord) -> dict[str, object]:

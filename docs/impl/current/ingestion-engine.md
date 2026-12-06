@@ -61,6 +61,11 @@ with missing pages can load as partial without advancing the checkpoint. Withdra
 stay suppressed, and capture-only sampling runs produce no claims. Existing identity links
 and relation targets resolve at the original journal position for repeated deliveries.
 
+Rebuild applies the installed integrity checks to historical inputs. If an older run advanced
+past a malformed cursor container, the rebuilt run keeps the preceding checkpoint. If an older
+batch loaded a row whose key also appeared on a quarantined row, rebuild refuses that batch
+with `integrity_lost`. Its capture remains available to inspect.
+
 The current lifecycle still governs explicit `kn source run` and `kn source replay`. Rebuild
 also restores committed batches from paused and retired sources using the profile that originally
 admitted them. Source operations share the deployment lock across registration, capture and load,
@@ -198,7 +203,8 @@ type that registered contracts declare.
 - A record with any finding is quarantined and not loaded. Other records still load.
 - `schema_drift` and `integrity_lost` concern the whole batch, so a runnable profile must list
   them in `batch_stop`. A duplicate record key, an unreadable record locator or an identity profile
-  that changes between pages loses integrity.
+  that changes between pages loses integrity. The duplicate check includes quarantined rows with
+  a readable key.
 - `record_key_missing` and `time_invalid` stop the batch when listed and otherwise quarantine the
   record.
 - `quarantine_limit` applies when more records are quarantined than the limit. Together with
@@ -227,6 +233,13 @@ send `parameter`, with `page_size_parameter` and `page_size` when declared, and 
 page or a page shorter than `page_size`. A next link resolves against the current page and must
 keep the endpoint's origin, so credentials and robots checks never move to another host. Paged
 profiles cannot use conditional requests.
+
+An absent continuation field, null, or an empty string ends a listing. If a dotted field crosses
+a non-null scalar or array, the cursor is unreadable. The run loads the readable records as
+`partial` with `payload_invalid` and keeps the checkpoint. Replay applies the same check.
+If a later response declares a compression format its bytes cannot decode, the archive retains
+the earlier pages. The live run records the decoding error. Offline replay sees the retained
+prefix ending with a continuation and reports `integrity_lost`.
 
 All pages of a run share one fetcher, its robots rules, request budget and deadline. Each page is
 archived as `page-0001`, `page-0002` and so on in the run's one `snapshot` batch, at most 256
@@ -504,8 +517,9 @@ these tables, including committed checkpoint lag and the last fetch confirmation
 
 ## Known limitations
 
-These are accepted findings of the
-[mapping and quality rules record](../records/0068-ingestion-engine-mapping-and-quality-rules.md#findings).
+The [implementation audit][engine-audit] and the
+[mapping and quality rules record](../records/0068-ingestion-engine-mapping-and-quality-rules.md#findings)
+cover the following limits.
 
 - The HTTP entry point loads one snapshot, paged or not. `updated_since`, `id_range` and `window`
   cursors and query watches belong to the source-specific tasks that need them.
@@ -522,3 +536,9 @@ These are accepted findings of the
   policy. Reopen when a load of a policy field exceeds its run budget.
 - A duplicate record key across pages stops the batch, even when offset pagination shifted under
   concurrent source changes.
+- Mapped codes produce concept-valued claims. The engine trusts the concept ID in the reviewed
+  mapping. A source that needs reviewable entity tags must resolve the target vocabulary and
+  preserve the source locator. The [CORDIS source task](../plan.md#microelectronics-source-cordis)
+  carries that fixture and rebuild gate.
+
+[engine-audit]: ../records/0076-ingestion-engine-ingestion-engine-implementation-audit.md

@@ -34,43 +34,6 @@ archive.
 
 ## Implementation Tasks
 
-### Acquisition, mapping and replay -- `ingestion-engine`
-
-Network acquisition fetches approved remote source sites and APIs. Owner-supplied SATCOM packages
-are imported from a local directory or ZIP. Google Drive package publication and import are
-[future possibilities](../design/spec.md#ingestion-engine).
-
-#### ingestion-engine-implementation-audit
-
-Every source runs through the engine, so a defect in fetch safety, mapping, or replay would recur in
-every source suite and every rebuild.
-
-- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
-- Agent status: CLEAR
-- Dependencies: [Rebuild from raw](current/ingestion-engine.md#rebuild-from-raw),
-  [fragment claim split placement][fragment-placement-record], the group's accepted task records,
-  and the [implementation audit](../guide/planning-workflow.md#implementation-audits) checks, including
-  [authorized sampling](current/source-management.md#sampling-authorization).
-- User-visible outcome: Every source runs on a verified, source-neutral engine. The audit record
-  gives every check a result and every finding a disposition. The current-state page lists known
-  limitations, and each scheduled finding is a plan task.
-- Scope boundary: Focus: the TDD growth rule, with no source-specific branches in general engine
-  code; allowlist, redirect, TLS, size, timeout, and rate-limit enforcement; retry and backoff with
-  `Retry-After`; pagination end and a lost cursor; encoding and content-type detection; partial
-  records and change sets; quality rule severities; citation checks on curated rows; replay and
-  rebuild with identical claims; interruption and resume; throughput at the declared volume. Fixes
-  only; new behavior becomes plan tasks.
-- Data and artifact paths: `src/kn/engine/`, `src/kn/db/`, `domains/fixture/`, `tests/engine/`,
-  `tests/integration/`, `docs/impl/plan.md`, and the task record.
-- Execution path: Rerun the group's acceptance commands, then work through the audit checks. Run
-  every source suite and a rebuild from the fixture archive. Plant a redirect to a host outside the
-  allowlist, an oversized body, a mislabeled encoding, a lost cursor, and a run stopped midway.
-- Acceptance gates: Each planted fetch hazard is refused or recovered as the specification states. A
-  rebuild reproduces every claim. No engine module branches on a source ID. Every finding has a
-  severity, evidence, and a disposition, no `blocker` is accepted, and every fix starts from a
-  failing regression test. `make ci` passes with the scheduled tasks in the plan.
-- Documentation target: `current/ingestion-engine.md` listed in the [areas index](current.md#areas).
-
 ### Recovered book sources -- `book-sources`
 
 #### approve-book-source
@@ -105,9 +68,8 @@ the audited shared prefetched and rebuild paths remains open.
 
 - Serves: `book-sources` -- [Book sources](../design/spec.md#book-sources)
 - Agent status: CLEAR
-- Requires: `ingestion-engine-implementation-audit`
 - Dependencies: The [local implementation and fixture record](records/0067-book-sources-book-package-archive-load.md)
-  and the [shared package runner](current/ingestion-engine.md#local-prefetched-packages).
+  and the [shared engine audit][engine-audit].
   Reuse the pinned book-ocr fixture in the `dev` extra.
 - User-visible outcome: `kn source run` of an enabled book source reads the package from its
   location variable, archives it as one blob snapshot, writes the page-and-span evidence rows
@@ -464,8 +426,7 @@ A package must come back into KN as evidence, with its identity and provenance i
 
 - Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
 - Agent status: CLEAR
-- Requires: `interchange-schema-evolution`, `interchange-package-export`,
-  `ingestion-engine-implementation-audit`
+- Requires: `interchange-schema-evolution`, `interchange-package-export`
 - Dependencies: none.
 - User-visible outcome: `kn interchange import <package>` commits the original ZIP as a blob
   capture and loads it through the engine. KN IDs resolve directly for the same producer, and
@@ -614,8 +575,7 @@ matching the reviewed target.
 
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: CLEAR
-- Requires: `inventree-test-service`, `data-interchange-implementation-audit`,
-  `ingestion-engine-implementation-audit`
+- Requires: `inventree-test-service`, `data-interchange-implementation-audit`
 - Dependencies: The pinned test service.
 - User-visible outcome: `kn inventree probe --instance <id>` reports the software version, API
   version, schema digest, and selected profile. `kn inventree schema capture` archives the API
@@ -670,8 +630,7 @@ the update policies.
 
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: CLEAR
-- Requires: `inventree-adapter-profiles`, `data-interchange-implementation-audit`,
-  `ingestion-engine-implementation-audit`
+- Requires: `inventree-adapter-profiles`, `data-interchange-implementation-audit`
 - Dependencies: The pinned test service. No owner instance is used here.
 - User-visible outcome: An InvenTree instance profile runs as an `adapter_api` source through
   `kn source run` and `kn source replay`. Allowlisted resources are archived, mapped through the
@@ -979,8 +938,7 @@ Catalog identity and constellation snapshots start from CelesTrak GP data.
 
 - Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
 - Agent status: CLEAR
-- Requires: `authorize-space-source-sampling`, `space-domain-contracts`,
-  `ingestion-engine-implementation-audit`
+- Requires: `authorize-space-source-sampling`, `space-domain-contracts`
 - Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: Sampling authorization with a request budget. The CelesTrak usage policy.
 - User-visible outcome: Selected constellation groups load as orbital element sets, spacecraft
@@ -1048,7 +1006,7 @@ Service, tariff, and coverage facts need cited operator evidence.
 
 - Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
 - Agent status: CLEAR
-- Requires: `space-source-natural-earth`, `ingestion-engine-implementation-audit`
+- Requires: `space-source-natural-earth`
 - Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: Sampling authorization covering cited-page capture. A curator for at least two
   providers.
@@ -1532,8 +1490,7 @@ Native codes must resolve against full official dictionaries, not workbook subse
 
 - Serves: `gdelt-elt` -- [GDELT ELT](../design/spec.md#gdelt-elt)
 - Agent status: CLEAR
-- Requires: `gdelt-domain-contracts`, `authorize-gdelt-collection`,
-  `ingestion-engine-implementation-audit`
+- Requires: `gdelt-domain-contracts`, `authorize-gdelt-collection`
 - Human prerequisites: `authorize-gdelt-collection`
 - Dependencies: Collection authorization covering the lookup files and the
   [pending actor/geography and GCAM rows](current/ontology-taxonomy/seeds.md#unmapped-rows-and-ownership).
@@ -1738,8 +1695,7 @@ The benchmark layer starts from published MLPerf Tiny results.
 
 - Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
 - Agent status: CLEAR
-- Requires: `microelectronics-domain-contracts`, `authorize-microelectronics-sources`,
-  `ingestion-engine-implementation-audit`
+- Requires: `microelectronics-domain-contracts`, `authorize-microelectronics-sources`
 - Human prerequisites: `authorize-microelectronics-sources`
 - Dependencies: Sampling authorization covering MLPerf Tiny results.
 - User-visible outcome: Benchmark runs load with version, division, workload, boundary, and
@@ -1770,7 +1726,9 @@ Funded research projects provide the prospective technology signal.
   `tests/fixtures/microelectronics/cordis/`.
 - Execution path: Follow the onboarding steps 3-4, using the bulk-file method.
 - Acceptance gates: Maturity stays separate from commercial availability. Tags are reviewable
-  candidates. All earlier suites pass.
+  candidates. Exercise the shared mapping path with a reviewed concept and an unknown concept.
+  Link the known target, keep the unknown code available for review, and retain the source
+  locator. Rebuild reproduces the same candidate. All earlier suites pass.
 - Documentation target: `current/microelectronics-domain.md` listed in the
   [areas index](current.md#areas).
 
@@ -1780,7 +1738,7 @@ Product baselines need exact datasheet observations for the watchlist families.
 
 - Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
 - Agent status: CLEAR
-- Requires: `microelectronics-source-cordis`, `ingestion-engine-implementation-audit`
+- Requires: `microelectronics-source-cordis`
 - Human prerequisites: `authorize-microelectronics-sources`
 - Dependencies: A curator and permitted datasheet access for the selected families.
 - User-visible outcome: Curated observations for selected MPNs load with datasheet revision, page,
@@ -2116,7 +2074,7 @@ Security properties need one consolidated, repeatable proof.
 - Serves: `operations-hardening` -- [Operations hardening](../design/spec.md#operations-hardening)
 - Agent status: CLEAR
 - Requires: `reverse-proxy-auth`, `obsidian-export-implementation-audit`,
-  `ingestion-engine-implementation-audit`, `inventree-exchange-implementation-audit`
+  `inventree-exchange-implementation-audit`
 - Human prerequisites: `approve-space-source-enablement`, `authorize-space-source-sampling`
 - Dependencies: none.
 - User-visible outcome: `make security` runs the checks for schema isolation, loader DDL denial,
@@ -2653,4 +2611,4 @@ rights or its uncertainty could leak into shared output.
   without a decision, and `make ci` passes.
 - Documentation target: [Book sources](current/book-sources.md).
 
-[fragment-placement-record]: records/0075-object-identity-fragment-claims-follow-splits.md
+[engine-audit]: records/0076-ingestion-engine-ingestion-engine-implementation-audit.md

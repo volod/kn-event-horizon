@@ -139,8 +139,6 @@ def profile(site: Site, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Prof
     archive = tmp_path / "archive"
     monkeypatch.setenv("KN_RAW_ARCHIVE_DIR", str(archive))
     monkeypatch.setenv("KN_RAW_INDEX_DIR", "")
-    for name in ("pyproject.toml", "AGENTS.md"):
-        (tmp_path / name).touch()
     path = stage_profile(tmp_path)
     config = read_document(path)
     config["access"]["endpoints"] = [f"https://fixture.localhost:{site.port}/snapshot"]

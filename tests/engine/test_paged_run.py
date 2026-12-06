@@ -103,3 +103,86 @@ def test_a_next_link_to_another_origin_stops_the_listing(
     result = invoke(profile, caplog)
     assert (result["status"], result["error_code"]) == ("partial", "permission_denied")
     assert rows(engine, state_table(CHECKPOINTS)) == []
+
+
+def test_malformed_cursor_container_keeps_listing_partial_on_rebuild(
+    engine: sa.Engine,
+    site: Site,
+    profile: ProfileFile,
+    caplog: pytest.LogCaptureFixture,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    paged(profile, site, [json_reply(RECORDS[:2], paging="unavailable")])
+    profile.config["access"]["pagination"] = {
+        "strategy": "cursor",
+        "response_field": "paging.cursor",
+        "parameter": "after",
+    }
+    profile.save()
+    result = invoke(profile, caplog)
+    assert (result["status"], result["error_code"], result["record_count"]) == (
+        "partial",
+        "payload_invalid",
+        2,
+    )
+    assert rows(engine, state_table(CHECKPOINTS)) == []
+    claims = claims_by_field(engine)
+    monkeypatch.setattr("kn.engine.http.network.address_for", forbid_network)
+    build_database(engine, tmp_path)
+    assert claims_by_field(engine) == claims
+    assert rows(engine, state_table(CHECKPOINTS)) == []
+    assert rows(engine, state_table(ATTEMPTS))[0]["status"] == "partial"
+
+
+def test_unreadable_compressed_page_preserves_the_committed_prefix(
+    engine: sa.Engine, site: Site, profile: ProfileFile, caplog: pytest.LogCaptureFixture
+) -> None:
+    first = json_reply(RECORDS[:2], next="/snapshot?page=2")
+    second = Reply(
+        body=b"not gzip", headers={"Content-Type": "application/json", "Content-Encoding": "gzip"}
+    )
+    paged(profile, site, [first, second])
+    result = invoke(profile, caplog)
+    assert (result["status"], result["error_code"], result["record_count"]) == (
+        "partial",
+        "payload_invalid",
+        2,
+    )
+    assert runner.Archive.configured().verify()["captures"] == 1
+    assert rows(engine, state_table(CHECKPOINTS)) == []
+
+
+@pytest.mark.parametrize(
+    ("following", "count", "error"),
+    [
+        (Reply(status=410), 2, "payload_invalid"),
+        (json_reply(RECORDS[3:], cursor="used"), 3, "integrity_lost"),
+    ],
+)
+def test_lost_or_repeated_cursor_loads_the_prefix_without_advancing(
+    engine: sa.Engine,
+    site: Site,
+    profile: ProfileFile,
+    caplog: pytest.LogCaptureFixture,
+    following: Reply,
+    count: int,
+    error: str,
+) -> None:
+    paged(profile, site, [json_reply(RECORDS[:2], cursor="used")])
+    profile.config["access"]["pagination"] = {
+        "strategy": "cursor",
+        "response_field": "cursor",
+        "parameter": "after",
+    }
+    profile.save()
+    site.routes["/snapshot?after=used"] = [following]
+    result = invoke(profile, caplog)
+    assert site.requests == 2
+    assert site.hits[-1][0] == "/snapshot?after=used"
+    assert (result["status"], result["record_count"], result["error_code"]) == (
+        "partial",
+        count,
+        error,
+    )
+    assert rows(engine, state_table(CHECKPOINTS)) == []

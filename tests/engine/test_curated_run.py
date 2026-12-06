@@ -30,8 +30,6 @@ from tests.sources.lifecycle_support import SOURCE, stage_profile
 def profile(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> ProfileFile:
     monkeypatch.setattr(kn.domains.space, "__path__", [*kn.domains.space.__path__, str(DOMAIN)])
     monkeypatch.chdir(tmp_path)
-    for name in ("pyproject.toml", "AGENTS.md"):
-        (tmp_path / name).touch()
     monkeypatch.setenv("KN_RAW_ARCHIVE_DIR", str(tmp_path / "archive"))
     monkeypatch.setenv("KN_RAW_INDEX_DIR", "")
     monkeypatch.setattr("kn.engine.http.network.address_for", forbid_network)

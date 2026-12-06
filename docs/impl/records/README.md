@@ -90,9 +90,11 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0073 | `capture-retention-enforcement` | [Retention record][retention-record] |
 | 0074 | `rebuild-from-raw` | [Rebuild from raw][rebuild-record] |
 | 0075 | `fragment-claims-follow-splits` | [Fragment claims follow splits][fragment-record] |
+| 0076 | `ingestion-engine-implementation-audit` | [Ingestion engine audit][engine-audit] |
 
-Next unused sequence is `0076`.
+Next unused sequence is `0077`.
 
 [retention-record]: 0073-ingestion-engine-capture-retention-enforcement.md
 [rebuild-record]: 0074-ingestion-engine-rebuild-from-raw.md
 [fragment-record]: 0075-object-identity-fragment-claims-follow-splits.md
+[engine-audit]: 0076-ingestion-engine-ingestion-engine-implementation-audit.md

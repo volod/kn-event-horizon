@@ -195,6 +195,12 @@ def test_bad_rows_quarantine_and_mapped_claims_load(
         ),
         ([*RECORDS, {"id": "x", "code": "X"}], ["quarantine_limit"], "quarantine_limit"),
         (RECORDS * 2, [], "integrity_lost"),
+        pytest.param(
+            [*RECORDS[:2], {**RECORDS[1], "mass": "unknown"}],
+            [],
+            "integrity_lost",
+            id="duplicate-quarantined",
+        ),
         (RECORDS[:1], ["volume_out_of_range"], "volume_out_of_range"),
     ],
 )

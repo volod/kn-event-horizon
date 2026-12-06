@@ -7,6 +7,7 @@ import pytest
 import yaml
 
 from kn.contracts.document import read_document
+from kn.quality.project_root import ROOT_MARKERS
 from kn.sources import seeds
 from kn.sources.lifecycle import State
 
@@ -35,6 +36,8 @@ def stage_registry(root: Path, patch: pytest.MonkeyPatch) -> Path:
 
 
 def stage_profile(root: Path) -> Path:
+    for marker in ROOT_MARKERS:
+        (root / marker).touch()
     shutil.copy(PAYLOAD, root)
     (root / "suite.xml").write_text(EVIDENCE, encoding="ascii")
     return Path(shutil.copy(PROFILE, root))
