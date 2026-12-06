@@ -34,198 +34,6 @@ archive.
 
 ## Implementation Tasks
 
-### Acquisition, mapping and replay -- `ingestion-engine`
-
-#### publish-satcom-drive-package
-
-Unattended re-import from Google Drive needs the owner's published package and a read-only account
-that the owner shares it with.
-
-- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
-- Lane: HUMAN
-- Agent status: BLOCKED BY HUMAN
-- Dependencies: The owner uploads the SATCOM package as one ZIP file to Google Drive, without
-  conversion to Google formats. The owner creates a Google Cloud service account with the Drive API
-  enabled, shares the file with it as a viewer, stores its key file under `$DATA_DIR/secrets/` with
-  mode `0600`, and sets `KN_SATCOM_SOURCE` and `KN_GDRIVE_CREDENTIALS_FILE` in `.env`. The owner
-  states the data rights (default `owner_private`) and whether periodic fetches are approved.
-  The verified `$DATA_DIR/satcom_enriched_package.zip` and its SHA-256 are documented in the
-  [package locations record](records/0070-ingestion-engine-dataset-package-locations.md#owner-supplied-enriched-zip).
-- User-visible outcome: A recorded live fetch from the owner's Drive file, the rights and approval
-  decision, and the documented periodic command.
-- Scope boundary: Publication, access, and approval only. Credentials stay out of Git. Scheduled
-  collection beyond an operating-system timer comes with `scheduled-space-ingestion`.
-- Data and artifact paths: `.env` (local only), `$DATA_DIR/secrets/`,
-  `$KN_RAW_ARCHIVE_DIR/staging/space/satcom/`,
-  and the task record.
-- Execution path: The owner completes the checklist. The agent runs `make satcom-fetch
-  satcom-import` twice, then again after the owner uploads a changed revision.
-- Acceptance gates: The first fetch reaches the existing snapshot or imports a new one, the second
-  ends `not_modified` after one metadata request, and a changed revision imports a new snapshot
-  beside the earlier one. No key material appears in logs or the record. A refused access is a
-  valid negative result: it is recorded, and the dataset stays on its local location.
-- Documentation target: `current/data-contracts.md` listed in the [areas index](current.md#areas).
-
-#### prefetched-dataset-method
-
-Owner-supplied datasets arrive as prefetched files. The SATCOM package is the first of several, but
-its integration is dataset-specific code beside the engine.
-
-- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
-- Agent status: CLEAR
-- Dependencies: Finding DC-16 of the [data contracts audit](records/0017-data-contracts-data-contracts-implementation-audit.md#findings),
-  the current [SATCOM import](current/data-contracts.md#source-preservation-and-import) as the first
-  dataset, the [reviewed lifecycle registry](current/source-management.md#reviewed-lifecycle-registry),
-  and the `bulk_file` access method of the
-  [crawler configuration](../design/spec.md#source-management).
-- User-visible outcome: A prefetched dataset is a source with a reviewed configuration. `kn source
-  run` reads its supplied package directory, archives the package in the raw archive, and loads the
-  typed projection and raw cells through the engine loader. SATCOM moves to this path with its data,
-  tests, and evidence unchanged, and a further dataset needs only its contract, configuration, and
-  parser.
-- Scope boundary: A package profile in the source configuration (expected files and headers, CSV
-  dialect, snapshot identity); reuse the
-  [package location and staging module](current/ingestion-engine.md#local-prefetched-packages)
-  with the location variable named in the configuration. Shared tables key import, file, and
-  raw-cell bookkeeping by source ID. Support additional `kn.sourceProfile` values, commit blob
-  batches under `$KN_RAW_ARCHIVE_DIR/captures/`, and replay from the archive. Preserve every SATCOM
-  file byte for byte and keep every cell.
-  Execute no formulas or SQL. Identical bytes are a no-op. No fetching from the network.
-- Data and artifact paths: `src/kn/engine/`, `src/kn/domains/space/satcom/`,
-  `domains/space/sources/`, `tests/engine/`, `tests/domains/space/satcom/`.
-- Execution path: Add a second synthetic fixture dataset with failing tests first, then move the
-  generic parts of the SATCOM adapter into the engine until both pass with the SATCOM suite
-  unchanged. Reuse the existing
-  [local package runner](current/ingestion-engine.md#local-prefetched-packages) and keep its
-  book fixture green.
-- Acceptance gates: Both datasets import, re-import as a no-op, and come back identically from the
-  archive. No core module names a dataset. A tampered archive and a package with a missing or extra
-  file are refused. `make ci` passes.
-- Documentation target: `current/ingestion-engine.md` listed in the
-  [areas index](current.md#areas).
-
-#### capture-retention-enforcement
-
-Captures record an expiry and a deletion scope, but nothing withdraws a capture whose retention
-ended, claims that cite a withdrawn capture never become `evidence_tombstoned`, and a purge leaves
-no record beyond its tombstone. Restoring a backup taken before a purge therefore brings the
-removed bytes back while `kn raw verify` still reports success.
-
-- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
-- Agent status: CLEAR
-- Dependencies: Findings RAA-07 and RAA-08 of the [raw archive
-  audit](records/0057-raw-archive-raw-archive-implementation-audit.md#findings), the retention rules
-  of the [fetch ledger specification](../design/spec.md#capture-schema-and-fetch-ledger), and the
-  current [withdrawal interface](current/raw-archive.md#layout-and-withdrawal).
-- User-visible outcome: The engine withdraws each capture whose source policy or expiry ends its
-  retention, with a reason code, and purges it where its deletion scope requires. Claims that cite
-  it become `evidence_tombstoned` and stay so after a rebuild. A purge leaves a durable record, so
-  verification of a restored archive names every purged capture whose bytes came back until the
-  purge is applied again.
-- Scope boundary: Expiry and policy selection, the purge record as a new versioned archive file
-  that leaves version 1 tombstones readable, claim status changes and their replay, and the restore
-  report. Rights decisions stay with source management and schedules with orchestration.
-- Data and artifact paths: `src/kn/archive/`, `src/kn/engine/`, `tests/archive/`, `tests/engine/`.
-- Execution path: Fixture-first. Expire one of two captures and withdraw a revisit target with a
-  purge. Restore a backup taken before the purge with the current tombstones, verify, and purge
-  again.
-- Acceptance gates: An expired capture is withdrawn once, and a rerun writes nothing new. Its
-  claims are `evidence_tombstoned` before and after a rebuild. Verification of the restored backup
-  names each purged capture until the purge is applied again. Afterwards its bytes are gone and
-  every retained capture replays. The `committed-v1` archive fixture still reads. `make ci` passes.
-- Documentation target: `current/raw-archive.md` and `current/ingestion-engine.md` listed in the
-  [areas index](current.md#areas).
-
-#### rebuild-from-raw
-
-Schema changes during development must cost a rebuild, never a re-fetch or a lost decision.
-
-- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
-- Agent status: CLEAR
-- Requires: `prefetched-dataset-method`, `capture-retention-enforcement`
-- Dependencies: Findings SMA-10 and SMA-11 of the [source management
-  audit](records/0061-source-management-source-management-implementation-audit.md#findings).
-  [Curated observation rebuild](current/ingestion-engine.md#curated-observations) already
-  restores curated batches from committed WARC.
-- User-visible outcome: `kn db rebuild` replays the committed archive, curated files, prefetched
-  datasets, and decision logs through current code, and reports orphaned decisions. It can replay
-  after the loss of the raw ledger.
-- Scope boundary: Replay ordering, the replay of every source suite in `make ci-local`, and
-  canonical row-hash comparison. No network access during rebuild.
-- Data and artifact paths: `src/kn/db/`, `src/kn/engine/replay.py`, `tests/integration/`.
-- Execution path: Rebuild the fixture archive twice and compare row hashes of all canonical tables.
-  Extend the existing development rebuild hooks for local package blobs and curated WARC
-  snapshots to the remaining acquisition methods.
-- Acceptance gates: Two rebuilds are identical, including one with the ledger removed. A network
-  call during rebuild fails the test.
-  A tombstoned input stays suppressed after reindex and replay. Decisions re-attach or are reported.
-  Human-verification times, reviewers and decision IDs survive replay exactly. A changed or missing
-  target remains stale, pending or orphaned, and never receives a newly fabricated verification.
-  A paused or retired source's committed batches replay while `kn source run` stays refused for
-  it. After a rebuild, `kn source run` of a replayed source ends with a declared status, never
-  `E_INPUT` with an unfinished attempt.
-  `make ci-local` runs the rebuild on every change, and `make ci` stays green without a database.
-- Documentation target: `current/ingestion-engine.md` listed in the
-  [areas index](current.md#areas).
-
-#### fragment-claims-follow-splits
-
-A weak-key fragment claims through its parent record's link and has no link of its own, so a split
-cannot assign its claims. They leave lineage and canonical selection until the raw replay tracks
-the fragment again.
-
-- Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
-- Agent status: CLEAR
-- Dependencies: Finding OIA-05 of the [object identity
-  audit](records/0049-object-identity-object-identity-implementation-audit.md#findings) and the
-  `claim_successor_missing` gap of the [lineage lookup](current/object-identity.md#lineage-lookup).
-- User-visible outcome: After a split, each claim of a weak-key fragment belongs to the successor
-  that holds its parent record, in `kn lineage` and in the fact projection, without a rebuild.
-- Scope boundary: Durable fragment-to-parent lineage in the identity journal, added as an optional
-  field so existing v1 event hashes stay valid, and its use by the lineage view and the fact
-  projection. Splits still assign links, identifiers and attributes. Tracking never runs the
-  matcher.
-- Data and artifact paths: `src/kn/identity/`, `src/kn/evidence/`, `contracts/core/identity/`,
-  `tests/identity/`, `tests/evidence/`.
-- Execution path: Start from `test_a_fragment_claim_that_no_split_successor_holds_is_a_gap`. Track a
-  parent and a fragment, split the parent's object, then project facts and look up both successors.
-- Acceptance gates: The fragment's claims appear under exactly one successor in lineage and the
-  fact projection, and no `claim_successor_missing` gap remains. A parent record relinked to another
-  object takes later fragment claims with it. Existing v1 journals replay with unchanged hashes.
-  `make ci` passes.
-- Documentation target: `current/object-identity.md` listed in the [areas index](current.md#areas).
-
-#### ingestion-engine-implementation-audit
-
-Every source runs through the engine, so a defect in fetch safety, mapping, or replay would recur in
-every source suite and every rebuild.
-
-- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
-- Agent status: CLEAR
-- Requires: `prefetched-dataset-method`, `rebuild-from-raw`, `fragment-claims-follow-splits`
-- Dependencies: The accepted task records of the group and the [implementation
-  audit](../guide/planning-workflow.md#implementation-audits) checks, including
-  [authorized sampling](current/source-management.md#sampling-authorization).
-- User-visible outcome: Every source runs on a verified, source-neutral engine. The audit record
-  gives every check a result and every finding a disposition. The current-state page lists known
-  limitations, and each scheduled finding is a plan task.
-- Scope boundary: Focus: the TDD growth rule, with no source-specific branches in general engine
-  code; allowlist, redirect, TLS, size, timeout, and rate-limit enforcement; retry and backoff with
-  `Retry-After`; pagination end and a lost cursor; encoding and content-type detection; partial
-  records and change sets; quality rule severities; citation checks on curated rows; replay and
-  rebuild with identical claims; interruption and resume; throughput at the declared volume. Fixes
-  only; new behavior becomes plan tasks.
-- Data and artifact paths: `src/kn/engine/`, `src/kn/db/`, `domains/fixture/`, `tests/engine/`,
-  `tests/integration/`, `docs/impl/plan.md`, and the task record.
-- Execution path: Rerun the group's acceptance commands, then work through the audit checks. Run
-  every source suite and a rebuild from the fixture archive. Plant a redirect to a host outside the
-  allowlist, an oversized body, a mislabeled encoding, a lost cursor, and a run stopped midway.
-- Acceptance gates: Each planted fetch hazard is refused or recovered as the specification states. A
-  rebuild reproduces every claim. No engine module branches on a source ID. Every finding has a
-  severity, evidence, and a disposition, no `blocker` is accepted, and every fix starts from a
-  failing regression test. `make ci` passes with the scheduled tasks in the plan.
-- Documentation target: `current/ingestion-engine.md` listed in the [areas index](current.md#areas).
-
 ### Recovered book sources -- `book-sources`
 
 #### approve-book-source
@@ -260,10 +68,9 @@ the audited shared prefetched and rebuild paths remains open.
 
 - Serves: `book-sources` -- [Book sources](../design/spec.md#book-sources)
 - Agent status: CLEAR
-- Requires: `ingestion-engine-implementation-audit`
 - Dependencies: The [local implementation and fixture record](records/0067-book-sources-book-package-archive-load.md)
-  and the shared package path from `prefetched-dataset-method`. Reuse the pinned book-ocr fixture
-  in the `dev` extra.
+  and the [shared engine audit][engine-audit].
+  Reuse the pinned book-ocr fixture in the `dev` extra.
 - User-visible outcome: `kn source run` of an enabled book source reads the package from its
   location variable, archives it as one blob snapshot, writes the page-and-span evidence rows
   through the evidence store, opens each reported relation as an unreviewed review item, and
@@ -619,8 +426,7 @@ A package must come back into KN as evidence, with its identity and provenance i
 
 - Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
 - Agent status: CLEAR
-- Requires: `interchange-schema-evolution`, `interchange-package-export`,
-  `ingestion-engine-implementation-audit`
+- Requires: `interchange-schema-evolution`, `interchange-package-export`
 - Dependencies: none.
 - User-visible outcome: `kn interchange import <package>` commits the original ZIP as a blob
   capture and loads it through the engine. KN IDs resolve directly for the same producer, and
@@ -769,8 +575,7 @@ matching the reviewed target.
 
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: CLEAR
-- Requires: `inventree-test-service`, `data-interchange-implementation-audit`,
-  `ingestion-engine-implementation-audit`
+- Requires: `inventree-test-service`, `data-interchange-implementation-audit`
 - Dependencies: The pinned test service.
 - User-visible outcome: `kn inventree probe --instance <id>` reports the software version, API
   version, schema digest, and selected profile. `kn inventree schema capture` archives the API
@@ -825,8 +630,7 @@ the update policies.
 
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: CLEAR
-- Requires: `inventree-adapter-profiles`, `data-interchange-implementation-audit`,
-  `ingestion-engine-implementation-audit`
+- Requires: `inventree-adapter-profiles`, `data-interchange-implementation-audit`
 - Dependencies: The pinned test service. No owner instance is used here.
 - User-visible outcome: An InvenTree instance profile runs as an `adapter_api` source through
   `kn source run` and `kn source replay`. Allowlisted resources are archived, mapped through the
@@ -1134,8 +938,7 @@ Catalog identity and constellation snapshots start from CelesTrak GP data.
 
 - Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
 - Agent status: CLEAR
-- Requires: `authorize-space-source-sampling`, `space-domain-contracts`,
-  `ingestion-engine-implementation-audit`
+- Requires: `authorize-space-source-sampling`, `space-domain-contracts`
 - Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: Sampling authorization with a request budget. The CelesTrak usage policy.
 - User-visible outcome: Selected constellation groups load as orbital element sets, spacecraft
@@ -1203,7 +1006,7 @@ Service, tariff, and coverage facts need cited operator evidence.
 
 - Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
 - Agent status: CLEAR
-- Requires: `space-source-natural-earth`, `ingestion-engine-implementation-audit`
+- Requires: `space-source-natural-earth`
 - Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: Sampling authorization covering cited-page capture. A curator for at least two
   providers.
@@ -1395,15 +1198,15 @@ Schedules must follow reviewed crawler configurations, not hand-edited flows.
 - Requires: `kestra-service`
 - Dependencies: Scoped Kestra API credentials in the environment.
 - User-visible outcome: `kn flows generate` and `kn flows deploy` produce one flow per enabled
-  source (namespace `kn.<domain>`, cron in UTC, concurrency 1, transient-only retries) and detect
-  drift.
-- Scope boundary: Generation, deployment, the drift check, and debounced dbt refresh hooks. No
-  flows for disabled sources.
+  source with a UTC cron schedule (namespace `kn.<domain>`, concurrency 1, transient-only
+  retries) and detect drift.
+- Scope boundary: Generation, deployment, the drift check, and debounced dbt refresh hooks for
+  approved cron profiles.
 - Data and artifact paths: `src/kn/orchestration/`, `generated/kestra/`, `tests/orchestration/`.
 - Execution path: Golden-file tests for generated YAML, plus a deployment test against the local
   service.
-- Acceptance gates: Generation is byte-identical twice. A disabled source yields no flow. Drift is
-  reported.
+- Acceptance gates: Generation is byte-identical twice. Disabled and operator-initiated sources
+  yield no flows. Drift is reported.
 - Documentation target: `current/orchestration.md` listed in the [areas index](current.md#areas).
 
 #### scheduled-space-ingestion
@@ -1687,8 +1490,7 @@ Native codes must resolve against full official dictionaries, not workbook subse
 
 - Serves: `gdelt-elt` -- [GDELT ELT](../design/spec.md#gdelt-elt)
 - Agent status: CLEAR
-- Requires: `gdelt-domain-contracts`, `authorize-gdelt-collection`,
-  `ingestion-engine-implementation-audit`
+- Requires: `gdelt-domain-contracts`, `authorize-gdelt-collection`
 - Human prerequisites: `authorize-gdelt-collection`
 - Dependencies: Collection authorization covering the lookup files and the
   [pending actor/geography and GCAM rows](current/ontology-taxonomy/seeds.md#unmapped-rows-and-ownership).
@@ -1893,8 +1695,7 @@ The benchmark layer starts from published MLPerf Tiny results.
 
 - Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
 - Agent status: CLEAR
-- Requires: `microelectronics-domain-contracts`, `authorize-microelectronics-sources`,
-  `ingestion-engine-implementation-audit`
+- Requires: `microelectronics-domain-contracts`, `authorize-microelectronics-sources`
 - Human prerequisites: `authorize-microelectronics-sources`
 - Dependencies: Sampling authorization covering MLPerf Tiny results.
 - User-visible outcome: Benchmark runs load with version, division, workload, boundary, and
@@ -1925,7 +1726,9 @@ Funded research projects provide the prospective technology signal.
   `tests/fixtures/microelectronics/cordis/`.
 - Execution path: Follow the onboarding steps 3-4, using the bulk-file method.
 - Acceptance gates: Maturity stays separate from commercial availability. Tags are reviewable
-  candidates. All earlier suites pass.
+  candidates. Exercise the shared mapping path with a reviewed concept and an unknown concept.
+  Link the known target, keep the unknown code available for review, and retain the source
+  locator. Rebuild reproduces the same candidate. All earlier suites pass.
 - Documentation target: `current/microelectronics-domain.md` listed in the
   [areas index](current.md#areas).
 
@@ -1935,7 +1738,7 @@ Product baselines need exact datasheet observations for the watchlist families.
 
 - Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
 - Agent status: CLEAR
-- Requires: `microelectronics-source-cordis`, `ingestion-engine-implementation-audit`
+- Requires: `microelectronics-source-cordis`
 - Human prerequisites: `authorize-microelectronics-sources`
 - Dependencies: A curator and permitted datasheet access for the selected families.
 - User-visible outcome: Curated observations for selected MPNs load with datasheet revision, page,
@@ -2271,7 +2074,7 @@ Security properties need one consolidated, repeatable proof.
 - Serves: `operations-hardening` -- [Operations hardening](../design/spec.md#operations-hardening)
 - Agent status: CLEAR
 - Requires: `reverse-proxy-auth`, `obsidian-export-implementation-audit`,
-  `ingestion-engine-implementation-audit`, `inventree-exchange-implementation-audit`
+  `inventree-exchange-implementation-audit`
 - Human prerequisites: `approve-space-source-enablement`, `authorize-space-source-sampling`
 - Dependencies: none.
 - User-visible outcome: `make security` runs the checks for schema isolation, loader DDL denial,
@@ -2297,16 +2100,18 @@ Recovery objectives must be measured, not assumed.
   `provide-target-server-and-backup`
 - Dependencies: The target server, the off-host backup destination, and the archive
   [backup and restore order](current/raw-archive.md#back-up-and-restore).
-- User-visible outcome: Nightly backups of databases, globals, committed archive batches and
-  tombstones, decision logs, the identity event log, and the exchange ledger. A written runbook
+- User-visible outcome: Nightly backups of databases, globals, committed archive batches,
+  withdrawal and purge records, decision logs, the identity event log, and the exchange ledger.
+  A written runbook
   covers recovery with and without the optional fetch-index backup.
 - Scope boundary: Backup jobs, retention, the restore drill into an isolated instance, and
   achieved RPO and RTO.
 - Data and artifact paths: `deploy/backup/`, `docs/guide/operations-runbook.md`,
   `$DATA_DIR/backups/`, and the task record.
-- Execution path: Restore into an isolated stack with an explicit archive root, apply current
-  tombstones before opening reader access, rebuild the fetch index in its configured root, and
-  verify hashes, constraints and dashboard queries. Time the drill including index recovery.
+- Execution path: Restore into an isolated stack with an explicit archive root. Apply current
+  withdrawal records and reapply reported purges before opening reader access. Rebuild the fetch
+  index in its configured root and verify hashes, constraints and dashboard queries. Time the drill
+  including index recovery.
 - Acceptance gates: The restore passes its checks with the index backup withheld. The achieved
   RPO and RTO are recorded against the proposed 24 h and 8 h objectives.
 - Documentation target: `current/operations.md` listed in the [areas index](current.md#areas).
@@ -2393,27 +2198,6 @@ Verify the owner's decision and its effect on the published interface.
   assign every finding and run `make ci`.
 - Documentation target: [Ontology and taxonomy](current/ontology-taxonomy.md).
 
-### Published SATCOM package -- `satcom-publication`
-
-#### satcom-publication-implementation-audit
-
-Verify the owner's decision and its effect on the published interface.
-
-- Serves: `ingestion-engine` -- [Specification](../design/spec.md#ingestion-engine)
-- Agent status: CLEAR
-- Requires: `publish-satcom-drive-package`, `ingestion-engine-implementation-audit`
-- Human prerequisites: `publish-satcom-drive-package`
-- Dependencies: The accepted human task record and its retained evidence.
-- User-visible outcome: Re-import behavior agrees with the recorded access decision.
-- Scope boundary: The authorized Drive access outcome, cache behavior and evidence handling.
-- Data and artifact paths: The owner task record, its artifacts and the numbered audit record.
-- Execution path: Check permitted run receipts or the documented refusal and local fallback.
-  Repeat cache and credential-redaction fixtures without issuing a new live request.
-- Acceptance gates: Check the group's evidence and downstream compatibility under the
-  [audit procedure](../guide/planning-workflow.md#implementation-audits). Fix or gate blockers,
-  assign every finding and run `make ci`.
-- Documentation target: [Data contracts](current/data-contracts.md).
-
 ### Release migration -- `release-readiness`
 
 #### approve-release
@@ -2426,7 +2210,7 @@ Leaving the development phase is the owner's decision.
 - Requires: `review-ukrainian-terminology`, `review-space-dashboards`,
   `counterpart-acceptance-implementation-audit`, `model-baseline-implementation-audit`,
   `localization-implementation-audit`, `operations-hardening-implementation-audit`,
-  `vocabulary-namespace-implementation-audit`, `satcom-publication-implementation-audit`
+  `vocabulary-namespace-implementation-audit`
 - Dependencies: The evidence of every capability evaluation, compiled by an agent into a release
   checklist. Through their own prerequisites, these gates cover the bilingual suite, all three
   domains' dashboards, scheduled ingestion, security, the restore drill, InvenTree exchange with
@@ -2452,7 +2236,7 @@ After release approval, schema change must preserve data instead of rebuilding.
   `approve-release`, `approve-space-source-enablement`, `authorize-gdelt-collection`,
   `authorize-microelectronics-sources`, `authorize-space-source-sampling`,
   `provide-inventree-instance-access`, `provide-target-server-and-backup`,
-  `publish-satcom-drive-package`, `review-space-dashboards`, `review-ukrainian-terminology`
+  `review-space-dashboards`, `review-ukrainian-terminology`
 - Dependencies: The release approval and its scope.
 - User-visible outcome: Contracts at `1.0.0` and versioned migrations generated from contract
   diffs. Destructive-change refusal, dataset versions, and the released-environment guard on
@@ -2479,7 +2263,7 @@ decision before the first versioned migration ships.
   `approve-release`, `approve-space-source-enablement`, `authorize-gdelt-collection`,
   `authorize-microelectronics-sources`, `authorize-space-source-sampling`,
   `provide-inventree-instance-access`, `provide-target-server-and-backup`,
-  `publish-satcom-drive-package`, `review-space-dashboards`, `review-ukrainian-terminology`
+  `review-space-dashboards`, `review-ukrainian-terminology`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: The first release migrates without losing durable state. The audit record
@@ -2826,3 +2610,5 @@ rights or its uncertainty could leak into shared output.
 - Acceptance gates: No restricted book content in any export, no accepted match or claim
   without a decision, and `make ci` passes.
 - Documentation target: [Book sources](current/book-sources.md).
+
+[engine-audit]: records/0076-ingestion-engine-ingestion-engine-implementation-audit.md

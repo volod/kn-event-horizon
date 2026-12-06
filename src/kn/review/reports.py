@@ -16,6 +16,7 @@ class ReplayEntry:
     contract_id: str
     dataset: str
     state: ReplayState
+    decision_id: str | None = None
 
 
 type ReplayReport = tuple[ReplayEntry, ...]
@@ -27,5 +28,9 @@ def write_report(data_dir: Path, report: ReplayReport) -> Path:
     root.mkdir(parents=True, exist_ok=True, mode=0o700)
     directory = Path(tempfile.mkdtemp(prefix="replay-", dir=root))
     temporary = directory / ".replay.json"
-    temporary.write_text(canonical([asdict(entry) for entry in report]) + "\n", encoding="ascii")
+    rows = [
+        {key: value for key, value in asdict(entry).items() if value is not None}
+        for entry in report
+    ]
+    temporary.write_text(canonical(rows) + "\n", encoding="ascii")
     return temporary.rename(directory / "replay.json")

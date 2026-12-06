@@ -71,7 +71,7 @@ review.
 
 ```text
 book-ocr v1.0.0rc1 (fixture, schema)  -> KN dev pin and staged import (available)
-KN prefetched-dataset-method          -> book-package-archive-load
+KN shared package runner (available)  -> book-package-archive-load
                                       -> book-export-exclusion
 book-ocr v1.0.0 (final)               -> book-ocr-release-repin
 book-ocr book-package-scan-defects    -> book-package-scan-condition (package schema change)

@@ -1,5 +1,6 @@
 """Exercise durable request reservations through CLI, archive, and PostgreSQL."""
 
+import asyncio
 import json
 import logging
 
@@ -125,3 +126,23 @@ def _read_status(profile: ProfileFile, caplog: pytest.LogCaptureFixture) -> dict
     caplog.set_level(logging.INFO, logger="kn.operator")
     assert main(["--json", "source", "status", str(profile.path)]) == 0
     return json.loads(caplog.records[-1].message)["source_status"]
+
+
+def test_resolution_timeout_ends_the_attempt_before_a_request(
+    engine: sa.Engine,
+    site: Site,
+    profile: ProfileFile,
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def pending(host: str, port: int, retry: int = 0) -> str:
+        await asyncio.sleep(5)
+        raise AssertionError("resolution should be cancelled")
+
+    profile.config["access"]["request_budget"]["timeout_seconds"] = 1
+    profile.save()
+    monkeypatch.setattr("kn.engine.http.network.address_for", pending)
+    result = invoke(profile, caplog, exit_code=1)
+    assert (result["error_code"], result["requests_used"]) == ("transient_network", 0)
+    assert site.hits == []
+    assert rows(engine, state_table(CHECKPOINTS)) == []

@@ -9,6 +9,11 @@ The repository currently provides the typed `kn` package and its `kn` command, a
 and PostGIS service, a locked development environment, and shared rules for planning,
 implementation, and verification.
 
+The ingestion engine runs reviewed HTTP snapshots, curated observations and local dataset
+packages. Use `kn source run` to acquire a snapshot, `kn source replay` to reprocess its
+archive, and `kn source status` to inspect the last attempt and checkpoint.
+[Ingestion commands and recovery](docs/impl/current/ingestion-engine.md)
+
 ## Setup
 
 With Git, Make, uv, Docker Engine with Compose v2, and Java 21 or newer installed (the
@@ -96,7 +101,7 @@ scripts/shared/            shared shell environment helpers
 ```
 
 Local runtime output uses `$DATA_DIR/<method>/<run-id>/`, which defaults to `.data/` and is ignored
-by Git. The planned raw archive and fetch index use explicitly configured storage roots. See the
+by Git. The raw archive and fetch index use explicitly configured storage roots. See the
 [archive specification](docs/design/spec.md#storage-roots).
 
 ## License

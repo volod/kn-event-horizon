@@ -11,14 +11,6 @@ from kn.sources.config import load_crawler_config
 from kn.sources.config.schema import CrawlerConfigError, retry_class_for, validate_schema
 
 CONFIGS = Path(__file__).parent / "fixtures" / "config"
-NETWORK_KEYS = (
-    "allowed_hosts",
-    "redirect_policy",
-    "request_budget",
-    "rate_limit",
-    "conditional_requests",
-    "content_types",
-)
 
 
 @pytest.fixture
@@ -45,17 +37,12 @@ def test_other_network_methods(method: str, config: dict[str, Any], tmp_path: Pa
     assert load_crawler_config(write_config(tmp_path, config))["access"]["method"] == method
 
 
-def test_drive_package_and_binary_limits(config: dict[str, Any], tmp_path: Path) -> None:
+def test_prefetched_package_rejects_drive_configuration(tmp_path: Path) -> None:
     package = read_document(CONFIGS / "package.yaml")
-    access = package["access"]
-    access.update({key: config["access"][key] for key in NETWORK_KEYS})
-    access["allowed_hosts"] = ["www.googleapis.com"]
-    access["content_types"] = ["application/zip"]
-    access["package"]["drive"] = {"service_account_key_file_env": "FIXTURE_DRIVE_KEY_FILE"}
-    path = write_config(tmp_path, package)
-    assert load_crawler_config(path)["access"]["package"]["drive"]
-    access["allowed_hosts"].append("extra.example.test")
-    with pytest.raises(CrawlerConfigError, match=r"\$/access/allowed_hosts"):
+    package["access"]["package"]["drive"] = {
+        "service_account_key_file_env": "FIXTURE_DRIVE_KEY_FILE"
+    }
+    with pytest.raises(CrawlerConfigError):
         load_crawler_config(write_config(tmp_path, package))
 
 

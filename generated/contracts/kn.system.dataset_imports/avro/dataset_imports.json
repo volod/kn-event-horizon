@@ -1,0 +1,82 @@
+{
+  "fields": [
+    {
+      "kn.extensions": {
+        "fieldId": "system.dataset_imports.source_id"
+      },
+      "kn.fieldId": "system.dataset_imports.source_id",
+      "name": "source_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "system.dataset_imports.import_id"
+      },
+      "kn.fieldId": "system.dataset_imports.import_id",
+      "name": "import_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "system.dataset_imports.contract_id"
+      },
+      "kn.fieldId": "system.dataset_imports.contract_id",
+      "name": "contract_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "system.dataset_imports.contract_version"
+      },
+      "kn.fieldId": "system.dataset_imports.contract_version",
+      "name": "contract_version",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "system.dataset_imports.contract_digest"
+      },
+      "kn.fieldId": "system.dataset_imports.contract_digest",
+      "name": "contract_digest",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "system.dataset_imports.adapter_version"
+      },
+      "kn.fieldId": "system.dataset_imports.adapter_version",
+      "name": "adapter_version",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "system.dataset_imports.archive_record_id"
+      },
+      "kn.fieldId": "system.dataset_imports.archive_record_id",
+      "name": "archive_record_id",
+      "type": "string"
+    }
+  ],
+  "kn.contractDigest": "f44250816c6f42f2bcc1803c1a3b4af31b6293615739b729be51fedfa72e1524",
+  "kn.contractVersion": "1.0.0",
+  "kn.extensions": {
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "system.dataset_imports.source_id",
+        "system.dataset_imports.import_id",
+        "system.dataset_imports.contract_id",
+        "system.dataset_imports.contract_version",
+        "system.dataset_imports.contract_digest",
+        "system.dataset_imports.adapter_version",
+        "system.dataset_imports.archive_record_id"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    }
+  },
+  "name": "dataset_imports",
+  "namespace": "kn.system",
+  "type": "record"
+}

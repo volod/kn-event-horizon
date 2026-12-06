@@ -84,6 +84,20 @@ def _status_text(value: object) -> str:
 def _raw_result(translator: Translator, result: dict[str, object]) -> str:
     if result["status"] == "reindexed":
         return translator.text("cli.raw_reindexed", **result)
+    if result["status"] == "retention_enforced":
+        withdrawn = result["withdrawn"]
+        assert isinstance(withdrawn, list)
+        return translator.text(
+            "cli.raw_retention_enforced", captures=len(withdrawn), claims=result["claims_updated"]
+        )
+    if result["status"] == "purges_reapplied":
+        purged = result["purged"]
+        assert isinstance(purged, list)
+        return translator.text("cli.raw_purges_reapplied", captures=len(purged))
+    if result["status"] == "purge_required":
+        restored = result["restored_purges"]
+        assert isinstance(restored, list)
+        return translator.text("cli.raw_purge_required", captures=", ".join(restored))
     return translator.text("cli.raw_verified", **result)
 
 

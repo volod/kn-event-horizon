@@ -239,9 +239,13 @@ def test_a_rerun_after_a_merge_keeps_the_claims_the_version_made(tracker) -> Non
     survivor = link(journal, RECORD.model_copy(update={"key": "OFFER-00099"}))
     merge(journal, kn_id, survivor)
     before = dict(claims.claims)
-    tracked, rows, written = track(journal, claims, delivery(*FULL, fetch=1))
-    assert tracked.kn_id == survivor and rows == () and written == 0
+    original = delivery(*FULL, fetch=1)
+    tracked, rows, written = track(journal, claims, original)
+    assert tracked.kn_id == kn_id and rows == () and written == 0
     assert claims.claims == before
+    restored = MemoryClaims()
+    track(journal, restored, original)
+    assert restored.claims == before
     # New evidence after the merge claims about the survivor and supersedes the old claim.
     _, rows, _ = track(journal, claims, delivery(price("1.25"), fetch=2))
     assert rows[0].kn_id == survivor and rows[0].supersedes == before_key(before, PRICE)

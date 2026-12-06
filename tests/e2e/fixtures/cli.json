@@ -118,7 +118,7 @@
     "expected": {
       "exit_code": 0,
       "stderr": "",
-      "stdout": "usage: kn space satcom [-h] [--staged] [--data-dir DATA_DIR]\n                       {fetch,validate,import} [source]\n\narguments:\n  {fetch,validate,import}\n  source                package directory, ZIP path, or gdrive:<file-id>\n\noptions:\n  -h, --help            show this help message and exit\n  --staged              read the last verified staged package\n  --data-dir DATA_DIR   runtime data directory\n"
+      "stdout": "usage: kn space satcom [-h] [--staged] [--data-dir DATA_DIR]\n                       {fetch,validate,import} [source]\n\narguments:\n  {fetch,validate,import}\n  source                local package directory or ZIP path\n\noptions:\n  -h, --help            show this help message and exit\n  --staged              read the last verified staged package\n  --data-dir DATA_DIR   runtime data directory\n"
     },
     "id": "satcom-help"
   },
@@ -129,7 +129,7 @@
     ],
     "expected": {
       "exit_code": 0,
-      "stderr": "Contract kn.system.governance 1.0.0 e7000add899f2410545fcecfce284780101ecde63c854c3a17a128ffcb7f008e\nContract kn.system.source_catalogue 1.0.0 3f95478ced82bbd471a59b7451e1dbaabe21caf9a633809a402b2c84d75997af\nContract kn.system.ingestion_state 1.0.0 30561830107a4ed455668342f0323f54a299699e7ddec8a646c8e75eb8d997e9\nContract kn.space.satcom 1.0.0 da2abfeadfbdca862c6144358576422fa5b48dcf078aad6a28478f2a65187246\nContract kn.core.semantic 1.0.0 0fb9971b4b55742d2c3855f206bc7a8e25de93ea6beb0ba9be80f6c17e566944\nContract kn.core.human_verification 1.0.0 5fce8e3b635a0bd6a49f2e31f4e20905a541ed7696909e464922628d6be73e35\nContract kn.core.identity 1.0.0 30574ce33df4be587e272e68d4644daa102e5df21ccc80bfc399980f2b2144d8\nContract kn.core.evidence 1.0.0 2fee03f0bf6173e8d98b5514987ee2861fe5cbbb9005f3ec224015cdc8824dca\n",
+      "stderr": "Contract kn.system.governance 1.0.0 e7000add899f2410545fcecfce284780101ecde63c854c3a17a128ffcb7f008e\nContract kn.system.source_catalogue 1.0.0 3f95478ced82bbd471a59b7451e1dbaabe21caf9a633809a402b2c84d75997af\nContract kn.system.ingestion_state 1.0.0 30561830107a4ed455668342f0323f54a299699e7ddec8a646c8e75eb8d997e9\nContract kn.system.dataset_imports 1.0.0 f44250816c6f42f2bcc1803c1a3b4af31b6293615739b729be51fedfa72e1524\nContract kn.space.satcom 1.0.0 da2abfeadfbdca862c6144358576422fa5b48dcf078aad6a28478f2a65187246\nContract kn.core.semantic 1.0.0 0fb9971b4b55742d2c3855f206bc7a8e25de93ea6beb0ba9be80f6c17e566944\nContract kn.core.human_verification 1.0.0 5fce8e3b635a0bd6a49f2e31f4e20905a541ed7696909e464922628d6be73e35\nContract kn.core.identity 1.0.0 30574ce33df4be587e272e68d4644daa102e5df21ccc80bfc399980f2b2144d8\nContract kn.core.evidence 1.0.0 753ddd4d1c310c7d62390428a96507352a86f0cbdf99dfcf5dba4c1979fc7a61\n",
       "stdout": ""
     },
     "id": "contract-lint"
@@ -142,7 +142,7 @@
     ],
     "expected": {
       "exit_code": 0,
-      "stderr": "Contract kn.system.governance 1.0.0 e7000add899f2410545fcecfce284780101ecde63c854c3a17a128ffcb7f008e\nContract kn.system.source_catalogue 1.0.0 3f95478ced82bbd471a59b7451e1dbaabe21caf9a633809a402b2c84d75997af\nContract kn.system.ingestion_state 1.0.0 30561830107a4ed455668342f0323f54a299699e7ddec8a646c8e75eb8d997e9\nContract kn.space.satcom 1.0.0 da2abfeadfbdca862c6144358576422fa5b48dcf078aad6a28478f2a65187246\nContract kn.core.semantic 1.0.0 0fb9971b4b55742d2c3855f206bc7a8e25de93ea6beb0ba9be80f6c17e566944\nContract kn.core.human_verification 1.0.0 5fce8e3b635a0bd6a49f2e31f4e20905a541ed7696909e464922628d6be73e35\nContract kn.core.identity 1.0.0 30574ce33df4be587e272e68d4644daa102e5df21ccc80bfc399980f2b2144d8\nContract kn.core.evidence 1.0.0 2fee03f0bf6173e8d98b5514987ee2861fe5cbbb9005f3ec224015cdc8824dca\n",
+      "stderr": "Contract kn.system.governance 1.0.0 e7000add899f2410545fcecfce284780101ecde63c854c3a17a128ffcb7f008e\nContract kn.system.source_catalogue 1.0.0 3f95478ced82bbd471a59b7451e1dbaabe21caf9a633809a402b2c84d75997af\nContract kn.system.ingestion_state 1.0.0 30561830107a4ed455668342f0323f54a299699e7ddec8a646c8e75eb8d997e9\nContract kn.system.dataset_imports 1.0.0 f44250816c6f42f2bcc1803c1a3b4af31b6293615739b729be51fedfa72e1524\nContract kn.space.satcom 1.0.0 da2abfeadfbdca862c6144358576422fa5b48dcf078aad6a28478f2a65187246\nContract kn.core.semantic 1.0.0 0fb9971b4b55742d2c3855f206bc7a8e25de93ea6beb0ba9be80f6c17e566944\nContract kn.core.human_verification 1.0.0 5fce8e3b635a0bd6a49f2e31f4e20905a541ed7696909e464922628d6be73e35\nContract kn.core.identity 1.0.0 30574ce33df4be587e272e68d4644daa102e5df21ccc80bfc399980f2b2144d8\nContract kn.core.evidence 1.0.0 753ddd4d1c310c7d62390428a96507352a86f0cbdf99dfcf5dba4c1979fc7a61\n",
       "stdout": ""
     },
     "id": "contract-check"

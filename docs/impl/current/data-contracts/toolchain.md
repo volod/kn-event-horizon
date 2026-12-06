@@ -92,10 +92,11 @@ name; tests place each value at its declared scope and plant invalid types and m
 | `kn.i18nKey` | Catalog key reference | contract, table, field |
 | `kn.lineageRefs` | Array of `dataset`, `mapping` reference objects | contract, table, field |
 
-SATCOM-specific extensions share this registry: `kn.storageSchema` and `kn.sourceProfile` at
-contract scope; `kn.csv` at table scope; and `kn.foreignKey`, `kn.enum`, `kn.partialDate`,
-`kn.precision`, and `kn.scale` at field scope. Compilation continues to enforce decimal consistency,
-scalar logical types, required stable IDs, and resolvable composite foreign keys.
+Storage and package extensions share this registry. At contract scope, `kn.storageSchema`
+declares the storage schema and `kn.sourceProfile` accepts versioned identifiers such as
+`satcom-csv/1` and `gauges-csv/1`. At table scope, `kn.csv` marks CSV projections.
+The field extensions `kn.foreignKey`, `kn.enum`, `kn.partialDate`, `kn.precision`, and
+`kn.scale` govern scalar types and composite references.
 
 ## Compilation boundary
 

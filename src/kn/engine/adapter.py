@@ -33,6 +33,9 @@ class Adapter:
     parse: Parser
     code_digest: str
 
+    def count(self, body: bytes) -> int:
+        return len(self.parse(body).records)
+
 
 def engine_code_digests() -> dict[str, str]:
     root = Path(__file__).parent

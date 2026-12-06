@@ -12,6 +12,7 @@ import sqlalchemy as sa
 
 from kn.contracts import Field, load_contract
 from kn.contracts.sqlalchemy import metadata
+from kn.domains.space.satcom import SATCOM_CONTRACT
 from kn.domains.space.satcom.archive import archive
 from kn.domains.space.satcom.importer import import_package
 from kn.domains.space.satcom.package import CSV_DIRECTORY, read_package
@@ -34,7 +35,7 @@ def mutate(source: Path, table: str, field: str, value: str, duplicate: bool = F
 
 
 def test_real_mixture_preserves_raw_cells_and_typed_values(source_package: Path) -> None:
-    contract = load_contract()
+    contract = load_contract(SATCOM_CONTRACT)
     package = read_package(source_package, contract)
     assert len(package.rows) == 28
     assert package.import_id == read_package(source_package, contract).import_id
@@ -66,14 +67,16 @@ def test_bad_real_mixtures_fail_before_import(
 ) -> None:
     mutate(source_package, table, field, value)
     with pytest.raises(ValueError, match=reason):
-        read_package(source_package, load_contract())
+        read_package(source_package, load_contract(SATCOM_CONTRACT))
 
 
 def test_duplicate_composite_key_is_rejected(source_package: Path) -> None:
-    raw = read_package(source_package, load_contract()).raw_rows["program_organizations"][0]
+    raw = read_package(source_package, load_contract(SATCOM_CONTRACT)).raw_rows[
+        "program_organizations"
+    ][0]
     mutate(source_package, "program_organizations", "role", raw["role"], duplicate=True)
     with pytest.raises(ValueError, match="duplicate primary key"):
-        read_package(source_package, load_contract())
+        read_package(source_package, load_contract(SATCOM_CONTRACT))
 
 
 def test_missing_extra_columns_and_files_are_rejected(source_package: Path) -> None:
@@ -81,16 +84,16 @@ def test_missing_extra_columns_and_files_are_rejected(source_package: Path) -> N
     original = path.read_bytes()
     path.write_bytes(original.replace(b"country_iso2", b"unknown", 1))
     with pytest.raises(ValueError, match="headers"):
-        read_package(source_package, load_contract())
+        read_package(source_package, load_contract(SATCOM_CONTRACT))
     path.unlink()
     with pytest.raises(ValueError, match="missing"):
-        read_package(source_package, load_contract())
+        read_package(source_package, load_contract(SATCOM_CONTRACT))
 
 
 def test_archive_retains_every_file_and_refuses_tampering(
     source_package: Path, tmp_path: Path
 ) -> None:
-    package = read_package(source_package, load_contract())
+    package = read_package(source_package, load_contract(SATCOM_CONTRACT))
     target = archive(package, tmp_path / "data")
     assert archive(package, tmp_path / "data") == target
     for name, value in package.files.items():
@@ -102,7 +105,7 @@ def test_archive_retains_every_file_and_refuses_tampering(
 
 
 def test_two_snapshots_coexist_and_repeated_import_is_idempotent(source_package: Path) -> None:
-    contract = load_contract()
+    contract = load_contract(SATCOM_CONTRACT)
     first = read_package(source_package, contract)
     engine = sa.create_engine("sqlite://")
     model = metadata(contract, "")

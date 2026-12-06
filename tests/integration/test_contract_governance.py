@@ -17,6 +17,7 @@ from kn.contracts.registry import marker_table
 from kn.contracts.sqlalchemy import metadata
 from kn.db.governance import record_installed
 from kn.db.verification import verify_compiled_catalog, verify_structure
+from kn.domains.space.satcom import SATCOM_CONTRACT
 from tests.contracts.test_compiler import compiler_document, reference_catalog, write_document
 from tests.contracts.test_physical import LONG_FIELD, LONG_TABLE, contract_with, field, reference
 from tests.integration.harness import IntegrationDatabase, ScratchSchemas
@@ -66,7 +67,7 @@ def test_long_and_composite_generated_names_apply_and_verify(
 def test_additive_evolution_applies_the_comments_that_verification_compares(
     scratch_connection: Connection, in_schema: Callable[[Contract, str], Contract]
 ) -> None:
-    old = in_schema(load_contract(), "evolution")
+    old = in_schema(load_contract(SATCOM_CONTRACT), "evolution")
     countries = old.table("countries")
     fields = list(countries.fields)
     fields[2] = replace(fields[2], description="Changed column description")

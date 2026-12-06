@@ -29,6 +29,12 @@ class Problem:
 
 
 @dataclass(frozen=True, slots=True)
+class InvalidRecord:
+    record: SourceKey | None
+    problems: tuple[Problem, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class RelationRef:
     """A stated relation whose target records resolve to KN IDs after identity resolution."""
 

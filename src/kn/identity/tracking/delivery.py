@@ -182,7 +182,7 @@ class Delivery(Frozen):
     def _content_digest(hashes: tuple[FieldHash, ...]) -> str:
         return digest([item.model_dump(mode="json") for item in hashes])
 
-    def version_payload(self) -> Version:
+    def version_payload(self, *, parent_link_id: str | None = None) -> Version:
         hashes = self.field_hashes
         return Version(
             record=self.record,
@@ -194,6 +194,7 @@ class Delivery(Frozen):
             fetch_id=self.fetch_id,
             archive_record_id=self.archive_record_id,
             code_digest=self.code_digest,
+            parent_link_id=parent_link_id,
         )
 
     def evidence(self, locator: str, recorded_at: Instant) -> Evidence:

@@ -13,7 +13,7 @@ from kn import cli
 from kn.contracts import load_contract, schemas
 from kn.contracts.diagnostics import ContractError
 from kn.contracts.lint import lint_contract
-from kn.contracts.loader import SATCOM
+from kn.domains.space.satcom import SATCOM_CONTRACT
 
 FIXTURES = Path(__file__).with_name("fixtures")
 EXAMPLES = json.loads((FIXTURES / "extensions.json").read_text())
@@ -28,7 +28,7 @@ def write_contract(tmp_path: Path, data: object) -> Path:
 def test_yaml_and_json_have_the_same_validated_metadata(tmp_path: Path) -> None:
     data = lint_contract(FIXTURES / "valid.yaml")
     assert lint_contract(write_contract(tmp_path, data)) == data
-    assert lint_contract()["id"] == load_contract().contract_id
+    assert lint_contract(SATCOM_CONTRACT)["id"] == load_contract(SATCOM_CONTRACT).contract_id
 
 
 @pytest.mark.parametrize("name", EXAMPLES)
@@ -98,7 +98,7 @@ def test_closed_extensions_and_exact_standard_version(tmp_path: Path, mutation: 
 
 
 def test_lint_acceptance_does_not_silently_expand_compiler_support(tmp_path: Path) -> None:
-    data = json.loads(SATCOM.read_text())
+    data = json.loads(SATCOM_CONTRACT.read_text())
     data["schema"][0]["customProperties"].append(
         {"property": "kn.entityClass", "value": "space.satellite"}
     )

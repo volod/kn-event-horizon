@@ -1,0 +1,33 @@
+{
+  "_meta": {
+    "contract_digest": "f44250816c6f42f2bcc1803c1a3b4af31b6293615739b729be51fedfa72e1524",
+    "contract_version": "1.0.0",
+    "decimal_encoding": "exact base-10 strings"
+  },
+  "date_detection": false,
+  "dynamic": "strict",
+  "numeric_detection": false,
+  "properties": {
+    "adapter_version": {
+      "type": "keyword"
+    },
+    "archive_record_id": {
+      "type": "keyword"
+    },
+    "contract_digest": {
+      "type": "keyword"
+    },
+    "contract_id": {
+      "type": "keyword"
+    },
+    "contract_version": {
+      "type": "keyword"
+    },
+    "import_id": {
+      "type": "keyword"
+    },
+    "source_id": {
+      "type": "keyword"
+    }
+  }
+}

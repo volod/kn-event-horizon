@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from kn.contracts import load_contract
+from kn.domains.space.satcom import SATCOM_CONTRACT
 from kn.domains.space.satcom.package import read_package
 from kn.i18n import Translator
 from kn.metadata import project_info
@@ -67,7 +68,7 @@ def test_cli_golden_paths(e2e_artifacts: Path) -> None:
 def test_real_package_validation_and_compilation(
     source_package: Path, tmp_path: Path, e2e_artifacts: Path
 ) -> None:
-    package = read_package(source_package, load_contract())
+    package = read_package(source_package, load_contract(SATCOM_CONTRACT))
     arguments = ["space", "satcom", "validate", str(source_package)]
     human = run_cli(arguments)
     write_json(e2e_artifacts / "cli" / "satcom-validate.json", human)
@@ -89,9 +90,9 @@ def test_real_package_validation_and_compilation(
     compiled = run_cli(["contract", "compile", "--output", str(destination)])
     write_json(e2e_artifacts / "cli" / "contract-compile.json", compiled)
     assert compiled["exit_code"] == 0
-    satcom = destination / load_contract().contract_id
+    satcom = destination / load_contract(SATCOM_CONTRACT).contract_id
     manifest = json.loads((satcom / "manifest.json").read_text("ascii"))
-    assert manifest["contract_digest"] == load_contract().digest
+    assert manifest["contract_digest"] == load_contract(SATCOM_CONTRACT).digest
     assert manifest["artifacts"]
     for name, digest in manifest["artifacts"].items():
         assert hashlib.sha256((satcom / name).read_bytes()).hexdigest() == digest

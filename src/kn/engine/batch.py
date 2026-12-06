@@ -11,7 +11,7 @@ from dataclasses import dataclass, field, replace
 
 from kn.archive.model import Metadata
 from kn.engine.adapter import Parser, Snapshot
-from kn.engine.mapping.model import Context, MappedRecord, NativeRecord, Problem
+from kn.engine.mapping.model import Context, InvalidRecord, MappedRecord, NativeRecord, Problem
 from kn.engine.mapping.records import map_record
 from kn.engine.mapping.rules import MappingRules
 from kn.engine.outcomes import RunFailure
@@ -19,6 +19,7 @@ from kn.engine.profile import MappingProfile
 from kn.engine.quality.report import BatchStop, QualityReport
 from kn.engine.quality.rules import QualityRules
 from kn.evidence.values import ConceptValue, NumberValue
+from kn.identity.model import SourceKey
 from kn.identity.profiles import Profile
 from kn.identity.tracking.delivery import Citation, Delivery, Reading
 
@@ -68,6 +69,7 @@ def _map(
     assert rules is not None and quality is not None
     profiles: dict[str, Profile] = {}
     mapped: list[MappedRecord] = []
+    keys: list[SourceKey] = []
     for number, page in enumerate(pages):
         try:
             snapshot = parse(page.payload)
@@ -79,10 +81,12 @@ def _map(
         profiles = _page_profiles(profile, snapshot, profiles)
         context = Context(profile.stream.source_id, page.capture, profile.schema_fingerprint)
         for row in snapshot.records:
-            _record(batch, rules, quality, context, row, mapped, page.cite)
+            key = _record(batch, rules, quality, context, row, mapped, page.cite)
+            if key is not None:
+                keys.append(key)
     if batch.failure is not None:
         batch.report.note(PAGINATION_INCOMPLETE)
-    if len({item.delivery.record for item in mapped}) != len(mapped):
+    if len(set(keys)) != len(keys):
         raise BatchStop("integrity_lost")
     batch.report.assess(quality, complete=batch.failure is None)
     _group(batch, rules, profiles, mapped)
@@ -110,7 +114,7 @@ def _record(
     row: NativeRecord,
     mapped: list[MappedRecord],
     cite: CiteRow | None,
-) -> None:
+) -> SourceKey | None:
     batch.report.records += 1
     if not row.locator.startswith("/"):
         raise BatchStop("integrity_lost")
@@ -122,12 +126,16 @@ def _record(
         else:
             context = replace(context, citation=citation)
     result = map_record(rules, context, row)
-    if isinstance(result, MappedRecord) and not problems:
-        mapped.append(result)
-        return
-    if isinstance(result, tuple):
-        problems.extend(result)
-    batch.report.quarantine(row.locator, context.capture.record_id, tuple(problems))
+    if isinstance(result, InvalidRecord):
+        problems.extend(result.problems)
+        key = result.record
+    else:
+        key = result.delivery.record
+        if not problems:
+            mapped.append(result)
+    if problems:
+        batch.report.quarantine(row.locator, context.capture.record_id, tuple(problems))
+    return key
 
 
 def _group(

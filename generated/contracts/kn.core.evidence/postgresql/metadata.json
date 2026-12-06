@@ -1,5 +1,5 @@
 {
-  "contract_digest": "2fee03f0bf6173e8d98b5514987ee2861fe5cbbb9005f3ec224015cdc8824dca",
+  "contract_digest": "753ddd4d1c310c7d62390428a96507352a86f0cbdf99dfcf5dba4c1979fc7a61",
   "contract_version": "1.0.0",
   "schema": "evidence",
   "tables": {
@@ -373,7 +373,7 @@
           "initially": "DEFERRED",
           "name": "fk_claim_confirmations_claim_key",
           "targets": [
-            "evidence.claims.claim_key"
+            "evidence.claim_evidence_status.claim_key"
           ]
         },
         {
@@ -401,6 +401,86 @@
       "partition_by": null,
       "primary_key": [
         "confirmation_id"
+      ]
+    },
+    "claim_evidence_status": {
+      "checks": [
+        {
+          "expression": "num_nonnulls(evidence.claim_evidence_status.archive_record_id, evidence.claim_evidence_status.tombstoned_at) IN (0, 2)",
+          "name": "ck_claim_evidence_status_archive_withdrawal_presence"
+        },
+        {
+          "expression": "evidence.claim_evidence_status.status IN ('available', 'evidence_tombstoned')",
+          "name": "ck_claim_evidence_status_status_enum"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "Stable claim key, including claims whose payload cannot be rebuilt",
+          "name": "claim_key",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Source record identity",
+          "name": "record_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Source record version that made the claim",
+          "name": "source_version_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Stable field identifier",
+          "name": "field_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Set member identity when the claim describes a set item",
+          "name": "source_item_key",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Withdrawn archive record ID when evidence is tombstoned",
+          "name": "archive_record_id",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Availability of the claim's originating evidence",
+          "name": "status",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC time the archive withdrew the capture",
+          "name": "tombstoned_at",
+          "nullable": true,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        }
+      ],
+      "comment": "Claim identities and durable evidence withdrawal status, even after raw replay omits purged values.",
+      "foreign_keys": [],
+      "indexes": [
+        {
+          "columns": [
+            "source_version_id",
+            "field_id",
+            "source_item_key"
+          ],
+          "method": "btree",
+          "name": "claim_evidence_status_version_idx",
+          "unique": false
+        }
+      ],
+      "partition_by": null,
+      "primary_key": [
+        "claim_key"
       ]
     },
     "claims": {
@@ -745,7 +825,7 @@
           "initially": "DEFERRED",
           "name": "fk_claims_supersedes",
           "targets": [
-            "evidence.claims.claim_key"
+            "evidence.claim_evidence_status.claim_key"
           ]
         }
       ],

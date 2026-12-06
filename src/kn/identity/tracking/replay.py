@@ -3,7 +3,7 @@
 from typing import TYPE_CHECKING
 
 from kn.identity.events import Event
-from kn.identity.model import ChangeSet, FieldChange, FieldHash, Seen, Version
+from kn.identity.model import ChangeSet, FieldChange, FieldHash, Link, Seen, SourceKey, Version
 
 if TYPE_CHECKING:
     from kn.identity.state import State
@@ -64,9 +64,26 @@ def record_version(state: "State", payload: Version, event: Event) -> None:
     version_key = (payload.record.source, payload.record.key, payload.version)
     if version_key in state.version_keys:
         raise ValueError("source record version already exists")
+    if payload.parent_link_id is not None:
+        _validate_parent_link(state, payload.record, payload.parent_link_id)
     state.record(payload.record)
     state.versions[event.event_id] = payload
     state.version_keys[version_key] = event.event_id
     state.record_versions.setdefault(payload.record.record_id, []).append(event.event_id)
     state.positions[event.event_id] = event.sequence
     state.saw(payload.record, payload.observed_at)
+
+
+def _validate_parent_link(state: "State", record: SourceKey, link_id: str) -> None:
+    parent = state.holdings.get(link_id)
+    if (
+        parent is None
+        or parent.ended_event is not None
+        or not isinstance(link := parent.event.payload, Link)
+        or link.record == record
+        or link.record.source != record.source
+        or state.record_link(record) is not None
+    ):
+        raise ValueError(
+            "fragment version requires another record's active link in the same source"
+        )

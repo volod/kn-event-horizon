@@ -7,21 +7,29 @@ import pytest
 import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 
+from kn.contracts.model import Contract, Field, Table, canonical
 from kn.db.rebuild import rebuild
 from kn.db.statements import SetConstraints
 from kn.evidence.asof import facts_as_of
+from kn.evidence.lineage import SqlEvidenceRows
 from kn.evidence.projection import history, write
 from kn.evidence.ranking import Context
 from kn.evidence.read import claims
 from kn.evidence.records import Time
 from kn.evidence.selection import Subject
 from kn.evidence.store import evidence_contract, evidence_tables
-from kn.identity import store
+from kn.identity import lifecycle, store
 from kn.identity.journal import Journal
+from kn.identity.lifecycle_reviews import ReviewDetails
+from kn.identity.lineage import lineage
+from kn.identity.model import Assignment, SourceKey, Split
 from kn.identity.tracking.delivery import Delivery
-from tests.evidence.selection_fixtures import policy
+from kn.review.facts import refresh
+from tests.evidence.selection_fixtures import POLICY, policy
+from tests.identity.lineage_fixtures import S1, S2, mint_object
 from tests.identity.tracking_fixtures import (
     DOCUMENTS,
+    FRAGMENT,
     PRICE,
     RECORD,
     T0,
@@ -31,6 +39,7 @@ from tests.identity.tracking_fixtures import (
     link_existing,
     price,
 )
+from tests.integration.test_identity_lifecycle import REVIEWER
 from tests.integration.test_identity_tracking import _track
 from tests.integration.test_model_baseline import _snapshot
 
@@ -135,3 +144,81 @@ def test_tracked_claim_sets_and_times_project_and_rebuild(
     _check_references(connection)
     assert _snapshot(connection, contracts) == before
     assert journal.path.read_bytes() == contents
+
+
+def _price_policy_contract() -> Contract:
+    return Contract(
+        contract_id="fixture.price-policy",
+        version="1.0.0",
+        digest="a" * 64,
+        schema="fixture",
+        source_profile="fixture",
+        tables=(
+            Table(
+                name="part",
+                csv=False,
+                fields=(
+                    Field(
+                        name="price",
+                        field_id=PRICE,
+                        logical_type="number",
+                        required=False,
+                        primary_key=False,
+                        extensions_json=canonical({"updatePolicy": POLICY}),
+                    ),
+                ),
+            ),
+        ),
+    )
+
+
+def test_fragment_projection_after_reviewed_split_without_database_rebuild(
+    rebuild_connection: Connection,
+    tmp_path: Path,
+) -> None:
+    connection = rebuild_connection
+    journal = Journal(tmp_path)
+    rebuild(connection, data_dir=tmp_path)
+    kn_id = link(journal, RECORD)
+    for successor in (S1, S2):
+        mint_object(journal, successor, SourceKey(source="fixture:split", key=successor))
+    _track(connection, journal, delivery(fetch=1))
+    delivery_item = delivery(price("0.90"), fetch=2, record=FRAGMENT, parent=RECORD)
+    with pytest.raises(RuntimeError, match="interrupted"), connection.begin_nested():
+        _track(connection, journal, delivery_item)
+        raise RuntimeError("interrupted")
+    reopened = Journal(tmp_path)
+    (parent_id,) = reopened.state().owned(kn_id)
+    split = Split(
+        kn_id=kn_id,
+        successors=(S1, S2),
+        assignments=(Assignment(item_id=parent_id, successor=S1),),
+    )
+    at = T0 + timedelta(hours=3)
+    details = ReviewDetails(
+        request_id="fragment-split",
+        performed_at=at,
+        reason="Separate fixture offers",
+        evidence="archive:fixture-split",
+    )
+    lifecycle.submit(connection, reopened, split, details, lambda: REVIEWER, lambda: at)
+    (fragment,) = _track(connection, reopened, delivery_item).rows
+    assert fragment.kn_id == kn_id
+    assert _track(connection, reopened, delivery_item).written == 0
+
+    contracts = [_price_policy_contract()]
+    refresh(connection, reopened, contracts, touched={(kn_id, PRICE)})
+    refresh(connection, reopened, contracts, touched={(kn_id, PRICE)})
+    table = evidence_tables()["canonical_facts"]
+    assert [(row.kn_id, row.claim_key) for row in connection.execute(facts_as_of(table))] == [
+        (S1, fragment.key)
+    ]
+    state = reopened.state()
+    rows = SqlEvidenceRows(connection)
+    first = lineage(state, rows, S1)
+    second = lineage(state, rows, S2)
+    assert first["gaps"] == second["gaps"] == []
+    assert [row["claim_key"] for row in first["claims"]] == [fragment.key]
+    assert [row["claim_key"] for row in first["facts"]] == [fragment.key]
+    assert second["claims"] == second["facts"] == []
+    _check_references(connection)

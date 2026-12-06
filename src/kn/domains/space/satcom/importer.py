@@ -1,18 +1,14 @@
 """Transactional, snapshot-scoped projections with original CSV cells alongside typed values."""
 
-from collections.abc import Iterable
-from typing import Any
-
 import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 
-from kn.contracts.loader import canonical
 from kn.contracts.model import Contract
 from kn.contracts.sqlalchemy import metadata
 from kn.domains.space.satcom.package import Package
 from kn.engine.packages.files import file_manifest
+from kn.engine.packages.storage import insert_rows, load_typed, raw_cells
 
-BATCH_SIZE = 500
 IMPORT_LOCK_NAMESPACE = 0x4B4E494D
 
 
@@ -46,35 +42,15 @@ def import_package(
             "adapter_version": contract.source_profile,
         },
     )
-    _insert(
+    insert_rows(
         connection,
         model.tables[f"{prefix}satcom_files"],
         ({"import_id": package.import_id, **file} for file in file_manifest(package.files)),
     )
-    for name, rows in package.rows.items():
-        _insert(connection, model.tables[f"{prefix}{name}"], rows)
-        _insert(
-            connection,
-            model.tables[f"{prefix}satcom_rows"],
-            (
-                {
-                    "import_id": package.import_id,
-                    "table_name": name,
-                    "row_number": line,
-                    "cells_json": canonical(raw),
-                }
-                for line, raw in enumerate(package.raw_rows[name], start=2)
-            ),
-        )
+    load_typed(connection, model, package)
+    insert_rows(
+        connection,
+        model.tables[f"{prefix}satcom_rows"],
+        raw_cells(package, {"import_id": package.import_id}),
+    )
     return True
-
-
-def _insert(connection: Connection, table: sa.Table, rows: Iterable[dict[str, Any]]) -> None:
-    batch = []
-    for row in rows:
-        batch.append(row)
-        if len(batch) == BATCH_SIZE:
-            connection.execute(table.insert(), batch)
-            batch = []
-    if batch:
-        connection.execute(table.insert(), batch)

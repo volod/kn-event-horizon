@@ -7,7 +7,7 @@ import pytest
 import sqlalchemy as sa
 
 from kn.engine import runner
-from kn.engine.state import CHECKPOINTS, state_table
+from kn.engine.state import ATTEMPTS, BATCHES, CHECKPOINTS, ERRORS, state_table
 from tests.engine.conftest import ProfileFile, Reply, Site, build_database
 from tests.engine.test_mapped_run import RECORDS, body, claims_by_field, configure
 from tests.engine.test_snapshot import forbid_network, invoke, rows
@@ -58,6 +58,7 @@ def test_pages_load_together_and_a_partial_listing_keeps_the_cursor(
     assert "Sich-2M" in names
     (checkpoint,) = rows(engine, state_table(CHECKPOINTS))
     assert checkpoint["run_id"] == complete["run_id"]
+    cursor_token = checkpoint["cursor_token"]
 
     paged(profile, site, [json_reply(RECORDS[:2], next="/snapshot?page=2"), Reply(status=404)])
     profile.config["access"]["request_budget"]["max_requests"] = 2
@@ -65,20 +66,31 @@ def test_pages_load_together_and_a_partial_listing_keeps_the_cursor(
     exhausted = invoke(profile, caplog)
     assert (exhausted["status"], exhausted["error_code"]) == ("partial", "budget_exhausted")
 
-    # Replay checks the profile digest of the original capture.
+    claims = claims_by_field(engine)
+    # Rebuild has both retained profiles, even though the operator switches back to the first one.
     profile.config["access"]["request_budget"]["max_requests"] = 10
     profile.save()
     monkeypatch.setattr("kn.engine.http.network.address_for", forbid_network)
     build_database(engine, tmp_path)
-    # Replay restores archived runs in capture order, as after any development rebuild.
-    restored = invoke(profile, caplog, "--archive-run-id", complete["run_id"])
-    assert (restored["status"], restored["checkpoint_revision"]) == ("success", 1)
-    replayed = invoke(profile, caplog, "--archive-run-id", partial["run_id"])
-    assert (replayed["status"], replayed["error_code"], replayed["checkpoint_revision"]) == (
-        "partial",
-        "payload_invalid",
-        1,
+    assert claims_by_field(engine) == claims
+    complete_id, partial_id, exhausted_id = (
+        result["run_id"] for result in (complete, partial, exhausted)
     )
+    batches = rows(engine, state_table(BATCHES), "loaded_at")
+    assert [batch["archive_run_id"] for batch in batches] == [complete_id, partial_id, exhausted_id]
+    attempts = {row["run_id"]: row for row in rows(engine, state_table(ATTEMPTS))}
+    errors = {row["run_id"]: row["error_code"] for row in rows(engine, state_table(ERRORS))}
+    assert [attempts[batch["run_id"]]["status"] for batch in batches] == [
+        "success",
+        "partial",
+        "partial",
+    ]
+    assert errors[batches[1]["run_id"]] == "payload_invalid"
+    (checkpoint,) = rows(engine, state_table(CHECKPOINTS))
+    assert checkpoint["run_id"] == batches[0]["run_id"]
+    assert (checkpoint["revision"], checkpoint["cursor_token"]) == (1, cursor_token)
+    assert invoke(profile, caplog, "--archive-run-id", complete_id)["status"] == "skipped"
+    assert invoke(profile, caplog, "--archive-run-id", partial_id)["status"] == "skipped"
 
 
 def test_a_next_link_to_another_origin_stops_the_listing(
@@ -90,4 +102,87 @@ def test_a_next_link_to_another_origin_stops_the_listing(
     profile.save()
     result = invoke(profile, caplog)
     assert (result["status"], result["error_code"]) == ("partial", "permission_denied")
+    assert rows(engine, state_table(CHECKPOINTS)) == []
+
+
+def test_malformed_cursor_container_keeps_listing_partial_on_rebuild(
+    engine: sa.Engine,
+    site: Site,
+    profile: ProfileFile,
+    caplog: pytest.LogCaptureFixture,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    paged(profile, site, [json_reply(RECORDS[:2], paging="unavailable")])
+    profile.config["access"]["pagination"] = {
+        "strategy": "cursor",
+        "response_field": "paging.cursor",
+        "parameter": "after",
+    }
+    profile.save()
+    result = invoke(profile, caplog)
+    assert (result["status"], result["error_code"], result["record_count"]) == (
+        "partial",
+        "payload_invalid",
+        2,
+    )
+    assert rows(engine, state_table(CHECKPOINTS)) == []
+    claims = claims_by_field(engine)
+    monkeypatch.setattr("kn.engine.http.network.address_for", forbid_network)
+    build_database(engine, tmp_path)
+    assert claims_by_field(engine) == claims
+    assert rows(engine, state_table(CHECKPOINTS)) == []
+    assert rows(engine, state_table(ATTEMPTS))[0]["status"] == "partial"
+
+
+def test_unreadable_compressed_page_preserves_the_committed_prefix(
+    engine: sa.Engine, site: Site, profile: ProfileFile, caplog: pytest.LogCaptureFixture
+) -> None:
+    first = json_reply(RECORDS[:2], next="/snapshot?page=2")
+    second = Reply(
+        body=b"not gzip", headers={"Content-Type": "application/json", "Content-Encoding": "gzip"}
+    )
+    paged(profile, site, [first, second])
+    result = invoke(profile, caplog)
+    assert (result["status"], result["error_code"], result["record_count"]) == (
+        "partial",
+        "payload_invalid",
+        2,
+    )
+    assert runner.Archive.configured().verify()["captures"] == 1
+    assert rows(engine, state_table(CHECKPOINTS)) == []
+
+
+@pytest.mark.parametrize(
+    ("following", "count", "error"),
+    [
+        (Reply(status=410), 2, "payload_invalid"),
+        (json_reply(RECORDS[3:], cursor="used"), 3, "integrity_lost"),
+    ],
+)
+def test_lost_or_repeated_cursor_loads_the_prefix_without_advancing(
+    engine: sa.Engine,
+    site: Site,
+    profile: ProfileFile,
+    caplog: pytest.LogCaptureFixture,
+    following: Reply,
+    count: int,
+    error: str,
+) -> None:
+    paged(profile, site, [json_reply(RECORDS[:2], cursor="used")])
+    profile.config["access"]["pagination"] = {
+        "strategy": "cursor",
+        "response_field": "cursor",
+        "parameter": "after",
+    }
+    profile.save()
+    site.routes["/snapshot?after=used"] = [following]
+    result = invoke(profile, caplog)
+    assert site.requests == 2
+    assert site.hits[-1][0] == "/snapshot?after=used"
+    assert (result["status"], result["record_count"], result["error_code"]) == (
+        "partial",
+        count,
+        error,
+    )
     assert rows(engine, state_table(CHECKPOINTS)) == []

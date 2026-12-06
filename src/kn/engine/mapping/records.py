@@ -12,7 +12,14 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from kn.engine.mapping.model import Context, MappedRecord, NativeRecord, Problem, RelationRef
+from kn.engine.mapping.model import (
+    Context,
+    InvalidRecord,
+    MappedRecord,
+    NativeRecord,
+    Problem,
+    RelationRef,
+)
 from kn.engine.mapping.rules import FieldRule, MappingRules
 from kn.engine.mapping.values import native_text, typed_value
 from kn.evidence.records import Time
@@ -26,7 +33,7 @@ _CLAIM_TIMES = ("event", "published", "valid_from", "valid_to")
 
 def map_record(
     rules: MappingRules, context: Context, row: NativeRecord
-) -> MappedRecord | tuple[Problem, ...]:
+) -> MappedRecord | InvalidRecord:
     problems: list[Problem] = []
     native = row.fields
     try:
@@ -35,7 +42,7 @@ def map_record(
             raise ValueError("record_key_missing")
     except ValueError:
         problems.append(Problem("record_key_missing", ",".join(rules.source["record_key"])))
-        record = SourceKey(source=context.source_id, key="-")
+        record = None
     entity_class = None
     if rules.classes:
         entity_class = rules.classes.get(row.native_class or "")
@@ -50,8 +57,8 @@ def map_record(
     except ValueError:
         problems.append(Problem("value_invalid", rules.source.get("version_field")))
         version = None
-    if problems:
-        return tuple(problems)
+    if problems or record is None:
+        return InvalidRecord(record, tuple(problems))
     capture = context.capture
     try:
         delivery = Delivery(
@@ -74,7 +81,7 @@ def map_record(
             sets=tuple(sets),
         )
     except ValidationError:
-        return (Problem("value_invalid", rules.source.get("version_field")),)
+        return InvalidRecord(record, (Problem("value_invalid", rules.source.get("version_field")),))
     attributes, keys = observation_inputs
     observation = Observation(
         record=record,

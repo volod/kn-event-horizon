@@ -75,6 +75,7 @@ def _captures(acquisition: _Acquisition, validators: Validators | None) -> Itera
         for number in range(1, MAX_CAPTURES + 1):
             try:
                 response = session.fetch(target)
+                body = _page_body(profile, response)
             except RunFailure as error:
                 if number == 1:
                     raise
@@ -82,26 +83,30 @@ def _captures(acquisition: _Acquisition, validators: Validators | None) -> Itera
                 return
             key = CAPTURE_KEY if pagination is None else page_key(number)
             yield _capture(acquisition, response, key)
-            target = _following(acquisition, response, number, seen)
+            target = _following(acquisition, response, body, number, seen)
             if target is None:
                 return
         acquisition.failure.append(RunFailure("budget_exhausted"))
 
 
+def _page_body(profile: SnapshotProfile, response: Response) -> bytes | None:
+    # Validate wire encoding before yielding a page to the atomic archive batch.
+    if profile.pagination is None or response.exchange.status != 200:
+        return None
+    return decode(
+        response.body, response.exchange.response_headers, profile.http.limits.max_decoded_bytes
+    )
+
+
 def _following(
-    acquisition: _Acquisition, response: Response, number: int, seen: set[str]
+    acquisition: _Acquisition, response: Response, body: bytes | None, number: int, seen: set[str]
 ) -> str | None:
     """The next page URL; a failure to derive it ends the listing with that failure."""
     profile, pagination = acquisition.profile, acquisition.profile.pagination
-    if pagination is None or response.exchange.status != 200:
+    if pagination is None or body is None:
         return None
     seen.add(str(response.url))
     try:
-        body = decode(
-            response.body,
-            response.exchange.response_headers,
-            profile.http.limits.max_decoded_bytes,
-        )
         target = pagination.next(
             profile.http,
             profile.endpoint,
@@ -161,7 +166,12 @@ def _validators(
     policy = profile.http
     if prior is None or not (policy.etag or policy.last_modified):
         return None
-    metadata = archive.metadata(capture_ids(archive, profile, prior)[0])
+    try:
+        metadata = archive.metadata(capture_ids(archive, profile, prior)[0])
+    except ArchiveError as error:
+        if error.code == "capture_tombstoned":
+            return None
+        raise
     if (
         metadata.config_sha256 != profile.config_digest
         or metadata.code_sha256 != code_digest

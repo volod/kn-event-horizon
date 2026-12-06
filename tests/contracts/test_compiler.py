@@ -12,6 +12,7 @@ from kn.contracts.compiler import compile_contract
 from kn.contracts.diagnostics import ContractError
 from kn.contracts.exports import artifacts
 from kn.contracts.loader import load_contract
+from kn.domains.space.satcom import SATCOM_CONTRACT
 
 
 def compiler_document() -> dict:
@@ -150,7 +151,7 @@ def test_cli_compiles_yaml_with_local_references(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("mutation", ["extra", "missing", "manifest", "symlink"])
 def test_check_detects_file_set_manifest_and_symlink_drift(tmp_path: Path, mutation: str) -> None:
-    contract = load_contract()
+    contract = load_contract(SATCOM_CONTRACT)
     output = tmp_path / "generated"
     compile_contract(contract, output)
     if mutation == "extra":
@@ -170,7 +171,7 @@ def test_check_detects_file_set_manifest_and_symlink_drift(tmp_path: Path, mutat
 def test_recompile_removes_previously_managed_stale_artifacts(tmp_path: Path) -> None:
     from dataclasses import replace
 
-    contract = load_contract()
+    contract = load_contract(SATCOM_CONTRACT)
     compile_contract(contract, tmp_path)
     next_contract = replace(contract, tables=contract.tables[:1])
     compile_contract(next_contract, tmp_path)
@@ -201,8 +202,9 @@ def test_artifact_digests_are_identical_in_independent_processes() -> None:
 
     program = (
         "import json; from kn.contracts import load_contract; "
+        "from kn.domains.space.satcom import SATCOM_CONTRACT; "
         "from kn.contracts.exports import artifact_digests; "
-        "print(json.dumps(artifact_digests(load_contract()), sort_keys=True))"
+        "print(json.dumps(artifact_digests(load_contract(SATCOM_CONTRACT)), sort_keys=True))"
     )
     results = [
         subprocess.check_output(

@@ -178,7 +178,8 @@ def _data_rules(config: dict[str, Any]) -> None:
 def validate_semantics(config: dict[str, Any], *, offline_catalogue: bool = True) -> None:
     """Validate relationships between individual schema-valid entries."""
     domain = _identity(config, offline_catalogue=offline_catalogue)
-    if problem := schedule_problem(config["schedule"]["cron"]):
+    cron = config["schedule"].get("cron")
+    if cron is not None and (problem := schedule_problem(cron)):
         raise CrawlerConfigError(("schedule", "cron"), *problem)
     cursor = config["cursor"]
     if cursor["strategy"] == "window":

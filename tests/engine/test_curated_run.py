@@ -30,15 +30,16 @@ from tests.sources.lifecycle_support import SOURCE, stage_profile
 def profile(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> ProfileFile:
     monkeypatch.setattr(kn.domains.space, "__path__", [*kn.domains.space.__path__, str(DOMAIN)])
     monkeypatch.chdir(tmp_path)
-    for name in ("pyproject.toml", "AGENTS.md"):
-        (tmp_path / name).touch()
     monkeypatch.setenv("KN_RAW_ARCHIVE_DIR", str(tmp_path / "archive"))
     monkeypatch.setenv("KN_RAW_INDEX_DIR", "")
     monkeypatch.setattr("kn.engine.http.network.address_for", forbid_network)
     path = stage_profile(tmp_path)
-    profile = ProfileFile(path, read_document(path))
+    return configure_curated(ProfileFile(path, read_document(path)), tmp_path)
+
+
+def configure_curated(profile: ProfileFile, root: Path) -> ProfileFile:
     directory = "domains/space/curation"
-    shutil.copytree(DOMAIN / "curation", tmp_path / directory)
+    shutil.copytree(DOMAIN / "curation", root / directory)
     profile.config["access"] = {
         "method": "curated_file",
         "curated": {

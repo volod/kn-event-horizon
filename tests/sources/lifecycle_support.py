@@ -7,7 +7,9 @@ import pytest
 import yaml
 
 from kn.contracts.document import read_document
+from kn.quality.project_root import ROOT_MARKERS
 from kn.sources import seeds
+from kn.sources.lifecycle import State
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = "space:fixture-snapshot"
@@ -34,17 +36,19 @@ def stage_registry(root: Path, patch: pytest.MonkeyPatch) -> Path:
 
 
 def stage_profile(root: Path) -> Path:
+    for marker in ROOT_MARKERS:
+        (root / marker).touch()
     shutil.copy(PAYLOAD, root)
     (root / "suite.xml").write_text(EVIDENCE, encoding="ascii")
     return Path(shutil.copy(PROFILE, root))
 
 
-def append_pause(manifest: Path) -> None:
+def append_pause(manifest: Path, state: State = "paused") -> None:
     document = read_document(manifest)
     document["decisions"].append(
         {
             "source_id": SOURCE,
-            "state": "paused",
+            "state": state,
             "approver": "fixture-approver",
             "reference": "fixture-pause",
             "date": "2026-11-27",

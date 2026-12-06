@@ -19,17 +19,17 @@ from kn.contracts import Field, load_contract
 from kn.contracts.compiler import compile_contract
 from kn.contracts.evolution import additions, evolve
 from kn.contracts.exports import artifacts, avro, elasticsearch, json_schema
-from kn.contracts.loader import SATCOM
 from kn.contracts.registry import marker_table
 from kn.contracts.sqlalchemy import metadata
 from kn.db.governance import record_installed
+from kn.domains.space.satcom import SATCOM_CONTRACT
 
 
 def test_contract_compilation_is_deterministic_and_matches_reviewed_digests(tmp_path: Path) -> None:
-    contract = load_contract()
+    contract = load_contract(SATCOM_CONTRACT)
     assert contract.version == "1.0.0"
     assert len(contract.tables) == 31
-    assert artifacts(contract) == artifacts(load_contract())
+    assert artifacts(contract) == artifacts(load_contract(SATCOM_CONTRACT))
     compile_contract(contract, check=True)
     compile_contract(contract, tmp_path)
     for name, content in artifacts(contract).items():
@@ -40,7 +40,7 @@ def test_contract_compilation_is_deterministic_and_matches_reviewed_digests(tmp_
     "mutation", ["unknown_extension", "missing_type", "bad_type", "bad_fk", "duplicate"]
 )
 def test_invalid_contracts_are_refused(tmp_path: Path, mutation: str) -> None:
-    data = json.loads(SATCOM.read_text())
+    data = json.loads(SATCOM_CONTRACT.read_text())
     field = data["schema"][4]["properties"][1]
     if mutation == "unknown_extension":
         field["customProperties"].append({"property": "kn.typo", "value": "ignored"})
@@ -64,7 +64,7 @@ def test_invalid_contracts_are_refused(tmp_path: Path, mutation: str) -> None:
 
 
 def test_postgresql_model_preserves_keys_exact_types_and_deferred_snapshot_references() -> None:
-    model = metadata(load_contract())
+    model = metadata(load_contract(SATCOM_CONTRACT))
     table = model.tables["space.evidence_claims"]
     assert [c.name for c in table.primary_key] == ["import_id", "claim_id"]
     assert isinstance(table.c.value_num.type, sa.Numeric)
@@ -80,7 +80,7 @@ def test_postgresql_model_preserves_keys_exact_types_and_deferred_snapshot_refer
 
 
 def test_strict_mapping_and_avro_round_trip_preserve_decimal_date_and_null() -> None:
-    contract = load_contract()
+    contract = load_contract(SATCOM_CONTRACT)
     table = contract.table("evidence_claims")
     mapping = elasticsearch(contract, table)
     assert mapping["dynamic"] == "strict"
@@ -114,7 +114,7 @@ def test_strict_mapping_and_avro_round_trip_preserve_decimal_date_and_null() -> 
 
 
 def _contracts() -> tuple:
-    old = load_contract()
+    old = load_contract(SATCOM_CONTRACT)
     table = old.table("countries")
     new_table = replace(
         table,

@@ -29,7 +29,7 @@ facts that the load touched. A text claim keeps the exact original, source langu
 Pointer into its WARC response. Use the [shared text selector](localization.md#source-data-and-translations)
 to display an original when the requested language and English are unavailable. Missing language
 is `und`. Claim and evidence recording times derive from the archived observation time for
-deterministic replay. The attempt and batch keep the actual load times.
+deterministic replay. Live attempts and batches keep the actual load times.
 
 The command writes an attempt and reports its run ID, attempt number, status, record, claim and
 quarantine counts, request use, received bytes, committed checkpoint revision and, once the batch
@@ -42,6 +42,63 @@ exit with status 1 and report a stable error code. Admission errors use `E_SOURC
 acquisition. The engine maps and checks the entire batch before loading. A malformed first page,
 schema drift, lost key integrity or a listed batch-stop condition leaves the previous checkpoint
 and claims in place.
+
+## Rebuild from raw
+
+`KN_ENVIRONMENT=development make db-rebuild` recreates PostgreSQL and replays committed HTTP
+responses, curated WARC observations and prefetched package blobs. Back up the raw archive
+and the identity, claim-withdrawal and human decision journals under `DATA_DIR`. Rebuild reads
+the archive without a fetch ledger and never opens a source connection. The
+[development rebuild](data-contracts/rebuild.md) describes its transaction and deployment guard.
+
+After replaying identity history, loading reviewed seeds and restoring withdrawal receipts, the
+engine walks retained captures by capture time and fetch ID. It applies each HTTP snapshot once,
+each curated batch at its recipe capture, and each package at its blob capture. Installed
+adapters parse those inputs against the retained configuration and capture metadata. Rebuilt
+attempts spend zero HTTP requests, and their times and reconstructed checkpoints derive from
+the captures. A conditional 304 is skipped. A retained prefix or subset of a paginated response
+with missing pages can load as partial without advancing the checkpoint. Withdrawn captures
+stay suppressed, and capture-only sampling runs produce no claims. Existing identity links
+and relation targets resolve at the original journal position for repeated deliveries.
+
+Rebuild applies the installed integrity checks to historical inputs. If an older run advanced
+past a malformed cursor container, the rebuilt run keeps the preceding checkpoint. If an older
+batch loaded a row whose key also appeared on a quarantined row, rebuild refuses that batch
+with `integrity_lost`. Its capture remains available to inspect.
+
+The current lifecycle still governs explicit `kn source run` and `kn source replay`. Rebuild
+also restores committed batches from paused and retired sources using the profile that originally
+admitted them. Source operations share the deployment lock across registration, capture and load,
+so a rebuild waits for an active source operation to finish.
+
+HTTP source operations retain the validated profile in
+`$KN_RAW_ARCHIVE_DIR/http-profiles/<config_sha256>.json`. It contains the reviewed settings and
+environment variable names for authentication. Store this directory alongside the captures.
+For older HTTP batches without the retained profile, recover the exact original YAML or JSON.
+An admitted `kn source replay` with that profile retains it. For an inactive profile, load the
+checkout environment and retain the original file with this command.
+
+```bash
+.venv/bin/python - PROFILE.yaml <<'PY'
+import sys
+from pathlib import Path
+
+from kn.archive import Archive
+from kn.engine.http.profiles import retain_profile
+from kn.sources.config import load_status_config
+
+profile = load_status_config(Path(sys.argv[1]))
+retain_profile(Archive.configured(use_index=False).root, profile)
+PY
+```
+
+A missing or changed profile reports `http_replay_profile_missing` or
+`http_replay_profile_digest` and rolls back the database rebuild. Journaled source versions remain
+immutable. A parser change that produces different content under an existing source version
+also refuses rebuild. The
+[rebuild acceptance record](../records/0074-ingestion-engine-rebuild-from-raw.md) covers row hashes,
+withdrawals, lifecycle state, and exact decision reattachment. `make ci-local` runs the source
+fixture suites and the combined archive rebuild.
 
 ## Curated observations
 
@@ -146,7 +203,8 @@ type that registered contracts declare.
 - A record with any finding is quarantined and not loaded. Other records still load.
 - `schema_drift` and `integrity_lost` concern the whole batch, so a runnable profile must list
   them in `batch_stop`. A duplicate record key, an unreadable record locator or an identity profile
-  that changes between pages loses integrity.
+  that changes between pages loses integrity. The duplicate check includes quarantined rows with
+  a readable key.
 - `record_key_missing` and `time_invalid` stop the batch when listed and otherwise quarantine the
   record.
 - `quarantine_limit` applies when more records are quarantined than the limit. Together with
@@ -176,6 +234,13 @@ page or a page shorter than `page_size`. A next link resolves against the curren
 keep the endpoint's origin, so credentials and robots checks never move to another host. Paged
 profiles cannot use conditional requests.
 
+An absent continuation field, null, or an empty string ends a listing. If a dotted field crosses
+a non-null scalar or array, the cursor is unreadable. The run loads the readable records as
+`partial` with `payload_invalid` and keeps the checkpoint. Replay applies the same check.
+If a later response declares a compression format its bytes cannot decode, the archive retains
+the earlier pages. The live run records the decoding error. Offline replay sees the retained
+prefix ending with a continuation and reports `integrity_lost`.
+
 All pages of a run share one fetcher, its robots rules, request budget and deadline. Each page is
 archived as `page-0001`, `page-0002` and so on in the run's one `snapshot` batch, at most 256
 pages. If a later page fails, its fetch is refused, its body cannot be read, its next link
@@ -190,16 +255,40 @@ acquisition and archive path with a separate decision budget and attempt namespa
 
 ## Local prefetched packages
 
-For an enabled `bulk_file` profile with a package contract, an installed package adapter
-validates a local directory or ZIP and supplies the database projection. The shared runner
-handles location resolution, blob commits, attempts, and snapshot-hash checkpoints. Unchanged
-member content under the same configuration and code returns `not_modified`. Package
-projections replay from retained blobs during development rebuilds. The
-[book adapter](book-sources.md#run-and-replay-an-enabled-book-source) uses this path.
+An enabled `bulk_file` source runs with `kn source run <profile>`. Set the profile's
+`location_env` variable to a local directory or ZIP. Unset, the runner uses
+`$DATA_DIR/<default_directory>`. Set `access.package.input` to `staged` to read the verified
+stage for that location and source. The default, `direct`, reads the supplied package.
+The [SATCOM Make targets](data-contracts.md#satcom-package-locations-and-staging) can prepare
+a stage.
 
-The source-neutral staging module also resolves local directories, local ZIPs, and Drive file
-IDs. The [SATCOM Make targets](data-contracts.md#satcom-package-locations-and-staging) use it
-before the SATCOM-specific import.
+A CSV profile pins the registered dataset contract ID, version and digest, lists each member
+and its ordered headers, and declares the delimiter, quote character and UTF-8 encoding.
+Files are required unless an entry sets `required: false`. CSV profiles refuse unlisted
+members by default. Manifest-driven adapters such as [books](book-sources.md) validate their
+dynamic members through the adapter.
+
+The runner archives one ZIP blob with the exact member bytes and replay options under
+`$KN_RAW_ARCHIVE_DIR/captures/<domain>/<source-id>/<run-id>/snapshot/`. Its snapshot hash
+covers all member paths and bytes. ZIP repacking preserves the hash. Repeated CSV snapshots
+under the same profile and code return `not_modified` after verifying the retained blob.
+The relational loader writes the typed projection plus `system.dataset_imports`,
+`system.dataset_files` and `system.dataset_rows` in one transaction. All three shared
+tables use `source_id` and `import_id`. Raw rows store the original cell strings as JSON.
+Source formulas and supplied scripts are inert data.
+
+To add a CSV dataset, register an ODCS contract and provide an installed adapter in its
+domain. The shared `csv_adapter` maps `<table>.csv` to the table marked `kn.csv` and
+supplies `dataset_source_id` and `import_id` as typed key fields. Its contract declares
+a versioned source profile such as `gauges-csv/1`. Existing SATCOM keys are preserved
+by its domain adapter.
+
+`kn source replay <profile> --archive-run-id <run-id>` verifies and opens the retained
+package. Development rebuild restores committed package projections and checkpoints before
+applying verification decisions, without the original location or stage. Packages with missing
+or unlisted files, wrong ordered headers, invalid rows, or damaged blobs fail before projection.
+The [acceptance record](../records/0071-ingestion-engine-prefetched-dataset-method.md)
+covers SATCOM, a synthetic CSV dataset, and the existing book fixture.
 
 ## HTTP acquisition
 
@@ -274,6 +363,52 @@ Apply available batches
 in capture order when restoring a new stream. An older capture cannot move a live checkpoint
 backward. The fixture harness rebuilds the database with the same identity journal and compares
 every restored claim and evidence field with the original load.
+
+## Capture retention
+
+Run `kn raw enforce-retention` with the configured archive and PostgreSQL database. The sweep
+uses the current UTC time by default. `--at` accepts an ISO 8601 timestamp with a UTC offset.
+A recorded `expires_at` at or before that cutoff causes a withdrawal with reason
+`retention_expired`. A later reviewed rule can shorten the maximum age or end retention for a
+source. The command processes captures fetched at or before the cutoff and records withdrawals
+at the time of the sweep.
+
+Pass a reviewed JSON policy with `--policy PATH` when applying source rules or physical deletion.
+For example, this policy reduces retention for `space:example` to seven days and purges withdrawn
+captures whose stored deletion scope is `space.example`.
+
+```json
+{
+  "sources": {"space:example": {"retention_days": 7}},
+  "purge_scopes": ["space.example"]
+}
+```
+
+A source rule accepts `retention_days` from 0 to 36525, `withdraw: true` to end retention for
+the source, and an optional reason code that defaults to `source_retention_ended`. Expiry from
+the original capture remains binding. Scope names match exactly, and the same scope applies
+to a capture and its revisits. The default policy withdraws expired captures logically.
+The command consumes reviewed decisions supplied by source management. Operators or their
+orchestrator determine when to run it.
+
+The command reports new capture withdrawals and the number of newly marked claims. It matches
+claims by their evidence's archive record ID, or by fetch ID for a stored capture whose evidence
+omits the record ID. It writes version 1 identifier receipts to `claim-withdrawals/` before
+publishing tombstones. Those receipts hold claim and source-version identifiers and bind to the
+archive record ID. A tombstone activates its receipts. The SQL projection records
+`evidence_tombstoned` in `evidence.claim_evidence_status` and refreshes affected canonical facts.
+The sweep also reconciles tombstones written earlier through the archive API.
+
+Development rebuild reapplies the status receipts before replaying retained inputs. A retained
+successor or confirmation can still reference a withdrawn claim key. In curated rebuild, batches
+with a retained recipe replay their remaining observation files, and batches without a retained
+recipe or observations are skipped. Retained captures still replay by ID through the archive.
+
+Rerun the command at the same cutoff to repair interrupted SQL projection. It adds no durable
+records when all work is complete. [Archive backup and restore](raw-archive.md#back-up-and-restore)
+covers reapplying purges to restored bytes. The
+[retention task record](../records/0073-ingestion-engine-capture-retention-enforcement.md)
+captures the archive and PostgreSQL acceptance checks.
 
 ## Registered storage
 
@@ -382,8 +517,9 @@ these tables, including committed checkpoint lag and the last fetch confirmation
 
 ## Known limitations
 
-These are accepted findings of the
-[mapping and quality rules record](../records/0068-ingestion-engine-mapping-and-quality-rules.md#findings).
+The [implementation audit][engine-audit] and the
+[mapping and quality rules record](../records/0068-ingestion-engine-mapping-and-quality-rules.md#findings)
+cover the following limits.
 
 - The HTTP entry point loads one snapshot, paged or not. `updated_since`, `id_range` and `window`
   cursors and query watches belong to the source-specific tasks that need them.
@@ -400,9 +536,9 @@ These are accepted findings of the
   policy. Reopen when a load of a policy field exceeds its run budget.
 - A duplicate record key across pages stops the batch, even when offset pagination shifted under
   concurrent source changes.
-- [Rebuild from raw](../plan.md#rebuild-from-raw) owns full rebuild replay across acquisition
-  methods. Curated observations are restored during development rebuild. The HTTP runner
-  replays one explicitly selected batch. After `kn db rebuild`, replay each HTTP
-  archived run of a loaded source before its next `kn source run`. A fetch first ends in
-  `E_INPUT` and leaves an unfinished attempt that each retry resumes. Replay also requires an
-  enabled profile and catalogue row, so a paused source cannot be restored yet.
+- Mapped codes produce concept-valued claims. The engine trusts the concept ID in the reviewed
+  mapping. A source that needs reviewable entity tags must resolve the target vocabulary and
+  preserve the source locator. The [CORDIS source task](../plan.md#microelectronics-source-cordis)
+  carries that fixture and rebuild gate.
+
+[engine-audit]: ../records/0076-ingestion-engine-ingestion-engine-implementation-audit.md

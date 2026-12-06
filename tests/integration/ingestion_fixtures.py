@@ -9,10 +9,21 @@ from sqlalchemy.engine import Connection
 
 from kn.archive import Archive
 from kn.archive.model import BatchKey, Capture, Limits, Manifest, Metadata, Retention
+from kn.contracts.document import read_document
+from kn.contracts.model import Contract
 from kn.db.platform import role_name
 from kn.db.statements import ResetRole, SetRole
+from kn.domains.space.satcom.adapter import adapter as satcom_adapter
+from kn.domains.space.satcom.package import Package, parse_package
 from kn.engine.checkpoints import INITIAL_REVISION, Advance, StreamKey, advance_checkpoint
+from kn.engine.packages.bundle import PACKAGE_BATCH, Recipe, commit_package, read_package
+from kn.engine.packages.storage import record_snapshot
 from kn.engine.state import ATTEMPTS, BATCHES, CHECKPOINTS, ERRORS, HTTP_REQUESTS, state_table
+
+SATCOM_PROFILE = (
+    Path(__file__).resolve().parents[2] / "domains" / "space" / "sources" / "satcom.yaml"
+)
+FIXTURE_RETENTION_DAYS = 30
 
 STREAM = StreamKey("space:fixture", "catalogue", "live")
 STARTED = datetime(2026, 6, 1, 12, tzinfo=UTC)
@@ -189,3 +200,32 @@ def assert_ingestion_snapshot(
         assert snapshot[table.fullname] == [
             {field.name: row.get(field.name) for field in table.columns} for row in rows
         ]
+
+
+def fixture_dataset_blob(archive: Archive, package: Package) -> str:
+    """Retain the fixture package through the same blob writer as the source runner."""
+    config = read_document(SATCOM_PROFILE)
+    options = satcom_adapter.configure(config)
+    key = BatchKey(domain="space", source_id="space:satcom", run_id=RUN, batch_id=PACKAGE_BATCH)
+    projection = satcom_adapter.prepare(package.files, key.source_id, options)
+    recipe = Recipe(
+        entry_point=config["parse"]["entry_point"],
+        options=options,
+        snapshot=package.import_id,
+        unpacked_bytes=sum(map(len, package.files.values())),
+        files=len(package.files),
+    )
+    return commit_package(
+        archive, key, recipe, package.files, projection, CONFIG, CODE, FIXTURE_RETENTION_DAYS
+    ).record_id
+
+
+def seed_dataset_fixture(
+    connection: Connection, archive: Archive, record_id: str, contract: Contract
+) -> None:
+    capture, _, files = read_package(archive, record_id)
+    package = parse_package(files, contract)
+    connection.execute(SetRole(role_name("system", "loader")))
+    assert record_snapshot(connection, capture, package, contract)
+    assert not record_snapshot(connection, capture, package, contract)
+    connection.execute(ResetRole())

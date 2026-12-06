@@ -12,8 +12,8 @@ from kn.db.governance import deployment, upgrade, verify
 from kn.db.platform import SCHEMAS, apply_platform
 from kn.db.seeds import load_reviewed_seeds
 from kn.db.verification import verify_compiled_catalog
-from kn.engine.curated.runner import replay_curated
-from kn.engine.packages.runner import replay_packages
+from kn.engine.replay import replay_archive
+from kn.engine.retention import restore_claim_status
 from kn.engine.state import CONTRACT_ID as INGESTION_CONTRACT
 from kn.identity.checkpoint import DropCheckpointInvalidator
 from kn.identity.journal import Journal
@@ -21,7 +21,9 @@ from kn.identity.lifecycle_reviews import references
 from kn.identity.store import lock as identity_lock
 from kn.identity.store import replay as replay_identity
 from kn.quality.project_root import discover_project_root
-from kn.review.journal import Journal as ReviewJournal
+from kn.review.facts import refresh
+from kn.review.queue_replay import replay_queue
+from kn.review.queue_store import journals
 from kn.review.reports import ReplayReport
 from kn.review.store import DECISION_CONTRACT
 from kn.review.store import lock as review_lock
@@ -75,11 +77,11 @@ def rebuild(
             identity = replay_identity(connection, Journal(directory))
             restored_ids = frozenset(key for _, key in references(identity.reviewed))
         load_reviewed_seeds(connection)
-        if {INGESTION_CONTRACT, "kn.core.evidence"}.issubset(
-            contract.contract_id for contract in deployed
-        ):
-            replay_packages(connection, directory)
-            replay_curated(connection, directory)
+        contract_ids = {contract.contract_id for contract in deployed}
+        if "kn.core.evidence" in contract_ids:
+            restore_claim_status(connection)
+        if {INGESTION_CONTRACT, "kn.core.evidence"} <= contract_ids:
+            replay_archive(connection, directory, deployed)
         report = _replay_reviews(connection, deployed, directory, restored_ids)
         verify(connection, deployed)
         verify_compiled_catalog(connection, deployed)
@@ -92,14 +94,22 @@ def _replay_reviews(
     directory: Path,
     restored_ids: frozenset[str],
 ) -> ReplayReport:
-    if not any(contract.contract_id == DECISION_CONTRACT for contract in deployed):
+    contract_ids = {contract.contract_id for contract in deployed}
+    if DECISION_CONTRACT not in contract_ids:
         return ()
-    return replay_verification(
+    resolver = ContractResolver.registered(deployed)
+    evidence = "kn.core.evidence"
+    queued = replay_queue(connection, directory, resolver) if evidence in contract_ids else ()
+    if any(entry.state == "applied" and entry.contract_id == evidence for entry in queued):
+        refresh(connection, Journal(directory), deployed, replace_history=True)
+    direct = replay_verification(
         connection,
-        ReviewJournal(directory),
-        ContractResolver.registered(deployed),
+        journals(directory),
+        resolver,
         restored_ids=restored_ids,
+        orphan_contracts=frozenset({evidence}),
     )
+    return (*direct, *queued)
 
 
 def _drop_schemas(connection: Connection) -> None:

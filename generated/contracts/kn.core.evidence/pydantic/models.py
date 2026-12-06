@@ -55,12 +55,31 @@ class CanonicalFacts(_kn_pydantic.BaseModel):
 class ClaimConfirmations(_kn_pydantic.BaseModel):
     model_config = _kn_pydantic.ConfigDict(extra='forbid', strict=True)
     confirmation_id: _kn_builtins.str = _kn_pydantic.Field(alias='confirmation_id', description='SHA-256 of the claim key, source version and fetch', json_schema_extra={'x-kn': {'fieldId': 'evidence.claim_confirmations.confirmation_id'}})
-    claim_key: _kn_builtins.str = _kn_pydantic.Field(alias='claim_key', description='Unchanged claim that was observed again', json_schema_extra={'x-kn': {'fieldId': 'evidence.claim_confirmations.claim_key', 'foreignKey': {'fields': ['claim_key'], 'table': 'claims', 'targetFields': ['claim_key']}}})
+    claim_key: _kn_builtins.str = _kn_pydantic.Field(alias='claim_key', description='Unchanged claim that was observed again', json_schema_extra={'x-kn': {'fieldId': 'evidence.claim_confirmations.claim_key', 'foreignKey': {'fields': ['claim_key'], 'table': 'claim_evidence_status', 'targetFields': ['claim_key']}}})
     source_version_id: _kn_builtins.str = _kn_pydantic.Field(alias='source_version_id', description='Source record version that repeated the value', json_schema_extra={'x-kn': {'fieldId': 'evidence.claim_confirmations.source_version_id'}})
     evidence_id: _kn_builtins.str = _kn_pydantic.Field(alias='evidence_id', description='Evidence of the re-observation', json_schema_extra={'x-kn': {'fieldId': 'evidence.claim_confirmations.evidence_id', 'foreignKey': {'fields': ['evidence_id'], 'table': 'evidence_records', 'targetFields': ['evidence_id']}}})
     fetch_id: _kn_builtins.str = _kn_pydantic.Field(alias='fetch_id', description='Fetch ID of the re-observation', json_schema_extra={'x-kn': {'fieldId': 'evidence.claim_confirmations.fetch_id'}})
     observed_at: _kn_pydantic.AwareDatetime = _kn_pydantic.Field(alias='observed_at', description='UTC time of the re-observation', json_schema_extra={'x-kn': {'fieldId': 'evidence.claim_confirmations.observed_at'}})
     recorded_at: _kn_pydantic.AwareDatetime = _kn_pydantic.Field(alias='recorded_at', description='UTC time KN recorded the confirmation', json_schema_extra={'x-kn': {'fieldId': 'evidence.claim_confirmations.recorded_at'}})
+
+class ClaimEvidenceStatus(_kn_pydantic.BaseModel):
+    model_config = _kn_pydantic.ConfigDict(extra='forbid', strict=True)
+    claim_key: _kn_builtins.str = _kn_pydantic.Field(alias='claim_key', description='Stable claim key, including claims whose payload cannot be rebuilt', json_schema_extra={'x-kn': {'fieldId': 'evidence.claim_evidence_status.claim_key'}})
+    record_id: _kn_builtins.str = _kn_pydantic.Field(alias='record_id', description='Source record identity', json_schema_extra={'x-kn': {'fieldId': 'evidence.claim_evidence_status.record_id'}})
+    source_version_id: _kn_builtins.str = _kn_pydantic.Field(alias='source_version_id', description='Source record version that made the claim', json_schema_extra={'x-kn': {'fieldId': 'evidence.claim_evidence_status.source_version_id'}})
+    field_id: _kn_builtins.str = _kn_pydantic.Field(alias='field_id', description='Stable field identifier', json_schema_extra={'x-kn': {'fieldId': 'evidence.claim_evidence_status.field_id'}})
+    source_item_key: _kn_builtins.str | None = _kn_pydantic.Field(default=None, alias='source_item_key', description='Set member identity when the claim describes a set item', json_schema_extra={'x-kn': {'fieldId': 'evidence.claim_evidence_status.source_item_key'}})
+    archive_record_id: _kn_builtins.str | None = _kn_pydantic.Field(default=None, alias='archive_record_id', description='Withdrawn archive record ID when evidence is tombstoned', json_schema_extra={'x-kn': {'fieldId': 'evidence.claim_evidence_status.archive_record_id'}})
+    status: _kn_typing.Literal['available', 'evidence_tombstoned'] = _kn_pydantic.Field(alias='status', description="Availability of the claim's originating evidence", json_schema_extra={'x-kn': {'enum': ['available', 'evidence_tombstoned'], 'fieldId': 'evidence.claim_evidence_status.status'}})
+    tombstoned_at: _kn_pydantic.AwareDatetime | None = _kn_pydantic.Field(default=None, alias='tombstoned_at', description='UTC time the archive withdrew the capture', json_schema_extra={'x-kn': {'fieldId': 'evidence.claim_evidence_status.tombstoned_at'}})
+
+    @_kn_pydantic.model_validator(mode='after')
+    def _kn_presence(self) -> 'ClaimEvidenceStatus':
+        for _kn_exact, _kn_names in ((False, ('archive_record_id', 'tombstoned_at')),):
+            _kn_count = sum(getattr(self, _kn_n) is not None for _kn_n in _kn_names)
+            if _kn_count not in ((1,) if _kn_exact else (0, len(_kn_names))):
+                raise ValueError('presence rule violated: ' + ', '.join(_kn_names))
+        return self
 
 class Claims(_kn_pydantic.BaseModel):
     model_config = _kn_pydantic.ConfigDict(extra='forbid', strict=True)
@@ -74,7 +93,7 @@ class Claims(_kn_pydantic.BaseModel):
     source_version_id: _kn_builtins.str = _kn_pydantic.Field(alias='source_version_id', description='Identity source record version that stated the value', json_schema_extra={'x-kn': {'fieldId': 'evidence.claims.source_version_id'}})
     change_set_id: _kn_builtins.str | None = _kn_pydantic.Field(default=None, alias='change_set_id', description='Identity change set that produced the claim, when tracked', json_schema_extra={'x-kn': {'fieldId': 'evidence.claims.change_set_id'}})
     change_kind: _kn_typing.Literal['added', 'changed', 'emptied', 'decided'] = _kn_pydantic.Field(alias='change_kind', description='Change that produced the claim', json_schema_extra={'x-kn': {'enum': ['added', 'changed', 'emptied', 'decided'], 'fieldId': 'evidence.claims.change_kind'}})
-    supersedes: _kn_builtins.str | None = _kn_pydantic.Field(default=None, alias='supersedes', description='Earlier claim of the same record and field', json_schema_extra={'x-kn': {'fieldId': 'evidence.claims.supersedes', 'foreignKey': {'fields': ['supersedes'], 'table': 'claims', 'targetFields': ['claim_key']}}})
+    supersedes: _kn_builtins.str | None = _kn_pydantic.Field(default=None, alias='supersedes', description='Earlier claim of the same record and field', json_schema_extra={'x-kn': {'fieldId': 'evidence.claims.supersedes', 'foreignKey': {'fields': ['supersedes'], 'table': 'claim_evidence_status', 'targetFields': ['claim_key']}}})
     decision_ref: _kn_builtins.str | None = _kn_pydantic.Field(default=None, alias='decision_ref', description='Review decision that produced an owner-entered claim', json_schema_extra={'x-kn': {'fieldId': 'evidence.claims.decision_ref'}})
     evidence_id: _kn_builtins.str = _kn_pydantic.Field(alias='evidence_id', description='Evidence that carries the full provenance', json_schema_extra={'x-kn': {'fieldId': 'evidence.claims.evidence_id', 'foreignKey': {'fields': ['evidence_id'], 'table': 'evidence_records', 'targetFields': ['evidence_id']}}})
     fetch_id: _kn_builtins.str = _kn_pydantic.Field(alias='fetch_id', description='Fetch ID of the evidence', json_schema_extra={'x-kn': {'fieldId': 'evidence.claims.fetch_id'}})

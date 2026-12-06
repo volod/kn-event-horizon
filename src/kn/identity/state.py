@@ -45,11 +45,15 @@ class Holding:
     kn_id: str
     ended_event: str | None = None
     ended_sequence: int | None = None
+    prior_owners: list[tuple[int, str]] = field(default_factory=list)
 
     def was_active(self, before: int) -> bool:
         return self.event.sequence < before and (
             self.ended_sequence is None or self.ended_sequence >= before
         )
+
+    def owner_before(self, before: int) -> str:
+        return next((owner for at, owner in self.prior_owners if at >= before), self.kn_id)
 
 
 @dataclass
@@ -152,6 +156,20 @@ class State:
         """Current and closed links of one source record, in journal order."""
         return [self.holdings[key] for key in self.record_links.get(record_key(record), ())]
 
+    def record_link(self, record: SourceKey, before: int | None = None) -> Holding | None:
+        """The link active at the current head or immediately before a journal position."""
+        for holding in self.links(record):
+            active = holding.ended_event is None if before is None else holding.was_active(before)
+            if active:
+                return holding
+        return None
+
+    def link_owner(self, record: SourceKey, before: int | None = None) -> str | None:
+        holding = self.record_link(record, before)
+        if holding is None:
+            return None
+        return holding.kn_id if before is None else holding.owner_before(before)
+
     def identifiers(self, namespace: str, value: str) -> list[Holding]:
         """Every recorded validity interval of one identifier, in journal order."""
         return [self.holdings[key] for key in self.identifier_keys.get((namespace, value), ())]
@@ -182,10 +200,12 @@ class State:
         if self.dirty is not None:
             self.dirty.holdings.add(key)
 
-    def transfer(self, holding: Holding, target: str) -> None:
+    def transfer(self, holding: Holding, target: str, event: Event) -> None:
         key = holding.event.event_id
         del self.owner_keys[holding.kn_id][key]
         self.owner_keys.setdefault(target, {})[key] = None
+        if isinstance(holding.event.payload, Link):
+            holding.prior_owners.append((event.sequence, holding.kn_id))
         holding.kn_id = target
         if self.dirty is not None:
             self.dirty.holdings.add(key)

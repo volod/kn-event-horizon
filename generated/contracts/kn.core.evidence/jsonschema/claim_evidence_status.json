@@ -1,0 +1,197 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "anyOf": [
+        {
+          "allOf": [
+            {
+              "properties": {
+                "archive_record_id": {
+                  "not": {
+                    "type": "null"
+                  }
+                }
+              },
+              "required": [
+                "archive_record_id"
+              ]
+            },
+            {
+              "properties": {
+                "tombstoned_at": {
+                  "not": {
+                    "type": "null"
+                  }
+                }
+              },
+              "required": [
+                "tombstoned_at"
+              ]
+            }
+          ]
+        },
+        {
+          "not": {
+            "anyOf": [
+              {
+                "properties": {
+                  "archive_record_id": {
+                    "not": {
+                      "type": "null"
+                    }
+                  }
+                },
+                "required": [
+                  "archive_record_id"
+                ]
+              },
+              {
+                "properties": {
+                  "tombstoned_at": {
+                    "not": {
+                      "type": "null"
+                    }
+                  }
+                },
+                "required": [
+                  "tombstoned_at"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "properties": {
+    "archive_record_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "evidence.claim_evidence_status.archive_record_id"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "claim_key": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "evidence.claim_evidence_status.claim_key"
+      }
+    },
+    "field_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "evidence.claim_evidence_status.field_id"
+      }
+    },
+    "record_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "evidence.claim_evidence_status.record_id"
+      }
+    },
+    "source_item_key": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "evidence.claim_evidence_status.source_item_key"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "source_version_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "evidence.claim_evidence_status.source_version_id"
+      }
+    },
+    "status": {
+      "enum": [
+        "available",
+        "evidence_tombstoned"
+      ],
+      "type": "string",
+      "x-kn": {
+        "enum": [
+          "available",
+          "evidence_tombstoned"
+        ],
+        "fieldId": "evidence.claim_evidence_status.status"
+      }
+    },
+    "tombstoned_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "evidence.claim_evidence_status.tombstoned_at"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "claim_key",
+    "record_id",
+    "source_version_id",
+    "field_id",
+    "status"
+  ],
+  "type": "object",
+  "x-kn": {
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "evidence.claim_evidence_status.claim_key",
+        "evidence.claim_evidence_status.record_id",
+        "evidence.claim_evidence_status.source_version_id",
+        "evidence.claim_evidence_status.field_id",
+        "evidence.claim_evidence_status.source_item_key",
+        "evidence.claim_evidence_status.archive_record_id",
+        "evidence.claim_evidence_status.status",
+        "evidence.claim_evidence_status.tombstoned_at"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "index": [
+      {
+        "fields": [
+          "source_version_id",
+          "field_id",
+          "source_item_key"
+        ],
+        "method": "btree",
+        "name": "claim_evidence_status_version_idx",
+        "unique": false
+      }
+    ],
+    "presence": [
+      {
+        "fields": [
+          "archive_record_id",
+          "tombstoned_at"
+        ],
+        "name": "archive_withdrawal",
+        "rule": "all_or_none"
+      }
+    ]
+  }
+}

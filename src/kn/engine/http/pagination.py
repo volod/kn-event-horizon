@@ -100,8 +100,10 @@ class Pagination:
         except (ValueError, RecursionError):
             raise RunFailure("payload_invalid") from None
         for name in self.response_field:
-            if not isinstance(value, dict):
+            if value is None:
                 return None
+            if not isinstance(value, dict):
+                raise RunFailure("payload_invalid")
             value = value.get(name)
         if value is None or value == "":
             return None

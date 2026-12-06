@@ -1,4 +1,4 @@
-"""The SATCOM CLI imports verified staged bytes from its configured location."""
+"""The SATCOM CLI imports configured local ZIPs and verified staged bytes."""
 
 import json
 import logging
@@ -13,7 +13,7 @@ from kn.domains.space.satcom import operations
 from kn.domains.space.satcom.package import Package
 
 
-def test_configured_zip_import_reads_the_stage_even_after_zip_is_removed(
+def test_configured_zip_import_can_read_directly_or_use_verified_stage(
     tmp_path: Path,
     source_package: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -40,13 +40,16 @@ def test_configured_zip_import_reads_the_stage_even_after_zip_is_removed(
 
     monkeypatch.setattr(operations, "_load", load)
     args = ["--json", "space", "satcom"]
-    assert cli.main([*args, "import"]) == 1
+    assert cli.main([*args, "import"]) == 0
+    direct = json.loads(caplog.records[-1].message)
+    assert cli.main([*args, "import", "--staged"]) == 1
     assert json.loads(caplog.records[-1].message)["error"]["reason"] == "stage_missing"
     assert cli.main([*args, "fetch"]) == 0
     result = json.loads(caplog.records[-1].message)
     assert result["status"] == "success"
+    assert result["import_id"] == direct["import_id"]
     archive.unlink()
-    assert cli.main([*args, "import"]) == 0
+    assert cli.main([*args, "import", "--staged"]) == 0
     assert json.loads(caplog.records[-1].message) == {
         "status": "already_imported",
         "import_id": result["import_id"],

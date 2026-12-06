@@ -37,6 +37,9 @@ and ends when that budget, scope or approval expires. Set `approval.approver` an
 body bytes and expiry in `approval.sampling`. Record the state decision in the registry and
 apply it with `kn db upgrade`. See the [sampling profile rules](../impl/current/source-management.md#sampling-authorization).
 
+For an owner-supplied local package, record the permission to inspect the supplied files and the
+local fixture review in its dossier. The bounded HTTPS sampling workflow applies to remote data.
+
 ## 3. Capture and investigate
 
 Use the allowed method and endpoint with verified TLS, approved content types,
@@ -98,10 +101,12 @@ under `verification`, and validate the intended `approval.state: enabled` config
 the enablement decision with the matching approver, reference, and path to the profile, then apply
 it with `kn db upgrade`. Follow the
 [enablement evidence rules](../impl/current/source-management.md#enablement-evidence).
+An approved local package may use `rights.terms_file` for its checked-in dossier.
 
 ## 7. Schedule approved collection
 
 Scheduling starts after enablement approval and successful configuration validation. Apply the
-approved UTC cadence and request, rate, and size limits. Check the first run against the
+approved UTC cadence and request, rate, and size limits. Set `schedule.manual: true` and an
+explicit freshness threshold for operator-initiated sources. Check the first run against the
 approved profile's freshness, record-count and error thresholds. Record the run evidence in
 `$DATA_DIR` and take a refused or expired approval back to the owner.

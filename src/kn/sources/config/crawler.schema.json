@@ -43,6 +43,10 @@
   ],
   "allOf": [
     {
+      "if": {"properties": {"access": {"not": {"required": ["package"]}}}, "required": ["access"]},
+      "then": {"properties": {"rights": {"not": {"anyOf": [{"required": ["terms_file"]}]}}}}
+    },
+    {
       "if": {
         "properties": {"approval": {"properties": {"state": {"const": "enabled"}}, "required": ["state"]}},
         "required": ["approval"]
@@ -52,14 +56,16 @@
         "properties": {
           "rights": {
             "required": [
-              "terms_uri",
               "reviewer",
               "reviewed_at",
               "licence",
               "export_policy",
               "retention_days"
             ],
-            "properties": {"permission": {"const": "granted"}}
+            "properties": {"permission": {"const": "granted"}},
+            "if": {"required": ["terms_file"]},
+            "then": {"not": {"anyOf": [{"required": ["terms_uri"]}]}},
+            "else": {"required": ["terms_uri"]}
           },
           "approval": {"required": ["approver", "reference"]}
         }
@@ -266,31 +272,7 @@
           }
         },
         {
-          "if": {"properties": {"package": {"required": ["drive"]}}, "required": ["package"]},
-          "then": {
-            "required": [
-              "allowed_hosts",
-              "redirect_policy",
-              "request_budget",
-              "rate_limit",
-              "conditional_requests",
-              "content_types"
-            ],
-            "properties": {
-              "allowed_hosts": {"const": ["www.googleapis.com"]},
-              "redirect_policy": {"const": "deny"}
-            }
-          }
-        },
-        {
-          "if": {
-            "not": {
-              "anyOf": [
-                {"required": ["endpoints"]},
-                {"properties": {"package": {"required": ["drive"]}}, "required": ["package"]}
-              ]
-            }
-          },
+          "if": {"not": {"required": ["endpoints"]}},
           "then": {
             "not": {
               "anyOf": [
@@ -401,6 +383,8 @@
           },
           "required": ["id", "version"]
         },
+        "input": {"enum": ["direct", "staged"]},
+        "additional_files": {"enum": ["forbid", "parser"]},
         "expected_files": {
           "type": "array",
           "items": {
@@ -408,6 +392,7 @@
             "additionalProperties": false,
             "properties": {
               "path": {"$ref": "#/$defs/relativePath"},
+              "required": {"type": "boolean"},
               "headers": {
                 "type": "array",
                 "items": {"$ref": "#/$defs/field"},
@@ -449,12 +434,6 @@
             "max_files": {"type": "integer", "minimum": 1}
           },
           "required": ["max_archive_bytes", "max_unpacked_bytes", "max_files"]
-        },
-        "drive": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {"service_account_key_file_env": {"$ref": "#/$defs/env"}},
-          "required": ["service_account_key_file_env"]
         }
       },
       "required": ["location_env", "default_directory", "dataset_contract", "expected_files", "limits"],
@@ -525,10 +504,14 @@
       "additionalProperties": false,
       "properties": {
         "cron": {"$ref": "#/$defs/text"},
+        "manual": {"const": true},
         "timezone": {"const": "UTC"},
         "freshness_seconds": {"type": "integer", "minimum": 1}
       },
-      "required": ["cron", "timezone"]
+      "required": ["timezone"],
+      "if": {"required": ["manual"]},
+      "then": {"required": ["freshness_seconds"], "not": {"anyOf": [{"required": ["cron"]}]}},
+      "else": {"required": ["cron"]}
     },
     "cursor": {
       "type": "object",
@@ -883,6 +866,7 @@
       "additionalProperties": false,
       "properties": {
         "terms_uri": {"$ref": "#/$defs/httpsUri"},
+        "terms_file": {"$ref": "#/$defs/relativePath"},
         "reviewer": {"$ref": "#/$defs/text"},
         "reviewed_at": {"type": "string", "format": "date-time"},
         "licence": {"$ref": "#/$defs/text"},

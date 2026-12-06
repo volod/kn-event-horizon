@@ -10,6 +10,7 @@ from pydantic import ValidationError as ModelError
 from kn.contracts import Field, load_contract
 from kn.contracts.exports import artifacts
 from kn.contracts.field_exports import json_field
+from kn.domains.space.satcom import SATCOM_CONTRACT
 from tests.contracts.test_compiler import compiler_document, write_document
 
 BIGINT_MIN = -(2**63)
@@ -75,7 +76,7 @@ def test_wire_times_carry_a_shape_and_an_offset(logical: str, value: str, expect
 
 
 def test_native_integers_have_the_bigint_range() -> None:
-    contract = load_contract()
+    contract = load_contract(SATCOM_CONTRACT)
     table = next(
         table for table in contract.tables if any(f.logical_type == "integer" for f in table.fields)
     )

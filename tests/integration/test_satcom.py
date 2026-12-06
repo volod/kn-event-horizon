@@ -15,6 +15,7 @@ from kn.contracts.evolution import evolve
 from kn.contracts.registry import marker_table
 from kn.contracts.sqlalchemy import metadata
 from kn.db.governance import record_installed
+from kn.domains.space.satcom import SATCOM_CONTRACT
 from kn.domains.space.satcom.importer import import_package
 from kn.domains.space.satcom.package import read_package
 from tests.integration.harness import IntegrationDatabase, ScratchSchemas
@@ -24,7 +25,7 @@ def test_real_mixture_round_trips_and_additive_evolution_preserves_data(
     integration_database: IntegrationDatabase, scratch_schemas: ScratchSchemas, source_package: Path
 ) -> None:
     schema = scratch_schemas.schema("satcom")
-    contract = replace(load_contract(), schema=schema)
+    contract = replace(load_contract(SATCOM_CONTRACT), schema=schema)
     package = read_package(source_package, contract)
     engine = sa.create_engine("postgresql+psycopg://", creator=integration_database.connect)
     model = metadata(contract)
@@ -101,7 +102,7 @@ def test_development_rebuild_is_transactional_and_drops_kn_tables(
     from kn.db.rebuild import rebuild
 
     engine = sa.create_engine("postgresql+psycopg://", creator=integration_database.connect)
-    model = metadata(load_contract())
+    model = metadata(load_contract(SATCOM_CONTRACT))
     imports = model.tables["space.satcom_imports"]
     monkeypatch.setenv("KN_ENVIRONMENT", "development")
     try:

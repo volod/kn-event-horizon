@@ -4,7 +4,7 @@ The identity storage contract, durable journal, deterministic replay with increm
 reviewed lifecycle commands, profile-driven matcher, field-level partial-update tracking and the
 [lineage lookup](#lineage-lookup) are available and passed the
 [object identity audit](../records/0049-object-identity-object-identity-implementation-audit.md).
-Real-record calibration and fragment claims after a split remain in the [plan](../plan.md).
+Real-record calibration remains in the [plan](../plan.md).
 
 ## Operator lifecycle commands
 
@@ -92,8 +92,10 @@ withheld row and never shows its content.
 visible claim the identity journal cannot place, `evidence_missing`, `fact_claim_missing`, and
 `fact_subject_superseded` for a current fact stored under an object that was later merged or split.
 For an audience that permits every rights statement, `claim_successor_missing` names a claim about a
-split object whose record no successor holds, such as a weak-key fragment's claim. A complete chain
-runs from the fact through its claim and change set to the version's fetch and archive record ID.
+split object whose record or recorded parent link cannot place it under a successor. A fragment
+version's `parent_link_id` in the JSON view identifies the link that supplied its object. The
+claim follows that link's split assignment, even if the parent later relinks. A complete chain runs
+from the fact through its claim and change set to the version's fetch and archive record ID.
 Outbound exchange receipts join the view with the exchange ledger.
 
 `kn.identity.lineage.lineage(state, rows, reference, field_id=..., audience=...)` builds the same
@@ -265,12 +267,21 @@ advances `last_seen`, but has no change set, claims or confirmations. A record t
 appearing keeps its claims, its `last_seen` stops advancing and nothing is deleted.
 
 A record with an active link claims about its owner, following merges and splits; a weak-key
-fragment without one uses its parent record's link. Tracking never runs the matcher, and an
-unlinked record is refused. Claims and confirmations are validated before the journal append. The
-same delivery retried after a rollback reuses its journaled version and change set and completes
-the evidence rows. A rerun writes nothing new and keeps claims the version already made, even after
-a merge. A recorded source version delivered again with different content is refused, as is a
-missing previous claim.
+fragment without one uses its parent record's link. The fragment's `version_recorded` payload
+includes the optional `parent_link_id` of that link. It must identify an active link of another
+record in the same source at that journal position. Later versions use the link active at their own
+journal position. Tracking never runs the matcher, and an unlinked record is refused. Claims and
+confirmations are validated before the journal append. The same delivery retried after a rollback
+reuses its journaled version and change set and completes the evidence rows. A rerun writes nothing
+new and keeps the claims the version already made, even after a split or parent relink. A recorded
+source version delivered again with different content is refused, as is a missing previous claim.
+
+The parent link is in the canonical lifecycle event payload. Earlier v1 entries omit it and keep
+their original bytes and hashes. Split assignments still name links, identifiers and attributes.
+The fragment claim retains its recorded KN ID and resolves under the successor that inherited its
+parent link. If the recorded link has no terminal owner, placement can use a replacement link for
+the parent when a terminal successor holds it. Lineage and
+[fact refresh](evidence-model.md#fact-projection) use the same placement.
 
 Replay checks that change-set hashes are consistent with their class and match their version's
 field or member hashes. It requires every stated member to have a matching change and validates
@@ -420,6 +431,9 @@ ambiguous identifiers, reported gaps, and the CLI refusals before any database a
 [English lineage goldens](../../../tests/e2e/fixtures/lineage-cli.json).
 `tests/integration/test_lineage_cli.py` stores the same fixture in PostgreSQL and checks that the
 CLI matches the text goldens and structured results through a read-only transaction.
+`tests/integration/test_tracked_claim_projection.py` rolls back a fragment write, reviews the
+parent's split, retries the delivery, and refreshes the successor's fact and lineage in the same
+database.
 `make model-baseline` now includes identity history before SATCOM import and compares every
 registered column after two rebuilds. Run `make ci` and `make test-integration` against local
 PostGIS. The integration suite times warmed PostgreSQL submits against 5,000 and 50,000 synthetic
@@ -447,10 +461,10 @@ and the [evidence model audit](../records/0053-evidence-model-evidence-model-imp
   stays in the name. Names never discriminate, so this affects only review recall. Reopen this
   when an organization calibration report shows missed held-out pairs that differ only by legal
   form.
-- Claims and confirmations live in the evidence tables, which rebuild drops and does not restore
-  from the identity journal. Tracking the same deliveries again in their original order reproduces
-  the same claims and confirmations from the journaled change sets. Until the raw replay of
-  `rebuild-from-raw` does this, a delivery whose previous claim is missing refuses.
+- [Development rebuild](ingestion-engine.md#rebuild-from-raw) reconstructs claims and confirmations
+  from archived deliveries and journaled change sets. A repeated capture uses the link owner at
+  its original journal position, even after a merge or relink. Keep withdrawal receipts with the
+  journal so retained deliveries can still refer to claims whose payloads were removed.
 - A late version stays history even for fields that newer partial versions never stated. Its
   hashes and raw record remain, and replay in version order would claim them.
 - Ordering by source version requires numeric versions. A source with an opaque version string
@@ -469,9 +483,10 @@ and the [evidence model audit](../records/0053-evidence-model-evidence-model-imp
   with source count.
 - An alias that names a retired object is ignored, and the record resolves as if it carried no
   alias. Reopen this when a counterpart import returns retired KN IDs.
-- A weak-key fragment has no link of its own, so a split cannot assign the claims it made before
-  the split. Lineage reports them as `claim_successor_missing`, and the fact projection leaves
-  them unattributed until `fragment-claims-follow-splits`.
+- An earlier v1 fragment version without `parent_link_id` supplies no durable parent relationship.
+  After a split with several successors, fact refresh leaves its claims unattributed. Lineage
+  reports `claim_successor_missing` to an unrestricted audience when no direct link places a legacy
+  claim or when a recorded parent link and any replacement link fail to identify a successor.
 
 Acceptance evidence is retained in
 [record 0033](../records/0033-object-identity-identity-registry-contracts.md),
@@ -482,5 +497,6 @@ Acceptance evidence is retained in
 [record 0046](../records/0046-object-identity-canonical-fact-selection.md),
 [record 0047](../records/0047-object-identity-object-lineage-lookup.md),
 [record 0048](../records/0048-object-identity-identity-incremental-writes.md),
-[record 0049](../records/0049-object-identity-object-identity-implementation-audit.md) and
-[record 0066](../records/0066-object-identity-tracked-claim-times-and-sets.md).
+[record 0049](../records/0049-object-identity-object-identity-implementation-audit.md),
+[record 0066](../records/0066-object-identity-tracked-claim-times-and-sets.md) and
+[record 0075](../records/0075-object-identity-fragment-claims-follow-splits.md).

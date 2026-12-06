@@ -13,8 +13,9 @@ from typing import Any
 
 from kn.evidence.lineage import EvidenceRows, Row, View, evidence_view, gap
 from kn.evidence.ranking import Audience
+from kn.identity.claim_placement import fragment_parent, parent_successor
 from kn.identity.events import Event
-from kn.identity.lineage_records import held_by_successor, records
+from kn.identity.lineage_records import records
 from kn.identity.model import Attribute, Identifier, Link, Match, uuid7
 from kn.identity.queries import participants
 from kn.identity.state import Holding, State
@@ -78,7 +79,7 @@ def lineage(
         if isinstance(payload := holding.event.payload, Link)
     }
 
-    belongs, unplaced = _placement(state, linked)
+    belongs, unplaced = _placement(state, terminals, linked)
     found = evidence_view(
         rows, scope, terminals, field_id=field_id, audience=audience, belongs=belongs
     )
@@ -104,17 +105,29 @@ def lineage(
     }
 
 
-def _placement(state: State, linked: set[str]) -> tuple[Callable[[Row], bool], list[str]]:
+def _placement(
+    state: State, terminals: tuple[str, ...], linked: set[str]
+) -> tuple[Callable[[Row], bool], list[str]]:
     """Which claims the view holds, and the claims no split successor holds, as they are read."""
     unplaced: list[str] = []
 
     def belongs(row: Row) -> bool:
-        # A split object's claim follows the source record to the successor that holds it.
-        if len(state.resolve(row["kn_id"])) == 1 or row["record_id"] in linked:
+        targets = state.resolve(row["kn_id"])
+        if len(targets) == 1:
             return True
-        if not held_by_successor(state, row["record_id"], row["kn_id"]):
+        record_id = row["record_id"]
+        parent = fragment_parent(state, record_id, row["source_version_id"])
+        if parent is not None:
+            owner = parent_successor(state, parent, targets)
+        elif record_id in linked:
+            return True
+        else:
+            record = state.records.get(record_id)
+            owner = None if record is None else state.link_owner(record)
+        if owner not in targets:
             unplaced.append(row["claim_key"])
-        return False
+            return False
+        return owner in terminals
 
     return belongs, unplaced
 
