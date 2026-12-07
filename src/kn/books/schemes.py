@@ -94,16 +94,29 @@ def _qualified(package: BookPackage, book_id: str) -> str:
 
 def _resolve(row: Row, evidence: list[dict[str, Any]], documents: Mapping[str, Document]) -> Row:
     for item in evidence:
-        span = Span(item["doc_id"], int(item["pdf_page"]), item["char_start"], item["char_end"])
-        document = documents.get(span.doc_id)
-        reason = (
-            "unknown_document" if document is None else document.refusal(span, item["block_id"])
-        )
-        if reason is None:
-            row.evidence.append(span.locator())
-        else:
-            row.refused.append({"locator": span.locator(), "reason": reason})
+        _resolve_item(row, item, documents)
     return row
+
+
+def _resolve_item(row: Row, item: dict[str, Any], documents: Mapping[str, Document]) -> None:
+    locator = next((value for value in item["locators"] if value["kind"] == "page"), None)
+    if locator is None:
+        row.refused.append({"document": item["doc_id"], "reason": "missing_page_locator"})
+        return
+    span = Span(item["doc_id"], locator["page"], item["char_start"], item["char_end"])
+    document = documents.get(span.doc_id)
+    reason = "unknown_document" if document is None else document.refusal(span, locator["block_id"])
+    if reason is not None:
+        row.refused.append({"locator": span.locator(), "reason": reason})
+        return
+    assert document is not None
+    canonical = document.first_copy(span, locator["block_id"])
+    if canonical is None:
+        row.refused.append(
+            {"locator": span.locator(), "reason": "duplicate_without_first_copy_span"}
+        )
+    elif canonical.locator() not in row.evidence:
+        row.evidence.append(canonical.locator())
 
 
 def _concepts(

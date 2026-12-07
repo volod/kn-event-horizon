@@ -17,11 +17,14 @@ checkout, and no book content is committed to either repository.
 
 | Release | Pinned by | Package contract | Schema digest |
 | --- | --- | --- | --- |
-| `v1.0.0rc1` | `pyproject.toml` (`[tool.uv.sources]` git tag) | `book-ocr.knowledge-package` `1.0.0` | `68d450461a469517eaa329cd85e53360f70bd2c7d93ce916a9c7050398954f9b` |
+| `v1.0.0` (`a245dc9`) | `pyproject.toml`, `uv.lock` | `book-ocr.knowledge-package` `2.0.0` | `b707afb6c51e4cd6033e44ed0cc0d5533b43dafd97686fa5f681d8a73bb14771` |
 
 `kn.books.contract.PINNED_CONTRACTS` holds every member contract digest of that release. A new
 package version or a changed digest is refused until KN reviews it, which reopens the consumer
-acceptance on both sides.
+acceptance on both sides. The runtime reads the `kn-ontology.*` members by schema identity
+and resolves their tagged page locators against the package citation sidecars. Re-publish
+earlier packages and update the source profile to the current contract and fingerprint.
+[Published contract digests](https://github.com/volod/book-ocr/blob/v1.0.0/docs/releases/1.0.0.md#contracts-a-consumer-pins)
 
 ## Package members and KN targets
 
@@ -36,7 +39,7 @@ acceptance on both sides.
 | `ontology/mappings.json` | Mapping candidates | Never accepted on import |
 | `ontology/graph.json` | Typed terms and relation candidates | `entity` nodes are identity questions; only `asserted` edges become reported relation candidates |
 | `review/summary.json` | Import quality result | Queue entries and open markers per page, checked against the corpus markers |
-| Scan-condition record (planned in book-ocr's `book-package-scan-defects`) | Evidence links and import quality result | A repeated page's evidence names its first copy and is not counted twice; missing printed pages and chapters are reported; owned by `book-package-scan-condition` |
+| `corpus/scan-condition-<source-sha256>.json` | First-copy links and import quality | One record matching the manifest source and page count. The report lists repeated pages, first-copy locators, missing printed pages and chapters, and other defects. |
 
 ## Classification
 
@@ -69,18 +72,13 @@ review.
 
 ## Dependency order
 
-```text
-book-ocr v1.0.0rc1 (fixture, schema)  -> KN dev pin and staged import (available)
-KN shared package runner (available)  -> book-package-archive-load
-                                      -> book-export-exclusion
-book-ocr v1.0.0 (final)               -> book-ocr-release-repin
-book-ocr book-package-scan-defects    -> book-package-scan-condition (package schema change)
-approve-book-source (owner)           -> a real book enabled
-book-ocr book-kn-consumer-acceptance  <- a committed KN revision with the staged import and the pin
-```
+The published `v1.0.0` package feeds staged import and the shared prefetched archive path.
+[Release re-pin](../../impl/records/0077-book-sources-book-ocr-release-repin.md)
+[Scan-condition acceptance](../../impl/records/0078-book-sources-book-package-scan-condition.md)
 
-book-ocr's Stage 3 evaluation counts the staged import as its consumer check. The engine path
-and the export-time checks are KN's own work and do not gate a book-ocr release.
+The remaining KN work is the owner's enablement decision for a real book and the
+[export exclusion gate](../../impl/plan.md#book-export-exclusion). The staged import
+supplies book-ocr's Stage 3 consumer evidence.
 
 ## What would change this design
 

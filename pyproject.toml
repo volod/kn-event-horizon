@@ -58,11 +58,11 @@ dev = [
   "fastwarc>=2.0.1,<3",
   # The book package import tests read the fixture package of this pinned release
   # (book_ocr.testing); KN never imports book_ocr at runtime.
-  "book-ocr==1.0.0rc1",
+  "book-ocr==1.0.0",
 ]
 
 [tool.uv.sources]
-book-ocr = { git = "https://github.com/volod/book-ocr", tag = "v1.0.0rc1" }
+book-ocr = { git = "https://github.com/volod/book-ocr", tag = "v1.0.0" }
 
 [dependency-groups]
 contract-tools = ["datacontract-cli==1.2.11"]

@@ -5,6 +5,10 @@ stages it for review with page-and-span evidence for every document and a reconc
 that classifies every proposed concept, typed term, open proposal, mapping, and relation. The
 contract is in the [book-ocr integration design](../../design/integrations/book-ocr.md).
 
+KN reads schema `2.0.0` from book-ocr `v1.0.0`. Use the current
+[book source template](../../guide/templates/book-source.yaml) to pin its schema fingerprint.
+Re-publish candidate packages from their recovery runs before importing them with the new profile.
+
 ## Run and replay an enabled book source
 
 ```bash
@@ -81,6 +85,18 @@ Errors: `E_SOURCE_CONFIG` for a configuration that is not an enabled book profil
 | `missing_citations`, `citation_document`, `citation_page`, `citation_span`, `citation_marker`, `undeclared_marker` | Citation sidecars that cannot back a locator |
 | `skos_mismatch`, `member_json`, `member_encoding`, `member_shape` | Members that do not parse or disagree with each other |
 
+## Scan condition and evidence
+
+Both import paths read the scan-condition record and report its counts and per-page defects.
+The `duplicate_pages` rows name the first PDF page and list its page-and-span evidence
+locators. Repeated pages yield no additional evidence records. An ontology citation on a
+repeated page can resolve to the same offsets in a uniquely matching first-copy block.
+An unavailable or ambiguous first-copy block leaves that citation refused.
+
+The report lists missing printed ranges and the chapters in those gaps. A scan-condition
+member is required, even for a clean scan. KN refuses a record for a different source or page
+count, an out-of-range page, or a broken first-copy link before staging the package.
+
 ## Modules
 
 | Module | Role |
@@ -89,7 +105,8 @@ Errors: `E_SOURCE_CONFIG` for a configuration that is not an enabled book profil
 | `kn.books.contract` | Pinned contract digests, fixed members, classes, and the marker token |
 | `kn.books.profile` | Book source admission on top of `load_runtime_config` |
 | `kn.books.package` | Manifest, member, digest, role, contract, and class checks |
-| `kn.books.locators` | Citation index, evidence spans split around markers, and span resolution |
+| `kn.books.scan_condition` | Scan-condition verification and first-copy links |
+| `kn.books.locators` | Citation index, evidence spans split around markers, and first-copy span resolution |
 | `kn.books.schemes` | Classification and the SKOS consistency check |
 | `kn.books.rights` | Class-to-policy binding and the export audience |
 | `kn.books.importer` | The staged import and `not_modified` |
@@ -107,13 +124,14 @@ Errors: `E_SOURCE_CONFIG` for a configuration that is not an enabled book profil
   It also tests invalid packages, blob tampering, configuration changes, and retry.
 - `tests/engine/test_package_files.py` checks the reader against hostile archives and links.
 - The [archive-load record](../records/0067-book-sources-book-package-archive-load.md)
-  tracks the fixture run and the remaining shared-engine acceptance.
+  records the archive and rebuild checks after the shared-engine audit.
+- The [release re-pin](../records/0077-book-sources-book-ocr-release-repin.md) records the
+  staged fixture and six-page pilot. The [scan-condition record](../records/0078-book-sources-book-package-scan-condition.md)
+  records the repeated-page, gap, and replay checks.
 
 ## Known limitations
 
-- Book packages use local locations. The book fixture passed through the shared package
-  runner and archive replay. Acceptance against the audited engine remains in
-  [book-package-archive-load](../plan.md#book-package-archive-load).
+- Book packages use local locations.
 - KN's export paths do not exist yet, so the `local-only` exclusion is checked at import as the
   export audience; the export-time check is `book-export-exclusion`.
 - Printed cross-references (`references.json`) stay in the package and are not imported.

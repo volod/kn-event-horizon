@@ -54,8 +54,9 @@ archive or the evidence store, so a rebuild cannot reproduce it and no claim can
 
 ## Acceptance evidence
 
-The local fixture gates have been exercised. The record stays open for the dependency and
-convergence check in the [forward plan](../plan.md#book-package-archive-load).
+Accepted after the [shared-engine audit](0076-ingestion-engine-ingestion-engine-implementation-audit.md).
+The book archive suite passed on PostgreSQL with the released package, including retained
+member bytes, replay, rebuild, package refusals, and report retry.
 
 | Check | Result |
 | --- | --- |
@@ -77,3 +78,9 @@ The plan stays at 113 tasks, with 100 agent tasks and 13 human tasks. The `book-
 has a local archive load. Its status remains planned while export exclusion, the final book-ocr pin,
 and the group audit are open. Rerun the book fixture after `ingestion-engine-implementation-audit`
 to verify that the local package runner and rebuild hook converge with the shared dataset path.
+
+On 2026-12-07 the release re-pin reran `tests/books/test_archive_load.py` with PostgreSQL.
+The four cases passed, including the scan-condition fixture's archive and rebuild. The book
+adapter used the shared package location, batch, checkpoint, and rebuild paths. The archive
+task can leave the plan. Export exclusion and the book-sources audit remain open.
+[Release re-pin](0077-book-sources-book-ocr-release-repin.md)

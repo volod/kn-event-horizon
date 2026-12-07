@@ -6,8 +6,9 @@ refused as evidence, and so is a span that leaves its block or names another pag
 """
 
 import re
+from collections import defaultdict
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from kn.books.contract import CITATIONS_SUFFIX, CORPUS_DIRECTORY, DOCUMENT_SUFFIX, MARKER
@@ -44,6 +45,8 @@ class Block:
     page: int
     start: int
     end: int
+    duplicate: bool = False
+    first_copy: Span | None = None
 
     def holds(self, span: Span, block_id: str | None) -> bool:
         named = block_id is None or block_id == self.block_id
@@ -61,6 +64,8 @@ class Document:
     def evidence_spans(self) -> Iterator[Span]:
         """Each block, split around its markers; marker text never becomes evidence."""
         for block in self.blocks:
+            if block.duplicate:
+                continue
             cursor = block.start
             for start, end in self.markers:
                 if block.start <= start < block.end:
@@ -86,6 +91,17 @@ class Document:
             return "marker"
         return None
 
+    def first_copy(self, span: Span, block_id: str) -> Span | None:
+        """Use the same offsets in the matching first-copy block for a repeated page."""
+        block = next(item for item in self.blocks if item.holds(span, block_id))
+        if not block.duplicate:
+            return span
+        first = block.first_copy
+        if first is None:
+            return None
+        shift = first.start - block.start
+        return Span(first.doc_id, first.page, span.start + shift, span.end + shift)
+
 
 def corpus_index(package: BookPackage) -> dict[str, Document]:
     page_count = int(package.manifest["source"]["page_count"])
@@ -103,7 +119,42 @@ def corpus_index(package: BookPackage) -> dict[str, Document]:
             if isinstance(error, PackageError):
                 raise
             raise PackageError("member_shape", citations) from None
-    return documents
+    return _with_first_copies(package, documents)
+
+
+def _with_first_copies(package: BookPackage, documents: dict[str, Document]) -> dict[str, Document]:
+    copies = package.scan_condition.first_copies
+    if not copies:
+        return documents
+    first_pages = set(copies.values())
+    texts = {doc_id: package.decoded(doc.path) for doc_id, doc in documents.items()}
+    originals: dict[tuple[int, str], list[Span]] = defaultdict(list)
+    for doc_id, doc in documents.items():
+        text = texts[doc_id]
+        for block in doc.blocks:
+            if block.page in first_pages and block.start < block.end:
+                originals[block.page, text[block.start : block.end]].append(
+                    Span(doc_id, block.page, block.start, block.end)
+                )
+    return {
+        doc_id: replace(
+            doc,
+            blocks=tuple(
+                _attach_first(block, texts[doc_id], copies, originals) for block in doc.blocks
+            ),
+        )
+        for doc_id, doc in documents.items()
+    }
+
+
+def _attach_first(
+    block: Block, text: str, copies: dict[int, int], originals: dict[tuple[int, str], list[Span]]
+) -> Block:
+    if block.page not in copies:
+        return block
+    candidates = originals.get((copies[block.page], text[block.start : block.end]), [])
+    first = candidates[0] if len(candidates) == 1 else None
+    return replace(block, duplicate=True, first_copy=first)
 
 
 def _document(
