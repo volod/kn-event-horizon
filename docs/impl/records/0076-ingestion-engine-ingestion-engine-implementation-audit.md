@@ -158,5 +158,5 @@ The plan moved from 105 to 104 tasks, with 92 agent tasks (previously 93), 12 hu
 and 55 agent tasks with human prerequisites. The ingestion engine is marked shipped.
 The book package, interchange, InvenTree, space, GDELT, microelectronics and operations
 tasks no longer require the completed audit. The next agent task is
-[book-package-archive-load](../plan.md#book-package-archive-load). IEA-04 adds a concrete
+[book-package-archive-load](0067-book-sources-book-package-archive-load.md). IEA-04 adds a concrete
 acceptance check to the existing CORDIS task. Target-host scale remains with operations.

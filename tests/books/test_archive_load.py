@@ -12,11 +12,13 @@ from zipfile import ZipFile
 import pytest
 import sqlalchemy as sa
 import yaml
+from book_ocr.testing.scan_condition_pages import REPEATED, write_condition_package
 from psycopg import sql
 from sqlalchemy.engine import RowMapping
 
 from kn import operations
 from kn.archive import Archive
+from kn.books.locators import parse_locator
 from kn.cli import main
 from kn.engine import runner
 from kn.evidence.store import evidence_tables
@@ -219,6 +221,32 @@ def test_book_run_refuses_manifest_members_without_committing(
         assert (error["code"], error["reason"]) == ("E_PACKAGE", reason)
     assert not list(Archive.configured().root.rglob("*.blob"))
     assert projection(engine) == ([], [])
+
+
+def test_scan_condition_survives_archive_replay(
+    database: tuple[sa.Engine, Path],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    engine, source = database
+    package = write_condition_package(tmp_path / "condition")
+    monkeypatch.setenv(PACKAGE_ENV, str(package))
+    run = invoke(caplog, "source", "run", str(source))
+    assert run["status"] == "success"
+    expected = projection(engine)
+    assert expected[0]
+    assert all(parse_locator(row["locator"]).page not in REPEATED for row in expected[0])
+    report = Path(run["report"])
+    original = report.read_bytes()
+    copies = json.loads(original)["quality"]["scan_condition"]["duplicate_pages"]
+    assert {row["pdf_page"]: row["first_pdf_page"] for row in copies} == REPEATED
+    assert invoke(caplog, "source", "run", str(source))["status"] == "not_modified"
+
+    report.unlink()
+    invoke(caplog, "db", "rebuild")
+    assert projection(engine) == expected
+    assert report.read_bytes() == original
 
 
 def test_book_retry_recovers_archived_input_after_a_report_write_failure(

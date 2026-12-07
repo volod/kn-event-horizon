@@ -12,7 +12,7 @@ import json
 import logging
 import re
 import shutil
-from collections import Counter
+from collections import Counter, defaultdict
 from collections.abc import Mapping
 from dataclasses import asdict
 from datetime import datetime
@@ -165,6 +165,7 @@ def _package_summary(package: BookPackage) -> dict[str, Any]:
     manifest = package.manifest
     return {
         "book_ocr_version": manifest["book_ocr_version"],
+        "kn_ontology_version": manifest["kn_ontology_version"],
         "run_id": manifest["run_id"],
         "captured_at": manifest["captured_at"],
         "licence": manifest["licence"],
@@ -195,6 +196,29 @@ def quality_result(package: BookPackage, documents: Mapping[str, Document]) -> d
         "pages_with_open_work": len(summary["pages"]),
         "corpus_markers": corpus_markers,
         "markers_consistent": corpus_markers == summary_markers,
+        "scan_condition": _condition_report(package, documents),
+    }
+
+
+def _condition_report(package: BookPackage, documents: Mapping[str, Document]) -> dict[str, Any]:
+    condition = package.scan_condition
+    copies = condition.first_copies
+    first_pages = set(copies.values())
+    locators: dict[int, list[str]] = defaultdict(list)
+    if first_pages:
+        for document in documents.values():
+            for span in document.evidence_spans():
+                if span.page in first_pages:
+                    locators[span.page].append(span.locator())
+    return {
+        "counts": condition.counts,
+        "defects": [
+            defect.model_dump(mode="json", exclude_none=True) for defect in condition.defects
+        ],
+        "duplicate_pages": [
+            {"pdf_page": page, "first_pdf_page": first, "evidence": locators[first]}
+            for page, first in sorted(copies.items())
+        ],
     }
 
 

@@ -81,7 +81,7 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0064 | `book-package-staged-import` | [Book package staged import](0064-adhoc-book-package-staged-import.md) |
 | 0065 | `source-sampling-admission` | [Source sampling admission](0065-source-management-source-sampling-admission.md) |
 | 0066 | `tracked-claim-times-and-sets` | [Tracked claim times and sets](0066-object-identity-tracked-claim-times-and-sets.md) |
-| 0067 | `book-package-archive-load` (open) | [Book package archive load](0067-book-sources-book-package-archive-load.md) |
+| 0067 | `book-package-archive-load` | [Book package archive load](0067-book-sources-book-package-archive-load.md) |
 | 0068 | `mapping-and-quality-rules` | [Mapping and quality rules](0068-ingestion-engine-mapping-and-quality-rules.md) |
 | 0069 | `curated-source-method` | [Curated source method](0069-ingestion-engine-curated-source-method.md) |
 | 0070 | `dataset-package-locations` | [Dataset package locations](0070-ingestion-engine-dataset-package-locations.md) |
@@ -91,8 +91,10 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0074 | `rebuild-from-raw` | [Rebuild from raw][rebuild-record] |
 | 0075 | `fragment-claims-follow-splits` | [Fragment claims follow splits][fragment-record] |
 | 0076 | `ingestion-engine-implementation-audit` | [Ingestion engine audit][engine-audit] |
+| 0077 | `book-ocr-release-repin` | [book-ocr-release-repin](0077-book-sources-book-ocr-release-repin.md) |
+| 0078 | `book-package-scan-condition` | [book-package-scan-condition](0078-book-sources-book-package-scan-condition.md) |
 
-Next unused sequence is `0077`.
+Next unused sequence is `0079`.
 
 [retention-record]: 0073-ingestion-engine-capture-retention-enforcement.md
 [rebuild-record]: 0074-ingestion-engine-rebuild-from-raw.md

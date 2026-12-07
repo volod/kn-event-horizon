@@ -6,7 +6,7 @@
 #   KN_BOOK_EXAMPLE_PACKAGE=PACKAGE.zip kn --json source run BOOK-SOURCE.yaml
 #   kn --json book import PACKAGE.zip --source BOOK-SOURCE.yaml  # stage for review
 #
-# The package profile pins book-ocr knowledge package 1.0.0. `rights.licence` must equal the
+# The package profile pins book-ocr knowledge package 2.0.0. `rights.licence` must equal the
 # class the operator declared to book-ocr (`local-only` or `redistributable`); a `local-only`
 # package needs a `forbidden` or `owner_private` export policy and forbidden raw redistribution.
 # Enablement is the owner's `approve-book-source` decision with its rights review.
@@ -22,7 +22,7 @@ access:
   package:
     location_env: KN_BOOK_EXAMPLE_PACKAGE
     default_directory: books/example
-    dataset_contract: {id: book-ocr.knowledge-package, version: 1.0.0}
+    dataset_contract: {id: book-ocr.knowledge-package, version: 2.0.0}
     # The fixed members; corpus members vary with the book and the manifest lists them.
     expected_files:
       - {path: manifest.json}
@@ -40,8 +40,8 @@ raw: {format: blob, retention_days: 3650, redistribution: forbidden}
 
 parse:
   entry_point: "kn.domains.space.books:parse"
-  native_schema: "book-ocr.knowledge-package/1.0.0"
-  schema_fingerprint: 68d450461a469517eaa329cd85e53360f70bd2c7d93ce916a9c7050398954f9b
+  native_schema: "book-ocr.knowledge-package/2.0.0"
+  schema_fingerprint: b707afb6c51e4cd6033e44ed0cc0d5533b43dafd97686fa5f681d8a73bb14771
 
 mapping: {record_key: [doc_id], fields: []}
 quality:

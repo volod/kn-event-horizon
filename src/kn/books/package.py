@@ -12,17 +12,23 @@ from pathlib import Path
 from typing import Any
 
 from kn.books.contract import (
+    CITATIONS_SUFFIX,
     CORPUS_DIRECTORY,
-    CORPUS_ROLES,
+    DOCUMENT_SUFFIX,
     FIXED_MEMBERS,
     LICENCES,
     MANIFEST,
+    METADATA_SUFFIX,
     PACKAGE_CONTRACT,
     PACKAGE_KIND,
     PACKAGE_VERSION,
     PINNED_CONTRACTS,
+    REFERENCES_SUFFIX,
+    SCAN_CONDITION_CONTRACT,
+    SCAN_CONDITION_ROLE,
     SHA256,
 )
+from kn.books.scan_condition import ScanCondition, member_path, read_scan_condition
 from kn.engine.packages.files import (
     PackageError,
     PackageLimits,
@@ -31,6 +37,21 @@ from kn.engine.packages.files import (
 )
 
 _RECORD_ROLES = frozenset({"ontology", "mappings", "graph", "review-summary"})
+_ROLE_CONTRACTS = {
+    "citations": "llb.pdf-citations",
+    "references": "book-ocr.references",
+    "ontology": "kn-ontology.ontology",
+    "mappings": "kn-ontology.taxonomy-mappings",
+    "graph": "kn-ontology.knowledge-graph",
+    "review-summary": "book-ocr.review-summary",
+    SCAN_CONDITION_ROLE: SCAN_CONDITION_CONTRACT,
+}
+_CORPUS_SUFFIXES = (
+    (CITATIONS_SUFFIX, "citations"),
+    (REFERENCES_SUFFIX, "references"),
+    (METADATA_SUFFIX, "metadata"),
+    (DOCUMENT_SUFFIX, "document"),
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -40,6 +61,7 @@ class BookPackage:
     manifest: dict[str, Any]
     files: dict[str, bytes]
     roles: dict[str, str]
+    scan_condition: ScanCondition
 
     @property
     def licence(self) -> str:
@@ -72,7 +94,12 @@ def verify_book_files(files: dict[str, bytes]) -> BookPackage:
     manifest = _json(files[MANIFEST], MANIFEST)
     try:
         _check_header(manifest)
-        roles = _check_members(manifest, files)
+        source = manifest["source"]
+        scan_path = member_path(source["sha256"])
+        roles = _check_members(manifest, files, scan_path)
+        condition = read_scan_condition(
+            files[scan_path], source["sha256"], source["page_count"], manifest["licence"]
+        )
     except (KeyError, TypeError, AttributeError):
         raise PackageError("member_shape", MANIFEST) from None
     package = BookPackage(
@@ -81,6 +108,7 @@ def verify_book_files(files: dict[str, bytes]) -> BookPackage:
         manifest=manifest,
         files=files,
         roles=roles,
+        scan_condition=condition,
     )
     _check_classes(package)
     return package
@@ -111,27 +139,54 @@ def _check_header(manifest: dict[str, Any]) -> None:
         item["schema_id"]: (item["schema_version"], item["sha256"])
         for item in manifest["contracts"]
     }
-    if declared != dict(PINNED_CONTRACTS):
+    if declared != dict(PINNED_CONTRACTS) or len(declared) != len(manifest["contracts"]):
         raise PackageError("contract_drift", MANIFEST)
 
 
-def _check_members(manifest: dict[str, Any], files: dict[str, bytes]) -> dict[str, str]:
+def _check_members(
+    manifest: dict[str, Any], files: dict[str, bytes], scan_path: str
+) -> dict[str, str]:
     roles: dict[str, str] = {}
     for member in manifest["members"]:
         path = member["path"]
         if path in roles or path == MANIFEST:
             raise PackageError("duplicate_name", path)
-        roles[path] = _check_member(member, files)
+        roles[path] = _check_member(member, files, scan_path)
     unlisted = sorted(set(files) - set(roles) - {MANIFEST})
     if unlisted:
         raise PackageError("unlisted_member", unlisted[0])
     missing = sorted(set(FIXED_MEMBERS) - set(roles))
     if missing:
         raise PackageError("missing_member", missing[0])
+    if scan_path not in roles:
+        raise PackageError("missing_member", scan_path)
+    _check_sidecars(roles)
     return roles
 
 
-def _check_member(member: dict[str, Any], files: dict[str, bytes]) -> str:
+def _check_sidecars(roles: dict[str, str]) -> None:
+    documents = {path for path, role in roles.items() if role == "document"}
+    expected = {
+        sidecar
+        for path in documents
+        for sidecar in (
+            path.removesuffix(DOCUMENT_SUFFIX) + CITATIONS_SUFFIX,
+            path + REFERENCES_SUFFIX,
+            path + METADATA_SUFFIX,
+        )
+    }
+    missing = sorted(expected - roles.keys())
+    if missing:
+        raise PackageError("missing_member", missing[0])
+    sidecars = {
+        path for path, role in roles.items() if role in {"citations", "references", "metadata"}
+    }
+    orphaned = sorted(sidecars - expected)
+    if orphaned:
+        raise PackageError("member_role", orphaned[0])
+
+
+def _check_member(member: dict[str, Any], files: dict[str, bytes], scan_path: str) -> str:
     """The member exists with its listed digest, role, and a contract KN has reviewed."""
     path, role = member["path"], member["role"]
     if path not in files:
@@ -139,13 +194,32 @@ def _check_member(member: dict[str, Any], files: dict[str, bytes]) -> str:
     data = files[path]
     if hashlib.sha256(data).hexdigest() != member["sha256"] or len(data) != member["size_bytes"]:
         raise PackageError("member_digest", path)
-    corpus = path.startswith(CORPUS_DIRECTORY) and role in CORPUS_ROLES
-    if role != FIXED_MEMBERS.get(path) and not corpus:
+    if not _member_role_matches(path, role, scan_path):
         raise PackageError("member_role", path)
     schema = member["schema_id"]
-    if schema is not None and schema not in PINNED_CONTRACTS:
+    if schema != _ROLE_CONTRACTS.get(role):
         raise PackageError("contract_drift", path)
+    if schema is not None:
+        record = _json(data, path)
+        if (record.get("schema_id"), record.get("schema_version")) != (
+            schema,
+            PINNED_CONTRACTS[schema][0],
+        ):
+            raise PackageError("contract_drift", path)
     return str(role)
+
+
+def _member_role_matches(path: str, role: str, scan_path: str) -> bool:
+    if path == scan_path:
+        return role == SCAN_CONDITION_ROLE
+    if path in FIXED_MEMBERS:
+        return role == FIXED_MEMBERS[path]
+    filename = path.removeprefix(CORPUS_DIRECTORY)
+    if filename == path or "/" in filename:
+        return False
+    return any(
+        filename.endswith(suffix) and role == expected for suffix, expected in _CORPUS_SUFFIXES
+    )
 
 
 def _check_classes(package: BookPackage) -> None:

@@ -61,33 +61,6 @@ rights and enable its source.
   `local-only` book has no export audience.
 - Documentation target: [Book sources](current/book-sources.md).
 
-#### book-package-archive-load
-
-The local package runner archives and projects the pinned book fixture. Acceptance against
-the audited shared prefetched and rebuild paths remains open.
-
-- Serves: `book-sources` -- [Book sources](../design/spec.md#book-sources)
-- Agent status: CLEAR
-- Dependencies: The [local implementation and fixture record](records/0067-book-sources-book-package-archive-load.md)
-  and the [shared engine audit][engine-audit].
-  Reuse the pinned book-ocr fixture in the `dev` extra.
-- User-visible outcome: `kn source run` of an enabled book source reads the package from its
-  location variable, archives it as one blob snapshot, writes the page-and-span evidence rows
-  through the evidence store, opens each reported relation as an unreviewed review item, and
-  stages the scheme proposals for the reviewed vocabulary import. Replay from the archive gives
-  the same evidence IDs and proposal keys.
-- Scope boundary: The book source through the shared prefetched path, its archive placement, the
-  evidence writes, the relation review items, and replay. No canonical fact, no reviewed seed
-  write, no claim extraction from book text, and no book-specific branch in engine code.
-- Data and artifact paths: `src/kn/books/`, `src/kn/engine/`, `tests/books/`, `tests/engine/`.
-- Execution path: Rerun `tests/books/test_archive_load.py` after the engine audit. Verify that
-  the book uses the same package location, batch, checkpoint, and rebuild interfaces as the
-  other prefetched datasets.
-- Acceptance gates: The fixture run commits one blob snapshot and its evidence rows; a repeat is
-  `not_modified`; replay and rebuild reproduce every evidence ID and proposal key; a tampered
-  archive and a package with a missing or unlisted member are refused. `make ci` passes.
-- Documentation target: [Book sources](current/book-sources.md).
-
 #### book-export-exclusion
 
 The staged import marks a `local-only` book with no export audience, but no export path reads that
@@ -96,8 +69,8 @@ interchange packages.
 
 - Serves: `book-sources` -- [Book sources](../design/spec.md#book-sources)
 - Agent status: CLEAR
-- Requires: `book-package-archive-load`
-- Dependencies: The export audience in `kn.books.rights` and the rights filters of each export
+- Dependencies: The [book archive runner](current/book-sources.md#run-and-replay-an-enabled-book-source),
+  the export audience in `kn.books.rights` and the rights filters of each export
   path that exists when the task starts: the Obsidian export, interchange package export, and the
   analytics marts.
 - User-visible outcome: A `local-only` book's documents, evidence, concepts, and relations never
@@ -113,58 +86,6 @@ interchange packages.
   each later export group reruns this fixture. `make ci` passes.
 - Documentation target: [Book sources](current/book-sources.md).
 
-#### book-ocr-release-repin
-
-The book import pins the book-ocr release candidate. The final release follows the owner's checks
-and the consumer verification, and KN must re-pin it without silently accepting a contract change.
-
-- Serves: `book-sources` -- [Book sources](../design/spec.md#book-sources)
-- Agent status: CLEAR
-- Dependencies: The book-ocr `v1.0.0` tag and its release notes; until it exists the task waits.
-- User-visible outcome: KN's `dev` extra and lock pin the final release, and the book tests pass
-  against its fixture.
-- Scope boundary: The pin, the lock, `PINNED_CONTRACTS`, and the integration design. A changed
-  package schema version or digest reopens the consumer acceptance in both repositories instead
-  of being absorbed here.
-- Data and artifact paths: `pyproject.toml`, `uv.lock`, `src/kn/books/contract.py`,
-  `docs/design/integrations/book-ocr.md`.
-- Execution path: Re-pin, compare every contract digest with the release notes, and run
-  `tests/books/`.
-- Acceptance gates: The digests equal the release notes or the difference is routed to both
-  consumer acceptances; `tests/books/` passes against the final fixture; `make ci` passes.
-- Documentation target: [Book sources](current/book-sources.md).
-
-#### book-package-scan-condition
-
-A scan can hold pages twice and lack others. The target book's scan repeats 56 pages, so one
-printed passage would become two evidence rows that count as independent support, and a citation
-to a printed page the scan lacks finds nothing with no record of why. book-ocr marks these
-defects in its vault and will carry them in the package as one scan-condition record
-([book-ocr `book-package-scan-defects`](https://github.com/volod/book-ocr/blob/main/docs/impl/plan.md#book-package-scan-defects)).
-
-- Serves: `book-sources` -- [Book sources](../design/spec.md#book-sources)
-- Agent status: CLEAR
-- Requires: `book-package-archive-load`
-- Dependencies: The book-ocr release whose package schema carries the scan-condition record of
-  the book-ocr plan task
-  [`book-package-scan-defects`](https://github.com/volod/book-ocr/blob/main/docs/impl/plan.md#book-package-scan-defects).
-  Its schema change reopens the consumer acceptance in both repositories.
-- User-visible outcome: A page the scan repeats adds no second piece of independent evidence: its
-  evidence names the first copy. The import report lists the printed pages and chapters the
-  scan lacks and each page's recorded defect.
-- Scope boundary: Verifying and reading the record, linking a repeated page's evidence to its
-  first copy, the import report, and the integration design's member table. The archive keeps
-  the package as published, and book-ocr's detectors stay book-ocr's.
-- Data and artifact paths: `src/kn/books/`, `tests/books/`,
-  `docs/design/integrations/book-ocr.md`.
-- Execution path: Pin the book-ocr fixture that carries the record, then import it with its
-  planted repeated run and folio gap.
-- Acceptance gates: Each repeated page's evidence names its first copy and is not counted twice;
-  the report names the gap's printed range and its contents chapter; a record naming a page
-  outside the manifest's page count refuses the package; replay reproduces every evidence ID.
-  `make ci` passes.
-- Documentation target: [Book sources](current/book-sources.md).
-
 #### book-sources-implementation-audit
 
 A book is the first source whose evidence is a page and span of a document KN did not fetch, so a
@@ -172,8 +93,7 @@ defect in its verification, locators, or rights would cite or export text KN can
 
 - Serves: `book-sources` -- [Book sources](../design/spec.md#book-sources)
 - Agent status: CLEAR
-- Requires: `book-package-archive-load`, `book-export-exclusion`, `book-ocr-release-repin`,
-  `book-package-scan-condition`
+- Requires: `book-export-exclusion`
 - Dependencies: The accepted task records of the group, the book-ocr consumer acceptance record,
   and the [implementation audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Every clause of the book sources specification names its test, and every
@@ -2610,5 +2530,3 @@ rights or its uncertainty could leak into shared output.
 - Acceptance gates: No restricted book content in any export, no accepted match or claim
   without a decision, and `make ci` passes.
 - Documentation target: [Book sources](current/book-sources.md).
-
-[engine-audit]: records/0076-ingestion-engine-ingestion-engine-implementation-audit.md
