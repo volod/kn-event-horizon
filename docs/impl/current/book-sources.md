@@ -114,6 +114,21 @@ count, an out-of-range page, or a broken first-copy link before staging the pack
 | `kn.engine.packages.runner` | Shared local acquisition, blob snapshots, checkpoints, and package rebuild |
 | `kn.domains.space.books` | The space domain's prefetched package adapter entry point |
 
+## Owner-approved local reference source
+
+The owner enabled one whole-scan package for manual private local use, with a 3,650-day raw
+retention period, forbidden raw redistribution, and export audience `none`. The profile,
+catalogue decision, and evidence are under `$DATA_DIR/book-import/0079-approval/`. The private
+checkout copy uses a dedicated local PostgreSQL database and archive. With the default
+`DATA_DIR`, run from the project root:
+
+```bash
+bash .data/book-import/0079-approval/kn-local.sh source status local-sources/new-smad.yaml
+```
+
+The [approval record](../records/0079-book-sources-approve-book-source.md) records the enabled
+whole-scan import, archive verification, and unchanged retry.
+
 ## Verification
 
 - `tests/books/` builds the fixture package from the pinned `book_ocr.testing` release on the CPU

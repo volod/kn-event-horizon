@@ -36,31 +36,6 @@ archive.
 
 ### Recovered book sources -- `book-sources`
 
-#### approve-book-source
-
-A real book is the owner's material under the owner's rights. Only the owner can review those
-rights and enable its source.
-
-- Serves: `book-sources` -- [Book sources](../design/spec.md#book-sources)
-- Lane: HUMAN
-- Agent status: HUMAN-GATED
-- Dependencies: Agent support: a book source configuration from the
-  [template](../guide/templates/book-source.yaml), the staged import report, and its enablement
-  evidence. Keep the private files untracked and use a checkout-relative profile for enablement.
-  Human step that gates completion:
-  the owner records the rights review, the declared class, and the enabled decision.
-- User-visible outcome: An enabled book source whose rights review names its class and export
-  policy.
-- Scope boundary: One decision per book. No book content in the repository.
-- Data and artifact paths: The owner's private configuration directory and
-  `$DATA_DIR/book-import/`.
-- Execution path: The agent prepares the configuration and import report; the owner reviews and
-  enables.
-- Human step: Review the rights and approve the source.
-- Acceptance gates: The enabled configuration validates, its class equals the package's, and a
-  `local-only` book has no export audience.
-- Documentation target: [Book sources](current/book-sources.md).
-
 #### book-export-exclusion
 
 The staged import marks a `local-only` book with no export audience, but no export path reads that
