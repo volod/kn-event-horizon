@@ -97,6 +97,46 @@ The report lists missing printed ranges and the chapters in those gaps. A scan-c
 member is required, even for a clean scan. KN refuses a record for a different source or page
 count, an out-of-range page, or a broken first-copy link before staging the package.
 
+## Export exclusion
+
+A book's evidence keeps its package class, `local-only` or `redistributable`, as its rights
+statement, so its evidence IDs survive a later rights review. An export decides from the book
+source's current review instead:
+
+| Class and export policy | Export audience | Reaches |
+| --- | --- | --- |
+| `local-only`, `forbidden` | `none` | No export |
+| `local-only` or `redistributable`, `owner_private` without an owner export approval reference | `none` | No export |
+| `local-only` or `redistributable`, `owner_private` with `owner_export_approval_reference` | `owner` | The owner's private exports |
+| `redistributable`, `permitted` | `shared` | Owner and shared exports |
+| `redistributable`, `forbidden` or `restricted` | `none` | No export |
+
+An export calls `kn.books.rights`:
+
+- `current_rights(policy)` reads a book's rights from its enabled profile's `BookPolicy`;
+- `reader_audience(reader, books, rights=None)` returns the evidence `Audience` for an `owner` or
+  `shared` export. It guards both book classes and releases only the books, given by source ID,
+  whose audience reaches the reader. A book the export does not pass is never released;
+- `export_evidence(rows, audience)` keeps the permitted evidence rows and counts the withheld
+  `evidence` and their book `documents`;
+- `export_proposals(rows, licence, source_id, audience)` keeps a book's classified reconciliation
+  rows or none of them, and counts the withheld rows by kind (`concept`, `entity`, `proposal`,
+  `mapping`, `relation`).
+
+Canonical selection and the lineage view apply the same `Audience`: a claim whose book is not
+released is ineligible and left out of explanations, and lineage counts it under `withheld`.
+An operator's restricted `kn lineage --permit` audience releases no book. The reviewed SKOS export
+reads only reviewed vocabulary, so a staged book scheme never reaches it.
+
+The shared fixture `tests/books/export_rights.py` stages the fixture book through `kn book import`
+under five reviews: `local-only` with `forbidden`, `owner_private` without and with owner approval,
+and `redistributable` with `forbidden` and `permitted`. Its `book_rights_cases` pytest fixture is
+registered for the whole suite. An export suite wraps its export in a function that receives the
+reader's audience and the cases, and returns row counts written and excluded per book source.
+`check_export` requires each book to reach only its readers, every withheld book to be counted,
+and an export that knows no book to release none. The Obsidian export, interchange packages, and
+analytics marts do not exist yet; their plan tasks and audits rerun this fixture.
+
 ## Modules
 
 | Module | Role |
@@ -108,7 +148,7 @@ count, an out-of-range page, or a broken first-copy link before staging the pack
 | `kn.books.scan_condition` | Scan-condition verification and first-copy links |
 | `kn.books.locators` | Citation index, evidence spans split around markers, and first-copy span resolution |
 | `kn.books.schemes` | Classification and the SKOS consistency check |
-| `kn.books.rights` | Class-to-policy binding and the export audience |
+| `kn.books.rights` | Class-to-policy binding, the export audience, reader audiences, and export filters |
 | `kn.books.importer` | The staged import and `not_modified` |
 | `kn.books.archive_load` | Evidence store writes, relation review items, and archive-keyed reconciliation |
 | `kn.engine.packages.runner` | Shared local acquisition, blob snapshots, checkpoints, and package rebuild |
@@ -138,6 +178,10 @@ whole-scan import, archive verification, and unchanged retry.
   retained members, evidence IDs, review items, and proposal keys after replay and rebuild.
   It also tests invalid packages, blob tampering, configuration changes, and retry.
 - `tests/engine/test_package_files.py` checks the reader against hostile archives and links.
+- `tests/books/test_export_rights.py` runs the shared book-rights fixture through the export
+  filters, canonical selection, the lineage view, and the reviewed SKOS export. The
+  [export exclusion record](../records/0080-book-sources-book-export-exclusion.md) holds the
+  acceptance evidence.
 - The [archive-load record](../records/0067-book-sources-book-package-archive-load.md)
   records the archive and rebuild checks after the shared-engine audit.
 - The [release re-pin](../records/0077-book-sources-book-ocr-release-repin.md) records the
@@ -147,7 +191,9 @@ whole-scan import, archive verification, and unchanged retry.
 ## Known limitations
 
 - Book packages use local locations.
-- KN's export paths do not exist yet, so the `local-only` exclusion is checked at import as the
-  export audience; the export-time check is `book-export-exclusion`.
+- The Obsidian export, interchange packages, and analytics marts do not exist yet. The exclusion
+  is proven on today's rights-filtered paths and must pass again in each export's own suite.
+- Exports read a book's rights from its enabled profile. A book whose profile an export does not
+  load is withheld, not shown.
 - Printed cross-references (`references.json`) stay in the package and are not imported.
 - Locators are text in the existing `page` locator kind; no locator contract change was needed.

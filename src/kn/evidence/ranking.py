@@ -86,12 +86,24 @@ DEFAULT_AUDIENCE = "internal"
 
 
 class Audience(Frozen):
-    """Whose selection this is; `rights` None permits every rights statement."""
+    """Whose selection this is; `rights` None permits every other rights statement.
+
+    A `guarded` statement reaches the audience only from a `released` source, whatever `rights`
+    says, because its export decision belongs to the source's current rights review.
+    """
 
     name: Text = DEFAULT_AUDIENCE
     rights: frozenset[Text] | None = None
+    guarded: frozenset[Text] = frozenset()
+    released: frozenset[Text] = frozenset()
 
-    def permits(self, rights: str) -> bool:
+    @property
+    def unrestricted(self) -> bool:
+        return self.rights is None and not self.guarded
+
+    def permits(self, rights: str, source_id: str | None = None) -> bool:
+        if rights in self.guarded and source_id not in self.released:
+            return False
         return self.rights is None or rights in self.rights
 
 
@@ -221,7 +233,7 @@ def _exclusion(
     rank = RANK_ORDER.index(criteria.source_rank)
     evidence = EVIDENCE_ORDER.index(claim.evidence_class)
     checks: tuple[tuple[bool, Exclusion], ...] = (
-        (not context.audience.permits(claim.evidence.rights), "rights"),
+        (not context.audience.permits(claim.evidence.rights, claim.evidence.source_id), "rights"),
         (is_signal(claim.source_id) or is_signal(criteria.source_id), "signal"),
         (claim.evidence_class == NEVER_ELIGIBLE_CLASS, "extracted_candidate"),
         (claim.key in context.reviews.rejected, "rejected"),

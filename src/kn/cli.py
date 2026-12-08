@@ -18,13 +18,14 @@ from sqlalchemy.exc import SQLAlchemyError
 from kn.archive.config import INDEX_VARIABLE, ROOT_VARIABLE
 from kn.archive.model import ArchiveError
 from kn.books import import_book_package
+from kn.books.rights import named_audience
 from kn.contracts.diagnostics import ContractError
 from kn.db.rebuild import RebuildRefused
 from kn.domains.space.satcom.operations import satcom_operation
 from kn.engine.checkpoints import DEFAULT_SCOPE
 from kn.engine.packages.files import PackageError
 from kn.engine.runner import source_operation
-from kn.evidence.ranking import DEFAULT_AUDIENCE, Audience
+from kn.evidence.ranking import DEFAULT_AUDIENCE
 from kn.i18n import Translator
 from kn.i18n.output import render_result
 from kn.i18n.parser import OperatorParser, parse_json_option
@@ -362,7 +363,7 @@ def _run(args: argparse.Namespace, translator: Translator) -> dict[str, object]:
         return _identity(args, translator)
     if args.command == "lineage":
         rights = None if args.permit is None else frozenset(args.permit)
-        audience = Audience(name=args.audience, rights=rights)
+        audience = named_audience(args.audience, rights)
         return lineage_operation(_journal(args), args.reference, args.field, audience)
     if args.command == "info":
         return asdict(project_info())

@@ -36,31 +36,6 @@ archive.
 
 ### Recovered book sources -- `book-sources`
 
-#### book-export-exclusion
-
-The staged import marks a `local-only` book with no export audience, but no export path reads that
-mark yet, so nothing proves that its rows stay out of dashboards, Obsidian exports, and
-interchange packages.
-
-- Serves: `book-sources` -- [Book sources](../design/spec.md#book-sources)
-- Agent status: CLEAR
-- Dependencies: The [book archive runner](current/book-sources.md#run-and-replay-an-enabled-book-source),
-  the export audience in `kn.books.rights` and the rights filters of each export
-  path that exists when the task starts: the Obsidian export, interchange package export, and the
-  analytics marts.
-- User-visible outcome: A `local-only` book's documents, evidence, concepts, and relations never
-  appear in any KN export, and an owner-approved `owner_private` book reaches only the owner's
-  exports.
-- Scope boundary: A shared book-rights fixture that every export suite runs, and the filter calls
-  it needs. Export features themselves stay with their groups.
-- Data and artifact paths: `src/kn/books/rights.py`, `tests/books/`, and each export suite.
-- Execution path: Load the fixture book as `local-only`, `owner_private`, and `redistributable`
-  with a `permitted` policy, then run every existing export.
-- Acceptance gates: Every existing export holds zero rows from the `local-only` book and counts
-  them as excluded; the owner-approved case reaches only the owner audience; the export audit of
-  each later export group reruns this fixture. `make ci` passes.
-- Documentation target: [Book sources](current/book-sources.md).
-
 #### book-sources-implementation-audit
 
 A book is the first source whose evidence is a page and span of a document KN did not fetch, so a
@@ -68,7 +43,6 @@ defect in its verification, locators, or rights would cite or export text KN can
 
 - Serves: `book-sources` -- [Book sources](../design/spec.md#book-sources)
 - Agent status: CLEAR
-- Requires: `book-export-exclusion`
 - Dependencies: The accepted task records of the group, the book-ocr consumer acceptance record,
   and the [implementation audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Every clause of the book sources specification names its test, and every
@@ -283,7 +257,9 @@ tracking are available.
 - Acceptance gates: Two exports are byte-identical and every hash verifies. Restricted data is
   absent and counted. Lifecycle redirects and delta watermarks remain correct. Optional human
   metadata preserves nulls, purpose and target version; unsupported fields appear in the loss
-  report. A partial package never becomes visible. `make ci` passes.
+  report. A partial package never becomes visible. The shared [book-rights
+  fixture](current/book-sources.md#export-exclusion) passes `check_export` for the package.
+  `make ci` passes.
 - Documentation target: `current/data-interchange.md` listed in the [areas index](current.md#areas).
 
 #### exchange-binding-ledger
@@ -367,9 +343,10 @@ counterparts depend on it costs a major contract version.
   echo that differs only by rounding, and import a package that declares a newer minor version.
 - Acceptance gates: Every planted diff gets its expected class. Repeated and reordered imports are
   idempotent. An echo never becomes a new claim. A package from an unknown major version is refused
-  with a report. Every finding has a severity, evidence, and a disposition, no `blocker` is
-  accepted, and every fix starts from a failing regression test. `make ci` passes with the scheduled
-  tasks in the plan.
+  with a report. The shared [book-rights fixture](current/book-sources.md#export-exclusion) passes
+  again. Every finding has a severity, evidence, and a disposition, no `blocker` is accepted, and
+  every fix starts from a failing regression test. `make ci` passes with the scheduled tasks in the
+  plan.
 - Documentation target: `current/data-interchange.md` listed in the [areas index](current.md#areas).
 
 ### InvenTree adapter and upgrade -- `inventree-exchange`
@@ -574,7 +551,8 @@ KN knowledge must reach InvenTree only through deterministic, approved, verifiab
 - Acceptance gates: A plan is deterministic. A second apply is a no-op. Every written value reads
   back equal. A manual InvenTree edit to a KN-owned field is imported as an owner claim and never
   overwritten. A no-redistribution value never appears in a plan. An unapproved or drifted instance
-  refuses to apply.
+  refuses to apply. The shared [book-rights fixture](current/book-sources.md#export-exclusion)
+  passes `check_export` for the plan.
 - Documentation target: `current/inventree-exchange.md` listed in the
   [areas index](current.md#areas).
 
@@ -1008,8 +986,9 @@ Users need a safe, read-only Obsidian subset of the knowledge base.
 - Execution path: Fixture-domain tests for link closure, explicit references, escaping, traversal
   names, oversized selections, and restricted rights.
 - Acceptance gates: Manifest hashes verify. Every internal link resolves or is an explicit
-  reference. A repeated export is identical. Restricted content and secrets are absent. An
-  oversized selection is refused.
+  reference. A repeated export is identical. Restricted content and secrets are absent. An oversized
+  selection is refused. The shared [book-rights fixture](current/book-sources.md#export-exclusion)
+  passes `check_export` for the vault.
 - Documentation target: A new `current/obsidian-export.md` page listed in the
   [areas index](current.md#areas).
 
@@ -1056,7 +1035,8 @@ once a vault is shared.
 - Execution path: Rerun the group's acceptance commands, then work through the audit checks. Export
   twice and compare bytes, export after a merge and a retire, and plant a restricted value, names
   that differ only in case, and a reserved file name.
-- Acceptance gates: Two exports give identical bytes. No restricted value appears in the vault.
+- Acceptance gates: Two exports give identical bytes. No restricted value appears in the vault,
+  and the shared [book-rights fixture](current/book-sources.md#export-exclusion) passes again.
   Links to merged or retired objects resolve to successors. File names are valid on Linux, macOS,
   and Windows. Every finding has a severity, evidence, and a disposition, no `blocker` is accepted,
   and every fix starts from a failing regression test. `make ci` passes with the scheduled tasks in
@@ -1197,9 +1177,11 @@ Dashboards may read only reviewed, tested marts.
 - Data and artifact paths: `analytics/dbt/`, `generated/dbt/`, `tests/analytics/`.
 - Execution path: Build against the rebuilt fixture archive, with dbt tests for keys,
   comparability filters, and unknown handling.
-- Acceptance gates: `dbt build` passes on fixtures and archived samples. No mart turns unknown
-  into zero. Incomparable tariffs are filtered. Operations mart rows agree with source status
-  for a fixture stream before and after an archive replay.
+- Acceptance gates: `dbt build` passes on fixtures and archived samples. No mart turns unknown into
+  zero. Incomparable tariffs are filtered. Operations mart rows agree with source status for a
+  fixture stream before and after an archive replay. The shared [book-rights
+  fixture](current/book-sources.md#export-exclusion) passes `check_export` for every mart that reads
+  evidence.
 - Documentation target: `current/space-dashboards.md` listed in the
   [areas index](current.md#areas).
 
@@ -1296,9 +1278,10 @@ right before other domains reuse the pattern.
   and deploy twice, explain a sample of values from each dashboard, and open each dashboard with an
   empty filter result and a stale source.
 - Acceptance gates: Every sampled value explains down to its raw record. A repeated deploy changes
-  nothing. Empty and stale states show a message, not an error or a silent zero. Every finding has a
-  severity, evidence, and a disposition, no `blocker` is accepted, and every fix starts from a
-  failing regression test. `make ci` passes with the scheduled tasks in the plan.
+  nothing. The shared [book-rights fixture](current/book-sources.md#export-exclusion) passes again
+  for every mart. Empty and stale states show a message, not an error or a silent zero. Every
+  finding has a severity, evidence, and a disposition, no `blocker` is accepted, and every fix
+  starts from a failing regression test. `make ci` passes with the scheduled tasks in the plan.
 - Documentation target: `current/space-dashboards.md` listed in the [areas index](current.md#areas).
 
 #### review-space-dashboards
@@ -1717,8 +1700,10 @@ Comparisons need marts that only ever group matched condition sets.
 - Data and artifact paths: `analytics/dbt/models/microelectronics/`, `tests/analytics/`.
 - Execution path: dbt tests for comparison-group isolation, unit normalization, and unknown
   handling.
-- Acceptance gates: Fixtures prove that incomparable records never share a comparison group.
-  Missing conditions are listed. No score is computed with incomplete rubric inputs.
+- Acceptance gates: Fixtures prove that incomparable records never share a comparison group. Missing
+  conditions are listed. No score is computed with incomplete rubric inputs. The shared [book-rights
+  fixture](current/book-sources.md#export-exclusion) passes `check_export` for every mart that reads
+  evidence.
 - Documentation target: A new `current/microelectronics-dashboards.md` page listed in the
   [areas index](current.md#areas).
 

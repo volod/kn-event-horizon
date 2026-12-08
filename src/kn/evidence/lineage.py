@@ -129,7 +129,9 @@ def evidence_view(
 
     def permitted(row: Row) -> bool:
         found = records.get(row["evidence_id"])
-        return audience.rights is None if found is None else audience.permits(found["rights"])
+        if found is None:
+            return audience.unrestricted
+        return audience.permits(found["rights"], found["source_id"])
 
     shown = view.keep("claims", claims, permitted)
     visible = {row["claim_key"] for row in shown}
@@ -142,7 +144,7 @@ def evidence_view(
 
     def allowed(key: str | None) -> bool:
         """A claim the view does not hold has unknown rights; only an open audience sees it."""
-        return key is None or key in visible or (key not in keys and audience.rights is None)
+        return key is None or key in visible or (key not in keys and audience.unrestricted)
 
     facts = rows.rows(
         "canonical_facts", "kn_id", kn_ids, audience=audience.name, knowledge_to=None, **fields
@@ -161,7 +163,8 @@ def _evidence(
             view.gaps.append(gap("evidence_missing", key))
             continue
         item = jsonable(found)
-        if item["excerpt_rights"] is not None and not audience.permits(item["excerpt_rights"]):
+        excerpt = item["excerpt_rights"]
+        if excerpt is not None and not audience.permits(excerpt, item["source_id"]):
             item.update(excerpt=None, excerpt_rights=None)
             view.withheld["excerpts"] += 1
         shown.append(item)

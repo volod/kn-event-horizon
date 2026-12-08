@@ -76,8 +76,11 @@ The published `v1.0.0` package feeds staged import and the shared prefetched arc
 [Release re-pin](../../impl/records/0077-book-sources-book-ocr-release-repin.md)
 [Scan-condition acceptance](../../impl/records/0078-book-sources-book-package-scan-condition.md)
 
-The remaining KN work is the owner's enablement decision for a real book and the
-[export exclusion gate](../../impl/plan.md#book-export-exclusion). The staged import
+The owner enabled a real book in
+[record 0079](../../impl/records/0079-book-sources-approve-book-source.md), and the
+[export exclusion](../../impl/current/book-sources.md#export-exclusion) holds every KN export to
+the book's current export audience. The remaining KN work is the group's
+[implementation audit](../../impl/plan.md#book-sources-implementation-audit). The staged import
 supplies book-ocr's Stage 3 consumer evidence.
 
 ## What would change this design

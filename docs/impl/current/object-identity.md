@@ -86,7 +86,9 @@ is missing, or a fact naming a claim the view does not hold, is shown only to an
 permits every rights statement. An excerpt whose `excerpt_rights` are not permitted is removed
 from evidence the audience may see. Identity attributes and match features carry no rights
 statement, so a restricted audience sees none of their values. `withheld` counts each kind of
-withheld row and never shows its content.
+withheld row and never shows its content. A restricted audience never receives book evidence, even
+when `--permit` lists `local-only` or `redistributable`; only an export's
+[reader audience](book-sources.md#export-exclusion) releases a book.
 
 `gaps` reports `claim_record_missing`, `claim_version_missing` and `claim_change_set_missing` for a
 visible claim the identity journal cannot place, `evidence_missing`, `fact_claim_missing`, and
