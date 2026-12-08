@@ -2,7 +2,8 @@
 
 A locator names a PDF page and a character span of a projected document:
 `page=<n>;chars=<start>-<end>;doc=<doc-id>`. A span that touches an uncertainty marker is
-refused as evidence, and so is a span that leaves its block or names another page.
+refused as evidence, and so is a span that leaves its block or names another page. Pages and
+offsets are JSON integers, and a document ID must survive a locator round trip.
 """
 
 import re
@@ -39,6 +40,28 @@ def parse_locator(locator: str) -> Span:
     return Span(doc_id, int(page), int(start), int(end))
 
 
+def cited_span(doc_id: object, page: object, start: object, end: object) -> Span:
+    """A span that package JSON names; any other value than an integer is a malformed member."""
+    if not isinstance(doc_id, str):
+        raise TypeError("a document ID is text")
+    return Span(doc_id, _integer(page), _integer(start), _integer(end))
+
+
+def _integer(value: object) -> int:
+    """A float, text, or boolean would move a span or make a locator that cannot be parsed."""
+    if type(value) is not int:
+        raise TypeError("pages and offsets are integers")
+    return value
+
+
+def _locatable(doc_id: str) -> bool:
+    probe = Span(doc_id, 1, 0, 1)
+    try:
+        return parse_locator(probe.locator()) == probe
+    except ValueError:
+        return False
+
+
 @dataclass(frozen=True, slots=True)
 class Block:
     block_id: str
@@ -62,13 +85,13 @@ class Document:
     markers: tuple[tuple[int, int], ...]
 
     def evidence_spans(self) -> Iterator[Span]:
-        """Each block, split around its markers; marker text never becomes evidence."""
+        """Each block, split around every marker it overlaps; marker text never becomes evidence."""
         for block in self.blocks:
             if block.duplicate:
                 continue
             cursor = block.start
             for start, end in self.markers:
-                if block.start <= start < block.end:
+                if start < block.end and block.start < end:
                     if start > cursor:
                         yield Span(self.doc_id, block.page, cursor, start)
                     cursor = max(cursor, end)
@@ -108,6 +131,8 @@ def corpus_index(package: BookPackage) -> dict[str, Document]:
     documents: dict[str, Document] = {}
     for path in package.members("document"):
         doc_id = path.removeprefix(CORPUS_DIRECTORY)
+        if not _locatable(doc_id):
+            raise PackageError("citation_document", path)
         citations = CORPUS_DIRECTORY + doc_id.removesuffix(DOCUMENT_SUFFIX) + CITATIONS_SUFFIX
         if package.roles.get(citations) != "citations":
             raise PackageError("missing_citations", path)
@@ -166,7 +191,7 @@ def _document(
     blocks: list[Block] = []
     markers: list[tuple[int, int]] = []
     for page in sidecar["pages"]:
-        number = int(page["page"])
+        number = _integer(page["page"])
         if not 1 <= number <= page_count:
             raise PackageError("citation_page", path)
         for block in page["blocks"]:
@@ -181,11 +206,13 @@ def _block(
     block: dict[str, Any], page: int, text: str, path: str, markers: list[tuple[int, int]]
 ) -> Block:
     """One cited block; its markers must cover exactly a marker token inside it."""
-    item = Block(block["block_id"], page, int(block["char_start"]), int(block["char_end"]))
+    item = Block(
+        block["block_id"], page, _integer(block["char_start"]), _integer(block["char_end"])
+    )
     if not 0 <= item.start <= item.end <= len(text):
         raise PackageError("citation_span", path)
     for marker in block["markers"]:
-        start, end = int(marker["char_start"]), int(marker["char_end"])
+        start, end = _integer(marker["char_start"]), _integer(marker["char_end"])
         inside = item.start <= start < end <= item.end
         if not inside or not MARKER.fullmatch(text[start:end]):
             raise PackageError("citation_marker", path)

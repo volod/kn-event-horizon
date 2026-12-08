@@ -34,33 +34,6 @@ archive.
 
 ## Implementation Tasks
 
-### Recovered book sources -- `book-sources`
-
-#### book-sources-implementation-audit
-
-A book is the first source whose evidence is a page and span of a document KN did not fetch, so a
-defect in its verification, locators, or rights would cite or export text KN cannot stand behind.
-
-- Serves: `book-sources` -- [Book sources](../design/spec.md#book-sources)
-- Agent status: CLEAR
-- Dependencies: The accepted task records of the group, the book-ocr consumer acceptance record,
-  and the [implementation audit](../guide/planning-workflow.md#implementation-audits) checks.
-- User-visible outcome: Every clause of the book sources specification names its test, and every
-  finding has a disposition.
-- Scope boundary: Focus: package identity against `not_modified` across directory and ZIP forms
-  and importer changes; locators against citation sidecars and markers; classification against
-  KN's reviewed vocabulary; the class on every member and the export audience; replay and rebuild;
-  hostile archives. Fixes only; new behavior becomes plan tasks.
-- Data and artifact paths: `src/kn/books/`, `src/kn/engine/packages/`, `tests/books/`,
-  `docs/impl/plan.md`, and the task record.
-- Execution path: Rerun the group's acceptance commands, plant a marker-overlapping evidence
-  span, a member with another class, a rebuilt ZIP, and a changed configuration, and import a
-  whole recovered book on the owner's host.
-- Acceptance gates: Each planted hazard is refused or classified as the specification states; the
-  whole-book import's counts, time, and peak memory are recorded; every finding has a severity,
-  evidence, and a disposition, and no `blocker` is accepted. `make ci` passes.
-- Documentation target: [Book sources](current/book-sources.md).
-
 ### Parts and measurements -- `part-supply-model`
 
 #### vendor-information-coverage
@@ -2419,7 +2392,7 @@ recovered text, so a reader has no route from a KN note to the passage it cites.
 
 - Serves: `book-sources` -- [Book sources](../design/spec.md#book-sources)
 - Agent status: CLEAR
-- Requires: `obsidian-export-implementation-audit`, `book-sources-implementation-audit`
+- Requires: `obsidian-export-implementation-audit`
 - Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: The `vault_file` and `vault_anchor` of each citation row in the package.
 - User-visible outcome: A KN evidence note that cites a book names the PDF page and the book vault
@@ -2439,8 +2412,8 @@ but nothing proposes the match, so the reviewer starts every one from a label.
 
 - Serves: `book-sources` -- [Book sources](../design/spec.md#book-sources)
 - Agent status: CLEAR
-- Requires: `book-sources-implementation-audit`
-- Dependencies: The identity match engine and the reviewed vocabulary.
+- Dependencies: The identity match engine, the reviewed vocabulary, and the
+  [book sources audit](records/0081-book-sources-book-sources-implementation-audit.md).
 - User-visible outcome: Each `needs_mapping` concept and typed term carries scored match
   candidates with their method, reviewable through `kn review`.
 - Scope boundary: Candidates only; a label alone never merges, and a decision stays a KN review.
@@ -2456,7 +2429,7 @@ A book's statements stay as text spans; KN cannot yet propose claims from them f
 
 - Serves: `book-sources` -- [Book sources](../design/spec.md#book-sources)
 - Agent status: RUN NEEDED
-- Requires: `ai-extraction-implementation-audit`, `book-sources-implementation-audit`
+- Requires: `ai-extraction-implementation-audit`
 - Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: The local extraction service and its gate; a book whose rights permit
   extraction.

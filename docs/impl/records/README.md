@@ -95,8 +95,9 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0078 | `book-package-scan-condition` | [book-package-scan-condition](0078-book-sources-book-package-scan-condition.md) |
 | 0079 | `approve-book-source` | [Approve local book source](0079-book-sources-approve-book-source.md) |
 | 0080 | `book-export-exclusion` | [Book export exclusion](0080-book-sources-book-export-exclusion.md) |
+| 0081 | `book-sources-implementation-audit` | [Book sources audit](0081-book-sources-book-sources-implementation-audit.md) |
 
-Next unused sequence is `0081`.
+Next unused sequence is `0082`.
 
 [retention-record]: 0073-ingestion-engine-capture-retention-enforcement.md
 [rebuild-record]: 0074-ingestion-engine-rebuild-from-raw.md

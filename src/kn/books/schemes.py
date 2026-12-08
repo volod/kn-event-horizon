@@ -7,18 +7,16 @@ assertion awaiting review, and a label equal to a reviewed KN concept is a mappi
 never a merge.
 """
 
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from rdflib import Graph, URIRef
-from rdflib import Literal as RdfLiteral
-from rdflib.namespace import DCTERMS, RDF, SKOS
-
 from kn.books.contract import GRAPH, MAPPINGS, MARKER, ONTOLOGY
 from kn.books.contract import SKOS as SKOS_MEMBER
-from kn.books.locators import Document, Span
+from kn.books.locators import Document, cited_span
 from kn.books.package import BookPackage
+from kn.books.skos import skos_concept_ids
 from kn.engine.packages.files import PackageError
 from kn.semantic.terms import normalized_label
 
@@ -65,27 +63,32 @@ def classify(
     reviewed_labels: Mapping[str, str],
 ) -> BookScheme:
     namespace = f"{domain}.book_{package.source_sha256[:16]}"
-    ontology = package.json(ONTOLOGY)
-    try:
+    ontology, graph = package.json(ONTOLOGY), package.json(GRAPH)
+    with _shape(ONTOLOGY):
         concepts = _concepts(ontology["concepts"], namespace, documents, reviewed_labels, package)
-        graph = package.json(GRAPH)
+        proposals = [_proposal(item, package) for item in ontology["proposals"]]
+    with _shape(GRAPH):
         entities = [
             _entity(node, documents, package) for node in graph["nodes"] if node["kind"] == ENTITY
         ]
-        _check_skos(package, {row.book_id for row in (*concepts, *entities)})
-        status = {row.book_id: row for row in concepts}
-        rows = [
-            *concepts,
-            *entities,
-            *(_proposal(item, package) for item in ontology["proposals"]),
-            *_mappings(package.json(MAPPINGS)["mappings"], status, documents, package),
-            *_relations(graph["edges"], status, documents, package),
-        ]
+    _check_skos(package, {row.book_id for row in (*concepts, *entities)})
+    status = {row.book_id: row for row in concepts}
+    with _shape(MAPPINGS):
+        mappings = _mappings(package.json(MAPPINGS)["mappings"], status, documents, package)
+    with _shape(GRAPH):
+        relations = _relations(graph["edges"], status, documents, package)
+    return BookScheme(namespace, (*concepts, *entities, *proposals, *mappings, *relations))
+
+
+@contextmanager
+def _shape(member: str) -> Iterator[None]:
+    """A row that lacks a field or holds another type is a malformed `member`."""
+    try:
+        yield
     except (KeyError, TypeError, ValueError) as error:
         if isinstance(error, PackageError):
             raise
-        raise PackageError("member_shape", ONTOLOGY) from None
-    return BookScheme(namespace, tuple(rows))
+        raise PackageError("member_shape", member) from None
 
 
 def _qualified(package: BookPackage, book_id: str) -> str:
@@ -103,7 +106,7 @@ def _resolve_item(row: Row, item: dict[str, Any], documents: Mapping[str, Docume
     if locator is None:
         row.refused.append({"document": item["doc_id"], "reason": "missing_page_locator"})
         return
-    span = Span(item["doc_id"], locator["page"], item["char_start"], item["char_end"])
+    span = cited_span(item["doc_id"], locator["page"], item["char_start"], item["char_end"])
     document = documents.get(span.doc_id)
     reason = "unknown_document" if document is None else document.refusal(span, locator["block_id"])
     if reason is not None:
@@ -151,7 +154,8 @@ def _concepts(
             row.reason = f"label equals reviewed KN concept {match}; matching is a KN review"
         else:
             row.reason = "native unverified book concept with page-and-span evidence"
-        labels.setdefault(key, row.term_id)
+        if row.status != "rejected":
+            labels.setdefault(key, row.term_id)
         rows.append(row)
     return rows
 
@@ -259,22 +263,7 @@ def _relations(
     return rows
 
 
-def _check_skos(package: BookPackage, concept_ids: set[str]) -> None:
-    """The SKOS copy carries the same concepts and the same class as the ontology record."""
-    graph = Graph()
-    try:
-        graph.parse(data=package.decoded(SKOS_MEMBER), format="turtle")
-    except (SyntaxError, ValueError):
-        raise PackageError("member_shape", SKOS_MEMBER) from None
-    schemes = list(graph.subjects(RDF.type, SKOS.ConceptScheme))
-    rights = {graph.value(scheme, DCTERMS.accessRights) for scheme in schemes}
-    if len(schemes) != 1 or rights != {RdfLiteral(package.licence)}:
-        raise PackageError("member_licence", SKOS_MEMBER)
-    prefix = f"urn:book-ocr:ontology:{package.source_sha256}:"
-    found = {
-        _qualified(package, str(subject).removeprefix(prefix))
-        for subject in graph.subjects(RDF.type, SKOS.Concept)
-        if isinstance(subject, URIRef) and str(subject).startswith(prefix)
-    }
-    if found != concept_ids:
+def _check_skos(package: BookPackage, book_ids: set[str]) -> None:
+    """The SKOS copy carries the same concepts and typed terms as the package records."""
+    if {_qualified(package, item) for item in skos_concept_ids(package)} != book_ids:
         raise PackageError("skos_mismatch", SKOS_MEMBER)

@@ -1937,7 +1937,7 @@ ready required tasks in written order before optional work.
 | 24 | `operations-hardening` | planned | Restore drill, performance gate, and security suite pass on the target host with measured objectives | - |
 | 25 | `release-readiness` | planned | Migration mode preserves data, refuses breaking changes and rebuild, freezes the interchange contract, and every evaluation has evidence | - |
 | 26 | `ai-extraction` | planned | Labeled fixtures show zero unsupported published claims within the VRAM budget; ingestion is unaffected without it | - |
-| 27 | `book-sources` | planned | The pinned fixture package imports with page-and-span evidence and a classified reconciliation, `local-only` has no export audience, repetition is `not_modified`, and hostile packages are refused | [Book package import](../impl/current/book-sources.md) |
+| 27 | `book-sources` | shipped | The pinned fixture package imports with page-and-span evidence and a classified reconciliation, `local-only` has no export audience, repetition is `not_modified`, and hostile packages are refused | [Book sources](../impl/current/book-sources.md) |
 
 ## Extending This Specification
 

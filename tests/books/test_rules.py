@@ -1,11 +1,13 @@
 """Locator and classification rules, and the `kn book import` command surface."""
 
+import ast
 import json
 import logging
 from pathlib import Path
 
 import pytest
 
+import kn
 from kn.books.locators import Block, Document, Span, corpus_index, parse_locator
 from kn.books.package import read_book_package
 from kn.books.profile import book_source_profile
@@ -87,3 +89,16 @@ def test_the_command_names_a_refused_member(
     assert main([*arguments, "--data-dir", str(tmp_path / "data")]) == 1
     error = json.loads(caplog.records[-1].message)["error"]
     assert error == {"code": "E_PACKAGE", "reason": "unlisted_member", "member": "extra.json"}
+
+
+def test_the_runtime_never_imports_book_ocr() -> None:
+    """KN reads the package format only; recovery, OCR, and models stay in book-ocr."""
+    for path in Path(kn.__file__).parent.rglob("*.py"):
+        for node in ast.walk(ast.parse(path.read_bytes())):
+            if isinstance(node, ast.Import):
+                names = [alias.name for alias in node.names]
+            elif isinstance(node, ast.ImportFrom):
+                names = [node.module or ""]
+            else:
+                continue
+            assert not any(name.partition(".")[0] == "book_ocr" for name in names), path

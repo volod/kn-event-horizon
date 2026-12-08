@@ -43,6 +43,22 @@ def test_a_directory_and_its_zip_have_one_identity(tmp_path: Path) -> None:
     assert snapshot_identity(files) == snapshot_identity(read_package_files(archive, LIMITS))
 
 
+def test_a_zip_with_directory_entries_has_the_directory_identity(tmp_path: Path) -> None:
+    """Common ZIP writers add an empty entry per folder; it holds no member."""
+    directory = tmp_path / "package"
+    (directory / "nested").mkdir(parents=True)
+    (directory / "a.json").write_bytes(b"{}")
+    (directory / "nested/b.txt").write_bytes(b"b")
+    entries: list[tuple[zipfile.ZipInfo | str, bytes]] = [
+        ("nested/", b""),
+        ("nested/b.txt", b"b"),
+        ("a.json", b"{}"),
+    ]
+    files = read_package_files(_zip(tmp_path / "p.zip", entries), LIMITS)
+    assert list(files) == ["a.json", "nested/b.txt"]
+    assert snapshot_identity(files) == snapshot_identity(read_package_files(directory, LIMITS))
+
+
 @pytest.mark.parametrize(
     ("entries", "reason"),
     [
@@ -52,7 +68,11 @@ def test_a_directory_and_its_zip_have_one_identity(tmp_path: Path) -> None:
         ([(".", b"{}")], "unsafe_path"),
         ([("dir\\file.json", b"{}")], "unsafe_path"),
         ([(_link("link"), b"target")], "package_link"),
-        ([("folder/", b"")], "directory_entry"),
+        ([(zipfile.ZipInfo("folder/"), b"data")], "directory_entry"),
+        ([(_link("folder/"), b"")], "package_link"),
+        ([("a.json/", b""), ("a.json", b"1")], "path_collision"),
+        ([("a.json", b"1"), ("a.json/b/", b"")], "path_collision"),
+        ([("../up/", b"")], "unsafe_path"),
         ([("a.json", b"1"), ("a.json", b"2")], "duplicate_name"),
         ([("a.json/child", b"1"), ("a.json", b"2")], "path_collision"),
         ([(f"f{index}", b"") for index in range(11)], "too_many_files"),

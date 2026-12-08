@@ -32,7 +32,7 @@ earlier packages and update the source profile to the current contract and finge
 | --- | --- | --- |
 | `manifest.json` | Snapshot identity and package profile | Kind, schema, version, and pinned digests checked; every other member listed with SHA-256 and size; the class is one of `local-only`, `redistributable` |
 | `corpus/<doc>.md` with `.citations.json` | Evidence rows | `locator_kind: page`, locator `page=<n>;chars=<start>-<end>;doc=<doc-id>`, origin `urn:sha256:<book>`, fetch and record time = capture time, contract digest = `llb.pdf-citations`; spans split around markers, and an undeclared marker refuses the package |
-| `corpus/<doc>.md.metadata.json` | Rights check | Records the manifest's class |
+| `corpus/<doc>.md.metadata.json` | Rights check | Records the manifest's class and names the manifest's book |
 | `corpus/<doc>.md.references.json` | Kept in the archived package | Printed cross-references; not imported yet |
 | `ontology/ontology.json` | Concept scheme proposal | Namespace `<domain>.book_<first 16 hex of the book digest>`, origin `native`, `unverified`; concepts and open proposals classified |
 | `ontology/book.ttl` | Consistency check | One scheme with the class as `dcterms:accessRights`; its concepts equal the record's concepts and typed terms |
@@ -79,9 +79,10 @@ The published `v1.0.0` package feeds staged import and the shared prefetched arc
 The owner enabled a real book in
 [record 0079](../../impl/records/0079-book-sources-approve-book-source.md), and the
 [export exclusion](../../impl/current/book-sources.md#export-exclusion) holds every KN export to
-the book's current export audience. The remaining KN work is the group's
-[implementation audit](../../impl/plan.md#book-sources-implementation-audit). The staged import
-supplies book-ocr's Stage 3 consumer evidence.
+the book's current export audience. The
+[implementation audit](../../impl/records/0081-book-sources-book-sources-implementation-audit.md)
+closed the group without a package contract change. The staged import supplies book-ocr's Stage 3
+consumer evidence. The optional book extensions remain in the [plan](../../impl/plan.md).
 
 ## What would change this design
 
