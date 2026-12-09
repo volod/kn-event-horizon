@@ -1,0 +1,308 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "assertion_type": {
+      "enum": [
+        "declared",
+        "observed",
+        "derived",
+        "reported"
+      ],
+      "type": "string",
+      "x-kn": {
+        "enum": [
+          "declared",
+          "observed",
+          "derived",
+          "reported"
+        ],
+        "fieldId": "supply.lifecycle_declarations.assertion_type"
+      }
+    },
+    "declaration_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "supply.lifecycle_declarations.declaration_id"
+      }
+    },
+    "effective_date": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "lifecycle.effective_date",
+            "partialDate": true,
+            "updatePolicy": {
+              "emptyValueHandling": "review",
+              "freshnessSeconds": 2592000,
+              "highImpact": true,
+              "minimumEvidenceClass": "secondary",
+              "minimumSourceRank": "first_party",
+              "mode": "latest_observed",
+              "priorityCriteria": [
+                "source_rank",
+                "evidence_class",
+                "data_time"
+              ],
+              "timeBasis": "observed",
+              "valueTolerance": 0
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "evidence_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "supply.lifecycle_declarations.evidence_id"
+      }
+    },
+    "last_ship_date": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "lifecycle.last_ship_date",
+            "partialDate": true,
+            "updatePolicy": {
+              "emptyValueHandling": "review",
+              "freshnessSeconds": 2592000,
+              "highImpact": true,
+              "minimumEvidenceClass": "secondary",
+              "minimumSourceRank": "first_party",
+              "mode": "latest_observed",
+              "priorityCriteria": [
+                "source_rank",
+                "evidence_class",
+                "data_time"
+              ],
+              "timeBasis": "observed",
+              "valueTolerance": 0
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "last_time_buy_date": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "lifecycle.last_time_buy_date",
+            "partialDate": true,
+            "updatePolicy": {
+              "emptyValueHandling": "review",
+              "freshnessSeconds": 2592000,
+              "highImpact": true,
+              "minimumEvidenceClass": "secondary",
+              "minimumSourceRank": "first_party",
+              "mode": "latest_observed",
+              "priorityCriteria": [
+                "source_rank",
+                "evidence_class",
+                "data_time"
+              ],
+              "timeBasis": "observed",
+              "valueTolerance": 0
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "longevity_end_date": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "lifecycle.longevity_end_date",
+            "partialDate": true,
+            "updatePolicy": {
+              "emptyValueHandling": "review",
+              "freshnessSeconds": 0,
+              "minimumEvidenceClass": "secondary",
+              "minimumSourceRank": "third_party",
+              "mode": "priority",
+              "priorityCriteria": [
+                "source_rank",
+                "evidence_class",
+                "data_time"
+              ],
+              "timeBasis": "published",
+              "valueTolerance": 0
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "notice_kn_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "supply.lifecycle_declarations.notice_kn_id"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "observed_at": {
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+      "type": "string",
+      "x-kn": {
+        "fieldId": "supply.lifecycle_declarations.observed_at"
+      }
+    },
+    "recorded_at": {
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+      "type": "string",
+      "x-kn": {
+        "fieldId": "supply.lifecycle_declarations.recorded_at"
+      }
+    },
+    "source_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "supply.lifecycle_declarations.source_id"
+      }
+    },
+    "source_version_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "supply.lifecycle_declarations.source_version_id"
+      }
+    },
+    "status": {
+      "enum": [
+        "research",
+        "announced",
+        "preview",
+        "sampling",
+        "active",
+        "nrnd",
+        "last_time_buy",
+        "end_of_life",
+        "obsolete"
+      ],
+      "type": "string",
+      "x-kn": {
+        "enum": [
+          "research",
+          "announced",
+          "preview",
+          "sampling",
+          "active",
+          "nrnd",
+          "last_time_buy",
+          "end_of_life",
+          "obsolete"
+        ],
+        "fieldId": "lifecycle.status",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 2592000,
+          "highImpact": true,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "first_party",
+          "mode": "latest_observed",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      }
+    },
+    "subject_kn_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "supply.lifecycle_declarations.subject_kn_id"
+      }
+    }
+  },
+  "required": [
+    "declaration_id",
+    "subject_kn_id",
+    "status",
+    "observed_at",
+    "source_id",
+    "source_version_id",
+    "evidence_id",
+    "assertion_type",
+    "recorded_at"
+  ],
+  "type": "object",
+  "x-kn": {
+    "evidence": {
+      "assertionField": "assertion_type",
+      "minimumClass": "secondary",
+      "referenceFields": [
+        "evidence_id",
+        "source_version_id",
+        "observed_at"
+      ],
+      "required": true
+    },
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "supply.lifecycle_declarations.declaration_id",
+        "supply.lifecycle_declarations.subject_kn_id",
+        "lifecycle.status",
+        "lifecycle.effective_date",
+        "lifecycle.last_time_buy_date",
+        "lifecycle.last_ship_date",
+        "lifecycle.longevity_end_date",
+        "supply.lifecycle_declarations.notice_kn_id",
+        "supply.lifecycle_declarations.observed_at",
+        "supply.lifecycle_declarations.source_id",
+        "supply.lifecycle_declarations.source_version_id",
+        "supply.lifecycle_declarations.evidence_id",
+        "supply.lifecycle_declarations.assertion_type",
+        "supply.lifecycle_declarations.recorded_at"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "index": [
+      {
+        "fields": [
+          "subject_kn_id",
+          "observed_at"
+        ],
+        "method": "btree",
+        "name": "lifecycle_declarations_subject_idx",
+        "unique": false
+      }
+    ],
+    "temporalProfile": {
+      "asOf": "bitemporal",
+      "nullSemantics": "unknown",
+      "observedTime": "observed_at",
+      "recordedTime": "recorded_at"
+    }
+  }
+}

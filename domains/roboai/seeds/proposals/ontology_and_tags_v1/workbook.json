@@ -1,0 +1,128 @@
+{
+  "format": "kn.seed-proposal.authored",
+  "status": "unreviewed_proposal",
+  "domain": "roboai",
+  "proposal_set": "ontology_and_tags_v1",
+  "authoring": {
+    "method": "Authored directly as JSON by a coding agent at the project owner's request; no source workbook exists",
+    "authored_on": "2026-12-09",
+    "basis": "Public documentation known to the author; no source was fetched or sampled. Every edition, URL, licence, code, figure and example is unverified until the reviewed import checks it",
+    "record": "docs/impl/records/0082-adhoc-roboai-distedge-domains.md",
+    "layout": "Same sheet formats as converted workbooks: kn.seed-proposal.table and kn.seed-proposal.notes. Row locators are stable authored rows; header row 1, records from row 2",
+    "encoding": "ASCII JSON"
+  },
+  "sheets": [
+    {
+      "sheet_name": "00_README",
+      "sheet_position": 1,
+      "file": "00_readme.json",
+      "format": "kn.seed-proposal.notes",
+      "sha256": "ceadd29f35c0e0cc134f39d494c444ac49cae5c551205f2c4d0c5d2162ecd9b3",
+      "row_count": 13
+    },
+    {
+      "sheet_name": "01_Entity_Ontology",
+      "sheet_position": 2,
+      "file": "01_entity_ontology.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "df779e1b6b8bbe05fb374da0702e35613e08d28fe74a32921f6722c10e00a0af",
+      "record_count": 25
+    },
+    {
+      "sheet_name": "02_Relations",
+      "sheet_position": 3,
+      "file": "02_relations.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "822e15d965dae61d163d529b57839b30a1b99e677d6a6a45d0748f1b3a379d18",
+      "record_count": 30
+    },
+    {
+      "sheet_name": "03_Robot_Classifier",
+      "sheet_position": 4,
+      "file": "03_robot_classifier.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "ac084d0d8d49126b7cd1d88b1545867f868228acf49ed039b1484ac80644802c",
+      "record_count": 39
+    },
+    {
+      "sheet_name": "04_AI_System_Classifier",
+      "sheet_position": 5,
+      "file": "04_ai_system_classifier.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "86aee011886e7ce68c1283790e38b3afbc28bebf69c21e8510ecb50fc1581c2b",
+      "record_count": 22
+    },
+    {
+      "sheet_name": "05_Technology_Tags",
+      "sheet_position": 6,
+      "file": "05_technology_tags.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "7311c6d07614074b13ad47c7909bd7117374b1c9080e52167577bc692d6db60b",
+      "record_count": 34
+    },
+    {
+      "sheet_name": "06_Application_Tags",
+      "sheet_position": 7,
+      "file": "06_application_tags.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "bc5ffd33a93f6d21be0b3e0d4e54e7bec5339c0c298657866f60a1de1b345e59",
+      "record_count": 19
+    },
+    {
+      "sheet_name": "07_Service_Vocabulary",
+      "sheet_position": 8,
+      "file": "07_service_vocabulary.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "6910d798e002b5d23e303dabf627e69e4464b675193d250b551d5c911546bf91",
+      "record_count": 12
+    },
+    {
+      "sheet_name": "08_Regulatory_Classes",
+      "sheet_position": 9,
+      "file": "08_regulatory_classes.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "e8c57bf0510af9895675c1413907c572a8f9d517176e88e43b7b1753195513df",
+      "record_count": 21
+    },
+    {
+      "sheet_name": "09_Standard_References",
+      "sheet_position": 10,
+      "file": "09_standard_references.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "53242bbf4639cb71db803c719db40de9df090f74fbc66b3fe353697769d6d561",
+      "record_count": 16
+    },
+    {
+      "sheet_name": "10_Attribute_Dictionary",
+      "sheet_position": 11,
+      "file": "10_attribute_dictionary.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "af3ecd6ded6581eb59a10d107b906b71fa001e7131742382af14f702bba89762",
+      "record_count": 80
+    },
+    {
+      "sheet_name": "11_Comparison_Profiles",
+      "sheet_position": 12,
+      "file": "11_comparison_profiles.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "f275d6e15b0726fec50a364c5c5b787801a266d5ea91bc358f80c425fd01b3f3",
+      "record_count": 8
+    },
+    {
+      "sheet_name": "12_Maturity_Ladder",
+      "sheet_position": 13,
+      "file": "12_maturity_ladder.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "a6c9b21e9a32f71d802d875d8108c1314087a041d7aa09d825e017552893568f",
+      "record_count": 7
+    },
+    {
+      "sheet_name": "13_Tagging_Examples",
+      "sheet_position": 14,
+      "file": "13_tagging_examples.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "34224e340752d02128d92c18c74c2ceb40ed26f8b58fc1422973b86eba6dd4fd",
+      "record_count": 9
+    }
+  ]
+}

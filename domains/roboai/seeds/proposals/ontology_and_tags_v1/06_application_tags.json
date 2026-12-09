@@ -1,0 +1,235 @@
+{
+  "format": "kn.seed-proposal.table",
+  "status": "unreviewed_proposal",
+  "domain": "roboai",
+  "source": {
+    "proposal_set": "ontology_and_tags_v1",
+    "authoring": "agent_authored",
+    "sheet_name": "06_Application_Tags",
+    "sheet_position": 7
+  },
+  "title": "Application tags -- markets and use areas",
+  "notes": [
+    "An application tag never implies a deployment."
+  ],
+  "header_row": 1,
+  "columns": [
+    {
+      "key": "id",
+      "label": "ID",
+      "column": "A"
+    },
+    {
+      "key": "application",
+      "label": "Application",
+      "column": "B"
+    },
+    {
+      "key": "origin",
+      "label": "Origin",
+      "column": "C"
+    },
+    {
+      "key": "typical_uses",
+      "label": "Typical uses",
+      "column": "D"
+    },
+    {
+      "key": "mapping_note",
+      "label": "Mapping note",
+      "column": "E"
+    }
+  ],
+  "records": [
+    {
+      "source_row": 2,
+      "values": {
+        "id": "RAPP.MFG.AUTO",
+        "application": "Automotive manufacturing",
+        "origin": "Local",
+        "typical_uses": "Welding, painting, assembly",
+        "mapping_note": "IFR application area (verify)"
+      }
+    },
+    {
+      "source_row": 3,
+      "values": {
+        "id": "RAPP.MFG.ELEC",
+        "application": "Electrical and electronics manufacturing",
+        "origin": "Local",
+        "typical_uses": "Handling, assembly, test",
+        "mapping_note": "IFR application area (verify)"
+      }
+    },
+    {
+      "source_row": 4,
+      "values": {
+        "id": "RAPP.MFG.METAL",
+        "application": "Metal and machinery",
+        "origin": "Local",
+        "typical_uses": "Machine tending, welding",
+        "mapping_note": "IFR application area (verify)"
+      }
+    },
+    {
+      "source_row": 5,
+      "values": {
+        "id": "RAPP.MFG.FOOD",
+        "application": "Food and consumer goods",
+        "origin": "Local",
+        "typical_uses": "Packaging, palletizing",
+        "mapping_note": "IFR application area (verify)"
+      }
+    },
+    {
+      "source_row": 6,
+      "values": {
+        "id": "RAPP.LOG",
+        "application": "Logistics and warehousing",
+        "origin": "Local",
+        "typical_uses": "Picking, transport, sorting",
+        "mapping_note": "IFR professional service area (verify)"
+      }
+    },
+    {
+      "source_row": 7,
+      "values": {
+        "id": "RAPP.AGRI",
+        "application": "Agriculture and forestry",
+        "origin": "Local",
+        "typical_uses": "Harvesting, weeding, milking",
+        "mapping_note": "IFR professional service area (verify)"
+      }
+    },
+    {
+      "source_row": 8,
+      "values": {
+        "id": "RAPP.MED",
+        "application": "Medical and surgical",
+        "origin": "Local",
+        "typical_uses": "Surgery, diagnostics, laboratory automation",
+        "mapping_note": "IFR professional service area (verify)"
+      }
+    },
+    {
+      "source_row": 9,
+      "values": {
+        "id": "RAPP.CARE",
+        "application": "Care, rehabilitation and assistance",
+        "origin": "Local",
+        "typical_uses": "Rehabilitation, assistance, telepresence",
+        "mapping_note": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 10,
+      "values": {
+        "id": "RAPP.INSP",
+        "application": "Inspection and maintenance",
+        "origin": "Local",
+        "typical_uses": "Energy, infrastructure and plant inspection",
+        "mapping_note": "IFR professional service area (verify)"
+      }
+    },
+    {
+      "source_row": 11,
+      "values": {
+        "id": "RAPP.CONS",
+        "application": "Construction and demolition",
+        "origin": "Local",
+        "typical_uses": "Layout, drilling, demolition",
+        "mapping_note": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 12,
+      "values": {
+        "id": "RAPP.CLEAN",
+        "application": "Professional cleaning",
+        "origin": "Local",
+        "typical_uses": "Floor and window cleaning",
+        "mapping_note": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 13,
+      "values": {
+        "id": "RAPP.HOSP",
+        "application": "Hospitality and retail",
+        "origin": "Local",
+        "typical_uses": "Delivery, reception, inventory",
+        "mapping_note": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 14,
+      "values": {
+        "id": "RAPP.DOM",
+        "application": "Domestic and consumer",
+        "origin": "Local",
+        "typical_uses": "Vacuuming, lawn care, companionship",
+        "mapping_note": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 15,
+      "values": {
+        "id": "RAPP.EDU",
+        "application": "Education and research",
+        "origin": "Local",
+        "typical_uses": "Research platforms, teaching",
+        "mapping_note": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 16,
+      "values": {
+        "id": "RAPP.SEC",
+        "application": "Security and defense (dual-use market segment)",
+        "origin": "Local",
+        "typical_uses": "Patrol, explosive ordnance disposal",
+        "mapping_note": "Market segment only; dual-use and export rules apply"
+      }
+    },
+    {
+      "source_row": 17,
+      "values": {
+        "id": "RAPP.EMERG",
+        "application": "Emergency response and search and rescue",
+        "origin": "Local",
+        "typical_uses": "Disaster response",
+        "mapping_note": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 18,
+      "values": {
+        "id": "RAPP.SPACE",
+        "application": "Space robotics",
+        "origin": "Local",
+        "typical_uses": "Servicing, exploration; links to the space domain",
+        "mapping_note": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 19,
+      "values": {
+        "id": "RAPP.MINE",
+        "application": "Mining and extraction",
+        "origin": "Local",
+        "typical_uses": "Drilling, haulage, inspection",
+        "mapping_note": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 20,
+      "values": {
+        "id": "RAPP.SW",
+        "application": "Software and knowledge work (AI only)",
+        "origin": "Local",
+        "typical_uses": "Coding, search, document processing",
+        "mapping_note": "Local extension; no official taxonomy imported"
+      }
+    }
+  ]
+}

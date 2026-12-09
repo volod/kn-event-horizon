@@ -1,0 +1,92 @@
+{
+  "_meta": {
+    "contract_digest": "4b93095413366d3df0dfa42a95c4db38f8c0d9f8ed6a19bec68099864351ec09",
+    "contract_version": "1.0.0",
+    "decimal_encoding": "exact base-10 strings"
+  },
+  "date_detection": false,
+  "dynamic": "strict",
+  "numeric_detection": false,
+  "properties": {
+    "description_language": {
+      "type": "keyword"
+    },
+    "description_long": {
+      "type": "keyword"
+    },
+    "description_short": {
+      "type": "keyword"
+    },
+    "fact_digest": {
+      "type": "keyword"
+    },
+    "gtin": {
+      "type": "keyword"
+    },
+    "height": {
+      "type": "keyword"
+    },
+    "keywords": {
+      "type": "keyword"
+    },
+    "kn_id": {
+      "type": "keyword"
+    },
+    "length": {
+      "type": "keyword"
+    },
+    "manufacturer_kn_id": {
+      "type": "keyword"
+    },
+    "model_kn_id": {
+      "type": "keyword"
+    },
+    "mpn": {
+      "type": "keyword"
+    },
+    "mpn_normalized": {
+      "type": "keyword"
+    },
+    "msl": {
+      "type": "keyword"
+    },
+    "package_code": {
+      "type": "keyword"
+    },
+    "package_type": {
+      "type": "keyword"
+    },
+    "packaging_suffix": {
+      "type": "keyword"
+    },
+    "peak_reflow_temp": {
+      "type": "keyword"
+    },
+    "peak_reflow_time": {
+      "type": "keyword"
+    },
+    "pin_count": {
+      "type": "long"
+    },
+    "projected_at": {
+      "format": "strict_date_time",
+      "type": "date"
+    },
+    "revision": {
+      "type": "keyword"
+    },
+    "series": {
+      "type": "keyword"
+    },
+    "vendor_updated_at": {
+      "format": "strict_date_time",
+      "type": "date"
+    },
+    "weight": {
+      "type": "keyword"
+    },
+    "width": {
+      "type": "keyword"
+    }
+  }
+}

@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "assertion_type": {
+      "enum": [
+        "declared",
+        "observed",
+        "derived",
+        "reported"
+      ],
+      "type": "string",
+      "x-kn": {
+        "enum": [
+          "declared",
+          "observed",
+          "derived",
+          "reported"
+        ],
+        "fieldId": "supply.leadtime_observations.assertion_type"
+      }
+    },
+    "evidence_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "supply.leadtime_observations.evidence_id"
+      }
+    },
+    "factory_days": {
+      "maximum": 9223372036854775807,
+      "minimum": -9223372036854775808,
+      "type": "integer",
+      "x-kn": {
+        "fieldId": "leadtime.factory_days",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 604800,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "first_party",
+          "mode": "latest_observed",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      }
+    },
+    "leadtime_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "supply.leadtime_observations.leadtime_id"
+      }
+    },
+    "observed_at": {
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+      "type": "string",
+      "x-kn": {
+        "fieldId": "leadtime.observed_at",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 604800,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "first_party",
+          "mode": "latest_observed",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      }
+    },
+    "offer_kn_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "supply.leadtime_observations.offer_kn_id"
+      }
+    },
+    "recorded_at": {
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+      "type": "string",
+      "x-kn": {
+        "fieldId": "supply.leadtime_observations.recorded_at"
+      }
+    },
+    "source_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "supply.leadtime_observations.source_id"
+      }
+    },
+    "source_version_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "supply.leadtime_observations.source_version_id"
+      }
+    }
+  },
+  "required": [
+    "leadtime_id",
+    "offer_kn_id",
+    "factory_days",
+    "observed_at",
+    "source_id",
+    "source_version_id",
+    "evidence_id",
+    "assertion_type",
+    "recorded_at"
+  ],
+  "type": "object",
+  "x-kn": {
+    "evidence": {
+      "assertionField": "assertion_type",
+      "minimumClass": "secondary",
+      "referenceFields": [
+        "evidence_id",
+        "source_version_id",
+        "observed_at"
+      ],
+      "required": true
+    },
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "supply.leadtime_observations.leadtime_id",
+        "supply.leadtime_observations.offer_kn_id",
+        "leadtime.factory_days",
+        "leadtime.observed_at",
+        "supply.leadtime_observations.source_id",
+        "supply.leadtime_observations.source_version_id",
+        "supply.leadtime_observations.evidence_id",
+        "supply.leadtime_observations.assertion_type",
+        "supply.leadtime_observations.recorded_at"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "index": [
+      {
+        "fields": [
+          "offer_kn_id",
+          "observed_at"
+        ],
+        "method": "btree",
+        "name": "leadtime_observations_offer_idx",
+        "unique": false
+      }
+    ],
+    "licensePolicy": {
+      "exportAllowed": false,
+      "policyRef": "supply.source-terms-v1",
+      "restrictions": [
+        "retain_only_where_terms_permit",
+        "no_redistribution_without_terms"
+      ],
+      "rights": [
+        "source_terms"
+      ]
+    },
+    "temporalProfile": {
+      "asOf": "bitemporal",
+      "nullSemantics": "unknown",
+      "observedTime": "observed_at",
+      "recordedTime": "recorded_at"
+    }
+  }
+}

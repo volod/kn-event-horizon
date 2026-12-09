@@ -1,0 +1,83 @@
+{
+  "fields": [
+    {
+      "kn.extensions": {
+        "fieldId": "supply.part_aliases.kn_id"
+      },
+      "kn.fieldId": "supply.part_aliases.kn_id",
+      "name": "kn_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "part.alias",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "accumulate",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "part.alias",
+      "name": "alias",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.part_aliases.projected_at"
+      },
+      "kn.fieldId": "supply.part_aliases.projected_at",
+      "name": "projected_at",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.part_aliases.fact_digest"
+      },
+      "kn.fieldId": "supply.part_aliases.fact_digest",
+      "name": "fact_digest",
+      "type": "string"
+    }
+  ],
+  "kn.contractDigest": "4b93095413366d3df0dfa42a95c4db38f8c0d9f8ed6a19bec68099864351ec09",
+  "kn.contractVersion": "1.0.0",
+  "kn.extensions": {
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "supply.part_aliases.kn_id",
+        "part.alias",
+        "supply.part_aliases.projected_at",
+        "supply.part_aliases.fact_digest"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "lineageRefs": [
+      {
+        "dataset": "kn.core.evidence.canonical_facts",
+        "mapping": "supply.canonical-projection-v1"
+      }
+    ],
+    "temporalProfile": {
+      "asOf": "knowledge_time",
+      "nullSemantics": "unknown",
+      "recordedTime": "projected_at"
+    }
+  },
+  "name": "part_aliases",
+  "namespace": "kn.supply",
+  "type": "record"
+}

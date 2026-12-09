@@ -1,0 +1,204 @@
+{
+  "format": "kn.seed-proposal.table",
+  "status": "unreviewed_proposal",
+  "domain": "distedge",
+  "source": {
+    "proposal_set": "ontology_and_tags_v1",
+    "authoring": "agent_authored",
+    "sheet_name": "08_Interface_Standards",
+    "sheet_position": 9
+  },
+  "title": "Interface standards -- editions used as conformance targets",
+  "notes": [
+    "Metadata and citations only. Editions are unverified."
+  ],
+  "header_row": 1,
+  "columns": [
+    {
+      "key": "id",
+      "label": "ID",
+      "column": "A"
+    },
+    {
+      "key": "standard",
+      "label": "Standard",
+      "column": "B"
+    },
+    {
+      "key": "publisher",
+      "label": "Publisher",
+      "column": "C"
+    },
+    {
+      "key": "edition",
+      "label": "Edition",
+      "column": "D"
+    },
+    {
+      "key": "scope",
+      "label": "Scope",
+      "column": "E"
+    },
+    {
+      "key": "use_in_kb",
+      "label": "Use in KB",
+      "column": "F"
+    }
+  ],
+  "records": [
+    {
+      "source_row": 2,
+      "values": {
+        "id": "IF.VITA49",
+        "standard": "VITA 49.2 VITA Radio Transport",
+        "publisher": "VITA",
+        "edition": "verify",
+        "scope": "Packetized digitized RF data and context metadata",
+        "use_in_kb": "Interface facet of networked SDR products"
+      }
+    },
+    {
+      "source_row": 3,
+      "values": {
+        "id": "IF.VITA65",
+        "standard": "VITA 65 OpenVPX system standard",
+        "publisher": "VITA",
+        "edition": "verify",
+        "scope": "Modular chassis and slot profiles",
+        "use_in_kb": "Modular open systems facet"
+      }
+    },
+    {
+      "source_row": 4,
+      "values": {
+        "id": "IF.SOSA",
+        "standard": "SOSA Technical Standard",
+        "publisher": "The Open Group",
+        "edition": "verify",
+        "scope": "Modular open sensor architecture",
+        "use_in_kb": "Alignment and conformance claims"
+      }
+    },
+    {
+      "source_row": 5,
+      "values": {
+        "id": "IF.SIGMF",
+        "standard": "Signal Metadata Format (SigMF)",
+        "publisher": "SigMF project",
+        "edition": "verify",
+        "scope": "Metadata for recorded signal datasets",
+        "use_in_kb": "Dataset metadata facet; metadata only"
+      }
+    },
+    {
+      "source_row": 6,
+      "values": {
+        "id": "IF.ETSIMEC",
+        "standard": "ETSI Multi-access Edge Computing group specifications",
+        "publisher": "ETSI",
+        "edition": "verify per GS",
+        "scope": "Edge application platform and APIs",
+        "use_in_kb": "Edge platform conformance claims"
+      }
+    },
+    {
+      "source_row": 7,
+      "values": {
+        "id": "IF.ORAN",
+        "standard": "O-RAN Alliance specifications",
+        "publisher": "O-RAN Alliance",
+        "edition": "verify per train",
+        "scope": "Open RAN interfaces and controllers",
+        "use_in_kb": "RAN software claims"
+      }
+    },
+    {
+      "source_row": 8,
+      "values": {
+        "id": "IF.3GPP",
+        "standard": "3GPP specifications",
+        "publisher": "3GPP",
+        "edition": "verify release",
+        "scope": "Cellular radio and core",
+        "use_in_kb": "Cellular product claims"
+      }
+    },
+    {
+      "source_row": 9,
+      "values": {
+        "id": "IF.DDS",
+        "standard": "OMG Data Distribution Service and DDSI-RTPS",
+        "publisher": "OMG",
+        "edition": "verify",
+        "scope": "Data-centric publish-subscribe",
+        "use_in_kb": "Middleware claims"
+      }
+    },
+    {
+      "source_row": 10,
+      "values": {
+        "id": "IF.MQTT",
+        "standard": "MQTT",
+        "publisher": "OASIS",
+        "edition": "5.0 (verify)",
+        "scope": "Lightweight publish-subscribe",
+        "use_in_kb": "Middleware claims"
+      }
+    },
+    {
+      "source_row": 11,
+      "values": {
+        "id": "IF.OPCUA",
+        "standard": "OPC UA (IEC 62541)",
+        "publisher": "OPC Foundation and IEC",
+        "edition": "verify",
+        "scope": "Industrial information model and publish-subscribe",
+        "use_in_kb": "Industrial edge claims"
+      }
+    },
+    {
+      "source_row": 12,
+      "values": {
+        "id": "IF.PTP",
+        "standard": "IEEE 1588 Precision Time Protocol",
+        "publisher": "IEEE",
+        "edition": "2019 (verify)",
+        "scope": "Network time synchronization",
+        "use_in_kb": "Timing claims and profiles"
+      }
+    },
+    {
+      "source_row": 13,
+      "values": {
+        "id": "IF.80211BF",
+        "standard": "IEEE 802.11bf WLAN sensing",
+        "publisher": "IEEE",
+        "edition": "verify",
+        "scope": "Wi-Fi sensing",
+        "use_in_kb": "Sensing technology status"
+      }
+    },
+    {
+      "source_row": 14,
+      "values": {
+        "id": "IF.ITURSM",
+        "standard": "ITU-R SM-series recommendations on spectrum monitoring",
+        "publisher": "ITU",
+        "edition": "verify per recommendation",
+        "scope": "Measurement methods for monitoring and occupancy",
+        "use_in_kb": "Method reference for occupancy statistics and monitoring claims"
+      }
+    },
+    {
+      "source_row": 15,
+      "values": {
+        "id": "IF.ZENOH",
+        "standard": "Eclipse Zenoh protocol",
+        "publisher": "Eclipse Foundation",
+        "edition": "verify",
+        "scope": "Edge publish-subscribe and query",
+        "use_in_kb": "Middleware claims"
+      }
+    }
+  ]
+}

@@ -1,0 +1,475 @@
+{
+  "fields": [
+    {
+      "kn.extensions": {
+        "fieldId": "supply.document_references.kn_id"
+      },
+      "kn.fieldId": "supply.document_references.kn_id",
+      "name": "kn_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "datasheet",
+          "errata",
+          "application_note",
+          "reference_manual",
+          "user_manual",
+          "pcn",
+          "pdn",
+          "cad_symbol",
+          "footprint",
+          "model_3d",
+          "compliance_declaration",
+          "certificate",
+          "handling_instructions",
+          "product_page",
+          "flyer",
+          "other"
+        ],
+        "fieldId": "document.kind",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "accumulate",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "document.kind",
+      "name": "kind",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "document.uri",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "accumulate",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "document.uri",
+      "name": "uri",
+      "type": "string"
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "document.title",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "accumulate",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "document.title",
+      "name": "title",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "document.number",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "accumulate",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "document.number",
+      "name": "number",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "document.revision",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "accumulate",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "document.revision",
+      "name": "revision",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "document.published_on",
+        "partialDate": true,
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "accumulate",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "document.published_on",
+      "name": "published_on",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "document.sha256",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "accumulate",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "document.sha256",
+      "name": "sha256",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "document.rights",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "accumulate",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "document.rights",
+      "name": "rights",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "notice.id",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "accumulate",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "notice.id",
+      "name": "notice_id",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "enum": [
+          "pcn",
+          "pdn",
+          "eol"
+        ],
+        "fieldId": "notice.kind",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "accumulate",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "notice.kind",
+      "name": "notice_kind",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "notice.published_on",
+        "partialDate": true,
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "accumulate",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "notice.published_on",
+      "name": "notice_published_on",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "notice.effective_on",
+        "partialDate": true,
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "accumulate",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "notice.effective_on",
+      "name": "notice_effective_on",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.document_references.projected_at"
+      },
+      "kn.fieldId": "supply.document_references.projected_at",
+      "name": "projected_at",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.document_references.fact_digest"
+      },
+      "kn.fieldId": "supply.document_references.fact_digest",
+      "name": "fact_digest",
+      "type": "string"
+    }
+  ],
+  "kn.contractDigest": "4b93095413366d3df0dfa42a95c4db38f8c0d9f8ed6a19bec68099864351ec09",
+  "kn.contractVersion": "1.0.0",
+  "kn.extensions": {
+    "entityClass": "core.document_reference",
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "supply.document_references.kn_id",
+        "document.kind",
+        "document.uri",
+        "document.title",
+        "document.number",
+        "document.revision",
+        "document.published_on",
+        "document.sha256",
+        "document.rights",
+        "notice.id",
+        "notice.kind",
+        "notice.published_on",
+        "notice.effective_on",
+        "supply.document_references.projected_at",
+        "supply.document_references.fact_digest"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "identity": {
+      "attributes": [
+        {
+          "authority": "authoritative",
+          "comparator": "exact",
+          "fieldId": "document.sha256",
+          "normalizer": "identity-v1"
+        },
+        {
+          "authority": "source_qualified",
+          "comparator": "exact",
+          "fieldId": "document.uri",
+          "normalizer": "identifier-v1"
+        },
+        {
+          "authority": "source_qualified",
+          "comparator": "normalized_exact",
+          "fieldId": "document.number",
+          "normalizer": "upper-identifier-v1"
+        },
+        {
+          "authority": "weak",
+          "comparator": "normalized_exact",
+          "fieldId": "document.revision",
+          "normalizer": "casefold-v1"
+        }
+      ],
+      "externalKeys": [
+        {
+          "authority": "authoritative",
+          "fields": [
+            "kn_id"
+          ],
+          "namespace": "kn"
+        }
+      ],
+      "matchProfile": "identity.document_reference",
+      "sourceRecordKey": [
+        "kn_id"
+      ],
+      "strategy": "uuidv7"
+    },
+    "index": [
+      {
+        "fields": [
+          "uri"
+        ],
+        "method": "btree",
+        "name": "document_references_uri_idx",
+        "unique": false
+      }
+    ],
+    "licensePolicy": {
+      "exportAllowed": false,
+      "policyRef": "supply.source-terms-v1",
+      "restrictions": [
+        "link_and_hash_unless_licence_permits_copies"
+      ],
+      "rights": [
+        "source_terms"
+      ]
+    },
+    "lineageRefs": [
+      {
+        "dataset": "kn.core.evidence.canonical_facts",
+        "mapping": "supply.canonical-projection-v1"
+      }
+    ],
+    "presence": [
+      {
+        "fields": [
+          "notice_id",
+          "notice_kind"
+        ],
+        "name": "notice",
+        "rule": "all_or_none"
+      }
+    ],
+    "temporalProfile": {
+      "asOf": "knowledge_time",
+      "nullSemantics": "unknown",
+      "recordedTime": "projected_at"
+    }
+  },
+  "name": "document_references",
+  "namespace": "kn.supply",
+  "type": "record"
+}

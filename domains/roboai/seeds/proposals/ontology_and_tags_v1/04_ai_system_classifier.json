@@ -1,0 +1,292 @@
+{
+  "format": "kn.seed-proposal.table",
+  "status": "unreviewed_proposal",
+  "domain": "roboai",
+  "source": {
+    "proposal_set": "ontology_and_tags_v1",
+    "authoring": "agent_authored",
+    "sheet_name": "04_AI_System_Classifier",
+    "sheet_position": 5
+  },
+  "title": "AI system classifier -- model and policy types",
+  "notes": [
+    "Codes are LOCAL. Legal terms such as 'general-purpose AI model' are cited from the EU AI Act in 08_Regulatory_Classes; this classifier is technical."
+  ],
+  "header_row": 1,
+  "columns": [
+    {
+      "key": "kb_node",
+      "label": "KB node",
+      "column": "A"
+    },
+    {
+      "key": "parent",
+      "label": "Parent",
+      "column": "B"
+    },
+    {
+      "key": "class",
+      "label": "Class",
+      "column": "C"
+    },
+    {
+      "key": "origin",
+      "label": "Origin",
+      "column": "D"
+    },
+    {
+      "key": "rule",
+      "label": "Definition or rule",
+      "column": "E"
+    },
+    {
+      "key": "reference",
+      "label": "Reference",
+      "column": "F"
+    }
+  ],
+  "records": [
+    {
+      "source_row": 2,
+      "values": {
+        "kb_node": "AI",
+        "parent": null,
+        "class": "AI system",
+        "origin": "KB_NORMALIZED",
+        "rule": "Machine-based system that infers outputs from inputs; technical root",
+        "reference": "OECD Framework for the Classification of AI Systems, 2022 (verify)"
+      }
+    },
+    {
+      "source_row": 3,
+      "values": {
+        "kb_node": "AI.FM",
+        "parent": "AI",
+        "class": "Foundation or general-purpose model",
+        "origin": "KB_NORMALIZED",
+        "rule": "Trained on broad data and adaptable to many tasks",
+        "reference": "OECD Framework for the Classification of AI Systems, 2022 (verify)"
+      }
+    },
+    {
+      "source_row": 4,
+      "values": {
+        "kb_node": "AI.FM.LLM",
+        "parent": "AI.FM",
+        "class": "Language model",
+        "origin": "KB_EXTENSION",
+        "rule": "Text in, text out",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 5,
+      "values": {
+        "kb_node": "AI.FM.VLM",
+        "parent": "AI.FM",
+        "class": "Vision-language model",
+        "origin": "KB_EXTENSION",
+        "rule": "Image or video plus text in, text out",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 6,
+      "values": {
+        "kb_node": "AI.FM.MM",
+        "parent": "AI.FM",
+        "class": "Multimodal model",
+        "origin": "KB_EXTENSION",
+        "rule": "Audio, video or any-to-any modalities",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 7,
+      "values": {
+        "kb_node": "AI.FM.VLA",
+        "parent": "AI.FM",
+        "class": "Vision-language-action model",
+        "origin": "KB_EXTENSION",
+        "rule": "Outputs robot actions from perception and language",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 8,
+      "values": {
+        "kb_node": "AI.FM.WM",
+        "parent": "AI.FM",
+        "class": "World model",
+        "origin": "KB_EXTENSION",
+        "rule": "Predicts future observations for planning or simulation",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 9,
+      "values": {
+        "kb_node": "AI.FM.EMB",
+        "parent": "AI.FM",
+        "class": "Embedding or retrieval model",
+        "origin": "KB_EXTENSION",
+        "rule": "Produces vector representations",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 10,
+      "values": {
+        "kb_node": "AI.FM.GEN",
+        "parent": "AI.FM",
+        "class": "Image, video or audio generative model",
+        "origin": "KB_EXTENSION",
+        "rule": "Generates media",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 11,
+      "values": {
+        "kb_node": "AI.TASK",
+        "parent": "AI",
+        "class": "Task-specific model",
+        "origin": "KB_EXTENSION",
+        "rule": "Trained for one task family",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 12,
+      "values": {
+        "kb_node": "AI.TASK.PER",
+        "parent": "AI.TASK",
+        "class": "Perception model",
+        "origin": "KB_EXTENSION",
+        "rule": "Detection, segmentation, depth or pose",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 13,
+      "values": {
+        "kb_node": "AI.TASK.SLAM",
+        "parent": "AI.TASK",
+        "class": "Localization and mapping model",
+        "origin": "KB_EXTENSION",
+        "rule": "Learned or hybrid SLAM",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 14,
+      "values": {
+        "kb_node": "AI.TASK.CTL",
+        "parent": "AI.TASK",
+        "class": "Control or planning policy",
+        "origin": "KB_EXTENSION",
+        "rule": "Reinforcement, imitation or learned model-predictive control",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 15,
+      "values": {
+        "kb_node": "AI.TASK.SPEECH",
+        "parent": "AI.TASK",
+        "class": "Speech recognition or synthesis model",
+        "origin": "KB_EXTENSION",
+        "rule": "Speech in or out",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 16,
+      "values": {
+        "kb_node": "AI.TASK.PRED",
+        "parent": "AI.TASK",
+        "class": "Forecasting or anomaly model",
+        "origin": "KB_EXTENSION",
+        "rule": "Time series and condition monitoring",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 17,
+      "values": {
+        "kb_node": "AI.AGENT",
+        "parent": "AI",
+        "class": "Agentic system",
+        "origin": "KB_EXTENSION",
+        "rule": "Model plus tools, memory and an execution loop; identity is the configuration, not the model",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 18,
+      "values": {
+        "kb_node": "AI.FACET",
+        "parent": null,
+        "class": "AI facets (never primary classes)",
+        "origin": "KB_FACET",
+        "rule": "Cross-cutting properties as cited claims",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 19,
+      "values": {
+        "kb_node": "AI.FACET.OPEN",
+        "parent": "AI.FACET",
+        "class": "Open weights",
+        "origin": "KB_FACET",
+        "rule": "Weights downloadable; the licence is a separate claim",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 20,
+      "values": {
+        "kb_node": "AI.FACET.API",
+        "parent": "AI.FACET",
+        "class": "API-only access",
+        "origin": "KB_FACET",
+        "rule": "Use through a hosted interface only",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 21,
+      "values": {
+        "kb_node": "AI.FACET.EDGE",
+        "parent": "AI.FACET",
+        "class": "Edge or on-device deployable",
+        "origin": "KB_FACET",
+        "rule": "Declared footprint and target hardware",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 22,
+      "values": {
+        "kb_node": "AI.FACET.MOE",
+        "parent": "AI.FACET",
+        "class": "Mixture-of-experts architecture",
+        "origin": "KB_FACET",
+        "rule": "Total and active parameters differ",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 23,
+      "values": {
+        "kb_node": "AI.FACET.DERIV",
+        "parent": "AI.FACET",
+        "class": "Derivative release",
+        "origin": "KB_FACET",
+        "rule": "Quantized, distilled, merged or fine-tuned from a base release",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    }
+  ]
+}

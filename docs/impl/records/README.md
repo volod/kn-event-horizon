@@ -96,8 +96,14 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0079 | `approve-book-source` | [Approve local book source](0079-book-sources-approve-book-source.md) |
 | 0080 | `book-export-exclusion` | [Book export exclusion](0080-book-sources-book-export-exclusion.md) |
 | 0081 | `book-sources-implementation-audit` | [Book sources audit](0081-book-sources-book-sources-implementation-audit.md) |
+| 0082 | `adhoc` AI and robotics and distributed edge domains | [0082-adhoc-roboai-distedge-domains.md](0082-adhoc-roboai-distedge-domains.md) |
+| 0083 | `vendor-information-coverage` | [Vendor information coverage](0083-part-supply-model-vendor-information-coverage.md) |
+| 0084 | `adhoc` supply crawler tasks | [0084-adhoc-supply-crawler-tasks.md](0084-adhoc-supply-crawler-tasks.md) |
+| 0085 | `adhoc` scraping framework evaluation | [0085-adhoc-scraping-framework-evaluation.md](0085-adhoc-scraping-framework-evaluation.md) |
+| 0086 | `supply-model-contracts` | [Supply model contracts](0086-part-supply-model-supply-model-contracts.md) |
+| 0087 | `part-supply-model-implementation-audit` | [Part and supply model audit](0087-part-supply-model-part-supply-model-implementation-audit.md) |
 
-Next unused sequence is `0082`.
+Next unused sequence is `0088`.
 
 [retention-record]: 0073-ingestion-engine-capture-retention-enforcement.md
 [rebuild-record]: 0074-ingestion-engine-rebuild-from-raw.md

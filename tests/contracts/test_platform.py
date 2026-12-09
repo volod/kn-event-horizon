@@ -17,7 +17,7 @@ def connection() -> MagicMock:
 
 def test_python_platform_generates_safe_policy_and_owns_default_grants() -> None:
     conn = connection()
-    conn.scalar.side_effect = ["kn", *([False] * 30)]
+    conn.scalar.side_effect = ["kn", *([False] * 36)]
     platform.apply_platform(conn)
     statements = [str(call.args[0]) for call in conn.execute.call_args_list]
     assert "pg_advisory_xact_lock" in statements[0]
@@ -25,8 +25,8 @@ def test_python_platform_generates_safe_policy_and_owns_default_grants() -> None
     assert "REVOKE ALL ON DATABASE kn FROM PUBLIC" in statements
     assert "REVOKE CREATE ON SCHEMA public FROM PUBLIC" in statements
     assert "ALTER EXTENSION postgis UPDATE" in statements
-    assert sum(statement.startswith("CREATE ROLE ") for statement in statements) == 30
-    assert sum(statement.startswith("CREATE SCHEMA ") for statement in statements) == 10
+    assert sum(statement.startswith("CREATE ROLE ") for statement in statements) == 36
+    assert sum(statement.startswith("CREATE SCHEMA ") for statement in statements) == 12
     assert not any("PASSWORD" in statement for statement in statements)
     assert (
         "ALTER DEFAULT PRIVILEGES FOR ROLE kn_space_owner IN SCHEMA space GRANT SELECT ON TABLES TO kn_space_reader"

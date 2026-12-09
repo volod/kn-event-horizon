@@ -1,0 +1,511 @@
+{
+  "fields": [
+    {
+      "kn.extensions": {
+        "fieldId": "supply.parameter_observations.observation_id"
+      },
+      "kn.fieldId": "supply.parameter_observations.observation_id",
+      "name": "observation_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.parameter_observations.subject_kn_id"
+      },
+      "kn.fieldId": "supply.parameter_observations.subject_kn_id",
+      "name": "subject_kn_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "parameter.field_id",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "highImpact": true,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "accumulate",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "parameter.field_id",
+      "name": "field_id",
+      "type": "string"
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "parameter.native_name",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "highImpact": true,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "accumulate",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "parameter.native_name",
+      "name": "native_name",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "parameter.native_code",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "highImpact": true,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "accumulate",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "parameter.native_code",
+      "name": "native_code",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "parameter.raw_value",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "highImpact": true,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "accumulate",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "parameter.raw_value",
+      "name": "raw_value",
+      "type": "string"
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "parameter.unit",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "highImpact": true,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "accumulate",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "parameter.unit",
+      "name": "unit",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "parameter.min",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "highImpact": true,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "accumulate",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "parameter.min",
+      "name": "value_min",
+      "type": [
+        "null",
+        {
+          "logicalType": "decimal",
+          "precision": 38,
+          "scale": 18,
+          "type": "bytes"
+        }
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "parameter.typ",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "highImpact": true,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "accumulate",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "parameter.typ",
+      "name": "value_typ",
+      "type": [
+        "null",
+        {
+          "logicalType": "decimal",
+          "precision": 38,
+          "scale": 18,
+          "type": "bytes"
+        }
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "parameter.max",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "highImpact": true,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "accumulate",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "parameter.max",
+      "name": "value_max",
+      "type": [
+        "null",
+        {
+          "logicalType": "decimal",
+          "precision": 38,
+          "scale": 18,
+          "type": "bytes"
+        }
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "parameter.normalized_unit",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "highImpact": true,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "accumulate",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "parameter.normalized_unit",
+      "name": "normalized_unit",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "parameter.conversion_rule",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "highImpact": true,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "accumulate",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "parameter.conversion_rule",
+      "name": "conversion_rule",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "parameter.value_text",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "highImpact": true,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "accumulate",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "parameter.value_text",
+      "name": "value_text",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "measured",
+          "declared",
+          "derived",
+          "absolute_maximum",
+          "recommended_operating"
+        ],
+        "fieldId": "parameter.qualifier",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "highImpact": true,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "accumulate",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "parameter.qualifier",
+      "name": "qualifier",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "parameter.conditions",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "highImpact": true,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "accumulate",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "parameter.conditions",
+      "name": "conditions_json",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.parameter_observations.observed_at"
+      },
+      "kn.fieldId": "supply.parameter_observations.observed_at",
+      "name": "observed_at",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.parameter_observations.source_id"
+      },
+      "kn.fieldId": "supply.parameter_observations.source_id",
+      "name": "source_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.parameter_observations.source_version_id"
+      },
+      "kn.fieldId": "supply.parameter_observations.source_version_id",
+      "name": "source_version_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.parameter_observations.evidence_id"
+      },
+      "kn.fieldId": "supply.parameter_observations.evidence_id",
+      "name": "evidence_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "declared",
+          "observed",
+          "derived",
+          "reported"
+        ],
+        "fieldId": "supply.parameter_observations.assertion_type"
+      },
+      "kn.fieldId": "supply.parameter_observations.assertion_type",
+      "name": "assertion_type",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.parameter_observations.recorded_at"
+      },
+      "kn.fieldId": "supply.parameter_observations.recorded_at",
+      "name": "recorded_at",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    }
+  ],
+  "kn.contractDigest": "4b93095413366d3df0dfa42a95c4db38f8c0d9f8ed6a19bec68099864351ec09",
+  "kn.contractVersion": "1.0.0",
+  "kn.extensions": {
+    "comparisonProfile": "supply.parameter-strict-v1",
+    "evidence": {
+      "assertionField": "assertion_type",
+      "minimumClass": "secondary",
+      "referenceFields": [
+        "evidence_id",
+        "source_version_id",
+        "observed_at"
+      ],
+      "required": true
+    },
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "supply.parameter_observations.observation_id",
+        "supply.parameter_observations.subject_kn_id",
+        "parameter.field_id",
+        "parameter.native_name",
+        "parameter.native_code",
+        "parameter.raw_value",
+        "parameter.unit",
+        "parameter.min",
+        "parameter.typ",
+        "parameter.max",
+        "parameter.normalized_unit",
+        "parameter.conversion_rule",
+        "parameter.value_text",
+        "parameter.qualifier",
+        "parameter.conditions",
+        "supply.parameter_observations.observed_at",
+        "supply.parameter_observations.source_id",
+        "supply.parameter_observations.source_version_id",
+        "supply.parameter_observations.evidence_id",
+        "supply.parameter_observations.assertion_type",
+        "supply.parameter_observations.recorded_at"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "index": [
+      {
+        "fields": [
+          "subject_kn_id",
+          "field_id"
+        ],
+        "method": "btree",
+        "name": "parameter_observations_subject_idx",
+        "unique": false
+      }
+    ],
+    "presence": [
+      {
+        "fields": [
+          "normalized_unit",
+          "conversion_rule"
+        ],
+        "name": "unit_conversion",
+        "rule": "all_or_none"
+      }
+    ],
+    "temporalProfile": {
+      "asOf": "bitemporal",
+      "nullSemantics": "unknown",
+      "observedTime": "observed_at",
+      "recordedTime": "recorded_at"
+    }
+  },
+  "name": "parameter_observations",
+  "namespace": "kn.supply",
+  "type": "record"
+}

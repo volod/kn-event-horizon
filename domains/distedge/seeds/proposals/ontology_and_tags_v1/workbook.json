@@ -1,0 +1,120 @@
+{
+  "format": "kn.seed-proposal.authored",
+  "status": "unreviewed_proposal",
+  "domain": "distedge",
+  "proposal_set": "ontology_and_tags_v1",
+  "authoring": {
+    "method": "Authored directly as JSON by a coding agent at the project owner's request; no source workbook exists",
+    "authored_on": "2026-12-09",
+    "basis": "Public documentation known to the author; no source was fetched or sampled. Every edition, URL, licence, code, figure and example is unverified until the reviewed import checks it",
+    "record": "docs/impl/records/0082-adhoc-roboai-distedge-domains.md",
+    "layout": "Same sheet formats as converted workbooks: kn.seed-proposal.table and kn.seed-proposal.notes. Row locators are stable authored rows; header row 1, records from row 2",
+    "encoding": "ASCII JSON"
+  },
+  "sheets": [
+    {
+      "sheet_name": "00_README",
+      "sheet_position": 1,
+      "file": "00_readme.json",
+      "format": "kn.seed-proposal.notes",
+      "sha256": "a92583399f347555604aec33b1dd717c5bcc1c7ba5cde4554e2704009cc8a815",
+      "row_count": 11
+    },
+    {
+      "sheet_name": "01_Entity_Ontology",
+      "sheet_position": 2,
+      "file": "01_entity_ontology.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "ea675233d6345d7ee8496cfc5b4467f95fccf61e32017dbfa9a190cb004a5972",
+      "record_count": 23
+    },
+    {
+      "sheet_name": "02_Relations",
+      "sheet_position": 3,
+      "file": "02_relations.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "74ea8e31c7a066e3800d9a8d55e739b7b54c07c64aabc3e478a78d22e2e1502e",
+      "record_count": 30
+    },
+    {
+      "sheet_name": "03_Product_Classifier",
+      "sheet_position": 4,
+      "file": "03_product_classifier.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "c63456cb0fd256ac58d880dfb2c418362820e88085554cb6462eac6b4b391a1e",
+      "record_count": 35
+    },
+    {
+      "sheet_name": "04_Frequency_Bands",
+      "sheet_position": 5,
+      "file": "04_frequency_bands.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "8ce79d0cc859b94c3595b8a51b105831007a33c0b4bf424c6064e72ec2fcdd70",
+      "record_count": 22
+    },
+    {
+      "sheet_name": "05_Technology_Tags",
+      "sheet_position": 6,
+      "file": "05_technology_tags.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "02f023046b58f121d3e84a6a71eb0631c5ff767bd24d632f10033f8f3e517a9b",
+      "record_count": 30
+    },
+    {
+      "sheet_name": "06_Application_Tags",
+      "sheet_position": 7,
+      "file": "06_application_tags.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "5f1e6f5bcfeea402feaf85ae55a7af44b2b371daef8109fe9bfef16304b624eb",
+      "record_count": 13
+    },
+    {
+      "sheet_name": "07_Service_Vocabulary",
+      "sheet_position": 8,
+      "file": "07_service_vocabulary.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "2a2963d81144d51647255d55d9e36b5f3e11b9e0f9d79d2f1e3cc55d7803e668",
+      "record_count": 10
+    },
+    {
+      "sheet_name": "08_Interface_Standards",
+      "sheet_position": 9,
+      "file": "08_interface_standards.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "585e5031708c273de63dc6b7b043b7bf11b1cb09ae07a8e9cda057f29411235a",
+      "record_count": 14
+    },
+    {
+      "sheet_name": "09_Attribute_Dictionary",
+      "sheet_position": 10,
+      "file": "09_attribute_dictionary.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "0819eff4c95f5f149c417055d2831993ce7edf7ab6ef4d4c9d47f67657029152",
+      "record_count": 84
+    },
+    {
+      "sheet_name": "10_Comparison_Profiles",
+      "sheet_position": 11,
+      "file": "10_comparison_profiles.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "52c9775b2d100b0f49241d85b3a369b94d251d6086a6ab29f232a01fb29e569b",
+      "record_count": 8
+    },
+    {
+      "sheet_name": "11_Tagging_Examples",
+      "sheet_position": 12,
+      "file": "11_tagging_examples.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "008d3605fadce0304ae7bd9d794fd58ef25cbc8069d7dfed060fe4bdd5150869",
+      "record_count": 9
+    },
+    {
+      "sheet_name": "12_Content_Boundaries",
+      "sheet_position": 13,
+      "file": "12_content_boundaries.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "2eb799b237d2704f63fdafad7c9fffbc0495cbe350b9ce85ea90f4637363a432",
+      "record_count": 10
+    }
+  ]
+}

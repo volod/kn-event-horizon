@@ -48,8 +48,8 @@ def record(
         for item in _expanded(records):
             if isinstance(item, Claim):
                 status = ClaimEvidenceStatus.available(item)
-                _write(connection, tables[status.TABLE], status)
-            added += _write(connection, tables[item.TABLE], item)
+                write_row(connection, tables[status.TABLE], status)
+            added += write_row(connection, tables[item.TABLE], item)
     return added
 
 
@@ -60,7 +60,8 @@ def _expanded(records: Iterable[Record]) -> Iterator[Record]:
         yield item
 
 
-def _write(connection: Connection, table: sa.Table, item: Record) -> int:
+def write_row(connection: Connection, table: sa.Table, item: Record) -> int:
+    """Insert one keyed row; a repeat is a no-op and changed content under its key is refused."""
     row = item.row()
     keys = list(table.primary_key.columns)
     inserted = connection.execute(

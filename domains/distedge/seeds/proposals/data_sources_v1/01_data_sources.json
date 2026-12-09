@@ -1,0 +1,635 @@
+{
+  "format": "kn.seed-proposal.table",
+  "status": "unreviewed_proposal",
+  "domain": "distedge",
+  "source": {
+    "proposal_set": "data_sources_v1",
+    "authoring": "agent_authored",
+    "sheet_name": "01_Data_Sources",
+    "sheet_position": 2
+  },
+  "title": "Source matrix -- discovery, validation and ingestion",
+  "notes": [
+    "No access was executed. Licence and limit notes come from documentation known to the author and must be confirmed in the terms review."
+  ],
+  "header_row": 1,
+  "columns": [
+    {
+      "key": "id",
+      "label": "ID",
+      "column": "A"
+    },
+    {
+      "key": "family",
+      "label": "Family",
+      "column": "B"
+    },
+    {
+      "key": "resource",
+      "label": "Resource",
+      "column": "C"
+    },
+    {
+      "key": "geography",
+      "label": "Geography",
+      "column": "D"
+    },
+    {
+      "key": "data_focus",
+      "label": "Data focus",
+      "column": "E"
+    },
+    {
+      "key": "machine_format",
+      "label": "Machine format",
+      "column": "F"
+    },
+    {
+      "key": "access_conditions",
+      "label": "Access conditions",
+      "column": "G"
+    },
+    {
+      "key": "priority",
+      "label": "Priority",
+      "column": "H"
+    },
+    {
+      "key": "cadence",
+      "label": "Cadence",
+      "column": "I"
+    },
+    {
+      "key": "url_docs",
+      "label": "URL or docs",
+      "column": "J"
+    },
+    {
+      "key": "limit_rule",
+      "label": "Limit or rule",
+      "column": "K"
+    }
+  ],
+  "records": [
+    {
+      "source_row": 2,
+      "values": {
+        "id": "E01",
+        "family": "Benchmarks",
+        "resource": "MLCommons MLPerf Inference results (edge category; microelectronics D17)",
+        "geography": "Global",
+        "data_focus": "System results by round, scenario, model, division and measured power",
+        "machine_format": "Results repositories (CSV and JSON)",
+        "access_conditions": "Repository licence per round (verify)",
+        "priority": "P0",
+        "cadence": "Per round",
+        "url_docs": "https://mlcommons.org/benchmarks/inference-edge/",
+        "limit_rule": "Bound to round, division and power boundary; one collection shared with microelectronics D17"
+      }
+    },
+    {
+      "source_row": 3,
+      "values": {
+        "id": "E02",
+        "family": "Benchmarks",
+        "resource": "MLCommons MLPerf Tiny (microelectronics D16)",
+        "geography": "Global",
+        "data_focus": "Microcontroller inference results",
+        "machine_format": "Results repositories",
+        "access_conditions": "As E01",
+        "priority": "P2",
+        "cadence": "Per round",
+        "url_docs": "https://mlcommons.org/benchmarks/inference-tiny/",
+        "limit_rule": "Reference the microelectronics source; no duplicate collection"
+      }
+    },
+    {
+      "source_row": 4,
+      "values": {
+        "id": "E03",
+        "family": "Software",
+        "resource": "CNCF Landscape data",
+        "geography": "Global",
+        "data_focus": "Cloud-native and edge projects, organizations, licences, maturity",
+        "machine_format": "YAML in a Git repository",
+        "access_conditions": "Repository licence (verify)",
+        "priority": "P0",
+        "cadence": "Weekly",
+        "url_docs": "https://github.com/cncf/landscape",
+        "limit_rule": "Landscape membership is not adoption"
+      }
+    },
+    {
+      "source_row": 5,
+      "values": {
+        "id": "E04",
+        "family": "Software",
+        "resource": "Apache Software Foundation project index",
+        "geography": "Global",
+        "data_focus": "Projects, releases, categories",
+        "machine_format": "JSON",
+        "access_conditions": "Licence to verify",
+        "priority": "P1",
+        "cadence": "Weekly",
+        "url_docs": "https://projects.apache.org",
+        "limit_rule": "Category labels are self-assigned"
+      }
+    },
+    {
+      "source_row": 6,
+      "values": {
+        "id": "E05",
+        "family": "Software",
+        "resource": "LF Edge and Eclipse edge project lists",
+        "geography": "Global",
+        "data_focus": "Edge projects and stages",
+        "machine_format": "HTML and Git",
+        "access_conditions": "Open web",
+        "priority": "P2",
+        "cadence": "Monthly",
+        "url_docs": "https://lfedge.org",
+        "limit_rule": "Stage definitions differ per foundation"
+      }
+    },
+    {
+      "source_row": 7,
+      "values": {
+        "id": "E06",
+        "family": "Software",
+        "resource": "GitHub REST API -- watchlist repositories",
+        "geography": "Global",
+        "data_focus": "Releases, licences, activity",
+        "machine_format": "REST JSON",
+        "access_conditions": "Token; rate limits; GitHub terms",
+        "priority": "P1",
+        "cadence": "Weekly",
+        "url_docs": "https://docs.github.com/en/rest",
+        "limit_rule": "Popularity is a signal"
+      }
+    },
+    {
+      "source_row": 8,
+      "values": {
+        "id": "E07",
+        "family": "Spectrum regulation",
+        "resource": "CEPT ECO Frequency Information System (EFIS)",
+        "geography": "CEPT",
+        "data_focus": "European common allocation table and national implementations",
+        "machine_format": "Web service and downloads (verify)",
+        "access_conditions": "Terms to verify",
+        "priority": "P0",
+        "cadence": "On change",
+        "url_docs": "https://efis.cept.org",
+        "limit_rule": "Allocations per country and date; footnotes matter"
+      }
+    },
+    {
+      "source_row": 9,
+      "values": {
+        "id": "E08",
+        "family": "Spectrum regulation",
+        "resource": "ITU Radio Regulations -- Article 5 Table of Frequency Allocations",
+        "geography": "Global",
+        "data_focus": "Regional allocations and footnotes",
+        "machine_format": "PDF",
+        "access_conditions": "ITU terms; free online access (verify)",
+        "priority": "P1",
+        "cadence": "Per WRC edition",
+        "url_docs": "https://www.itu.int/pub/R-REG-RR",
+        "limit_rule": "Edition per conference; store citations"
+      }
+    },
+    {
+      "source_row": 10,
+      "values": {
+        "id": "E09",
+        "family": "Spectrum regulation",
+        "resource": "FCC Table of Frequency Allocations, 47 CFR 2.106",
+        "geography": "US",
+        "data_focus": "Federal and non-federal allocations",
+        "machine_format": "eCFR XML and PDF",
+        "access_conditions": "US government work",
+        "priority": "P1",
+        "cadence": "On change",
+        "url_docs": "https://www.ecfr.gov",
+        "limit_rule": "Federal and non-federal tables differ"
+      }
+    },
+    {
+      "source_row": 11,
+      "values": {
+        "id": "E10",
+        "family": "Spectrum regulation",
+        "resource": "Ofcom UK Frequency Allocation Table",
+        "geography": "UK",
+        "data_focus": "National allocations",
+        "machine_format": "PDF",
+        "access_conditions": "Licence to verify",
+        "priority": "P2",
+        "cadence": "Annual",
+        "url_docs": "https://www.ofcom.org.uk",
+        "limit_rule": "-"
+      }
+    },
+    {
+      "source_row": 12,
+      "values": {
+        "id": "E11",
+        "family": "Spectrum regulation",
+        "resource": "Ukraine national radio-frequency resource plan",
+        "geography": "UA",
+        "data_focus": "National allocations and use plan",
+        "machine_format": "Web and PDF (verify location)",
+        "access_conditions": "Terms to verify",
+        "priority": "P1",
+        "cadence": "On change",
+        "url_docs": "(to be confirmed in the terms review)",
+        "limit_rule": "Publication restrictions may apply; verify"
+      }
+    },
+    {
+      "source_row": 13,
+      "values": {
+        "id": "E12",
+        "family": "Equipment authorization",
+        "resource": "FCC Equipment Authorization System",
+        "geography": "US",
+        "data_focus": "Grants by grantee and FCC ID, rule parts, frequency ranges",
+        "machine_format": "Web search (verify bulk access)",
+        "access_conditions": "US government; confidentiality flags",
+        "priority": "P1",
+        "cadence": "Weekly",
+        "url_docs": "https://www.fcc.gov/oet/ea",
+        "limit_rule": "Metadata only; test reports and photos not copied"
+      }
+    },
+    {
+      "source_row": 14,
+      "values": {
+        "id": "E13",
+        "family": "Equipment authorization",
+        "resource": "ISED Canada Radio Equipment List",
+        "geography": "CA",
+        "data_focus": "Certified radio equipment and frequencies",
+        "machine_format": "Open data download (verify)",
+        "access_conditions": "Open Government Licence - Canada (verify)",
+        "priority": "P1",
+        "cadence": "Weekly",
+        "url_docs": "https://ised-isde.canada.ca",
+        "limit_rule": "-"
+      }
+    },
+    {
+      "source_row": 15,
+      "values": {
+        "id": "E14",
+        "family": "Standards",
+        "resource": "ETSI standards search (MEC, reconfigurable radio systems)",
+        "geography": "Global",
+        "data_focus": "Numbers, versions, dates",
+        "machine_format": "Web; free PDFs",
+        "access_conditions": "ETSI terms",
+        "priority": "P1",
+        "cadence": "Monthly",
+        "url_docs": "https://www.etsi.org/standards",
+        "limit_rule": "Metadata and citations only"
+      }
+    },
+    {
+      "source_row": 16,
+      "values": {
+        "id": "E15",
+        "family": "Standards",
+        "resource": "O-RAN Alliance specifications",
+        "geography": "Global",
+        "data_focus": "Specification versions",
+        "machine_format": "Download with licence acceptance (verify)",
+        "access_conditions": "Specification licence",
+        "priority": "P2",
+        "cadence": "Per train",
+        "url_docs": "https://www.o-ran.org/specifications",
+        "limit_rule": "A click-through licence may restrict automation"
+      }
+    },
+    {
+      "source_row": 17,
+      "values": {
+        "id": "E16",
+        "family": "Standards",
+        "resource": "VITA standards catalogue",
+        "geography": "Global",
+        "data_focus": "VITA 49 and VITA 65 editions and status",
+        "machine_format": "HTML",
+        "access_conditions": "Some standards are paid",
+        "priority": "P2",
+        "cadence": "Quarterly",
+        "url_docs": "https://www.vita.com",
+        "limit_rule": "-"
+      }
+    },
+    {
+      "source_row": 18,
+      "values": {
+        "id": "E17",
+        "family": "Standards",
+        "resource": "The Open Group SOSA publications",
+        "geography": "Global",
+        "data_focus": "SOSA Technical Standard editions and conformance program",
+        "machine_format": "HTML and PDF",
+        "access_conditions": "Registration (verify)",
+        "priority": "P1",
+        "cadence": "On change",
+        "url_docs": "https://www.opengroup.org/sosa",
+        "limit_rule": "Alignment claims are not conformance certificates"
+      }
+    },
+    {
+      "source_row": 19,
+      "values": {
+        "id": "E18",
+        "family": "Standards",
+        "resource": "SigMF specification repository",
+        "geography": "Global",
+        "data_focus": "Specification versions and extensions",
+        "machine_format": "Git repository",
+        "access_conditions": "Licence to verify",
+        "priority": "P2",
+        "cadence": "On change",
+        "url_docs": "https://github.com/sigmf/SigMF",
+        "limit_rule": "-"
+      }
+    },
+    {
+      "source_row": 20,
+      "values": {
+        "id": "E19",
+        "family": "Standards",
+        "resource": "ITU-R SM recommendations and Handbook on Spectrum Monitoring",
+        "geography": "Global",
+        "data_focus": "Monitoring methods and measurement definitions",
+        "machine_format": "PDF",
+        "access_conditions": "ITU free download (verify)",
+        "priority": "P2",
+        "cadence": "On change",
+        "url_docs": "https://www.itu.int/rec/R-REC-SM",
+        "limit_rule": "-"
+      }
+    },
+    {
+      "source_row": 21,
+      "values": {
+        "id": "E20",
+        "family": "Research",
+        "resource": "arXiv API and OAI-PMH (eess.SP, cs.NI, cs.DC, cs.LG, cs.CR)",
+        "geography": "Global",
+        "data_focus": "Preprint metadata",
+        "machine_format": "Atom API; OAI-PMH XML",
+        "access_conditions": "Metadata reuse terms and request pacing (verify)",
+        "priority": "P0",
+        "cadence": "Daily",
+        "url_docs": "https://info.arxiv.org/help/api/index.html",
+        "limit_rule": "Preprints are unreviewed"
+      }
+    },
+    {
+      "source_row": 22,
+      "values": {
+        "id": "E21",
+        "family": "Research",
+        "resource": "IEEE Xplore API",
+        "geography": "Global",
+        "data_focus": "Signal processing and networking metadata",
+        "machine_format": "REST JSON",
+        "access_conditions": "API key; terms may restrict storage (verify)",
+        "priority": "P2",
+        "cadence": "Weekly",
+        "url_docs": "https://developer.ieee.org",
+        "limit_rule": "-"
+      }
+    },
+    {
+      "source_row": 23,
+      "values": {
+        "id": "E22",
+        "family": "Research",
+        "resource": "OpenAlex",
+        "geography": "Global",
+        "data_focus": "Works and institutions",
+        "machine_format": "REST JSON",
+        "access_conditions": "CC0 data (verify)",
+        "priority": "P1",
+        "cadence": "Weekly",
+        "url_docs": "https://docs.openalex.org",
+        "limit_rule": "Topic classification is algorithmic"
+      }
+    },
+    {
+      "source_row": 24,
+      "values": {
+        "id": "E23",
+        "family": "Funding",
+        "resource": "CORDIS -- civil security and edge-cloud continuum projects",
+        "geography": "EU",
+        "data_focus": "Projects, participants, funding",
+        "machine_format": "Bulk datasets",
+        "access_conditions": "EU open data reuse (verify); same parser as microelectronics D04",
+        "priority": "P0",
+        "cadence": "Monthly",
+        "url_docs": "https://cordis.europa.eu",
+        "limit_rule": "A project is never a product"
+      }
+    },
+    {
+      "source_row": 25,
+      "values": {
+        "id": "E24",
+        "family": "Funding",
+        "resource": "European Defence Fund results",
+        "geography": "EU",
+        "data_focus": "Funded projects and consortia",
+        "machine_format": "HTML and factsheets (verify data access)",
+        "access_conditions": "Open web",
+        "priority": "P1",
+        "cadence": "Per call",
+        "url_docs": "https://defence-industry-space.ec.europa.eu",
+        "limit_rule": "Public summaries only"
+      }
+    },
+    {
+      "source_row": 26,
+      "values": {
+        "id": "E25",
+        "family": "Export control",
+        "resource": "Wassenaar Arrangement Dual-Use List",
+        "geography": "Global",
+        "data_focus": "Categories 3, 4, 5 and 6 entries",
+        "machine_format": "PDF",
+        "access_conditions": "Public",
+        "priority": "P0",
+        "cadence": "Annual",
+        "url_docs": "https://www.wassenaar.org",
+        "limit_rule": "Regime list; national implementation differs; shared target-market policy"
+      }
+    },
+    {
+      "source_row": 27,
+      "values": {
+        "id": "E26",
+        "family": "Export control",
+        "resource": "EU Dual-Use Regulation (EU) 2021/821 Annex I",
+        "geography": "EU",
+        "data_focus": "Control entries and delegated updates",
+        "machine_format": "HTML and XML",
+        "access_conditions": "EU reuse policy (verify)",
+        "priority": "P0",
+        "cadence": "Annual",
+        "url_docs": "https://eur-lex.europa.eu/eli/reg/2021/821/oj",
+        "limit_rule": "Annual delegated acts; effective dates per act"
+      }
+    },
+    {
+      "source_row": 28,
+      "values": {
+        "id": "E27",
+        "family": "Export control",
+        "resource": "US Commerce Control List, 15 CFR 774",
+        "geography": "US",
+        "data_focus": "ECCN entries",
+        "machine_format": "eCFR XML",
+        "access_conditions": "US government work",
+        "priority": "P1",
+        "cadence": "On change",
+        "url_docs": "https://www.ecfr.gov",
+        "limit_rule": "Frequent rule changes; effective dates per rule"
+      }
+    },
+    {
+      "source_row": 29,
+      "values": {
+        "id": "E28",
+        "family": "Export control",
+        "resource": "UK Strategic Export Control Lists",
+        "geography": "UK",
+        "data_focus": "Consolidated control list",
+        "machine_format": "PDF and HTML",
+        "access_conditions": "Licence to verify",
+        "priority": "P1",
+        "cadence": "On change",
+        "url_docs": "https://www.gov.uk",
+        "limit_rule": "-"
+      }
+    },
+    {
+      "source_row": 30,
+      "values": {
+        "id": "E29",
+        "family": "Industry",
+        "resource": "Vendor datasheets for SDR, receivers, monitoring, timing and edge products (watchlist)",
+        "geography": "Global",
+        "data_focus": "Rated RF and power parameters",
+        "machine_format": "PDF and HTML through the curated method",
+        "access_conditions": "Vendor terms; curated citation only",
+        "priority": "P0",
+        "cadence": "On revision",
+        "url_docs": "(per vendor)",
+        "limit_rule": "Datasheet revision, page and table; no site scraping"
+      }
+    },
+    {
+      "source_row": 31,
+      "values": {
+        "id": "E30",
+        "family": "Datasets",
+        "resource": "DeepSig RadioML datasets",
+        "geography": "Global",
+        "data_focus": "Dataset versions, classes, licence",
+        "machine_format": "Web",
+        "access_conditions": "Non-commercial licence stated (verify)",
+        "priority": "P2",
+        "cadence": "Once",
+        "url_docs": "https://www.deepsig.ai",
+        "limit_rule": "Metadata only"
+      }
+    },
+    {
+      "source_row": 32,
+      "values": {
+        "id": "E31",
+        "family": "Procurement",
+        "resource": "TED -- spectrum monitoring and edge computing notices",
+        "geography": "EU",
+        "data_focus": "Tenders and awards",
+        "machine_format": "API and bulk XML",
+        "access_conditions": "Open data (verify)",
+        "priority": "P2",
+        "cadence": "Weekly",
+        "url_docs": "https://ted.europa.eu",
+        "limit_rule": "Award fields are often incomplete"
+      }
+    },
+    {
+      "source_row": 33,
+      "values": {
+        "id": "E32",
+        "family": "Procurement",
+        "resource": "SAM.gov opportunities and USAspending awards",
+        "geography": "US",
+        "data_focus": "Opportunities and awards",
+        "machine_format": "REST JSON",
+        "access_conditions": "API key for SAM.gov (verify)",
+        "priority": "P2",
+        "cadence": "Weekly",
+        "url_docs": "https://open.gsa.gov/api/",
+        "limit_rule": "-"
+      }
+    },
+    {
+      "source_row": 34,
+      "values": {
+        "id": "E33",
+        "family": "Market",
+        "resource": "Regulator spectrum occupancy reports",
+        "geography": "Global",
+        "data_focus": "Aggregate occupancy per band, region and period",
+        "machine_format": "PDF and HTML through the curated method",
+        "access_conditions": "Public reports",
+        "priority": "P2",
+        "cadence": "Annual",
+        "url_docs": "(per regulator)",
+        "limit_rule": "Aggregates only, with method"
+      }
+    },
+    {
+      "source_row": 35,
+      "values": {
+        "id": "E34",
+        "family": "Trade",
+        "resource": "UN Comtrade -- selected HS codes",
+        "geography": "Global",
+        "data_focus": "Trade flows for radio, computing and semiconductor codes",
+        "machine_format": "REST JSON",
+        "access_conditions": "Subscription key",
+        "priority": "P3",
+        "cadence": "Monthly",
+        "url_docs": "https://comtradeplus.un.org",
+        "limit_rule": "HS codes are coarse and never product identity"
+      }
+    },
+    {
+      "source_row": 36,
+      "values": {
+        "id": "E35",
+        "family": "Industry",
+        "resource": "GLEIF LEI records",
+        "geography": "Global",
+        "data_focus": "Legal entity identity and parents",
+        "machine_format": "REST JSON",
+        "access_conditions": "Open licence (verify)",
+        "priority": "P1",
+        "cadence": "Daily",
+        "url_docs": "https://www.gleif.org",
+        "limit_rule": "Covers only entities with an LEI"
+      }
+    }
+  ]
+}

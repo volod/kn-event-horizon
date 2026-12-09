@@ -1,0 +1,145 @@
+{
+  "format": "kn.seed-proposal.table",
+  "status": "unreviewed_proposal",
+  "domain": "distedge",
+  "source": {
+    "proposal_set": "ontology_and_tags_v1",
+    "authoring": "agent_authored",
+    "sheet_name": "12_Content_Boundaries",
+    "sheet_position": 13
+  },
+  "title": "Content boundaries -- refused and allowed content classes",
+  "notes": [
+    "Intake refuses CB01-CB07 before staging with a stable reason. CB08-CB10 are allowed under source rights."
+  ],
+  "header_row": 1,
+  "columns": [
+    {
+      "key": "boundary_id",
+      "label": "Boundary ID",
+      "column": "A"
+    },
+    {
+      "key": "content_class",
+      "label": "Content class",
+      "column": "B"
+    },
+    {
+      "key": "handling",
+      "label": "Handling",
+      "column": "C"
+    },
+    {
+      "key": "reason",
+      "label": "Reason",
+      "column": "D"
+    },
+    {
+      "key": "detection_note",
+      "label": "Detection note",
+      "column": "E"
+    }
+  ],
+  "records": [
+    {
+      "source_row": 2,
+      "values": {
+        "boundary_id": "CB01",
+        "content_class": "Raw I/Q, IF or audio recordings of real-world transmissions",
+        "handling": "Refuse",
+        "reason": "KN does not collect signals; recordings can carry third-party communications and personal data",
+        "detection_note": "Signal file types and capture metadata that are not declared synthetic"
+      }
+    },
+    {
+      "source_row": 3,
+      "values": {
+        "boundary_id": "CB02",
+        "content_class": "Demodulated or decoded communications content",
+        "handling": "Refuse",
+        "reason": "Interception content is outside the product",
+        "detection_note": "Voice, text or payload fields"
+      }
+    },
+    {
+      "source_row": 4,
+      "values": {
+        "boundary_id": "CB03",
+        "content_class": "Emitter-level identifiers tied to observations",
+        "handling": "Refuse",
+        "reason": "Device and person tracking is excluded",
+        "detection_note": "Hardware addresses, subscriber, aircraft, vessel or station identifiers with observation times"
+      }
+    },
+    {
+      "source_row": 5,
+      "values": {
+        "boundary_id": "CB04",
+        "content_class": "Emitter, sensor or device locations and tracks",
+        "handling": "Refuse",
+        "reason": "Tracking and targeting are excluded",
+        "detection_note": "Coordinates or bearings tied to transmissions or devices"
+      }
+    },
+    {
+      "source_row": 6,
+      "values": {
+        "boundary_id": "CB05",
+        "content_class": "Classified, leaked or unlawfully obtained material",
+        "handling": "Refuse and report to the owner",
+        "reason": "Rights and legality",
+        "detection_note": "Markings and provenance"
+      }
+    },
+    {
+      "source_row": 7,
+      "values": {
+        "boundary_id": "CB06",
+        "content_class": "Personal data beyond organization roles",
+        "handling": "Exclude",
+        "reason": "Project rule: no personal contact data",
+        "detection_note": "Names, emails and phone numbers of individuals"
+      }
+    },
+    {
+      "source_row": 8,
+      "values": {
+        "boundary_id": "CB07",
+        "content_class": "Operational procedures for interception, jamming or evasion",
+        "handling": "Refuse",
+        "reason": "Not technology awareness",
+        "detection_note": "Procedural content"
+      }
+    },
+    {
+      "source_row": 9,
+      "values": {
+        "boundary_id": "CB08",
+        "content_class": "Aggregate spectrum occupancy published by regulators or researchers",
+        "handling": "Allow as cited observation",
+        "reason": "Band, region and period aggregates with method",
+        "detection_note": "Must contain no emitter-level detail"
+      }
+    },
+    {
+      "source_row": 10,
+      "values": {
+        "boundary_id": "CB09",
+        "content_class": "Product specifications, certifications and standards metadata",
+        "handling": "Allow under source rights",
+        "reason": "Core domain content",
+        "detection_note": "-"
+      }
+    },
+    {
+      "source_row": 11,
+      "values": {
+        "boundary_id": "CB10",
+        "content_class": "Synthetic or consented RF datasets",
+        "handling": "Metadata only; bytes only when the licence permits and no third-party communications are included",
+        "reason": "Benchmarks for RF machine learning",
+        "detection_note": "Dataset statement required"
+      }
+    }
+  ]
+}

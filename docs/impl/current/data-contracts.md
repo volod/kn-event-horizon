@@ -29,12 +29,15 @@ deployment order, with paths relative to the registry and an optional reference 
     {"path": "semantic/1.0.0.json"},
     {"path": "evidence/1.0.0.json"},
     {"path": "identity/1.0.0.json", "references": "identity/references.json"},
-    {"path": "evidence/claims/1.0.0.json"}
+    {"path": "evidence/claims/1.0.0.json"},
+    {"path": "supply/1.0.0.json", "references": "supply/references.json"}
   ]
 }
 ```
 
 The identity entry deploys the [identity registry and replay model](object-identity.md).
+The supply entry deploys the [part and supply model](part-supply-model.md#storage-contract) with
+its own reference catalog.
 The semantic entry deploys the [ontology meta-model](ontology-taxonomy.md), with no content import.
 The first entry is the governance contract `kn.system.governance`. Its table
 `system.installed_contracts` is the installed-contract marker: one row per registered contract with
@@ -95,9 +98,10 @@ schema objects come from SQLAlchemy metadata, and the platform policy from typed
 
 The [shared human verification protocol](evidence-model.md) adds a registered decision-log contract
 and typed record/field targets, UTC/null semantics, authenticated reviewer context, durable history
-and transactional application. The registry defines 81 tables and 783 fields, including the
-[ingestion state](ingestion-engine.md) and
-[prefetched dataset](ingestion-engine.md#local-prefetched-packages) contracts.
+and transactional application. The registry defines 106 tables and 1,046 fields, including the
+[ingestion state](ingestion-engine.md),
+[prefetched dataset](ingestion-engine.md#local-prefetched-packages) and
+[supply](part-supply-model.md#storage-contract) contracts.
 Every table declares coverage for its record
 and fields. The registry validates this at registration, and
 [the shared read projection](evidence-model.md#current-verification-reads) exposes the current

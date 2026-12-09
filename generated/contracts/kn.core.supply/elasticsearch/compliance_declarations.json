@@ -1,0 +1,62 @@
+{
+  "_meta": {
+    "contract_digest": "4b93095413366d3df0dfa42a95c4db38f8c0d9f8ed6a19bec68099864351ec09",
+    "contract_version": "1.0.0",
+    "decimal_encoding": "exact base-10 strings"
+  },
+  "date_detection": false,
+  "dynamic": "strict",
+  "numeric_detection": false,
+  "properties": {
+    "assertion_type": {
+      "type": "keyword"
+    },
+    "conflict_minerals_report": {
+      "type": "keyword"
+    },
+    "declaration_id": {
+      "type": "keyword"
+    },
+    "evidence_id": {
+      "type": "keyword"
+    },
+    "halogen_free": {
+      "type": "boolean"
+    },
+    "jurisdiction": {
+      "type": "keyword"
+    },
+    "lead_free": {
+      "type": "boolean"
+    },
+    "material_declaration": {
+      "type": "keyword"
+    },
+    "observed_at": {
+      "format": "strict_date_time",
+      "type": "date"
+    },
+    "reach_svhc": {
+      "type": "keyword"
+    },
+    "recorded_at": {
+      "format": "strict_date_time",
+      "type": "date"
+    },
+    "rohs_directive": {
+      "type": "keyword"
+    },
+    "rohs_status": {
+      "type": "keyword"
+    },
+    "source_id": {
+      "type": "keyword"
+    },
+    "source_version_id": {
+      "type": "keyword"
+    },
+    "subject_kn_id": {
+      "type": "keyword"
+    }
+  }
+}

@@ -57,6 +57,7 @@ from tests.integration.review_fixtures import (
     seed_reviews,
 )
 from tests.integration.semantic_fixtures import native_rows, text_fixture
+from tests.integration.supply_fixtures import assert_supply_snapshot, seed_supply_fixture
 from tests.semantic.conftest import REFERENCES
 
 # Every new owner must supply fixture replay before this suite can cover its registration.
@@ -70,6 +71,7 @@ FIXTURE_OWNERS = {
     "kn.core.human_verification",
     "kn.core.identity",
     "kn.core.evidence",
+    "kn.core.supply",
 }
 
 
@@ -268,6 +270,7 @@ def test_registered_model_fixture_rebuild_is_lossless_and_repeatable(
         evidence = next(item for item in contracts if item.contract_id == "kn.core.evidence")
         assert seed_evidence_fixture(connection) > 0
         _drain_references(connection, evidence)
+        assert seed_supply_fixture(connection) > 0
         capture = raw_archive.metadata(manifest.captures[0].record_id)
         seed_ingestion_fixture(connection, capture)
         seed_dataset_fixture(connection, raw_archive, dataset_blob, satcom)
@@ -283,6 +286,7 @@ def test_registered_model_fixture_rebuild_is_lossless_and_repeatable(
         _assert_satcom(snapshot, package, satcom)
         _assert_dataset_snapshot(snapshot, dataset_blob)
         assert_ingestion_snapshot(snapshot, capture)
+        assert_supply_snapshot(snapshot)
         _assert_semantic(snapshot, semantic, semantic_fixture)
         assert snapshot[TABLE_NAME] == sorted(
             reviewed_catalogue(), key=lambda row: row["source_id"]

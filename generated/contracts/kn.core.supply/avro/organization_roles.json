@@ -1,0 +1,90 @@
+{
+  "fields": [
+    {
+      "kn.extensions": {
+        "fieldId": "supply.organization_roles.kn_id"
+      },
+      "kn.fieldId": "supply.organization_roles.kn_id",
+      "name": "kn_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "manufacturer",
+          "brand_owner",
+          "distributor",
+          "authorized_reseller",
+          "contract_manufacturer"
+        ],
+        "fieldId": "organization.role",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "accumulate",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "organization.role",
+      "name": "role",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.organization_roles.projected_at"
+      },
+      "kn.fieldId": "supply.organization_roles.projected_at",
+      "name": "projected_at",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.organization_roles.fact_digest"
+      },
+      "kn.fieldId": "supply.organization_roles.fact_digest",
+      "name": "fact_digest",
+      "type": "string"
+    }
+  ],
+  "kn.contractDigest": "4b93095413366d3df0dfa42a95c4db38f8c0d9f8ed6a19bec68099864351ec09",
+  "kn.contractVersion": "1.0.0",
+  "kn.extensions": {
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "supply.organization_roles.kn_id",
+        "organization.role",
+        "supply.organization_roles.projected_at",
+        "supply.organization_roles.fact_digest"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "lineageRefs": [
+      {
+        "dataset": "kn.core.evidence.canonical_facts",
+        "mapping": "supply.canonical-projection-v1"
+      }
+    ],
+    "temporalProfile": {
+      "asOf": "knowledge_time",
+      "nullSemantics": "unknown",
+      "recordedTime": "projected_at"
+    }
+  },
+  "name": "organization_roles",
+  "namespace": "kn.supply",
+  "type": "record"
+}

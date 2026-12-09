@@ -521,6 +521,17 @@ The [implementation audit][engine-audit] and the
 [mapping and quality rules record](../records/0068-ingestion-engine-mapping-and-quality-rules.md#findings)
 cover the following limits.
 
+- The HTTP runner sends one reviewed `GET` endpoint with an optional Bearer token, and it
+  disables cookies. These are planned:
+  - API key and OAuth 2.0 client-credential profiles;
+  - automated login with the owner's account (`form_login` and `session_import`);
+  - per-key request templates;
+  - permitted HTML pages parsed with `parsel`.
+
+  The plan covers them in
+  [`source-auth-profiles`](../plan.md#source-auth-profiles) and the tasks after it. The
+  [framework evaluation](../records/0085-adhoc-scraping-framework-evaluation.md) explains why
+  Scrapy and Crawlee are not embedded.
 - The HTTP entry point loads one snapshot, paged or not. `updated_since`, `id_range` and `window`
   cursors and query watches belong to the source-specific tasks that need them.
 - A claim does not store the SKOS mapping type of the code that produced its concept. The

@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "profile_id": "identity.document_reference",
+  "version": "1.0.0",
+  "entity_class": "core.document_reference",
+  "blocking_keys": [
+    [
+      "document.sha256"
+    ],
+    [
+      "document.uri"
+    ],
+    [
+      "document.number",
+      "document.revision"
+    ]
+  ],
+  "attributes": [
+    {
+      "field_id": "document.sha256",
+      "normalizer": "identity-v1",
+      "comparator": "exact",
+      "authority": "authoritative",
+      "discriminating": true,
+      "agreements": [
+        {
+          "outcome": "agree",
+          "m": 0.99,
+          "u": 0.0001
+        },
+        {
+          "outcome": "disagree",
+          "m": 0.01,
+          "u": 0.9999
+        }
+      ]
+    },
+    {
+      "field_id": "document.uri",
+      "normalizer": "identifier-v1",
+      "comparator": "exact",
+      "authority": "source_qualified",
+      "discriminating": true,
+      "agreements": [
+        {
+          "outcome": "agree",
+          "m": 0.95,
+          "u": 0.001
+        },
+        {
+          "outcome": "disagree",
+          "m": 0.05,
+          "u": 0.999
+        }
+      ]
+    },
+    {
+      "field_id": "document.number",
+      "normalizer": "upper-identifier-v1",
+      "comparator": "normalized_exact",
+      "authority": "source_qualified",
+      "discriminating": true,
+      "agreements": [
+        {
+          "outcome": "agree",
+          "m": 0.95,
+          "u": 0.005
+        },
+        {
+          "outcome": "disagree",
+          "m": 0.05,
+          "u": 0.995
+        }
+      ]
+    },
+    {
+      "field_id": "document.revision",
+      "normalizer": "casefold-v1",
+      "comparator": "normalized_exact",
+      "authority": "weak",
+      "discriminating": false,
+      "agreements": [
+        {
+          "outcome": "agree",
+          "m": 0.9,
+          "u": 0.3
+        },
+        {
+          "outcome": "disagree",
+          "m": 0.1,
+          "u": 0.7
+        }
+      ]
+    }
+  ],
+  "prior": 0.1,
+  "review_threshold": 0.35,
+  "link_threshold": 0.94,
+  "minimum_margin": 0.06,
+  "calibrated": false
+}

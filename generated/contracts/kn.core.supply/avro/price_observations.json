@@ -1,0 +1,284 @@
+{
+  "fields": [
+    {
+      "kn.extensions": {
+        "fieldId": "supply.price_observations.price_id"
+      },
+      "kn.fieldId": "supply.price_observations.price_id",
+      "name": "price_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.price_observations.offer_kn_id"
+      },
+      "kn.fieldId": "supply.price_observations.offer_kn_id",
+      "name": "offer_kn_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "price.quantity",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 604800,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "first_party",
+          "mode": "latest_observed",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "price.quantity",
+      "name": "quantity",
+      "type": "long"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "price.unit_price",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 604800,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "first_party",
+          "mode": "latest_observed",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "price.unit_price",
+      "name": "unit_price",
+      "type": {
+        "logicalType": "decimal",
+        "precision": 38,
+        "scale": 18,
+        "type": "bytes"
+      }
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "price.currency",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 604800,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "first_party",
+          "mode": "latest_observed",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "price.currency",
+      "name": "currency",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "list",
+          "account",
+          "contract"
+        ],
+        "fieldId": "price.customer_class",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 604800,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "first_party",
+          "mode": "latest_observed",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "price.customer_class",
+      "name": "customer_class",
+      "type": "string"
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "price.tax_basis",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 604800,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "first_party",
+          "mode": "latest_observed",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "price.tax_basis",
+      "name": "tax_basis",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "price.observed_at",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 604800,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "first_party",
+          "mode": "latest_observed",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "price.observed_at",
+      "name": "observed_at",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.price_observations.source_id"
+      },
+      "kn.fieldId": "supply.price_observations.source_id",
+      "name": "source_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.price_observations.source_version_id"
+      },
+      "kn.fieldId": "supply.price_observations.source_version_id",
+      "name": "source_version_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.price_observations.evidence_id"
+      },
+      "kn.fieldId": "supply.price_observations.evidence_id",
+      "name": "evidence_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "declared",
+          "observed",
+          "derived",
+          "reported"
+        ],
+        "fieldId": "supply.price_observations.assertion_type"
+      },
+      "kn.fieldId": "supply.price_observations.assertion_type",
+      "name": "assertion_type",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.price_observations.recorded_at"
+      },
+      "kn.fieldId": "supply.price_observations.recorded_at",
+      "name": "recorded_at",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    }
+  ],
+  "kn.contractDigest": "4b93095413366d3df0dfa42a95c4db38f8c0d9f8ed6a19bec68099864351ec09",
+  "kn.contractVersion": "1.0.0",
+  "kn.extensions": {
+    "evidence": {
+      "assertionField": "assertion_type",
+      "minimumClass": "secondary",
+      "referenceFields": [
+        "evidence_id",
+        "source_version_id",
+        "observed_at"
+      ],
+      "required": true
+    },
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "supply.price_observations.price_id",
+        "supply.price_observations.offer_kn_id",
+        "price.quantity",
+        "price.unit_price",
+        "price.currency",
+        "price.customer_class",
+        "price.tax_basis",
+        "price.observed_at",
+        "supply.price_observations.source_id",
+        "supply.price_observations.source_version_id",
+        "supply.price_observations.evidence_id",
+        "supply.price_observations.assertion_type",
+        "supply.price_observations.recorded_at"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "index": [
+      {
+        "fields": [
+          "offer_kn_id",
+          "observed_at"
+        ],
+        "method": "btree",
+        "name": "price_observations_offer_idx",
+        "unique": false
+      }
+    ],
+    "licensePolicy": {
+      "exportAllowed": false,
+      "policyRef": "supply.source-terms-v1",
+      "restrictions": [
+        "retain_only_where_terms_permit",
+        "no_redistribution_without_terms"
+      ],
+      "rights": [
+        "source_terms"
+      ]
+    },
+    "temporalProfile": {
+      "asOf": "bitemporal",
+      "nullSemantics": "unknown",
+      "observedTime": "observed_at",
+      "recordedTime": "recorded_at"
+    }
+  },
+  "name": "price_observations",
+  "namespace": "kn.supply",
+  "type": "record"
+}

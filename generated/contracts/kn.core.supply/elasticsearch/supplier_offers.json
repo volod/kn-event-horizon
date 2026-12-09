@@ -1,0 +1,55 @@
+{
+  "_meta": {
+    "contract_digest": "4b93095413366d3df0dfa42a95c4db38f8c0d9f8ed6a19bec68099864351ec09",
+    "contract_version": "1.0.0",
+    "decimal_encoding": "exact base-10 strings"
+  },
+  "date_detection": false,
+  "dynamic": "strict",
+  "numeric_detection": false,
+  "properties": {
+    "authorized": {
+      "type": "boolean"
+    },
+    "fact_digest": {
+      "type": "keyword"
+    },
+    "kn_id": {
+      "type": "keyword"
+    },
+    "maximum_order_quantity": {
+      "type": "long"
+    },
+    "minimum_order_quantity": {
+      "type": "long"
+    },
+    "order_multiple": {
+      "type": "long"
+    },
+    "pack_quantity": {
+      "type": "long"
+    },
+    "packaging": {
+      "type": "keyword"
+    },
+    "product_uri": {
+      "type": "keyword"
+    },
+    "projected_at": {
+      "format": "strict_date_time",
+      "type": "date"
+    },
+    "ship_from_region": {
+      "type": "keyword"
+    },
+    "sku": {
+      "type": "keyword"
+    },
+    "supplier_kn_id": {
+      "type": "keyword"
+    },
+    "variant_kn_id": {
+      "type": "keyword"
+    }
+  }
+}

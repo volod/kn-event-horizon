@@ -1,0 +1,245 @@
+{
+  "fields": [
+    {
+      "kn.extensions": {
+        "fieldId": "supply.trade_declarations.declaration_id"
+      },
+      "kn.fieldId": "supply.trade_declarations.declaration_id",
+      "name": "declaration_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.trade_declarations.subject_kn_id"
+      },
+      "kn.fieldId": "supply.trade_declarations.subject_kn_id",
+      "name": "subject_kn_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "trade.jurisdiction",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "minimumEvidenceClass": "primary",
+          "minimumSourceRank": "third_party",
+          "mode": "priority",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "published",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "trade.jurisdiction",
+      "name": "jurisdiction",
+      "type": "string"
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "trade.country_of_origin",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "minimumEvidenceClass": "primary",
+          "minimumSourceRank": "third_party",
+          "mode": "priority",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "published",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "trade.country_of_origin",
+      "name": "country_of_origin",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "trade.export_classification",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "minimumEvidenceClass": "primary",
+          "minimumSourceRank": "third_party",
+          "mode": "priority",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "published",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "trade.export_classification",
+      "name": "export_classification",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "trade.tariff_code",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "minimumEvidenceClass": "primary",
+          "minimumSourceRank": "third_party",
+          "mode": "priority",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "published",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "trade.tariff_code",
+      "name": "tariff_code",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.trade_declarations.observed_at"
+      },
+      "kn.fieldId": "supply.trade_declarations.observed_at",
+      "name": "observed_at",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.trade_declarations.source_id"
+      },
+      "kn.fieldId": "supply.trade_declarations.source_id",
+      "name": "source_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.trade_declarations.source_version_id"
+      },
+      "kn.fieldId": "supply.trade_declarations.source_version_id",
+      "name": "source_version_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.trade_declarations.evidence_id"
+      },
+      "kn.fieldId": "supply.trade_declarations.evidence_id",
+      "name": "evidence_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "declared",
+          "observed",
+          "derived",
+          "reported"
+        ],
+        "fieldId": "supply.trade_declarations.assertion_type"
+      },
+      "kn.fieldId": "supply.trade_declarations.assertion_type",
+      "name": "assertion_type",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.trade_declarations.recorded_at"
+      },
+      "kn.fieldId": "supply.trade_declarations.recorded_at",
+      "name": "recorded_at",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    }
+  ],
+  "kn.contractDigest": "4b93095413366d3df0dfa42a95c4db38f8c0d9f8ed6a19bec68099864351ec09",
+  "kn.contractVersion": "1.0.0",
+  "kn.extensions": {
+    "evidence": {
+      "assertionField": "assertion_type",
+      "minimumClass": "primary",
+      "referenceFields": [
+        "evidence_id",
+        "source_version_id",
+        "observed_at"
+      ],
+      "required": true
+    },
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "supply.trade_declarations.declaration_id",
+        "supply.trade_declarations.subject_kn_id",
+        "trade.jurisdiction",
+        "trade.country_of_origin",
+        "trade.export_classification",
+        "trade.tariff_code",
+        "supply.trade_declarations.observed_at",
+        "supply.trade_declarations.source_id",
+        "supply.trade_declarations.source_version_id",
+        "supply.trade_declarations.evidence_id",
+        "supply.trade_declarations.assertion_type",
+        "supply.trade_declarations.recorded_at"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "index": [
+      {
+        "fields": [
+          "subject_kn_id",
+          "jurisdiction"
+        ],
+        "method": "btree",
+        "name": "trade_declarations_subject_idx",
+        "unique": false
+      }
+    ],
+    "presence": [
+      {
+        "fields": [
+          "country_of_origin",
+          "export_classification",
+          "tariff_code"
+        ],
+        "name": "one_declaration",
+        "rule": "exactly_one"
+      }
+    ],
+    "temporalProfile": {
+      "asOf": "bitemporal",
+      "nullSemantics": "unknown",
+      "observedTime": "observed_at",
+      "recordedTime": "recorded_at"
+    }
+  },
+  "name": "trade_declarations",
+  "namespace": "kn.supply",
+  "type": "record"
+}

@@ -1,0 +1,137 @@
+{
+  "format": "kn.seed-proposal.table",
+  "status": "unreviewed_proposal",
+  "domain": "distedge",
+  "source": {
+    "proposal_set": "data_sources_v1",
+    "authoring": "agent_authored",
+    "sheet_name": "03_Ingestion_Order",
+    "sheet_position": 4
+  },
+  "title": "Ingestion order -- structured backbone first",
+  "notes": [],
+  "header_row": 1,
+  "columns": [
+    {
+      "key": "wave",
+      "label": "Wave",
+      "column": "A"
+    },
+    {
+      "key": "objective",
+      "label": "Objective",
+      "column": "B"
+    },
+    {
+      "key": "sources",
+      "label": "Sources",
+      "column": "C"
+    },
+    {
+      "key": "capture",
+      "label": "Capture",
+      "column": "D"
+    },
+    {
+      "key": "cadence",
+      "label": "Cadence",
+      "column": "E"
+    },
+    {
+      "key": "deliverable",
+      "label": "Deliverable",
+      "column": "F"
+    },
+    {
+      "key": "priority",
+      "label": "Priority",
+      "column": "G"
+    }
+  ],
+  "records": [
+    {
+      "source_row": 2,
+      "values": {
+        "wave": "1",
+        "objective": "Benchmarks and software backbone",
+        "sources": "E01; E03",
+        "capture": "MLPerf edge results; landscape projects",
+        "cadence": "Per round or weekly",
+        "deliverable": "Edge systems and platform registry",
+        "priority": "P0"
+      }
+    },
+    {
+      "source_row": 3,
+      "values": {
+        "wave": "2",
+        "objective": "Spectrum allocation baseline",
+        "sources": "E07; E08; E09",
+        "capture": "Allocations with footnotes and dates",
+        "cadence": "On change",
+        "deliverable": "Allocation register by jurisdiction",
+        "priority": "P0"
+      }
+    },
+    {
+      "source_row": 4,
+      "values": {
+        "wave": "3",
+        "objective": "RF product baselines",
+        "sources": "E29; E12; E13",
+        "capture": "Curated datasheets and authorization metadata",
+        "cadence": "On revision",
+        "deliverable": "Product models with conditions",
+        "priority": "P0"
+      }
+    },
+    {
+      "source_row": 5,
+      "values": {
+        "wave": "4",
+        "objective": "Export-control references",
+        "sources": "E25; E26; E27; E28",
+        "capture": "Entries with versions",
+        "cadence": "Annual or on change",
+        "deliverable": "Shared target-market policy observations",
+        "priority": "P1"
+      }
+    },
+    {
+      "source_row": 6,
+      "values": {
+        "wave": "5",
+        "objective": "Standards",
+        "sources": "E14; E16; E17; E18; E19",
+        "capture": "Editions",
+        "cadence": "Quarterly",
+        "deliverable": "Interface standards register",
+        "priority": "P1"
+      }
+    },
+    {
+      "source_row": 7,
+      "values": {
+        "wave": "6",
+        "objective": "Research and funding signals",
+        "sources": "E20; E22; E23; E24",
+        "capture": "Topic-filtered metadata",
+        "cadence": "Weekly",
+        "deliverable": "Research queue",
+        "priority": "P1"
+      }
+    },
+    {
+      "source_row": 8,
+      "values": {
+        "wave": "7",
+        "objective": "Market signals",
+        "sources": "E31; E32; E33; E34",
+        "capture": "Awards, occupancy aggregates, trade",
+        "cadence": "Monthly",
+        "deliverable": "Market indicators",
+        "priority": "P2"
+      }
+    }
+  ]
+}

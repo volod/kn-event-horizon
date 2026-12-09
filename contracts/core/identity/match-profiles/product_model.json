@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "profile_id": "identity.product_model",
+  "version": "1.0.0",
+  "entity_class": "core.product_model",
+  "blocking_keys": [
+    [
+      "model.manufacturer",
+      "model.name"
+    ]
+  ],
+  "attributes": [
+    {
+      "field_id": "model.manufacturer",
+      "normalizer": "identifier-v1",
+      "comparator": "normalized_exact",
+      "authority": "source_qualified",
+      "discriminating": true,
+      "agreements": [
+        {
+          "outcome": "agree",
+          "m": 0.99,
+          "u": 0.03
+        },
+        {
+          "outcome": "disagree",
+          "m": 0.01,
+          "u": 0.97
+        }
+      ]
+    },
+    {
+      "field_id": "model.family",
+      "normalizer": "identifier-v1",
+      "comparator": "normalized_exact",
+      "authority": "weak",
+      "discriminating": false,
+      "agreements": [
+        {
+          "outcome": "agree",
+          "m": 0.85,
+          "u": 0.3
+        },
+        {
+          "outcome": "disagree",
+          "m": 0.15,
+          "u": 0.7
+        }
+      ]
+    },
+    {
+      "field_id": "model.name",
+      "normalizer": "casefold-v1",
+      "comparator": "normalized_exact",
+      "authority": "weak",
+      "discriminating": false,
+      "agreements": [
+        {
+          "outcome": "agree",
+          "m": 0.9,
+          "u": 0.02
+        },
+        {
+          "outcome": "disagree",
+          "m": 0.1,
+          "u": 0.98
+        }
+      ]
+    }
+  ],
+  "prior": 0.1,
+  "review_threshold": 0.35,
+  "link_threshold": 0.94,
+  "minimum_margin": 0.06,
+  "calibrated": false
+}

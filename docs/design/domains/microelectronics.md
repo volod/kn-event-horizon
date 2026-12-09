@@ -71,6 +71,10 @@ measures for one product. A product with zero matches keeps its technical score 
 The source catalogue tracks official publications, permitted fetch methods, and coverage dates
 by jurisdiction. Prior proposal flags about vendors remain unreviewed inputs.
 
+The same dimension serves the [AI and robotics](roboai.md) and
+[distributed edge](distedge.md) domains. Their products link to the shared measures through cited
+classifications; neither domain adds a second policy model.
+
 ## Sources
 
 The catalogue holds 65 candidate rows from `01_Data_Sources`, with original IDs (D, V, and C

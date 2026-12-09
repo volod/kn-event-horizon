@@ -1,0 +1,5286 @@
+{
+  "sources": [
+    {
+      "meta": {
+        "contract_digest": "4b93095413366d3df0dfa42a95c4db38f8c0d9f8ed6a19bec68099864351ec09",
+        "contract_id": "kn.core.supply"
+      },
+      "name": "supply",
+      "schema": "supply",
+      "tables": [
+        {
+          "columns": [
+            {
+              "description": "SHA-256 of the declaration and its source version",
+              "meta": {
+                "fieldId": "supply.compliance_declarations.declaration_id"
+              },
+              "name": "declaration_id"
+            },
+            {
+              "description": "Manufacturer part or orderable variant KN ID",
+              "meta": {
+                "fieldId": "supply.compliance_declarations.subject_kn_id"
+              },
+              "name": "subject_kn_id"
+            },
+            {
+              "description": "ISO 3166-1 alpha-2 code or EU the declaration applies in; null when not jurisdictional",
+              "meta": {
+                "fieldId": "supply.compliance_declarations.jurisdiction"
+              },
+              "name": "jurisdiction"
+            },
+            {
+              "description": "compliance.rohs_status",
+              "meta": {
+                "enum": [
+                  "compliant",
+                  "compliant_with_exemption",
+                  "not_compliant",
+                  "unknown"
+                ],
+                "fieldId": "compliance.rohs_status",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "primary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "rohs_status"
+            },
+            {
+              "description": "Directive version such as 2011/65/EU with 2015/863.",
+              "meta": {
+                "fieldId": "compliance.rohs_directive",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "primary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "rohs_directive"
+            },
+            {
+              "description": "SVHC status or substance list with the candidate-list date.",
+              "meta": {
+                "fieldId": "compliance.reach_svhc",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "primary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "reach_svhc"
+            },
+            {
+              "description": "compliance.halogen_free",
+              "meta": {
+                "fieldId": "compliance.halogen_free",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "primary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "halogen_free"
+            },
+            {
+              "description": "compliance.lead_free",
+              "meta": {
+                "fieldId": "compliance.lead_free",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "primary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "lead_free"
+            },
+            {
+              "description": "Cited CMRT or report URI; the document itself is a link-and-hash reference.",
+              "meta": {
+                "fieldId": "compliance.conflict_minerals_report",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "primary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "conflict_minerals_report"
+            },
+            {
+              "description": "compliance.material_declaration",
+              "meta": {
+                "fieldId": "compliance.material_declaration",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "primary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "material_declaration"
+            },
+            {
+              "description": "UTC time the value was observed",
+              "meta": {
+                "fieldId": "supply.compliance_declarations.observed_at"
+              },
+              "name": "observed_at"
+            },
+            {
+              "description": "Qualified source catalogue ID",
+              "meta": {
+                "fieldId": "supply.compliance_declarations.source_id"
+              },
+              "name": "source_id"
+            },
+            {
+              "description": "Identity source record version that stated the row",
+              "meta": {
+                "fieldId": "supply.compliance_declarations.source_version_id"
+              },
+              "name": "source_version_id"
+            },
+            {
+              "description": "Evidence record carrying the full provenance",
+              "meta": {
+                "fieldId": "supply.compliance_declarations.evidence_id"
+              },
+              "name": "evidence_id"
+            },
+            {
+              "description": "How the source asserts the row",
+              "meta": {
+                "enum": [
+                  "declared",
+                  "observed",
+                  "derived",
+                  "reported"
+                ],
+                "fieldId": "supply.compliance_declarations.assertion_type"
+              },
+              "name": "assertion_type"
+            },
+            {
+              "description": "UTC knowledge time KN recorded the row",
+              "meta": {
+                "fieldId": "supply.compliance_declarations.recorded_at"
+              },
+              "name": "recorded_at"
+            }
+          ],
+          "description": "Cited compliance declarations of a part; one declaration per row.",
+          "meta": {
+            "evidence": {
+              "assertionField": "assertion_type",
+              "minimumClass": "primary",
+              "referenceFields": [
+                "evidence_id",
+                "source_version_id",
+                "observed_at"
+              ],
+              "required": true
+            },
+            "humanVerification": {
+              "defaultFieldContext": "record",
+              "fieldContexts": {},
+              "recordFields": [
+                "supply.compliance_declarations.declaration_id",
+                "supply.compliance_declarations.subject_kn_id",
+                "supply.compliance_declarations.jurisdiction",
+                "compliance.rohs_status",
+                "compliance.rohs_directive",
+                "compliance.reach_svhc",
+                "compliance.halogen_free",
+                "compliance.lead_free",
+                "compliance.conflict_minerals_report",
+                "compliance.material_declaration",
+                "supply.compliance_declarations.observed_at",
+                "supply.compliance_declarations.source_id",
+                "supply.compliance_declarations.source_version_id",
+                "supply.compliance_declarations.evidence_id",
+                "supply.compliance_declarations.assertion_type",
+                "supply.compliance_declarations.recorded_at"
+              ],
+              "resolver": "contract-v1",
+              "strategy": "external"
+            },
+            "index": [
+              {
+                "fields": [
+                  "subject_kn_id"
+                ],
+                "method": "btree",
+                "name": "compliance_declarations_subject_idx",
+                "unique": false
+              }
+            ],
+            "presence": [
+              {
+                "fields": [
+                  "rohs_status",
+                  "reach_svhc",
+                  "halogen_free",
+                  "lead_free",
+                  "conflict_minerals_report",
+                  "material_declaration"
+                ],
+                "name": "one_declaration",
+                "rule": "exactly_one"
+              }
+            ],
+            "temporalProfile": {
+              "asOf": "bitemporal",
+              "nullSemantics": "unknown",
+              "observedTime": "observed_at",
+              "recordedTime": "recorded_at"
+            }
+          },
+          "name": "compliance_declarations"
+        },
+        {
+          "columns": [
+            {
+              "description": "SHA-256 of the link and its source version",
+              "meta": {
+                "fieldId": "supply.document_links.link_id"
+              },
+              "name": "link_id"
+            },
+            {
+              "description": "KN ID of the object the document describes",
+              "meta": {
+                "fieldId": "supply.document_links.subject_kn_id"
+              },
+              "name": "subject_kn_id"
+            },
+            {
+              "description": "Document reference KN ID",
+              "meta": {
+                "fieldId": "supply.document_links.document_kn_id"
+              },
+              "name": "document_kn_id"
+            },
+            {
+              "description": "UTC time the value was observed",
+              "meta": {
+                "fieldId": "supply.document_links.observed_at"
+              },
+              "name": "observed_at"
+            },
+            {
+              "description": "Qualified source catalogue ID",
+              "meta": {
+                "fieldId": "supply.document_links.source_id"
+              },
+              "name": "source_id"
+            },
+            {
+              "description": "Identity source record version that stated the row",
+              "meta": {
+                "fieldId": "supply.document_links.source_version_id"
+              },
+              "name": "source_version_id"
+            },
+            {
+              "description": "Evidence record carrying the full provenance",
+              "meta": {
+                "fieldId": "supply.document_links.evidence_id"
+              },
+              "name": "evidence_id"
+            },
+            {
+              "description": "How the source asserts the row",
+              "meta": {
+                "enum": [
+                  "declared",
+                  "observed",
+                  "derived",
+                  "reported"
+                ],
+                "fieldId": "supply.document_links.assertion_type"
+              },
+              "name": "assertion_type"
+            },
+            {
+              "description": "UTC knowledge time KN recorded the row",
+              "meta": {
+                "fieldId": "supply.document_links.recorded_at"
+              },
+              "name": "recorded_at"
+            }
+          ],
+          "description": "Cited links from a part, variant, model or organization to a document reference.",
+          "meta": {
+            "evidence": {
+              "assertionField": "assertion_type",
+              "minimumClass": "secondary",
+              "referenceFields": [
+                "evidence_id",
+                "source_version_id",
+                "observed_at"
+              ],
+              "required": true
+            },
+            "humanVerification": {
+              "defaultFieldContext": "record",
+              "fieldContexts": {},
+              "recordFields": [
+                "supply.document_links.link_id",
+                "supply.document_links.subject_kn_id",
+                "supply.document_links.document_kn_id",
+                "supply.document_links.observed_at",
+                "supply.document_links.source_id",
+                "supply.document_links.source_version_id",
+                "supply.document_links.evidence_id",
+                "supply.document_links.assertion_type",
+                "supply.document_links.recorded_at"
+              ],
+              "resolver": "contract-v1",
+              "strategy": "external"
+            },
+            "index": [
+              {
+                "fields": [
+                  "subject_kn_id"
+                ],
+                "method": "btree",
+                "name": "document_links_subject_idx",
+                "unique": false
+              }
+            ],
+            "temporalProfile": {
+              "asOf": "bitemporal",
+              "nullSemantics": "unknown",
+              "observedTime": "observed_at",
+              "recordedTime": "recorded_at"
+            }
+          },
+          "name": "document_links"
+        },
+        {
+          "columns": [
+            {
+              "description": "KN ID of the object",
+              "meta": {
+                "fieldId": "supply.document_references.kn_id"
+              },
+              "name": "kn_id"
+            },
+            {
+              "description": "document.kind",
+              "meta": {
+                "enum": [
+                  "datasheet",
+                  "errata",
+                  "application_note",
+                  "reference_manual",
+                  "user_manual",
+                  "pcn",
+                  "pdn",
+                  "cad_symbol",
+                  "footprint",
+                  "model_3d",
+                  "compliance_declaration",
+                  "certificate",
+                  "handling_instructions",
+                  "product_page",
+                  "flyer",
+                  "other"
+                ],
+                "fieldId": "document.kind",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "accumulate",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "kind"
+            },
+            {
+              "description": "document.uri",
+              "meta": {
+                "fieldId": "document.uri",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "accumulate",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "uri"
+            },
+            {
+              "description": "document.title",
+              "meta": {
+                "fieldId": "document.title",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "accumulate",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "title"
+            },
+            {
+              "description": "Publisher document number such as BST-BMI270-DS000.",
+              "meta": {
+                "fieldId": "document.number",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "accumulate",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "number"
+            },
+            {
+              "description": "document.revision",
+              "meta": {
+                "fieldId": "document.revision",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "accumulate",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "revision"
+            },
+            {
+              "description": "Partial ISO publication date",
+              "meta": {
+                "fieldId": "document.published_on",
+                "partialDate": true,
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "accumulate",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "published_on"
+            },
+            {
+              "description": "Computed by KN when the bytes are fetched under a permitting licence.",
+              "meta": {
+                "fieldId": "document.sha256",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "accumulate",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "sha256"
+            },
+            {
+              "description": "Copy permission and access condition, such as account required.",
+              "meta": {
+                "fieldId": "document.rights",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "accumulate",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "rights"
+            },
+            {
+              "description": "notice.id",
+              "meta": {
+                "fieldId": "notice.id",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "accumulate",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "notice_id"
+            },
+            {
+              "description": "notice.kind",
+              "meta": {
+                "enum": [
+                  "pcn",
+                  "pdn",
+                  "eol"
+                ],
+                "fieldId": "notice.kind",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "accumulate",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "notice_kind"
+            },
+            {
+              "description": "Partial ISO notice date",
+              "meta": {
+                "fieldId": "notice.published_on",
+                "partialDate": true,
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "accumulate",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "notice_published_on"
+            },
+            {
+              "description": "Partial ISO effective date",
+              "meta": {
+                "fieldId": "notice.effective_on",
+                "partialDate": true,
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "accumulate",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "notice_effective_on"
+            },
+            {
+              "description": "UTC knowledge time of the selected facts",
+              "meta": {
+                "fieldId": "supply.document_references.projected_at"
+              },
+              "name": "projected_at"
+            },
+            {
+              "description": "SHA-256 over the canonical fact versions the row reflects",
+              "meta": {
+                "fieldId": "supply.document_references.fact_digest"
+              },
+              "name": "fact_digest"
+            }
+          ],
+          "description": "Documents and notices as link-and-hash references; bytes only where the licence permits.",
+          "meta": {
+            "entityClass": "core.document_reference",
+            "humanVerification": {
+              "defaultFieldContext": "record",
+              "fieldContexts": {},
+              "recordFields": [
+                "supply.document_references.kn_id",
+                "document.kind",
+                "document.uri",
+                "document.title",
+                "document.number",
+                "document.revision",
+                "document.published_on",
+                "document.sha256",
+                "document.rights",
+                "notice.id",
+                "notice.kind",
+                "notice.published_on",
+                "notice.effective_on",
+                "supply.document_references.projected_at",
+                "supply.document_references.fact_digest"
+              ],
+              "resolver": "contract-v1",
+              "strategy": "external"
+            },
+            "identity": {
+              "attributes": [
+                {
+                  "authority": "authoritative",
+                  "comparator": "exact",
+                  "fieldId": "document.sha256",
+                  "normalizer": "identity-v1"
+                },
+                {
+                  "authority": "source_qualified",
+                  "comparator": "exact",
+                  "fieldId": "document.uri",
+                  "normalizer": "identifier-v1"
+                },
+                {
+                  "authority": "source_qualified",
+                  "comparator": "normalized_exact",
+                  "fieldId": "document.number",
+                  "normalizer": "upper-identifier-v1"
+                },
+                {
+                  "authority": "weak",
+                  "comparator": "normalized_exact",
+                  "fieldId": "document.revision",
+                  "normalizer": "casefold-v1"
+                }
+              ],
+              "externalKeys": [
+                {
+                  "authority": "authoritative",
+                  "fields": [
+                    "kn_id"
+                  ],
+                  "namespace": "kn"
+                }
+              ],
+              "matchProfile": "identity.document_reference",
+              "sourceRecordKey": [
+                "kn_id"
+              ],
+              "strategy": "uuidv7"
+            },
+            "index": [
+              {
+                "fields": [
+                  "uri"
+                ],
+                "method": "btree",
+                "name": "document_references_uri_idx",
+                "unique": false
+              }
+            ],
+            "licensePolicy": {
+              "exportAllowed": false,
+              "policyRef": "supply.source-terms-v1",
+              "restrictions": [
+                "link_and_hash_unless_licence_permits_copies"
+              ],
+              "rights": [
+                "source_terms"
+              ]
+            },
+            "lineageRefs": [
+              {
+                "dataset": "kn.core.evidence.canonical_facts",
+                "mapping": "supply.canonical-projection-v1"
+              }
+            ],
+            "presence": [
+              {
+                "fields": [
+                  "notice_id",
+                  "notice_kind"
+                ],
+                "name": "notice",
+                "rule": "all_or_none"
+              }
+            ],
+            "temporalProfile": {
+              "asOf": "knowledge_time",
+              "nullSemantics": "unknown",
+              "recordedTime": "projected_at"
+            }
+          },
+          "name": "document_references"
+        },
+        {
+          "columns": [
+            {
+              "description": "SHA-256 of the lead time and its source version",
+              "meta": {
+                "fieldId": "supply.leadtime_observations.leadtime_id"
+              },
+              "name": "leadtime_id"
+            },
+            {
+              "description": "Supplier offer KN ID",
+              "meta": {
+                "fieldId": "supply.leadtime_observations.offer_kn_id"
+              },
+              "name": "offer_kn_id"
+            },
+            {
+              "description": "Factory lead time in days",
+              "meta": {
+                "fieldId": "leadtime.factory_days",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 604800,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "first_party",
+                  "mode": "latest_observed",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "factory_days"
+            },
+            {
+              "description": "UTC time the lead time was observed",
+              "meta": {
+                "fieldId": "leadtime.observed_at",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 604800,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "first_party",
+                  "mode": "latest_observed",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "observed_at"
+            },
+            {
+              "description": "Qualified source catalogue ID",
+              "meta": {
+                "fieldId": "supply.leadtime_observations.source_id"
+              },
+              "name": "source_id"
+            },
+            {
+              "description": "Identity source record version that stated the row",
+              "meta": {
+                "fieldId": "supply.leadtime_observations.source_version_id"
+              },
+              "name": "source_version_id"
+            },
+            {
+              "description": "Evidence record carrying the full provenance",
+              "meta": {
+                "fieldId": "supply.leadtime_observations.evidence_id"
+              },
+              "name": "evidence_id"
+            },
+            {
+              "description": "How the source asserts the row",
+              "meta": {
+                "enum": [
+                  "declared",
+                  "observed",
+                  "derived",
+                  "reported"
+                ],
+                "fieldId": "supply.leadtime_observations.assertion_type"
+              },
+              "name": "assertion_type"
+            },
+            {
+              "description": "UTC knowledge time KN recorded the row",
+              "meta": {
+                "fieldId": "supply.leadtime_observations.recorded_at"
+              },
+              "name": "recorded_at"
+            }
+          ],
+          "description": "Factory lead times of an offer: a time series.",
+          "meta": {
+            "evidence": {
+              "assertionField": "assertion_type",
+              "minimumClass": "secondary",
+              "referenceFields": [
+                "evidence_id",
+                "source_version_id",
+                "observed_at"
+              ],
+              "required": true
+            },
+            "humanVerification": {
+              "defaultFieldContext": "record",
+              "fieldContexts": {},
+              "recordFields": [
+                "supply.leadtime_observations.leadtime_id",
+                "supply.leadtime_observations.offer_kn_id",
+                "leadtime.factory_days",
+                "leadtime.observed_at",
+                "supply.leadtime_observations.source_id",
+                "supply.leadtime_observations.source_version_id",
+                "supply.leadtime_observations.evidence_id",
+                "supply.leadtime_observations.assertion_type",
+                "supply.leadtime_observations.recorded_at"
+              ],
+              "resolver": "contract-v1",
+              "strategy": "external"
+            },
+            "index": [
+              {
+                "fields": [
+                  "offer_kn_id",
+                  "observed_at"
+                ],
+                "method": "btree",
+                "name": "leadtime_observations_offer_idx",
+                "unique": false
+              }
+            ],
+            "licensePolicy": {
+              "exportAllowed": false,
+              "policyRef": "supply.source-terms-v1",
+              "restrictions": [
+                "retain_only_where_terms_permit",
+                "no_redistribution_without_terms"
+              ],
+              "rights": [
+                "source_terms"
+              ]
+            },
+            "temporalProfile": {
+              "asOf": "bitemporal",
+              "nullSemantics": "unknown",
+              "observedTime": "observed_at",
+              "recordedTime": "recorded_at"
+            }
+          },
+          "name": "leadtime_observations"
+        },
+        {
+          "columns": [
+            {
+              "description": "SHA-256 of the declaration and its source version",
+              "meta": {
+                "fieldId": "supply.lifecycle_declarations.declaration_id"
+              },
+              "name": "declaration_id"
+            },
+            {
+              "description": "Manufacturer part or orderable variant KN ID",
+              "meta": {
+                "fieldId": "supply.lifecycle_declarations.subject_kn_id"
+              },
+              "name": "subject_kn_id"
+            },
+            {
+              "description": "Cited claim of the declaring source; separate from identity lifecycle. Research, announced and sampling come from the attribute dictionary.",
+              "meta": {
+                "enum": [
+                  "research",
+                  "announced",
+                  "preview",
+                  "sampling",
+                  "active",
+                  "nrnd",
+                  "last_time_buy",
+                  "end_of_life",
+                  "obsolete"
+                ],
+                "fieldId": "lifecycle.status",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 2592000,
+                  "highImpact": true,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "first_party",
+                  "mode": "latest_observed",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "status"
+            },
+            {
+              "description": "Partial ISO date the status takes effect",
+              "meta": {
+                "fieldId": "lifecycle.effective_date",
+                "partialDate": true,
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 2592000,
+                  "highImpact": true,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "first_party",
+                  "mode": "latest_observed",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "effective_date"
+            },
+            {
+              "description": "Partial ISO last-time-buy date",
+              "meta": {
+                "fieldId": "lifecycle.last_time_buy_date",
+                "partialDate": true,
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 2592000,
+                  "highImpact": true,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "first_party",
+                  "mode": "latest_observed",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "last_time_buy_date"
+            },
+            {
+              "description": "Partial ISO last-ship date",
+              "meta": {
+                "fieldId": "lifecycle.last_ship_date",
+                "partialDate": true,
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 2592000,
+                  "highImpact": true,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "first_party",
+                  "mode": "latest_observed",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "last_ship_date"
+            },
+            {
+              "description": "Partial ISO end of the longevity commitment",
+              "meta": {
+                "fieldId": "lifecycle.longevity_end_date",
+                "partialDate": true,
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "longevity_end_date"
+            },
+            {
+              "description": "Change or discontinuation notice document KN ID",
+              "meta": {
+                "fieldId": "supply.lifecycle_declarations.notice_kn_id"
+              },
+              "name": "notice_kn_id"
+            },
+            {
+              "description": "UTC time the value was observed",
+              "meta": {
+                "fieldId": "supply.lifecycle_declarations.observed_at"
+              },
+              "name": "observed_at"
+            },
+            {
+              "description": "Qualified source catalogue ID",
+              "meta": {
+                "fieldId": "supply.lifecycle_declarations.source_id"
+              },
+              "name": "source_id"
+            },
+            {
+              "description": "Identity source record version that stated the row",
+              "meta": {
+                "fieldId": "supply.lifecycle_declarations.source_version_id"
+              },
+              "name": "source_version_id"
+            },
+            {
+              "description": "Evidence record carrying the full provenance",
+              "meta": {
+                "fieldId": "supply.lifecycle_declarations.evidence_id"
+              },
+              "name": "evidence_id"
+            },
+            {
+              "description": "How the source asserts the row",
+              "meta": {
+                "enum": [
+                  "declared",
+                  "observed",
+                  "derived",
+                  "reported"
+                ],
+                "fieldId": "supply.lifecycle_declarations.assertion_type"
+              },
+              "name": "assertion_type"
+            },
+            {
+              "description": "UTC knowledge time KN recorded the row",
+              "meta": {
+                "fieldId": "supply.lifecycle_declarations.recorded_at"
+              },
+              "name": "recorded_at"
+            }
+          ],
+          "description": "Declared lifecycle statuses: cited claims, separate from identity lifecycle.",
+          "meta": {
+            "evidence": {
+              "assertionField": "assertion_type",
+              "minimumClass": "secondary",
+              "referenceFields": [
+                "evidence_id",
+                "source_version_id",
+                "observed_at"
+              ],
+              "required": true
+            },
+            "humanVerification": {
+              "defaultFieldContext": "record",
+              "fieldContexts": {},
+              "recordFields": [
+                "supply.lifecycle_declarations.declaration_id",
+                "supply.lifecycle_declarations.subject_kn_id",
+                "lifecycle.status",
+                "lifecycle.effective_date",
+                "lifecycle.last_time_buy_date",
+                "lifecycle.last_ship_date",
+                "lifecycle.longevity_end_date",
+                "supply.lifecycle_declarations.notice_kn_id",
+                "supply.lifecycle_declarations.observed_at",
+                "supply.lifecycle_declarations.source_id",
+                "supply.lifecycle_declarations.source_version_id",
+                "supply.lifecycle_declarations.evidence_id",
+                "supply.lifecycle_declarations.assertion_type",
+                "supply.lifecycle_declarations.recorded_at"
+              ],
+              "resolver": "contract-v1",
+              "strategy": "external"
+            },
+            "index": [
+              {
+                "fields": [
+                  "subject_kn_id",
+                  "observed_at"
+                ],
+                "method": "btree",
+                "name": "lifecycle_declarations_subject_idx",
+                "unique": false
+              }
+            ],
+            "temporalProfile": {
+              "asOf": "bitemporal",
+              "nullSemantics": "unknown",
+              "observedTime": "observed_at",
+              "recordedTime": "recorded_at"
+            }
+          },
+          "name": "lifecycle_declarations"
+        },
+        {
+          "columns": [
+            {
+              "description": "KN ID of the object",
+              "meta": {
+                "fieldId": "supply.manufacturer_parts.kn_id"
+              },
+              "name": "kn_id"
+            },
+            {
+              "description": "Legal manufacturer organization.",
+              "meta": {
+                "fieldId": "part.manufacturer",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "fixed",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "manufacturer_kn_id"
+            },
+            {
+              "description": "Exact MPN as published.",
+              "meta": {
+                "fieldId": "part.mpn",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "fixed",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "mpn"
+            },
+            {
+              "description": "mpn-v1 normalization; derived, never published by a channel.",
+              "meta": {
+                "fieldId": "part.mpn_normalized",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "derived",
+                  "minimumSourceRank": "third_party",
+                  "mode": "fixed",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "mpn_normalized"
+            },
+            {
+              "description": "Product model that the manufacturer part orders.",
+              "meta": {
+                "fieldId": "part.model",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "model_kn_id"
+            },
+            {
+              "description": "part.series",
+              "meta": {
+                "fieldId": "part.series",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "series"
+            },
+            {
+              "description": "part.revision",
+              "meta": {
+                "fieldId": "part.revision",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "revision"
+            },
+            {
+              "description": "part.package_code",
+              "meta": {
+                "fieldId": "part.package_code",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "package_code"
+            },
+            {
+              "description": "Suffix seen on an MPN; identity profile hint, resolved to a variant.",
+              "meta": {
+                "fieldId": "part.packaging_suffix",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "packaging_suffix"
+            },
+            {
+              "description": "part.gtin",
+              "meta": {
+                "fieldId": "part.gtin",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "gtin"
+            },
+            {
+              "description": "part.description_short",
+              "meta": {
+                "fieldId": "part.description_short",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "description_short"
+            },
+            {
+              "description": "part.description_long",
+              "meta": {
+                "fieldId": "part.description_long",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "description_long"
+            },
+            {
+              "description": "BCP 47 tag of the description as delivered.",
+              "meta": {
+                "fieldId": "part.description_language",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "description_language"
+            },
+            {
+              "description": "part.keywords",
+              "meta": {
+                "fieldId": "part.keywords",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "accumulate",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "keywords"
+            },
+            {
+              "description": "part.vendor_updated_at",
+              "meta": {
+                "fieldId": "part.vendor_updated_at",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "vendor_updated_at"
+            },
+            {
+              "description": "physical.package_type",
+              "meta": {
+                "fieldId": "physical.package_type",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "package_type"
+            },
+            {
+              "description": "physical.pin_count",
+              "meta": {
+                "fieldId": "physical.pin_count",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "pin_count"
+            },
+            {
+              "description": "physical.length",
+              "meta": {
+                "fieldId": "physical.length",
+                "units": {
+                  "conversionRule": "mm-to-m",
+                  "normalizedUnit": "m",
+                  "originalUnit": "mm",
+                  "quantityType": "length"
+                },
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "length"
+            },
+            {
+              "description": "physical.width",
+              "meta": {
+                "fieldId": "physical.width",
+                "units": {
+                  "conversionRule": "mm-to-m",
+                  "normalizedUnit": "m",
+                  "originalUnit": "mm",
+                  "quantityType": "length"
+                },
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "width"
+            },
+            {
+              "description": "physical.height",
+              "meta": {
+                "fieldId": "physical.height",
+                "units": {
+                  "conversionRule": "mm-to-m",
+                  "normalizedUnit": "m",
+                  "originalUnit": "mm",
+                  "quantityType": "length"
+                },
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "height"
+            },
+            {
+              "description": "physical.weight",
+              "meta": {
+                "fieldId": "physical.weight",
+                "units": {
+                  "conversionRule": "g-to-kg",
+                  "normalizedUnit": "kg",
+                  "originalUnit": "g",
+                  "quantityType": "mass"
+                },
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "weight"
+            },
+            {
+              "description": "IPC/JEDEC J-STD-020 level.",
+              "meta": {
+                "enum": [
+                  "1",
+                  "2",
+                  "2a",
+                  "3",
+                  "4",
+                  "5",
+                  "5a",
+                  "6"
+                ],
+                "fieldId": "physical.msl",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "msl"
+            },
+            {
+              "description": "physical.peak_reflow_temp",
+              "meta": {
+                "fieldId": "physical.peak_reflow_temp",
+                "units": {
+                  "conversionRule": "degC-to-K",
+                  "normalizedUnit": "K",
+                  "originalUnit": "degC",
+                  "quantityType": "temperature"
+                },
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "peak_reflow_temp"
+            },
+            {
+              "description": "physical.peak_reflow_time",
+              "meta": {
+                "fieldId": "physical.peak_reflow_time",
+                "units": {
+                  "conversionRule": "identity",
+                  "normalizedUnit": "s",
+                  "originalUnit": "s",
+                  "quantityType": "time"
+                },
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "peak_reflow_time"
+            },
+            {
+              "description": "UTC knowledge time of the selected facts",
+              "meta": {
+                "fieldId": "supply.manufacturer_parts.projected_at"
+              },
+              "name": "projected_at"
+            },
+            {
+              "description": "SHA-256 over the canonical fact versions the row reflects",
+              "meta": {
+                "fieldId": "supply.manufacturer_parts.fact_digest"
+              },
+              "name": "fact_digest"
+            }
+          ],
+          "description": "Manufacturer parts: a legal manufacturer plus an exact MPN.",
+          "meta": {
+            "entityClass": "core.manufacturer_part",
+            "humanVerification": {
+              "defaultFieldContext": "record",
+              "fieldContexts": {},
+              "recordFields": [
+                "supply.manufacturer_parts.kn_id",
+                "part.manufacturer",
+                "part.mpn",
+                "part.mpn_normalized",
+                "part.model",
+                "part.series",
+                "part.revision",
+                "part.package_code",
+                "part.packaging_suffix",
+                "part.gtin",
+                "part.description_short",
+                "part.description_long",
+                "part.description_language",
+                "part.keywords",
+                "part.vendor_updated_at",
+                "physical.package_type",
+                "physical.pin_count",
+                "physical.length",
+                "physical.width",
+                "physical.height",
+                "physical.weight",
+                "physical.msl",
+                "physical.peak_reflow_temp",
+                "physical.peak_reflow_time",
+                "supply.manufacturer_parts.projected_at",
+                "supply.manufacturer_parts.fact_digest"
+              ],
+              "resolver": "contract-v1",
+              "strategy": "external"
+            },
+            "identity": {
+              "attributes": [
+                {
+                  "authority": "source_qualified",
+                  "comparator": "normalized_exact",
+                  "fieldId": "part.manufacturer",
+                  "normalizer": "identifier-v1"
+                },
+                {
+                  "authority": "source_qualified",
+                  "comparator": "normalized_exact",
+                  "fieldId": "part.mpn",
+                  "normalizer": "mpn-v1"
+                },
+                {
+                  "authority": "weak",
+                  "comparator": "normalized_exact",
+                  "fieldId": "part.package_code",
+                  "normalizer": "upper-identifier-v1"
+                },
+                {
+                  "authority": "weak",
+                  "comparator": "normalized_exact",
+                  "fieldId": "part.packaging_suffix",
+                  "normalizer": "mpn-v1"
+                },
+                {
+                  "authority": "source_qualified",
+                  "comparator": "normalized_exact",
+                  "fieldId": "part.gtin",
+                  "normalizer": "gtin-v1"
+                }
+              ],
+              "externalKeys": [
+                {
+                  "authority": "authoritative",
+                  "fields": [
+                    "kn_id"
+                  ],
+                  "namespace": "kn"
+                }
+              ],
+              "matchProfile": "identity.manufacturer_part",
+              "sourceRecordKey": [
+                "kn_id"
+              ],
+              "strategy": "uuidv7"
+            },
+            "index": [
+              {
+                "fields": [
+                  "manufacturer_kn_id",
+                  "mpn_normalized"
+                ],
+                "method": "btree",
+                "name": "manufacturer_parts_identity_idx",
+                "unique": true
+              },
+              {
+                "fields": [
+                  "mpn_normalized"
+                ],
+                "method": "btree",
+                "name": "manufacturer_parts_mpn_idx",
+                "unique": false
+              }
+            ],
+            "lineageRefs": [
+              {
+                "dataset": "kn.core.evidence.canonical_facts",
+                "mapping": "supply.canonical-projection-v1"
+              }
+            ],
+            "temporalProfile": {
+              "asOf": "knowledge_time",
+              "nullSemantics": "unknown",
+              "recordedTime": "projected_at"
+            }
+          },
+          "name": "manufacturer_parts"
+        },
+        {
+          "columns": [
+            {
+              "description": "SHA-256 of the media reference and its source version",
+              "meta": {
+                "fieldId": "supply.media_references.media_id"
+              },
+              "name": "media_id"
+            },
+            {
+              "description": "KN ID of the object the media shows",
+              "meta": {
+                "fieldId": "supply.media_references.subject_kn_id"
+              },
+              "name": "subject_kn_id"
+            },
+            {
+              "description": "media.kind",
+              "meta": {
+                "enum": [
+                  "image",
+                  "diagram",
+                  "video"
+                ],
+                "fieldId": "media.kind",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "accumulate",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "kind"
+            },
+            {
+              "description": "media.uri",
+              "meta": {
+                "fieldId": "media.uri",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "accumulate",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "uri"
+            },
+            {
+              "description": "media.sha256",
+              "meta": {
+                "fieldId": "media.sha256",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "accumulate",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "sha256"
+            },
+            {
+              "description": "Credit text and link that a licence requires to be shown.",
+              "meta": {
+                "fieldId": "media.credit",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "accumulate",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "credit"
+            },
+            {
+              "description": "UTC time the value was observed",
+              "meta": {
+                "fieldId": "supply.media_references.observed_at"
+              },
+              "name": "observed_at"
+            },
+            {
+              "description": "Qualified source catalogue ID",
+              "meta": {
+                "fieldId": "supply.media_references.source_id"
+              },
+              "name": "source_id"
+            },
+            {
+              "description": "Identity source record version that stated the row",
+              "meta": {
+                "fieldId": "supply.media_references.source_version_id"
+              },
+              "name": "source_version_id"
+            },
+            {
+              "description": "Evidence record carrying the full provenance",
+              "meta": {
+                "fieldId": "supply.media_references.evidence_id"
+              },
+              "name": "evidence_id"
+            },
+            {
+              "description": "How the source asserts the row",
+              "meta": {
+                "enum": [
+                  "declared",
+                  "observed",
+                  "derived",
+                  "reported"
+                ],
+                "fieldId": "supply.media_references.assertion_type"
+              },
+              "name": "assertion_type"
+            },
+            {
+              "description": "UTC knowledge time KN recorded the row",
+              "meta": {
+                "fieldId": "supply.media_references.recorded_at"
+              },
+              "name": "recorded_at"
+            }
+          ],
+          "description": "Product images and diagrams as link-and-hash references.",
+          "meta": {
+            "evidence": {
+              "assertionField": "assertion_type",
+              "minimumClass": "secondary",
+              "referenceFields": [
+                "evidence_id",
+                "source_version_id",
+                "observed_at"
+              ],
+              "required": true
+            },
+            "humanVerification": {
+              "defaultFieldContext": "record",
+              "fieldContexts": {},
+              "recordFields": [
+                "supply.media_references.media_id",
+                "supply.media_references.subject_kn_id",
+                "media.kind",
+                "media.uri",
+                "media.sha256",
+                "media.credit",
+                "supply.media_references.observed_at",
+                "supply.media_references.source_id",
+                "supply.media_references.source_version_id",
+                "supply.media_references.evidence_id",
+                "supply.media_references.assertion_type",
+                "supply.media_references.recorded_at"
+              ],
+              "resolver": "contract-v1",
+              "strategy": "external"
+            },
+            "index": [
+              {
+                "fields": [
+                  "subject_kn_id"
+                ],
+                "method": "btree",
+                "name": "media_references_subject_idx",
+                "unique": false
+              }
+            ],
+            "licensePolicy": {
+              "exportAllowed": false,
+              "policyRef": "supply.source-terms-v1",
+              "restrictions": [
+                "link_and_hash_unless_licence_permits_copies"
+              ],
+              "rights": [
+                "source_terms"
+              ]
+            },
+            "temporalProfile": {
+              "asOf": "bitemporal",
+              "nullSemantics": "unknown",
+              "observedTime": "observed_at",
+              "recordedTime": "recorded_at"
+            }
+          },
+          "name": "media_references"
+        },
+        {
+          "columns": [
+            {
+              "description": "KN ID of the object",
+              "meta": {
+                "fieldId": "supply.orderable_variants.kn_id"
+              },
+              "name": "kn_id"
+            },
+            {
+              "description": "variant.part",
+              "meta": {
+                "fieldId": "variant.part",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "fixed",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "part_kn_id"
+            },
+            {
+              "description": "variant.ordering_suffix",
+              "meta": {
+                "fieldId": "variant.ordering_suffix",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "fixed",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "ordering_suffix"
+            },
+            {
+              "description": "Manufacturer item number of an orderable variant, such as an NXP 12NC or a Bosch sales part number.",
+              "meta": {
+                "fieldId": "variant.manufacturer_code",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "manufacturer_code"
+            },
+            {
+              "description": "variant.gtin",
+              "meta": {
+                "fieldId": "variant.gtin",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "gtin"
+            },
+            {
+              "description": "Manufacturer packaging type such as tape and reel or tray.",
+              "meta": {
+                "fieldId": "variant.packaging",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "packaging"
+            },
+            {
+              "description": "variant.standard_pack_quantity",
+              "meta": {
+                "fieldId": "variant.standard_pack_quantity",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "standard_pack_quantity"
+            },
+            {
+              "description": "variant.minimum_order_quantity",
+              "meta": {
+                "fieldId": "variant.minimum_order_quantity",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "minimum_order_quantity"
+            },
+            {
+              "description": "variant.order_multiple",
+              "meta": {
+                "fieldId": "variant.order_multiple",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "order_multiple"
+            },
+            {
+              "description": "UTC knowledge time of the selected facts",
+              "meta": {
+                "fieldId": "supply.orderable_variants.projected_at"
+              },
+              "name": "projected_at"
+            },
+            {
+              "description": "SHA-256 over the canonical fact versions the row reflects",
+              "meta": {
+                "fieldId": "supply.orderable_variants.fact_digest"
+              },
+              "name": "fact_digest"
+            }
+          ],
+          "description": "Orderable variants: one packaging or ordering suffix of a manufacturer part.",
+          "meta": {
+            "entityClass": "core.orderable_variant",
+            "humanVerification": {
+              "defaultFieldContext": "record",
+              "fieldContexts": {},
+              "recordFields": [
+                "supply.orderable_variants.kn_id",
+                "variant.part",
+                "variant.ordering_suffix",
+                "variant.manufacturer_code",
+                "variant.gtin",
+                "variant.packaging",
+                "variant.standard_pack_quantity",
+                "variant.minimum_order_quantity",
+                "variant.order_multiple",
+                "supply.orderable_variants.projected_at",
+                "supply.orderable_variants.fact_digest"
+              ],
+              "resolver": "contract-v1",
+              "strategy": "external"
+            },
+            "identity": {
+              "attributes": [
+                {
+                  "authority": "source_qualified",
+                  "comparator": "normalized_exact",
+                  "fieldId": "variant.part",
+                  "normalizer": "identifier-v1"
+                },
+                {
+                  "authority": "source_qualified",
+                  "comparator": "normalized_exact",
+                  "fieldId": "variant.packaging",
+                  "normalizer": "casefold-v1"
+                },
+                {
+                  "authority": "source_qualified",
+                  "comparator": "normalized_exact",
+                  "fieldId": "variant.ordering_suffix",
+                  "normalizer": "mpn-v1"
+                },
+                {
+                  "authority": "source_qualified",
+                  "comparator": "normalized_exact",
+                  "fieldId": "variant.gtin",
+                  "normalizer": "gtin-v1"
+                }
+              ],
+              "externalKeys": [
+                {
+                  "authority": "authoritative",
+                  "fields": [
+                    "kn_id"
+                  ],
+                  "namespace": "kn"
+                }
+              ],
+              "matchProfile": "identity.orderable_variant",
+              "sourceRecordKey": [
+                "kn_id"
+              ],
+              "strategy": "uuidv7"
+            },
+            "index": [
+              {
+                "fields": [
+                  "part_kn_id"
+                ],
+                "method": "btree",
+                "name": "orderable_variants_part_idx",
+                "unique": false
+              }
+            ],
+            "lineageRefs": [
+              {
+                "dataset": "kn.core.evidence.canonical_facts",
+                "mapping": "supply.canonical-projection-v1"
+              }
+            ],
+            "temporalProfile": {
+              "asOf": "knowledge_time",
+              "nullSemantics": "unknown",
+              "recordedTime": "projected_at"
+            }
+          },
+          "name": "orderable_variants"
+        },
+        {
+          "columns": [
+            {
+              "description": "Organization KN ID",
+              "meta": {
+                "fieldId": "supply.organization_aliases.kn_id"
+              },
+              "name": "kn_id"
+            },
+            {
+              "description": "Alternative spelling or channel-native display name.",
+              "meta": {
+                "fieldId": "organization.alias",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "accumulate",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "alias"
+            },
+            {
+              "description": "UTC knowledge time of the selected facts",
+              "meta": {
+                "fieldId": "supply.organization_aliases.projected_at"
+              },
+              "name": "projected_at"
+            },
+            {
+              "description": "SHA-256 over the canonical fact versions the row reflects",
+              "meta": {
+                "fieldId": "supply.organization_aliases.fact_digest"
+              },
+              "name": "fact_digest"
+            }
+          ],
+          "description": "Other published names of an organization; never an identity key.",
+          "meta": {
+            "humanVerification": {
+              "defaultFieldContext": "record",
+              "fieldContexts": {},
+              "recordFields": [
+                "supply.organization_aliases.kn_id",
+                "organization.alias",
+                "supply.organization_aliases.projected_at",
+                "supply.organization_aliases.fact_digest"
+              ],
+              "resolver": "contract-v1",
+              "strategy": "external"
+            },
+            "lineageRefs": [
+              {
+                "dataset": "kn.core.evidence.canonical_facts",
+                "mapping": "supply.canonical-projection-v1"
+              }
+            ],
+            "temporalProfile": {
+              "asOf": "knowledge_time",
+              "nullSemantics": "unknown",
+              "recordedTime": "projected_at"
+            }
+          },
+          "name": "organization_aliases"
+        },
+        {
+          "columns": [
+            {
+              "description": "Brand owner KN ID",
+              "meta": {
+                "fieldId": "supply.organization_brands.kn_id"
+              },
+              "name": "kn_id"
+            },
+            {
+              "description": "Brand owned by the organization; a brand is never a legal manufacturer.",
+              "meta": {
+                "fieldId": "organization.brand",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "accumulate",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "brand"
+            },
+            {
+              "description": "UTC knowledge time of the selected facts",
+              "meta": {
+                "fieldId": "supply.organization_brands.projected_at"
+              },
+              "name": "projected_at"
+            },
+            {
+              "description": "SHA-256 over the canonical fact versions the row reflects",
+              "meta": {
+                "fieldId": "supply.organization_brands.fact_digest"
+              },
+              "name": "fact_digest"
+            }
+          ],
+          "description": "Brands an organization owns; a brand is never a legal manufacturer.",
+          "meta": {
+            "humanVerification": {
+              "defaultFieldContext": "record",
+              "fieldContexts": {},
+              "recordFields": [
+                "supply.organization_brands.kn_id",
+                "organization.brand",
+                "supply.organization_brands.projected_at",
+                "supply.organization_brands.fact_digest"
+              ],
+              "resolver": "contract-v1",
+              "strategy": "external"
+            },
+            "lineageRefs": [
+              {
+                "dataset": "kn.core.evidence.canonical_facts",
+                "mapping": "supply.canonical-projection-v1"
+              }
+            ],
+            "temporalProfile": {
+              "asOf": "knowledge_time",
+              "nullSemantics": "unknown",
+              "recordedTime": "projected_at"
+            }
+          },
+          "name": "organization_brands"
+        },
+        {
+          "columns": [
+            {
+              "description": "SHA-256 of the relation content and its source version",
+              "meta": {
+                "fieldId": "supply.organization_control.control_id"
+              },
+              "name": "control_id"
+            },
+            {
+              "description": "Controlled organization KN ID",
+              "meta": {
+                "fieldId": "supply.organization_control.subject_kn_id"
+              },
+              "name": "subject_kn_id"
+            },
+            {
+              "description": "Parent or controlling organization with control type and as-of date.",
+              "meta": {
+                "fieldId": "organization.parent",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "highImpact": true,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "accumulate",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "parent_kn_id"
+            },
+            {
+              "description": "Kind of control the source declares",
+              "meta": {
+                "enum": [
+                  "direct_parent",
+                  "ultimate_parent",
+                  "controlling_interest"
+                ],
+                "fieldId": "supply.organization_control.control_type"
+              },
+              "name": "control_type"
+            },
+            {
+              "description": "Partial ISO date the control was stated for",
+              "meta": {
+                "fieldId": "supply.organization_control.as_of",
+                "partialDate": true
+              },
+              "name": "as_of"
+            },
+            {
+              "description": "UTC time the value was observed",
+              "meta": {
+                "fieldId": "supply.organization_control.observed_at"
+              },
+              "name": "observed_at"
+            },
+            {
+              "description": "Qualified source catalogue ID",
+              "meta": {
+                "fieldId": "supply.organization_control.source_id"
+              },
+              "name": "source_id"
+            },
+            {
+              "description": "Identity source record version that stated the row",
+              "meta": {
+                "fieldId": "supply.organization_control.source_version_id"
+              },
+              "name": "source_version_id"
+            },
+            {
+              "description": "Evidence record carrying the full provenance",
+              "meta": {
+                "fieldId": "supply.organization_control.evidence_id"
+              },
+              "name": "evidence_id"
+            },
+            {
+              "description": "How the source asserts the row",
+              "meta": {
+                "enum": [
+                  "declared",
+                  "observed",
+                  "derived",
+                  "reported"
+                ],
+                "fieldId": "supply.organization_control.assertion_type"
+              },
+              "name": "assertion_type"
+            },
+            {
+              "description": "UTC knowledge time KN recorded the row",
+              "meta": {
+                "fieldId": "supply.organization_control.recorded_at"
+              },
+              "name": "recorded_at"
+            }
+          ],
+          "description": "Cited parent or control relations between organizations; never inferred from names.",
+          "meta": {
+            "evidence": {
+              "assertionField": "assertion_type",
+              "minimumClass": "primary",
+              "referenceFields": [
+                "evidence_id",
+                "source_version_id",
+                "observed_at"
+              ],
+              "required": true
+            },
+            "humanVerification": {
+              "defaultFieldContext": "record",
+              "fieldContexts": {},
+              "recordFields": [
+                "supply.organization_control.control_id",
+                "supply.organization_control.subject_kn_id",
+                "organization.parent",
+                "supply.organization_control.control_type",
+                "supply.organization_control.as_of",
+                "supply.organization_control.observed_at",
+                "supply.organization_control.source_id",
+                "supply.organization_control.source_version_id",
+                "supply.organization_control.evidence_id",
+                "supply.organization_control.assertion_type",
+                "supply.organization_control.recorded_at"
+              ],
+              "resolver": "contract-v1",
+              "strategy": "external"
+            },
+            "index": [
+              {
+                "fields": [
+                  "subject_kn_id"
+                ],
+                "method": "btree",
+                "name": "organization_control_subject_idx",
+                "unique": false
+              }
+            ],
+            "relation": {
+              "sourceClass": "core.organization",
+              "targetClass": "core.organization",
+              "type": "supply.controlled_by"
+            },
+            "temporalProfile": {
+              "asOf": "bitemporal",
+              "nullSemantics": "unknown",
+              "observedTime": "observed_at",
+              "recordedTime": "recorded_at"
+            }
+          },
+          "name": "organization_control"
+        },
+        {
+          "columns": [
+            {
+              "description": "Organization KN ID",
+              "meta": {
+                "fieldId": "supply.organization_roles.kn_id"
+              },
+              "name": "kn_id"
+            },
+            {
+              "description": "organization.role",
+              "meta": {
+                "enum": [
+                  "manufacturer",
+                  "brand_owner",
+                  "distributor",
+                  "authorized_reseller",
+                  "contract_manufacturer"
+                ],
+                "fieldId": "organization.role",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "accumulate",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "role"
+            },
+            {
+              "description": "UTC knowledge time of the selected facts",
+              "meta": {
+                "fieldId": "supply.organization_roles.projected_at"
+              },
+              "name": "projected_at"
+            },
+            {
+              "description": "SHA-256 over the canonical fact versions the row reflects",
+              "meta": {
+                "fieldId": "supply.organization_roles.fact_digest"
+              },
+              "name": "fact_digest"
+            }
+          ],
+          "description": "Selected supply roles of an organization.",
+          "meta": {
+            "humanVerification": {
+              "defaultFieldContext": "record",
+              "fieldContexts": {},
+              "recordFields": [
+                "supply.organization_roles.kn_id",
+                "organization.role",
+                "supply.organization_roles.projected_at",
+                "supply.organization_roles.fact_digest"
+              ],
+              "resolver": "contract-v1",
+              "strategy": "external"
+            },
+            "lineageRefs": [
+              {
+                "dataset": "kn.core.evidence.canonical_facts",
+                "mapping": "supply.canonical-projection-v1"
+              }
+            ],
+            "temporalProfile": {
+              "asOf": "knowledge_time",
+              "nullSemantics": "unknown",
+              "recordedTime": "projected_at"
+            }
+          },
+          "name": "organization_roles"
+        },
+        {
+          "columns": [
+            {
+              "description": "Organization KN ID",
+              "meta": {
+                "fieldId": "supply.organization_tax_ids.kn_id"
+              },
+              "name": "kn_id"
+            },
+            {
+              "description": "ISO 3166-1 alpha-2 code or EU of the issuing jurisdiction",
+              "meta": {
+                "fieldId": "supply.organization_tax_ids.jurisdiction"
+              },
+              "name": "jurisdiction"
+            },
+            {
+              "description": "organization.tax_id",
+              "meta": {
+                "fieldId": "organization.tax_id",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "accumulate",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "tax_id"
+            },
+            {
+              "description": "UTC knowledge time of the selected facts",
+              "meta": {
+                "fieldId": "supply.organization_tax_ids.projected_at"
+              },
+              "name": "projected_at"
+            },
+            {
+              "description": "SHA-256 over the canonical fact versions the row reflects",
+              "meta": {
+                "fieldId": "supply.organization_tax_ids.fact_digest"
+              },
+              "name": "fact_digest"
+            }
+          ],
+          "description": "Tax or VAT identifiers of an organization, each per jurisdiction.",
+          "meta": {
+            "humanVerification": {
+              "defaultFieldContext": "record",
+              "fieldContexts": {},
+              "recordFields": [
+                "supply.organization_tax_ids.kn_id",
+                "supply.organization_tax_ids.jurisdiction",
+                "organization.tax_id",
+                "supply.organization_tax_ids.projected_at",
+                "supply.organization_tax_ids.fact_digest"
+              ],
+              "resolver": "contract-v1",
+              "strategy": "external"
+            },
+            "lineageRefs": [
+              {
+                "dataset": "kn.core.evidence.canonical_facts",
+                "mapping": "supply.canonical-projection-v1"
+              }
+            ],
+            "temporalProfile": {
+              "asOf": "knowledge_time",
+              "nullSemantics": "unknown",
+              "recordedTime": "projected_at"
+            }
+          },
+          "name": "organization_tax_ids"
+        },
+        {
+          "columns": [
+            {
+              "description": "KN ID of the object",
+              "meta": {
+                "fieldId": "supply.organizations.kn_id"
+              },
+              "name": "kn_id"
+            },
+            {
+              "description": "Legal name as registered.",
+              "meta": {
+                "fieldId": "organization.name",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "name"
+            },
+            {
+              "description": "organization.lei",
+              "meta": {
+                "fieldId": "organization.lei",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "lei"
+            },
+            {
+              "description": "organization.website",
+              "meta": {
+                "fieldId": "organization.website",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "website"
+            },
+            {
+              "description": "Registrable domain derived from the website; identity profile key.",
+              "meta": {
+                "fieldId": "organization.domain",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "domain"
+            },
+            {
+              "description": "Legal seat; never a production origin.",
+              "meta": {
+                "fieldId": "organization.country",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "country"
+            },
+            {
+              "description": "UTC knowledge time of the selected facts",
+              "meta": {
+                "fieldId": "supply.organizations.projected_at"
+              },
+              "name": "projected_at"
+            },
+            {
+              "description": "SHA-256 over the canonical fact versions the row reflects",
+              "meta": {
+                "fieldId": "supply.organizations.fact_digest"
+              },
+              "name": "fact_digest"
+            }
+          ],
+          "description": "Organizations in any supply role, as selected from claims.",
+          "meta": {
+            "entityClass": "core.organization",
+            "humanVerification": {
+              "defaultFieldContext": "record",
+              "fieldContexts": {},
+              "recordFields": [
+                "supply.organizations.kn_id",
+                "organization.name",
+                "organization.lei",
+                "organization.website",
+                "organization.domain",
+                "organization.country",
+                "supply.organizations.projected_at",
+                "supply.organizations.fact_digest"
+              ],
+              "resolver": "contract-v1",
+              "strategy": "external"
+            },
+            "identity": {
+              "attributes": [
+                {
+                  "authority": "authoritative",
+                  "comparator": "normalized_exact",
+                  "fieldId": "organization.lei",
+                  "normalizer": "upper-identifier-v1"
+                },
+                {
+                  "authority": "source_qualified",
+                  "comparator": "normalized_exact",
+                  "fieldId": "organization.domain",
+                  "normalizer": "registrable-domain-v1"
+                },
+                {
+                  "authority": "weak",
+                  "comparator": "graded_string",
+                  "fieldId": "organization.name",
+                  "normalizer": "legal-name-v1"
+                },
+                {
+                  "authority": "weak",
+                  "comparator": "normalized_exact",
+                  "fieldId": "organization.country",
+                  "normalizer": "upper-identifier-v1"
+                }
+              ],
+              "externalKeys": [
+                {
+                  "authority": "authoritative",
+                  "fields": [
+                    "kn_id"
+                  ],
+                  "namespace": "kn"
+                }
+              ],
+              "matchProfile": "identity.organization",
+              "sourceRecordKey": [
+                "kn_id"
+              ],
+              "strategy": "uuidv7"
+            },
+            "index": [
+              {
+                "fields": [
+                  "lei"
+                ],
+                "method": "btree",
+                "name": "organizations_lei_idx",
+                "unique": false
+              },
+              {
+                "fields": [
+                  "domain"
+                ],
+                "method": "btree",
+                "name": "organizations_domain_idx",
+                "unique": false
+              }
+            ],
+            "lineageRefs": [
+              {
+                "dataset": "kn.core.evidence.canonical_facts",
+                "mapping": "supply.canonical-projection-v1"
+              }
+            ],
+            "temporalProfile": {
+              "asOf": "knowledge_time",
+              "nullSemantics": "unknown",
+              "recordedTime": "projected_at"
+            }
+          },
+          "name": "organizations"
+        },
+        {
+          "columns": [
+            {
+              "description": "SHA-256 of the observation and its source version",
+              "meta": {
+                "fieldId": "supply.parameter_observations.observation_id"
+              },
+              "name": "observation_id"
+            },
+            {
+              "description": "Manufacturer part, orderable variant or product model KN ID",
+              "meta": {
+                "fieldId": "supply.parameter_observations.subject_kn_id"
+              },
+              "name": "subject_kn_id"
+            },
+            {
+              "description": "Attribute dictionary parameter ID",
+              "meta": {
+                "fieldId": "parameter.field_id",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "highImpact": true,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "accumulate",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "field_id"
+            },
+            {
+              "description": "Channel-native attribute label, kept for crosswalk review.",
+              "meta": {
+                "fieldId": "parameter.native_name",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "highImpact": true,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "accumulate",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "native_name"
+            },
+            {
+              "description": "parameter.native_code",
+              "meta": {
+                "fieldId": "parameter.native_code",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "highImpact": true,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "accumulate",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "native_code"
+            },
+            {
+              "description": "Value text exactly as published.",
+              "meta": {
+                "fieldId": "parameter.raw_value",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "highImpact": true,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "accumulate",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "raw_value"
+            },
+            {
+              "description": "Unit symbol exactly as published.",
+              "meta": {
+                "fieldId": "parameter.unit",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "highImpact": true,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "accumulate",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "unit"
+            },
+            {
+              "description": "Expressed in parameter.normalized_unit.",
+              "meta": {
+                "fieldId": "parameter.min",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "highImpact": true,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "accumulate",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "value_min"
+            },
+            {
+              "description": "Expressed in parameter.normalized_unit.",
+              "meta": {
+                "fieldId": "parameter.typ",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "highImpact": true,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "accumulate",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "value_typ"
+            },
+            {
+              "description": "Expressed in parameter.normalized_unit.",
+              "meta": {
+                "fieldId": "parameter.max",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "highImpact": true,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "accumulate",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "value_max"
+            },
+            {
+              "description": "Registry unit of min, typ and max after conversion.",
+              "meta": {
+                "fieldId": "parameter.normalized_unit",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "highImpact": true,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "accumulate",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "normalized_unit"
+            },
+            {
+              "description": "parameter.conversion_rule",
+              "meta": {
+                "fieldId": "parameter.conversion_rule",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "highImpact": true,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "accumulate",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "conversion_rule"
+            },
+            {
+              "description": "Normalized token, canonical JSON list, or canonical JSON curve points for non-numeric value types.",
+              "meta": {
+                "fieldId": "parameter.value_text",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "highImpact": true,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "accumulate",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "value_text"
+            },
+            {
+              "description": "parameter.qualifier",
+              "meta": {
+                "enum": [
+                  "measured",
+                  "declared",
+                  "derived",
+                  "absolute_maximum",
+                  "recommended_operating"
+                ],
+                "fieldId": "parameter.qualifier",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "highImpact": true,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "accumulate",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "qualifier"
+            },
+            {
+              "description": "Canonical JSON condition set keyed by the dictionary row's condition names; {} when none.",
+              "meta": {
+                "fieldId": "parameter.conditions",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "highImpact": true,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "accumulate",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "conditions_json"
+            },
+            {
+              "description": "UTC time the value was observed",
+              "meta": {
+                "fieldId": "supply.parameter_observations.observed_at"
+              },
+              "name": "observed_at"
+            },
+            {
+              "description": "Qualified source catalogue ID",
+              "meta": {
+                "fieldId": "supply.parameter_observations.source_id"
+              },
+              "name": "source_id"
+            },
+            {
+              "description": "Identity source record version that stated the row",
+              "meta": {
+                "fieldId": "supply.parameter_observations.source_version_id"
+              },
+              "name": "source_version_id"
+            },
+            {
+              "description": "Evidence record carrying the full provenance",
+              "meta": {
+                "fieldId": "supply.parameter_observations.evidence_id"
+              },
+              "name": "evidence_id"
+            },
+            {
+              "description": "How the source asserts the row",
+              "meta": {
+                "enum": [
+                  "declared",
+                  "observed",
+                  "derived",
+                  "reported"
+                ],
+                "fieldId": "supply.parameter_observations.assertion_type"
+              },
+              "name": "assertion_type"
+            },
+            {
+              "description": "UTC knowledge time KN recorded the row",
+              "meta": {
+                "fieldId": "supply.parameter_observations.recorded_at"
+              },
+              "name": "recorded_at"
+            }
+          ],
+          "description": "Technical parameters keyed by the attribute dictionary, with unit and condition set.",
+          "meta": {
+            "comparisonProfile": "supply.parameter-strict-v1",
+            "evidence": {
+              "assertionField": "assertion_type",
+              "minimumClass": "secondary",
+              "referenceFields": [
+                "evidence_id",
+                "source_version_id",
+                "observed_at"
+              ],
+              "required": true
+            },
+            "humanVerification": {
+              "defaultFieldContext": "record",
+              "fieldContexts": {},
+              "recordFields": [
+                "supply.parameter_observations.observation_id",
+                "supply.parameter_observations.subject_kn_id",
+                "parameter.field_id",
+                "parameter.native_name",
+                "parameter.native_code",
+                "parameter.raw_value",
+                "parameter.unit",
+                "parameter.min",
+                "parameter.typ",
+                "parameter.max",
+                "parameter.normalized_unit",
+                "parameter.conversion_rule",
+                "parameter.value_text",
+                "parameter.qualifier",
+                "parameter.conditions",
+                "supply.parameter_observations.observed_at",
+                "supply.parameter_observations.source_id",
+                "supply.parameter_observations.source_version_id",
+                "supply.parameter_observations.evidence_id",
+                "supply.parameter_observations.assertion_type",
+                "supply.parameter_observations.recorded_at"
+              ],
+              "resolver": "contract-v1",
+              "strategy": "external"
+            },
+            "index": [
+              {
+                "fields": [
+                  "subject_kn_id",
+                  "field_id"
+                ],
+                "method": "btree",
+                "name": "parameter_observations_subject_idx",
+                "unique": false
+              }
+            ],
+            "presence": [
+              {
+                "fields": [
+                  "normalized_unit",
+                  "conversion_rule"
+                ],
+                "name": "unit_conversion",
+                "rule": "all_or_none"
+              }
+            ],
+            "temporalProfile": {
+              "asOf": "bitemporal",
+              "nullSemantics": "unknown",
+              "observedTime": "observed_at",
+              "recordedTime": "recorded_at"
+            }
+          },
+          "name": "parameter_observations"
+        },
+        {
+          "columns": [
+            {
+              "description": "Manufacturer part KN ID",
+              "meta": {
+                "fieldId": "supply.part_aliases.kn_id"
+              },
+              "name": "kn_id"
+            },
+            {
+              "description": "Other published names of the same part; never an identity key.",
+              "meta": {
+                "fieldId": "part.alias",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "accumulate",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "alias"
+            },
+            {
+              "description": "UTC knowledge time of the selected facts",
+              "meta": {
+                "fieldId": "supply.part_aliases.projected_at"
+              },
+              "name": "projected_at"
+            },
+            {
+              "description": "SHA-256 over the canonical fact versions the row reflects",
+              "meta": {
+                "fieldId": "supply.part_aliases.fact_digest"
+              },
+              "name": "fact_digest"
+            }
+          ],
+          "description": "Other published names of a manufacturer part; never an identity key.",
+          "meta": {
+            "humanVerification": {
+              "defaultFieldContext": "record",
+              "fieldContexts": {},
+              "recordFields": [
+                "supply.part_aliases.kn_id",
+                "part.alias",
+                "supply.part_aliases.projected_at",
+                "supply.part_aliases.fact_digest"
+              ],
+              "resolver": "contract-v1",
+              "strategy": "external"
+            },
+            "lineageRefs": [
+              {
+                "dataset": "kn.core.evidence.canonical_facts",
+                "mapping": "supply.canonical-projection-v1"
+              }
+            ],
+            "temporalProfile": {
+              "asOf": "knowledge_time",
+              "nullSemantics": "unknown",
+              "recordedTime": "projected_at"
+            }
+          },
+          "name": "part_aliases"
+        },
+        {
+          "columns": [
+            {
+              "description": "SHA-256 of the price break and its source version",
+              "meta": {
+                "fieldId": "supply.price_observations.price_id"
+              },
+              "name": "price_id"
+            },
+            {
+              "description": "Supplier offer KN ID",
+              "meta": {
+                "fieldId": "supply.price_observations.offer_kn_id"
+              },
+              "name": "offer_kn_id"
+            },
+            {
+              "description": "Break quantity, at least one",
+              "meta": {
+                "fieldId": "price.quantity",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 604800,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "first_party",
+                  "mode": "latest_observed",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "quantity"
+            },
+            {
+              "description": "Exact unit price at the break quantity",
+              "meta": {
+                "fieldId": "price.unit_price",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 604800,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "first_party",
+                  "mode": "latest_observed",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "unit_price"
+            },
+            {
+              "description": "ISO 4217 currency code",
+              "meta": {
+                "fieldId": "price.currency",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 604800,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "first_party",
+                  "mode": "latest_observed",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "currency"
+            },
+            {
+              "description": "price.customer_class",
+              "meta": {
+                "enum": [
+                  "list",
+                  "account",
+                  "contract"
+                ],
+                "fieldId": "price.customer_class",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 604800,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "first_party",
+                  "mode": "latest_observed",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "customer_class"
+            },
+            {
+              "description": "Duties, tariffs and taxes included or excluded.",
+              "meta": {
+                "fieldId": "price.tax_basis",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 604800,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "first_party",
+                  "mode": "latest_observed",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "tax_basis"
+            },
+            {
+              "description": "UTC time the price was observed",
+              "meta": {
+                "fieldId": "price.observed_at",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 604800,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "first_party",
+                  "mode": "latest_observed",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "observed_at"
+            },
+            {
+              "description": "Qualified source catalogue ID",
+              "meta": {
+                "fieldId": "supply.price_observations.source_id"
+              },
+              "name": "source_id"
+            },
+            {
+              "description": "Identity source record version that stated the row",
+              "meta": {
+                "fieldId": "supply.price_observations.source_version_id"
+              },
+              "name": "source_version_id"
+            },
+            {
+              "description": "Evidence record carrying the full provenance",
+              "meta": {
+                "fieldId": "supply.price_observations.evidence_id"
+              },
+              "name": "evidence_id"
+            },
+            {
+              "description": "How the source asserts the row",
+              "meta": {
+                "enum": [
+                  "declared",
+                  "observed",
+                  "derived",
+                  "reported"
+                ],
+                "fieldId": "supply.price_observations.assertion_type"
+              },
+              "name": "assertion_type"
+            },
+            {
+              "description": "UTC knowledge time KN recorded the row",
+              "meta": {
+                "fieldId": "supply.price_observations.recorded_at"
+              },
+              "name": "recorded_at"
+            }
+          ],
+          "description": "Price breaks of an offer: a time series that never overwrites itself.",
+          "meta": {
+            "evidence": {
+              "assertionField": "assertion_type",
+              "minimumClass": "secondary",
+              "referenceFields": [
+                "evidence_id",
+                "source_version_id",
+                "observed_at"
+              ],
+              "required": true
+            },
+            "humanVerification": {
+              "defaultFieldContext": "record",
+              "fieldContexts": {},
+              "recordFields": [
+                "supply.price_observations.price_id",
+                "supply.price_observations.offer_kn_id",
+                "price.quantity",
+                "price.unit_price",
+                "price.currency",
+                "price.customer_class",
+                "price.tax_basis",
+                "price.observed_at",
+                "supply.price_observations.source_id",
+                "supply.price_observations.source_version_id",
+                "supply.price_observations.evidence_id",
+                "supply.price_observations.assertion_type",
+                "supply.price_observations.recorded_at"
+              ],
+              "resolver": "contract-v1",
+              "strategy": "external"
+            },
+            "index": [
+              {
+                "fields": [
+                  "offer_kn_id",
+                  "observed_at"
+                ],
+                "method": "btree",
+                "name": "price_observations_offer_idx",
+                "unique": false
+              }
+            ],
+            "licensePolicy": {
+              "exportAllowed": false,
+              "policyRef": "supply.source-terms-v1",
+              "restrictions": [
+                "retain_only_where_terms_permit",
+                "no_redistribution_without_terms"
+              ],
+              "rights": [
+                "source_terms"
+              ]
+            },
+            "temporalProfile": {
+              "asOf": "bitemporal",
+              "nullSemantics": "unknown",
+              "observedTime": "observed_at",
+              "recordedTime": "recorded_at"
+            }
+          },
+          "name": "price_observations"
+        },
+        {
+          "columns": [
+            {
+              "description": "KN ID of the object",
+              "meta": {
+                "fieldId": "supply.product_families.kn_id"
+              },
+              "name": "kn_id"
+            },
+            {
+              "description": "Manufacturer organization that names the family.",
+              "meta": {
+                "fieldId": "family.manufacturer",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "fixed",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "manufacturer_kn_id"
+            },
+            {
+              "description": "family.name",
+              "meta": {
+                "fieldId": "family.name",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "name"
+            },
+            {
+              "description": "UTC knowledge time of the selected facts",
+              "meta": {
+                "fieldId": "supply.product_families.projected_at"
+              },
+              "name": "projected_at"
+            },
+            {
+              "description": "SHA-256 over the canonical fact versions the row reflects",
+              "meta": {
+                "fieldId": "supply.product_families.fact_digest"
+              },
+              "name": "fact_digest"
+            }
+          ],
+          "description": "Product families a manufacturer names.",
+          "meta": {
+            "entityClass": "core.product_family",
+            "humanVerification": {
+              "defaultFieldContext": "record",
+              "fieldContexts": {},
+              "recordFields": [
+                "supply.product_families.kn_id",
+                "family.manufacturer",
+                "family.name",
+                "supply.product_families.projected_at",
+                "supply.product_families.fact_digest"
+              ],
+              "resolver": "contract-v1",
+              "strategy": "external"
+            },
+            "identity": {
+              "attributes": [
+                {
+                  "authority": "source_qualified",
+                  "comparator": "normalized_exact",
+                  "fieldId": "family.manufacturer",
+                  "normalizer": "identifier-v1"
+                },
+                {
+                  "authority": "weak",
+                  "comparator": "normalized_exact",
+                  "fieldId": "family.name",
+                  "normalizer": "casefold-v1"
+                }
+              ],
+              "externalKeys": [
+                {
+                  "authority": "authoritative",
+                  "fields": [
+                    "kn_id"
+                  ],
+                  "namespace": "kn"
+                }
+              ],
+              "matchProfile": "identity.product_family",
+              "sourceRecordKey": [
+                "kn_id"
+              ],
+              "strategy": "uuidv7"
+            },
+            "lineageRefs": [
+              {
+                "dataset": "kn.core.evidence.canonical_facts",
+                "mapping": "supply.canonical-projection-v1"
+              }
+            ],
+            "temporalProfile": {
+              "asOf": "knowledge_time",
+              "nullSemantics": "unknown",
+              "recordedTime": "projected_at"
+            }
+          },
+          "name": "product_families"
+        },
+        {
+          "columns": [
+            {
+              "description": "KN ID of the object",
+              "meta": {
+                "fieldId": "supply.product_models.kn_id"
+              },
+              "name": "kn_id"
+            },
+            {
+              "description": "model.manufacturer",
+              "meta": {
+                "fieldId": "model.manufacturer",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "fixed",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "manufacturer_kn_id"
+            },
+            {
+              "description": "model.family",
+              "meta": {
+                "fieldId": "model.family",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "family_kn_id"
+            },
+            {
+              "description": "model.name",
+              "meta": {
+                "fieldId": "model.name",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "name"
+            },
+            {
+              "description": "UTC knowledge time of the selected facts",
+              "meta": {
+                "fieldId": "supply.product_models.projected_at"
+              },
+              "name": "projected_at"
+            },
+            {
+              "description": "SHA-256 over the canonical fact versions the row reflects",
+              "meta": {
+                "fieldId": "supply.product_models.fact_digest"
+              },
+              "name": "fact_digest"
+            }
+          ],
+          "description": "Product models: the design that one or more manufacturer parts order.",
+          "meta": {
+            "entityClass": "core.product_model",
+            "humanVerification": {
+              "defaultFieldContext": "record",
+              "fieldContexts": {},
+              "recordFields": [
+                "supply.product_models.kn_id",
+                "model.manufacturer",
+                "model.family",
+                "model.name",
+                "supply.product_models.projected_at",
+                "supply.product_models.fact_digest"
+              ],
+              "resolver": "contract-v1",
+              "strategy": "external"
+            },
+            "identity": {
+              "attributes": [
+                {
+                  "authority": "source_qualified",
+                  "comparator": "normalized_exact",
+                  "fieldId": "model.manufacturer",
+                  "normalizer": "identifier-v1"
+                },
+                {
+                  "authority": "weak",
+                  "comparator": "normalized_exact",
+                  "fieldId": "model.family",
+                  "normalizer": "identifier-v1"
+                },
+                {
+                  "authority": "weak",
+                  "comparator": "normalized_exact",
+                  "fieldId": "model.name",
+                  "normalizer": "casefold-v1"
+                }
+              ],
+              "externalKeys": [
+                {
+                  "authority": "authoritative",
+                  "fields": [
+                    "kn_id"
+                  ],
+                  "namespace": "kn"
+                }
+              ],
+              "matchProfile": "identity.product_model",
+              "sourceRecordKey": [
+                "kn_id"
+              ],
+              "strategy": "uuidv7"
+            },
+            "lineageRefs": [
+              {
+                "dataset": "kn.core.evidence.canonical_facts",
+                "mapping": "supply.canonical-projection-v1"
+              }
+            ],
+            "temporalProfile": {
+              "asOf": "knowledge_time",
+              "nullSemantics": "unknown",
+              "recordedTime": "projected_at"
+            }
+          },
+          "name": "product_models"
+        },
+        {
+          "columns": [
+            {
+              "description": "SHA-256 of the stock reading and its source version",
+              "meta": {
+                "fieldId": "supply.stock_observations.stock_id"
+              },
+              "name": "stock_id"
+            },
+            {
+              "description": "Supplier offer KN ID",
+              "meta": {
+                "fieldId": "supply.stock_observations.offer_kn_id"
+              },
+              "name": "offer_kn_id"
+            },
+            {
+              "description": "stock.kind",
+              "meta": {
+                "enum": [
+                  "on_hand",
+                  "factory",
+                  "on_order"
+                ],
+                "fieldId": "stock.kind",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 86400,
+                  "highImpact": true,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "first_party",
+                  "mode": "latest_observed",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "kind"
+            },
+            {
+              "description": "Units in stock; zero is a stated value",
+              "meta": {
+                "fieldId": "stock.quantity",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 86400,
+                  "highImpact": true,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "first_party",
+                  "mode": "latest_observed",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "quantity"
+            },
+            {
+              "description": "Partial ISO date expected stock arrives",
+              "meta": {
+                "fieldId": "stock.expected_on",
+                "partialDate": true,
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 86400,
+                  "highImpact": true,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "first_party",
+                  "mode": "latest_observed",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "expected_on"
+            },
+            {
+              "description": "UTC time the stock was observed",
+              "meta": {
+                "fieldId": "stock.observed_at",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 86400,
+                  "highImpact": true,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "first_party",
+                  "mode": "latest_observed",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "observed_at"
+            },
+            {
+              "description": "Qualified source catalogue ID",
+              "meta": {
+                "fieldId": "supply.stock_observations.source_id"
+              },
+              "name": "source_id"
+            },
+            {
+              "description": "Identity source record version that stated the row",
+              "meta": {
+                "fieldId": "supply.stock_observations.source_version_id"
+              },
+              "name": "source_version_id"
+            },
+            {
+              "description": "Evidence record carrying the full provenance",
+              "meta": {
+                "fieldId": "supply.stock_observations.evidence_id"
+              },
+              "name": "evidence_id"
+            },
+            {
+              "description": "How the source asserts the row",
+              "meta": {
+                "enum": [
+                  "declared",
+                  "observed",
+                  "derived",
+                  "reported"
+                ],
+                "fieldId": "supply.stock_observations.assertion_type"
+              },
+              "name": "assertion_type"
+            },
+            {
+              "description": "UTC knowledge time KN recorded the row",
+              "meta": {
+                "fieldId": "supply.stock_observations.recorded_at"
+              },
+              "name": "recorded_at"
+            }
+          ],
+          "description": "Stock of an offer: a time series labelled stale past its freshness threshold.",
+          "meta": {
+            "evidence": {
+              "assertionField": "assertion_type",
+              "minimumClass": "secondary",
+              "referenceFields": [
+                "evidence_id",
+                "source_version_id",
+                "observed_at"
+              ],
+              "required": true
+            },
+            "humanVerification": {
+              "defaultFieldContext": "record",
+              "fieldContexts": {},
+              "recordFields": [
+                "supply.stock_observations.stock_id",
+                "supply.stock_observations.offer_kn_id",
+                "stock.kind",
+                "stock.quantity",
+                "stock.expected_on",
+                "stock.observed_at",
+                "supply.stock_observations.source_id",
+                "supply.stock_observations.source_version_id",
+                "supply.stock_observations.evidence_id",
+                "supply.stock_observations.assertion_type",
+                "supply.stock_observations.recorded_at"
+              ],
+              "resolver": "contract-v1",
+              "strategy": "external"
+            },
+            "index": [
+              {
+                "fields": [
+                  "offer_kn_id",
+                  "observed_at"
+                ],
+                "method": "btree",
+                "name": "stock_observations_offer_idx",
+                "unique": false
+              }
+            ],
+            "licensePolicy": {
+              "exportAllowed": false,
+              "policyRef": "supply.source-terms-v1",
+              "restrictions": [
+                "retain_only_where_terms_permit",
+                "no_redistribution_without_terms"
+              ],
+              "rights": [
+                "source_terms"
+              ]
+            },
+            "temporalProfile": {
+              "asOf": "bitemporal",
+              "nullSemantics": "unknown",
+              "observedTime": "observed_at",
+              "recordedTime": "recorded_at"
+            }
+          },
+          "name": "stock_observations"
+        },
+        {
+          "columns": [
+            {
+              "description": "SHA-256 of the relation and its source version",
+              "meta": {
+                "fieldId": "supply.substitute_relations.relation_id"
+              },
+              "name": "relation_id"
+            },
+            {
+              "description": "substitute.source_part",
+              "meta": {
+                "fieldId": "substitute.source_part",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "accumulate",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "source_part_kn_id"
+            },
+            {
+              "description": "substitute.target_part",
+              "meta": {
+                "fieldId": "substitute.target_part",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "accumulate",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "target_part_kn_id"
+            },
+            {
+              "description": "substitute.declared_by",
+              "meta": {
+                "enum": [
+                  "manufacturer",
+                  "distributor",
+                  "aggregator",
+                  "analyst"
+                ],
+                "fieldId": "substitute.declared_by",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "accumulate",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "declared_by"
+            },
+            {
+              "description": "substitute.kind",
+              "meta": {
+                "enum": [
+                  "drop_in",
+                  "functional_equivalent",
+                  "upgrade",
+                  "cross_reference"
+                ],
+                "fieldId": "substitute.kind",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "accumulate",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "kind"
+            },
+            {
+              "description": "UTC time the value was observed",
+              "meta": {
+                "fieldId": "supply.substitute_relations.observed_at"
+              },
+              "name": "observed_at"
+            },
+            {
+              "description": "Qualified source catalogue ID",
+              "meta": {
+                "fieldId": "supply.substitute_relations.source_id"
+              },
+              "name": "source_id"
+            },
+            {
+              "description": "Identity source record version that stated the row",
+              "meta": {
+                "fieldId": "supply.substitute_relations.source_version_id"
+              },
+              "name": "source_version_id"
+            },
+            {
+              "description": "Evidence record carrying the full provenance",
+              "meta": {
+                "fieldId": "supply.substitute_relations.evidence_id"
+              },
+              "name": "evidence_id"
+            },
+            {
+              "description": "How the source asserts the row",
+              "meta": {
+                "enum": [
+                  "declared",
+                  "observed",
+                  "derived",
+                  "reported"
+                ],
+                "fieldId": "supply.substitute_relations.assertion_type"
+              },
+              "name": "assertion_type"
+            },
+            {
+              "description": "UTC knowledge time KN recorded the row",
+              "meta": {
+                "fieldId": "supply.substitute_relations.recorded_at"
+              },
+              "name": "recorded_at"
+            }
+          ],
+          "description": "Typed substitutes with their declaring source; a substitute never merges identities.",
+          "meta": {
+            "evidence": {
+              "assertionField": "assertion_type",
+              "minimumClass": "secondary",
+              "referenceFields": [
+                "evidence_id",
+                "source_version_id",
+                "observed_at"
+              ],
+              "required": true
+            },
+            "humanVerification": {
+              "defaultFieldContext": "record",
+              "fieldContexts": {},
+              "recordFields": [
+                "supply.substitute_relations.relation_id",
+                "substitute.source_part",
+                "substitute.target_part",
+                "substitute.declared_by",
+                "substitute.kind",
+                "supply.substitute_relations.observed_at",
+                "supply.substitute_relations.source_id",
+                "supply.substitute_relations.source_version_id",
+                "supply.substitute_relations.evidence_id",
+                "supply.substitute_relations.assertion_type",
+                "supply.substitute_relations.recorded_at"
+              ],
+              "resolver": "contract-v1",
+              "strategy": "external"
+            },
+            "index": [
+              {
+                "fields": [
+                  "source_part_kn_id"
+                ],
+                "method": "btree",
+                "name": "substitute_relations_source_idx",
+                "unique": false
+              }
+            ],
+            "relation": {
+              "sourceClass": "core.manufacturer_part",
+              "targetClass": "core.manufacturer_part",
+              "type": "supply.substitute_for"
+            },
+            "temporalProfile": {
+              "asOf": "bitemporal",
+              "nullSemantics": "unknown",
+              "observedTime": "observed_at",
+              "recordedTime": "recorded_at"
+            }
+          },
+          "name": "substitute_relations"
+        },
+        {
+          "columns": [
+            {
+              "description": "KN ID of the object",
+              "meta": {
+                "fieldId": "supply.supplier_offers.kn_id"
+              },
+              "name": "kn_id"
+            },
+            {
+              "description": "offer.supplier",
+              "meta": {
+                "fieldId": "offer.supplier",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "fixed",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "supplier_kn_id"
+            },
+            {
+              "description": "offer.sku",
+              "meta": {
+                "fieldId": "offer.sku",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "fixed",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "sku"
+            },
+            {
+              "description": "offer.variant",
+              "meta": {
+                "fieldId": "offer.variant",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "fixed",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "variant_kn_id"
+            },
+            {
+              "description": "offer.packaging",
+              "meta": {
+                "fieldId": "offer.packaging",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "packaging"
+            },
+            {
+              "description": "offer.pack_quantity",
+              "meta": {
+                "fieldId": "offer.pack_quantity",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "pack_quantity"
+            },
+            {
+              "description": "offer.minimum_order_quantity",
+              "meta": {
+                "fieldId": "offer.minimum_order_quantity",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "minimum_order_quantity"
+            },
+            {
+              "description": "offer.order_multiple",
+              "meta": {
+                "fieldId": "offer.order_multiple",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "order_multiple"
+            },
+            {
+              "description": "offer.maximum_order_quantity",
+              "meta": {
+                "fieldId": "offer.maximum_order_quantity",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "maximum_order_quantity"
+            },
+            {
+              "description": "offer.ship_from_region",
+              "meta": {
+                "fieldId": "offer.ship_from_region",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "ship_from_region"
+            },
+            {
+              "description": "offer.authorized",
+              "meta": {
+                "fieldId": "offer.authorized",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "authorized"
+            },
+            {
+              "description": "offer.product_uri",
+              "meta": {
+                "fieldId": "offer.product_uri",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "product_uri"
+            },
+            {
+              "description": "UTC knowledge time of the selected facts",
+              "meta": {
+                "fieldId": "supply.supplier_offers.projected_at"
+              },
+              "name": "projected_at"
+            },
+            {
+              "description": "SHA-256 over the canonical fact versions the row reflects",
+              "meta": {
+                "fieldId": "supply.supplier_offers.fact_digest"
+              },
+              "name": "fact_digest"
+            }
+          ],
+          "description": "Supplier offers: one supplier SKU for one orderable variant.",
+          "meta": {
+            "entityClass": "core.supplier_offer",
+            "humanVerification": {
+              "defaultFieldContext": "record",
+              "fieldContexts": {},
+              "recordFields": [
+                "supply.supplier_offers.kn_id",
+                "offer.supplier",
+                "offer.sku",
+                "offer.variant",
+                "offer.packaging",
+                "offer.pack_quantity",
+                "offer.minimum_order_quantity",
+                "offer.order_multiple",
+                "offer.maximum_order_quantity",
+                "offer.ship_from_region",
+                "offer.authorized",
+                "offer.product_uri",
+                "supply.supplier_offers.projected_at",
+                "supply.supplier_offers.fact_digest"
+              ],
+              "resolver": "contract-v1",
+              "strategy": "external"
+            },
+            "identity": {
+              "attributes": [
+                {
+                  "authority": "source_qualified",
+                  "comparator": "normalized_exact",
+                  "fieldId": "offer.supplier",
+                  "normalizer": "identifier-v1"
+                },
+                {
+                  "authority": "source_qualified",
+                  "comparator": "normalized_exact",
+                  "fieldId": "offer.sku",
+                  "normalizer": "identifier-v1"
+                },
+                {
+                  "authority": "source_qualified",
+                  "comparator": "normalized_exact",
+                  "fieldId": "offer.variant",
+                  "normalizer": "identifier-v1"
+                }
+              ],
+              "externalKeys": [
+                {
+                  "authority": "authoritative",
+                  "fields": [
+                    "kn_id"
+                  ],
+                  "namespace": "kn"
+                }
+              ],
+              "matchProfile": "identity.supplier_offer",
+              "sourceRecordKey": [
+                "kn_id"
+              ],
+              "strategy": "uuidv7"
+            },
+            "index": [
+              {
+                "fields": [
+                  "supplier_kn_id",
+                  "sku"
+                ],
+                "method": "btree",
+                "name": "supplier_offers_sku_idx",
+                "unique": true
+              },
+              {
+                "fields": [
+                  "variant_kn_id"
+                ],
+                "method": "btree",
+                "name": "supplier_offers_variant_idx",
+                "unique": false
+              }
+            ],
+            "lineageRefs": [
+              {
+                "dataset": "kn.core.evidence.canonical_facts",
+                "mapping": "supply.canonical-projection-v1"
+              }
+            ],
+            "temporalProfile": {
+              "asOf": "knowledge_time",
+              "nullSemantics": "unknown",
+              "recordedTime": "projected_at"
+            }
+          },
+          "name": "supplier_offers"
+        },
+        {
+          "columns": [
+            {
+              "description": "SHA-256 of the declaration and its source version",
+              "meta": {
+                "fieldId": "supply.trade_declarations.declaration_id"
+              },
+              "name": "declaration_id"
+            },
+            {
+              "description": "Manufacturer part or orderable variant KN ID",
+              "meta": {
+                "fieldId": "supply.trade_declarations.subject_kn_id"
+              },
+              "name": "subject_kn_id"
+            },
+            {
+              "description": "ISO 3166-1 alpha-2 code or EU of the jurisdiction",
+              "meta": {
+                "fieldId": "trade.jurisdiction",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "primary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "jurisdiction"
+            },
+            {
+              "description": "Declared only; never inferred from headquarters or brand.",
+              "meta": {
+                "fieldId": "trade.country_of_origin",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "primary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "country_of_origin"
+            },
+            {
+              "description": "ECCN or a national control-list entry.",
+              "meta": {
+                "fieldId": "trade.export_classification",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "primary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "export_classification"
+            },
+            {
+              "description": "HTS, TARIC, CN HS or another customs code.",
+              "meta": {
+                "fieldId": "trade.tariff_code",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "primary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "priority",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "published",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "tariff_code"
+            },
+            {
+              "description": "UTC time the value was observed",
+              "meta": {
+                "fieldId": "supply.trade_declarations.observed_at"
+              },
+              "name": "observed_at"
+            },
+            {
+              "description": "Qualified source catalogue ID",
+              "meta": {
+                "fieldId": "supply.trade_declarations.source_id"
+              },
+              "name": "source_id"
+            },
+            {
+              "description": "Identity source record version that stated the row",
+              "meta": {
+                "fieldId": "supply.trade_declarations.source_version_id"
+              },
+              "name": "source_version_id"
+            },
+            {
+              "description": "Evidence record carrying the full provenance",
+              "meta": {
+                "fieldId": "supply.trade_declarations.evidence_id"
+              },
+              "name": "evidence_id"
+            },
+            {
+              "description": "How the source asserts the row",
+              "meta": {
+                "enum": [
+                  "declared",
+                  "observed",
+                  "derived",
+                  "reported"
+                ],
+                "fieldId": "supply.trade_declarations.assertion_type"
+              },
+              "name": "assertion_type"
+            },
+            {
+              "description": "UTC knowledge time KN recorded the row",
+              "meta": {
+                "fieldId": "supply.trade_declarations.recorded_at"
+              },
+              "name": "recorded_at"
+            }
+          ],
+          "description": "Declared origin and trade classifications, each per jurisdiction and never inferred.",
+          "meta": {
+            "evidence": {
+              "assertionField": "assertion_type",
+              "minimumClass": "primary",
+              "referenceFields": [
+                "evidence_id",
+                "source_version_id",
+                "observed_at"
+              ],
+              "required": true
+            },
+            "humanVerification": {
+              "defaultFieldContext": "record",
+              "fieldContexts": {},
+              "recordFields": [
+                "supply.trade_declarations.declaration_id",
+                "supply.trade_declarations.subject_kn_id",
+                "trade.jurisdiction",
+                "trade.country_of_origin",
+                "trade.export_classification",
+                "trade.tariff_code",
+                "supply.trade_declarations.observed_at",
+                "supply.trade_declarations.source_id",
+                "supply.trade_declarations.source_version_id",
+                "supply.trade_declarations.evidence_id",
+                "supply.trade_declarations.assertion_type",
+                "supply.trade_declarations.recorded_at"
+              ],
+              "resolver": "contract-v1",
+              "strategy": "external"
+            },
+            "index": [
+              {
+                "fields": [
+                  "subject_kn_id",
+                  "jurisdiction"
+                ],
+                "method": "btree",
+                "name": "trade_declarations_subject_idx",
+                "unique": false
+              }
+            ],
+            "presence": [
+              {
+                "fields": [
+                  "country_of_origin",
+                  "export_classification",
+                  "tariff_code"
+                ],
+                "name": "one_declaration",
+                "rule": "exactly_one"
+              }
+            ],
+            "temporalProfile": {
+              "asOf": "bitemporal",
+              "nullSemantics": "unknown",
+              "observedTime": "observed_at",
+              "recordedTime": "recorded_at"
+            }
+          },
+          "name": "trade_declarations"
+        },
+        {
+          "columns": [
+            {
+              "description": "SHA-256 of the category and its source version",
+              "meta": {
+                "fieldId": "supply.vendor_categories.category_id"
+              },
+              "name": "category_id"
+            },
+            {
+              "description": "Manufacturer part KN ID",
+              "meta": {
+                "fieldId": "supply.vendor_categories.subject_kn_id"
+              },
+              "name": "subject_kn_id"
+            },
+            {
+              "description": "Vendor category label; crosswalked to KN schemes, never a KN class.",
+              "meta": {
+                "fieldId": "part.vendor_category",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "accumulate",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "label"
+            },
+            {
+              "description": "part.vendor_category_code",
+              "meta": {
+                "fieldId": "part.vendor_category_code",
+                "updatePolicy": {
+                  "emptyValueHandling": "review",
+                  "freshnessSeconds": 0,
+                  "minimumEvidenceClass": "secondary",
+                  "minimumSourceRank": "third_party",
+                  "mode": "accumulate",
+                  "priorityCriteria": [
+                    "source_rank",
+                    "evidence_class",
+                    "data_time"
+                  ],
+                  "timeBasis": "observed",
+                  "valueTolerance": 0
+                }
+              },
+              "name": "code"
+            },
+            {
+              "description": "UTC time the value was observed",
+              "meta": {
+                "fieldId": "supply.vendor_categories.observed_at"
+              },
+              "name": "observed_at"
+            },
+            {
+              "description": "Qualified source catalogue ID",
+              "meta": {
+                "fieldId": "supply.vendor_categories.source_id"
+              },
+              "name": "source_id"
+            },
+            {
+              "description": "Identity source record version that stated the row",
+              "meta": {
+                "fieldId": "supply.vendor_categories.source_version_id"
+              },
+              "name": "source_version_id"
+            },
+            {
+              "description": "Evidence record carrying the full provenance",
+              "meta": {
+                "fieldId": "supply.vendor_categories.evidence_id"
+              },
+              "name": "evidence_id"
+            },
+            {
+              "description": "How the source asserts the row",
+              "meta": {
+                "enum": [
+                  "declared",
+                  "observed",
+                  "derived",
+                  "reported"
+                ],
+                "fieldId": "supply.vendor_categories.assertion_type"
+              },
+              "name": "assertion_type"
+            },
+            {
+              "description": "UTC knowledge time KN recorded the row",
+              "meta": {
+                "fieldId": "supply.vendor_categories.recorded_at"
+              },
+              "name": "recorded_at"
+            }
+          ],
+          "description": "Vendor category labels with native codes; crosswalked to KN schemes, never a KN class.",
+          "meta": {
+            "evidence": {
+              "assertionField": "assertion_type",
+              "minimumClass": "secondary",
+              "referenceFields": [
+                "evidence_id",
+                "source_version_id",
+                "observed_at"
+              ],
+              "required": true
+            },
+            "humanVerification": {
+              "defaultFieldContext": "record",
+              "fieldContexts": {},
+              "recordFields": [
+                "supply.vendor_categories.category_id",
+                "supply.vendor_categories.subject_kn_id",
+                "part.vendor_category",
+                "part.vendor_category_code",
+                "supply.vendor_categories.observed_at",
+                "supply.vendor_categories.source_id",
+                "supply.vendor_categories.source_version_id",
+                "supply.vendor_categories.evidence_id",
+                "supply.vendor_categories.assertion_type",
+                "supply.vendor_categories.recorded_at"
+              ],
+              "resolver": "contract-v1",
+              "strategy": "external"
+            },
+            "index": [
+              {
+                "fields": [
+                  "subject_kn_id"
+                ],
+                "method": "btree",
+                "name": "vendor_categories_subject_idx",
+                "unique": false
+              }
+            ],
+            "temporalProfile": {
+              "asOf": "bitemporal",
+              "nullSemantics": "unknown",
+              "observedTime": "observed_at",
+              "recordedTime": "recorded_at"
+            }
+          },
+          "name": "vendor_categories"
+        }
+      ]
+    }
+  ],
+  "version": 2
+}

@@ -1,0 +1,259 @@
+{
+  "format": "kn.seed-proposal.table",
+  "status": "unreviewed_proposal",
+  "domain": "roboai",
+  "source": {
+    "proposal_set": "data_sources_v1",
+    "authoring": "agent_authored",
+    "sheet_name": "05_Watchlist",
+    "sheet_position": 6
+  },
+  "title": "Seed watchlist -- manufacturers, developers and platforms",
+  "notes": [
+    "Watchlist rows name organizations for source scoping only. Ownership and product notes are unverified cautions, not facts."
+  ],
+  "header_row": 1,
+  "columns": [
+    {
+      "key": "actor",
+      "label": "Actor",
+      "column": "A"
+    },
+    {
+      "key": "geography_focus",
+      "label": "Geography focus",
+      "column": "B"
+    },
+    {
+      "key": "product_competence_focus",
+      "label": "Product or competence focus",
+      "column": "C"
+    },
+    {
+      "key": "source_ids",
+      "label": "Source IDs",
+      "column": "D"
+    },
+    {
+      "key": "role",
+      "label": "Role",
+      "column": "E"
+    },
+    {
+      "key": "provenance_caution",
+      "label": "Provenance caution",
+      "column": "F"
+    }
+  ],
+  "records": [
+    {
+      "source_row": 2,
+      "values": {
+        "actor": "ABB Robotics",
+        "geography_focus": "CH and SE / EU",
+        "product_competence_focus": "Industrial arms, cobots, mobile robots",
+        "source_ids": "R30; R33",
+        "role": "Anchor manufacturer",
+        "provenance_caution": "Sale of the robotics division was announced in 2025; verify completion and legal manufacturer"
+      }
+    },
+    {
+      "source_row": 3,
+      "values": {
+        "actor": "KUKA",
+        "geography_focus": "DE / EU",
+        "product_competence_focus": "Industrial arms, mobile platforms",
+        "source_ids": "R30",
+        "role": "Anchor manufacturer",
+        "provenance_caution": "Parent ownership is a separate fact"
+      }
+    },
+    {
+      "source_row": 4,
+      "values": {
+        "actor": "Universal Robots",
+        "geography_focus": "DK / EU",
+        "product_competence_focus": "Collaborative arms",
+        "source_ids": "R30",
+        "role": "Anchor cobot vendor",
+        "provenance_caution": "Brand versus legal manufacturer and parent"
+      }
+    },
+    {
+      "source_row": 5,
+      "values": {
+        "actor": "Franka Robotics",
+        "geography_focus": "DE / EU",
+        "product_competence_focus": "Research and industrial arms",
+        "source_ids": "R30",
+        "role": "Research platform vendor",
+        "provenance_caution": "Ownership changed after insolvency; verify"
+      }
+    },
+    {
+      "source_row": 6,
+      "values": {
+        "actor": "PAL Robotics",
+        "geography_focus": "ES / EU",
+        "product_competence_focus": "Humanoid and mobile manipulators for research",
+        "source_ids": "R30",
+        "role": "EU humanoid reference",
+        "provenance_caution": "Research platforms are not industrial deployments"
+      }
+    },
+    {
+      "source_row": 7,
+      "values": {
+        "actor": "ANYbotics",
+        "geography_focus": "CH",
+        "product_competence_focus": "Legged inspection robots",
+        "source_ids": "R30",
+        "role": "Legged inspection reference",
+        "provenance_caution": "Customer pilots need named sites"
+      }
+    },
+    {
+      "source_row": 8,
+      "values": {
+        "actor": "FANUC",
+        "geography_focus": "JP",
+        "product_competence_focus": "Industrial arms, cobots, controllers",
+        "source_ids": "R30",
+        "role": "Benchmark manufacturer",
+        "provenance_caution": "-"
+      }
+    },
+    {
+      "source_row": 9,
+      "values": {
+        "actor": "Yaskawa",
+        "geography_focus": "JP",
+        "product_competence_focus": "Arms and motion control",
+        "source_ids": "R30",
+        "role": "Benchmark manufacturer",
+        "provenance_caution": "-"
+      }
+    },
+    {
+      "source_row": 10,
+      "values": {
+        "actor": "Boston Dynamics",
+        "geography_focus": "US",
+        "product_competence_focus": "Legged robots, humanoid",
+        "source_ids": "R30",
+        "role": "Benchmark",
+        "provenance_caution": "Product versus research platform"
+      }
+    },
+    {
+      "source_row": 11,
+      "values": {
+        "actor": "Agility Robotics",
+        "geography_focus": "US",
+        "product_competence_focus": "Humanoid logistics robots",
+        "source_ids": "R30; R33",
+        "role": "Humanoid benchmark",
+        "provenance_caution": "Pilot claims need named customers"
+      }
+    },
+    {
+      "source_row": 12,
+      "values": {
+        "actor": "Unitree Robotics",
+        "geography_focus": "CN",
+        "product_competence_focus": "Quadrupeds and humanoids",
+        "source_ids": "R30",
+        "role": "Price-performance benchmark",
+        "provenance_caution": "Target-market policy applies per market"
+      }
+    },
+    {
+      "source_row": 13,
+      "values": {
+        "actor": "Mistral AI",
+        "geography_focus": "FR / EU",
+        "product_competence_focus": "Open-weights and API language models",
+        "source_ids": "R01; R03",
+        "role": "EU model developer anchor",
+        "provenance_caution": "Licence differs per release"
+      }
+    },
+    {
+      "source_row": 14,
+      "values": {
+        "actor": "Aleph Alpha",
+        "geography_focus": "DE / EU",
+        "product_competence_focus": "AI models and platform",
+        "source_ids": "R01; R03",
+        "role": "EU model developer",
+        "provenance_caution": "Verify the current product line"
+      }
+    },
+    {
+      "source_row": 15,
+      "values": {
+        "actor": "Hugging Face",
+        "geography_focus": "FR and US",
+        "product_competence_focus": "Model hub, LeRobot",
+        "source_ids": "R03; R27",
+        "role": "Platform",
+        "provenance_caution": "Hosting is not developing"
+      }
+    },
+    {
+      "source_row": 16,
+      "values": {
+        "actor": "Google DeepMind",
+        "geography_focus": "UK and US",
+        "product_competence_focus": "Foundation and robotics models",
+        "source_ids": "R01; R07",
+        "role": "Frontier developer benchmark",
+        "provenance_caution": "Research-only releases are not availability"
+      }
+    },
+    {
+      "source_row": 17,
+      "values": {
+        "actor": "Physical Intelligence",
+        "geography_focus": "US",
+        "product_competence_focus": "Generalist robot policies",
+        "source_ids": "R03; R07",
+        "role": "Robot policy research signal",
+        "provenance_caution": "-"
+      }
+    },
+    {
+      "source_row": 18,
+      "values": {
+        "actor": "NVIDIA",
+        "geography_focus": "US",
+        "product_competence_focus": "Robot simulation, robot foundation models, edge compute",
+        "source_ids": "R03; R07",
+        "role": "Platform and compute",
+        "provenance_caution": "Hardware belongs to the microelectronics domain"
+      }
+    },
+    {
+      "source_row": 19,
+      "values": {
+        "actor": "ROS community and Open Robotics",
+        "geography_focus": "Global",
+        "product_competence_focus": "ROS 2",
+        "source_ids": "R24",
+        "role": "Software ecosystem",
+        "provenance_caution": "Governance bodies change; verify"
+      }
+    },
+    {
+      "source_row": 20,
+      "values": {
+        "actor": "Ukrainian robotics and AI developers (owner-curated)",
+        "geography_focus": "UA",
+        "product_competence_focus": "Ground robots, autonomy, AI",
+        "source_ids": "R11; R33",
+        "role": "Priority geography placeholder",
+        "provenance_caution": "Owner curates names; public sources only; dual-use rules apply"
+      }
+    }
+  ]
+}

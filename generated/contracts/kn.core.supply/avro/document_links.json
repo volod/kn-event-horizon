@@ -1,0 +1,138 @@
+{
+  "fields": [
+    {
+      "kn.extensions": {
+        "fieldId": "supply.document_links.link_id"
+      },
+      "kn.fieldId": "supply.document_links.link_id",
+      "name": "link_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.document_links.subject_kn_id"
+      },
+      "kn.fieldId": "supply.document_links.subject_kn_id",
+      "name": "subject_kn_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.document_links.document_kn_id"
+      },
+      "kn.fieldId": "supply.document_links.document_kn_id",
+      "name": "document_kn_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.document_links.observed_at"
+      },
+      "kn.fieldId": "supply.document_links.observed_at",
+      "name": "observed_at",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.document_links.source_id"
+      },
+      "kn.fieldId": "supply.document_links.source_id",
+      "name": "source_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.document_links.source_version_id"
+      },
+      "kn.fieldId": "supply.document_links.source_version_id",
+      "name": "source_version_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.document_links.evidence_id"
+      },
+      "kn.fieldId": "supply.document_links.evidence_id",
+      "name": "evidence_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "declared",
+          "observed",
+          "derived",
+          "reported"
+        ],
+        "fieldId": "supply.document_links.assertion_type"
+      },
+      "kn.fieldId": "supply.document_links.assertion_type",
+      "name": "assertion_type",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.document_links.recorded_at"
+      },
+      "kn.fieldId": "supply.document_links.recorded_at",
+      "name": "recorded_at",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    }
+  ],
+  "kn.contractDigest": "4b93095413366d3df0dfa42a95c4db38f8c0d9f8ed6a19bec68099864351ec09",
+  "kn.contractVersion": "1.0.0",
+  "kn.extensions": {
+    "evidence": {
+      "assertionField": "assertion_type",
+      "minimumClass": "secondary",
+      "referenceFields": [
+        "evidence_id",
+        "source_version_id",
+        "observed_at"
+      ],
+      "required": true
+    },
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "supply.document_links.link_id",
+        "supply.document_links.subject_kn_id",
+        "supply.document_links.document_kn_id",
+        "supply.document_links.observed_at",
+        "supply.document_links.source_id",
+        "supply.document_links.source_version_id",
+        "supply.document_links.evidence_id",
+        "supply.document_links.assertion_type",
+        "supply.document_links.recorded_at"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "index": [
+      {
+        "fields": [
+          "subject_kn_id"
+        ],
+        "method": "btree",
+        "name": "document_links_subject_idx",
+        "unique": false
+      }
+    ],
+    "temporalProfile": {
+      "asOf": "bitemporal",
+      "nullSemantics": "unknown",
+      "observedTime": "observed_at",
+      "recordedTime": "recorded_at"
+    }
+  },
+  "name": "document_links",
+  "namespace": "kn.supply",
+  "type": "record"
+}

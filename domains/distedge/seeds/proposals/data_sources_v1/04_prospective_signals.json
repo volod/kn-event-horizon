@@ -1,0 +1,125 @@
+{
+  "format": "kn.seed-proposal.table",
+  "status": "unreviewed_proposal",
+  "domain": "distedge",
+  "source": {
+    "proposal_set": "data_sources_v1",
+    "authoring": "agent_authored",
+    "sheet_name": "04_Prospective_Signals",
+    "sheet_position": 5
+  },
+  "title": "Priority watch topics -- measurable capability signals",
+  "notes": [],
+  "header_row": 1,
+  "columns": [
+    {
+      "key": "watch_id",
+      "label": "Watch ID",
+      "column": "A"
+    },
+    {
+      "key": "topic",
+      "label": "Topic",
+      "column": "B"
+    },
+    {
+      "key": "tags",
+      "label": "Tags",
+      "column": "C"
+    },
+    {
+      "key": "metrics",
+      "label": "Metrics",
+      "column": "D"
+    },
+    {
+      "key": "sources",
+      "label": "Sources",
+      "column": "E"
+    },
+    {
+      "key": "acceptance_rule",
+      "label": "Acceptance rule",
+      "column": "F"
+    }
+  ],
+  "records": [
+    {
+      "source_row": 2,
+      "values": {
+        "watch_id": "DW01",
+        "topic": "Direct RF sampling and RFSoC size, weight and power",
+        "tags": "DT.RF.DRS; DT.RF.RFSOC; DT.EDGE.SWAP",
+        "metrics": "Bandwidth per watt; channels per slot",
+        "sources": "E29; E20",
+        "acceptance_rule": "Datasheet values with conditions"
+      }
+    },
+    {
+      "source_row": 3,
+      "values": {
+        "watch_id": "DW02",
+        "topic": "ML spectrum sensing and classification",
+        "tags": "DT.RF.AMC; DT.RF.SENS",
+        "metrics": "Accuracy versus SNR on named dataset versions",
+        "sources": "E20; E30",
+        "acceptance_rule": "Over-the-air validation reported apart from synthetic results"
+      }
+    },
+    {
+      "source_row": 4,
+      "values": {
+        "watch_id": "DW03",
+        "topic": "Edge-cloud continuum platforms",
+        "tags": "DT.DATA.CONT; DT.DATA.STREAM",
+        "metrics": "Footprint, node scale, failover",
+        "sources": "E03; E04; E06",
+        "acceptance_rule": "A release with a documented benchmark"
+      }
+    },
+    {
+      "source_row": 5,
+      "values": {
+        "watch_id": "DW04",
+        "topic": "Federated and privacy-preserving edge learning",
+        "tags": "DT.DATA.FL; DT.DATA.PRIV",
+        "metrics": "Rounds to accuracy; bytes per round",
+        "sources": "E20; E23",
+        "acceptance_rule": "Reproduced result"
+      }
+    },
+    {
+      "source_row": 6,
+      "values": {
+        "watch_id": "DW05",
+        "topic": "Modular open architectures",
+        "tags": "DT.EDGE.MOSA",
+        "metrics": "Conformance-certified products",
+        "sources": "E17; E29",
+        "acceptance_rule": "A certificate, not an alignment claim"
+      }
+    },
+    {
+      "source_row": 7,
+      "values": {
+        "watch_id": "DW06",
+        "topic": "Integrated sensing and communication",
+        "tags": "DT.RF.ISAC",
+        "metrics": "Standard status; product claims",
+        "sources": "E14; E20",
+        "acceptance_rule": "Ratified standard plus a product"
+      }
+    },
+    {
+      "source_row": 8,
+      "values": {
+        "watch_id": "DW07",
+        "topic": "Disconnected edge data operations",
+        "tags": "DT.NET.DIL; DT.DATA.REDUCE; DT.NET.SYNC",
+        "metrics": "Reduction at fidelity; holdover",
+        "sources": "E20; E24",
+        "acceptance_rule": "Field trial with stated conditions"
+      }
+    }
+  ]
+}

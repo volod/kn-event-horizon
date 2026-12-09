@@ -1,0 +1,166 @@
+{
+  "comparator": {
+    "exact": {
+      "description": "kn.identity.matching.comparators"
+    },
+    "graded_string": {
+      "description": "kn.identity.matching.comparators"
+    },
+    "normalized_exact": {
+      "description": "kn.identity.matching.comparators"
+    }
+  },
+  "comparisonProfile": {
+    "supply.parameter-strict-v1": {
+      "description": "kn.supply.comparison: same parameter, qualifier, quantity type and gate conditions."
+    }
+  },
+  "conversionRule": {
+    "degC-to-K": {
+      "description": "kn.engine.mapping.units"
+    },
+    "g-to-kg": {
+      "description": "kn.engine.mapping.units"
+    },
+    "identity": {
+      "description": "kn.engine.mapping.units"
+    },
+    "mm-to-m": {
+      "description": "kn.engine.mapping.units"
+    }
+  },
+  "dataset": {
+    "kn.core.evidence.canonical_facts": {
+      "description": "Selected claim versions."
+    }
+  },
+  "entityClass": {
+    "core.document_reference": {
+      "description": "Core supply class document_reference."
+    },
+    "core.manufacturer_part": {
+      "description": "Core supply class manufacturer_part."
+    },
+    "core.orderable_variant": {
+      "description": "Core supply class orderable_variant."
+    },
+    "core.organization": {
+      "description": "Core supply class organization."
+    },
+    "core.product_family": {
+      "description": "Core supply class product_family."
+    },
+    "core.product_model": {
+      "description": "Core supply class product_model."
+    },
+    "core.supplier_offer": {
+      "description": "Core supply class supplier_offer."
+    }
+  },
+  "licensePolicy": {
+    "supply.source-terms-v1": {
+      "description": "Coverage licence findings and the source terms dossier decide retention and export."
+    }
+  },
+  "mapping": {
+    "supply.canonical-projection-v1": {
+      "description": "Current canonical facts of a supply object projected to its typed row."
+    }
+  },
+  "matchProfile": {
+    "identity.document_reference": {
+      "description": "contracts/core/identity/match-profiles/document_reference.json"
+    },
+    "identity.manufacturer_part": {
+      "description": "contracts/core/identity/match-profiles/manufacturer_part.json"
+    },
+    "identity.orderable_variant": {
+      "description": "contracts/core/identity/match-profiles/orderable_variant.json"
+    },
+    "identity.organization": {
+      "description": "contracts/core/identity/match-profiles/organization.json"
+    },
+    "identity.product_family": {
+      "description": "contracts/core/identity/match-profiles/product_family.json"
+    },
+    "identity.product_model": {
+      "description": "contracts/core/identity/match-profiles/product_model.json"
+    },
+    "identity.supplier_offer": {
+      "description": "contracts/core/identity/match-profiles/supplier_offer.json"
+    }
+  },
+  "normalizer": {
+    "casefold-v1": {
+      "description": "kn.identity.matching.normalizers"
+    },
+    "gtin-v1": {
+      "description": "kn.identity.matching.normalizers"
+    },
+    "identifier-v1": {
+      "description": "kn.identity.matching.normalizers"
+    },
+    "identity-v1": {
+      "description": "kn.identity.matching.normalizers"
+    },
+    "legal-name-v1": {
+      "description": "kn.identity.matching.normalizers"
+    },
+    "mpn-v1": {
+      "description": "kn.identity.matching.normalizers"
+    },
+    "registrable-domain-v1": {
+      "description": "kn.identity.matching.normalizers"
+    },
+    "upper-identifier-v1": {
+      "description": "kn.identity.matching.normalizers"
+    }
+  },
+  "quantityType": {
+    "length": {
+      "description": "kn.engine.mapping.units"
+    },
+    "mass": {
+      "description": "kn.engine.mapping.units"
+    },
+    "temperature": {
+      "description": "kn.engine.mapping.units"
+    },
+    "time": {
+      "description": "kn.engine.mapping.units"
+    }
+  },
+  "relation": {
+    "supply.controlled_by": {
+      "sourceClass": "core.organization",
+      "targetClass": "core.organization"
+    },
+    "supply.substitute_for": {
+      "sourceClass": "core.manufacturer_part",
+      "targetClass": "core.manufacturer_part"
+    }
+  },
+  "unit": {
+    "K": {
+      "description": "kn.engine.mapping.units"
+    },
+    "degC": {
+      "description": "kn.engine.mapping.units"
+    },
+    "g": {
+      "description": "kn.engine.mapping.units"
+    },
+    "kg": {
+      "description": "kn.engine.mapping.units"
+    },
+    "m": {
+      "description": "kn.engine.mapping.units"
+    },
+    "mm": {
+      "description": "kn.engine.mapping.units"
+    },
+    "s": {
+      "description": "kn.engine.mapping.units"
+    }
+  }
+}

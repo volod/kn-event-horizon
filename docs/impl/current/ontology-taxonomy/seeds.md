@@ -31,7 +31,12 @@ Provenance also retains `source_language`, original `values`, and `formulas_not_
 proposal columns are never used as definitions. See [text integrity](text.md).
 
 `kn.semantic.proposals` checks the manifest's sheet set, digests, row counts, source identity, and
-unique row locators. `seed_ontology` and `seed_vocabulary` contain the explicit import decisions;
+unique row locators. It reads the three converted domains only. The agent-authored `roboai` and
+`distedge` proposal sets (manifest format `kn.seed-proposal.authored`) are checked by the
+repository manifest test in `tests/quality/test_seed_proposals.py` and produce no seed or catalogue
+row until the planned [domain seed import](../../plan.md#domain-seed-import).
+
+`seed_ontology` and `seed_vocabulary` contain the explicit import decisions;
 `seed_model` builds the snapshots. `kn.semantic.seeds.reconcile()` validates the complete combined
 model before writing any artifact. Unrecognized sheets remain `needs_mapping`; missing native
 codes fail rather than being fabricated. Codes derived from uncoded labels are stable textual
@@ -106,8 +111,11 @@ The 477 pending rows remain available in the reconciliation and the original pro
 - Source management owns 188 source, coverage, watchlist and ingestion rows. The
   [catalogue](../source-management.md) now includes 119 candidate entries. The remaining 69
   rows supply guidance for later source onboarding and domain work.
-- 195 attribute dictionary rows need the class, type, unit and condition decisions owned by
-  `vendor-information-coverage` and `supply-model-contracts`.
+- 195 attribute dictionary rows have decisions in the fixed
+  [vendor coverage matrix](../part-supply-model.md#attribute-dictionary-decisions). The 136
+  supply rows are typed in the supply contract and attribute dictionary; they stay pending here
+  because they are attributes, not vocabulary. `microelectronics-domain-contracts` types the 59
+  domain rows.
 - 31 observation-schema, comparison-profile and rubric rows need typed conditions and attributes
   in `microelectronics-domain-contracts`; prose is not an executable comparison policy.
 - 61 GDELT actor/geography, GCAM, field and ingestion-order rows need dictionary or domain-contract

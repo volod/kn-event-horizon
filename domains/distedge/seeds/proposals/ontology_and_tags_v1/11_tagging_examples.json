@@ -1,0 +1,177 @@
+{
+  "format": "kn.seed-proposal.table",
+  "status": "unreviewed_proposal",
+  "domain": "distedge",
+  "source": {
+    "proposal_set": "ontology_and_tags_v1",
+    "authoring": "agent_authored",
+    "sheet_name": "11_Tagging_Examples",
+    "sheet_position": 12
+  },
+  "title": "Combined tagging -- fixture examples",
+  "notes": [
+    "Fixtures only. Tag assignments are analyst examples; rows marked hypothetical are synthetic. No specification values are asserted."
+  ],
+  "header_row": 1,
+  "columns": [
+    {
+      "key": "actor",
+      "label": "Actor",
+      "column": "A"
+    },
+    {
+      "key": "record",
+      "label": "Record",
+      "column": "B"
+    },
+    {
+      "key": "entity_class",
+      "label": "Entity class",
+      "column": "C"
+    },
+    {
+      "key": "primary_class",
+      "label": "Primary class",
+      "column": "D"
+    },
+    {
+      "key": "technology_tags",
+      "label": "Technology tags",
+      "column": "E"
+    },
+    {
+      "key": "app_tags",
+      "label": "Application tags",
+      "column": "F"
+    },
+    {
+      "key": "profile",
+      "label": "Profile",
+      "column": "G"
+    },
+    {
+      "key": "caution",
+      "label": "Caution",
+      "column": "H"
+    }
+  ],
+  "records": [
+    {
+      "source_row": 2,
+      "values": {
+        "actor": "Ettus Research",
+        "record": "USRP B-series",
+        "entity_class": "ProductFamily",
+        "primary_class": "DE.HW.SDR.HOST",
+        "technology_tags": "DT.RF.COH",
+        "app_tags": "DAPP.RES; DAPP.TEST",
+        "profile": "DC01",
+        "caution": "Family only; channel and coherence values per model and datasheet revision"
+      }
+    },
+    {
+      "source_row": 3,
+      "values": {
+        "actor": "GNU Radio project",
+        "record": "GNU Radio",
+        "entity_class": "SoftwareProject",
+        "primary_class": "DE.SW.SDRF",
+        "technology_tags": "DT.RF.SENS",
+        "app_tags": "DAPP.RES",
+        "profile": "-",
+        "caution": "Out-of-tree modules are separate projects"
+      }
+    },
+    {
+      "source_row": 4,
+      "values": {
+        "actor": "Apache Software Foundation",
+        "record": "Apache Kafka",
+        "entity_class": "SoftwareProject",
+        "primary_class": "DE.SW.MSG",
+        "technology_tags": "DT.DATA.STREAM",
+        "app_tags": "DAPP.TEL; DAPP.IIOT",
+        "profile": "DC05",
+        "caution": "Vendor benchmarks need harness and hardware"
+      }
+    },
+    {
+      "source_row": 5,
+      "values": {
+        "actor": "KubeEdge project",
+        "record": "KubeEdge",
+        "entity_class": "SoftwareProject",
+        "primary_class": "DE.SW.ORCH",
+        "technology_tags": "DT.DATA.CONT",
+        "app_tags": "DAPP.IIOT",
+        "profile": "-",
+        "caution": "Foundation maturity level is a dated claim"
+      }
+    },
+    {
+      "source_row": 6,
+      "values": {
+        "actor": "Flower Labs",
+        "record": "Flower",
+        "entity_class": "SoftwareProject",
+        "primary_class": "DE.SW.FL",
+        "technology_tags": "DT.DATA.FL; DT.DATA.PRIV",
+        "app_tags": "DAPP.IIOT",
+        "profile": "-",
+        "caution": "-"
+      }
+    },
+    {
+      "source_row": 7,
+      "values": {
+        "actor": "DeepSig",
+        "record": "RadioML 2018.01A",
+        "entity_class": "Dataset",
+        "primary_class": "DE.DATA.RF",
+        "technology_tags": "DT.RF.AMC",
+        "app_tags": "DAPP.RES",
+        "profile": "-",
+        "caution": "Synthetic and simulated-channel data; licence to verify; metadata only"
+      }
+    },
+    {
+      "source_row": 8,
+      "values": {
+        "actor": "AMD",
+        "record": "Zynq UltraScale+ RFSoC",
+        "entity_class": "ProductFamily",
+        "primary_class": "(microelectronics classifier)",
+        "technology_tags": "DT.RF.RFSOC; DT.RF.DRS",
+        "app_tags": "DAPP.TEL",
+        "profile": "-",
+        "caution": "Cross-domain: the part belongs to microelectronics and the supply model"
+      }
+    },
+    {
+      "source_row": 9,
+      "values": {
+        "actor": "Hypothetical vendor E",
+        "record": "Spectrum monitoring receiver",
+        "entity_class": "ProductModel",
+        "primary_class": "DE.HW.SMS",
+        "technology_tags": "DT.RF.SENS",
+        "app_tags": "DAPP.SPEC",
+        "profile": "DC02",
+        "caution": "Synthetic; scan speed without resolution bandwidth is excluded"
+      }
+    },
+    {
+      "source_row": 10,
+      "values": {
+        "actor": "Hypothetical vendor F",
+        "record": "3U VPX RFSoC card",
+        "entity_class": "ProductModel",
+        "primary_class": "DE.HW.EDGE.VPX",
+        "technology_tags": "DT.RF.RFSOC; DT.EDGE.MOSA",
+        "app_tags": "DAPP.DEF",
+        "profile": "DC01",
+        "caution": "Synthetic; SOSA alignment is a claim, not certification"
+      }
+    }
+  ]
+}

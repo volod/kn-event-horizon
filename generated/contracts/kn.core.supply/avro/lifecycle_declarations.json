@@ -1,0 +1,293 @@
+{
+  "fields": [
+    {
+      "kn.extensions": {
+        "fieldId": "supply.lifecycle_declarations.declaration_id"
+      },
+      "kn.fieldId": "supply.lifecycle_declarations.declaration_id",
+      "name": "declaration_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.lifecycle_declarations.subject_kn_id"
+      },
+      "kn.fieldId": "supply.lifecycle_declarations.subject_kn_id",
+      "name": "subject_kn_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "research",
+          "announced",
+          "preview",
+          "sampling",
+          "active",
+          "nrnd",
+          "last_time_buy",
+          "end_of_life",
+          "obsolete"
+        ],
+        "fieldId": "lifecycle.status",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 2592000,
+          "highImpact": true,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "first_party",
+          "mode": "latest_observed",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "lifecycle.status",
+      "name": "status",
+      "type": "string"
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "lifecycle.effective_date",
+        "partialDate": true,
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 2592000,
+          "highImpact": true,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "first_party",
+          "mode": "latest_observed",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "lifecycle.effective_date",
+      "name": "effective_date",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "lifecycle.last_time_buy_date",
+        "partialDate": true,
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 2592000,
+          "highImpact": true,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "first_party",
+          "mode": "latest_observed",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "lifecycle.last_time_buy_date",
+      "name": "last_time_buy_date",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "lifecycle.last_ship_date",
+        "partialDate": true,
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 2592000,
+          "highImpact": true,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "first_party",
+          "mode": "latest_observed",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "lifecycle.last_ship_date",
+      "name": "last_ship_date",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "lifecycle.longevity_end_date",
+        "partialDate": true,
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "priority",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "published",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "lifecycle.longevity_end_date",
+      "name": "longevity_end_date",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "supply.lifecycle_declarations.notice_kn_id"
+      },
+      "kn.fieldId": "supply.lifecycle_declarations.notice_kn_id",
+      "name": "notice_kn_id",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.lifecycle_declarations.observed_at"
+      },
+      "kn.fieldId": "supply.lifecycle_declarations.observed_at",
+      "name": "observed_at",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.lifecycle_declarations.source_id"
+      },
+      "kn.fieldId": "supply.lifecycle_declarations.source_id",
+      "name": "source_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.lifecycle_declarations.source_version_id"
+      },
+      "kn.fieldId": "supply.lifecycle_declarations.source_version_id",
+      "name": "source_version_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.lifecycle_declarations.evidence_id"
+      },
+      "kn.fieldId": "supply.lifecycle_declarations.evidence_id",
+      "name": "evidence_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "declared",
+          "observed",
+          "derived",
+          "reported"
+        ],
+        "fieldId": "supply.lifecycle_declarations.assertion_type"
+      },
+      "kn.fieldId": "supply.lifecycle_declarations.assertion_type",
+      "name": "assertion_type",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.lifecycle_declarations.recorded_at"
+      },
+      "kn.fieldId": "supply.lifecycle_declarations.recorded_at",
+      "name": "recorded_at",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    }
+  ],
+  "kn.contractDigest": "4b93095413366d3df0dfa42a95c4db38f8c0d9f8ed6a19bec68099864351ec09",
+  "kn.contractVersion": "1.0.0",
+  "kn.extensions": {
+    "evidence": {
+      "assertionField": "assertion_type",
+      "minimumClass": "secondary",
+      "referenceFields": [
+        "evidence_id",
+        "source_version_id",
+        "observed_at"
+      ],
+      "required": true
+    },
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "supply.lifecycle_declarations.declaration_id",
+        "supply.lifecycle_declarations.subject_kn_id",
+        "lifecycle.status",
+        "lifecycle.effective_date",
+        "lifecycle.last_time_buy_date",
+        "lifecycle.last_ship_date",
+        "lifecycle.longevity_end_date",
+        "supply.lifecycle_declarations.notice_kn_id",
+        "supply.lifecycle_declarations.observed_at",
+        "supply.lifecycle_declarations.source_id",
+        "supply.lifecycle_declarations.source_version_id",
+        "supply.lifecycle_declarations.evidence_id",
+        "supply.lifecycle_declarations.assertion_type",
+        "supply.lifecycle_declarations.recorded_at"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "index": [
+      {
+        "fields": [
+          "subject_kn_id",
+          "observed_at"
+        ],
+        "method": "btree",
+        "name": "lifecycle_declarations_subject_idx",
+        "unique": false
+      }
+    ],
+    "temporalProfile": {
+      "asOf": "bitemporal",
+      "nullSemantics": "unknown",
+      "observedTime": "observed_at",
+      "recordedTime": "recorded_at"
+    }
+  },
+  "name": "lifecycle_declarations",
+  "namespace": "kn.supply",
+  "type": "record"
+}

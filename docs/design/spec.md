@@ -22,9 +22,12 @@ real-time tracking or operations system, or an inventory, purchasing, or ERP sys
 | `space` | Launchers, spacecraft, constellations, ground systems, terminals, satellite services, tariffs, coverage, and the industrial ecosystem. Pilot: global SATCOM awareness. | First: ELT, then dashboards |
 | `gdelt` | Selective GDELT media signals for cross-domain discovery. A signal, never a factual authority. | Second |
 | `microelectronics` | Low-power sensing, MCU/SoC, FPGA, edge AI, optics, RF, and power electronics. Prospective technology first, product baselines in parallel. | Third |
+| `roboai` | AI and robotics: AI model releases and their lineage, benchmark results under matched settings, robot platforms and components, software and datasets, standards, regulatory categories, and the industrial ecosystem. Availability is kept apart from research and demonstrations. | Fourth |
+| `distedge` | SIGINT-related RF sensing and big data on distributed edge devices: SDR and spectrum-monitoring products, edge compute and data platforms, interface standards, spectrum allocations, export-control references, and the industrial ecosystem. Technology awareness only, never signal collection. | Fifth |
 
-Domain detail lives in the [space](domains/space.md), [GDELT](domains/gdelt.md), and
-[microelectronics](domains/microelectronics.md) design pages.
+Domain detail lives in the [space](domains/space.md), [GDELT](domains/gdelt.md),
+[microelectronics](domains/microelectronics.md), [AI and robotics](domains/roboai.md), and
+[distributed edge](domains/distedge.md) design pages.
 
 The project is built on a small, production-shaped Python base developed with human and
 coding-agent contributors. It makes product intent, forward work, current behavior, and quality
@@ -91,11 +94,14 @@ ontology and taxonomy model, object identity, a raw archive, an evidence model, 
 model, source management, an ingestion engine, data interchange, InvenTree exchange, and Obsidian
 export (the core engine). Identity, partial-update tracking, interchange, and compatibility are
 initial requirements, not later refinements. After the core come space ELT, orchestration, and
-space dashboards; then GDELT and microelectronics ELT and dashboards; then operations hardening and
-release readiness. Optional local AI extraction comes last.
+space dashboards; then GDELT and microelectronics ELT and dashboards; then AI and robotics and
+distributed edge ELT and dashboards; then operations hardening and release readiness. Optional
+local AI extraction comes last.
 
 Exclusions: no Kubernetes, Kafka, Elasticsearch service, graph server, vector database, distributed agents,
-or full GDELT replication. No satellite tasking or operations control. No public-facing custom
+or full GDELT replication. No satellite tasking or operations control. No signal collection: KN
+never captures, demodulates, or decodes radio signals, stores communications content, or
+identifies, locates, or tracks emitters or devices. No public-facing custom
 frontend; a minimal page is justified only where Superset, Kestra, and the CLI cannot meet
 an acceptance test. No runtime dependency on a coding agent. No claims of comprehensive coverage or
 ownership. No private customer data, private end-user terminal locations, or tracking of people.
@@ -137,7 +143,7 @@ plan for 8-16 logical cores and confirm by measurement.
 | Ontology and taxonomy | Reviewed JSON seed files loaded into the `semantic` schema; SKOS Turtle generated with RDFLib | SKOS is an interchange export; typed relation rules live in the meta-model |
 | Storage | PostgreSQL with PostGIS, newest major that has an official PostGIS image at pin time; one database `kn` with one schema per domain | ACID, constraints, geometry, time series; no cross-database transactions needed |
 | Raw archive | WARC 1.1 (ISO 28500:2017) via `warcio`, or content-addressed blobs; derived Parquet fetch ledger | Committed evidence and versioned capture metadata are the replay inputs |
-| Engine | Python 3.12+, HTTPX, Pydantic, psycopg 3 | Deterministic extract, parse, map, load |
+| Engine | Python 3.12+, HTTPX, parsel, Pydantic, psycopg 3 | Deterministic extract, parse, map, load; one acquisition path for APIs and permitted pages |
 | Identity | KN identity registry and append-only identity event log; declared match profiles with Fellegi-Sunter style weights | Deterministic resolution and scoring; no machine-learned matcher without a calibration gate |
 | Interchange | KN interchange contract (ODCS, semantic versions from `0.1.0`), JSON Lines packages, schema-diff classifier | Versioned external boundary; never a second internal storage schema |
 | InvenTree adapter | Versioned adapter profiles over the InvenTree REST API, selected by the probed API version; the `inventree` Python client is not required | Reads through the engine; writes only by approved, dry-run plans |
@@ -152,6 +158,14 @@ plan for 8-16 logical cores and confirm by measurement.
 Ready-made extract helpers, such as the dlt REST client and its paginators, may be adopted for HTTP
 pagination when they leave original bytes in the raw archive. dlt pipelines that infer or evolve
 schemas are not used, because contracts are authoritative.
+
+General crawling frameworks such as Scrapy and Crawlee are not embedded. Each brings its own
+scheduler, retry, throttling, robots, cache, and request queue. Those would duplicate the engine's
+budget reservations, rate windows, retry classes, address pinning, WARC capture, and replay
+digests, and a framework failure would not map onto the standard error codes. Permitted HTML
+pages go through the same HTTPX acquisition path. Their parsers use `parsel` selectors, Scrapy's
+standalone selector library. Reconsider a framework only if a reviewed source needs a crawl
+breadth that bounded discovery cannot serve within its budget.
 
 Production Python lives below `src/kn/`. CLI parsing stays at the boundary and domain logic moves
 to focused modules. Local runtime artifacts resolve from `DATA_DIR`. The raw archive and its
@@ -182,6 +196,8 @@ rights decisions and the current withdrawal and purge records before opening rea
 | Space | Service offering in a market for a stated period and customer segment | Two offers use the same constellation. Count the constellation once and retain both offers. |
 | GDELT | Document revision for provenance, story cluster for independent-story counts | Two outlets syndicate one story. Preserve both document locators and count one cluster. |
 | Microelectronics | Measurement of a device configuration under a specified condition set | Two measurements share a part number and differ in power boundary. Keep both and rank only within compatible conditions. |
+| AI and robotics | Model release (developer, exact name, version) or robot model, and a result under a benchmark version and settings | A base release and its quantized copy report one benchmark under different harness versions. Keep two releases and two results, count the family once, and rank neither result against the other. |
+| Distributed edge | Device or software configuration under a stated condition set; spectrum allocation per jurisdiction, range, and effective interval | Two jurisdictions allocate an overlapping range to different services. Keep both allocations with their dates, never merge them into one band record, and tag both with the same derived band. |
 | Supply (shared) | Orderable manufacturer part, and a supplier offer of it for a stated date and quantity | Two distributors sell one MPN, in tape-and-reel and cut-tape packaging. Keep one manufacturer part, two orderable variants, and two offers. Count the part once. |
 | Interchange | Bound object pair (KN ID and counterpart object) and its field-level sync state | Two InvenTree parts are bound to two KN objects, and the objects are later merged. Report one redirect and one duplicate-binding conflict. Write nothing to either part until the owner resolves it. |
 
@@ -357,7 +373,11 @@ These rules bind every capability and every domain.
 - **Polite access.** Use supported APIs and bulk files first. Use HTML only where permitted, and a
   browser only with explicit approval. Keep request budgets low, use conditional requests, and
   honor `robots.txt`, `403`, `429`, and `Retry-After`. No login, paywall, or captcha bypass, no proxy
-  rotation, no arbitrary browser targets, and no full mirrors.
+  rotation, no arbitrary browser targets, and no full mirrors. Credentials enter only through
+  reviewed auth profiles. Automated website login uses the owner's own account. It needs a
+  dossier that finds the account terms permit automated access, and an approval that names the
+  account. A captcha, MFA prompt, or consent page stops the run as `auth_failed` and is never
+  solved or bypassed. The owner can then import a browser session instead.
 - **Network safety.** Allowlisted hosts and redirects, TLS verification, no private or link-local
   targets, response size and decompression limits, and content-type checks.
 - **Untrusted content.** Source documents, payloads, and pages a coding agent reads during
@@ -639,19 +659,28 @@ How seed content moves:
   reviewed seeds, so a removed row never drops an ID unnoticed. A changed proposal always stages
   for review; a scheme whose content changed after its publication review stages `unverified`,
   with its new content digest, until a new comparison.
+- Agent-authored proposal sets are inputs on the same terms. The `roboai` and `distedge`
+  proposals have no owner workbook. Their manifests (format `kn.seed-proposal.authored`) record the
+  authoring request and task record in place of a workbook digest, and every row keeps its file,
+  SHA-256, sheet, and row locator. An authored proposal is never more authoritative than a
+  converted one.
 - Every rebuild loads the reviewed seed files with deterministic identifiers.
 - Tagging examples and templates become fixtures. Unknown tags proposed by sources become pending
   suggestions, never automatic additions.
 - All identifiers are qualified by domain and scheme. The proposals reuse `S01`-`S17` (space),
   `S01`-`S14` (microelectronics), and `S01`-`S13` (GDELT) with different meanings. `APP.*` means
-  different things in GDELT and microelectronics.
+  different things in GDELT and microelectronics. The authored `roboai` and `distedge` proposals
+  use distinct local prefixes (`RB.*`, `RT.*`, `RAPP.*`, `RS*`, and `DE.*`, `DT.*`, `DAPP.*`,
+  `DS*`) and are qualified the same way.
 - Relation names and directions are normalized, with inverse labels. The space proposal mixes
   `operates` with `operated_by`, and `member_of_constellation` with `contains_spacecraft`.
 - Official schemes stay `unverified` until checked against the official publication (edition, URI,
   and checksum). These include ESA Generic Product Tree Issue 1 Rev 1, ESA Technology Tree v4.1
   (STM-277), the NASA 2024 Technology Taxonomy, EUSPA EU Space Market Report 2026 segments, ECS
   SRIA 2026, OECD "Chips, nodes and wafers" Figure 9, and the GDELT CAMEO, GKG theme, and GCAM
-  lookups.
+  lookups. The authored proposals add ISO 8373:2021 robot terms, the IFR robot classes, the EU AI
+  Act (Regulation (EU) 2024/1689) and Machinery Regulation (EU) 2023/1230 categories, the ITU Radio
+  Regulations band nomenclature, and the IEEE Std 521-2019 radar letter bands.
 - The OECD Figure 9 categories have a separate official scheme, with internal KN identifiers
   explicitly distinguished from source notations. The existing mixed product tree keeps its IDs
   and normalized origin. Reviewed crosswalks cite checksum-pinned publication and mapping-decision
@@ -682,8 +711,8 @@ Validation) are enforced in code, not by SKOS.
 
 Evaluation:
 
-- Importing all five proposal sets classifies every row, and a changed proposal reports its added,
-  changed, and removed term IDs.
+- Importing all nine proposal sets, five converted and four authored, classifies every row, and a
+  changed proposal reports its added, changed, and removed term IDs.
 - Identifiers are identical across runs.
 - A deprecated or replaced concept in use is reported with each use and its successor.
 - Fixtures with a cycle, a missing parent, a duplicate label, an identifier collision, or an
@@ -1157,7 +1186,9 @@ with the reason.
 Sources are managed in two layers.
 
 1. **Source catalogue (data).** Every candidate source in the seed proposals is loaded into
-   `system.source_catalogue` by rebuild: 37 space, 65 microelectronics, and 17 GDELT rows. Each
+   `system.source_catalogue` by rebuild: 37 space, 65 microelectronics, and 17 GDELT rows from the
+   converted workbooks, and 35 `roboai` and 35 `distedge` rows from the authored proposals once
+   their reviewed import exists. Each
    keeps its original identifier, priority, cadence, and access notes, which stay marked
    unverified. Lifecycle states are `candidate`, `investigating`, `sampling_authorized`,
    `approved`, `enabled`, `paused`, `retired`, and `rejected`. Reviewed Git inputs
@@ -1173,7 +1204,7 @@ Sources are managed in two layers.
 | Block | Content |
 | --- | --- |
 | identity | Catalogue reference, labels in `en` and `uk`, owner |
-| access | Method (`http_json`, `http_csv`, `http_xml`, `feed`, `bulk_file`, `curated_file`, `html_permitted`, `adapter_api` with a named reviewed adapter such as `inventree`), endpoints, allowed hosts, redirect policy, auth environment alias, request budget, rate limits, conditional requests |
+| access | Method (`http_json`, `http_csv`, `http_xml`, `feed`, `bulk_file`, `curated_file`, `html_permitted`, `adapter_api` with a named reviewed adapter such as `inventree`), endpoints, allowed hosts, redirect policy, auth profile, request templates over a reviewed key list, bounded discovery scope for `html_permitted`, request budget, rate limits, conditional requests |
 | schedule | UTC cron with a default freshness threshold of twice the schedule interval, or operator-initiated runs with an explicit freshness threshold |
 | cursor | `snapshot_hash`, `updated_since`, `id_range`, or `window` with overlap; separate backfill namespace |
 | raw | Format (`warc` or `blob`), retention, redistribution |
@@ -1250,6 +1281,43 @@ write outside the engine loader.
 
 Parsers are chosen in this order: structured API, CSV, JSON, XML, and feeds first; permitted HTML
 tables and JSON-LD second; a browser only with approval; document extraction last.
+
+**Acquisition profiles.** These extend the single endpoint without a second fetch path.
+
+- Auth profiles: `bearer`; `api_key` in a named header or query parameter; and
+  `oauth2_client_credentials`, whose token endpoint must be an allowlisted host. Each profile
+  names environment aliases, never values. Token requests count against the budget. Tokens stay
+  in memory, refresh once on expiry or `401`, and are redacted with every other secret before
+  archiving. A token response is never archived.
+- Login profiles: `form_login` and `session_import`.
+  - `form_login` fetches a reviewed login page and reads its form tokens with selectors. It posts
+    the account's credentials from environment aliases to a reviewed login URL, and checks a
+    reviewed success condition.
+  - `session_import` reads a session that the owner exported from a browser into a secret file
+    named by an environment alias. It is the route for logins that need JavaScript, MFA, or
+    single sign-on.
+  - Session cookies live in a per-run jar, limited to the profile's allowlisted hosts. A detected
+    expiry triggers one fresh login; a second expiry is `auth_failed`. A wrong password is a
+    permanent `auth_failed` and is never retried.
+  - Login traffic, credentials, and cookies are never archived or logged. Replay needs no login.
+- Request templates: a reviewed template runs once per key of a reviewed key list, such as an
+  authorized MPN list. It may be a `POST` with a fixed body template, such as a GraphQL query or
+  a search body. Each key has its own capture, outcome, and error code.
+- HTML pages: `html_permitted` fetches listed or templated pages. Optional discovery follows
+  links only when they match reviewed URL patterns, within a depth and page cap.
+
+**Integrity and error propagation.** These rules hold for every acquisition profile.
+
+- Every response, including each page of an HTML set, is a WARC record. Each claim keeps a
+  locator to its record: a JSON Pointer, or the page URL and selector.
+- The page template fingerprint is the native schema fingerprint. A changed fingerprint is
+  `schema_drift` and stops the batch.
+- A missing required selector value quarantines the record as `payload_invalid`.
+- A key or page that fails after retries keeps its standard error code. The run ends `partial`,
+  with per-key counts and the failed keys listed. When no key succeeds, the run ends `failed` or
+  `blocked`.
+- Failure codes reach the run summary, `kn source status`, and the command's exit status. A
+  success never hides a failed key.
 
 The curated source method reads analyst-curated observation files from
 `domains/<domain>/curation/`. Each row carries its cited URI, capture time, and curator, and a WARC
@@ -1791,6 +1859,133 @@ a ranking.
 Negative result: a comparison that cannot be matched is shown as a list of candidates with their
 missing conditions.
 
+### AI and robotics ELT
+
+AI model releases, robots and their components, and the evidence about them; see the
+[AI and robotics design](domains/roboai.md).
+
+- AI model family, model release, dataset, benchmark, and benchmark result are separate classes. A
+  release is identified by its developer, exact name, and version, plus the weights digest where
+  weights are published. Quantized, distilled, merged, and fine-tuned derivatives are separate
+  releases linked by typed lineage. Nothing merges on a family name.
+- Robot families, models, and components are the shared
+  [part and supply model](#part-and-supply-model) classes. The domain adds robot systems,
+  conformity claims, regulatory classifications, aggregate deployment statistics, and incident
+  reports. Robot identity requires the legal manufacturer and the exact model designation.
+- Results are condition-bound observations: benchmark version, harness version, prompting,
+  decoding, tool use, and evaluator, and for robot policies the embodiment, simulation or real
+  hardware, trial count, and autonomy mode. Rated robot values keep their test conditions.
+- A maturity ladder separates announcement, research result, recorded and independent
+  demonstration, pilot, commercial availability, and fleet deployment. Only the last two count as
+  available.
+- Legal categories (EU AI Act, Machinery Regulation) are cited by provision and application date.
+  An analyst classification is a reviewed claim, never a legal determination. Incident reports and
+  preference leaderboards are signals under [rule 8](#knowledge-integrity-rules).
+
+The first sources are structured: the Epoch AI notable-models dataset, then Hugging Face Hub
+model and dataset metadata, then curated robot datasheet observations for the watchlist families.
+
+Boundary: public or licensed technology and market evidence only. KN stores metadata, links, and
+hashes, never model weights, training data, dataset episodes, or robot telemetry. No tracking of
+individual robots or people, no ranking on a single headline benchmark, and no compliance
+determination.
+
+Evaluation:
+
+- Release identity requires the developer, exact name, and version, and a derivative never merges
+  with its base.
+- Results with different benchmark or harness versions, settings, or embodiments never share a
+  comparison group. A success rate without its trial count is excluded from ranking but stays
+  visible.
+- An announcement or a demonstration never sets commercial availability.
+- Units and test conditions round-trip.
+
+Negative result: a profile whose required conditions no source supplies stays unranked with the
+missing fields listed. A source whose terms forbid keeping its metadata stays a candidate or is
+rejected.
+
+### AI and robotics dashboards
+
+Bilingual dashboards: a model release landscape with access, licence, and lineage; benchmark
+comparisons that group only matched settings; a robot platform comparison per profile with
+maturity levels; and a regulation and standards view of cited categories and editions.
+
+Boundary: no ranking across comparison groups, no single overall model score, and no availability
+shown below the commercial maturity level.
+
+Evaluation: bundles deploy in both locales. Fixtures prove that results with different settings
+never share a ranking and that the maturity filter changes rows.
+
+Negative result: a comparison that cannot be matched is shown as a list of candidates with their
+missing settings.
+
+### Distributed edge ELT
+
+Technology awareness for SIGINT-related RF sensing and for big data on distributed edge devices;
+see the [distributed edge design](domains/distedge.md). The domain covers software-defined radios,
+receivers, spectrum monitoring and direction-finding products, timing, edge compute nodes, data
+links, edge data and learning software, interface standards, spectrum allocations, export-control
+references, research, and the industrial ecosystem.
+
+- Hardware families, models, and parts are the shared supply classes. RF and compute parts that the
+  microelectronics domain owns are linked, never redefined. Software projects and releases,
+  interface standards, equipment authorizations, spectrum allocations, benchmark results, datasets,
+  and aggregate occupancy statistics are domain classes.
+- RF parameters are condition-bound observations: tuning range per path, instantaneous bandwidth at
+  a sample rate and converter mode, noise figure at a frequency and gain, scan speed at a
+  resolution bandwidth, and bearing accuracy in a stated test environment. Frequency coverage is a
+  numeric range; ITU and IEEE band labels are derived tags with their rule.
+- Spectrum allocations keep their jurisdiction, numeric range, service, primary or secondary
+  status, footnotes, effective interval, and source table. Export-control entries are cited through
+  the shared [target-market policy dimension](domains/microelectronics.md#target-market-policy) and
+  never inferred from technical parameters.
+- Edge software keeps its release, licence, and delivery semantics. Benchmark results keep their
+  harness, message size, durability setting, and hardware.
+
+The first sources are the CNCF landscape data, the CEPT European frequency allocation
+information, curated datasheet observations for watchlist SDR, receiver, and edge products, and
+MLPerf Inference edge results through the microelectronics MLPerf parser.
+
+Boundary: KN is not a SIGINT, surveillance, or electronic-warfare system. It never captures,
+records, demodulates, or decodes radio signals. It never stores communications content,
+emitter-level identifiers, emitter, sensor, or device locations or tracks, classified, leaked, or
+unlawfully obtained material, or operational procedures for interception, jamming, or evasion.
+Intake refuses these content classes, declared as domain data and checked by a general engine
+rule. Aggregate spectrum occupancy published by a regulator or researcher is allowed as a cited
+observation. Datasets are metadata only unless their licence permits copies and they contain no
+third-party communications. KN never decides whether a transaction is lawful.
+
+Evaluation:
+
+- A fixture of each refused content class, such as an I/Q recording, a decoded payload, or an
+  emitter identifier with a location, is refused before staging with a stable reason.
+- Product identity requires the legal manufacturer and the exact model, and observations under
+  different conditions never share a comparison group.
+- Overlapping allocations in two jurisdictions stay separate with their dates, and a superseded
+  allocation stays as history.
+- No product receives an export-control entry that no source states.
+
+Negative result: a source whose content cannot be separated from the refused classes is rejected.
+A profile whose required conditions no source supplies stays unranked with the missing fields
+listed.
+
+### Distributed edge dashboards
+
+Bilingual dashboards: RF product comparisons per profile within matched conditions, an edge
+platform landscape with releases, licences, and benchmark results, a spectrum allocation view by
+jurisdiction, range, and date, and a technology watch of research and funding signals. Allocation
+and export-control panels show cited measures beside technical comparisons and never change a
+rank.
+
+Boundary: no map or display of emitters, sensors, or devices, no live spectrum display, and no
+ranking across comparison groups.
+
+Evaluation: bundles deploy in both locales. Fixtures prove that incomparable records never share a
+ranking, that switching jurisdiction changes only the cited allocation and policy detail, and that
+band filters select by numeric range.
+
+Negative result: a comparison that cannot be matched is listed with its missing conditions.
+
 ### Operations hardening
 
 - **Access.** A reverse proxy with TLS and authentication fronts Superset and Kestra on a private
@@ -1854,7 +2049,7 @@ adjusts the objective or the hardware.
 ### Release readiness
 
 The owner approves a release scope, which by default covers the core engine (including object
-identity, data interchange, and InvenTree exchange), all three domains' ELT and dashboards,
+identity, data interchange, and InvenTree exchange), every domain's ELT and dashboards,
 Obsidian export, localization, and operations hardening.
 
 - **Migration tool.** SQLAlchemy metadata and Python Alembic revisions generated from reviewed
@@ -1920,9 +2115,9 @@ ready required tasks in written order before optional work.
 | 7 | `evidence-model` | shipped | Conflict, time, provenance, update policy and replay pass; optional version-bound human verification covers every registered dataset | [Evidence contracts, canonical selection, review queue and human verification](../impl/current/evidence-model.md) |
 | 8 | `object-identity` | planned | KN IDs survive rebuilds; lifecycle, matching, partial-update, and lineage fixtures pass; calibrated classes meet the precision gate | [Registry, lifecycle, matching and change tracking](../impl/current/object-identity.md) |
 | 9 | `raw-archive` | shipped | WARC and blob round trips, compatible metadata reads, atomic commit, index recovery, redaction, retention, and integrity checks pass | [Archive, fetch ledger, verification and restore](../impl/current/raw-archive.md) |
-| 10 | `part-supply-model` | planned | Every vendor coverage group maps or records an exclusion; part, variant, offer, price, and substitute fixtures pass | - |
+| 10 | `part-supply-model` | shipped | Every vendor coverage group maps or records an exclusion; part, variant, offer, price, and substitute fixtures pass | [Coverage matrix, supply contract and attribute dictionary](../impl/current/part-supply-model.md) |
 | 11 | `source-management` | shipped | Catalogue import, lifecycle decisions, bounded sampling, enablement validation, error mapping and onboarding fixture checks pass; run status matches fixtures | [Catalogue, crawler validation, onboarding and status](../impl/current/source-management.md) |
-| 12 | `ingestion-engine` | shipped | Failure-mode fixtures yield declared statuses without cursor jumps; two rebuilds produce identical canonical tables; a prefetched package gives one snapshot from every location | [HTTP and curated snapshots, replay and checkpoints](../impl/current/ingestion-engine.md) |
+| 12 | `ingestion-engine` | planned | Failure-mode fixtures yield declared statuses without cursor jumps; two rebuilds produce identical canonical tables; a prefetched package gives one snapshot from every location; auth profiles, keyed request templates and HTML pages report each failed key with its code and replay from WARC | [HTTP and curated snapshots, replay and checkpoints](../impl/current/ingestion-engine.md) |
 | 13 | `data-interchange` | planned | Contract diffs enforce version bumps; packages reproduce and round-trip; upgrade chains and three-way sync fixtures pass | - |
 | 14 | `inventree-exchange` | planned | The target release imports deterministically; approved plans apply idempotently with read-back; schema drift blocks writes; the upgrade check classifies candidate releases; `vl-itree` passes read and write exchange | - |
 | 15 | `obsidian-export` | planned | Fixture vault verifies hashes and links, excludes restricted rights and secrets, and reproduces identically | - |
@@ -1938,6 +2133,10 @@ ready required tasks in written order before optional work.
 | 25 | `release-readiness` | planned | Migration mode preserves data, refuses breaking changes and rebuild, freezes the interchange contract, and every evaluation has evidence | - |
 | 26 | `ai-extraction` | planned | Labeled fixtures show zero unsupported published claims within the VRAM budget; ingestion is unaffected without it | - |
 | 27 | `book-sources` | shipped | The pinned fixture package imports with page-and-span evidence and a classified reconciliation, `local-only` has no export audience, repetition is `not_modified`, and hostile packages are refused | [Book sources](../impl/current/book-sources.md) |
+| 28 | `roboai-elt` | planned | Release identity, derivative lineage, matched-setting result and maturity fixtures pass; announcements never set availability | - |
+| 29 | `roboai-dashboards` | planned | Bilingual bundles never rank results with different settings, and maturity filters hold | - |
+| 30 | `distedge-elt` | planned | Refused content classes are rejected before staging; condition-bound RF observations, allocation history and cited export references pass | - |
+| 31 | `distedge-dashboards` | planned | Bilingual bundles never rank incomparable records, and a jurisdiction switch changes only cited detail | - |
 
 ## Extending This Specification
 

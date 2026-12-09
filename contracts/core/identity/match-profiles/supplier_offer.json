@@ -1,13 +1,12 @@
 {
   "schema_version": 1,
   "profile_id": "identity.supplier_offer",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "entity_class": "core.supplier_offer",
   "blocking_keys": [
     [
       "offer.supplier",
-      "offer.sku",
-      "offer.variant"
+      "offer.sku"
     ]
   ],
   "attributes": [
@@ -34,18 +33,18 @@
       "field_id": "offer.sku",
       "normalizer": "identifier-v1",
       "comparator": "normalized_exact",
-      "authority": "weak",
-      "discriminating": false,
+      "authority": "source_qualified",
+      "discriminating": true,
       "agreements": [
         {
           "outcome": "agree",
-          "m": 0.95,
-          "u": 0.1
+          "m": 0.99,
+          "u": 0.001
         },
         {
           "outcome": "disagree",
-          "m": 0.05,
-          "u": 0.9
+          "m": 0.01,
+          "u": 0.999
         }
       ]
     },

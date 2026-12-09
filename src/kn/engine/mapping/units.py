@@ -86,6 +86,7 @@ UNITS: dict[str, Unit] = {
             "min": "60",
             "h": "3600",
             "d": "86400",
+            "year": "31557600",
         },
     ),
     **_scale(
@@ -97,14 +98,25 @@ UNITS: dict[str, Unit] = {
         "power", "W", {"uW": "0.000001", "mW": "0.001", "W": "1", "kW": "1000", "MW": "1000000"}
     ),
     **_scale(
-        "energy", "J", {"J": "1", "kJ": "1000", "MJ": "1000000", "Wh": "3600", "kWh": "3600000"}
+        "energy",
+        "J",
+        {
+            "nJ": "0.000000001",
+            "uJ": "0.000001",
+            "mJ": "0.001",
+            "J": "1",
+            "kJ": "1000",
+            "MJ": "1000000",
+            "Wh": "3600",
+            "kWh": "3600000",
+        },
     ),
     **_scale("voltage", "V", {"uV": "0.000001", "mV": "0.001", "V": "1", "kV": "1000"}),
     **_scale("current", "A", {"nA": "0.000000001", "uA": "0.000001", "mA": "0.001", "A": "1"}),
     **_scale(
         "pressure",
         "Pa",
-        {"Pa": "1", "kPa": "1000", "MPa": "1000000", "bar": "100000", "mbar": "100"},
+        {"Pa": "1", "hPa": "100", "kPa": "1000", "MPa": "1000000", "bar": "100000", "mbar": "100"},
     ),
     **_scale(
         "data_size",
@@ -123,11 +135,71 @@ UNITS: dict[str, Unit] = {
     **_scale(
         "data_rate",
         "bit/s",
-        {"bit/s": "1", "kbit/s": "1000", "Mbit/s": "1000000", "Gbit/s": "1000000000"},
+        {
+            "bit/s": "1",
+            "kbit/s": "1000",
+            "Mbit/s": "1000000",
+            "Gbit/s": "1000000000",
+            "kB/s": "8000",
+            "MB/s": "8000000",
+            "GB/s": "8000000000",
+        },
     ),
     **_scale("angle", "deg", {"deg": "1"}),
+    **_scale("resistance", "ohm", {"mohm": "0.001", "ohm": "1", "kohm": "1000", "Mohm": "1000000"}),
+    **_scale(
+        "charge", "C", {"pC": "0.000000000001", "nC": "0.000000001", "uC": "0.000001", "C": "1"}
+    ),
+    **_scale("ratio", "%", {"ppm": "0.0001", "%": "1"}),
+    **_scale(
+        "magnetic_flux_density",
+        "T",
+        {"nT": "0.000000001", "uT": "0.000001", "mT": "0.001", "T": "1"},
+    ),
+    **_scale(
+        "acceleration",
+        "m/s2",
+        {"m/s2": "1", "g0": "9.80665", "mg0": "0.00980665", "ug0": "0.00000980665"},
+    ),
+    # Degrees per hour keep exact factors: one degree per second is 3600 degrees per hour.
+    **_scale("angular_rate", "deg/h", {"deg/h": "1", "deg/s": "3600"}),
+    **_scale(
+        "sample_rate", "S/s", {"S/s": "1", "kS/s": "1000", "MS/s": "1000000", "GS/s": "1000000000"}
+    ),
+    **_scale("operation_rate", "OPS", {"OPS": "1", "GOPS": "1000000000", "TOPS": "1000000000000"}),
+    **_scale(
+        "voltage_noise_density",
+        "V/sqrt(Hz)",
+        {"nV/sqrt(Hz)": "0.000000001", "uV/sqrt(Hz)": "0.000001"},
+    ),
     "K": Unit("K", "temperature", "K", Decimal(1)),
+    "mK": Unit("mK", "temperature", "K", Decimal("0.001")),
     "degC": Unit("degC", "temperature", "K", Decimal(1), Decimal("273.15")),
+    # Units without an exact factor to another symbol: logarithmic levels, counts and densities
+    # that only compare within their own symbol.
+    **{
+        symbol: Unit(symbol, quantity, symbol, Decimal(1))
+        for symbol, quantity in (
+            ("dB", "level_ratio"),
+            ("dBm", "power_level"),
+            ("dB_SPL", "sound_pressure_level"),
+            ("dBV/Pa", "acoustic_sensitivity"),
+            ("dBFS", "digital_level"),
+            ("%FS", "full_scale_ratio"),
+            ("%RH", "relative_humidity"),
+            ("LSB", "code"),
+            ("e-", "electron_count"),
+            ("px", "pixel_count"),
+            ("fps", "frame_rate"),
+            ("lx", "illuminance"),
+            ("K/W", "thermal_resistance"),
+            ("A/W", "responsivity"),
+            ("deg/sqrt(h)", "angle_random_walk"),
+            ("m/s/sqrt(h)", "velocity_random_walk"),
+            ("ug0/sqrt(Hz)", "acceleration_noise_density"),
+            ("deg/s/sqrt(Hz)", "angular_rate_noise_density"),
+        )
+    },
 }
 
 
