@@ -23,6 +23,9 @@ from tests.integration.harness import (
     ScratchSchemas,
 )
 
+# The shared book-rights fixture, `book_rights_cases`, for every export suite.
+pytest_plugins = ("tests.books.export_rights",)
+
 INTEGRATION_MARKER = "integration"
 HEAVY_MARKER = "heavy"
 # The -m expressions of the Makefile; tests/deploy/test_ci_workflow.py checks that they agree.

@@ -84,7 +84,7 @@ def lineage(
         rows, scope, terminals, field_id=field_id, audience=audience, belongs=belongs
     )
     claims = found.sections["claims"]
-    open_view = audience.rights is None
+    open_view = audience.unrestricted
     if open_view:
         found.gaps.extend(gap("claim_successor_missing", key) for key in sorted(unplaced))
     identity = _identity(state, scope, held, linked, field_id, open_view, found.withheld)
@@ -96,7 +96,7 @@ def lineage(
         "terminals": list(terminals),
         "field_id": field_id,
         "audience": audience.name,
-        "permitted": None if open_view else sorted(audience.rights or ()),
+        "permitted": None if audience.rights is None else sorted(audience.rights),
         **identity,
         "records": records(state, cited, field_id),
         **found.sections,

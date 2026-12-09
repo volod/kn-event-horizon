@@ -3,7 +3,6 @@
 import json
 from collections import defaultdict
 from dataclasses import asdict, dataclass
-from datetime import datetime
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import Any
@@ -12,20 +11,17 @@ from pydantic import JsonValue, ValidationError
 from sqlalchemy.engine import Connection
 
 from kn.archive.model import Metadata
-from kn.books.contract import MANIFEST, SUMMARY
-from kn.books.importer import (
-    book_evidence,
-    book_origin,
-    capture_time,
-    code_digest,
-    quality_result,
-    reviewed_labels,
-)
-from kn.books.locators import Document, Span, corpus_index, parse_locator
-from kn.books.package import BookPackage, verify_book_files
+from kn.books.locators import Span, parse_locator
+from kn.books.package import verify_book_files
 from kn.books.profile import BookOptions, book_replay_options
-from kn.books.rights import BookRights, book_rights
-from kn.books.schemes import BookScheme, Row, classify
+from kn.books.schemes import Row
+from kn.books.verification import (
+    VerifiedBook,
+    book_evidence,
+    code_digest,
+    reviewed_vocabulary,
+    verify_book,
+)
 from kn.engine.packages.adapter import PackageAdapter
 from kn.engine.packages.files import PackageError
 from kn.evidence.model import Evidence
@@ -37,41 +33,37 @@ from kn.review.queue_model import domain_name
 
 @dataclass(frozen=True, slots=True)
 class BookProjection:
-    package: BookPackage
-    documents: dict[str, Document]
-    rights: BookRights
-    scheme: BookScheme
-    quality: dict[str, Any]
-    captured_at: datetime
+    book: VerifiedBook
 
     @property
     def origin_uri(self) -> str:
-        return book_origin(self.package)
+        return self.book.origin_uri
 
     @property
     def access(self) -> str:
-        return self.rights.licence
+        return self.book.rights.licence
 
     @property
     def record_count(self) -> int:
-        return len(self.documents)
+        return len(self.book.documents)
 
     def load(self, connection: Connection, data_dir: Path, capture: Metadata) -> dict[str, object]:
+        book = self.book
         evidence = book_evidence(
-            self.documents,
-            self.rights,
+            book.documents,
+            book.rights,
             capture.batch.source_id,
             capture.fetch_id,
             capture.origin_uri,
-            self.captured_at,
+            book.captured_at,
             capture.code_sha256,
             capture.record_id,
         )
-        rows, items = _proposals(self.scheme.rows, evidence, capture)
+        rows, items = _proposals(book.scheme.rows, evidence, capture)
         record(connection, (*evidence, *items))
         scheme = {
-            **self.scheme.scheme_row(self.package),
-            "proposal_key": digest((capture.record_id, "scheme", self.scheme.namespace_id)),
+            **book.scheme.scheme_row(book.package),
+            "proposal_key": digest((capture.record_id, "scheme", book.scheme.namespace_id)),
         }
         report = (
             data_dir
@@ -85,13 +77,13 @@ class BookProjection:
             report,
             {
                 "archive_record_id": capture.record_id,
-                "snapshot_identity": self.package.identity,
+                "snapshot_identity": book.package.identity,
                 "config_digest": capture.config_sha256,
                 "code_digest": capture.code_sha256,
-                "rights": self.rights.row(),
+                "rights": book.rights.row(),
                 "scheme": scheme,
                 "rows": rows,
-                "quality": self.quality,
+                "quality": book.quality,
             },
         )
         return {"report": str(report), "evidence_count": len(evidence), "review_count": len(items)}
@@ -105,19 +97,8 @@ def prepare_book(
     except ValidationError:
         raise PackageError("package_options") from None
     package = verify_book_files(files)
-    rights = book_rights(profile.policy, package.licence)
-    documents = corpus_index(package)
-    if not profile.min_documents <= len(documents) <= profile.max_documents:
-        raise PackageError("document_count", MANIFEST)
     domain = source_id.partition(":")[0]
-    scheme = classify(package, documents, domain, reviewed_labels(domain))
-    if len({(row.kind, row.book_id) for row in scheme.rows}) != len(scheme.rows):
-        raise PackageError("duplicate_proposal")
-    try:
-        quality = quality_result(package, documents)
-    except (KeyError, TypeError, ValueError):
-        raise PackageError("member_shape", SUMMARY) from None
-    return BookProjection(package, documents, rights, scheme, quality, capture_time(package))
+    return BookProjection(verify_book(package, profile, domain, reviewed_vocabulary()))
 
 
 def _proposals(

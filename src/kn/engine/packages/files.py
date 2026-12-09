@@ -1,8 +1,9 @@
 """Read a prefetched package from a directory or a ZIP without trusting its layout.
 
 The reader names no dataset. It refuses what an unpacker must never follow: links, absolute and
-parent paths, duplicate names, directory entries in an archive, encrypted members, and packages
-over the declared file count or size. The snapshot identity covers the unpacked files, so a
+parent paths, duplicate names, a path that is both a file and a folder, folder entries that carry
+data, encrypted members, and packages over the declared file count or size. An empty folder entry,
+as common ZIP writers add, holds no member. The snapshot identity covers the unpacked files, so a
 directory and a ZIP of the same files have one identity.
 """
 
@@ -127,21 +128,36 @@ def zip_members(archive: zipfile.ZipFile, limits: PackageLimits) -> dict[str, by
     if sum(entry.file_size for entry in entries) > limits.max_unpacked_bytes:
         raise PackageError("unpacked_size")
     members: dict[str, zipfile.ZipInfo] = {}
+    folders: set[str] = set()
     for entry in entries:
+        if entry.is_dir():
+            folders.add(_checked_folder(entry))
+            continue
         name = _checked_entry(entry)
         if name in members:
             raise PackageError("duplicate_name", ascii(name))
         members[name] = entry
-    for name in members:
+    if collided := sorted(folders & members.keys()):
+        raise PackageError("path_collision", ascii(collided[0]))
+    for name in (*members, *folders):
         if any(parent.as_posix() in members for parent in PurePosixPath(name).parents):
             raise PackageError("path_collision", ascii(name))
     return {name: _bounded(archive, entry) for name, entry in members.items()}
 
 
+def _checked_folder(entry: zipfile.ZipInfo) -> str:
+    """An empty folder entry names a folder; one with data or another file type is refused."""
+    name = entry.orig_filename
+    mode = stat.S_IFMT(entry.external_attr >> 16)
+    if mode == stat.S_IFLNK:
+        raise PackageError("package_link", ascii(name))
+    if entry.file_size or entry.flag_bits & _ZIP_ENCRYPTED_FLAG or mode not in {0, stat.S_IFDIR}:
+        raise PackageError("directory_entry", ascii(name))
+    return _checked_name(name.removesuffix("/"))
+
+
 def _checked_entry(entry: zipfile.ZipInfo) -> str:
     name = entry.orig_filename
-    if entry.is_dir():
-        raise PackageError("directory_entry", ascii(name))
     if entry.flag_bits & _ZIP_ENCRYPTED_FLAG:
         raise PackageError("encrypted_member", ascii(name))
     if entry.compress_type not in {zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED}:

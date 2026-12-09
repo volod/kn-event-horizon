@@ -30,7 +30,10 @@ The engine validates the package and commits one blob under
 The blob is a ZIP of the verified members, with their bytes intact. Its comment records the
 versioned replay options and canonical member digest under the archive's payload hash. The
 snapshot identity depends on filenames and their contents. An unchanged directory, ZIP, or
-rebuilt ZIP under the same configuration and code gives `not_modified` with the same checkpoint.
+rebuilt ZIP under the same configuration and importer digest gives `not_modified` with the same
+checkpoint. A rebuilt ZIP may hold the empty folder entries that `zip -r` and
+`shutil.make_archive` add. The [importer digest](#importer-digest) covers the reviewed
+vocabulary, so a vocabulary change archives a new capture with a new classification.
 
 An applied snapshot writes page-and-span evidence with the raw capture's fetch and record IDs,
 the book's recorded capture time, and the citation contract digest. The operator queue lists
@@ -64,26 +67,50 @@ The command writes `$DATA_DIR/book-import/<source-id>/<import-key>/`:
 | `evidence.json` | One `kn.evidence.model.Evidence` row per resolvable span, with its deterministic `evidence_id` |
 | `reconciliation.json` | The scheme row and every classified row with its reason, KN term ID, resolved locators, and refused locators |
 
-The import key is the digest of the snapshot identity, the configuration digest, and the code
-digest of `kn.books` and `kn.engine.packages`. A repeated import with the same key reports
-`not_modified` and writes nothing; a changed configuration or importer imports beside it. The
-directory is written under a staging name and renamed, so an interrupted import leaves nothing.
-Nothing is written to the database or to reviewed seeds.
+The import key is the digest of the snapshot identity, the configuration digest, and the
+[importer digest](#importer-digest). A repeated import with the same key reports `not_modified`
+and writes nothing, and so does a concurrent import that loses the race to publish the same key.
+A changed configuration, importer, or reviewed vocabulary imports beside it. The directory is
+written under a staging name and renamed, so an interrupted import leaves nothing. Nothing is
+written to the database or to reviewed seeds.
 
 Errors: `E_SOURCE_CONFIG` for a configuration that is not an enabled book profile (rules
 `enabledState`, `unsupportedProfile`, `parserUnavailable`), and `E_PACKAGE` with a `reason` and
-`member` for a refused package:
+`member` for a refused package. Both import paths run the member checks and then
+`kn.books.verification.verify_book`, so they refuse a package with the same reason. `kn source run`
+refuses before it commits an archive blob.
 
 | Reason | Cause |
 | --- | --- |
 | `package_location`, `package_link`, `special_file`, `package_changed` | Invalid location, link, special file, or file size changed during reading |
-| `unsafe_path`, `directory_entry`, `duplicate_name`, `encrypted_member` | Hostile ZIP entries |
+| `unsafe_path`, `duplicate_name`, `path_collision`, `encrypted_member`, `compression_method` | Hostile ZIP entries |
+| `directory_entry` | A ZIP folder entry that carries data or another file type; an empty folder entry holds no member |
 | `archive_size`, `unpacked_size`, `too_many_files`, `archive_invalid` | Declared limits and broken archives |
 | `missing_member`, `unlisted_member`, `member_digest`, `member_role` | The manifest disagrees with the files |
 | `package_version`, `contract_drift`, `unknown_licence`, `source_digest` | A package KN has not reviewed |
-| `member_licence`, `source_mismatch`, `licence_mismatch`, `rights_exceed_licence` | Class and rights disagree |
-| `missing_citations`, `citation_document`, `citation_page`, `citation_span`, `citation_marker`, `undeclared_marker` | Citation sidecars that cannot back a locator |
-| `skos_mismatch`, `member_json`, `member_encoding`, `member_shape` | Members that do not parse or disagree with each other |
+| `member_licence`, `licence_mismatch`, `rights_exceed_licence` | Class and rights disagree |
+| `source_mismatch` | A record or document metadata member names another book (`source_sha256`, `payload_digest`, or `source_uri`) |
+| `missing_citations`, `citation_document`, `citation_page`, `citation_span`, `citation_marker`, `undeclared_marker` | Citation sidecars that cannot back a locator, including a document name that a locator cannot carry |
+| `scan_condition_source`, `scan_condition_counts`, `scan_condition_page`, `scan_condition_duplicate`, `scan_condition_gap` | A scan-condition record that disagrees with the manifest or itself |
+| `skos_mismatch`, `member_json`, `member_encoding`, `member_shape` | Members that do not parse or disagree with each other. `member_shape` names the member with a missing field or a page, offset, or count that is not an integer |
+| `document_count`, `duplicate_proposal` | The document count is outside `quality.expected_volume`, or two proposals share a kind and book ID |
+
+Replay and rebuild verify the retained package again. A capture whose projection no longer
+verifies fails with `E_RAW_ARCHIVE` and reason `package_projection`.
+
+### Importer digest
+
+`kn.books.verification.code_digest` hashes the code of `kn.books`, `kn.engine.packages`, and
+`kn.semantic.terms` together with the reviewed concept labels and aliases of every domain. The
+labels come from the reviewed seed snapshot that classification reads. The staged import key and
+the archive capture's code digest both use it. Evidence rows record it as their `code_digest`.
+
+## Open review work
+
+The quality result in `import.json` and in the reconciliation reports the review summary's totals
+and its `pages` rows. Each row gives a PDF page with its queued entries, open entries, and open
+markers by reason. `markers_consistent` is true when the corpus markers on each PDF page match
+the summary's markers for that page, and the totals agree. A malformed page row refuses the package.
 
 ## Scan condition and evidence
 
@@ -97,32 +124,99 @@ The report lists missing printed ranges and the chapters in those gaps. A scan-c
 member is required, even for a clean scan. KN refuses a record for a different source or page
 count, an out-of-range page, or a broken first-copy link before staging the package.
 
+## Export exclusion
+
+A book's evidence keeps its package class, `local-only` or `redistributable`, as its rights
+statement, so its evidence IDs survive a later rights review. An export decides from the book
+source's current review instead:
+
+| Class and export policy | Export audience | Reaches |
+| --- | --- | --- |
+| `local-only`, `forbidden` | `none` | No export |
+| `local-only` or `redistributable`, `owner_private` without an owner export approval reference | `none` | No export |
+| `local-only` or `redistributable`, `owner_private` with `owner_export_approval_reference` | `owner` | The owner's private exports |
+| `redistributable`, `permitted` | `shared` | Owner and shared exports |
+| `redistributable`, `forbidden` or `restricted` | `none` | No export |
+
+An export calls `kn.books.rights`:
+
+- `current_rights(policy)` reads a book's rights from its enabled profile's `BookPolicy`;
+- `reader_audience(reader, books, rights=None)` returns the evidence `Audience` for an `owner` or
+  `shared` export. It guards both book classes and releases only the books, given by source ID,
+  whose audience reaches the reader. A book the export does not pass is never released;
+- `export_evidence(rows, audience)` keeps the permitted evidence rows and counts the withheld
+  `evidence` and their book `documents`;
+- `export_proposals(rows, licence, source_id, audience)` keeps a book's classified reconciliation
+  rows or none of them, and counts the withheld rows by kind (`concept`, `entity`, `proposal`,
+  `mapping`, `relation`).
+
+Canonical selection and the lineage view apply the same `Audience`: a claim whose book is not
+released is ineligible and left out of explanations, and lineage counts it under `withheld`.
+An operator's restricted `kn lineage --permit` audience releases no book. The reviewed SKOS export
+reads only reviewed vocabulary, so a staged book scheme never reaches it.
+
+The shared fixture `tests/books/export_rights.py` stages the fixture book through `kn book import`
+under five reviews: `local-only` with `forbidden`, `owner_private` without and with owner approval,
+and `redistributable` with `forbidden` and `permitted`. Its `book_rights_cases` pytest fixture is
+registered for the whole suite. An export suite wraps its export in a function that receives the
+reader's audience and the cases, and returns row counts written and excluded per book source.
+`check_export` requires each book to reach only its readers, every withheld book to be counted,
+and an export that knows no book to release none. The Obsidian export, interchange packages, and
+analytics marts do not exist yet; their plan tasks and audits rerun this fixture.
+
 ## Modules
 
 | Module | Role |
 | --- | --- |
 | `kn.engine.packages.files` | Dataset-neutral directory and ZIP reader with limits, and the snapshot identity; SATCOM uses the same identity |
 | `kn.books.contract` | Pinned contract digests, fixed members, classes, and the marker token |
-| `kn.books.profile` | Book source admission on top of `load_runtime_config` |
-| `kn.books.package` | Manifest, member, digest, role, contract, and class checks |
+| `kn.books.profile` | Book source admission on top of `load_runtime_config`, and the options both paths check |
+| `kn.books.package` | Manifest header, member, digest, role, contract, class, and book checks |
 | `kn.books.scan_condition` | Scan-condition verification and first-copy links |
-| `kn.books.locators` | Citation index, evidence spans split around markers, and first-copy span resolution |
-| `kn.books.schemes` | Classification and the SKOS consistency check |
-| `kn.books.rights` | Class-to-policy binding and the export audience |
+| `kn.books.locators` | Citation index, integer pages and offsets, evidence spans split around every overlapping marker, and first-copy span resolution |
+| `kn.books.schemes` | Classification, with each malformed row named by its member |
+| `kn.books.skos` | The SKOS copy's scheme, class, and concept IDs |
+| `kn.books.verification` | The shared `verify_book` sequence, the importer digest, evidence rows, and the quality result |
+| `kn.books.rights` | Class-to-policy binding, the export audience, reader audiences, and export filters |
 | `kn.books.importer` | The staged import and `not_modified` |
 | `kn.books.archive_load` | Evidence store writes, relation review items, and archive-keyed reconciliation |
 | `kn.engine.packages.runner` | Shared local acquisition, blob snapshots, checkpoints, and package rebuild |
 | `kn.domains.space.books` | The space domain's prefetched package adapter entry point |
+
+## Owner-approved local reference source
+
+The owner enabled one whole-scan package for manual private local use, with a 3,650-day raw
+retention period, forbidden raw redistribution, and export audience `none`. The profile,
+catalogue decision, and evidence are under `$DATA_DIR/book-import/0079-approval/`. The private
+checkout copy uses a dedicated local PostgreSQL database and archive. With the default
+`DATA_DIR`, run from the project root:
+
+```bash
+bash .data/book-import/0079-approval/kn-local.sh source status local-sources/new-smad.yaml
+```
+
+The [approval record](../records/0079-book-sources-approve-book-source.md) records the enabled
+whole-scan import, archive verification, and unchanged retry.
 
 ## Verification
 
 - `tests/books/` builds the fixture package from the pinned `book_ocr.testing` release on the CPU
   and checks evidence, classification, rights, idempotency in directory and rebuilt-ZIP form, the
   refusals above, the configuration admission, and the command surface.
+- `tests/books/test_locator_hazards.py`, `test_package_hazards.py`, `test_quality_report.py`, and
+  `test_archive_hazards.py` plant the hazards from the
+  [implementation audit](../records/0081-book-sources-book-sources-implementation-audit.md):
+  overlapping marker blocks and non-integer offsets. They also cover unlocatable documents, other
+  books' metadata, and missing manifest fields. Vocabulary changes, concurrent imports, and per-page
+  quality complete the set. The audit record maps each specification clause to its test.
 - `tests/books/test_archive_load.py` runs the CLI against disposable PostgreSQL. It compares
   retained members, evidence IDs, review items, and proposal keys after replay and rebuild.
   It also tests invalid packages, blob tampering, configuration changes, and retry.
 - `tests/engine/test_package_files.py` checks the reader against hostile archives and links.
+- `tests/books/test_export_rights.py` runs the shared book-rights fixture through the export
+  filters, canonical selection, the lineage view, and the reviewed SKOS export. The
+  [export exclusion record](../records/0080-book-sources-book-export-exclusion.md) holds the
+  acceptance evidence.
 - The [archive-load record](../records/0067-book-sources-book-package-archive-load.md)
   records the archive and rebuild checks after the shared-engine audit.
 - The [release re-pin](../records/0077-book-sources-book-ocr-release-repin.md) records the
@@ -132,7 +226,21 @@ count, an out-of-range page, or a broken first-copy link before staging the pack
 ## Known limitations
 
 - Book packages use local locations.
-- KN's export paths do not exist yet, so the `local-only` exclusion is checked at import as the
-  export audience; the export-time check is `book-export-exclusion`.
+- A development rebuild reprojects every retained capture with the current code and reviewed
+  vocabulary, as for every source. After a vocabulary change, an older capture's rebuilt
+  reconciliation can classify a row differently from its live run. Its evidence IDs and proposal
+  keys stay the same. This reopens if a review decision comes to depend on a reconciliation status.
+- A change to the importer digest archives the same book again as a new capture with its own
+  evidence rows. A configuration change does the same.
+  The whole recovered book adds 12,932 evidence rows per capture.
+- Two asserted graph edges with the same subject, relation, and object refuse the package as
+  `duplicate_proposal`. The pinned graph contract does not forbid them, but no fixture or recovered
+  book has one. A book-ocr package that carries one reopens this.
+- The reader holds the package in memory. The whole recovered book (an 80 MiB ZIP with 3,435
+  members) peaked at 410 MiB resident during `kn source run` and 415 MiB during a rebuild.
+- The Obsidian export, interchange packages, and analytics marts do not exist yet. The exclusion
+  is proven on today's rights-filtered paths and must pass again in each export's own suite.
+- Exports read a book's rights from its enabled profile. A book whose profile an export does not
+  load is withheld, not shown.
 - Printed cross-references (`references.json`) stay in the package and are not imported.
 - Locators are text in the existing `page` locator kind; no locator contract change was needed.

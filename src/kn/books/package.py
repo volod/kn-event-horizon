@@ -37,6 +37,8 @@ from kn.engine.packages.files import (
 )
 
 _RECORD_ROLES = frozenset({"ontology", "mappings", "graph", "review-summary"})
+# Manifest text that the reports and evidence read; checked before anything is staged.
+_HEADER_TEXT = ("book_ocr_version", "kn_ontology_version", "run_id", "captured_at", "language")
 _ROLE_CONTRACTS = {
     "citations": "llb.pdf-citations",
     "references": "book-ocr.references",
@@ -131,6 +133,8 @@ def _check_header(manifest: dict[str, Any]) -> None:
         PACKAGE_VERSION,
     ):
         raise PackageError("package_version", MANIFEST)
+    if not all(isinstance(manifest[field], str) for field in _HEADER_TEXT):
+        raise PackageError("member_shape", MANIFEST)
     if manifest["licence"] not in LICENCES:
         raise PackageError("unknown_licence", MANIFEST)
     if not SHA256.fullmatch(manifest["source"]["sha256"]):
@@ -223,11 +227,13 @@ def _member_role_matches(path: str, role: str, scan_path: str) -> bool:
 
 
 def _check_classes(package: BookPackage) -> None:
-    """The declared class is on every member that can carry it, with no other value."""
+    """The declared class and book are on every member that can carry them, with no other value."""
+    book = package.source_sha256
+    sources = {"source_sha256": book, "payload_digest": book, "source_uri": f"urn:sha256:{book}"}
     for path, role in package.roles.items():
         if role in _RECORD_ROLES or role == "metadata":
             record = package.json(path)
             if record.get("licence") != package.licence:
                 raise PackageError("member_licence", path)
-            if record.get("source_sha256", package.source_sha256) != package.source_sha256:
+            if any(record.get(key, value) != value for key, value in sources.items()):
                 raise PackageError("source_mismatch", path)

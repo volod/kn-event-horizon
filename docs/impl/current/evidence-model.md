@@ -169,6 +169,10 @@ minimums say, it is not rejected, a `decided` claim has its accepted decision, a
 minimum rank and evidence class. A missing reason other than `source_empty` is not a value.
 Ineligible claims are explained as `ignored` with the criterion that excluded them; claims the
 audience may not see are left out of the explanation entirely. A fact key includes the audience.
+An audience can also guard rights statements: evidence with a `guarded` statement is permitted only
+from a source the audience `released`, whatever its `rights` say. Book classes are guarded this way,
+so a book's [current export audience](book-sources.md#export-exclusion) decides whether its evidence
+can support a fact.
 
 Claims whose values agree within `valueTolerance` (numbers in one normalized unit, other values
 when equal) support one candidate. Agreement within a tolerance is not transitive, so a claim joins

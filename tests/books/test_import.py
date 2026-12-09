@@ -1,15 +1,19 @@
 """Import the pinned book-ocr fixture package: evidence, classification, rights, idempotency."""
 
 import json
+import shutil
+import zipfile
 from pathlib import Path
 
 import pytest
 
 from kn.books import import_book_package
+from kn.books.contract import PINNED_CONTRACTS
 from kn.books.locators import parse_locator
 from kn.engine.packages.files import PackageError
+from kn.review.model import utc
 from kn.sources.config.schema import CrawlerConfigError
-from tests.books.conftest import rewrite_member, write_source, zip_of
+from tests.books.conftest import refusal, rewrite_member, write_source, zip_of
 
 STATUSES = {"accepted", "duplicate", "needs_mapping", "rejected"}
 
@@ -23,6 +27,7 @@ def test_the_fixture_imports_with_page_and_span_evidence(
     assert result["documents_without_evidence"] == []
     report = Path(result["report"]).parent
     evidence = json.loads((report / "evidence.json").read_bytes())
+    captured = utc(result["package"]["captured_at"]).isoformat().replace("+00:00", "Z")
     assert len(evidence) == result["evidence"] > 0
     for row in evidence:
         span = parse_locator(row["locator"])
@@ -32,6 +37,9 @@ def test_the_fixture_imports_with_page_and_span_evidence(
         assert row["origin_uri"] == f"urn:sha256:{result['package']['source']['sha256']}"
         assert row["excerpt"] is None
         assert row["rights"] == "local-only"
+        assert row["fetched_at"] == row["recorded_at"] == captured
+        assert row["code_digest"] == result["code_digest"]
+        assert row["contract_digest"] == PINNED_CONTRACTS["llb.pdf-citations"][1]
     assert len({parse_locator(row["locator"]).doc_id for row in evidence}) == 5
 
 
@@ -66,8 +74,15 @@ def test_an_unchanged_package_is_not_modified_in_either_form(
     again = import_book_package(fixture_zip, source, data)
     directory = import_book_package(package_dir, source, data)
     rebuilt = import_book_package(zip_of(package_dir, tmp_path / "rebuilt.zip"), source, data)
+    # A common archiver adds an entry for each folder.
+    archived = Path(shutil.make_archive(str(tmp_path / "archived"), "zip", package_dir))
+    with zipfile.ZipFile(archived) as archive:
+        assert any(entry.is_dir() for entry in archive.infolist())
+    folders = import_book_package(archived, source, data)
     assert first["status"] == "success"
-    assert {again["status"], directory["status"], rebuilt["status"]} == {"not_modified"}
+    assert {again["status"], directory["status"], rebuilt["status"], folders["status"]} == {
+        "not_modified"
+    }
     assert again["import_key"] == first["import_key"] == rebuilt["import_key"]
 
 
@@ -145,15 +160,34 @@ def test_a_skos_copy_that_drops_a_concept_is_refused(
     assert error.value.code == "skos_mismatch"
 
 
+@pytest.mark.parametrize(
+    "pattern",
+    [
+        "ontology/ontology.json",
+        "ontology/mappings.json",
+        "ontology/graph.json",
+        "review/summary.json",
+        "corpus/*.metadata.json",
+        "corpus/scan-condition-*.json",
+        "ontology/book.ttl",
+    ],
+)
 def test_a_member_with_another_class_is_refused(
-    package_dir: Path, source: Path, tmp_path: Path
+    package_dir: Path, source: Path, tmp_path: Path, pattern: str
 ) -> None:
-    record = json.loads((package_dir / "ontology/graph.json").read_bytes())
-    record["licence"] = "redistributable"
-    rewrite_member(package_dir, "ontology/graph.json", json.dumps(record).encode())
-    with pytest.raises(PackageError) as error:
-        import_book_package(package_dir, source, tmp_path / "data")
-    assert error.value.code == "member_licence"
+    member = sorted(package_dir.glob(pattern))[0]
+    name = member.relative_to(package_dir).as_posix()
+    if member.suffix == ".ttl":
+        text = member.read_text(encoding="utf-8")
+        assert '"local-only"' in text
+        rewrite_member(
+            package_dir, name, text.replace('"local-only"', '"redistributable"').encode()
+        )
+    else:
+        record = json.loads(member.read_bytes())
+        record["licence"] = "redistributable"
+        rewrite_member(package_dir, name, json.dumps(record).encode())
+    assert refusal(package_dir, source, tmp_path) == ("member_licence", name)
 
 
 def test_an_unreviewed_contract_is_refused(package_dir: Path, source: Path, tmp_path: Path) -> None:

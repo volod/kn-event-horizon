@@ -27,13 +27,23 @@ BLOB = "blob"
 SNAPSHOT_HASH = "snapshot_hash"
 
 
+class BookOptions(BaseModel):
+    """What both import paths check beyond the package: the rights and the document count."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    policy: BookPolicy
+    min_documents: int
+    max_documents: int
+
+
 @dataclass(frozen=True, slots=True)
 class BookSourceProfile:
     source_id: str
     domain: str
     config_digest: str
     limits: PackageLimits
-    policy: BookPolicy
+    options: BookOptions
     approver: str
     approval_reference: str
 
@@ -49,7 +59,7 @@ def book_source_profile(path: Path) -> BookSourceProfile:
         domain=config["identity"]["source_id"].split(":", 1)[0],
         config_digest=digest(config),
         limits=PackageLimits.from_profile(package),
-        policy=book_policy(config),
+        options=book_options(config),
         approver=config["approval"]["approver"],
         approval_reference=config["approval"]["reference"],
     )
@@ -87,21 +97,16 @@ def book_policy(config: dict[str, Any]) -> BookPolicy:
     )
 
 
-class BookOptions(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
-
-    policy: BookPolicy
-    min_documents: int
-    max_documents: int
+def book_options(config: dict[str, Any]) -> BookOptions:
+    volume = config["quality"]["expected_volume"]
+    return BookOptions(
+        policy=book_policy(config), min_documents=volume["min"], max_documents=volume["max"]
+    )
 
 
 def book_replay_options(config: dict[str, Any]) -> dict[str, JsonValue]:
     validate_book_config(config)
-    volume = config["quality"]["expected_volume"]
-    options = BookOptions(
-        policy=book_policy(config), min_documents=volume["min"], max_documents=volume["max"]
-    )
-    return options.model_dump(mode="json")
+    return book_options(config).model_dump(mode="json")
 
 
 def profile_summary(profile: BookSourceProfile) -> dict[str, Any]:
