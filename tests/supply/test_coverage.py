@@ -12,7 +12,15 @@ from tests.supply.coverage_support import ROOT, matrix
 SPEC = ROOT / "docs/design/spec.md"
 TABLE_HEADING = "Vendor information coverage:"
 IDENTITY_PROFILES = ROOT / "contracts/core/identity/match-profiles"
-SUPPLY_PROFILES = ("organization", "manufacturer_part", "orderable_variant", "supplier_offer")
+SUPPLY_PROFILES = (
+    "organization",
+    "product_family",
+    "product_model",
+    "manufacturer_part",
+    "orderable_variant",
+    "supplier_offer",
+    "document_reference",
+)
 CATALOGUE = ROOT / "domains/microelectronics/seeds/sources.json"
 
 
@@ -30,7 +38,7 @@ def spec_groups(text: str) -> dict[str, str]:
 
 def test_checked_in_matrix_is_complete() -> None:
     coverage = check(ROOT)
-    assert coverage.status == "proposed"
+    assert coverage.status == "fixed"
     assert len(coverage.attribute_dictionary.rows) == 195
 
 

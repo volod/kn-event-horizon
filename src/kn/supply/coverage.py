@@ -14,6 +14,7 @@ from typing import Any
 
 import yaml
 
+from kn.engine.mapping.units import unit
 from kn.supply.coverage_model import Coverage, DictionaryRow, Group, Item
 
 COVERAGE_PATH = Path("contracts/core/supply/coverage.yaml")
@@ -60,6 +61,7 @@ def problems(coverage: Coverage, proposal_rows: list[tuple[int, str, str]]) -> l
         *_duplicates("field", (field.id for group in coverage.groups for field in group.fields)),
         *_duplicates("channel", (channel.id for channel in coverage.channels)),
         *_group_problems(coverage.groups, defined, channel_mapped),
+        *_unit_problems(coverage),
         *_channel_problems(coverage, defined),
         *_dictionary_problems(coverage, defined, proposal_rows),
     ]
@@ -115,6 +117,22 @@ def _item_problems(
         yield f"{label}: no studied channel maps its fields; record why as unsourced"
     if sourced and item.unsourced is not None:
         yield f"{label}: a studied channel maps its fields; remove the stale unsourced note"
+
+
+def _unit_problems(coverage: Coverage) -> Iterator[str]:
+    """Quantity fields store a normalized registry unit; parameter units resolve in the registry."""
+    fields = [field for group in coverage.groups for field in group.fields]
+    for field in fields:
+        found = None if field.unit is None else unit(field.unit)
+        if field.unit is not None and (found is None or found.normalized != field.unit):
+            yield f"field {field.id}: unit {field.unit} is not a normalized registry unit"
+    for row in coverage.attribute_dictionary.rows:
+        symbols = (*row.admissible_units, *((row.x_unit,) if row.x_unit else ()))
+        yield from (
+            f"dictionary row {row.row}: unit {symbol} is not in the unit registry"
+            for symbol in symbols
+            if unit(symbol) is None
+        )
 
 
 def _channel_problems(coverage: Coverage, defined: set[str]) -> Iterator[str]:

@@ -24,6 +24,7 @@ type FieldType = Literal[
     "boolean",
     "relation",
     "hash",
+    "json",
 ]
 type ValueType = Literal[
     "text", "enum", "list", "count", "quantity", "range", "curve", "dimensions"
@@ -41,6 +42,8 @@ type Decision = Literal[
 UNIT_VALUE_TYPES: frozenset[str] = frozenset({"quantity", "range", "curve", "dimensions"})
 # Decisions that map a dictionary row onto fields of this matrix.
 MAPPING_DECISIONS: frozenset[str] = frozenset({"core", "organization"})
+# A by_modality parameter states the sensor modality that selects its unit as this condition.
+MODALITY_CONDITION = "modality"
 
 
 class SupplyField(Frozen):
@@ -167,6 +170,9 @@ class DecisionKind(Frozen):
     meaning: Text
 
 
+type ConditionName = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]*$")]
+
+
 class DictionaryRow(Frozen):
     row: int = Field(ge=1, strict=True)
     profile: Text
@@ -176,7 +182,10 @@ class DictionaryRow(Frozen):
     id: FieldId | None = None
     value: ValueType | None = None
     unit: Text | None = None
-    conditions: tuple[Text, ...] | None = None
+    units: tuple[Text, ...] | None = Field(default=None, min_length=2)
+    unit_rule: Literal["by_modality"] | None = None
+    x_unit: Text | None = None
+    conditions: tuple[ConditionName, ...] | None = None
 
     @model_validator(mode="after")
     def decided(self) -> Self:
@@ -184,14 +193,32 @@ class DictionaryRow(Frozen):
         if (self.decision in MAPPING_DECISIONS) != bool(self.maps_to):
             raise ValueError(f"{label}: core and organization rows, and only they, map fields")
         typed = (self.id, self.value, self.conditions)
-        if self.decision == "parameter":
-            if any(part is None for part in typed):
-                raise ValueError(f"{label}: a parameter declares id, value and conditions")
-            if (self.value in UNIT_VALUE_TYPES) != (self.unit is not None):
-                raise ValueError(f"{label}: a unit belongs to quantity-like values only")
-        elif any(part is not None for part in (*typed, self.unit)):
-            raise ValueError(f"{label}: only a parameter row declares a typed value")
+        units = (self.unit, self.units, self.unit_rule)
+        if self.decision != "parameter":
+            if any(part is not None for part in (*typed, *units, self.x_unit)):
+                raise ValueError(f"{label}: only a parameter row declares a typed value")
+            return self
+        if any(part is None for part in typed):
+            raise ValueError(f"{label}: a parameter declares id, value and conditions")
+        self._unit_shape(label)
         return self
+
+    def _unit_shape(self, label: str) -> None:
+        declared = sum(part is not None for part in (self.unit, self.units, self.unit_rule))
+        if declared != (self.value in UNIT_VALUE_TYPES):
+            raise ValueError(f"{label}: a quantity-like value, and only one, names one unit form")
+        if (self.value == "curve") != (self.x_unit is not None):
+            raise ValueError(f"{label}: a curve, and only a curve, names its x-axis unit")
+        conditions = self.conditions or ()
+        if len(set(conditions)) != len(conditions):
+            raise ValueError(f"{label}: condition names repeat")
+        if self.unit_rule == "by_modality" and MODALITY_CONDITION not in conditions:
+            raise ValueError(f"{label}: a by_modality unit needs the modality condition")
+
+    @property
+    def admissible_units(self) -> tuple[str, ...]:
+        """Registry symbols that fix the quantity types; empty for by_modality and unitless rows."""
+        return self.units or ((self.unit,) if self.unit is not None else ())
 
 
 class AttributeDictionary(Frozen):

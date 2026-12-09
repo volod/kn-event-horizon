@@ -1,0 +1,229 @@
+{
+  "fields": [
+    {
+      "kn.extensions": {
+        "fieldId": "supply.substitute_relations.relation_id"
+      },
+      "kn.fieldId": "supply.substitute_relations.relation_id",
+      "name": "relation_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "substitute.source_part",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "accumulate",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "substitute.source_part",
+      "name": "source_part_kn_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "substitute.target_part",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "accumulate",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "substitute.target_part",
+      "name": "target_part_kn_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "manufacturer",
+          "distributor",
+          "aggregator",
+          "analyst"
+        ],
+        "fieldId": "substitute.declared_by",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "accumulate",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "substitute.declared_by",
+      "name": "declared_by",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "drop_in",
+          "functional_equivalent",
+          "upgrade",
+          "cross_reference"
+        ],
+        "fieldId": "substitute.kind",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "accumulate",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "substitute.kind",
+      "name": "kind",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.substitute_relations.observed_at"
+      },
+      "kn.fieldId": "supply.substitute_relations.observed_at",
+      "name": "observed_at",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.substitute_relations.source_id"
+      },
+      "kn.fieldId": "supply.substitute_relations.source_id",
+      "name": "source_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.substitute_relations.source_version_id"
+      },
+      "kn.fieldId": "supply.substitute_relations.source_version_id",
+      "name": "source_version_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.substitute_relations.evidence_id"
+      },
+      "kn.fieldId": "supply.substitute_relations.evidence_id",
+      "name": "evidence_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "declared",
+          "observed",
+          "derived",
+          "reported"
+        ],
+        "fieldId": "supply.substitute_relations.assertion_type"
+      },
+      "kn.fieldId": "supply.substitute_relations.assertion_type",
+      "name": "assertion_type",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.substitute_relations.recorded_at"
+      },
+      "kn.fieldId": "supply.substitute_relations.recorded_at",
+      "name": "recorded_at",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    }
+  ],
+  "kn.contractDigest": "8b6a501c83b86a9fea15e6f9a819b38d3d8154a8323fcbf36a3f9bebfdbf4a63",
+  "kn.contractVersion": "1.0.0",
+  "kn.extensions": {
+    "evidence": {
+      "assertionField": "assertion_type",
+      "minimumClass": "secondary",
+      "referenceFields": [
+        "evidence_id",
+        "source_version_id",
+        "observed_at"
+      ],
+      "required": true
+    },
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "supply.substitute_relations.relation_id",
+        "substitute.source_part",
+        "substitute.target_part",
+        "substitute.declared_by",
+        "substitute.kind",
+        "supply.substitute_relations.observed_at",
+        "supply.substitute_relations.source_id",
+        "supply.substitute_relations.source_version_id",
+        "supply.substitute_relations.evidence_id",
+        "supply.substitute_relations.assertion_type",
+        "supply.substitute_relations.recorded_at"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "index": [
+      {
+        "fields": [
+          "source_part_kn_id"
+        ],
+        "method": "btree",
+        "name": "substitute_relations_source_idx",
+        "unique": false
+      }
+    ],
+    "relation": {
+      "sourceClass": "core.manufacturer_part",
+      "targetClass": "core.manufacturer_part",
+      "type": "supply.substitute_for"
+    },
+    "temporalProfile": {
+      "asOf": "bitemporal",
+      "nullSemantics": "unknown",
+      "observedTime": "observed_at",
+      "recordedTime": "recorded_at"
+    }
+  },
+  "name": "substitute_relations",
+  "namespace": "kn.supply",
+  "type": "record"
+}

@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "fact_digest": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "supply.product_models.fact_digest"
+      }
+    },
+    "family_kn_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "model.family",
+            "updatePolicy": {
+              "emptyValueHandling": "review",
+              "freshnessSeconds": 0,
+              "minimumEvidenceClass": "secondary",
+              "minimumSourceRank": "third_party",
+              "mode": "priority",
+              "priorityCriteria": [
+                "source_rank",
+                "evidence_class",
+                "data_time"
+              ],
+              "timeBasis": "published",
+              "valueTolerance": 0
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "kn_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "supply.product_models.kn_id"
+      }
+    },
+    "manufacturer_kn_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "model.manufacturer",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "fixed",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      }
+    },
+    "name": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "model.name",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "priority",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "published",
+          "valueTolerance": 0
+        }
+      }
+    },
+    "projected_at": {
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+      "type": "string",
+      "x-kn": {
+        "fieldId": "supply.product_models.projected_at"
+      }
+    }
+  },
+  "required": [
+    "kn_id",
+    "manufacturer_kn_id",
+    "name",
+    "projected_at",
+    "fact_digest"
+  ],
+  "type": "object",
+  "x-kn": {
+    "entityClass": "core.product_model",
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "supply.product_models.kn_id",
+        "model.manufacturer",
+        "model.family",
+        "model.name",
+        "supply.product_models.projected_at",
+        "supply.product_models.fact_digest"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "identity": {
+      "attributes": [
+        {
+          "authority": "source_qualified",
+          "comparator": "normalized_exact",
+          "fieldId": "model.manufacturer",
+          "normalizer": "identifier-v1"
+        },
+        {
+          "authority": "weak",
+          "comparator": "normalized_exact",
+          "fieldId": "model.family",
+          "normalizer": "identifier-v1"
+        },
+        {
+          "authority": "weak",
+          "comparator": "normalized_exact",
+          "fieldId": "model.name",
+          "normalizer": "casefold-v1"
+        }
+      ],
+      "externalKeys": [
+        {
+          "authority": "authoritative",
+          "fields": [
+            "kn_id"
+          ],
+          "namespace": "kn"
+        }
+      ],
+      "matchProfile": "identity.product_model",
+      "sourceRecordKey": [
+        "kn_id"
+      ],
+      "strategy": "uuidv7"
+    },
+    "lineageRefs": [
+      {
+        "dataset": "kn.core.evidence.canonical_facts",
+        "mapping": "supply.canonical-projection-v1"
+      }
+    ],
+    "temporalProfile": {
+      "asOf": "knowledge_time",
+      "nullSemantics": "unknown",
+      "recordedTime": "projected_at"
+    }
+  }
+}

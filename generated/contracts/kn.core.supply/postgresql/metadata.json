@@ -1,0 +1,2183 @@
+{
+  "contract_digest": "8b6a501c83b86a9fea15e6f9a819b38d3d8154a8323fcbf36a3f9bebfdbf4a63",
+  "contract_version": "1.0.0",
+  "schema": "supply",
+  "tables": {
+    "compliance_declarations": {
+      "checks": [
+        {
+          "expression": "supply.compliance_declarations.assertion_type IN ('declared', 'observed', 'derived', 'reported')",
+          "name": "ck_compliance_declarations_assertion_type_enum"
+        },
+        {
+          "expression": "num_nonnulls(supply.compliance_declarations.rohs_status, supply.compliance_declarations.reach_svhc, supply.compliance_declarations.halogen_free, supply.compliance_declarations.lead_free, supply.compliance_declarations.conflict_minerals_report, supply.compliance_declarations.material_declaration) = 1",
+          "name": "ck_compliance_declarations_one_declaration_presence"
+        },
+        {
+          "expression": "supply.compliance_declarations.rohs_status IN ('compliant', 'compliant_with_exemption', 'not_compliant', 'unknown')",
+          "name": "ck_compliance_declarations_rohs_status_enum"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "SHA-256 of the declaration and its source version",
+          "name": "declaration_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Manufacturer part or orderable variant KN ID",
+          "name": "subject_kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "ISO 3166-1 alpha-2 code or EU the declaration applies in; null when not jurisdictional",
+          "name": "jurisdiction",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "compliance.rohs_status",
+          "name": "rohs_status",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Directive version such as 2011/65/EU with 2015/863.",
+          "name": "rohs_directive",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "SVHC status or substance list with the candidate-list date.",
+          "name": "reach_svhc",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "compliance.halogen_free",
+          "name": "halogen_free",
+          "nullable": true,
+          "type": "BOOLEAN"
+        },
+        {
+          "comment": "compliance.lead_free",
+          "name": "lead_free",
+          "nullable": true,
+          "type": "BOOLEAN"
+        },
+        {
+          "comment": "Cited CMRT or report URI; the document itself is a link-and-hash reference.",
+          "name": "conflict_minerals_report",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "compliance.material_declaration",
+          "name": "material_declaration",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC time the value was observed",
+          "name": "observed_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "Qualified source catalogue ID",
+          "name": "source_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Identity source record version that stated the row",
+          "name": "source_version_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Evidence record carrying the full provenance",
+          "name": "evidence_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "How the source asserts the row",
+          "name": "assertion_type",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC knowledge time KN recorded the row",
+          "name": "recorded_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        }
+      ],
+      "comment": "Cited compliance declarations of a part; one declaration per row.",
+      "foreign_keys": [],
+      "indexes": [
+        {
+          "columns": [
+            "subject_kn_id"
+          ],
+          "method": "btree",
+          "name": "compliance_declarations_subject_idx",
+          "unique": false
+        }
+      ],
+      "partition_by": null,
+      "primary_key": [
+        "declaration_id"
+      ]
+    },
+    "document_links": {
+      "checks": [
+        {
+          "expression": "supply.document_links.assertion_type IN ('declared', 'observed', 'derived', 'reported')",
+          "name": "ck_document_links_assertion_type_enum"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "SHA-256 of the link and its source version",
+          "name": "link_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "KN ID of the object the document describes",
+          "name": "subject_kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Document reference KN ID",
+          "name": "document_kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC time the value was observed",
+          "name": "observed_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "Qualified source catalogue ID",
+          "name": "source_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Identity source record version that stated the row",
+          "name": "source_version_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Evidence record carrying the full provenance",
+          "name": "evidence_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "How the source asserts the row",
+          "name": "assertion_type",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC knowledge time KN recorded the row",
+          "name": "recorded_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        }
+      ],
+      "comment": "Cited links from a part, variant, model or organization to a document reference.",
+      "foreign_keys": [],
+      "indexes": [
+        {
+          "columns": [
+            "subject_kn_id"
+          ],
+          "method": "btree",
+          "name": "document_links_subject_idx",
+          "unique": false
+        }
+      ],
+      "partition_by": null,
+      "primary_key": [
+        "link_id"
+      ]
+    },
+    "document_references": {
+      "checks": [
+        {
+          "expression": "supply.document_references.kind IN ('datasheet', 'errata', 'application_note', 'reference_manual', 'user_manual', 'pcn', 'pdn', 'cad_symbol', 'footprint', 'model_3d', 'compliance_declaration', 'certificate', 'handling_instructions', 'product_page', 'flyer', 'other')",
+          "name": "ck_document_references_kind_enum"
+        },
+        {
+          "expression": "supply.document_references.notice_effective_on ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'",
+          "name": "ck_document_references_notice_effective_on_precision"
+        },
+        {
+          "expression": "supply.document_references.notice_kind IN ('pcn', 'pdn', 'eol')",
+          "name": "ck_document_references_notice_kind_enum"
+        },
+        {
+          "expression": "num_nonnulls(supply.document_references.notice_id, supply.document_references.notice_kind) IN (0, 2)",
+          "name": "ck_document_references_notice_presence"
+        },
+        {
+          "expression": "supply.document_references.notice_published_on ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'",
+          "name": "ck_document_references_notice_published_on_precision"
+        },
+        {
+          "expression": "supply.document_references.published_on ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'",
+          "name": "ck_document_references_published_on_precision"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "KN ID of the object",
+          "name": "kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "document.kind",
+          "name": "kind",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "document.uri",
+          "name": "uri",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "document.title",
+          "name": "title",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Publisher document number such as BST-BMI270-DS000.",
+          "name": "number",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "document.revision",
+          "name": "revision",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Partial ISO publication date",
+          "name": "published_on",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Computed by KN when the bytes are fetched under a permitting licence.",
+          "name": "sha256",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Copy permission and access condition, such as account required.",
+          "name": "rights",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "notice.id",
+          "name": "notice_id",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "notice.kind",
+          "name": "notice_kind",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Partial ISO notice date",
+          "name": "notice_published_on",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Partial ISO effective date",
+          "name": "notice_effective_on",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC knowledge time of the selected facts",
+          "name": "projected_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "SHA-256 over the canonical fact versions the row reflects",
+          "name": "fact_digest",
+          "nullable": false,
+          "type": "TEXT"
+        }
+      ],
+      "comment": "Documents and notices as link-and-hash references; bytes only where the licence permits.",
+      "foreign_keys": [],
+      "indexes": [
+        {
+          "columns": [
+            "uri"
+          ],
+          "method": "btree",
+          "name": "document_references_uri_idx",
+          "unique": false
+        }
+      ],
+      "partition_by": null,
+      "primary_key": [
+        "kn_id"
+      ]
+    },
+    "leadtime_observations": {
+      "checks": [
+        {
+          "expression": "supply.leadtime_observations.assertion_type IN ('declared', 'observed', 'derived', 'reported')",
+          "name": "ck_leadtime_observations_assertion_type_enum"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "SHA-256 of the lead time and its source version",
+          "name": "leadtime_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Supplier offer KN ID",
+          "name": "offer_kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Factory lead time in days",
+          "name": "factory_days",
+          "nullable": false,
+          "type": "BIGINT"
+        },
+        {
+          "comment": "UTC time the lead time was observed",
+          "name": "observed_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "Qualified source catalogue ID",
+          "name": "source_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Identity source record version that stated the row",
+          "name": "source_version_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Evidence record carrying the full provenance",
+          "name": "evidence_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "How the source asserts the row",
+          "name": "assertion_type",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC knowledge time KN recorded the row",
+          "name": "recorded_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        }
+      ],
+      "comment": "Factory lead times of an offer: a time series.",
+      "foreign_keys": [],
+      "indexes": [
+        {
+          "columns": [
+            "offer_kn_id",
+            "observed_at"
+          ],
+          "method": "btree",
+          "name": "leadtime_observations_offer_idx",
+          "unique": false
+        }
+      ],
+      "partition_by": null,
+      "primary_key": [
+        "leadtime_id"
+      ]
+    },
+    "lifecycle_declarations": {
+      "checks": [
+        {
+          "expression": "supply.lifecycle_declarations.assertion_type IN ('declared', 'observed', 'derived', 'reported')",
+          "name": "ck_lifecycle_declarations_assertion_type_enum"
+        },
+        {
+          "expression": "supply.lifecycle_declarations.effective_date ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'",
+          "name": "ck_lifecycle_declarations_effective_date_precision"
+        },
+        {
+          "expression": "supply.lifecycle_declarations.last_ship_date ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'",
+          "name": "ck_lifecycle_declarations_last_ship_date_precision"
+        },
+        {
+          "expression": "supply.lifecycle_declarations.last_time_buy_date ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'",
+          "name": "ck_lifecycle_declarations_last_time_buy_date_precision"
+        },
+        {
+          "expression": "supply.lifecycle_declarations.longevity_end_date ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'",
+          "name": "ck_lifecycle_declarations_longevity_end_date_precision"
+        },
+        {
+          "expression": "supply.lifecycle_declarations.status IN ('research', 'announced', 'preview', 'sampling', 'active', 'nrnd', 'last_time_buy', 'end_of_life', 'obsolete')",
+          "name": "ck_lifecycle_declarations_status_enum"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "SHA-256 of the declaration and its source version",
+          "name": "declaration_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Manufacturer part or orderable variant KN ID",
+          "name": "subject_kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Cited claim of the declaring source; separate from identity lifecycle. Research, announced and sampling come from the attribute dictionary.",
+          "name": "status",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Partial ISO date the status takes effect",
+          "name": "effective_date",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Partial ISO last-time-buy date",
+          "name": "last_time_buy_date",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Partial ISO last-ship date",
+          "name": "last_ship_date",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Partial ISO end of the longevity commitment",
+          "name": "longevity_end_date",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Change or discontinuation notice document KN ID",
+          "name": "notice_kn_id",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC time the value was observed",
+          "name": "observed_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "Qualified source catalogue ID",
+          "name": "source_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Identity source record version that stated the row",
+          "name": "source_version_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Evidence record carrying the full provenance",
+          "name": "evidence_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "How the source asserts the row",
+          "name": "assertion_type",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC knowledge time KN recorded the row",
+          "name": "recorded_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        }
+      ],
+      "comment": "Declared lifecycle statuses: cited claims, separate from identity lifecycle.",
+      "foreign_keys": [],
+      "indexes": [
+        {
+          "columns": [
+            "subject_kn_id",
+            "observed_at"
+          ],
+          "method": "btree",
+          "name": "lifecycle_declarations_subject_idx",
+          "unique": false
+        }
+      ],
+      "partition_by": null,
+      "primary_key": [
+        "declaration_id"
+      ]
+    },
+    "manufacturer_parts": {
+      "checks": [
+        {
+          "expression": "supply.manufacturer_parts.msl IN ('1', '2', '2a', '3', '4', '5', '5a', '6')",
+          "name": "ck_manufacturer_parts_msl_enum"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "KN ID of the object",
+          "name": "kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Legal manufacturer organization.",
+          "name": "manufacturer_kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Exact MPN as published.",
+          "name": "mpn",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "mpn-v1 normalization; derived, never published by a channel.",
+          "name": "mpn_normalized",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Product model that the manufacturer part orders.",
+          "name": "model_kn_id",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "part.series",
+          "name": "series",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "part.revision",
+          "name": "revision",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "part.package_code",
+          "name": "package_code",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Suffix seen on an MPN; identity profile hint, resolved to a variant.",
+          "name": "packaging_suffix",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "part.gtin",
+          "name": "gtin",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "part.description_short",
+          "name": "description_short",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "part.description_long",
+          "name": "description_long",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "BCP 47 tag of the description as delivered.",
+          "name": "description_language",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "part.keywords",
+          "name": "keywords",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "part.vendor_updated_at",
+          "name": "vendor_updated_at",
+          "nullable": true,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "physical.package_type",
+          "name": "package_type",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "physical.pin_count",
+          "name": "pin_count",
+          "nullable": true,
+          "type": "BIGINT"
+        },
+        {
+          "comment": "physical.length",
+          "name": "length",
+          "nullable": true,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "physical.width",
+          "name": "width",
+          "nullable": true,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "physical.height",
+          "name": "height",
+          "nullable": true,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "physical.weight",
+          "name": "weight",
+          "nullable": true,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "IPC/JEDEC J-STD-020 level.",
+          "name": "msl",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "physical.peak_reflow_temp",
+          "name": "peak_reflow_temp",
+          "nullable": true,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "physical.peak_reflow_time",
+          "name": "peak_reflow_time",
+          "nullable": true,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "UTC knowledge time of the selected facts",
+          "name": "projected_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "SHA-256 over the canonical fact versions the row reflects",
+          "name": "fact_digest",
+          "nullable": false,
+          "type": "TEXT"
+        }
+      ],
+      "comment": "Manufacturer parts: a legal manufacturer plus an exact MPN.",
+      "foreign_keys": [],
+      "indexes": [
+        {
+          "columns": [
+            "manufacturer_kn_id",
+            "mpn_normalized"
+          ],
+          "method": "btree",
+          "name": "manufacturer_parts_identity_idx",
+          "unique": true
+        },
+        {
+          "columns": [
+            "mpn_normalized"
+          ],
+          "method": "btree",
+          "name": "manufacturer_parts_mpn_idx",
+          "unique": false
+        }
+      ],
+      "partition_by": null,
+      "primary_key": [
+        "kn_id"
+      ]
+    },
+    "media_references": {
+      "checks": [
+        {
+          "expression": "supply.media_references.assertion_type IN ('declared', 'observed', 'derived', 'reported')",
+          "name": "ck_media_references_assertion_type_enum"
+        },
+        {
+          "expression": "supply.media_references.kind IN ('image', 'diagram', 'video')",
+          "name": "ck_media_references_kind_enum"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "SHA-256 of the media reference and its source version",
+          "name": "media_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "KN ID of the object the media shows",
+          "name": "subject_kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "media.kind",
+          "name": "kind",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "media.uri",
+          "name": "uri",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "media.sha256",
+          "name": "sha256",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Credit text and link that a licence requires to be shown.",
+          "name": "credit",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC time the value was observed",
+          "name": "observed_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "Qualified source catalogue ID",
+          "name": "source_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Identity source record version that stated the row",
+          "name": "source_version_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Evidence record carrying the full provenance",
+          "name": "evidence_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "How the source asserts the row",
+          "name": "assertion_type",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC knowledge time KN recorded the row",
+          "name": "recorded_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        }
+      ],
+      "comment": "Product images and diagrams as link-and-hash references.",
+      "foreign_keys": [],
+      "indexes": [
+        {
+          "columns": [
+            "subject_kn_id"
+          ],
+          "method": "btree",
+          "name": "media_references_subject_idx",
+          "unique": false
+        }
+      ],
+      "partition_by": null,
+      "primary_key": [
+        "media_id"
+      ]
+    },
+    "orderable_variants": {
+      "checks": [],
+      "columns": [
+        {
+          "comment": "KN ID of the object",
+          "name": "kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "variant.part",
+          "name": "part_kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "variant.ordering_suffix",
+          "name": "ordering_suffix",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Manufacturer item number of an orderable variant, such as an NXP 12NC or a Bosch sales part number.",
+          "name": "manufacturer_code",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "variant.gtin",
+          "name": "gtin",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Manufacturer packaging type such as tape and reel or tray.",
+          "name": "packaging",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "variant.standard_pack_quantity",
+          "name": "standard_pack_quantity",
+          "nullable": true,
+          "type": "BIGINT"
+        },
+        {
+          "comment": "variant.minimum_order_quantity",
+          "name": "minimum_order_quantity",
+          "nullable": true,
+          "type": "BIGINT"
+        },
+        {
+          "comment": "variant.order_multiple",
+          "name": "order_multiple",
+          "nullable": true,
+          "type": "BIGINT"
+        },
+        {
+          "comment": "UTC knowledge time of the selected facts",
+          "name": "projected_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "SHA-256 over the canonical fact versions the row reflects",
+          "name": "fact_digest",
+          "nullable": false,
+          "type": "TEXT"
+        }
+      ],
+      "comment": "Orderable variants: one packaging or ordering suffix of a manufacturer part.",
+      "foreign_keys": [],
+      "indexes": [
+        {
+          "columns": [
+            "part_kn_id"
+          ],
+          "method": "btree",
+          "name": "orderable_variants_part_idx",
+          "unique": false
+        }
+      ],
+      "partition_by": null,
+      "primary_key": [
+        "kn_id"
+      ]
+    },
+    "organization_aliases": {
+      "checks": [],
+      "columns": [
+        {
+          "comment": "Organization KN ID",
+          "name": "kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Alternative spelling or channel-native display name.",
+          "name": "alias",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC knowledge time of the selected facts",
+          "name": "projected_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "SHA-256 over the canonical fact versions the row reflects",
+          "name": "fact_digest",
+          "nullable": false,
+          "type": "TEXT"
+        }
+      ],
+      "comment": "Other published names of an organization; never an identity key.",
+      "foreign_keys": [],
+      "indexes": [],
+      "partition_by": null,
+      "primary_key": [
+        "kn_id",
+        "alias"
+      ]
+    },
+    "organization_brands": {
+      "checks": [],
+      "columns": [
+        {
+          "comment": "Brand owner KN ID",
+          "name": "kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Brand owned by the organization; a brand is never a legal manufacturer.",
+          "name": "brand",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC knowledge time of the selected facts",
+          "name": "projected_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "SHA-256 over the canonical fact versions the row reflects",
+          "name": "fact_digest",
+          "nullable": false,
+          "type": "TEXT"
+        }
+      ],
+      "comment": "Brands an organization owns; a brand is never a legal manufacturer.",
+      "foreign_keys": [],
+      "indexes": [],
+      "partition_by": null,
+      "primary_key": [
+        "kn_id",
+        "brand"
+      ]
+    },
+    "organization_control": {
+      "checks": [
+        {
+          "expression": "supply.organization_control.as_of ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'",
+          "name": "ck_organization_control_as_of_precision"
+        },
+        {
+          "expression": "supply.organization_control.assertion_type IN ('declared', 'observed', 'derived', 'reported')",
+          "name": "ck_organization_control_assertion_type_enum"
+        },
+        {
+          "expression": "supply.organization_control.control_type IN ('direct_parent', 'ultimate_parent', 'controlling_interest')",
+          "name": "ck_organization_control_control_type_enum"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "SHA-256 of the relation content and its source version",
+          "name": "control_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Controlled organization KN ID",
+          "name": "subject_kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Parent or controlling organization with control type and as-of date.",
+          "name": "parent_kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Kind of control the source declares",
+          "name": "control_type",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Partial ISO date the control was stated for",
+          "name": "as_of",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC time the value was observed",
+          "name": "observed_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "Qualified source catalogue ID",
+          "name": "source_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Identity source record version that stated the row",
+          "name": "source_version_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Evidence record carrying the full provenance",
+          "name": "evidence_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "How the source asserts the row",
+          "name": "assertion_type",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC knowledge time KN recorded the row",
+          "name": "recorded_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        }
+      ],
+      "comment": "Cited parent or control relations between organizations; never inferred from names.",
+      "foreign_keys": [],
+      "indexes": [
+        {
+          "columns": [
+            "subject_kn_id"
+          ],
+          "method": "btree",
+          "name": "organization_control_subject_idx",
+          "unique": false
+        }
+      ],
+      "partition_by": null,
+      "primary_key": [
+        "control_id"
+      ]
+    },
+    "organization_roles": {
+      "checks": [
+        {
+          "expression": "supply.organization_roles.role IN ('manufacturer', 'brand_owner', 'distributor', 'authorized_reseller', 'contract_manufacturer')",
+          "name": "ck_organization_roles_role_enum"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "Organization KN ID",
+          "name": "kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "organization.role",
+          "name": "role",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC knowledge time of the selected facts",
+          "name": "projected_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "SHA-256 over the canonical fact versions the row reflects",
+          "name": "fact_digest",
+          "nullable": false,
+          "type": "TEXT"
+        }
+      ],
+      "comment": "Selected supply roles of an organization.",
+      "foreign_keys": [],
+      "indexes": [],
+      "partition_by": null,
+      "primary_key": [
+        "kn_id",
+        "role"
+      ]
+    },
+    "organization_tax_ids": {
+      "checks": [],
+      "columns": [
+        {
+          "comment": "Organization KN ID",
+          "name": "kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "ISO 3166-1 alpha-2 code or EU of the issuing jurisdiction",
+          "name": "jurisdiction",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "organization.tax_id",
+          "name": "tax_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC knowledge time of the selected facts",
+          "name": "projected_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "SHA-256 over the canonical fact versions the row reflects",
+          "name": "fact_digest",
+          "nullable": false,
+          "type": "TEXT"
+        }
+      ],
+      "comment": "Tax or VAT identifiers of an organization, each per jurisdiction.",
+      "foreign_keys": [],
+      "indexes": [],
+      "partition_by": null,
+      "primary_key": [
+        "kn_id",
+        "jurisdiction",
+        "tax_id"
+      ]
+    },
+    "organizations": {
+      "checks": [],
+      "columns": [
+        {
+          "comment": "KN ID of the object",
+          "name": "kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Legal name as registered.",
+          "name": "name",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "organization.lei",
+          "name": "lei",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "organization.website",
+          "name": "website",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Registrable domain derived from the website; identity profile key.",
+          "name": "domain",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Legal seat; never a production origin.",
+          "name": "country",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC knowledge time of the selected facts",
+          "name": "projected_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "SHA-256 over the canonical fact versions the row reflects",
+          "name": "fact_digest",
+          "nullable": false,
+          "type": "TEXT"
+        }
+      ],
+      "comment": "Organizations in any supply role, as selected from claims.",
+      "foreign_keys": [],
+      "indexes": [
+        {
+          "columns": [
+            "domain"
+          ],
+          "method": "btree",
+          "name": "organizations_domain_idx",
+          "unique": false
+        },
+        {
+          "columns": [
+            "lei"
+          ],
+          "method": "btree",
+          "name": "organizations_lei_idx",
+          "unique": false
+        }
+      ],
+      "partition_by": null,
+      "primary_key": [
+        "kn_id"
+      ]
+    },
+    "parameter_observations": {
+      "checks": [
+        {
+          "expression": "supply.parameter_observations.assertion_type IN ('declared', 'observed', 'derived', 'reported')",
+          "name": "ck_parameter_observations_assertion_type_enum"
+        },
+        {
+          "expression": "supply.parameter_observations.qualifier IN ('measured', 'declared', 'derived', 'absolute_maximum', 'recommended_operating')",
+          "name": "ck_parameter_observations_qualifier_enum"
+        },
+        {
+          "expression": "num_nonnulls(supply.parameter_observations.normalized_unit, supply.parameter_observations.conversion_rule) IN (0, 2)",
+          "name": "ck_parameter_observations_unit_conversion_presence"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "SHA-256 of the observation and its source version",
+          "name": "observation_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Manufacturer part, orderable variant or product model KN ID",
+          "name": "subject_kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Attribute dictionary parameter ID",
+          "name": "field_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Channel-native attribute label, kept for crosswalk review.",
+          "name": "native_name",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "parameter.native_code",
+          "name": "native_code",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Value text exactly as published.",
+          "name": "raw_value",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Unit symbol exactly as published.",
+          "name": "unit",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Expressed in parameter.normalized_unit.",
+          "name": "value_min",
+          "nullable": true,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "Expressed in parameter.normalized_unit.",
+          "name": "value_typ",
+          "nullable": true,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "Expressed in parameter.normalized_unit.",
+          "name": "value_max",
+          "nullable": true,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "Registry unit of min, typ and max after conversion.",
+          "name": "normalized_unit",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "parameter.conversion_rule",
+          "name": "conversion_rule",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Normalized token, canonical JSON list, or canonical JSON curve points for non-numeric value types.",
+          "name": "value_text",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "parameter.qualifier",
+          "name": "qualifier",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Canonical JSON condition set keyed by the dictionary row's condition names; {} when none.",
+          "name": "conditions_json",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC time the value was observed",
+          "name": "observed_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "Qualified source catalogue ID",
+          "name": "source_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Identity source record version that stated the row",
+          "name": "source_version_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Evidence record carrying the full provenance",
+          "name": "evidence_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "How the source asserts the row",
+          "name": "assertion_type",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC knowledge time KN recorded the row",
+          "name": "recorded_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        }
+      ],
+      "comment": "Technical parameters keyed by the attribute dictionary, with unit and condition set.",
+      "foreign_keys": [],
+      "indexes": [
+        {
+          "columns": [
+            "subject_kn_id",
+            "field_id"
+          ],
+          "method": "btree",
+          "name": "parameter_observations_subject_idx",
+          "unique": false
+        }
+      ],
+      "partition_by": null,
+      "primary_key": [
+        "observation_id"
+      ]
+    },
+    "part_aliases": {
+      "checks": [],
+      "columns": [
+        {
+          "comment": "Manufacturer part KN ID",
+          "name": "kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Other published names of the same part; never an identity key.",
+          "name": "alias",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC knowledge time of the selected facts",
+          "name": "projected_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "SHA-256 over the canonical fact versions the row reflects",
+          "name": "fact_digest",
+          "nullable": false,
+          "type": "TEXT"
+        }
+      ],
+      "comment": "Other published names of a manufacturer part; never an identity key.",
+      "foreign_keys": [],
+      "indexes": [],
+      "partition_by": null,
+      "primary_key": [
+        "kn_id",
+        "alias"
+      ]
+    },
+    "price_observations": {
+      "checks": [
+        {
+          "expression": "supply.price_observations.assertion_type IN ('declared', 'observed', 'derived', 'reported')",
+          "name": "ck_price_observations_assertion_type_enum"
+        },
+        {
+          "expression": "supply.price_observations.customer_class IN ('list', 'account', 'contract')",
+          "name": "ck_price_observations_customer_class_enum"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "SHA-256 of the price break and its source version",
+          "name": "price_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Supplier offer KN ID",
+          "name": "offer_kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Break quantity, at least one",
+          "name": "quantity",
+          "nullable": false,
+          "type": "BIGINT"
+        },
+        {
+          "comment": "Exact unit price at the break quantity",
+          "name": "unit_price",
+          "nullable": false,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "ISO 4217 currency code",
+          "name": "currency",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "price.customer_class",
+          "name": "customer_class",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Duties, tariffs and taxes included or excluded.",
+          "name": "tax_basis",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC time the price was observed",
+          "name": "observed_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "Qualified source catalogue ID",
+          "name": "source_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Identity source record version that stated the row",
+          "name": "source_version_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Evidence record carrying the full provenance",
+          "name": "evidence_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "How the source asserts the row",
+          "name": "assertion_type",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC knowledge time KN recorded the row",
+          "name": "recorded_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        }
+      ],
+      "comment": "Price breaks of an offer: a time series that never overwrites itself.",
+      "foreign_keys": [],
+      "indexes": [
+        {
+          "columns": [
+            "offer_kn_id",
+            "observed_at"
+          ],
+          "method": "btree",
+          "name": "price_observations_offer_idx",
+          "unique": false
+        }
+      ],
+      "partition_by": null,
+      "primary_key": [
+        "price_id"
+      ]
+    },
+    "product_families": {
+      "checks": [],
+      "columns": [
+        {
+          "comment": "KN ID of the object",
+          "name": "kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Manufacturer organization that names the family.",
+          "name": "manufacturer_kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "family.name",
+          "name": "name",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC knowledge time of the selected facts",
+          "name": "projected_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "SHA-256 over the canonical fact versions the row reflects",
+          "name": "fact_digest",
+          "nullable": false,
+          "type": "TEXT"
+        }
+      ],
+      "comment": "Product families a manufacturer names.",
+      "foreign_keys": [],
+      "indexes": [],
+      "partition_by": null,
+      "primary_key": [
+        "kn_id"
+      ]
+    },
+    "product_models": {
+      "checks": [],
+      "columns": [
+        {
+          "comment": "KN ID of the object",
+          "name": "kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "model.manufacturer",
+          "name": "manufacturer_kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "model.family",
+          "name": "family_kn_id",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "model.name",
+          "name": "name",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC knowledge time of the selected facts",
+          "name": "projected_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "SHA-256 over the canonical fact versions the row reflects",
+          "name": "fact_digest",
+          "nullable": false,
+          "type": "TEXT"
+        }
+      ],
+      "comment": "Product models: the design that one or more manufacturer parts order.",
+      "foreign_keys": [],
+      "indexes": [],
+      "partition_by": null,
+      "primary_key": [
+        "kn_id"
+      ]
+    },
+    "stock_observations": {
+      "checks": [
+        {
+          "expression": "supply.stock_observations.assertion_type IN ('declared', 'observed', 'derived', 'reported')",
+          "name": "ck_stock_observations_assertion_type_enum"
+        },
+        {
+          "expression": "supply.stock_observations.expected_on ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'",
+          "name": "ck_stock_observations_expected_on_precision"
+        },
+        {
+          "expression": "supply.stock_observations.kind IN ('on_hand', 'factory', 'on_order')",
+          "name": "ck_stock_observations_kind_enum"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "SHA-256 of the stock reading and its source version",
+          "name": "stock_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Supplier offer KN ID",
+          "name": "offer_kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "stock.kind",
+          "name": "kind",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Units in stock; zero is a stated value",
+          "name": "quantity",
+          "nullable": false,
+          "type": "BIGINT"
+        },
+        {
+          "comment": "Partial ISO date expected stock arrives",
+          "name": "expected_on",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC time the stock was observed",
+          "name": "observed_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "Qualified source catalogue ID",
+          "name": "source_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Identity source record version that stated the row",
+          "name": "source_version_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Evidence record carrying the full provenance",
+          "name": "evidence_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "How the source asserts the row",
+          "name": "assertion_type",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC knowledge time KN recorded the row",
+          "name": "recorded_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        }
+      ],
+      "comment": "Stock of an offer: a time series labelled stale past its freshness threshold.",
+      "foreign_keys": [],
+      "indexes": [
+        {
+          "columns": [
+            "offer_kn_id",
+            "observed_at"
+          ],
+          "method": "btree",
+          "name": "stock_observations_offer_idx",
+          "unique": false
+        }
+      ],
+      "partition_by": null,
+      "primary_key": [
+        "stock_id"
+      ]
+    },
+    "substitute_relations": {
+      "checks": [
+        {
+          "expression": "supply.substitute_relations.assertion_type IN ('declared', 'observed', 'derived', 'reported')",
+          "name": "ck_substitute_relations_assertion_type_enum"
+        },
+        {
+          "expression": "supply.substitute_relations.declared_by IN ('manufacturer', 'distributor', 'aggregator', 'analyst')",
+          "name": "ck_substitute_relations_declared_by_enum"
+        },
+        {
+          "expression": "supply.substitute_relations.kind IN ('drop_in', 'functional_equivalent', 'upgrade', 'cross_reference')",
+          "name": "ck_substitute_relations_kind_enum"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "SHA-256 of the relation and its source version",
+          "name": "relation_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "substitute.source_part",
+          "name": "source_part_kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "substitute.target_part",
+          "name": "target_part_kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "substitute.declared_by",
+          "name": "declared_by",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "substitute.kind",
+          "name": "kind",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC time the value was observed",
+          "name": "observed_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "Qualified source catalogue ID",
+          "name": "source_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Identity source record version that stated the row",
+          "name": "source_version_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Evidence record carrying the full provenance",
+          "name": "evidence_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "How the source asserts the row",
+          "name": "assertion_type",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC knowledge time KN recorded the row",
+          "name": "recorded_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        }
+      ],
+      "comment": "Typed substitutes with their declaring source; a substitute never merges identities.",
+      "foreign_keys": [],
+      "indexes": [
+        {
+          "columns": [
+            "source_part_kn_id"
+          ],
+          "method": "btree",
+          "name": "substitute_relations_source_idx",
+          "unique": false
+        }
+      ],
+      "partition_by": null,
+      "primary_key": [
+        "relation_id"
+      ]
+    },
+    "supplier_offers": {
+      "checks": [],
+      "columns": [
+        {
+          "comment": "KN ID of the object",
+          "name": "kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "offer.supplier",
+          "name": "supplier_kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "offer.sku",
+          "name": "sku",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "offer.variant",
+          "name": "variant_kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "offer.packaging",
+          "name": "packaging",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "offer.pack_quantity",
+          "name": "pack_quantity",
+          "nullable": true,
+          "type": "BIGINT"
+        },
+        {
+          "comment": "offer.minimum_order_quantity",
+          "name": "minimum_order_quantity",
+          "nullable": true,
+          "type": "BIGINT"
+        },
+        {
+          "comment": "offer.order_multiple",
+          "name": "order_multiple",
+          "nullable": true,
+          "type": "BIGINT"
+        },
+        {
+          "comment": "offer.maximum_order_quantity",
+          "name": "maximum_order_quantity",
+          "nullable": true,
+          "type": "BIGINT"
+        },
+        {
+          "comment": "offer.ship_from_region",
+          "name": "ship_from_region",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "offer.authorized",
+          "name": "authorized",
+          "nullable": true,
+          "type": "BOOLEAN"
+        },
+        {
+          "comment": "offer.product_uri",
+          "name": "product_uri",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC knowledge time of the selected facts",
+          "name": "projected_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "SHA-256 over the canonical fact versions the row reflects",
+          "name": "fact_digest",
+          "nullable": false,
+          "type": "TEXT"
+        }
+      ],
+      "comment": "Supplier offers: one supplier SKU for one orderable variant.",
+      "foreign_keys": [],
+      "indexes": [
+        {
+          "columns": [
+            "supplier_kn_id",
+            "sku"
+          ],
+          "method": "btree",
+          "name": "supplier_offers_sku_idx",
+          "unique": true
+        },
+        {
+          "columns": [
+            "variant_kn_id"
+          ],
+          "method": "btree",
+          "name": "supplier_offers_variant_idx",
+          "unique": false
+        }
+      ],
+      "partition_by": null,
+      "primary_key": [
+        "kn_id"
+      ]
+    },
+    "trade_declarations": {
+      "checks": [
+        {
+          "expression": "supply.trade_declarations.assertion_type IN ('declared', 'observed', 'derived', 'reported')",
+          "name": "ck_trade_declarations_assertion_type_enum"
+        },
+        {
+          "expression": "num_nonnulls(supply.trade_declarations.country_of_origin, supply.trade_declarations.export_classification, supply.trade_declarations.tariff_code) = 1",
+          "name": "ck_trade_declarations_one_declaration_presence"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "SHA-256 of the declaration and its source version",
+          "name": "declaration_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Manufacturer part or orderable variant KN ID",
+          "name": "subject_kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "ISO 3166-1 alpha-2 code or EU of the jurisdiction",
+          "name": "jurisdiction",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Declared only; never inferred from headquarters or brand.",
+          "name": "country_of_origin",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "ECCN or a national control-list entry.",
+          "name": "export_classification",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "HTS, TARIC, CN HS or another customs code.",
+          "name": "tariff_code",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC time the value was observed",
+          "name": "observed_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "Qualified source catalogue ID",
+          "name": "source_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Identity source record version that stated the row",
+          "name": "source_version_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Evidence record carrying the full provenance",
+          "name": "evidence_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "How the source asserts the row",
+          "name": "assertion_type",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC knowledge time KN recorded the row",
+          "name": "recorded_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        }
+      ],
+      "comment": "Declared origin and trade classifications, each per jurisdiction and never inferred.",
+      "foreign_keys": [],
+      "indexes": [
+        {
+          "columns": [
+            "subject_kn_id",
+            "jurisdiction"
+          ],
+          "method": "btree",
+          "name": "trade_declarations_subject_idx",
+          "unique": false
+        }
+      ],
+      "partition_by": null,
+      "primary_key": [
+        "declaration_id"
+      ]
+    },
+    "vendor_categories": {
+      "checks": [
+        {
+          "expression": "supply.vendor_categories.assertion_type IN ('declared', 'observed', 'derived', 'reported')",
+          "name": "ck_vendor_categories_assertion_type_enum"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "SHA-256 of the category and its source version",
+          "name": "category_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Manufacturer part KN ID",
+          "name": "subject_kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Vendor category label; crosswalked to KN schemes, never a KN class.",
+          "name": "label",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "part.vendor_category_code",
+          "name": "code",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC time the value was observed",
+          "name": "observed_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "Qualified source catalogue ID",
+          "name": "source_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Identity source record version that stated the row",
+          "name": "source_version_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Evidence record carrying the full provenance",
+          "name": "evidence_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "How the source asserts the row",
+          "name": "assertion_type",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC knowledge time KN recorded the row",
+          "name": "recorded_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        }
+      ],
+      "comment": "Vendor category labels with native codes; crosswalked to KN schemes, never a KN class.",
+      "foreign_keys": [],
+      "indexes": [
+        {
+          "columns": [
+            "subject_kn_id"
+          ],
+          "method": "btree",
+          "name": "vendor_categories_subject_idx",
+          "unique": false
+        }
+      ],
+      "partition_by": null,
+      "primary_key": [
+        "category_id"
+      ]
+    }
+  }
+}

@@ -100,6 +100,7 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0083 | `vendor-information-coverage` | [Vendor information coverage](0083-part-supply-model-vendor-information-coverage.md) |
 | 0084 | `adhoc` supply crawler tasks | [0084-adhoc-supply-crawler-tasks.md](0084-adhoc-supply-crawler-tasks.md) |
 | 0085 | `adhoc` scraping framework evaluation | [0085-adhoc-scraping-framework-evaluation.md](0085-adhoc-scraping-framework-evaluation.md) |
+| 0086 | `supply-model-contracts` | [Supply model contracts](0086-part-supply-model-supply-model-contracts.md) |
 
 Next unused sequence is `0086`.
 

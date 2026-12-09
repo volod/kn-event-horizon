@@ -9,11 +9,15 @@ Its local reference catalog defines exact source-anchor comparison. Class profil
 | Entity class | Profile |
 | --- | --- |
 | `core.organization` | [Organization](match-profiles/organization.json) |
+| `core.product_family` | [Product family](match-profiles/product_family.json) |
+| `core.product_model` | [Product model](match-profiles/product_model.json) |
 | `core.manufacturer_part` | [Manufacturer part](match-profiles/manufacturer_part.json) |
 | `core.orderable_variant` | [Orderable variant](match-profiles/orderable_variant.json) |
 | `core.supplier_offer` | [Supplier offer](match-profiles/supplier_offer.json) |
+| `core.document_reference` | [Document reference](match-profiles/document_reference.json) |
 
-The profiles ship uncalibrated. Keep the exact version and digest of profiles used for durable
+The [supply storage contract](../supply/supply.odcs.json) declares each class's profile in its
+`kn.identity` table metadata. The profiles ship uncalibrated. Keep the exact version and digest of profiles used for durable
 records so the comparator results and probabilities can be reproduced. A calibrated revision
 requires a held-out evaluation reference.
 

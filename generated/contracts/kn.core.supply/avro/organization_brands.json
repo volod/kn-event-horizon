@@ -1,0 +1,83 @@
+{
+  "fields": [
+    {
+      "kn.extensions": {
+        "fieldId": "supply.organization_brands.kn_id"
+      },
+      "kn.fieldId": "supply.organization_brands.kn_id",
+      "name": "kn_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "organization.brand",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "accumulate",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "organization.brand",
+      "name": "brand",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.organization_brands.projected_at"
+      },
+      "kn.fieldId": "supply.organization_brands.projected_at",
+      "name": "projected_at",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.organization_brands.fact_digest"
+      },
+      "kn.fieldId": "supply.organization_brands.fact_digest",
+      "name": "fact_digest",
+      "type": "string"
+    }
+  ],
+  "kn.contractDigest": "8b6a501c83b86a9fea15e6f9a819b38d3d8154a8323fcbf36a3f9bebfdbf4a63",
+  "kn.contractVersion": "1.0.0",
+  "kn.extensions": {
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "supply.organization_brands.kn_id",
+        "organization.brand",
+        "supply.organization_brands.projected_at",
+        "supply.organization_brands.fact_digest"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "lineageRefs": [
+      {
+        "dataset": "kn.core.evidence.canonical_facts",
+        "mapping": "supply.canonical-projection-v1"
+      }
+    ],
+    "temporalProfile": {
+      "asOf": "knowledge_time",
+      "nullSemantics": "unknown",
+      "recordedTime": "projected_at"
+    }
+  },
+  "name": "organization_brands",
+  "namespace": "kn.supply",
+  "type": "record"
+}

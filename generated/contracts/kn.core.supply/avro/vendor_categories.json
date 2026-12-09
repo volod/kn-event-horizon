@@ -1,0 +1,179 @@
+{
+  "fields": [
+    {
+      "kn.extensions": {
+        "fieldId": "supply.vendor_categories.category_id"
+      },
+      "kn.fieldId": "supply.vendor_categories.category_id",
+      "name": "category_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.vendor_categories.subject_kn_id"
+      },
+      "kn.fieldId": "supply.vendor_categories.subject_kn_id",
+      "name": "subject_kn_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "part.vendor_category",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "accumulate",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "part.vendor_category",
+      "name": "label",
+      "type": "string"
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "part.vendor_category_code",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "accumulate",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "part.vendor_category_code",
+      "name": "code",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.vendor_categories.observed_at"
+      },
+      "kn.fieldId": "supply.vendor_categories.observed_at",
+      "name": "observed_at",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.vendor_categories.source_id"
+      },
+      "kn.fieldId": "supply.vendor_categories.source_id",
+      "name": "source_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.vendor_categories.source_version_id"
+      },
+      "kn.fieldId": "supply.vendor_categories.source_version_id",
+      "name": "source_version_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.vendor_categories.evidence_id"
+      },
+      "kn.fieldId": "supply.vendor_categories.evidence_id",
+      "name": "evidence_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "declared",
+          "observed",
+          "derived",
+          "reported"
+        ],
+        "fieldId": "supply.vendor_categories.assertion_type"
+      },
+      "kn.fieldId": "supply.vendor_categories.assertion_type",
+      "name": "assertion_type",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.vendor_categories.recorded_at"
+      },
+      "kn.fieldId": "supply.vendor_categories.recorded_at",
+      "name": "recorded_at",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    }
+  ],
+  "kn.contractDigest": "8b6a501c83b86a9fea15e6f9a819b38d3d8154a8323fcbf36a3f9bebfdbf4a63",
+  "kn.contractVersion": "1.0.0",
+  "kn.extensions": {
+    "evidence": {
+      "assertionField": "assertion_type",
+      "minimumClass": "secondary",
+      "referenceFields": [
+        "evidence_id",
+        "source_version_id",
+        "observed_at"
+      ],
+      "required": true
+    },
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "supply.vendor_categories.category_id",
+        "supply.vendor_categories.subject_kn_id",
+        "part.vendor_category",
+        "part.vendor_category_code",
+        "supply.vendor_categories.observed_at",
+        "supply.vendor_categories.source_id",
+        "supply.vendor_categories.source_version_id",
+        "supply.vendor_categories.evidence_id",
+        "supply.vendor_categories.assertion_type",
+        "supply.vendor_categories.recorded_at"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "index": [
+      {
+        "fields": [
+          "subject_kn_id"
+        ],
+        "method": "btree",
+        "name": "vendor_categories_subject_idx",
+        "unique": false
+      }
+    ],
+    "temporalProfile": {
+      "asOf": "bitemporal",
+      "nullSemantics": "unknown",
+      "observedTime": "observed_at",
+      "recordedTime": "recorded_at"
+    }
+  },
+  "name": "vendor_categories",
+  "namespace": "kn.supply",
+  "type": "record"
+}

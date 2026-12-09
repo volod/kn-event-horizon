@@ -1,0 +1,351 @@
+{
+  "fields": [
+    {
+      "kn.extensions": {
+        "fieldId": "supply.compliance_declarations.declaration_id"
+      },
+      "kn.fieldId": "supply.compliance_declarations.declaration_id",
+      "name": "declaration_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.compliance_declarations.subject_kn_id"
+      },
+      "kn.fieldId": "supply.compliance_declarations.subject_kn_id",
+      "name": "subject_kn_id",
+      "type": "string"
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "supply.compliance_declarations.jurisdiction"
+      },
+      "kn.fieldId": "supply.compliance_declarations.jurisdiction",
+      "name": "jurisdiction",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "enum": [
+          "compliant",
+          "compliant_with_exemption",
+          "not_compliant",
+          "unknown"
+        ],
+        "fieldId": "compliance.rohs_status",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "minimumEvidenceClass": "primary",
+          "minimumSourceRank": "third_party",
+          "mode": "priority",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "published",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "compliance.rohs_status",
+      "name": "rohs_status",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "compliance.rohs_directive",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "minimumEvidenceClass": "primary",
+          "minimumSourceRank": "third_party",
+          "mode": "priority",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "published",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "compliance.rohs_directive",
+      "name": "rohs_directive",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "compliance.reach_svhc",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "minimumEvidenceClass": "primary",
+          "minimumSourceRank": "third_party",
+          "mode": "priority",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "published",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "compliance.reach_svhc",
+      "name": "reach_svhc",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "compliance.halogen_free",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "minimumEvidenceClass": "primary",
+          "minimumSourceRank": "third_party",
+          "mode": "priority",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "published",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "compliance.halogen_free",
+      "name": "halogen_free",
+      "type": [
+        "null",
+        "boolean"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "compliance.lead_free",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "minimumEvidenceClass": "primary",
+          "minimumSourceRank": "third_party",
+          "mode": "priority",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "published",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "compliance.lead_free",
+      "name": "lead_free",
+      "type": [
+        "null",
+        "boolean"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "compliance.conflict_minerals_report",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "minimumEvidenceClass": "primary",
+          "minimumSourceRank": "third_party",
+          "mode": "priority",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "published",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "compliance.conflict_minerals_report",
+      "name": "conflict_minerals_report",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "compliance.material_declaration",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "minimumEvidenceClass": "primary",
+          "minimumSourceRank": "third_party",
+          "mode": "priority",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "published",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "compliance.material_declaration",
+      "name": "material_declaration",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.compliance_declarations.observed_at"
+      },
+      "kn.fieldId": "supply.compliance_declarations.observed_at",
+      "name": "observed_at",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.compliance_declarations.source_id"
+      },
+      "kn.fieldId": "supply.compliance_declarations.source_id",
+      "name": "source_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.compliance_declarations.source_version_id"
+      },
+      "kn.fieldId": "supply.compliance_declarations.source_version_id",
+      "name": "source_version_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.compliance_declarations.evidence_id"
+      },
+      "kn.fieldId": "supply.compliance_declarations.evidence_id",
+      "name": "evidence_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "declared",
+          "observed",
+          "derived",
+          "reported"
+        ],
+        "fieldId": "supply.compliance_declarations.assertion_type"
+      },
+      "kn.fieldId": "supply.compliance_declarations.assertion_type",
+      "name": "assertion_type",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "supply.compliance_declarations.recorded_at"
+      },
+      "kn.fieldId": "supply.compliance_declarations.recorded_at",
+      "name": "recorded_at",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    }
+  ],
+  "kn.contractDigest": "8b6a501c83b86a9fea15e6f9a819b38d3d8154a8323fcbf36a3f9bebfdbf4a63",
+  "kn.contractVersion": "1.0.0",
+  "kn.extensions": {
+    "evidence": {
+      "assertionField": "assertion_type",
+      "minimumClass": "primary",
+      "referenceFields": [
+        "evidence_id",
+        "source_version_id",
+        "observed_at"
+      ],
+      "required": true
+    },
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "supply.compliance_declarations.declaration_id",
+        "supply.compliance_declarations.subject_kn_id",
+        "supply.compliance_declarations.jurisdiction",
+        "compliance.rohs_status",
+        "compliance.rohs_directive",
+        "compliance.reach_svhc",
+        "compliance.halogen_free",
+        "compliance.lead_free",
+        "compliance.conflict_minerals_report",
+        "compliance.material_declaration",
+        "supply.compliance_declarations.observed_at",
+        "supply.compliance_declarations.source_id",
+        "supply.compliance_declarations.source_version_id",
+        "supply.compliance_declarations.evidence_id",
+        "supply.compliance_declarations.assertion_type",
+        "supply.compliance_declarations.recorded_at"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "index": [
+      {
+        "fields": [
+          "subject_kn_id"
+        ],
+        "method": "btree",
+        "name": "compliance_declarations_subject_idx",
+        "unique": false
+      }
+    ],
+    "presence": [
+      {
+        "fields": [
+          "rohs_status",
+          "reach_svhc",
+          "halogen_free",
+          "lead_free",
+          "conflict_minerals_report",
+          "material_declaration"
+        ],
+        "name": "one_declaration",
+        "rule": "exactly_one"
+      }
+    ],
+    "temporalProfile": {
+      "asOf": "bitemporal",
+      "nullSemantics": "unknown",
+      "observedTime": "observed_at",
+      "recordedTime": "recorded_at"
+    }
+  },
+  "name": "compliance_declarations",
+  "namespace": "kn.supply",
+  "type": "record"
+}

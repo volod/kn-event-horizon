@@ -27,6 +27,10 @@
     },
     {
       "path": "evidence/claims/1.0.0.json"
+    },
+    {
+      "path": "supply/1.0.0.json",
+      "references": "supply/references.json"
     }
   ]
 }

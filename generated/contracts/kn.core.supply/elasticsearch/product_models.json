@@ -1,0 +1,31 @@
+{
+  "_meta": {
+    "contract_digest": "8b6a501c83b86a9fea15e6f9a819b38d3d8154a8323fcbf36a3f9bebfdbf4a63",
+    "contract_version": "1.0.0",
+    "decimal_encoding": "exact base-10 strings"
+  },
+  "date_detection": false,
+  "dynamic": "strict",
+  "numeric_detection": false,
+  "properties": {
+    "fact_digest": {
+      "type": "keyword"
+    },
+    "family_kn_id": {
+      "type": "keyword"
+    },
+    "kn_id": {
+      "type": "keyword"
+    },
+    "manufacturer_kn_id": {
+      "type": "keyword"
+    },
+    "name": {
+      "type": "keyword"
+    },
+    "projected_at": {
+      "format": "strict_date_time",
+      "type": "date"
+    }
+  }
+}

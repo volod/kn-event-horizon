@@ -1,0 +1,77 @@
+{
+  "_meta": {
+    "contract_digest": "8b6a501c83b86a9fea15e6f9a819b38d3d8154a8323fcbf36a3f9bebfdbf4a63",
+    "contract_version": "1.0.0",
+    "decimal_encoding": "exact base-10 strings"
+  },
+  "date_detection": false,
+  "dynamic": "strict",
+  "numeric_detection": false,
+  "properties": {
+    "assertion_type": {
+      "type": "keyword"
+    },
+    "conditions_json": {
+      "type": "keyword"
+    },
+    "conversion_rule": {
+      "type": "keyword"
+    },
+    "evidence_id": {
+      "type": "keyword"
+    },
+    "field_id": {
+      "type": "keyword"
+    },
+    "native_code": {
+      "type": "keyword"
+    },
+    "native_name": {
+      "type": "keyword"
+    },
+    "normalized_unit": {
+      "type": "keyword"
+    },
+    "observation_id": {
+      "type": "keyword"
+    },
+    "observed_at": {
+      "format": "strict_date_time",
+      "type": "date"
+    },
+    "qualifier": {
+      "type": "keyword"
+    },
+    "raw_value": {
+      "type": "keyword"
+    },
+    "recorded_at": {
+      "format": "strict_date_time",
+      "type": "date"
+    },
+    "source_id": {
+      "type": "keyword"
+    },
+    "source_version_id": {
+      "type": "keyword"
+    },
+    "subject_kn_id": {
+      "type": "keyword"
+    },
+    "unit": {
+      "type": "keyword"
+    },
+    "value_max": {
+      "type": "keyword"
+    },
+    "value_min": {
+      "type": "keyword"
+    },
+    "value_text": {
+      "type": "keyword"
+    },
+    "value_typ": {
+      "type": "keyword"
+    }
+  }
+}

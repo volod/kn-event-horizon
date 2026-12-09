@@ -1,0 +1,241 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "assertion_type": {
+      "enum": [
+        "declared",
+        "observed",
+        "derived",
+        "reported"
+      ],
+      "type": "string",
+      "x-kn": {
+        "enum": [
+          "declared",
+          "observed",
+          "derived",
+          "reported"
+        ],
+        "fieldId": "supply.stock_observations.assertion_type"
+      }
+    },
+    "evidence_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "supply.stock_observations.evidence_id"
+      }
+    },
+    "expected_on": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "stock.expected_on",
+            "partialDate": true,
+            "updatePolicy": {
+              "emptyValueHandling": "review",
+              "freshnessSeconds": 86400,
+              "highImpact": true,
+              "minimumEvidenceClass": "secondary",
+              "minimumSourceRank": "first_party",
+              "mode": "latest_observed",
+              "priorityCriteria": [
+                "source_rank",
+                "evidence_class",
+                "data_time"
+              ],
+              "timeBasis": "observed",
+              "valueTolerance": 0
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "kind": {
+      "enum": [
+        "on_hand",
+        "factory",
+        "on_order"
+      ],
+      "type": "string",
+      "x-kn": {
+        "enum": [
+          "on_hand",
+          "factory",
+          "on_order"
+        ],
+        "fieldId": "stock.kind",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 86400,
+          "highImpact": true,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "first_party",
+          "mode": "latest_observed",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      }
+    },
+    "observed_at": {
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+      "type": "string",
+      "x-kn": {
+        "fieldId": "stock.observed_at",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 86400,
+          "highImpact": true,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "first_party",
+          "mode": "latest_observed",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      }
+    },
+    "offer_kn_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "supply.stock_observations.offer_kn_id"
+      }
+    },
+    "quantity": {
+      "maximum": 9223372036854775807,
+      "minimum": -9223372036854775808,
+      "type": "integer",
+      "x-kn": {
+        "fieldId": "stock.quantity",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 86400,
+          "highImpact": true,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "first_party",
+          "mode": "latest_observed",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      }
+    },
+    "recorded_at": {
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+      "type": "string",
+      "x-kn": {
+        "fieldId": "supply.stock_observations.recorded_at"
+      }
+    },
+    "source_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "supply.stock_observations.source_id"
+      }
+    },
+    "source_version_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "supply.stock_observations.source_version_id"
+      }
+    },
+    "stock_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "supply.stock_observations.stock_id"
+      }
+    }
+  },
+  "required": [
+    "stock_id",
+    "offer_kn_id",
+    "kind",
+    "quantity",
+    "observed_at",
+    "source_id",
+    "source_version_id",
+    "evidence_id",
+    "assertion_type",
+    "recorded_at"
+  ],
+  "type": "object",
+  "x-kn": {
+    "evidence": {
+      "assertionField": "assertion_type",
+      "minimumClass": "secondary",
+      "referenceFields": [
+        "evidence_id",
+        "source_version_id",
+        "observed_at"
+      ],
+      "required": true
+    },
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "supply.stock_observations.stock_id",
+        "supply.stock_observations.offer_kn_id",
+        "stock.kind",
+        "stock.quantity",
+        "stock.expected_on",
+        "stock.observed_at",
+        "supply.stock_observations.source_id",
+        "supply.stock_observations.source_version_id",
+        "supply.stock_observations.evidence_id",
+        "supply.stock_observations.assertion_type",
+        "supply.stock_observations.recorded_at"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "index": [
+      {
+        "fields": [
+          "offer_kn_id",
+          "observed_at"
+        ],
+        "method": "btree",
+        "name": "stock_observations_offer_idx",
+        "unique": false
+      }
+    ],
+    "licensePolicy": {
+      "exportAllowed": false,
+      "policyRef": "supply.source-terms-v1",
+      "restrictions": [
+        "retain_only_where_terms_permit",
+        "no_redistribution_without_terms"
+      ],
+      "rights": [
+        "source_terms"
+      ]
+    },
+    "temporalProfile": {
+      "asOf": "bitemporal",
+      "nullSemantics": "unknown",
+      "observedTime": "observed_at",
+      "recordedTime": "recorded_at"
+    }
+  }
+}

@@ -36,38 +36,6 @@ archive.
 
 ### Parts and measurements -- `part-supply-model`
 
-#### supply-model-contracts
-
-Parts, orderable variants, and supplier offers need typed, identity-aware contracts that every
-domain and counterpart shares.
-
-- Serves: `part-supply-model` -- [Part and supply model](../design/spec.md#part-and-supply-model)
-- Agent status: CLEAR
-- Execution stage: MODEL
-- Dependencies: The proposed [vendor coverage matrix](current/part-supply-model.md), including its
-  attribute dictionary decisions and licence findings.
-- User-visible outcome: The `supply` schema holds organization roles, product families and models,
-  manufacturer parts, orderable variants, and supplier offers. It also holds price, stock, and
-  lead-time observations, declared lifecycle, compliance and trade claims, physical and packaging
-  attributes, document references, and substitute relations. Each identity class has a match
-  profile.
-- Scope boundary: Contracts, constraints, selection policies for supply fields, and fixtures.
-  Own the shared attribute dictionary, typed measurement/observation shapes, unit/condition rules
-  and comparison-profile interfaces from the vendor coverage work. Domains extend these definitions
-  instead of supplying a competing base later. Author match profiles against the early identity
-  profile schema; no scored matcher or source parser is needed to validate the model.
-- Data and artifact paths: `contracts/core/supply/`, `src/kn/supply/`, `tests/supply/`.
-- Execution path: Write the contracts from the coverage matrix, compile, and rebuild. Fix its
-  proposed field IDs, types, units, and condition names, including the 136 supply-owned attribute
-  dictionary rows, and set the matrix status to `fixed`. Add fixture-first tests for the
-  specification's rules.
-- Acceptance gates: One MPN from two manufacturers is two parts. Packaging variants give one
-  manufacturer part, two orderable variants, two offers, and one part count. A price break without
-  quantity, currency, or observed time is rejected. Stock observations form a time series with
-  stale labels. A substitute never merges identities. Origin is never inferred from headquarters.
-- Documentation target: `current/part-supply-model.md` listed in the
-  [areas index](current.md#areas).
-
 #### part-supply-model-implementation-audit
 
 The supply model is shared by the microelectronics domain and the InvenTree exchange, so a missing
@@ -75,8 +43,8 @@ field or a wrong key would spread into both.
 
 - Serves: `part-supply-model` -- [Part and supply model](../design/spec.md#part-and-supply-model)
 - Agent status: CLEAR
-- Requires: `supply-model-contracts`
-- Dependencies: The accepted task records of the group and the [implementation
+- Dependencies: The accepted task records of the group, including the [supply
+  contracts](current/part-supply-model.md#storage-contract), and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: The domain and exchange groups extend a verified supply model. The audit
   record gives every check a result and every finding a disposition. The current-state page lists
@@ -1466,7 +1434,8 @@ Product identity and condition-bound observations need typed contracts.
 - Scope boundary: Contracts and policies that extend the shared part and supply classes rather
   than redefining them. Origin facts are stored but never gate anything until the owner policy
   exists.
-  Reuse the shared measurement/attribute/condition definitions from `supply-model-contracts` and
+  Reuse the shared [measurement, attribute and condition
+  definitions](current/part-supply-model.md#attribute-dictionary-and-comparison) and
   the common verification trait. Compile/rebuild fixtures validate these shapes before engines,
   raw replay, model matching or source permissions are available.
 - Data and artifact paths: `domains/microelectronics/contracts/`, `src/kn/domains/microelectronics/`,

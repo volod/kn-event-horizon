@@ -111,7 +111,7 @@ def test_labeled_resolution(case: dict) -> None:
 def test_shipped_profiles_validate_against_early_wire_schema() -> None:
     schema = json.loads((PROFILES.parent / "match-profile.schema.json").read_text())
     files = sorted(PROFILES.glob("*.json"))
-    assert len(files) == 4
+    assert len(files) == 7
     for file in files:
         payload = json.loads(file.read_text())
         Draft202012Validator(schema).validate(payload)

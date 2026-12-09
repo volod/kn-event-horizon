@@ -1,0 +1,50 @@
+{
+  "_meta": {
+    "contract_digest": "8b6a501c83b86a9fea15e6f9a819b38d3d8154a8323fcbf36a3f9bebfdbf4a63",
+    "contract_version": "1.0.0",
+    "decimal_encoding": "exact base-10 strings"
+  },
+  "date_detection": false,
+  "dynamic": "strict",
+  "numeric_detection": false,
+  "properties": {
+    "assertion_type": {
+      "type": "keyword"
+    },
+    "country_of_origin": {
+      "type": "keyword"
+    },
+    "declaration_id": {
+      "type": "keyword"
+    },
+    "evidence_id": {
+      "type": "keyword"
+    },
+    "export_classification": {
+      "type": "keyword"
+    },
+    "jurisdiction": {
+      "type": "keyword"
+    },
+    "observed_at": {
+      "format": "strict_date_time",
+      "type": "date"
+    },
+    "recorded_at": {
+      "format": "strict_date_time",
+      "type": "date"
+    },
+    "source_id": {
+      "type": "keyword"
+    },
+    "source_version_id": {
+      "type": "keyword"
+    },
+    "subject_kn_id": {
+      "type": "keyword"
+    },
+    "tariff_code": {
+      "type": "keyword"
+    }
+  }
+}

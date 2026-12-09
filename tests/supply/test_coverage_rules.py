@@ -167,7 +167,17 @@ def test_a_row_must_name_its_proposal_field_and_qualified_parameter_id() -> None
 @pytest.mark.parametrize(
     ("change", "message"),
     [
-        ({"unit": None}, "a unit belongs to quantity-like values only"),
+        ({"unit": None}, "a quantity-like value, and only one, names one unit form"),
+        ({"units": ["V", "A"]}, "a quantity-like value, and only one, names one unit form"),
+        ({"value": "text"}, "a quantity-like value, and only one, names one unit form"),
+        ({"x_unit": "A"}, "a curve, and only a curve, names its x-axis unit"),
+        ({"value": "curve"}, "a curve, and only a curve, names its x-axis unit"),
+        ({"conditions": ["rail", "rail"]}, "condition names repeat"),
+        ({"conditions": ["Rail"]}, "String should match pattern"),
+        (
+            {"unit": None, "unit_rule": "by_modality"},
+            "a by_modality unit needs the modality condition",
+        ),
         ({"conditions": None}, "a parameter declares id, value and conditions"),
         ({"decision": "domain_observation"}, "only a parameter row declares a typed value"),
         ({"decision": "core"}, "core and organization rows, and only they, map fields"),
@@ -251,3 +261,19 @@ def test_field_item_and_licence_shapes_are_checked(
         del target[key]
     with pytest.raises(ValidationError, match=message):
         Coverage.model_validate(document)
+
+
+def test_units_resolve_in_the_shared_registry() -> None:
+    document = raw()
+    physical = group(document, "physical_packaging")
+    length = next(item for item in physical["fields"] if item["id"] == "physical.length")
+    length["unit"] = "mm"
+    rows = document["attribute_dictionary"]["rows"]
+    rows[11]["unit"] = "volts"
+    curve = next(row for row in rows if row.get("x_unit"))
+    curve["x_unit"] = "furlong"
+    assert found(document) == [
+        "field physical.length: unit mm is not a normalized registry unit",
+        "dictionary row 16: unit volts is not in the unit registry",
+        f"dictionary row {curve['row']}: unit furlong is not in the unit registry",
+    ]

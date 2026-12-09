@@ -155,14 +155,17 @@ classification and exact namespace, issuer and native value for authoritative ke
 LEI or a reviewed manufacturer-plus-MPN key. The adapter also supplies the trusted actor and
 archive evidence reference. Include the issuing jurisdiction in `organization.tax_id`.
 
-Load the reviewed class JSON with `Profile.model_validate_json`. The four profiles cover
-organizations, manufacturer parts, orderable variants and supplier offers. Organizations block on
-LEI, jurisdiction-qualified tax ID with country, registrable domain, or normalized legal name.
-Parts block on manufacturer plus normalized MPN and score the original MPN exactly. Variants
-block on part plus packaging or ordering suffix. Offers block on supplier, SKU and orderable
-variant together. Use resolved KN IDs for manufacturer, parent part, supplier and orderable
-references. Domains use the pinned local Public Suffix List, including private suffixes, and
-IDNA normalization without network access. [Match profile files](../../../contracts/core/identity/README.md).
+Load the reviewed class JSON with `Profile.model_validate_json`. The seven profiles cover
+organizations, product families, product models, manufacturer parts, orderable variants, supplier
+offers and document references. Organizations block on LEI, jurisdiction-qualified tax ID with
+country, registrable domain, or normalized legal name. Parts block on manufacturer plus
+normalized MPN and score the original MPN exactly. Variants block on part plus packaging or
+ordering suffix. Offers block on supplier, SKU and orderable variant together. Families and
+models block on manufacturer plus name, and their names never discriminate, so they link only
+through source anchors or review. Document references block on SHA-256, URI, or publisher number
+plus revision. Use resolved KN IDs for manufacturer, parent part, supplier and orderable
+references. Domains use the pinned local Public Suffix List, including private suffixes, and IDNA
+normalization without network access. [Match profile files](../../../contracts/core/identity/README.md).
 
 The resolver checks exact current authoritative identifiers first, then the record's existing
 ownership. An identifier interval starts at its first observation, so an observation earlier than
@@ -187,7 +190,7 @@ no discriminating attribute disagreeing, and a unique lead that meets the margin
 probability. Candidates reaching the review threshold go to review when these gates fail. Alias-only
 candidates can prompt review. An alias KN ID follows merge and split redirects to its active
 successors of the profile's class; unknown alias IDs are ignored. In the absence of a qualifying
-candidate the resolver mints a new UUIDv7. All four supplied profiles are uncalibrated. Name and
+candidate the resolver mints a new UUIDv7. All seven supplied profiles are uncalibrated. Name and
 description fields cannot discriminate, and profile validation rejects a link threshold reachable by
 nondiscriminating evidence alone.
 

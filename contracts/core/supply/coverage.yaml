@@ -1,15 +1,17 @@
 # Vendor information coverage matrix for the part and supply model.
 #
 # Produced by plan task vendor-information-coverage (task record 0083) from public
-# documentation only; no data endpoint was called. Field IDs, types and units are
-# proposals: supply-model-contracts fixes them in the storage contract. The checks
+# documentation only; no data endpoint was called. Plan task supply-model-contracts
+# (task record 0086) fixed the field IDs, types, units and condition names: every
+# field is a column of the kn.core.supply storage contract with the same stable ID.
+# Quantity fields store the normalized unit of the shared unit registry. The checks
 # in kn.supply.coverage and tests/supply/ keep this file complete:
 # - every specification group lists its content items, and each item has field
 #   IDs or an exclusion with a reason;
 # - every documented channel field is mapped, raw_only, or excluded with a reason;
 # - every attribute dictionary proposal row has a decision.
 schema_version: 1
-status: proposed
+status: fixed
 studied_on: "2026-12-09"
 
 groups:
@@ -47,8 +49,12 @@ groups:
       - {id: part.mpn_normalized, class: manufacturer_part, type: identifier, note: "mpn-v1 normalization; derived, never published by a channel."}
       - {id: part.alias, class: manufacturer_part, type: identifier, note: "Other published names of the same part; never an identity key."}
       - {id: family.name, class: product_family, type: text}
+      - {id: family.manufacturer, class: product_family, type: relation, note: "Manufacturer organization that names the family."}
       - {id: part.series, class: manufacturer_part, type: text}
       - {id: model.name, class: product_model, type: text}
+      - {id: model.manufacturer, class: product_model, type: relation}
+      - {id: model.family, class: product_model, type: relation}
+      - {id: part.model, class: manufacturer_part, type: relation, note: "Product model that the manufacturer part orders."}
       - {id: part.revision, class: manufacturer_part, type: text}
       - {id: part.package_code, class: manufacturer_part, type: identifier}
       - {id: part.packaging_suffix, class: manufacturer_part, type: identifier, note: "Suffix seen on an MPN; identity profile hint, resolved to a variant."}
@@ -63,9 +69,9 @@ groups:
       - {content: Legal manufacturer, fields: [part.manufacturer]}
       - {content: exact MPN, fields: [part.mpn]}
       - {content: normalized MPN, fields: [part.mpn_normalized], unsourced: "Derived by KN from part.mpn with the mpn-v1 normalizer."}
-      - {content: family, fields: [family.name], unsourced: "No studied channel labels the family separately; curated datasheet observations supply it."}
+      - {content: family, fields: [family.name, family.manufacturer], unsourced: "No studied channel labels the family separately; curated datasheet observations supply it."}
       - {content: series, fields: [part.series]}
-      - {content: model, fields: [model.name]}
+      - {content: model, fields: [model.name, model.manufacturer, model.family, part.model]}
       - {content: revision, fields: [part.revision], unsourced: "Silicon revision appears only in datasheets and errata; curated observations supply it."}
       - {content: package or case code, fields: [part.package_code]}
       - {content: ordering suffix, fields: [variant.ordering_suffix, variant.manufacturer_code, variant.part, part.packaging_suffix]}
@@ -113,17 +119,20 @@ groups:
       - {id: parameter.field_id, class: parameter_observation, type: identifier, note: "Attribute dictionary field ID; see attribute_dictionary below."}
       - {id: parameter.native_name, class: parameter_observation, type: text, note: "Channel-native attribute label, kept for crosswalk review."}
       - {id: parameter.native_code, class: parameter_observation, type: identifier}
-      - {id: parameter.raw_value, class: parameter_observation, type: text}
-      - {id: parameter.unit, class: parameter_observation, type: text}
-      - {id: parameter.min, class: parameter_observation, type: decimal, note: "Expressed in parameter.unit."}
-      - {id: parameter.typ, class: parameter_observation, type: decimal, note: "Expressed in parameter.unit."}
-      - {id: parameter.max, class: parameter_observation, type: decimal, note: "Expressed in parameter.unit."}
+      - {id: parameter.raw_value, class: parameter_observation, type: text, note: "Value text exactly as published."}
+      - {id: parameter.value_text, class: parameter_observation, type: text, note: "Normalized token, canonical JSON list, or canonical JSON curve points for non-numeric value types."}
+      - {id: parameter.unit, class: parameter_observation, type: text, note: "Unit symbol exactly as published."}
+      - {id: parameter.normalized_unit, class: parameter_observation, type: text, note: "Registry unit of min, typ and max after conversion."}
+      - {id: parameter.conversion_rule, class: parameter_observation, type: text}
+      - {id: parameter.min, class: parameter_observation, type: decimal, note: "Expressed in parameter.normalized_unit."}
+      - {id: parameter.typ, class: parameter_observation, type: decimal, note: "Expressed in parameter.normalized_unit."}
+      - {id: parameter.max, class: parameter_observation, type: decimal, note: "Expressed in parameter.normalized_unit."}
       - {id: parameter.qualifier, class: parameter_observation, type: enum, enum: [measured, declared, derived, absolute_maximum, recommended_operating]}
-      - {id: parameter.conditions, class: parameter_observation, type: relation, note: "Condition set keyed by the dictionary row's condition names."}
+      - {id: parameter.conditions, class: parameter_observation, type: json, note: "Canonical JSON condition set keyed by the dictionary row's condition names; {} when none."}
     items:
       - {content: Attribute-dictionary field IDs, fields: [parameter.field_id, parameter.native_name, parameter.native_code]}
-      - {content: raw value, fields: [parameter.raw_value]}
-      - {content: unit, fields: [parameter.unit]}
+      - {content: raw value, fields: [parameter.raw_value, parameter.value_text]}
+      - {content: unit, fields: [parameter.unit, parameter.normalized_unit, parameter.conversion_rule]}
       - {content: "min, typical, max", fields: [parameter.min, parameter.typ, parameter.max]}
       - {content: qualifier, fields: [parameter.qualifier]}
       - {content: condition set, fields: [parameter.conditions]}
@@ -134,12 +143,12 @@ groups:
     fields:
       - {id: physical.package_type, class: manufacturer_part, type: text}
       - {id: physical.pin_count, class: manufacturer_part, type: integer}
-      - {id: physical.length, class: manufacturer_part, type: quantity, unit: mm}
-      - {id: physical.width, class: manufacturer_part, type: quantity, unit: mm}
-      - {id: physical.height, class: manufacturer_part, type: quantity, unit: mm}
-      - {id: physical.weight, class: manufacturer_part, type: quantity, unit: g}
+      - {id: physical.length, class: manufacturer_part, type: quantity, unit: m}
+      - {id: physical.width, class: manufacturer_part, type: quantity, unit: m}
+      - {id: physical.height, class: manufacturer_part, type: quantity, unit: m}
+      - {id: physical.weight, class: manufacturer_part, type: quantity, unit: kg}
       - {id: physical.msl, class: manufacturer_part, type: enum, enum: ["1", "2", "2a", "3", "4", "5", "5a", "6"], note: "IPC/JEDEC J-STD-020 level."}
-      - {id: physical.peak_reflow_temp, class: manufacturer_part, type: quantity, unit: degC}
+      - {id: physical.peak_reflow_temp, class: manufacturer_part, type: quantity, unit: K}
       - {id: physical.peak_reflow_time, class: manufacturer_part, type: quantity, unit: s}
       - {id: variant.packaging, class: orderable_variant, type: text, note: "Manufacturer packaging type such as tape and reel or tray."}
       - {id: variant.standard_pack_quantity, class: orderable_variant, type: integer}
@@ -166,8 +175,8 @@ groups:
       - {id: compliance.reach_svhc, class: manufacturer_part, type: text, note: "SVHC status or substance list with the candidate-list date."}
       - {id: compliance.halogen_free, class: manufacturer_part, type: boolean}
       - {id: compliance.lead_free, class: manufacturer_part, type: boolean}
-      - {id: compliance.conflict_minerals_report, class: document_reference, type: uri}
-      - {id: compliance.material_declaration, class: document_reference, type: uri}
+      - {id: compliance.conflict_minerals_report, class: manufacturer_part, type: uri, note: "Cited CMRT or report URI; the document itself is a link-and-hash reference."}
+      - {id: compliance.material_declaration, class: manufacturer_part, type: uri}
       - {id: trade.country_of_origin, class: orderable_variant, type: country, per_jurisdiction: true, note: "Declared only; never inferred from headquarters or brand."}
       - {id: trade.export_classification, class: manufacturer_part, type: identifier, per_jurisdiction: true, note: "ECCN or a national control-list entry."}
       - {id: trade.tariff_code, class: manufacturer_part, type: identifier, per_jurisdiction: true, note: "HTS, TARIC, CN HS or another customs code."}
@@ -689,9 +698,9 @@ channels:
 
 attribute_dictionary:
   proposal: domains/microelectronics/seeds/proposals/ontology_and_tags_v1/08_attribute_dictionary.json
-  # Decision kinds. Units are ASCII symbols; supply-model-contracts maps them to the contract
-  # unit registry and to InvenTree ParameterTemplate units. "per_modality" means the unit follows
-  # the sensor modality, and "a|b" lists admissible units by sub-type.
+  # Decision kinds. A parameter names one registry unit (unit), admissible alternatives by
+  # sub-type (units), or unit_rule by_modality: the unit follows the sensor modality, which the
+  # observation states as its modality condition. A curve also names the unit of its x axis.
   decisions:
     core: {owner: supply-model-contracts, meaning: "Maps to core supply fields of this matrix."}
     organization: {owner: supply-model-contracts, meaning: "Maps to organization fields; never stored on a part."}
@@ -761,7 +770,7 @@ attribute_dictionary:
     - {row: 62, profile: MCU_SOC, field: os_rtos, decision: parameter, id: param.mcu_soc.os_rtos, value: list, conditions: [version]}
     - {row: 63, profile: AI, field: accelerator_arch, decision: parameter, id: param.ai.accelerator_arch, value: enum, conditions: []}
     - {row: 64, profile: AI, field: precision_supported, decision: parameter, id: param.ai.precision_supported, value: list, conditions: [accumulation_precision]}
-    - {row: 65, profile: AI, field: peak_compute, decision: parameter, id: param.ai.peak_compute, value: quantity, unit: "GOPS|TOPS", conditions: [ops_definition, precision, sparsity]}
+    - {row: 65, profile: AI, field: peak_compute, decision: parameter, id: param.ai.peak_compute, value: quantity, unit: TOPS, conditions: [ops_definition, precision, sparsity]}
     - {row: 66, profile: AI, field: model_id, decision: domain_observation}
     - {row: 67, profile: AI, field: accuracy, decision: domain_observation}
     - {row: 68, profile: AI, field: inference_latency, decision: domain_observation}
@@ -790,18 +799,18 @@ attribute_dictionary:
     - {row: 91, profile: FPGA, field: interface_implementation, decision: domain_observation}
     - {row: 92, profile: FPGA, field: bitstream_security, decision: parameter, id: param.fpga.bitstream_security, value: list, conditions: []}
     - {row: 93, profile: SENSOR, field: modality, decision: parameter, id: param.sensor.modality, value: enum, conditions: []}
-    - {row: 94, profile: SENSOR, field: measurement_range, decision: parameter, id: param.sensor.measurement_range, value: range, unit: per_modality, conditions: [axis, linearity_condition]}
-    - {row: 95, profile: SENSOR, field: resolution, decision: parameter, id: param.sensor.resolution, value: quantity, unit: per_modality, conditions: [effective_or_nominal, bandwidth, odr]}
-    - {row: 96, profile: SENSOR, field: noise_density, decision: parameter, id: param.sensor.noise_density, value: quantity, unit: "per_modality/sqrt(Hz)", conditions: [axis, band, gain, temperature]}
-    - {row: 97, profile: SENSOR, field: accuracy, decision: parameter, id: param.sensor.accuracy, value: quantity, unit: "per_modality|%FS", conditions: [temperature, calibration, range, statistic]}
+    - {row: 94, profile: SENSOR, field: measurement_range, decision: parameter, id: param.sensor.measurement_range, value: range, unit_rule: by_modality, conditions: [modality, axis, linearity_condition]}
+    - {row: 95, profile: SENSOR, field: resolution, decision: parameter, id: param.sensor.resolution, value: quantity, unit_rule: by_modality, conditions: [modality, effective_or_nominal, bandwidth, odr]}
+    - {row: 96, profile: SENSOR, field: noise_density, decision: parameter, id: param.sensor.noise_density, value: quantity, unit_rule: by_modality, conditions: [modality, axis, band, gain, temperature]}
+    - {row: 97, profile: SENSOR, field: accuracy, decision: parameter, id: param.sensor.accuracy, value: quantity, unit_rule: by_modality, conditions: [modality, temperature, calibration, range, statistic]}
     - {row: 98, profile: SENSOR, field: odr, decision: parameter, id: param.sensor.odr, value: quantity, unit: Hz, conditions: [mode, bandwidth, channel_count]}
     - {row: 99, profile: SENSOR, field: bandwidth, decision: parameter, id: param.sensor.bandwidth, value: quantity, unit: Hz, conditions: [filter_configuration, cutoff_definition]}
-    - {row: 100, profile: SENSOR, field: sensitivity, decision: parameter, id: param.sensor.sensitivity, value: quantity, unit: per_modality, conditions: [gain, reference_condition]}
+    - {row: 100, profile: SENSOR, field: sensitivity, decision: parameter, id: param.sensor.sensitivity, value: quantity, unit_rule: by_modality, conditions: [modality, gain, reference_condition]}
     - {row: 101, profile: SENSOR, field: power_at_odr, decision: parameter, id: param.sensor.power_at_odr, value: quantity, unit: mW, conditions: [supply_voltage, odr, sample_mode, fifo_processing]}
     - {row: 102, profile: SENSOR, field: wake_on_event, decision: parameter, id: param.sensor.wake_on_event, value: text, conditions: [threshold, false_wake_rate, wake_latency]}
     - {row: 103, profile: SENSOR, field: startup_settling, decision: parameter, id: param.sensor.startup_settling, value: quantity, unit: ms, conditions: []}
     - {row: 104, profile: SENSOR, field: interface, decision: parameter, id: param.sensor.interface, value: list, conditions: [clock, fifo_size]}
-    - {row: 105, profile: SENSOR, field: calibration_drift, decision: parameter, id: param.sensor.calibration_drift, value: quantity, unit: "per_modality/year", conditions: [temperature_range, duration, method]}
+    - {row: 105, profile: SENSOR, field: calibration_drift, decision: parameter, id: param.sensor.calibration_drift, value: quantity, unit_rule: by_modality, conditions: [modality, temperature_range, duration, method]}
     - {row: 106, profile: IMAGING, field: pixels_active, decision: parameter, id: param.imaging.pixels_active, value: dimensions, unit: px, conditions: [crop_or_roi]}
     - {row: 107, profile: IMAGING, field: pixel_pitch, decision: parameter, id: param.imaging.pixel_pitch, value: quantity, unit: um, conditions: []}
     - {row: 108, profile: IMAGING, field: shutter, decision: parameter, id: param.imaging.shutter, value: enum, conditions: []}
@@ -812,7 +821,7 @@ attribute_dictionary:
     - {row: 113, profile: IMAGING, field: read_noise, decision: parameter, id: param.imaging.read_noise, value: quantity, unit: e-, conditions: [gain, temperature, readout, bandwidth]}
     - {row: 114, profile: IMAGING, field: full_well, decision: parameter, id: param.imaging.full_well, value: quantity, unit: e-, conditions: [gain_mode]}
     - {row: 115, profile: IMAGING, field: dynamic_range, decision: parameter, id: param.imaging.dynamic_range, value: quantity, unit: dB, conditions: [method, hdr_configuration]}
-    - {row: 116, profile: IMAGING, field: qe_spectral, decision: parameter, id: param.imaging.qe_spectral, value: curve, unit: "%@nm", conditions: [temperature, optics]}
+    - {row: 116, profile: IMAGING, field: qe_spectral, decision: parameter, id: param.imaging.qe_spectral, value: curve, unit: "%", x_unit: nm, conditions: [temperature, optics]}
     - {row: 117, profile: IMAGING, field: spectrum, decision: parameter, id: param.imaging.spectrum, value: range, unit: nm, conditions: [filter]}
     - {row: 118, profile: IMAGING, field: output_bitdepth, decision: parameter, id: param.imaging.output_bitdepth, value: quantity, unit: bit, conditions: [output_format]}
     - {row: 119, profile: IMAGING, field: output_data_rate, decision: parameter, id: param.imaging.output_data_rate, value: quantity, unit: Gbit/s, conditions: [payload_or_line_rate, overhead]}
@@ -821,14 +830,14 @@ attribute_dictionary:
     - {row: 122, profile: IMAGING, field: thermal_netd, decision: parameter, id: param.imaging.thermal_netd, value: quantity, unit: mK, conditions: [optics, f_number, temperature]}
     - {row: 123, profile: IMU, field: gyro_range, decision: parameter, id: param.imu.gyro_range, value: range, unit: deg/s, conditions: [axis]}
     - {row: 124, profile: IMU, field: accel_range, decision: parameter, id: param.imu.accel_range, value: range, unit: g0, conditions: [axis]}
-    - {row: 125, profile: IMU, field: bias_instability, decision: parameter, id: param.imu.bias_instability, value: quantity, unit: "deg/h|ug0", conditions: [axis, temperature, allan_method]}
+    - {row: 125, profile: IMU, field: bias_instability, decision: parameter, id: param.imu.bias_instability, value: quantity, units: [deg/h, ug0], conditions: [axis, temperature, allan_method]}
     - {row: 126, profile: IMU, field: arw, decision: parameter, id: param.imu.arw, value: quantity, unit: deg/sqrt(h), conditions: [allan_method]}
     - {row: 127, profile: IMU, field: vrw, decision: parameter, id: param.imu.vrw, value: quantity, unit: m/s/sqrt(h), conditions: [allan_method]}
     - {row: 128, profile: IMU, field: scale_factor_error, decision: parameter, id: param.imu.scale_factor_error, value: quantity, unit: ppm, conditions: [calibration, temperature]}
     - {row: 129, profile: IMU, field: vibration_shock, decision: parameter, id: param.imu.vibration_shock, value: quantity, unit: g0, conditions: [test_standard, duration, axes]}
     - {row: 130, profile: ACOUSTIC, field: snr, decision: parameter, id: param.acoustic.snr, value: quantity, unit: dB, conditions: [reference_spl, weighting]}
     - {row: 131, profile: ACOUSTIC, field: aop, decision: parameter, id: param.acoustic.aop, value: quantity, unit: dB_SPL, conditions: [thd_criterion]}
-    - {row: 132, profile: ACOUSTIC, field: sensitivity, decision: parameter, id: param.acoustic.sensitivity, value: quantity, unit: "dBV/Pa|dBFS", conditions: [analog_or_digital, reference]}
+    - {row: 132, profile: ACOUSTIC, field: sensitivity, decision: parameter, id: param.acoustic.sensitivity, value: quantity, units: [dBV/Pa, dBFS], conditions: [analog_or_digital, reference]}
     - {row: 133, profile: ACOUSTIC, field: frequency_response, decision: parameter, id: param.acoustic.frequency_response, value: range, unit: Hz, conditions: [tolerance, mode]}
     - {row: 134, profile: ACOUSTIC, field: noise_floor, decision: parameter, id: param.acoustic.noise_floor, value: quantity, unit: dB_SPL, conditions: [weighting, bandwidth]}
     - {row: 135, profile: ACOUSTIC, field: sample_rate, decision: parameter, id: param.acoustic.sample_rate, value: quantity, unit: Hz, conditions: [interface]}
@@ -853,13 +862,13 @@ attribute_dictionary:
     - {row: 154, profile: ANALOG, field: enob, decision: parameter, id: param.analog.enob, value: quantity, unit: bit, conditions: [input_frequency, sample_rate, gain]}
     - {row: 155, profile: ANALOG, field: snr_sinad, decision: parameter, id: param.analog.snr_sinad, value: quantity, unit: dB, conditions: [input_amplitude, input_frequency, bandwidth]}
     - {row: 156, profile: ANALOG, field: noise, decision: parameter, id: param.analog.noise, value: quantity, unit: nV/sqrt(Hz), conditions: [frequency, gain, temperature]}
-    - {row: 157, profile: ANALOG, field: linearity, decision: parameter, id: param.analog.linearity, value: quantity, unit: "LSB|dB", conditions: [metric, test_conditions]}
+    - {row: 157, profile: ANALOG, field: linearity, decision: parameter, id: param.analog.linearity, value: quantity, units: [LSB, dB], conditions: [metric, test_conditions]}
     - {row: 158, profile: ANALOG, field: power, decision: parameter, id: param.analog.power, value: quantity, unit: mW, conditions: [sample_rate, mode, rails]}
     - {row: 159, profile: POWER, field: input_voltage_range, decision: parameter, id: param.power.input_voltage_range, value: range, unit: V, conditions: [rating_kind]}
-    - {row: 160, profile: POWER, field: output_voltage_current, decision: parameter, id: param.power.output_voltage_current, value: range, unit: "V|A", conditions: [load, temperature, configuration]}
+    - {row: 160, profile: POWER, field: output_voltage_current, decision: parameter, id: param.power.output_voltage_current, value: range, units: [V, A], conditions: [load, temperature, configuration]}
     - {row: 161, profile: POWER, field: quiescent_current, decision: parameter, id: param.power.quiescent_current, value: quantity, unit: uA, conditions: [input_voltage, output_voltage, load, mode]}
     - {row: 162, profile: POWER, field: shutdown_current, decision: parameter, id: param.power.shutdown_current, value: quantity, unit: uA, conditions: [enable_state, temperature]}
-    - {row: 163, profile: POWER, field: efficiency_curve, decision: parameter, id: param.power.efficiency_curve, value: curve, unit: "%", conditions: [input_voltage, output_voltage, load, temperature]}
+    - {row: 163, profile: POWER, field: efficiency_curve, decision: parameter, id: param.power.efficiency_curve, value: curve, unit: "%", x_unit: A, conditions: [input_voltage, output_voltage, load, temperature]}
     - {row: 164, profile: POWER, field: cold_start_voltage, decision: parameter, id: param.power.cold_start_voltage, value: quantity, unit: V, conditions: [source_power, startup_load]}
     - {row: 165, profile: POWER, field: switching_frequency, decision: parameter, id: param.power.switching_frequency, value: range, unit: kHz, conditions: [mode]}
     - {row: 166, profile: POWER, field: rds_on, decision: parameter, id: param.power.rds_on, value: quantity, unit: mohm, conditions: [vgs, junction_temperature, current]}

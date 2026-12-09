@@ -1,0 +1,187 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "as_of": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "supply.organization_control.as_of",
+            "partialDate": true
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "assertion_type": {
+      "enum": [
+        "declared",
+        "observed",
+        "derived",
+        "reported"
+      ],
+      "type": "string",
+      "x-kn": {
+        "enum": [
+          "declared",
+          "observed",
+          "derived",
+          "reported"
+        ],
+        "fieldId": "supply.organization_control.assertion_type"
+      }
+    },
+    "control_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "supply.organization_control.control_id"
+      }
+    },
+    "control_type": {
+      "enum": [
+        "direct_parent",
+        "ultimate_parent",
+        "controlling_interest"
+      ],
+      "type": "string",
+      "x-kn": {
+        "enum": [
+          "direct_parent",
+          "ultimate_parent",
+          "controlling_interest"
+        ],
+        "fieldId": "supply.organization_control.control_type"
+      }
+    },
+    "evidence_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "supply.organization_control.evidence_id"
+      }
+    },
+    "observed_at": {
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+      "type": "string",
+      "x-kn": {
+        "fieldId": "supply.organization_control.observed_at"
+      }
+    },
+    "parent_kn_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "organization.parent",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "highImpact": true,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "accumulate",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      }
+    },
+    "recorded_at": {
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+      "type": "string",
+      "x-kn": {
+        "fieldId": "supply.organization_control.recorded_at"
+      }
+    },
+    "source_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "supply.organization_control.source_id"
+      }
+    },
+    "source_version_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "supply.organization_control.source_version_id"
+      }
+    },
+    "subject_kn_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "supply.organization_control.subject_kn_id"
+      }
+    }
+  },
+  "required": [
+    "control_id",
+    "subject_kn_id",
+    "parent_kn_id",
+    "control_type",
+    "observed_at",
+    "source_id",
+    "source_version_id",
+    "evidence_id",
+    "assertion_type",
+    "recorded_at"
+  ],
+  "type": "object",
+  "x-kn": {
+    "evidence": {
+      "assertionField": "assertion_type",
+      "minimumClass": "primary",
+      "referenceFields": [
+        "evidence_id",
+        "source_version_id",
+        "observed_at"
+      ],
+      "required": true
+    },
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "supply.organization_control.control_id",
+        "supply.organization_control.subject_kn_id",
+        "organization.parent",
+        "supply.organization_control.control_type",
+        "supply.organization_control.as_of",
+        "supply.organization_control.observed_at",
+        "supply.organization_control.source_id",
+        "supply.organization_control.source_version_id",
+        "supply.organization_control.evidence_id",
+        "supply.organization_control.assertion_type",
+        "supply.organization_control.recorded_at"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "index": [
+      {
+        "fields": [
+          "subject_kn_id"
+        ],
+        "method": "btree",
+        "name": "organization_control_subject_idx",
+        "unique": false
+      }
+    ],
+    "relation": {
+      "sourceClass": "core.organization",
+      "targetClass": "core.organization",
+      "type": "supply.controlled_by"
+    },
+    "temporalProfile": {
+      "asOf": "bitemporal",
+      "nullSemantics": "unknown",
+      "observedTime": "observed_at",
+      "recordedTime": "recorded_at"
+    }
+  }
+}
