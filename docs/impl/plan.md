@@ -36,36 +36,6 @@ archive.
 
 ### Parts and measurements -- `part-supply-model`
 
-#### vendor-information-coverage
-
-The knowledge base must hold everything vendors publish about a part, so the target field set has
-to be known before the contracts are fixed.
-
-- Serves: `part-supply-model` -- [Part and supply model](../design/spec.md#part-and-supply-model)
-- Agent status: CLEAR
-- Execution stage: MODEL
-- Research: yes
-- Dependencies: Public documentation of representative vendor channels: manufacturer product pages
-  and datasheets for the watchlist families, distributor API documentation for the catalogue rows
-  C01-C03, and the InvenTree API schema. The 195 pending microelectronics attribute dictionary rows
-  in the
-  [seed reconciliation](current/ontology-taxonomy/seeds.md#unmapped-rows-and-ownership).
-- User-visible outcome: The coverage matrix `contracts/core/supply/coverage.yaml` maps every
-  information group in the specification to field IDs or an exclusion. It lists each studied
-  channel's documented fields with a classification and licence notes on caching and
-  redistribution.
-- Scope boundary: Documentation reading only; no data endpoints are called. Field IDs are proposed
-  here and fixed in `supply-model-contracts`.
-- Data and artifact paths: `contracts/core/supply/coverage.yaml`, `tests/supply/`, and the task
-  record.
-- Execution path: Read each channel's public field documentation and classify every field. Add a
-  test that fails on an unclassified group or field.
-- Acceptance gates: Every group has field IDs or an exclusion reason. Every documented channel field
-  is mapped, raw-only, or excluded with a reason. A channel whose documentation is inaccessible is
-  recorded as a blocker, which is a valid negative result.
-- Documentation target: A new `current/part-supply-model.md` page listed in the
-  [areas index](current.md#areas).
-
 #### supply-model-contracts
 
 Parts, orderable variants, and supplier offers need typed, identity-aware contracts that every
@@ -74,8 +44,8 @@ domain and counterpart shares.
 - Serves: `part-supply-model` -- [Part and supply model](../design/spec.md#part-and-supply-model)
 - Agent status: CLEAR
 - Execution stage: MODEL
-- Requires: `vendor-information-coverage`
-- Dependencies: none.
+- Dependencies: The proposed [vendor coverage matrix](current/part-supply-model.md), including its
+  attribute dictionary decisions and licence findings.
 - User-visible outcome: The `supply` schema holds organization roles, product families and models,
   manufacturer parts, orderable variants, and supplier offers. It also holds price, stock, and
   lead-time observations, declared lifecycle, compliance and trade claims, physical and packaging
@@ -87,8 +57,10 @@ domain and counterpart shares.
   instead of supplying a competing base later. Author match profiles against the early identity
   profile schema; no scored matcher or source parser is needed to validate the model.
 - Data and artifact paths: `contracts/core/supply/`, `src/kn/supply/`, `tests/supply/`.
-- Execution path: Write the contracts from the coverage matrix, compile, and rebuild. Add
-  fixture-first tests for the specification's rules.
+- Execution path: Write the contracts from the coverage matrix, compile, and rebuild. Fix its
+  proposed field IDs, types, units, and condition names, including the 136 supply-owned attribute
+  dictionary rows, and set the matrix status to `fixed`. Add fixture-first tests for the
+  specification's rules.
 - Acceptance gates: One MPN from two manufacturers is two parts. Packaging variants give one
   manufacturer part, two orderable variants, two offers, and one part count. A price break without
   quantity, currency, or observed time is rejected. Stock observations form a time series with
@@ -103,7 +75,7 @@ field or a wrong key would spread into both.
 
 - Serves: `part-supply-model` -- [Part and supply model](../design/spec.md#part-and-supply-model)
 - Agent status: CLEAR
-- Requires: `vendor-information-coverage`, `supply-model-contracts`
+- Requires: `supply-model-contracts`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: The domain and exchange groups extend a verified supply model. The audit
@@ -1484,8 +1456,10 @@ Product identity and condition-bound observations need typed contracts.
 - Agent status: CLEAR
 - Execution stage: MODEL
 - Requires: `part-supply-model-implementation-audit`
-- Dependencies: [Microelectronics design](../design/domains/microelectronics.md) and the
-  [pending seed policies](current/ontology-taxonomy/seeds.md#unmapped-rows-and-ownership).
+- Dependencies: [Microelectronics design](../design/domains/microelectronics.md), the
+  [pending seed policies](current/ontology-taxonomy/seeds.md#unmapped-rows-and-ownership), and the
+  59 domain-owned rows in the
+  [attribute dictionary decisions](current/part-supply-model.md#attribute-dictionary-decisions).
 - User-visible outcome: The `microelectronics` schema holds families, models, MPNs, dies, IP
   blocks, kits, facilities, projects, benchmark runs, and observations with condition sets and
   comparison groups.
@@ -1512,7 +1486,11 @@ Microelectronics sources need documented terms before sampling.
 - Agent status: CLEAR
 - Research: yes
 - Dependencies: Public documentation for MLPerf Tiny results, CORDIS datasets, and the watchlist
-  vendors' datasheet terms, plus official trade-policy publications for target markets.
+  vendors' datasheet terms, plus official trade-policy publications for target markets. The
+  [coverage licence findings](current/part-supply-model.md#licence-findings) record the vendor
+  terms already read and those that were unreachable. Product page and API terms of the supply
+  channels belong to `supply-source-terms-dossiers`; the first of the two tasks to run writes the
+  vendor dossier and the other extends it.
 - User-visible outcome: A dossier per first-wave source and catalogue state `investigating`.
 - Scope boundary: Documentation only.
 - Data and artifact paths: `domains/microelectronics/sources/dossiers/`, and the task record.
@@ -1654,6 +1632,655 @@ comparisons depend on them.
   starts from a failing regression test. `make ci` passes with the scheduled tasks in the plan.
 - Documentation target: `current/microelectronics-domain.md` listed in the [areas
   index](current.md#areas).
+
+### Vendor and distributor crawlers -- `supply-crawlers`
+
+Each important part and supply source gets its own crawler, tuned against real samples with the
+owner. The channels and fields come from the
+[coverage matrix](current/part-supply-model.md#studied-channels). Crawlers follow the
+[onboarding workflow](../guide/source-onboarding.md) and the
+[source safety rules](../design/spec.md#source-safety-and-data-rights). The owner supplies what an
+agent cannot: accounts, terms accepted at sign-up, pages the agent's network cannot reach, and
+judgment on sample output. All crawlers share the engine's single acquisition path. A
+[framework evaluation](records/0085-adhoc-scraping-framework-evaluation.md) chose `parsel`
+selectors on that path over embedding Scrapy or Crawlee.
+
+#### provide-supply-source-access
+
+Distributor APIs need the owner's accounts, and some vendor pages do not answer the agent's
+network, although they open in the owner's browser.
+
+- Serves: `part-supply-model` -- [Part and supply model](../design/spec.md#part-and-supply-model)
+- Lane: HUMAN
+- Agent status: HUMAN-GATED
+- Dependencies: An agent prepares the account list, the environment alias names, and the list of
+  pages to save. The list holds terms pages and one sample product page per vendor that the
+  [coverage study](current/part-supply-model.md#known-limitations) could not read: ST
+  (`www.st.com` timed out), Mouser API terms (timed out), Infineon terms and a PSOC 6 part page
+  (script-rendered or HTTP 404), and the Sensirion terms of sale.
+- User-visible outcome: Developer accounts for the DigiKey Product Information v4, Mouser Search,
+  and Nexar APIs, and website accounts for vendors with account-gated content (for example NXP
+  documents marked "Account Required"), as the owner chooses. Credentials sit under environment
+  aliases in each machine's `.env`. Owner-saved copies of the listed pages, with URL and save time, under
+  `$DATA_DIR/microelectronics/owner-captures/`.
+- Scope boundary: Accounts and saved pages only. No credentials in Git, logs, or fixtures. A page
+  behind a paywall or captcha is not saved. A source without an account keeps its blocker.
+- Data and artifact paths: `.env` (not tracked), `$DATA_DIR/microelectronics/owner-captures/`, and
+  the task record.
+- Execution path: The owner signs up where they choose and saves the listed pages from the browser.
+  The agent records which aliases and pages exist, without their values.
+- Acceptance gates: Each distributor has an account alias or a recorded decision not to open one.
+  Each listed page is saved or recorded as unavailable.
+- Documentation target: [Part and supply model](current/part-supply-model.md).
+
+#### supply-source-terms-dossiers
+
+Crawlers for supply sources need terms read in full before any sample is fetched.
+
+- Serves: `part-supply-model` -- [Part and supply model](../design/spec.md#part-and-supply-model)
+- Agent status: CLEAR
+- Research: yes
+- Requires: `provide-supply-source-access`
+- Human prerequisites: `provide-supply-source-access`
+- Dependencies: The [coverage licence findings](current/part-supply-model.md#licence-findings), the
+  owner-saved pages and account terms, and any accepted `microelectronics-source-terms-review`
+  dossier for the same vendor.
+- User-visible outcome: A terms dossier for each of DigiKey, Mouser, Nexar, NXP, Bosch Sensortec,
+  Sensirion, STMicroelectronics, and Infineon. Each records the permitted route (API, permitted
+  HTML, automated login, owner-assisted capture, curated only, or none), whether the account
+  terms permit automated access, rate limits, caching and retention, redistribution, export
+  policy, and a proposed request budget. Catalogue state `investigating`.
+- Scope boundary: Documentation only; no data endpoints are called. Owner-saved pages are read as
+  data.
+- Data and artifact paths: `domains/microelectronics/sources/dossiers/`,
+  `contracts/core/supply/coverage.yaml` licence blocks, and the task record.
+- Execution path: Follow the dossier template. Extend an existing vendor dossier with its product
+  page and API terms rather than writing a second one. Update each channel's licence block in the
+  matrix.
+- Acceptance gates: Each source has a dossier or a recorded blocker, and no matrix licence stays
+  `not_read` without one. Terms that forbid storage route the source to curated observations or
+  rejection, which is a valid negative result.
+- Documentation target: [Part and supply model](current/part-supply-model.md#licence-findings).
+
+#### authorize-supply-crawler-sampling
+
+Bounded sampling of each supply source needs the owner's decision.
+
+- Serves: `part-supply-model` -- [Part and supply model](../design/spec.md#part-and-supply-model)
+- Lane: HUMAN
+- Agent status: HUMAN-GATED
+- Requires: `supply-source-terms-dossiers`
+- Dependencies: The dossiers. An agent proposes for each source a route, an MPN list from the
+  watchlist families, a request budget, and a retention period.
+- User-visible outcome: A recorded decision per source: route, MPN scope, budget, and retention,
+  or a rejection with its reason. Catalogue state `sampling_authorized` where approved.
+- Scope boundary: Bounded sampling only, not scheduled collection.
+- Data and artifact paths: `domains/microelectronics/sources/dossiers/`, and the task record.
+- Execution path: The owner reviews each dossier and approves, narrows, or rejects it.
+- Acceptance gates: Each of the eight sources has a decision.
+- Documentation target: [Part and supply model](current/part-supply-model.md).
+
+#### source-auth-profiles
+
+Distributor APIs need API keys and OAuth 2.0 client credentials, but the engine sends only a
+Bearer token.
+
+- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
+- Agent status: CLEAR
+- Dependencies: The [framework decision](records/0085-adhoc-scraping-framework-evaluation.md) and
+  the shipped [HTTP acquisition](current/ingestion-engine.md#http-acquisition) controls.
+- User-visible outcome: A crawler configuration declares an auth profile: `bearer`, `api_key` in
+  a named header or query parameter, or `oauth2_client_credentials` with an allowlisted token
+  endpoint. Credentials are named by environment alias. `auth_env` stays valid as `bearer`.
+- Scope boundary: Engine and configuration schema only; no source-specific code. Website login
+  and cookie sessions belong to `source-login-profiles`. No refresh-token or user-consent grants.
+  No new dependency: the token request uses the engine's own vetted transport.
+- Data and artifact paths: `src/kn/engine/http/`, `src/kn/sources/config/crawler.schema.json`,
+  `docs/guide/templates/source-crawler-config.yaml`, `tests/engine/`.
+- Execution path: Under the [TDD growth rule](../design/spec.md#ingestion-engine), extend a
+  synthetic source with each profile against a local test server.
+- Acceptance gates: Fixtures cover a key in a header and a key in the query, a token grant, an
+  expired token refreshed once on `401`, and a second `401` failing as `auth_failed`. A token
+  endpoint off the allowlist is refused, and the token request counts against the budget. The
+  WARC, logs, and errors hold no key, secret, or token, and a token response is never archived.
+  A replay makes no auth request. `make ci` passes.
+- Documentation target: [Ingestion engine](current/ingestion-engine.md#http-acquisition).
+
+#### source-login-profiles
+
+Account-gated vendor content needs automated login with the owner's account, and the engine
+disables cookies.
+
+- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
+- Agent status: CLEAR
+- Requires: `source-auth-profiles`
+- Dependencies: The [framework decision](records/0085-adhoc-scraping-framework-evaluation.md) and
+  the [source safety rules](../design/spec.md#source-safety-and-data-rights) on login.
+- User-visible outcome: A crawler configuration declares a `form_login` profile, or a
+  `session_import` profile for logins that need JavaScript, MFA, or single sign-on. Configuration
+  validation refuses either profile unless the rights block names the dossier's finding on
+  automated access and the approval names the account.
+- Scope boundary: The engine, the configuration schema, and the crawler template. No captcha,
+  MFA, or consent solving; no browser automation; no shared or purchased accounts. Cookies are
+  sent only to the profile's allowlisted hosts.
+- Data and artifact paths: `src/kn/engine/http/`, `src/kn/sources/config/`,
+  `docs/guide/templates/source-crawler-config.yaml`, `tests/engine/`.
+- Execution path: Under the [TDD growth rule](../design/spec.md#ingestion-engine), build a local
+  test server with a login form, a CSRF token, an expiring session, and a challenge page.
+- Acceptance gates: A login with a CSRF token succeeds and its data pages load. A wrong password
+  ends `auth_failed` with no retry. A mid-run expiry logs in once more and continues, and a
+  second expiry ends `auth_failed`. A captcha or MFA page ends `auth_failed` with a reason that
+  asks for a session import. An expired imported session ends `auth_failed`. Login requests
+  count against the budget. No credential, cookie, or login body appears in the WARC, logs, or
+  errors. Replay makes no login request. A login profile without the rights finding and the
+  account approval fails validation. `make ci` passes.
+- Documentation target: [Ingestion engine](current/ingestion-engine.md#http-acquisition).
+
+#### keyed-request-templates
+
+Per-part lookups and search APIs need one reviewed request per key, sometimes as a `POST`, and the
+engine runs only one fixed `GET` endpoint.
+
+- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
+- Agent status: CLEAR
+- Dependencies: The framework decision and the shipped run statuses and checkpoints.
+- User-visible outcome: A configuration runs a reviewed request template once per key of a
+  reviewed key list, such as an authorized MPN list. A template may be a `GET` or a `POST` with a
+  fixed body template, such as a GraphQL query or a search body. The run summary lists outcomes
+  and error codes per key.
+- Scope boundary: Keys come only from a reviewed list in Git or an approved sampling decision;
+  there is no key discovery. Body templates substitute escaped values only. The budget, rate
+  window, robots, and allowlist apply to every key.
+- Data and artifact paths: `src/kn/engine/`, `src/kn/sources/config/`, `tests/engine/`.
+- Execution path: TDD growth rule on a synthetic source with three keys against a local server.
+- Acceptance gates: One failing key leaves the others loaded, and the run ends `partial` with
+  that key and its code. All keys failing ends `failed` or `blocked` with exit status 1. An
+  interrupted run resumes without refetching committed keys, and a rerun creates no duplicates.
+  Replay reproduces the outcome for every key. A changed body template changes the configuration
+  digest. `make ci` passes.
+- Documentation target: [Ingestion engine](current/ingestion-engine.md).
+
+#### html-page-acquisition
+
+Permitted vendor pages need HTML acquisition with locators, template drift detection, and
+per-page error propagation.
+
+- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
+- Agent status: CLEAR
+- Requires: `keyed-request-templates`
+- Dependencies: The framework decision. `parsel` is the added dependency, pinned in `uv.lock`.
+- User-visible outcome: `html_permitted` fetches listed or templated pages. Optional bounded
+  discovery follows reviewed URL patterns within a depth and page cap. Parsers extract native
+  records with `parsel` selectors. Each claim keeps the page URL and selector as its locator. A
+  page template fingerprint is the native schema fingerprint.
+- Scope boundary: Static HTML only; no JavaScript execution and no browser. No Scrapy or Crawlee
+  engine. Discovery never leaves the allowlist or the URL patterns.
+- Data and artifact paths: `src/kn/engine/`, `src/kn/sources/config/`, `tests/engine/`,
+  `tests/fixtures/engine/html/`.
+- Execution path: TDD growth rule on synthetic pages served by a local server.
+- Acceptance gates: A changed template stops the batch as `schema_drift`. A missing required
+  value quarantines the record as `payload_invalid`. A link outside the patterns is not followed,
+  and the page cap ends discovery as `budget_exhausted`. A failed page ends the run `partial` with
+  the page listed. Replay from WARC reproduces the claims and locators. Hostile markup and
+  oversized pages are refused within the body limits. `make ci` passes.
+- Documentation target: [Ingestion engine](current/ingestion-engine.md).
+
+#### supply-crawler-review-kit
+
+Tuning a crawler with the owner needs a sample report the owner can check, and a safe way to bring
+in pages that the owner saved in a browser.
+
+- Serves: `part-supply-model` -- [Part and supply model](../design/spec.md#part-and-supply-model)
+- Agent status: CLEAR
+- Requires: `part-supply-model-implementation-audit`, `html-page-acquisition`
+- Dependencies: The fixed coverage matrix and supply contracts, the shipped
+  [ingestion engine](current/ingestion-engine.md) and its prefetched packages.
+- User-visible outcome: Each supply source run produces a review report. For every native field of
+  the source's matrix channel, it gives the fill rate and the mapped field, or the raw-only or
+  excluded reason. It lists natives absent from the matrix as schema drift, along with unit and
+  condition parse failures, quarantined records, error codes, and request budget use. Pages saved
+  by the owner enter as a prefetched package with a manifest of URL, save time, and saver, and
+  parse like network captures.
+- Scope boundary: General engine and source tooling only; the core never branches on a source ID.
+  No browser automation. The package refuses hosts outside the source's allowlist.
+- Data and artifact paths: `src/kn/sources/`, `src/kn/supply/`, `tests/sources/`, `tests/supply/`,
+  `$DATA_DIR/source-review/<run-id>/`.
+- Execution path: Under the [TDD growth rule](../design/spec.md#ingestion-engine), start from a
+  synthetic source with a matrix channel. Extend the prefetched package profile to saved HTML
+  pages.
+- Acceptance gates: The report flags a planted unknown native, an empty mapped field, and a unit
+  failure. A package is refused for a page outside the allowlist, a file missing from the manifest,
+  or a changed hash. A rebuild gives the same report. `make ci` passes.
+- Documentation target: [Part and supply model](current/part-supply-model.md).
+
+#### supply-crawler-digikey
+
+Watchlist parts need DigiKey identity, packaging variants, and offers within the API agreement.
+
+- Serves: `part-supply-model` -- [Part and supply model](../design/spec.md#part-and-supply-model)
+- Agent status: CLEAR
+- Requires: `supply-crawler-review-kit`, `source-auth-profiles`,
+  `authorize-supply-crawler-sampling`
+- Human prerequisites: `authorize-supply-crawler-sampling`, `provide-supply-source-access`
+- Dependencies: The DigiKey dossier and sampling decision, and the OAuth credentials under their
+  alias. The matrix classifies 86 documented Product Information v4 fields.
+- User-visible outcome: Authorized MPNs load as manufacturer parts, orderable variants, and offers
+  with the source's identifiers, documents as link-and-hash references, and a review report.
+- Scope boundary: The authorized MPN list only. Section 5.1(e) forbids building a database from
+  DigiKey data, so only what the dossier and approval permit is stored. No price or stock history
+  without DigiKey's written permission. No site scraping.
+- Data and artifact paths: `domains/microelectronics/sources/digikey_product_information.yaml`,
+  `src/kn/domains/microelectronics/digikey.py`, `tests/fixtures/microelectronics/digikey/`.
+- Execution path: Onboarding steps 3-4: bounded sample, investigation report, configuration,
+  parser, sanitized fixtures, and failing tests first. Use the `oauth2_client_credentials` auth
+  profile and a keyed request template over the MPN list. Rate limits, `429` with `Retry-After`,
+  and the schema fingerprint go through the general engine.
+- Acceptance gates: Fixtures cover an MPN with two packaging variants counted as one part, a price
+  break table, an unknown MPN, an expired token, `429`, and schema drift. A rerun creates no
+  duplicates. Replay reproduces the sample. All earlier suites pass. A rejected route closes in the
+  [closed-research register](future-research.md).
+- Documentation target: [Part and supply model](current/part-supply-model.md).
+
+#### tune-supply-crawler-digikey
+
+The DigiKey crawler is trusted only after the owner checks its sample output.
+
+- Serves: `part-supply-model` -- [Part and supply model](../design/spec.md#part-and-supply-model)
+- Lane: HUMAN
+- Agent status: BLOCKED BY HUMAN
+- Requires: `supply-crawler-digikey`
+- Dependencies: The investigation and review reports. An agent walks the owner through them and
+  applies each correction.
+- User-visible outcome: The owner compares sample parts with DigiKey's own pages and marks wrong,
+  missing, or unwanted fields. Every correction has a regression fixture. A replay shows no open
+  correction.
+- Scope boundary: Mapping, units, conditions, packaging variants, price breaks, exclusions, error
+  handling, budget, and a proposed schedule. Not enablement.
+- Data and artifact paths: The source's configuration and fixtures, and the task record.
+- Execution path: Review, correct test-first, replay the archived sample, and repeat until the
+  owner signs off.
+- Acceptance gates: The owner's sign-off names the reviewed run. Replay from the archive
+  reproduces the reviewed output.
+- Documentation target: [Part and supply model](current/part-supply-model.md).
+
+#### supply-crawler-mouser
+
+Mouser offers and compliance fields need their own crawler.
+
+- Serves: `part-supply-model` -- [Part and supply model](../design/spec.md#part-and-supply-model)
+- Agent status: CLEAR
+- Requires: `supply-crawler-digikey`
+- Human prerequisites: `authorize-supply-crawler-sampling`, `provide-supply-source-access`
+- Dependencies: The Mouser dossier, sampling decision, and API key alias. The matrix classifies 53
+  Search API V2 fields; `RTM`, `IPCCode`, `AttributeCost`, and `ActualMfrName` are undocumented.
+- User-visible outcome: Authorized MPNs load with Mouser offers, price breaks, lead time, and
+  compliance fields, and a review report that shows what the undocumented fields hold.
+- Scope boundary: The Search API within its terms and budget. No site scraping.
+- Data and artifact paths: `domains/microelectronics/sources/mouser_search.yaml`,
+  `src/kn/domains/microelectronics/mouser.py`, `tests/fixtures/microelectronics/mouser/`.
+- Execution path: Onboarding steps 3-4 as for DigiKey, with the `api_key` query profile and a
+  keyed `POST` search template.
+- Acceptance gates: Fixtures cover a multi-break price list, missing stock, an unknown MPN, a
+  rejected key, `429`, and schema drift. An undocumented field stays raw-only until the sample
+  shows its meaning. A rerun creates no duplicates, and all earlier suites pass.
+- Documentation target: [Part and supply model](current/part-supply-model.md).
+
+#### tune-supply-crawler-mouser
+
+The Mouser crawler is trusted only after the owner checks its sample output.
+
+- Serves: `part-supply-model` -- [Part and supply model](../design/spec.md#part-and-supply-model)
+- Lane: HUMAN
+- Agent status: BLOCKED BY HUMAN
+- Requires: `supply-crawler-mouser`
+- Dependencies: The investigation and review reports. An agent walks the owner through them and
+  applies each correction.
+- User-visible outcome: The owner compares sample parts with Mouser's own pages, including the
+  undocumented fields. Every correction has a regression fixture. A replay shows no open
+  correction.
+- Scope boundary: Mapping, units, compliance values, price breaks, exclusions, error handling,
+  budget, and a proposed schedule. Not enablement.
+- Data and artifact paths: The source's configuration and fixtures, and the task record.
+- Execution path: Review, correct test-first, replay the archived sample, and repeat until the
+  owner signs off.
+- Acceptance gates: The owner's sign-off names the reviewed run. Replay from the archive
+  reproduces the reviewed output.
+- Documentation target: [Part and supply model](current/part-supply-model.md).
+
+#### supply-crawler-nexar
+
+Multi-distributor offers come from Nexar only within its 24-hour storage limit.
+
+- Serves: `part-supply-model` -- [Part and supply model](../design/spec.md#part-and-supply-model)
+- Agent status: CLEAR
+- Requires: `supply-crawler-mouser`
+- Human prerequisites: `authorize-supply-crawler-sampling`, `provide-supply-source-access`
+- Dependencies: The Nexar dossier, sampling decision, and account alias. Nexar's terms limit
+  storage to 24 hours (1.2(vi)) and forbid price or inventory trends (1.6).
+- User-visible outcome: Authorized MPNs load as current offers per seller with an expiry. The
+  GraphQL schema read by introspection classifies the remaining document, image, CAD, and
+  description types in the matrix.
+- Scope boundary: Current offers only; no history. Raw retention follows the 24-hour limit through
+  `kn.licensePolicy`. Datasheets and images stay links to Octopart.
+- Data and artifact paths: `domains/microelectronics/sources/nexar_supply.yaml`,
+  `src/kn/domains/microelectronics/nexar.py`, `tests/fixtures/microelectronics/nexar/`.
+- Execution path: Onboarding steps 3-4 with the `oauth2_client_credentials` profile, a keyed
+  GraphQL `POST` template, the plan's part limit, and schema fingerprinting from introspection.
+- Acceptance gates: Fixtures cover an expired offer, a seller with no stock, the plan's part limit,
+  and schema drift. Data older than the limit is purged and never forms a time series. All earlier
+  suites pass.
+- Documentation target: [Part and supply model](current/part-supply-model.md).
+
+#### tune-supply-crawler-nexar
+
+The Nexar crawler is trusted only after the owner checks its sample output.
+
+- Serves: `part-supply-model` -- [Part and supply model](../design/spec.md#part-and-supply-model)
+- Lane: HUMAN
+- Agent status: BLOCKED BY HUMAN
+- Requires: `supply-crawler-nexar`
+- Dependencies: The investigation and review reports. An agent walks the owner through them and
+  applies each correction.
+- User-visible outcome: The owner compares sample offers with Octopart and checks the seller,
+  expiry, and retention behavior. Every correction has a regression fixture. A replay shows no
+  open correction.
+- Scope boundary: Mapping, seller identity, expiry, retention, exclusions, error handling, budget,
+  and a proposed schedule. Not enablement.
+- Data and artifact paths: The source's configuration and fixtures, and the task record.
+- Execution path: Review, correct test-first, replay the archived sample, and repeat until the
+  owner signs off.
+- Acceptance gates: The owner's sign-off names the reviewed run. Replay from the archive
+  reproduces the reviewed output within the retention limit.
+- Documentation target: [Part and supply model](current/part-supply-model.md).
+
+#### supply-crawler-nxp
+
+NXP part identity, lifecycle, and package quality data need a crawler for the static pages, with
+owner captures for the script-rendered ones.
+
+- Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
+- Agent status: CLEAR
+- Research: yes
+- Requires: `supply-crawler-nexar`, `source-login-profiles`
+- Human prerequisites: `authorize-supply-crawler-sampling`, `provide-supply-source-access`
+- Dependencies: The NXP dossier and sampling decision. NXP permits reproduction only unmodified
+  for personal non-commercial use, so facts enter as cited observations.
+- User-visible outcome: The MCX N family's Package/Quality rows (part and package, 12NC, status,
+  RoHS, REACH, MSL, reflow) load as cited observations. Ordering and parametric tables load from
+  owner captures where the route allows.
+- Scope boundary: Permitted HTML pages and owner captures of the authorized families only.
+  Documents stay link-and-hash references. No browser automation.
+- Data and artifact paths: `domains/microelectronics/sources/nxp_product_pages.yaml`,
+  `src/kn/domains/microelectronics/nxp.py`, `tests/fixtures/microelectronics/nxp/`.
+- Execution path: Onboarding steps 3-4 with `html_permitted` pages and `parsel` selectors, and a
+  login profile for account-gated documents where the dossier and approval permit it. Fixtures
+  cover each page template variant found in the sample.
+- Acceptance gates: Fixtures cover a part with two 12NC codes, a changed table layout detected as
+  schema drift, and an owner capture outside the allowlist. All earlier suites pass. If the terms
+  leave only curated observations, the source closes in the
+  [closed-research register](future-research.md) and its parts enter through
+  `microelectronics-curated-datasheets`.
+- Documentation target: [Part and supply model](current/part-supply-model.md).
+
+#### tune-supply-crawler-nxp
+
+The NXP crawler is trusted only after the owner checks its sample output.
+
+- Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
+- Lane: HUMAN
+- Agent status: BLOCKED BY HUMAN
+- Requires: `supply-crawler-nxp`
+- Dependencies: The investigation and review reports. An agent walks the owner through them and
+  applies each correction.
+- User-visible outcome: The owner compares sample parts with NXP's pages in the browser,
+  including the script-rendered ordering tables, and supplies any missing captures. Every
+  correction has a regression fixture. A replay shows no open correction.
+- Scope boundary: Page variants, mapping, units, exclusions, capture coverage, error handling,
+  budget, and a proposed schedule. Not enablement.
+- Data and artifact paths: The source's configuration and fixtures, and the task record.
+- Execution path: Review, correct test-first, replay the archived sample, and repeat until the
+  owner signs off.
+- Acceptance gates: The owner's sign-off names the reviewed run. Replay from the archive
+  reproduces the reviewed output.
+- Documentation target: [Part and supply model](current/part-supply-model.md).
+
+#### supply-crawler-bosch-sensortec
+
+Bosch Sensortec product pages and datasheet revisions need their own crawler.
+
+- Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
+- Agent status: CLEAR
+- Requires: `supply-crawler-nxp`
+- Human prerequisites: `authorize-supply-crawler-sampling`, `provide-supply-source-access`
+- Dependencies: The Bosch Sensortec dossier and sampling decision. The legal note forbids
+  commercial copying and dissemination, so facts enter as cited observations.
+- User-visible outcome: Authorized sensors load with package dimensions, technical parameters as
+  native name and raw value, and document number, revision, and release date.
+- Scope boundary: Product pages and the datasheet metadata of the authorized parts. Datasheet
+  bytes are archived only where the dossier permits. The distributor table on the product page
+  stays raw-only.
+- Data and artifact paths: `domains/microelectronics/sources/bosch_sensortec_product_pages.yaml`,
+  `src/kn/domains/microelectronics/bosch_sensortec.py`,
+  `tests/fixtures/microelectronics/bosch_sensortec/`.
+- Execution path: Onboarding steps 3-4 with `html_permitted` pages, `parsel` selectors, and
+  conditional requests on the datasheet links.
+- Acceptance gates: Fixtures cover a new datasheet revision that supersedes the old one, a
+  parameter without a unit, and a moved page. All earlier suites pass.
+- Documentation target: [Part and supply model](current/part-supply-model.md).
+
+#### tune-supply-crawler-bosch-sensortec
+
+The Bosch Sensortec crawler is trusted only after the owner checks its sample output.
+
+- Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
+- Lane: HUMAN
+- Agent status: BLOCKED BY HUMAN
+- Requires: `supply-crawler-bosch-sensortec`
+- Dependencies: The investigation and review reports. An agent walks the owner through them and
+  applies each correction.
+- User-visible outcome: The owner compares sample parts with the product pages and datasheets.
+  Every correction has a regression fixture. A replay shows no open correction.
+- Scope boundary: Mapping, units, conditions, revisions, exclusions, error handling, budget, and a
+  proposed schedule. Not enablement.
+- Data and artifact paths: The source's configuration and fixtures, and the task record.
+- Execution path: Review, correct test-first, replay the archived sample, and repeat until the
+  owner signs off.
+- Acceptance gates: The owner's sign-off names the reviewed run. Replay from the archive
+  reproduces the reviewed output.
+- Documentation target: [Part and supply model](current/part-supply-model.md).
+
+#### supply-crawler-sensirion
+
+Sensirion catalogue pages need their own crawler.
+
+- Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
+- Agent status: CLEAR
+- Requires: `supply-crawler-bosch-sensortec`
+- Human prerequisites: `authorize-supply-crawler-sampling`, `provide-supply-source-access`
+- Dependencies: The Sensirion dossier and sampling decision. The legal notice has no content-use
+  clause; the dossier reads the terms of sale.
+- User-visible outcome: Authorized sensors load with their specification table as native name and
+  raw value, and their documents as link-and-hash references.
+- Scope boundary: Catalogue pages of the authorized parts within the budget.
+- Data and artifact paths: `domains/microelectronics/sources/sensirion_product_pages.yaml`,
+  `src/kn/domains/microelectronics/sensirion.py`, `tests/fixtures/microelectronics/sensirion/`.
+- Execution path: Onboarding steps 3-4 with `html_permitted` pages and `parsel` selectors.
+- Acceptance gates: Fixtures cover a part with a sparse specification table, a value range, and a
+  moved page. All earlier suites pass.
+- Documentation target: [Part and supply model](current/part-supply-model.md).
+
+#### tune-supply-crawler-sensirion
+
+The Sensirion crawler is trusted only after the owner checks its sample output.
+
+- Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
+- Lane: HUMAN
+- Agent status: BLOCKED BY HUMAN
+- Requires: `supply-crawler-sensirion`
+- Dependencies: The investigation and review reports. An agent walks the owner through them and
+  applies each correction.
+- User-visible outcome: The owner compares sample parts with the catalogue pages. Every correction
+  has a regression fixture. A replay shows no open correction.
+- Scope boundary: Mapping, units, ranges, exclusions, error handling, budget, and a proposed
+  schedule. Not enablement.
+- Data and artifact paths: The source's configuration and fixtures, and the task record.
+- Execution path: Review, correct test-first, replay the archived sample, and repeat until the
+  owner signs off.
+- Acceptance gates: The owner's sign-off names the reviewed run. Replay from the archive
+  reproduces the reviewed output.
+- Documentation target: [Part and supply model](current/part-supply-model.md).
+
+#### supply-crawler-st
+
+STMicroelectronics pages do not answer the agent's network, so its crawler relies on owner
+captures until a network route works.
+
+- Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
+- Agent status: CLEAR
+- Research: yes
+- Requires: `supply-crawler-sensirion`
+- Human prerequisites: `authorize-supply-crawler-sampling`, `provide-supply-source-access`
+- Dependencies: The ST dossier and sampling decision, read from the owner-saved terms page. The
+  owner's saved STM32U5 product pages.
+- User-visible outcome: The authorized STM32U5 parts load with order codes, packages, marketing
+  status, quality and compliance fields, and documents, from owner captures or a permitted network
+  route. The ST channel in the matrix moves from `blocked` to classified fields.
+- Scope boundary: Owner captures and any route the dossier permits. The crawler records whether a
+  network route answers, but it never retries around a block. No browser automation.
+- Data and artifact paths: `domains/microelectronics/sources/st_product_pages.yaml`,
+  `src/kn/domains/microelectronics/st.py`, `tests/fixtures/microelectronics/st/`.
+- Execution path: Onboarding steps 3-4 on the owner-capture package, with the same `parsel`
+  parser that a permitted network route would use. Classify the ST natives in the matrix.
+- Acceptance gates: Fixtures cover two page templates, a part with several order codes, and a
+  capture with a missing manifest entry. A network timeout maps to `transient_network` within the
+  retry budget. All earlier suites pass. If no route is permitted, the source closes in the
+  [closed-research register](future-research.md) and its parts enter through
+  `microelectronics-curated-datasheets`.
+- Documentation target: [Part and supply model](current/part-supply-model.md).
+
+#### tune-supply-crawler-st
+
+The ST crawler is trusted only after the owner checks its sample output.
+
+- Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
+- Lane: HUMAN
+- Agent status: BLOCKED BY HUMAN
+- Requires: `supply-crawler-st`
+- Dependencies: The investigation and review reports. An agent walks the owner through them and
+  applies each correction.
+- User-visible outcome: The owner compares sample parts with ST's pages in the browser, saves any
+  page variant the sample missed, and marks wrong, missing, or unwanted fields. Every correction
+  has a regression fixture. A replay shows no open correction.
+- Scope boundary: Page variants, capture coverage, mapping, units, exclusions, error handling, and
+  the capture refresh routine. Not enablement.
+- Data and artifact paths: The source's configuration and fixtures, the owner-capture package, and
+  the task record.
+- Execution path: Review, correct test-first, replay the archived captures, and repeat until the
+  owner signs off.
+- Acceptance gates: The owner's sign-off names the reviewed run. Replay from the archive
+  reproduces the reviewed output.
+- Documentation target: [Part and supply model](current/part-supply-model.md).
+
+#### supply-crawler-infineon
+
+Infineon part pages render their body by script, so its crawler starts from owner captures.
+
+- Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
+- Agent status: CLEAR
+- Research: yes
+- Requires: `supply-crawler-st`
+- Human prerequisites: `authorize-supply-crawler-sampling`, `provide-supply-source-access`
+- Dependencies: The Infineon dossier and sampling decision, read from the owner-saved terms page.
+  The owner's saved PSOC 6 part pages.
+- User-visible outcome: The authorized PSOC 6 and XENSIV parts load with OPN, package, status,
+  parameters, compliance fields, and documents. The Infineon channel in the matrix moves from
+  `blocked` to classified fields.
+- Scope boundary: Owner captures and any data export or API that the dossier finds and permits.
+  No browser automation.
+- Data and artifact paths: `domains/microelectronics/sources/infineon_product_pages.yaml`,
+  `src/kn/domains/microelectronics/infineon.py`, `tests/fixtures/microelectronics/infineon/`.
+- Execution path: Onboarding steps 3-4 on the owner-capture package or the permitted export, with
+  `parsel` selectors for saved pages. Classify the Infineon natives in the matrix.
+- Acceptance gates: Fixtures cover a part page, a family page, a moved URL that answers HTTP 404,
+  and schema drift. All earlier suites pass. If no route is permitted, the source closes in the
+  [closed-research register](future-research.md) and its parts enter through
+  `microelectronics-curated-datasheets`.
+- Documentation target: [Part and supply model](current/part-supply-model.md).
+
+#### tune-supply-crawler-infineon
+
+The Infineon crawler is trusted only after the owner checks its sample output.
+
+- Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
+- Lane: HUMAN
+- Agent status: BLOCKED BY HUMAN
+- Requires: `supply-crawler-infineon`
+- Dependencies: The investigation and review reports. An agent walks the owner through them and
+  applies each correction.
+- User-visible outcome: The owner compares sample parts with Infineon's pages in the browser,
+  saves any page variant the sample missed, and marks wrong, missing, or unwanted fields. Every
+  correction has a regression fixture. A replay shows no open correction.
+- Scope boundary: Page variants, capture coverage, mapping, units, exclusions, error handling, and
+  the capture refresh routine. Not enablement.
+- Data and artifact paths: The source's configuration and fixtures, the owner-capture package, and
+  the task record.
+- Execution path: Review, correct test-first, replay the archived captures, and repeat until the
+  owner signs off.
+- Acceptance gates: The owner's sign-off names the reviewed run. Replay from the archive
+  reproduces the reviewed output.
+- Documentation target: [Part and supply model](current/part-supply-model.md).
+
+#### supply-crawlers-implementation-audit
+
+Crawler behavior is hard to change once collected supply data and its licence limits depend on it.
+
+- Serves: `part-supply-model` -- [Part and supply model](../design/spec.md#part-and-supply-model)
+- Agent status: CLEAR
+- Requires: `supply-crawler-infineon`, `tune-supply-crawler-digikey`, `tune-supply-crawler-mouser`,
+  `tune-supply-crawler-nexar`, `tune-supply-crawler-nxp`, `tune-supply-crawler-bosch-sensortec`,
+  `tune-supply-crawler-sensirion`, `tune-supply-crawler-st`, `tune-supply-crawler-infineon`
+- Human prerequisites: `provide-supply-source-access`, `authorize-supply-crawler-sampling`,
+  `tune-supply-crawler-digikey`, `tune-supply-crawler-mouser`, `tune-supply-crawler-nexar`,
+  `tune-supply-crawler-nxp`, `tune-supply-crawler-bosch-sensortec`,
+  `tune-supply-crawler-sensirion`, `tune-supply-crawler-st`, `tune-supply-crawler-infineon`
+- Dependencies: The accepted task records of the group, the owner sign-offs, and the
+  [implementation audit](../guide/planning-workflow.md#implementation-audits) checks.
+- User-visible outcome: Every supply crawler is robust and within its terms. The audit record gives
+  every check a result and every finding a disposition, and each scheduled finding is a plan task.
+- Scope boundary: Focus: one MPN from two manufacturers, packaging variants, price breaks, offer
+  expiry and retention limits, schema drift, page template changes, owner-capture provenance and
+  allowlists, error codes and retry classes, request budgets, and replay. Fixes only; new behavior
+  becomes plan tasks.
+- Data and artifact paths: `domains/microelectronics/sources/`, `src/kn/domains/microelectronics/`,
+  `tests/fixtures/microelectronics/`, `docs/impl/plan.md`, and the task record.
+- Execution path: Rerun the group's acceptance commands and every source suite, then work through
+  the audit checks.
+- Acceptance gates: No source stores data beyond its terms. Every crawler maps its matrix channel
+  without unclassified natives. Every finding has a severity, evidence, and a disposition, no
+  `blocker` is accepted, and every fix starts from a failing regression test. `make ci` passes
+  with the scheduled tasks in the plan.
+- Documentation target: [Part and supply model](current/part-supply-model.md).
+
+#### approve-supply-crawler-enablement
+
+Scheduled collection from the supply crawlers needs maintainer approval after review.
+
+- Serves: `part-supply-model` -- [Part and supply model](../design/spec.md#part-and-supply-model)
+- Lane: HUMAN
+- Agent status: HUMAN-GATED
+- Requires: `supply-crawlers-implementation-audit`
+- Dependencies: The investigation reports, owner sign-offs, passing fixtures, and the crawler
+  configurations. An agent prepares the approval checklist.
+- User-visible outcome: Approval references recorded in each crawler configuration, and catalogue
+  state `approved`.
+- Scope boundary: Licence, rate, permission, retention, and redistribution sign-off per source.
+  Owner-capture sources get a refresh routine instead of a cron schedule.
+- Data and artifact paths: `domains/microelectronics/sources/`, and the task record.
+- Execution path: The maintainer reviews each checklist. The agent records the approvals, and
+  `kn source validate` confirms them.
+- Acceptance gates: Every enabled source validates with an approval reference. A rejected source
+  stays disabled.
+- Documentation target: [Part and supply model](current/part-supply-model.md).
 
 ### Microelectronics comparison dashboards -- `microelectronics-dashboards`
 

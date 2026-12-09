@@ -143,7 +143,7 @@ plan for 8-16 logical cores and confirm by measurement.
 | Ontology and taxonomy | Reviewed JSON seed files loaded into the `semantic` schema; SKOS Turtle generated with RDFLib | SKOS is an interchange export; typed relation rules live in the meta-model |
 | Storage | PostgreSQL with PostGIS, newest major that has an official PostGIS image at pin time; one database `kn` with one schema per domain | ACID, constraints, geometry, time series; no cross-database transactions needed |
 | Raw archive | WARC 1.1 (ISO 28500:2017) via `warcio`, or content-addressed blobs; derived Parquet fetch ledger | Committed evidence and versioned capture metadata are the replay inputs |
-| Engine | Python 3.12+, HTTPX, Pydantic, psycopg 3 | Deterministic extract, parse, map, load |
+| Engine | Python 3.12+, HTTPX, parsel, Pydantic, psycopg 3 | Deterministic extract, parse, map, load; one acquisition path for APIs and permitted pages |
 | Identity | KN identity registry and append-only identity event log; declared match profiles with Fellegi-Sunter style weights | Deterministic resolution and scoring; no machine-learned matcher without a calibration gate |
 | Interchange | KN interchange contract (ODCS, semantic versions from `0.1.0`), JSON Lines packages, schema-diff classifier | Versioned external boundary; never a second internal storage schema |
 | InvenTree adapter | Versioned adapter profiles over the InvenTree REST API, selected by the probed API version; the `inventree` Python client is not required | Reads through the engine; writes only by approved, dry-run plans |
@@ -158,6 +158,14 @@ plan for 8-16 logical cores and confirm by measurement.
 Ready-made extract helpers, such as the dlt REST client and its paginators, may be adopted for HTTP
 pagination when they leave original bytes in the raw archive. dlt pipelines that infer or evolve
 schemas are not used, because contracts are authoritative.
+
+General crawling frameworks such as Scrapy and Crawlee are not embedded. Each brings its own
+scheduler, retry, throttling, robots, cache, and request queue. Those would duplicate the engine's
+budget reservations, rate windows, retry classes, address pinning, WARC capture, and replay
+digests, and a framework failure would not map onto the standard error codes. Permitted HTML
+pages go through the same HTTPX acquisition path. Their parsers use `parsel` selectors, Scrapy's
+standalone selector library. Reconsider a framework only if a reviewed source needs a crawl
+breadth that bounded discovery cannot serve within its budget.
 
 Production Python lives below `src/kn/`. CLI parsing stays at the boundary and domain logic moves
 to focused modules. Local runtime artifacts resolve from `DATA_DIR`. The raw archive and its
@@ -365,7 +373,11 @@ These rules bind every capability and every domain.
 - **Polite access.** Use supported APIs and bulk files first. Use HTML only where permitted, and a
   browser only with explicit approval. Keep request budgets low, use conditional requests, and
   honor `robots.txt`, `403`, `429`, and `Retry-After`. No login, paywall, or captcha bypass, no proxy
-  rotation, no arbitrary browser targets, and no full mirrors.
+  rotation, no arbitrary browser targets, and no full mirrors. Credentials enter only through
+  reviewed auth profiles. Automated website login uses the owner's own account. It needs a
+  dossier that finds the account terms permit automated access, and an approval that names the
+  account. A captcha, MFA prompt, or consent page stops the run as `auth_failed` and is never
+  solved or bypassed. The owner can then import a browser session instead.
 - **Network safety.** Allowlisted hosts and redirects, TLS verification, no private or link-local
   targets, response size and decompression limits, and content-type checks.
 - **Untrusted content.** Source documents, payloads, and pages a coding agent reads during
@@ -1192,7 +1204,7 @@ Sources are managed in two layers.
 | Block | Content |
 | --- | --- |
 | identity | Catalogue reference, labels in `en` and `uk`, owner |
-| access | Method (`http_json`, `http_csv`, `http_xml`, `feed`, `bulk_file`, `curated_file`, `html_permitted`, `adapter_api` with a named reviewed adapter such as `inventree`), endpoints, allowed hosts, redirect policy, auth environment alias, request budget, rate limits, conditional requests |
+| access | Method (`http_json`, `http_csv`, `http_xml`, `feed`, `bulk_file`, `curated_file`, `html_permitted`, `adapter_api` with a named reviewed adapter such as `inventree`), endpoints, allowed hosts, redirect policy, auth profile, request templates over a reviewed key list, bounded discovery scope for `html_permitted`, request budget, rate limits, conditional requests |
 | schedule | UTC cron with a default freshness threshold of twice the schedule interval, or operator-initiated runs with an explicit freshness threshold |
 | cursor | `snapshot_hash`, `updated_since`, `id_range`, or `window` with overlap; separate backfill namespace |
 | raw | Format (`warc` or `blob`), retention, redistribution |
@@ -1269,6 +1281,43 @@ write outside the engine loader.
 
 Parsers are chosen in this order: structured API, CSV, JSON, XML, and feeds first; permitted HTML
 tables and JSON-LD second; a browser only with approval; document extraction last.
+
+**Acquisition profiles.** These extend the single endpoint without a second fetch path.
+
+- Auth profiles: `bearer`; `api_key` in a named header or query parameter; and
+  `oauth2_client_credentials`, whose token endpoint must be an allowlisted host. Each profile
+  names environment aliases, never values. Token requests count against the budget. Tokens stay
+  in memory, refresh once on expiry or `401`, and are redacted with every other secret before
+  archiving. A token response is never archived.
+- Login profiles: `form_login` and `session_import`.
+  - `form_login` fetches a reviewed login page and reads its form tokens with selectors. It posts
+    the account's credentials from environment aliases to a reviewed login URL, and checks a
+    reviewed success condition.
+  - `session_import` reads a session that the owner exported from a browser into a secret file
+    named by an environment alias. It is the route for logins that need JavaScript, MFA, or
+    single sign-on.
+  - Session cookies live in a per-run jar, limited to the profile's allowlisted hosts. A detected
+    expiry triggers one fresh login; a second expiry is `auth_failed`. A wrong password is a
+    permanent `auth_failed` and is never retried.
+  - Login traffic, credentials, and cookies are never archived or logged. Replay needs no login.
+- Request templates: a reviewed template runs once per key of a reviewed key list, such as an
+  authorized MPN list. It may be a `POST` with a fixed body template, such as a GraphQL query or
+  a search body. Each key has its own capture, outcome, and error code.
+- HTML pages: `html_permitted` fetches listed or templated pages. Optional discovery follows
+  links only when they match reviewed URL patterns, within a depth and page cap.
+
+**Integrity and error propagation.** These rules hold for every acquisition profile.
+
+- Every response, including each page of an HTML set, is a WARC record. Each claim keeps a
+  locator to its record: a JSON Pointer, or the page URL and selector.
+- The page template fingerprint is the native schema fingerprint. A changed fingerprint is
+  `schema_drift` and stops the batch.
+- A missing required selector value quarantines the record as `payload_invalid`.
+- A key or page that fails after retries keeps its standard error code. The run ends `partial`,
+  with per-key counts and the failed keys listed. When no key succeeds, the run ends `failed` or
+  `blocked`.
+- Failure codes reach the run summary, `kn source status`, and the command's exit status. A
+  success never hides a failed key.
 
 The curated source method reads analyst-curated observation files from
 `domains/<domain>/curation/`. Each row carries its cited URI, capture time, and curator, and a WARC
@@ -2068,7 +2117,7 @@ ready required tasks in written order before optional work.
 | 9 | `raw-archive` | shipped | WARC and blob round trips, compatible metadata reads, atomic commit, index recovery, redaction, retention, and integrity checks pass | [Archive, fetch ledger, verification and restore](../impl/current/raw-archive.md) |
 | 10 | `part-supply-model` | planned | Every vendor coverage group maps or records an exclusion; part, variant, offer, price, and substitute fixtures pass | - |
 | 11 | `source-management` | shipped | Catalogue import, lifecycle decisions, bounded sampling, enablement validation, error mapping and onboarding fixture checks pass; run status matches fixtures | [Catalogue, crawler validation, onboarding and status](../impl/current/source-management.md) |
-| 12 | `ingestion-engine` | shipped | Failure-mode fixtures yield declared statuses without cursor jumps; two rebuilds produce identical canonical tables; a prefetched package gives one snapshot from every location | [HTTP and curated snapshots, replay and checkpoints](../impl/current/ingestion-engine.md) |
+| 12 | `ingestion-engine` | planned | Failure-mode fixtures yield declared statuses without cursor jumps; two rebuilds produce identical canonical tables; a prefetched package gives one snapshot from every location; auth profiles, keyed request templates and HTML pages report each failed key with its code and replay from WARC | [HTTP and curated snapshots, replay and checkpoints](../impl/current/ingestion-engine.md) |
 | 13 | `data-interchange` | planned | Contract diffs enforce version bumps; packages reproduce and round-trip; upgrade chains and three-way sync fixtures pass | - |
 | 14 | `inventree-exchange` | planned | The target release imports deterministically; approved plans apply idempotently with read-back; schema drift blocks writes; the upgrade check classifies candidate releases; `vl-itree` passes read and write exchange | - |
 | 15 | `obsidian-export` | planned | Fixture vault verifies hashes and links, excludes restricted rights and secrets, and reproduces identically | - |

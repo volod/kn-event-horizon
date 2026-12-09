@@ -1,0 +1,898 @@
+# Vendor information coverage matrix for the part and supply model.
+#
+# Produced by plan task vendor-information-coverage (task record 0083) from public
+# documentation only; no data endpoint was called. Field IDs, types and units are
+# proposals: supply-model-contracts fixes them in the storage contract. The checks
+# in kn.supply.coverage and tests/supply/ keep this file complete:
+# - every specification group lists its content items, and each item has field
+#   IDs or an exclusion with a reason;
+# - every documented channel field is mapped, raw_only, or excluded with a reason;
+# - every attribute dictionary proposal row has a decision.
+schema_version: 1
+status: proposed
+studied_on: "2026-12-09"
+
+groups:
+  - id: organization
+    label: Organization
+    spec_content: "Legal name, brands, aliases, LEI, tax or VAT ID, website, country, roles, parent or control"
+    fields:
+      - {id: organization.name, class: organization, type: text, note: "Legal name as registered."}
+      - {id: organization.brand, class: organization, type: text, note: "Brand owned by the organization; a brand is never a legal manufacturer."}
+      - {id: organization.alias, class: organization, type: text, note: "Alternative spelling or channel-native display name."}
+      - {id: organization.lei, class: organization, type: identifier}
+      - {id: organization.tax_id, class: organization, type: identifier, per_jurisdiction: true}
+      - {id: organization.website, class: organization, type: uri}
+      - {id: organization.domain, class: organization, type: identifier, note: "Registrable domain derived from the website; identity profile key."}
+      - {id: organization.country, class: organization, type: country, note: "Legal seat; never a production origin."}
+      - {id: organization.role, class: organization, type: enum, enum: [manufacturer, brand_owner, distributor, authorized_reseller, contract_manufacturer]}
+      - {id: organization.parent, class: organization, type: relation, note: "Parent or controlling organization with control type and as-of date."}
+    items:
+      - {content: Legal name, fields: [organization.name]}
+      - {content: brands, fields: [organization.brand], unsourced: "No studied channel separates a brand from the legal manufacturer; Mouser ActualMfrName may, once a sample shows its meaning."}
+      - {content: aliases, fields: [organization.alias]}
+      - {content: LEI, fields: [organization.lei], unsourced: "No studied channel publishes an LEI; GLEIF (microelectronics:C07) is the catalogue candidate."}
+      - {content: tax or VAT ID, fields: [organization.tax_id]}
+      - {content: website, fields: [organization.website, organization.domain]}
+      - {content: country, fields: [organization.country]}
+      - {content: roles, fields: [organization.role]}
+      - {content: parent or control, fields: [organization.parent], unsourced: "No studied channel publishes ownership; GLEIF level-2 relationships (microelectronics:C07) are the candidate."}
+
+  - id: part_identity
+    label: Part identity
+    spec_content: "Legal manufacturer, exact MPN, normalized MPN, family, series, model, revision, package or case code, ordering suffix, GTIN or EAN where published, vendor category with native code"
+    fields:
+      - {id: part.manufacturer, class: manufacturer_part, type: relation, note: "Legal manufacturer organization."}
+      - {id: part.mpn, class: manufacturer_part, type: identifier, note: "Exact MPN as published."}
+      - {id: part.mpn_normalized, class: manufacturer_part, type: identifier, note: "mpn-v1 normalization; derived, never published by a channel."}
+      - {id: part.alias, class: manufacturer_part, type: identifier, note: "Other published names of the same part; never an identity key."}
+      - {id: family.name, class: product_family, type: text}
+      - {id: part.series, class: manufacturer_part, type: text}
+      - {id: model.name, class: product_model, type: text}
+      - {id: part.revision, class: manufacturer_part, type: text}
+      - {id: part.package_code, class: manufacturer_part, type: identifier}
+      - {id: part.packaging_suffix, class: manufacturer_part, type: identifier, note: "Suffix seen on an MPN; identity profile hint, resolved to a variant."}
+      - {id: variant.part, class: orderable_variant, type: relation}
+      - {id: variant.ordering_suffix, class: orderable_variant, type: identifier}
+      - {id: variant.manufacturer_code, class: orderable_variant, type: identifier, note: "Manufacturer item number of an orderable variant, such as an NXP 12NC or a Bosch sales part number."}
+      - {id: part.gtin, class: manufacturer_part, type: identifier}
+      - {id: variant.gtin, class: orderable_variant, type: identifier}
+      - {id: part.vendor_category, class: manufacturer_part, type: text, note: "Vendor category label; crosswalked to KN schemes, never a KN class."}
+      - {id: part.vendor_category_code, class: manufacturer_part, type: identifier}
+    items:
+      - {content: Legal manufacturer, fields: [part.manufacturer]}
+      - {content: exact MPN, fields: [part.mpn]}
+      - {content: normalized MPN, fields: [part.mpn_normalized], unsourced: "Derived by KN from part.mpn with the mpn-v1 normalizer."}
+      - {content: family, fields: [family.name], unsourced: "No studied channel labels the family separately; curated datasheet observations supply it."}
+      - {content: series, fields: [part.series]}
+      - {content: model, fields: [model.name]}
+      - {content: revision, fields: [part.revision], unsourced: "Silicon revision appears only in datasheets and errata; curated observations supply it."}
+      - {content: package or case code, fields: [part.package_code]}
+      - {content: ordering suffix, fields: [variant.ordering_suffix, variant.manufacturer_code, variant.part, part.packaging_suffix]}
+      - {content: GTIN or EAN where published, fields: [part.gtin, variant.gtin], unsourced: "No studied channel publishes a GTIN or EAN; kept for label data and counterpart barcodes."}
+      - {content: vendor category with native code, fields: [part.vendor_category, part.vendor_category_code]}
+      - {content: "Other published names (channel extension)", fields: [part.alias]}
+
+  - id: description
+    label: Description
+    spec_content: "Short and long text in the original language, keywords, vendor last-updated time"
+    fields:
+      - {id: part.description_short, class: manufacturer_part, type: text}
+      - {id: part.description_long, class: manufacturer_part, type: text}
+      - {id: part.description_language, class: manufacturer_part, type: language, note: "BCP 47 tag of the description as delivered."}
+      - {id: part.keywords, class: manufacturer_part, type: text}
+      - {id: part.vendor_updated_at, class: manufacturer_part, type: datetime}
+    items:
+      - {content: Short and long text in the original language, fields: [part.description_short, part.description_long, part.description_language]}
+      - {content: keywords, fields: [part.keywords], unsourced: "Only the counterpart Part.keywords carries keywords, and it is owner-internal; vendor keywords need a curated observation."}
+      - {content: vendor last-updated time, fields: [part.vendor_updated_at], unsourced: "No studied channel publishes a record update time for vendor content."}
+
+  - id: declared_lifecycle
+    label: Declared lifecycle
+    spec_content: "Preview, active, NRND, last-time-buy with dates, end-of-life, obsolete; product change and discontinuation notices with dates and documents"
+    fields:
+      - {id: lifecycle.status, class: manufacturer_part, type: enum, enum: [research, announced, preview, sampling, active, nrnd, last_time_buy, end_of_life, obsolete], note: "Cited claim of the declaring source; separate from identity lifecycle. Research, announced and sampling come from the attribute dictionary."}
+      - {id: lifecycle.effective_date, class: manufacturer_part, type: date}
+      - {id: lifecycle.last_time_buy_date, class: manufacturer_part, type: date}
+      - {id: lifecycle.last_ship_date, class: manufacturer_part, type: date}
+      - {id: lifecycle.longevity_end_date, class: manufacturer_part, type: date, note: "Longevity commitment for an exact orderable part, not a blanket programme."}
+      - {id: notice.id, class: document_reference, type: identifier}
+      - {id: notice.kind, class: document_reference, type: enum, enum: [pcn, pdn, eol]}
+      - {id: notice.published_on, class: document_reference, type: date}
+      - {id: notice.effective_on, class: document_reference, type: date}
+    items:
+      - {content: "Preview, active, NRND, end-of-life, obsolete", fields: [lifecycle.status, lifecycle.effective_date]}
+      - {content: last-time-buy with dates, fields: [lifecycle.last_time_buy_date, lifecycle.last_ship_date]}
+      - {content: product change and discontinuation notices with dates and documents, fields: [notice.id, notice.kind, notice.published_on, notice.effective_on], unsourced: "No studied channel documents a notice resource; manufacturer PCN pages were not reachable (see blocked channels)."}
+      - {content: "Longevity commitment (attribute dictionary ALL.longevity_end)", fields: [lifecycle.longevity_end_date], unsourced: "Manufacturer longevity programme pages were not studied; curated observations supply it."}
+
+  - id: technical_parameters
+    label: Technical parameters
+    spec_content: "Attribute-dictionary field IDs with raw value, unit, min, typical, max, qualifier, and condition set"
+    fields:
+      - {id: parameter.field_id, class: parameter_observation, type: identifier, note: "Attribute dictionary field ID; see attribute_dictionary below."}
+      - {id: parameter.native_name, class: parameter_observation, type: text, note: "Channel-native attribute label, kept for crosswalk review."}
+      - {id: parameter.native_code, class: parameter_observation, type: identifier}
+      - {id: parameter.raw_value, class: parameter_observation, type: text}
+      - {id: parameter.unit, class: parameter_observation, type: text}
+      - {id: parameter.min, class: parameter_observation, type: decimal, note: "Expressed in parameter.unit."}
+      - {id: parameter.typ, class: parameter_observation, type: decimal, note: "Expressed in parameter.unit."}
+      - {id: parameter.max, class: parameter_observation, type: decimal, note: "Expressed in parameter.unit."}
+      - {id: parameter.qualifier, class: parameter_observation, type: enum, enum: [measured, declared, derived, absolute_maximum, recommended_operating]}
+      - {id: parameter.conditions, class: parameter_observation, type: relation, note: "Condition set keyed by the dictionary row's condition names."}
+    items:
+      - {content: Attribute-dictionary field IDs, fields: [parameter.field_id, parameter.native_name, parameter.native_code]}
+      - {content: raw value, fields: [parameter.raw_value]}
+      - {content: unit, fields: [parameter.unit]}
+      - {content: "min, typical, max", fields: [parameter.min, parameter.typ, parameter.max]}
+      - {content: qualifier, fields: [parameter.qualifier]}
+      - {content: condition set, fields: [parameter.conditions]}
+
+  - id: physical_packaging
+    label: Physical and packaging
+    spec_content: "Package type, pin count, dimensions, weight, moisture sensitivity level, packaging type, standard pack quantity, minimum order quantity, order multiple"
+    fields:
+      - {id: physical.package_type, class: manufacturer_part, type: text}
+      - {id: physical.pin_count, class: manufacturer_part, type: integer}
+      - {id: physical.length, class: manufacturer_part, type: quantity, unit: mm}
+      - {id: physical.width, class: manufacturer_part, type: quantity, unit: mm}
+      - {id: physical.height, class: manufacturer_part, type: quantity, unit: mm}
+      - {id: physical.weight, class: manufacturer_part, type: quantity, unit: g}
+      - {id: physical.msl, class: manufacturer_part, type: enum, enum: ["1", "2", "2a", "3", "4", "5", "5a", "6"], note: "IPC/JEDEC J-STD-020 level."}
+      - {id: physical.peak_reflow_temp, class: manufacturer_part, type: quantity, unit: degC}
+      - {id: physical.peak_reflow_time, class: manufacturer_part, type: quantity, unit: s}
+      - {id: variant.packaging, class: orderable_variant, type: text, note: "Manufacturer packaging type such as tape and reel or tray."}
+      - {id: variant.standard_pack_quantity, class: orderable_variant, type: integer}
+      - {id: variant.minimum_order_quantity, class: orderable_variant, type: integer}
+      - {id: variant.order_multiple, class: orderable_variant, type: integer}
+    items:
+      - {content: Package type, fields: [physical.package_type]}
+      - {content: pin count, fields: [physical.pin_count]}
+      - {content: dimensions, fields: [physical.length, physical.width, physical.height]}
+      - {content: weight, fields: [physical.weight]}
+      - {content: moisture sensitivity level, fields: [physical.msl]}
+      - {content: "Reflow profile limits (channel extension)", fields: [physical.peak_reflow_temp, physical.peak_reflow_time]}
+      - {content: packaging type, fields: [variant.packaging]}
+      - {content: standard pack quantity, fields: [variant.standard_pack_quantity]}
+      - {content: minimum order quantity, fields: [variant.minimum_order_quantity], unsourced: "Manufacturer MOQ was on script-rendered or unreachable ordering tables; distributor MOQ maps to offer.minimum_order_quantity."}
+      - {content: order multiple, fields: [variant.order_multiple], unsourced: "Manufacturer order multiple was on script-rendered or unreachable ordering tables; distributor multiples map to offer.order_multiple."}
+
+  - id: compliance_trade
+    label: Compliance and trade
+    spec_content: "RoHS status and directive version, REACH SVHC, halogen-free, conflict-minerals report, declared country of origin, ECCN, HTS or customs code, each per jurisdiction and cited"
+    fields:
+      - {id: compliance.rohs_status, class: manufacturer_part, type: enum, enum: [compliant, compliant_with_exemption, not_compliant, unknown], per_jurisdiction: true}
+      - {id: compliance.rohs_directive, class: manufacturer_part, type: text, per_jurisdiction: true, note: "Directive version such as 2011/65/EU with 2015/863."}
+      - {id: compliance.reach_svhc, class: manufacturer_part, type: text, note: "SVHC status or substance list with the candidate-list date."}
+      - {id: compliance.halogen_free, class: manufacturer_part, type: boolean}
+      - {id: compliance.lead_free, class: manufacturer_part, type: boolean}
+      - {id: compliance.conflict_minerals_report, class: document_reference, type: uri}
+      - {id: compliance.material_declaration, class: document_reference, type: uri}
+      - {id: trade.country_of_origin, class: orderable_variant, type: country, per_jurisdiction: true, note: "Declared only; never inferred from headquarters or brand."}
+      - {id: trade.export_classification, class: manufacturer_part, type: identifier, per_jurisdiction: true, note: "ECCN or a national control-list entry."}
+      - {id: trade.tariff_code, class: manufacturer_part, type: identifier, per_jurisdiction: true, note: "HTS, TARIC, CN HS or another customs code."}
+      - {id: trade.jurisdiction, class: manufacturer_part, type: country, note: "Jurisdiction qualifier of a compliance or trade claim."}
+    items:
+      - {content: RoHS status and directive version, fields: [compliance.rohs_status, compliance.rohs_directive]}
+      - {content: REACH SVHC, fields: [compliance.reach_svhc]}
+      - {content: halogen-free, fields: [compliance.halogen_free]}
+      - {content: "Lead-free and material declaration (channel extension)", fields: [compliance.lead_free, compliance.material_declaration]}
+      - {content: conflict-minerals report, fields: [compliance.conflict_minerals_report], unsourced: "No studied channel links a CMRT; manufacturer sustainability pages were not studied."}
+      - {content: declared country of origin, fields: [trade.country_of_origin], unsourced: "No studied channel documents a country-of-origin field; it is a per-lot customs declaration."}
+      - {content: ECCN, fields: [trade.export_classification]}
+      - {content: HTS or customs code, fields: [trade.tariff_code]}
+      - {content: each per jurisdiction and cited, fields: [trade.jurisdiction]}
+
+  - id: documents_models
+    label: Documents and models
+    spec_content: "Datasheet, errata, application notes, reference manual, PCN or PDN, CAD symbol, footprint, and 3D model, each with URI, revision, publication date, hash, and rights"
+    fields:
+      - {id: document.kind, class: document_reference, type: enum, enum: [datasheet, errata, application_note, reference_manual, user_manual, pcn, pdn, cad_symbol, footprint, model_3d, compliance_declaration, certificate, handling_instructions, product_page, flyer, other]}
+      - {id: document.uri, class: document_reference, type: uri}
+      - {id: document.title, class: document_reference, type: text}
+      - {id: document.number, class: document_reference, type: identifier, note: "Publisher document number such as BST-BMI270-DS000."}
+      - {id: document.revision, class: document_reference, type: text}
+      - {id: document.published_on, class: document_reference, type: date}
+      - {id: document.sha256, class: document_reference, type: hash, note: "Computed by KN when the bytes are fetched under a permitting licence."}
+      - {id: document.rights, class: document_reference, type: text, note: "Copy permission and access condition, such as account required."}
+    items:
+      - {content: Datasheet, fields: [document.kind]}
+      - {content: errata, fields: [document.kind]}
+      - {content: application notes, fields: [document.kind]}
+      - {content: reference manual, fields: [document.kind]}
+      - {content: PCN or PDN, fields: [document.kind, notice.id]}
+      - {content: "CAD symbol, footprint, and 3D model", fields: [document.kind], note: "CAD models are named only as plan features (Nexar) or script-loaded sections (NXP); no studied channel documents CAD fields."}
+      - {content: URI, fields: [document.uri, document.title, document.number]}
+      - {content: revision, fields: [document.revision]}
+      - {content: publication date, fields: [document.published_on]}
+      - {content: hash, fields: [document.sha256], unsourced: "No channel publishes a digest; KN computes SHA-256 when a fetch is permitted."}
+      - {content: rights, fields: [document.rights]}
+
+  - id: supply_offer
+    label: Supply offer
+    spec_content: "Supplier, SKU, packaging, pack quantity, minimum order quantity, multiple, price breaks (quantity, unit price, currency, customer class, tax basis, observed time), stock on hand, factory lead time, ship-from region, authorized-channel flag, product URI"
+    fields:
+      - {id: offer.supplier, class: supplier_offer, type: relation}
+      - {id: offer.sku, class: supplier_offer, type: identifier}
+      - {id: offer.variant, class: supplier_offer, type: relation}
+      - {id: offer.packaging, class: supplier_offer, type: text}
+      - {id: offer.pack_quantity, class: supplier_offer, type: integer}
+      - {id: offer.minimum_order_quantity, class: supplier_offer, type: integer}
+      - {id: offer.order_multiple, class: supplier_offer, type: integer}
+      - {id: offer.maximum_order_quantity, class: supplier_offer, type: integer}
+      - {id: price.quantity, class: price_observation, type: integer, observed: true}
+      - {id: price.unit_price, class: price_observation, type: decimal, observed: true}
+      - {id: price.currency, class: price_observation, type: currency, observed: true}
+      - {id: price.customer_class, class: price_observation, type: enum, enum: [list, account, contract], observed: true}
+      - {id: price.tax_basis, class: price_observation, type: text, observed: true, note: "Duties, tariffs and taxes included or excluded."}
+      - {id: price.observed_at, class: price_observation, type: datetime, observed: true}
+      - {id: stock.kind, class: stock_observation, type: enum, enum: [on_hand, factory, on_order], observed: true}
+      - {id: stock.quantity, class: stock_observation, type: integer, observed: true}
+      - {id: stock.expected_on, class: stock_observation, type: date, observed: true}
+      - {id: stock.observed_at, class: stock_observation, type: datetime, observed: true}
+      - {id: leadtime.factory_days, class: leadtime_observation, type: integer, observed: true}
+      - {id: leadtime.observed_at, class: leadtime_observation, type: datetime, observed: true}
+      - {id: offer.ship_from_region, class: supplier_offer, type: text}
+      - {id: offer.authorized, class: supplier_offer, type: boolean}
+      - {id: offer.product_uri, class: supplier_offer, type: uri}
+    items:
+      - {content: Supplier, fields: [offer.supplier]}
+      - {content: SKU, fields: [offer.sku, offer.variant]}
+      - {content: packaging, fields: [offer.packaging]}
+      - {content: pack quantity, fields: [offer.pack_quantity]}
+      - {content: minimum order quantity, fields: [offer.minimum_order_quantity]}
+      - {content: multiple, fields: [offer.order_multiple]}
+      - {content: "Maximum order quantity (channel extension)", fields: [offer.maximum_order_quantity]}
+      - {content: "price breaks (quantity, unit price, currency)", fields: [price.quantity, price.unit_price, price.currency]}
+      - {content: "price breaks (customer class, tax basis)", fields: [price.customer_class, price.tax_basis]}
+      - {content: "price breaks (observed time)", fields: [price.observed_at]}
+      - {content: stock on hand, fields: [stock.kind, stock.quantity, stock.expected_on, stock.observed_at]}
+      - {content: factory lead time, fields: [leadtime.factory_days, leadtime.observed_at]}
+      - {content: ship-from region, fields: [offer.ship_from_region], unsourced: "No studied channel documents a ship-from field; DigiKey and Nexar expose only a request site or country."}
+      - {content: authorized-channel flag, fields: [offer.authorized]}
+      - {content: product URI, fields: [offer.product_uri]}
+
+  - id: alternates
+    label: Alternates
+    spec_content: "Manufacturer, distributor, or analyst substitutes, typed as drop-in, functional equivalent, upgrade, or cross-reference"
+    fields:
+      - {id: substitute.source_part, class: substitute_relation, type: relation}
+      - {id: substitute.target_part, class: substitute_relation, type: relation}
+      - {id: substitute.declared_by, class: substitute_relation, type: enum, enum: [manufacturer, distributor, aggregator, analyst]}
+      - {id: substitute.kind, class: substitute_relation, type: enum, enum: [drop_in, functional_equivalent, upgrade, cross_reference]}
+    items:
+      - {content: "Manufacturer, distributor, or analyst substitutes", fields: [substitute.source_part, substitute.target_part, substitute.declared_by]}
+      - {content: "typed as drop-in, functional equivalent, upgrade, or cross-reference", fields: [substitute.kind]}
+
+  - id: media
+    label: Media
+    spec_content: "Product images and diagrams, link and hash only unless the licence permits copies"
+    fields:
+      - {id: media.kind, class: document_reference, type: enum, enum: [image, diagram, video]}
+      - {id: media.uri, class: document_reference, type: uri}
+      - {id: media.sha256, class: document_reference, type: hash}
+      - {id: media.credit, class: document_reference, type: text, note: "Credit text and link that a licence requires to be shown."}
+    items:
+      - {content: Product images and diagrams, fields: [media.kind, media.uri]}
+      - {content: link and hash only unless the licence permits copies, fields: [media.sha256, media.credit], unsourced: "No channel publishes a digest or credit field among the documented ones; Nexar terms require image credits."}
+
+channels:
+  - id: digikey-product-information-v4
+    name: DigiKey Product Information API v4
+    kind: distributor_api
+    source_ids: ["microelectronics:C01"]
+    access: documented
+    documentation:
+      - {uri: "https://developer.digikey.com/node/2360/oas-download", read: true, note: "Swagger 2.0, basePath /products/v4; the portal pages carry no field tables."}
+      - {uri: "https://developer.digikey.com/api-user-agreement", read: true}
+      - {uri: "https://developer.digikey.com/terms", read: false, note: "Redirects to a SAML login."}
+    licence:
+      terms: read
+      terms_uri: "https://developer.digikey.com/api-user-agreement"
+      export_policy: forbidden
+      caching: "Section 5.1(e) forbids using DigiKey Data to update or create your own database; 5.1(d) forbids bulk download; data is deleted on termination."
+      redistribution: "Section 3.2(iv) forbids disclosure to third parties except display on your site or internal application; 3.2(ii) forbids derivative works."
+      attribution: "Section 3.1.4 requires clear attribution of DigiKey as the source."
+      note: "Retained observations conflict with 5.1(e). Onboarding needs DigiKey's written permission or a curated-observation route; rate limit per second, ten-minute suspension."
+    fields:
+      - {native: ProductDetails.SearchLocaleUsed.Currency, mapped: [price.currency]}
+      - {native: ProductDetails.SearchLocaleUsed.Language, mapped: [part.description_language]}
+      - {native: ProductDetails.SearchLocaleUsed.Site, raw_only: "Request sales site that selects the price list; kept in the raw capture to qualify each price observation."}
+      - {native: [ProductDetails.AccountIdUsed, ProductDetails.CustomerIdUsed], excluded: "Caller account identifiers, not part information."}
+      - {native: Product.Description.ProductDescription, mapped: [part.description_short]}
+      - {native: Product.Description.DetailedDescription, mapped: [part.description_long]}
+      - {native: Product.Manufacturer.Id, raw_only: "Distributor-native manufacturer key; a source anchor for organization matching."}
+      - {native: Product.Manufacturer.Name, mapped: [part.manufacturer, organization.alias]}
+      - {native: Product.ManufacturerProductNumber, mapped: [part.mpn]}
+      - {native: Product.UnitPrice, excluded: "Single price without a quantity; the specification rejects a price break without quantity."}
+      - {native: Product.ProductUrl, mapped: [offer.product_uri]}
+      - {native: Product.DatasheetUrl, mapped: [document.uri, document.kind]}
+      - {native: Product.PhotoUrl, mapped: [media.uri, media.kind]}
+      - {native: Product.PrimaryVideoUrl, mapped: [media.uri, media.kind]}
+      - {native: Product.ProductVariations.DigiKeyProductNumber, mapped: [offer.sku]}
+      - {native: Product.ProductVariations.PackageType.Name, mapped: [offer.packaging]}
+      - {native: Product.ProductVariations.PackageType.Id, raw_only: "Native packaging code; kept for crosswalk review."}
+      - {native: Product.ProductVariations.StandardPricing.BreakQuantity, mapped: [price.quantity]}
+      - {native: Product.ProductVariations.StandardPricing.UnitPrice, mapped: [price.unit_price, price.customer_class]}
+      - {native: [Product.ProductVariations.StandardPricing.TotalPrice, Product.ProductVariations.MyPricing.TotalPrice], excluded: "Derived as quantity times unit price."}
+      - {native: [Product.ProductVariations.MyPricing.BreakQuantity, Product.ProductVariations.MyPricing.UnitPrice], excluded: "Account-specific pricing is the account holder's confidential commercial data."}
+      - {native: Product.ProductVariations.MarketPlace, raw_only: "Third-party marketplace flag; qualifies the supplier but is not an authorization claim."}
+      - {native: Product.ProductVariations.TariffActive, mapped: [price.tax_basis]}
+      - {native: [Product.ProductVariations.Supplier.Id, Product.ProductVariations.Supplier.Name], raw_only: "Marketplace fulfilment party; DigiKey stays the offering supplier."}
+      - {native: Product.ProductVariations.QuantityAvailableforPackageType, mapped: [stock.quantity, stock.kind]}
+      - {native: Product.ProductVariations.MaxQuantityForDistribution, mapped: [offer.maximum_order_quantity]}
+      - {native: Product.ProductVariations.MinimumOrderQuantity, mapped: [offer.minimum_order_quantity]}
+      - {native: Product.ProductVariations.StandardPackage, mapped: [offer.pack_quantity]}
+      - {native: Product.ProductVariations.DigiReelFee, excluded: "Reeling service fee; purchasing costs are outside the boundary."}
+      - {native: Product.QuantityAvailable, excluded: "Sum over variations; derived from the per-variation stock."}
+      - {native: Product.ProductStatus.Status, mapped: [lifecycle.status]}
+      - {native: Product.ProductStatus.Id, raw_only: "Native status code; the enum is not documented."}
+      - {native: [Product.Discontinued, Product.EndOfLife], mapped: [lifecycle.status]}
+      - {native: Product.BackOrderNotAllowed, excluded: "Ordering behaviour; purchasing is outside the boundary."}
+      - {native: [Product.NormallyStocking, Product.Ncnr], raw_only: "Distributor stocking and return terms; no supply field."}
+      - {native: Product.Parameters.ParameterId, mapped: [parameter.native_code]}
+      - {native: Product.Parameters.ParameterText, mapped: [parameter.native_name]}
+      - {native: Product.Parameters.ParameterType, raw_only: "Value shape hint (range, unit of measure); used by the parser, not stored as a claim."}
+      - {native: Product.Parameters.ValueId, raw_only: "Native value code; kept for crosswalk review."}
+      - {native: Product.Parameters.ValueText, mapped: [parameter.raw_value]}
+      - {native: Product.BaseProductNumber.Name, mapped: [model.name]}
+      - {native: Product.BaseProductNumber.Id, raw_only: "Native key of the base product."}
+      - {native: Product.Category.CategoryId, mapped: [part.vendor_category_code]}
+      - {native: Product.Category.Name, mapped: [part.vendor_category]}
+      - {native: Product.Category.ParentId, raw_only: "Category tree position; kept for the category crosswalk."}
+      - {native: [Product.Category.ProductCount, Product.Category.NewProductCount, Product.Category.ImageUrl, Product.Category.SeoDescription, Product.Category.ChildCategories], excluded: "Catalogue statistics and marketing content, not part information."}
+      - {native: Product.DateLastBuyChance, mapped: [lifecycle.last_time_buy_date]}
+      - {native: Product.ManufacturerLeadWeeks, mapped: [leadtime.factory_days]}
+      - {native: Product.ManufacturerPublicQuantity, mapped: [stock.quantity, stock.kind]}
+      - {native: Product.Series.Name, mapped: [part.series]}
+      - {native: Product.Series.Id, raw_only: "Native series key."}
+      - {native: Product.ShippingInfo, raw_only: "Free-text shipping restriction; no typed field."}
+      - {native: Product.Classifications.ReachStatus, mapped: [compliance.reach_svhc]}
+      - {native: Product.Classifications.RohsStatus, mapped: [compliance.rohs_status]}
+      - {native: Product.Classifications.MoistureSensitivityLevel, mapped: [physical.msl]}
+      - {native: Product.Classifications.ExportControlClassNumber, mapped: [trade.export_classification, trade.jurisdiction]}
+      - {native: Product.Classifications.HtsusCode, mapped: [trade.tariff_code, trade.jurisdiction]}
+      - {native: Product.OtherNames, mapped: [part.alias]}
+      - {native: ProductSubstitute.SubstituteType, mapped: [substitute.kind, substitute.declared_by]}
+      - {native: [ProductSubstitute.Manufacturer.Name, ProductSubstitute.ManufacturerProductNumber], mapped: [substitute.target_part, substitute.source_part]}
+      - {native: [ProductSubstitute.ProductUrl, ProductSubstitute.Description, ProductSubstitute.UnitPrice, ProductSubstitute.QuantityAvailable, ProductSubstitute.Manufacturer.Id], excluded: "Copies of the substitute's own product record, which is read separately."}
+      - {native: ProductSubstitute.DigiKeyProductNumber, raw_only: "Lookup key for the substitute's own product record."}
+      - {native: MediaLinks.MediaType, mapped: [media.kind, document.kind]}
+      - {native: MediaLinks.Title, mapped: [document.title]}
+      - {native: MediaLinks.Url, mapped: [media.uri, document.uri]}
+      - {native: [MediaLinks.SmallPhoto, MediaLinks.Thumbnail], excluded: "Derived image renditions of MediaLinks.Url."}
+      - {native: "PricingOptionsForQuantityResponse.*", excluded: "Quote for a requested quantity; quoting is outside the boundary."}
+      - {native: [KeywordResponse.FilterOptions, KeywordResponse.ProductsCount, KeywordResponse.AppliedParametricFiltersDto], excluded: "Search facets and counts, not part information; KeywordResponse.Products repeats the Product fields."}
+
+  - id: mouser-search-api
+    name: Mouser Search API (V1 and V2)
+    kind: distributor_api
+    source_ids: ["microelectronics:C02"]
+    access: documented
+    documentation:
+      - {uri: "https://api.mouser.com/api/docs/V2", read: true, note: "Swagger 2.0, read in full; MouserPart definition."}
+      - {uri: "https://api.mouser.com/api/docs/V1", read: true, note: "Same MouserPart field set; read partly."}
+      - {uri: "https://www.mouser.com/api-hub/", read: false, note: "Timed out three times on 2026-12-09."}
+    licence:
+      terms: not_read
+      export_policy: unknown
+      caching: "Unknown: every www.mouser.com page, including the API hub and terms candidates, timed out; the swagger has no terms."
+      redistribution: "Unknown for the same reason; treat as forbidden until the terms are reviewed."
+      blocker: "Mouser API terms were not reachable on 2026-12-09; source-terms review must read them before sampling."
+    fields:
+      - {native: MouserPart.Availability, raw_only: "Display text duplicating AvailabilityInStock; kept for parser checks."}
+      - {native: MouserPart.AvailabilityInStock, mapped: [stock.quantity, stock.kind]}
+      - {native: [MouserPart.AvailableOnOrder, MouserPart.AvailabilityOnOrder.Quantity], mapped: [stock.quantity, stock.kind]}
+      - {native: MouserPart.AvailabilityOnOrder.Date, mapped: [stock.expected_on]}
+      - {native: MouserPart.FactoryStock, mapped: [stock.quantity, stock.kind]}
+      - {native: MouserPart.DataSheetUrl, mapped: [document.uri, document.kind]}
+      - {native: MouserPart.Description, mapped: [part.description_short]}
+      - {native: MouserPart.ImagePath, mapped: [media.uri, media.kind]}
+      - {native: [MouserPart.Category, MouserPart.MouserProductCategory], mapped: [part.vendor_category]}
+      - {native: MouserPart.LeadTime, mapped: [leadtime.factory_days]}
+      - {native: [MouserPart.LifecycleStatus, MouserPart.IsDiscontinued], mapped: [lifecycle.status]}
+      - {native: MouserPart.Manufacturer, mapped: [part.manufacturer, organization.alias]}
+      - {native: MouserPart.ActualMfrName, raw_only: "Undocumented relation to Manufacturer (brand or legal entity); decide at sampling."}
+      - {native: MouserPart.ManufacturerPartNumber, mapped: [part.mpn]}
+      - {native: MouserPart.Min, mapped: [offer.minimum_order_quantity]}
+      - {native: MouserPart.Mult, mapped: [offer.order_multiple]}
+      - {native: MouserPart.SalesMaximumOrderQty, mapped: [offer.maximum_order_quantity]}
+      - {native: MouserPart.MouserPartNumber, mapped: [offer.sku]}
+      - {native: MouserPart.ProductAttributes.AttributeName, mapped: [parameter.native_name]}
+      - {native: MouserPart.ProductAttributes.AttributeValue, mapped: [parameter.raw_value]}
+      - {native: MouserPart.ProductAttributes.AttributeCost, raw_only: "Undocumented; kept until a sample shows its meaning."}
+      - {native: MouserPart.PriceBreaks.Quantity, mapped: [price.quantity]}
+      - {native: MouserPart.PriceBreaks.RawPrice, mapped: [price.unit_price, price.customer_class]}
+      - {native: MouserPart.PriceBreaks.Currency, mapped: [price.currency]}
+      - {native: MouserPart.PriceBreaks.Price, excluded: "Formatted string duplicate of RawPrice."}
+      - {native: request.mouserPaysCustomsAndDuties, mapped: [price.tax_basis]}
+      - {native: MouserPart.SurchargeMessages, raw_only: "Free-text surcharge notes that qualify a price; no typed field."}
+      - {native: MouserPart.AlternatePackagings.APMfrPN, raw_only: "Names another orderable variant of the same part; resolved by identity matching, not stored."}
+      - {native: MouserPart.ProductDetailUrl, mapped: [offer.product_uri]}
+      - {native: MouserPart.Reeling, raw_only: "Reeling service availability; no supply field."}
+      - {native: MouserPart.ROHSStatus, mapped: [compliance.rohs_status]}
+      - {native: MouserPart.REACH-SVHC, mapped: [compliance.reach_svhc]}
+      - {native: MouserPart.SuggestedReplacement, mapped: [substitute.target_part, substitute.declared_by]}
+      - {native: MouserPart.UnitWeightKg.UnitWeight, mapped: [physical.weight]}
+      - {native: MouserPart.StandardCost.Standardcost, excluded: "Undocumented cost without quantity or currency; a price without them is rejected."}
+      - {native: [MouserPart.ProductCompliance.ComplianceName, MouserPart.ProductCompliance.ComplianceValue], mapped: [trade.tariff_code, trade.export_classification, trade.jurisdiction]}
+      - {native: [MouserPart.TradeCompliance.ComplianceName, MouserPart.TradeCompliance.ComplianceValue], mapped: [trade.tariff_code, trade.export_classification, trade.jurisdiction]}
+      - {native: MouserPart.TradeCompliance.ComplianceDescription, raw_only: "Label text of the code system; kept for review."}
+      - {native: [MouserPart.RestrictionMessage, MouserPart.InfoMessages], raw_only: "Free-text sale restrictions and notices; no typed field."}
+      - {native: [MouserPart.RTM, MouserPart.IPCCode], raw_only: "Undocumented codes; kept until a sample shows their meaning."}
+      - {native: [MouserPart.MultiSimBlue, MouserPart.SField, MouserPart.VNum, MouserPart.PID], excluded: "Undocumented internal identifiers with no part meaning."}
+      - {native: [SearchResponse.NumberOfResult, SearchResponseRoot.Errors], excluded: "Response envelope, not part information."}
+
+  - id: nexar-supply-graphql
+    name: Nexar (Octopart) Supply GraphQL API
+    kind: aggregator_api
+    source_ids: ["microelectronics:C03"]
+    access: partial
+    blocker: "The full type list is published only through the GraphQL schema on the data endpoint (introspection, Voyager), which this task may not call. Document, image, CAD and description types are named as plan features only; read the schema at onboarding."
+    documentation:
+      - {uri: "https://support.nexar.com/support/solutions/articles/101000472564-query-templates", read: true}
+      - {uri: "https://support.nexar.com/support/solutions/articles/101000434624-supply-life-cycle-information-for-parts", read: true, note: "Factory lead time article."}
+      - {uri: "https://support.nexar.com/support/solutions/articles/101000434631-supply-similar-parts", read: true}
+      - {uri: "https://support.nexar.com/support/solutions/articles/101000567001-changes-on-offer-id", read: true}
+      - {uri: "https://nexar.com/compare-plans", read: true}
+      - {uri: "https://nexar.com/api/legal", read: true}
+      - {uri: "https://octopart.com/api/v4/reference", read: false, note: "HTTP 403."}
+    licence:
+      terms: read
+      terms_uri: "https://nexar.com/api/legal"
+      export_policy: forbidden
+      caching: "Section 1.2(vi) forbids caching or storing data for more than 24 hours; 1.6 forbids historical pricing and inventory trends."
+      redistribution: "Content may be shown only through your Applications (1.1, 1.2(ii)); no self-hosting of datasheets or images (1.2(v))."
+      attribution: "Section 1.4 requires a followable link to octopart.com or the part page; images need their credit link."
+      note: "Price and stock observations cannot be retained as a time series; at most 24-hour display caches. Distributors may not use pricing and availability (1.5)."
+    fields:
+      - {native: [SupPart.id, SupPart.manufacturer.id, SupPart.sellers.company.id, SupOffer.id], raw_only: "Aggregator-native keys; source anchors for matching. SupOffer.id became a string in January 2025."}
+      - {native: SupPart.name, excluded: "Display name combining manufacturer and MPN; duplicate."}
+      - {native: SupPart.mpn, mapped: [part.mpn]}
+      - {native: SupPart.shortDescription, mapped: [part.description_short]}
+      - {native: SupPart.totalAvail, excluded: "Aggregate across sellers; derived and a prohibited inventory trend if retained."}
+      - {native: SupPart.manufacturer.name, mapped: [part.manufacturer, organization.alias]}
+      - {native: [SupPart.manufacturer.isVerified, SupPart.sellers.company.isVerified], raw_only: "Aggregator verification flag of its own company record."}
+      - {native: SupPart.manufacturer.homepageUrl, mapped: [organization.website]}
+      - {native: SupPart.category.id, mapped: [part.vendor_category_code]}
+      - {native: SupPart.category.name, mapped: [part.vendor_category]}
+      - {native: [SupCategory.path, SupCategory.parentId], raw_only: "Category tree position; kept for the category crosswalk."}
+      - {native: SupCategory.numParts, excluded: "Catalogue statistic."}
+      - {native: SupPart.medianPrice1000, excluded: "Aggregator-computed median, not a supplier price break; retention would be a prohibited trend."}
+      - {native: SupPart.specs.value, mapped: [parameter.raw_value]}
+      - {native: SupPart.specs.displayValue, excluded: "Formatted duplicate of value."}
+      - {native: [SupPart.specs.unitsName, SupPart.specs.unitsSymbol], mapped: [parameter.unit]}
+      - {native: SupPart.specs.attribute.name, mapped: [parameter.native_name]}
+      - {native: SupPart.specs.attribute.shortname, mapped: [parameter.native_code]}
+      - {native: "SupPart.specs[lifecyclestatus]", mapped: [lifecycle.status]}
+      - {native: SupPart.similarParts, mapped: [substitute.target_part, substitute.kind, substitute.declared_by]}
+      - {native: SupPart.estimatedFactoryLeadDays, raw_only: "Aggregator estimate derived from distributor offers, not a supplier observation."}
+      - {native: SupPart.sellers.company.name, mapped: [offer.supplier]}
+      - {native: SupPart.sellers.isAuthorized, mapped: [offer.authorized]}
+      - {native: SupOffer.sku, mapped: [offer.sku]}
+      - {native: SupOffer.inventoryLevel, mapped: [stock.quantity, stock.kind]}
+      - {native: SupOffer.moq, mapped: [offer.minimum_order_quantity]}
+      - {native: SupOffer.clickUrl, mapped: [offer.product_uri]}
+      - {native: SupOffer.factoryLeadDays, mapped: [leadtime.factory_days]}
+      - {native: SupOffer.prices.quantity, mapped: [price.quantity]}
+      - {native: SupOffer.prices.price, mapped: [price.unit_price]}
+      - {native: SupOffer.prices.currency, mapped: [price.currency]}
+      - {native: [SupOffer.prices.convertedPrice, SupOffer.prices.convertedCurrency, SupOffer.prices.conversionRate], excluded: "Estimated currency conversion; the source currency is kept."}
+      - {native: [SupSearch.specAggs, SupSearch.hits, SupSearch.total], excluded: "Search aggregations and counts, not part information."}
+
+  - id: inventree-1-7-3
+    name: InvenTree REST API, release 1.7.3 (API 570)
+    kind: counterpart_api
+    source_ids: []
+    access: documented
+    documentation:
+      - {uri: "https://docs.inventree.org/en/stable/api/schema/", read: true, note: "API version 570."}
+      - {uri: "https://raw.githubusercontent.com/inventree/InvenTree/1.7.3/src/backend/InvenTree/company/serializers.py", read: true}
+      - {uri: "https://raw.githubusercontent.com/inventree/InvenTree/1.7.3/src/backend/InvenTree/part/serializers.py", read: true}
+      - {uri: "https://raw.githubusercontent.com/inventree/InvenTree/1.7.3/src/backend/InvenTree/common/serializers.py", read: true}
+      - {uri: "https://raw.githubusercontent.com/inventree/InvenTree/1.7.3/src/backend/InvenTree/common/models.py", read: true}
+    licence:
+      terms: read
+      terms_uri: "https://github.com/inventree/InvenTree/blob/master/LICENSE"
+      export_policy: owner_private
+      caching: "MIT-licensed software; the instance data is the owner's and may be retained."
+      redistribution: "Owner-private: values leave KN only back to the owner's instances."
+      note: "The exchange ledger, not this matrix, decides field ownership and write direction."
+    fields:
+      - {native: [Company.pk, ManufacturerPart.pk, SupplierPart.pk, SupplierPriceBreak.pk, Part.pk, PartCategory.pk, Parameter.pk, ParameterTemplate.pk, Attachment.pk], raw_only: "Counterpart keys; held as bindings in the exchange ledger."}
+      - {native: Company.name, mapped: [organization.name]}
+      - {native: Company.website, mapped: [organization.website]}
+      - {native: Company.tax_id, mapped: [organization.tax_id]}
+      - {native: [Company.is_manufacturer, Company.is_supplier], mapped: [organization.role]}
+      - {native: [Company.is_customer, Company.is_internal, Company.active, Company.description, Company.link, Company.currency], raw_only: "Owner's commercial relations and notes; counterpart-owned and never exported."}
+      - {native: [Company.phone, Company.email, Company.contact, Contact.name, Contact.email, Contact.phone, Contact.role], excluded: "Personal and contact data are outside the boundary."}
+      - {native: Company.primary_address, mapped: [organization.country]}
+      - {native: [Address.line1, Address.line2, Address.postal_city, Address.postal_code, Address.province, Address.phone, Address.email, Address.shipping_notes, Address.internal_shipping_notes], excluded: "Address detail beyond the country is outside the boundary."}
+      - {native: Address.country, mapped: [organization.country]}
+      - {native: Company.image, excluded: "Uploaded logo; not part information."}
+      - {native: [Company.parts_supplied, Company.parts_manufactured], excluded: "Derived counts."}
+      - {native: [Company.tags, ManufacturerPart.tags, SupplierPart.tags, Part.tags, Attachment.tags, Tag.name, Tag.slug], raw_only: "Tags map to tag concepts in the semantic model, not to supply fields."}
+      - {native: [Company.parameters, ManufacturerPart.parameters, SupplierPart.parameters, Part.parameters], mapped: [parameter.field_id]}
+      - {native: [Company.duplicate, ManufacturerPart.duplicate, SupplierPart.duplicate, Part.duplicate, Part.existing_image, Part.initial_stock, Part.initial_supplier, Part.copy_category_parameters], excluded: "Write-only creation options."}
+      - {native: ManufacturerPart.manufacturer, mapped: [part.manufacturer]}
+      - {native: ManufacturerPart.MPN, mapped: [part.mpn]}
+      - {native: ManufacturerPart.description, mapped: [part.description_short]}
+      - {native: ManufacturerPart.link, mapped: [document.uri, document.kind]}
+      - {native: [ManufacturerPart.part, SupplierPart.part], raw_only: "Link to the owner's internal part; a binding, never a merge."}
+      - {native: [ManufacturerPart.barcode_hash, SupplierPart.barcode_hash, Part.barcode_hash], excluded: "Derived read-only barcode digest."}
+      - {native: [ManufacturerPart.pretty_name, ManufacturerPart.part_detail, ManufacturerPart.manufacturer_detail, SupplierPart.pretty_name, SupplierPart.part_detail, SupplierPart.supplier_detail, SupplierPart.manufacturer_detail, SupplierPart.manufacturer_part_detail, SupplierPart.MPN, SupplierPriceBreak.supplier, SupplierPriceBreak.supplier_detail, SupplierPriceBreak.part_detail], excluded: "Read-only nested copies of other resources."}
+      - {native: SupplierPart.supplier, mapped: [offer.supplier]}
+      - {native: SupplierPart.SKU, mapped: [offer.sku]}
+      - {native: SupplierPart.manufacturer_part, mapped: [offer.variant]}
+      - {native: SupplierPart.packaging, mapped: [offer.packaging]}
+      - {native: SupplierPart.pack_quantity, mapped: [offer.pack_quantity]}
+      - {native: SupplierPart.pack_quantity_native, excluded: "Derived from pack_quantity in the part's units."}
+      - {native: SupplierPart.available, mapped: [stock.quantity, stock.kind]}
+      - {native: SupplierPart.availability_updated, mapped: [stock.observed_at]}
+      - {native: SupplierPart.description, mapped: [part.description_short]}
+      - {native: SupplierPart.link, mapped: [offer.product_uri]}
+      - {native: [SupplierPart.note, SupplierPart.active, SupplierPart.primary, SupplierPart.updated], raw_only: "Owner preferences and change cursor; counterpart-owned."}
+      - {native: [SupplierPart.in_stock, SupplierPart.on_order], excluded: "Owner inventory and orders; stock control is outside the boundary."}
+      - {native: SupplierPart.price_breaks, excluded: "Nested copy of the SupplierPriceBreak resource."}
+      - {native: SupplierPriceBreak.part, mapped: [offer.sku]}
+      - {native: SupplierPriceBreak.quantity, mapped: [price.quantity]}
+      - {native: SupplierPriceBreak.price, mapped: [price.unit_price, price.customer_class]}
+      - {native: SupplierPriceBreak.price_currency, mapped: [price.currency]}
+      - {native: SupplierPriceBreak.updated, mapped: [price.observed_at]}
+      - {native: [Part.name, Part.IPN, Part.description, Part.revision, Part.revision_of, Part.variant_of, Part.keywords, Part.units, Part.link, Part.active, Part.category, Part.full_name], raw_only: "Owner's internal part, counterpart-owned; it binds to a product model or manufacturer part and is never merged."}
+      - {native: [Part.image, Part.thumbnail], excluded: "Uploaded image without licence metadata."}
+      - {native: [Part.assembly, Part.component, Part.consumable, Part.is_template, Part.locked, Part.purchaseable, Part.salable, Part.testable, Part.trackable, Part.virtual, Part.default_expiry, Part.default_location, Part.default_location_detail, Part.minimum_stock, Part.maximum_stock, Part.starred, Part.category_name, Part.category_detail, Part.category_path], excluded: "Inventory management settings and display copies, outside the boundary."}
+      - {native: [Part.pricing_min, Part.pricing_max, Part.pricing_updated, Part.price_breaks, Part.in_stock, Part.total_in_stock, Part.unallocated_stock, Part.external_stock, Part.ordering, Part.building, Part.scheduled_to_build, Part.allocated_to_build_orders, Part.allocated_to_sales_orders, Part.variant_stock, Part.stock_item_count, Part.required_for_build_orders, Part.required_for_sales_orders, Part.revision_count], excluded: "Owner pricing, stock, and order aggregates; outside the boundary."}
+      - {native: [Part.creation_date, Part.creation_user, Part.responsible, Parameter.updated_by, Attachment.upload_user, Attachment.user_detail], excluded: "User references are personal data."}
+      - {native: [PartCategory.name, PartCategory.description, PartCategory.parent, PartCategory.pathstring, PartCategory.parameters], raw_only: "Owner categories crosswalk to KN schemes by analyst review."}
+      - {native: [PartCategory.default_location, PartCategory.default_keywords, PartCategory.level, PartCategory.part_count, PartCategory.subcategories, PartCategory.path, PartCategory.starred, PartCategory.structural, PartCategory.icon, PartCategory.parent_default_location], excluded: "Inventory settings, statistics, and display data."}
+      - {native: ParameterTemplate.name, mapped: [parameter.native_name]}
+      - {native: ParameterTemplate.units, mapped: [parameter.unit]}
+      - {native: [ParameterTemplate.description, ParameterTemplate.model_type, ParameterTemplate.checkbox, ParameterTemplate.choices, ParameterTemplate.selectionlist, ParameterTemplate.enabled, ParameterTemplate.unique], raw_only: "Template value domain; compared with the dictionary row at profile time."}
+      - {native: Parameter.template, mapped: [parameter.field_id]}
+      - {native: Parameter.data, mapped: [parameter.raw_value]}
+      - {native: Parameter.data_numeric, raw_only: "Pint conversion of data into the template unit; KN recomputes from data and unit."}
+      - {native: [Parameter.note, Parameter.model_type, Parameter.model_id, Parameter.updated], raw_only: "Owner note, binding target, and change cursor."}
+      - {native: Attachment.link, mapped: [document.uri]}
+      - {native: Attachment.comment, mapped: [document.title]}
+      - {native: Attachment.attachment, raw_only: "Uploaded file; bytes are exchanged only where the licence permits."}
+      - {native: [Attachment.filename, Attachment.file_size, Attachment.is_image, Attachment.upload_date, Attachment.model_type, Attachment.model_id], raw_only: "File metadata and binding target."}
+      - {native: Attachment.thumbnail, excluded: "Derived rendition."}
+      - {native: "StockItem.*", excluded: "Owner inventory; only an optional read-only aggregate is exchanged, and it is not vendor information."}
+
+  - id: nxp-product-pages
+    name: NXP product family pages (MCX N)
+    kind: manufacturer_web
+    source_ids: ["microelectronics:V03", "microelectronics:V04", "microelectronics:V13"]
+    access: partial
+    blocker: "The part page and the Buy/Parametrics section are rendered by script; ordering code, packing, MOQ, price, ECCN, HTS, and CAD labels were not visible. Only the Package/Quality tab is static."
+    documentation:
+      - {uri: "https://www.nxp.com/products/MCX-N94-N54-N53-N52-N24?tab=Package_Quality_Tab", read: true}
+      - {uri: "https://www.nxp.com/products/MCX-N94-N54-N53-N52-N24", read: true, note: "Static text only; documentation section read as a summary."}
+      - {uri: "https://www.nxp.com/part/MCXN947VDFT", read: false, note: "HTTP 200 with navigation and heading only."}
+      - {uri: "https://www.nxp.com/company/about-nxp/terms-of-use:TERMSOFUSE", read: true}
+    licence:
+      terms: read
+      terms_uri: "https://www.nxp.com/company/about-nxp/terms-of-use:TERMSOFUSE"
+      export_policy: restricted
+      caching: "Content may be reproduced unmodified for personal non-commercial use only; other use needs NXP's written consent."
+      redistribution: "Forbidden without consent; notices must be kept. NXP documentation accessed through its MCP services may not train AI models."
+      note: "Keep documents as link-and-hash references; facts enter as cited curated observations."
+    fields:
+      - {native: "Package_Quality.Part/Package", mapped: [part.mpn, part.package_code, physical.package_type]}
+      - {native: "Package_Quality.12NC", mapped: [variant.manufacturer_code]}
+      - {native: Package_Quality.Status, mapped: [lifecycle.status]}
+      - {native: "Package_Quality.Material Declaration", mapped: [compliance.material_declaration]}
+      - {native: Package_Quality.PbFree, mapped: [compliance.lead_free]}
+      - {native: "Package_Quality.EU RoHS", mapped: [compliance.rohs_status, trade.jurisdiction]}
+      - {native: "Package_Quality.Halogen Free", mapped: [compliance.halogen_free]}
+      - {native: "Package_Quality.RHF Indicator", raw_only: "NXP-specific RoHS and halogen indicator code; meaning not documented on the page."}
+      - {native: "Package_Quality.REACH SVHC", mapped: [compliance.reach_svhc]}
+      - {native: "Package_Quality.Safe Assure Functional Safety", raw_only: "Functional-safety programme flag; no supply field."}
+      - {native: "Package_Quality.Moisture Sensitivity Level (MSL)", mapped: [physical.msl]}
+      - {native: "Package_Quality.Peak Package Body Temperature(PPT)", mapped: [physical.peak_reflow_temp]}
+      - {native: "Package_Quality.Maximum Time at Peak Temperature(s)", mapped: [physical.peak_reflow_time]}
+      - {native: "Package_Quality.Lead Free Soldering", raw_only: "Sub-headers were not extractable; read at sampling."}
+      - {native: "Package_Quality.Certificate Of Analysis (CoA)", mapped: [document.uri, document.kind]}
+      - {native: Documentation.Rev, mapped: [document.revision]}
+      - {native: Documentation.date, mapped: [document.published_on]}
+      - {native: "Documentation.Account Required", mapped: [document.rights]}
+
+  - id: bosch-sensortec-product-pages
+    name: Bosch Sensortec product page and datasheet (BMI270)
+    kind: manufacturer_web
+    source_ids: ["microelectronics:V17"]
+    access: documented
+    documentation:
+      - {uri: "https://www.bosch-sensortec.com/products/motion-sensors/imus/bmi270/", read: true}
+      - {uri: "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmi270-ds000.PDF", read: true, note: "Revision 1.6, March 2026, BST-BMI270-DS000-08."}
+      - {uri: "https://www.bosch-sensortec.com/en/imprint.html", read: true, note: "Corporate information (legal note), effective 2019-11-25; also served at /corporate-information/."}
+    licence:
+      terms: read
+      terms_uri: "https://www.bosch-sensortec.com/en/imprint.html"
+      export_policy: restricted
+      caching: "Not addressed: the copyright clause names no storage, database, automated access, or AI-training rule."
+      redistribution: "Content 'may not be copied, disseminated, altered or made accessible to third parties for commercial purposes'; the site grants no licence to Bosch intellectual property."
+      note: "Keep documents as link-and-hash references; facts enter as cited observations. The delivery terms PDF is not a content licence."
+    fields:
+      - {native: "ProductPage.Package size", mapped: [physical.length, physical.width, physical.height, physical.pin_count, physical.package_type]}
+      - {native: "ProductPage.Technical parameters", mapped: [parameter.native_name, parameter.raw_value]}
+      - {native: "ProductPage.Documents (ID, title)", mapped: [document.number, document.title, document.kind, document.uri]}
+      - {native: "ProductPage.Distributor order table", raw_only: "Manufacturer-hosted snapshot of distributor stock; stock comes from the distributor's own permitted channel."}
+      - {native: ProductPage.Software, raw_only: "Driver and fusion software links; SDK support is a dictionary parameter set by curation."}
+      - {native: "Datasheet.Document revision", mapped: [document.revision]}
+      - {native: "Datasheet.Document release date", mapped: [document.published_on]}
+      - {native: "Datasheet.Document number", mapped: [document.number]}
+      - {native: "Datasheet.Sales Part Number", mapped: [variant.manufacturer_code]}
+      - {native: "Datasheet.Specification tables", mapped: [parameter.min, parameter.typ, parameter.max, parameter.unit, parameter.conditions, parameter.qualifier]}
+      - {native: "Datasheet.Package outline dimensions", mapped: [physical.length, physical.width, physical.height]}
+      - {native: "Datasheet.Moisture sensitivity level", mapped: [physical.msl]}
+      - {native: "Datasheet.Soldering guidelines", mapped: [physical.peak_reflow_temp, physical.peak_reflow_time]}
+      - {native: "Datasheet.Environmental safety", mapped: [compliance.rohs_status, compliance.halogen_free, compliance.lead_free]}
+      - {native: ["Datasheet.Marking", "Datasheet.Engineering samples", "Datasheet.Landing pattern recommendation", "Datasheet.Document history"], raw_only: "Marking codes, sample marks, land pattern, and revision history; no typed field, kept for review."}
+      - {native: "Datasheet.Legal disclaimer", excluded: "Legal text, not part information."}
+
+  - id: sensirion-product-pages
+    name: Sensirion product catalogue pages (SHT45)
+    kind: manufacturer_web
+    source_ids: ["microelectronics:V20"]
+    access: documented
+    documentation:
+      - {uri: "https://sensirion.com/products/catalog/SHT45", read: true}
+    licence:
+      terms: not_read
+      export_policy: unknown
+      caching: "Unknown: the legal notice holds no content-use clause."
+      redistribution: "Treat as forbidden; keep link-and-hash references."
+      blocker: "https://sensirion.com/legal-notice and its disclaimer page were read on 2026-12-09 and hold no copyright or content-use clause; the general terms of sale and purchase PDFs linked there were not read."
+    fields:
+      - {native: "Specification table", mapped: [parameter.native_name, parameter.raw_value]}
+      - {native: "Specification.Size (LxWxH)", mapped: [physical.length, physical.width, physical.height]}
+      - {native: "Specification.Packaging size", mapped: [variant.standard_pack_quantity, variant.packaging]}
+      - {native: "Downloads (title, date, type, size)", mapped: [document.title, document.published_on, document.kind, document.uri]}
+      - {native: "Downloads.REACH and RoHS declaration", mapped: [document.kind, compliance.material_declaration]}
+      - {native: ["Buy now", "See inventory", "Contact sales"], raw_only: "Links to distributor stock and sales contact; not part information."}
+
+  - id: st-product-pages
+    name: STMicroelectronics product pages (STM32U5)
+    kind: manufacturer_web
+    source_ids: ["microelectronics:V01", "microelectronics:V02", "microelectronics:V12", "microelectronics:V16"]
+    access: blocked
+    blocker: "www.st.com did not answer the agent's fetcher (two 30-second timeouts each, twice on 2026-12-09) for product, series, solution, and terms pages; the owner's browser opens the site, so the pages need an owner-assisted capture."
+    documentation:
+      - {uri: "https://www.st.com/en/microcontrollers-microprocessors/stm32u585ai.html", read: false}
+      - {uri: "https://www.st.com/content/st_com/en/common/terms-of-use.html", read: false}
+    licence:
+      terms: not_read
+      export_policy: unknown
+      caching: "Unknown."
+      redistribution: "Unknown."
+      blocker: "Terms page unreachable."
+    fields: []
+
+  - id: infineon-product-pages
+    name: Infineon product pages (PSOC 6)
+    kind: manufacturer_web
+    source_ids: ["microelectronics:V05", "microelectronics:V06", "microelectronics:V14", "microelectronics:V15"]
+    access: blocked
+    blocker: "https://www.infineon.com/part/CY8C6247BZI-D54 returned navigation only (product body rendered by script); older product and terms URLs return HTTP 404."
+    documentation:
+      - {uri: "https://www.infineon.com/part/CY8C6247BZI-D54", read: false}
+      - {uri: "https://www.infineon.com/cms/en/about-infineon/company/terms-of-use/", read: false, note: "HTTP 404."}
+    licence:
+      terms: not_read
+      export_policy: unknown
+      caching: "Unknown."
+      redistribution: "Unknown."
+      blocker: "Terms URL returns HTTP 404; the footer link was not reached."
+    fields: []
+
+attribute_dictionary:
+  proposal: domains/microelectronics/seeds/proposals/ontology_and_tags_v1/08_attribute_dictionary.json
+  # Decision kinds. Units are ASCII symbols; supply-model-contracts maps them to the contract
+  # unit registry and to InvenTree ParameterTemplate units. "per_modality" means the unit follows
+  # the sensor modality, and "a|b" lists admissible units by sub-type.
+  decisions:
+    core: {owner: supply-model-contracts, meaning: "Maps to core supply fields of this matrix."}
+    organization: {owner: supply-model-contracts, meaning: "Maps to organization fields; never stored on a part."}
+    parameter: {owner: supply-model-contracts, meaning: "Shared attribute dictionary parameter with a typed value, unit, and condition set."}
+    classification: {owner: microelectronics-domain-contracts, meaning: "A classification or tag relation to the reviewed vocabularies, not a supply field."}
+    domain_observation: {owner: microelectronics-domain-contracts, meaning: "A workload, benchmark, or system measurement with a measurement boundary; owned by the domain observation schema."}
+    domain_provenance: {owner: microelectronics-domain-contracts, meaning: "Design or manufacturing-site provenance of a model or lot; never inferred from brand or headquarters."}
+    domain_class: {owner: microelectronics-domain-contracts, meaning: "Attribute of a domain-added class (facility, IP block)."}
+  rows:
+    - {row: 5, profile: ALL, field: mpn, decision: core, maps_to: [part.mpn]}
+    - {row: 6, profile: ALL, field: model_id, decision: core, maps_to: [model.name, part.revision]}
+    - {row: 7, profile: ALL, field: product_form, decision: classification}
+    - {row: 8, profile: ALL, field: manufacturer_legal_id, decision: core, maps_to: [part.manufacturer]}
+    - {row: 9, profile: ALL, field: product_class_id, decision: classification}
+    - {row: 10, profile: ALL, field: technology_tags, decision: classification}
+    - {row: 11, profile: ALL, field: application_tags, decision: classification}
+    - {row: 12, profile: ALL, field: lifecycle, decision: core, maps_to: [lifecycle.status]}
+    - {row: 13, profile: ALL, field: release_date, decision: core, maps_to: [lifecycle.status, lifecycle.effective_date]}
+    - {row: 14, profile: ALL, field: package, decision: core, maps_to: [part.package_code, physical.pin_count]}
+    - {row: 15, profile: ALL, field: size_xyz, decision: core, maps_to: [physical.length, physical.width, physical.height]}
+    - {row: 16, profile: ALL, field: supply_v_min_max, decision: parameter, id: param.supply_v_min_max, value: range, unit: V, conditions: [rail, limit_kind]}
+    - {row: 17, profile: ALL, field: operating_temp_min_max, decision: parameter, id: param.operating_temp_min_max, value: range, unit: degC, conditions: [temperature_reference, grade]}
+    - {row: 18, profile: ALL, field: process_node, decision: parameter, id: param.process_node, value: text, conditions: [label_source]}
+    - {row: 19, profile: ALL, field: process_material, decision: parameter, id: param.process_material, value: enum, conditions: [evidence_kind]}
+    - {row: 20, profile: ALL, field: qualification, decision: parameter, id: param.qualification, value: list, conditions: [standard, grade]}
+    - {row: 21, profile: ALL, field: security_features, decision: parameter, id: param.security_features, value: list, conditions: [certification_scope]}
+    - {row: 22, profile: ALL, field: hq_country, decision: organization, maps_to: [organization.country]}
+    - {row: 23, profile: ALL, field: control_country, decision: organization, maps_to: [organization.parent]}
+    - {row: 24, profile: ALL, field: design_country, decision: domain_provenance}
+    - {row: 25, profile: ALL, field: wafer_fab_id, decision: domain_provenance}
+    - {row: 26, profile: ALL, field: assembly_site_id, decision: domain_provenance}
+    - {row: 27, profile: ALL, field: final_test_site_id, decision: domain_provenance}
+    - {row: 28, profile: ALL, field: export_classification, decision: core, maps_to: [trade.export_classification, trade.jurisdiction]}
+    - {row: 29, profile: ALL, field: pcn_eol, decision: core, maps_to: [notice.id, notice.kind, notice.published_on, lifecycle.last_time_buy_date, lifecycle.last_ship_date]}
+    - {row: 30, profile: ALL, field: longevity_end, decision: core, maps_to: [lifecycle.longevity_end_date]}
+    - {row: 31, profile: ALL, field: availability, decision: core, maps_to: [stock.quantity, stock.observed_at, offer.supplier, offer.ship_from_region]}
+    - {row: 32, profile: ALL, field: unit_price, decision: core, maps_to: [price.quantity, price.unit_price, price.currency, price.tax_basis, price.observed_at]}
+    - {row: 33, profile: ALL, field: lead_time, decision: core, maps_to: [leadtime.factory_days, leadtime.observed_at, offer.ship_from_region]}
+    - {row: 34, profile: ALL, field: moq, decision: core, maps_to: [offer.minimum_order_quantity, variant.minimum_order_quantity]}
+    - {row: 35, profile: ALL, field: sdk_support, decision: parameter, id: param.sdk_support, value: list, conditions: [sdk_version, os, compiler]}
+    - {row: 36, profile: ALL, field: source_doc, decision: core, maps_to: [document.uri, document.revision]}
+    - {row: 37, profile: ENERGY, field: active_current, decision: parameter, id: param.energy.active_current, value: quantity, unit: uA, conditions: [rail, supply_voltage, clock_frequency, temperature, workload]}
+    - {row: 38, profile: ENERGY, field: sleep_current, decision: parameter, id: param.energy.sleep_current, value: quantity, unit: uA, conditions: [power_mode, retention, rtc_state, wake_source, supply_voltage, temperature]}
+    - {row: 39, profile: ENERGY, field: shutdown_current, decision: parameter, id: param.energy.shutdown_current, value: quantity, unit: uA, conditions: [power_mode, retained_blocks, rail]}
+    - {row: 40, profile: ENERGY, field: wake_latency, decision: parameter, id: param.energy.wake_latency, value: quantity, unit: us, conditions: [from_state, to_state]}
+    - {row: 41, profile: ENERGY, field: wake_energy, decision: domain_observation}
+    - {row: 42, profile: ENERGY, field: active_power, decision: domain_observation}
+    - {row: 43, profile: ENERGY, field: idle_power, decision: domain_observation}
+    - {row: 44, profile: ENERGY, field: energy_per_task, decision: domain_observation}
+    - {row: 45, profile: ENERGY, field: peak_current, decision: parameter, id: param.energy.peak_current, value: quantity, unit: mA, conditions: [burst_duration, rail]}
+    - {row: 46, profile: ENERGY, field: duty_cycle, decision: domain_observation}
+    - {row: 47, profile: ENERGY, field: energy_per_day, decision: domain_observation}
+    - {row: 48, profile: ENERGY, field: battery_capacity_usable, decision: domain_observation}
+    - {row: 49, profile: ENERGY, field: harvested_energy, decision: domain_observation}
+    - {row: 50, profile: MCU_SOC, field: cpu_isa_core, decision: parameter, id: param.mcu_soc.cpu_isa_core, value: list, conditions: [core_type]}
+    - {row: 51, profile: MCU_SOC, field: cpu_frequency, decision: parameter, id: param.mcu_soc.cpu_frequency, value: quantity, unit: MHz, conditions: [operating_point, supply_voltage, temperature]}
+    - {row: 52, profile: MCU_SOC, field: sram_usable, decision: parameter, id: param.mcu_soc.sram_usable, value: quantity, unit: KiB, conditions: [core, ecc, shared_or_reserved]}
+    - {row: 53, profile: MCU_SOC, field: flash_usable, decision: parameter, id: param.mcu_soc.flash_usable, value: quantity, unit: KiB, conditions: [embedded_or_external, boot_requirement]}
+    - {row: 54, profile: MCU_SOC, field: external_memory, decision: parameter, id: param.mcu_soc.external_memory, value: text, conditions: [memory_type, bus_width, max_rate]}
+    - {row: 55, profile: MCU_SOC, field: accelerators, decision: parameter, id: param.mcu_soc.accelerators, value: list, conditions: [variant]}
+    - {row: 56, profile: MCU_SOC, field: peripherals, decision: parameter, id: param.mcu_soc.peripherals, value: list, conditions: []}
+    - {row: 57, profile: MCU_SOC, field: interfaces, decision: parameter, id: param.mcu_soc.interfaces, value: list, conditions: [lanes, rate]}
+    - {row: 58, profile: MCU_SOC, field: rt_latency_jitter, decision: domain_observation}
+    - {row: 59, profile: MCU_SOC, field: coremark, decision: domain_observation}
+    - {row: 60, profile: MCU_SOC, field: ulpmark, decision: domain_observation}
+    - {row: 61, profile: MCU_SOC, field: boot_time, decision: domain_observation}
+    - {row: 62, profile: MCU_SOC, field: os_rtos, decision: parameter, id: param.mcu_soc.os_rtos, value: list, conditions: [version]}
+    - {row: 63, profile: AI, field: accelerator_arch, decision: parameter, id: param.ai.accelerator_arch, value: enum, conditions: []}
+    - {row: 64, profile: AI, field: precision_supported, decision: parameter, id: param.ai.precision_supported, value: list, conditions: [accumulation_precision]}
+    - {row: 65, profile: AI, field: peak_compute, decision: parameter, id: param.ai.peak_compute, value: quantity, unit: "GOPS|TOPS", conditions: [ops_definition, precision, sparsity]}
+    - {row: 66, profile: AI, field: model_id, decision: domain_observation}
+    - {row: 67, profile: AI, field: accuracy, decision: domain_observation}
+    - {row: 68, profile: AI, field: inference_latency, decision: domain_observation}
+    - {row: 69, profile: AI, field: throughput, decision: domain_observation}
+    - {row: 70, profile: AI, field: energy_per_inference, decision: domain_observation}
+    - {row: 71, profile: AI, field: memory_peak, decision: domain_observation}
+    - {row: 72, profile: AI, field: memory_traffic, decision: domain_observation}
+    - {row: 73, profile: AI, field: operator_coverage, decision: domain_observation}
+    - {row: 74, profile: AI, field: benchmark_id, decision: domain_observation}
+    - {row: 75, profile: AI, field: calibration_drift, decision: domain_observation}
+    - {row: 76, profile: AI, field: power_boundary, decision: domain_observation}
+    - {row: 77, profile: FPGA, field: logic_native, decision: parameter, id: param.fpga.logic_native, value: count, conditions: [lut_size, vendor_cell_definition]}
+    - {row: 78, profile: FPGA, field: flip_flops, decision: parameter, id: param.fpga.flip_flops, value: count, conditions: []}
+    - {row: 79, profile: FPGA, field: bram, decision: parameter, id: param.fpga.bram, value: quantity, unit: KiB, conditions: [block_type, width, ports, ecc]}
+    - {row: 80, profile: FPGA, field: dsp_blocks, decision: parameter, id: param.fpga.dsp_blocks, value: count, conditions: [native_width, mac_modes]}
+    - {row: 81, profile: FPGA, field: serdes_lanes, decision: parameter, id: param.fpga.serdes_lanes, value: count, conditions: [rate_per_lane, standard]}
+    - {row: 82, profile: FPGA, field: io_count, decision: parameter, id: param.fpga.io_count, value: count, conditions: [bank, voltage, signaling_standard, package]}
+    - {row: 83, profile: FPGA, field: hard_cores, decision: parameter, id: param.fpga.hard_cores, value: list, conditions: []}
+    - {row: 84, profile: FPGA, field: configuration, decision: parameter, id: param.fpga.configuration, value: text, conditions: [configuration_memory, boot_time]}
+    - {row: 85, profile: FPGA, field: fmax_postroute, decision: domain_observation}
+    - {row: 86, profile: FPGA, field: lut_ff_bram_dsp_used, decision: domain_observation}
+    - {row: 87, profile: FPGA, field: pipeline_throughput, decision: domain_observation}
+    - {row: 88, profile: FPGA, field: pipeline_latency, decision: domain_observation}
+    - {row: 89, profile: FPGA, field: power_static_dynamic, decision: domain_observation}
+    - {row: 90, profile: FPGA, field: toolchain, decision: domain_observation}
+    - {row: 91, profile: FPGA, field: interface_implementation, decision: domain_observation}
+    - {row: 92, profile: FPGA, field: bitstream_security, decision: parameter, id: param.fpga.bitstream_security, value: list, conditions: []}
+    - {row: 93, profile: SENSOR, field: modality, decision: parameter, id: param.sensor.modality, value: enum, conditions: []}
+    - {row: 94, profile: SENSOR, field: measurement_range, decision: parameter, id: param.sensor.measurement_range, value: range, unit: per_modality, conditions: [axis, linearity_condition]}
+    - {row: 95, profile: SENSOR, field: resolution, decision: parameter, id: param.sensor.resolution, value: quantity, unit: per_modality, conditions: [effective_or_nominal, bandwidth, odr]}
+    - {row: 96, profile: SENSOR, field: noise_density, decision: parameter, id: param.sensor.noise_density, value: quantity, unit: "per_modality/sqrt(Hz)", conditions: [axis, band, gain, temperature]}
+    - {row: 97, profile: SENSOR, field: accuracy, decision: parameter, id: param.sensor.accuracy, value: quantity, unit: "per_modality|%FS", conditions: [temperature, calibration, range, statistic]}
+    - {row: 98, profile: SENSOR, field: odr, decision: parameter, id: param.sensor.odr, value: quantity, unit: Hz, conditions: [mode, bandwidth, channel_count]}
+    - {row: 99, profile: SENSOR, field: bandwidth, decision: parameter, id: param.sensor.bandwidth, value: quantity, unit: Hz, conditions: [filter_configuration, cutoff_definition]}
+    - {row: 100, profile: SENSOR, field: sensitivity, decision: parameter, id: param.sensor.sensitivity, value: quantity, unit: per_modality, conditions: [gain, reference_condition]}
+    - {row: 101, profile: SENSOR, field: power_at_odr, decision: parameter, id: param.sensor.power_at_odr, value: quantity, unit: mW, conditions: [supply_voltage, odr, sample_mode, fifo_processing]}
+    - {row: 102, profile: SENSOR, field: wake_on_event, decision: parameter, id: param.sensor.wake_on_event, value: text, conditions: [threshold, false_wake_rate, wake_latency]}
+    - {row: 103, profile: SENSOR, field: startup_settling, decision: parameter, id: param.sensor.startup_settling, value: quantity, unit: ms, conditions: []}
+    - {row: 104, profile: SENSOR, field: interface, decision: parameter, id: param.sensor.interface, value: list, conditions: [clock, fifo_size]}
+    - {row: 105, profile: SENSOR, field: calibration_drift, decision: parameter, id: param.sensor.calibration_drift, value: quantity, unit: "per_modality/year", conditions: [temperature_range, duration, method]}
+    - {row: 106, profile: IMAGING, field: pixels_active, decision: parameter, id: param.imaging.pixels_active, value: dimensions, unit: px, conditions: [crop_or_roi]}
+    - {row: 107, profile: IMAGING, field: pixel_pitch, decision: parameter, id: param.imaging.pixel_pitch, value: quantity, unit: um, conditions: []}
+    - {row: 108, profile: IMAGING, field: shutter, decision: parameter, id: param.imaging.shutter, value: enum, conditions: []}
+    - {row: 109, profile: IMAGING, field: frame_rate, decision: parameter, id: param.imaging.frame_rate, value: quantity, unit: fps, conditions: [roi, bit_depth, lanes, binning, exposure_readout]}
+    - {row: 110, profile: IMAGING, field: roi_min_increment, decision: parameter, id: param.imaging.roi_min_increment, value: quantity, unit: px, conditions: [axis]}
+    - {row: 111, profile: IMAGING, field: readout_mode, decision: parameter, id: param.imaging.readout_mode, value: list, conditions: [binning, skipping, hdr, trigger]}
+    - {row: 112, profile: IMAGING, field: exposure_range, decision: parameter, id: param.imaging.exposure_range, value: range, unit: us, conditions: [mode, shutter]}
+    - {row: 113, profile: IMAGING, field: read_noise, decision: parameter, id: param.imaging.read_noise, value: quantity, unit: e-, conditions: [gain, temperature, readout, bandwidth]}
+    - {row: 114, profile: IMAGING, field: full_well, decision: parameter, id: param.imaging.full_well, value: quantity, unit: e-, conditions: [gain_mode]}
+    - {row: 115, profile: IMAGING, field: dynamic_range, decision: parameter, id: param.imaging.dynamic_range, value: quantity, unit: dB, conditions: [method, hdr_configuration]}
+    - {row: 116, profile: IMAGING, field: qe_spectral, decision: parameter, id: param.imaging.qe_spectral, value: curve, unit: "%@nm", conditions: [temperature, optics]}
+    - {row: 117, profile: IMAGING, field: spectrum, decision: parameter, id: param.imaging.spectrum, value: range, unit: nm, conditions: [filter]}
+    - {row: 118, profile: IMAGING, field: output_bitdepth, decision: parameter, id: param.imaging.output_bitdepth, value: quantity, unit: bit, conditions: [output_format]}
+    - {row: 119, profile: IMAGING, field: output_data_rate, decision: parameter, id: param.imaging.output_data_rate, value: quantity, unit: Gbit/s, conditions: [payload_or_line_rate, overhead]}
+    - {row: 120, profile: IMAGING, field: interface, decision: parameter, id: param.imaging.interface, value: list, conditions: [lanes, rate]}
+    - {row: 121, profile: IMAGING, field: sensor_power, decision: parameter, id: param.imaging.sensor_power, value: quantity, unit: mW, conditions: [roi, frame_rate, exposure, rails, isp_included]}
+    - {row: 122, profile: IMAGING, field: thermal_netd, decision: parameter, id: param.imaging.thermal_netd, value: quantity, unit: mK, conditions: [optics, f_number, temperature]}
+    - {row: 123, profile: IMU, field: gyro_range, decision: parameter, id: param.imu.gyro_range, value: range, unit: deg/s, conditions: [axis]}
+    - {row: 124, profile: IMU, field: accel_range, decision: parameter, id: param.imu.accel_range, value: range, unit: g0, conditions: [axis]}
+    - {row: 125, profile: IMU, field: bias_instability, decision: parameter, id: param.imu.bias_instability, value: quantity, unit: "deg/h|ug0", conditions: [axis, temperature, allan_method]}
+    - {row: 126, profile: IMU, field: arw, decision: parameter, id: param.imu.arw, value: quantity, unit: deg/sqrt(h), conditions: [allan_method]}
+    - {row: 127, profile: IMU, field: vrw, decision: parameter, id: param.imu.vrw, value: quantity, unit: m/s/sqrt(h), conditions: [allan_method]}
+    - {row: 128, profile: IMU, field: scale_factor_error, decision: parameter, id: param.imu.scale_factor_error, value: quantity, unit: ppm, conditions: [calibration, temperature]}
+    - {row: 129, profile: IMU, field: vibration_shock, decision: parameter, id: param.imu.vibration_shock, value: quantity, unit: g0, conditions: [test_standard, duration, axes]}
+    - {row: 130, profile: ACOUSTIC, field: snr, decision: parameter, id: param.acoustic.snr, value: quantity, unit: dB, conditions: [reference_spl, weighting]}
+    - {row: 131, profile: ACOUSTIC, field: aop, decision: parameter, id: param.acoustic.aop, value: quantity, unit: dB_SPL, conditions: [thd_criterion]}
+    - {row: 132, profile: ACOUSTIC, field: sensitivity, decision: parameter, id: param.acoustic.sensitivity, value: quantity, unit: "dBV/Pa|dBFS", conditions: [analog_or_digital, reference]}
+    - {row: 133, profile: ACOUSTIC, field: frequency_response, decision: parameter, id: param.acoustic.frequency_response, value: range, unit: Hz, conditions: [tolerance, mode]}
+    - {row: 134, profile: ACOUSTIC, field: noise_floor, decision: parameter, id: param.acoustic.noise_floor, value: quantity, unit: dB_SPL, conditions: [weighting, bandwidth]}
+    - {row: 135, profile: ACOUSTIC, field: sample_rate, decision: parameter, id: param.acoustic.sample_rate, value: quantity, unit: Hz, conditions: [interface]}
+    - {row: 136, profile: RANGE_RADAR, field: range_max, decision: parameter, id: param.range_radar.range_max, value: range, unit: m, conditions: [reflectivity, ambient_light, target]}
+    - {row: 137, profile: RANGE_RADAR, field: range_accuracy, decision: parameter, id: param.range_radar.range_accuracy, value: quantity, unit: mm, conditions: [distance, reflectivity, mode]}
+    - {row: 138, profile: RANGE_RADAR, field: update_rate, decision: parameter, id: param.range_radar.update_rate, value: quantity, unit: Hz, conditions: [mode, integration_time]}
+    - {row: 139, profile: RANGE_RADAR, field: field_of_view, decision: parameter, id: param.range_radar.field_of_view, value: quantity, unit: deg, conditions: [optics_or_antenna, configuration]}
+    - {row: 140, profile: RANGE_RADAR, field: rf_bandwidth, decision: parameter, id: param.range_radar.rf_bandwidth, value: quantity, unit: MHz, conditions: [center_frequency]}
+    - {row: 141, profile: RANGE_RADAR, field: channels, decision: parameter, id: param.range_radar.channels, value: count, conditions: [tx_rx_configuration]}
+    - {row: 142, profile: RANGE_RADAR, field: power_per_measurement, decision: parameter, id: param.range_radar.power_per_measurement, value: quantity, unit: uJ, conditions: [mode, range, update_rate, boundary]}
+    - {row: 143, profile: RF, field: frequency_band, decision: parameter, id: param.rf.frequency_band, value: range, unit: MHz, conditions: [region, regulatory_setting]}
+    - {row: 144, profile: RF, field: protocol, decision: parameter, id: param.rf.protocol, value: list, conditions: [version, modulation, phy]}
+    - {row: 145, profile: RF, field: tx_power, decision: parameter, id: param.rf.tx_power, value: quantity, unit: dBm, conditions: [conducted_or_radiated, mode]}
+    - {row: 146, profile: RF, field: rx_sensitivity, decision: parameter, id: param.rf.rx_sensitivity, value: quantity, unit: dBm, conditions: [error_criterion, data_rate, bandwidth, mode]}
+    - {row: 147, profile: RF, field: data_rate, decision: parameter, id: param.rf.data_rate, value: quantity, unit: bit/s, conditions: [net_or_phy, packet_size]}
+    - {row: 148, profile: RF, field: energy_per_delivered_bit, decision: domain_observation}
+    - {row: 149, profile: RF, field: rx_tx_current, decision: parameter, id: param.rf.rx_tx_current, value: quantity, unit: mA, conditions: [supply_voltage, tx_power, receive_mode]}
+    - {row: 150, profile: RF, field: latency, decision: domain_observation}
+    - {row: 151, profile: RF, field: rf_frontend, decision: parameter, id: param.rf.rf_frontend, value: text, conditions: [external_components]}
+    - {row: 152, profile: ANALOG, field: input_range, decision: parameter, id: param.analog.input_range, value: range, unit: V, conditions: [gain, common_mode, rails]}
+    - {row: 153, profile: ANALOG, field: sample_rate, decision: parameter, id: param.analog.sample_rate, value: quantity, unit: MS/s, conditions: [channel_count, mode]}
+    - {row: 154, profile: ANALOG, field: enob, decision: parameter, id: param.analog.enob, value: quantity, unit: bit, conditions: [input_frequency, sample_rate, gain]}
+    - {row: 155, profile: ANALOG, field: snr_sinad, decision: parameter, id: param.analog.snr_sinad, value: quantity, unit: dB, conditions: [input_amplitude, input_frequency, bandwidth]}
+    - {row: 156, profile: ANALOG, field: noise, decision: parameter, id: param.analog.noise, value: quantity, unit: nV/sqrt(Hz), conditions: [frequency, gain, temperature]}
+    - {row: 157, profile: ANALOG, field: linearity, decision: parameter, id: param.analog.linearity, value: quantity, unit: "LSB|dB", conditions: [metric, test_conditions]}
+    - {row: 158, profile: ANALOG, field: power, decision: parameter, id: param.analog.power, value: quantity, unit: mW, conditions: [sample_rate, mode, rails]}
+    - {row: 159, profile: POWER, field: input_voltage_range, decision: parameter, id: param.power.input_voltage_range, value: range, unit: V, conditions: [rating_kind]}
+    - {row: 160, profile: POWER, field: output_voltage_current, decision: parameter, id: param.power.output_voltage_current, value: range, unit: "V|A", conditions: [load, temperature, configuration]}
+    - {row: 161, profile: POWER, field: quiescent_current, decision: parameter, id: param.power.quiescent_current, value: quantity, unit: uA, conditions: [input_voltage, output_voltage, load, mode]}
+    - {row: 162, profile: POWER, field: shutdown_current, decision: parameter, id: param.power.shutdown_current, value: quantity, unit: uA, conditions: [enable_state, temperature]}
+    - {row: 163, profile: POWER, field: efficiency_curve, decision: parameter, id: param.power.efficiency_curve, value: curve, unit: "%", conditions: [input_voltage, output_voltage, load, temperature]}
+    - {row: 164, profile: POWER, field: cold_start_voltage, decision: parameter, id: param.power.cold_start_voltage, value: quantity, unit: V, conditions: [source_power, startup_load]}
+    - {row: 165, profile: POWER, field: switching_frequency, decision: parameter, id: param.power.switching_frequency, value: range, unit: kHz, conditions: [mode]}
+    - {row: 166, profile: POWER, field: rds_on, decision: parameter, id: param.power.rds_on, value: quantity, unit: mohm, conditions: [vgs, junction_temperature, current]}
+    - {row: 167, profile: POWER, field: gate_charge, decision: parameter, id: param.power.gate_charge, value: quantity, unit: nC, conditions: [vgs, vds]}
+    - {row: 168, profile: POWER, field: switching_energy, decision: parameter, id: param.power.switching_energy, value: quantity, unit: uJ, conditions: [transition, voltage, current, temperature, test_circuit]}
+    - {row: 169, profile: POWER, field: thermal_resistance, decision: parameter, id: param.power.thermal_resistance, value: quantity, unit: K/W, conditions: [thermal_path, pcb_conditions]}
+    - {row: 170, profile: MEMORY, field: capacity, decision: parameter, id: param.memory.capacity, value: quantity, unit: MiB, conditions: [organization]}
+    - {row: 171, profile: MEMORY, field: bandwidth, decision: parameter, id: param.memory.bandwidth, value: quantity, unit: MB/s, conditions: [direction, access_pattern]}
+    - {row: 172, profile: MEMORY, field: latency, decision: parameter, id: param.memory.latency, value: quantity, unit: ns, conditions: [access_mode, direction]}
+    - {row: 173, profile: MEMORY, field: retention, decision: parameter, id: param.memory.retention, value: quantity, unit: year, conditions: [temperature, power_state]}
+    - {row: 174, profile: MEMORY, field: endurance, decision: parameter, id: param.memory.endurance, value: count, conditions: [granularity, temperature]}
+    - {row: 175, profile: MEMORY, field: energy_per_access, decision: parameter, id: param.memory.energy_per_access, value: quantity, unit: nJ, conditions: [direction, word_width, supply_voltage]}
+    - {row: 176, profile: MEMORY, field: standby_power, decision: parameter, id: param.memory.standby_power, value: quantity, unit: mW, conditions: [retention, refresh, temperature]}
+    - {row: 177, profile: RND_SIGNAL, field: trl_reported, decision: domain_observation}
+    - {row: 178, profile: RND_SIGNAL, field: maturity_evidence, decision: domain_observation}
+    - {row: 179, profile: RND_SIGNAL, field: claimed_improvement, decision: domain_observation}
+    - {row: 180, profile: RND_SIGNAL, field: baseline_id, decision: domain_observation}
+    - {row: 181, profile: RND_SIGNAL, field: measurement_boundary, decision: domain_observation}
+    - {row: 182, profile: RND_SIGNAL, field: next_milestone_date, decision: domain_observation}
+    - {row: 183, profile: RND_SIGNAL, field: commercial_access, decision: domain_observation}
+    - {row: 184, profile: RND_SIGNAL, field: scale_up_path, decision: domain_observation}
+    - {row: 185, profile: OPTO, field: wavelength, decision: parameter, id: param.opto.wavelength, value: range, unit: nm, conditions: [operating_point]}
+    - {row: 186, profile: OPTO, field: optical_loss, decision: parameter, id: param.opto.optical_loss, value: quantity, unit: dB, conditions: [loss_kind, setup]}
+    - {row: 187, profile: OPTO, field: responsivity, decision: parameter, id: param.opto.responsivity, value: quantity, unit: A/W, conditions: [wavelength, bias]}
+    - {row: 188, profile: OPTO, field: optical_power, decision: parameter, id: param.opto.optical_power, value: quantity, unit: mW, conditions: [direction, bias, temperature]}
+    - {row: 189, profile: OPTO, field: energy_per_bit, decision: domain_observation}
+    - {row: 190, profile: FACILITY, field: facility_country, decision: domain_class}
+    - {row: 191, profile: FACILITY, field: process_platform, decision: domain_class}
+    - {row: 192, profile: FACILITY, field: capacity, decision: domain_class}
+    - {row: 193, profile: FACILITY, field: facility_status, decision: domain_class}
+    - {row: 194, profile: FACILITY, field: access_terms, decision: domain_class}
+    - {row: 195, profile: IP, field: ip_type, decision: domain_class}
+    - {row: 196, profile: IP, field: supported_pdk, decision: domain_class}
+    - {row: 197, profile: IP, field: ppa, decision: domain_class}
+    - {row: 198, profile: IP, field: license_terms, decision: domain_class}
+    - {row: 199, profile: IP, field: silicon_validation, decision: domain_class}

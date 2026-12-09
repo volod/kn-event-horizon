@@ -111,8 +111,10 @@ The 477 pending rows remain available in the reconciliation and the original pro
 - Source management owns 188 source, coverage, watchlist and ingestion rows. The
   [catalogue](../source-management.md) now includes 119 candidate entries. The remaining 69
   rows supply guidance for later source onboarding and domain work.
-- 195 attribute dictionary rows need the class, type, unit and condition decisions owned by
-  `vendor-information-coverage` and `supply-model-contracts`.
+- 195 attribute dictionary rows have proposed decisions in the
+  [vendor coverage matrix](../part-supply-model.md#attribute-dictionary-decisions).
+  `supply-model-contracts` types the 136 supply rows, and `microelectronics-domain-contracts`
+  types the 59 domain rows.
 - 31 observation-schema, comparison-profile and rubric rows need typed conditions and attributes
   in `microelectronics-domain-contracts`; prose is not an executable comparison policy.
 - 61 GDELT actor/geography, GCAM, field and ingestion-order rows need dictionary or domain-contract
