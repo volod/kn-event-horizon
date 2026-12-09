@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from kn.supply.coverage import COVERAGE_PATH, check, parameter_id
+from kn.supply.coverage import COVERAGE_PATH, CoverageError, check, parameter_id, unclassified
 from tests.supply.coverage_support import ROOT, matrix
 
 SPEC = ROOT / "docs/design/spec.md"
@@ -99,3 +99,29 @@ def test_coverage_path_is_relative_to_the_project_root() -> None:
     assert not COVERAGE_PATH.is_absolute()
     assert (ROOT / COVERAGE_PATH).is_file()
     assert Path(matrix().attribute_dictionary.proposal).parts[0] == "domains"
+
+
+DIGIKEY = "digikey-product-information-v4"
+
+
+def test_a_delivered_vendor_field_missing_from_the_matrix_fails() -> None:
+    listed = [
+        "Product.ManufacturerProductNumber",
+        "Product.ProductVariations.StandardPricing.BreakQuantity",
+        "ProductDetails.AccountIdUsed",
+        "PricingOptionsForQuantityResponse.MyPricing.UnitPrice",
+    ]
+    assert unclassified(matrix(), DIGIKEY, listed) == []
+    unlisted = ["Product.CarbonFootprint", "PricingOptionsForQuantityResponseV2.Total"]
+    assert unclassified(matrix(), DIGIKEY, [*listed, *reversed(unlisted)]) == [
+        f"{DIGIKEY}: native field {name} is not classified in the coverage matrix"
+        for name in sorted(unlisted)
+    ]
+
+
+def test_a_blocked_or_unknown_channel_classifies_nothing() -> None:
+    assert unclassified(matrix(), "st-product-pages", ["partNumber"]) == [
+        "st-product-pages: native field partNumber is not classified in the coverage matrix"
+    ]
+    with pytest.raises(CoverageError, match="no channel unknown-vendor"):
+        unclassified(matrix(), "unknown-vendor", [])

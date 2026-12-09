@@ -94,6 +94,9 @@ class ParameterObservation(Observed):
         numbers = (self.value_min, self.value_typ, self.value_max)
         if all(value is None for value in numbers) == (self.value_text is None):
             raise ValueError("state numbers or a text value, not both and not neither")
+        stated = [value for value in numbers if value is not None]
+        if stated != sorted(stated):
+            raise ValueError("stated numbers keep minimum <= typical <= maximum")
         return self
 
     def condition(self, name: str) -> tuple[object, ...] | None:

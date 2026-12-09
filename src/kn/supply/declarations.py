@@ -13,7 +13,7 @@ from pydantic import model_validator
 
 from kn.identity.model import KnId
 from kn.review.model import Text
-from kn.supply.rows import Country, Declared, Observed, PartialDate
+from kn.supply.rows import Country, Declared, PartialDate
 
 type LifecycleStatus = Literal[
     "research",
@@ -30,11 +30,16 @@ type RohsStatus = Literal["compliant", "compliant_with_exemption", "not_complian
 type ControlType = Literal["direct_parent", "ultimate_parent", "controlling_interest"]
 
 
-class LifecycleDeclaration(Observed):
-    """A declared lifecycle status of the declaring source; identity lifecycle is separate."""
+class LifecycleDeclaration(Declared):
+    """A lifecycle status as its source declares or reports it; identity lifecycle is separate.
+
+    The status is a cited claim of the manufacturer or of a channel that reports it, never a
+    status KN derives from stock, prices or silence.
+    """
 
     TABLE: ClassVar[str] = "lifecycle_declarations"
     KEY: ClassVar[str] = "declaration_id"
+    DECLARED: ClassVar[frozenset[str]] = frozenset({"declared", "reported"})
     subject_kn_id: KnId
     status: LifecycleStatus
     effective_date: PartialDate | None = None

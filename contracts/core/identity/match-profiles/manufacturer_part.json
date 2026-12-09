@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "profile_id": "identity.manufacturer_part",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "entity_class": "core.manufacturer_part",
   "blocking_keys": [
     [
@@ -32,7 +32,7 @@
     {
       "field_id": "part.mpn",
       "normalizer": "mpn-v1",
-      "comparator": "exact",
+      "comparator": "normalized_exact",
       "authority": "source_qualified",
       "discriminating": true,
       "agreements": [

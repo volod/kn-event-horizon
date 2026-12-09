@@ -101,8 +101,9 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0084 | `adhoc` supply crawler tasks | [0084-adhoc-supply-crawler-tasks.md](0084-adhoc-supply-crawler-tasks.md) |
 | 0085 | `adhoc` scraping framework evaluation | [0085-adhoc-scraping-framework-evaluation.md](0085-adhoc-scraping-framework-evaluation.md) |
 | 0086 | `supply-model-contracts` | [Supply model contracts](0086-part-supply-model-supply-model-contracts.md) |
+| 0087 | `part-supply-model-implementation-audit` | [Part and supply model audit](0087-part-supply-model-part-supply-model-implementation-audit.md) |
 
-Next unused sequence is `0086`.
+Next unused sequence is `0088`.
 
 [retention-record]: 0073-ingestion-engine-capture-retention-enforcement.md
 [rebuild-record]: 0074-ingestion-engine-rebuild-from-raw.md

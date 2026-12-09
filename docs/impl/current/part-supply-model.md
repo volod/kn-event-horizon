@@ -48,7 +48,15 @@ make contract-check
   from the matrix and the [update policy](../../design/spec.md#update-policy) mode table;
 - a registered contract other than supply declares a field in a supply namespace or a supply
   entity class;
+- a table's `kn.identity` attributes differ from its match profile, or a unique index of an
+  identity table is not a blocking key of its profile;
 - the file is not ASCII.
+
+`kn.supply.coverage.unclassified(coverage, channel_id, delivered)` lists every delivered native
+field that the channel does not classify. A native entry ending in `.*` classifies every field
+below its prefix. A blocked channel classifies none, and an unknown channel raises
+`CoverageError`. A source sample, investigation report or review report calls it on the native
+fields it saw, so a vendor field missing from the matrix cannot pass unnoticed.
 
 ## Storage contract
 
@@ -83,6 +91,25 @@ PostgreSQL enforces:
   kind, and a normalized unit with its conversion rule;
 - enums, partial ISO date shapes, and `NUMERIC(38,18)` exact decimals.
 
+### Identity keys
+
+The unique keys agree with the [match profiles](../../../contracts/core/identity/README.md), so a
+record that shares a key with a known object never mints a second one whose projection row would
+collide:
+
+- `identity.manufacturer_part` `1.1.0` compares the `mpn-v1` MPN: NFKC, surrounding blanks and
+  case never make a second part. Punctuation and inner spaces are significant, so `LM358-DR` and
+  `LM358DR` are two parts. A full orderable MPN such as `LM358DR` is its own exact MPN; it
+  reaches the base part `LM358D` only when the source mapping states the base MPN and the
+  `part.packaging_suffix`.
+- `identity.supplier_offer` `1.1.0` blocks on supplier and SKU, the contract's unique key. The SKU
+  is a source-qualified discriminator. A known SKU without its variant links when the profile is
+  calibrated. A known SKU that names another variant goes to review, because the variant
+  discriminates.
+
+Profiles still ship uncalibrated, so every scored match waits for review until
+[`identity-match-calibration`](../plan.md#identity-match-calibration) passes.
+
 Quantity columns store the registry's normalized unit: `physical.length`, `width` and `height` in
 `m`, `physical.weight` in `kg`, `physical.peak_reflow_temp` in `K`, and
 `physical.peak_reflow_time` in `s`. `kn.units` names the usual published unit and the conversion
@@ -109,9 +136,10 @@ trade classification is never eligible, because those fields require primary evi
 `kn.supply.objects` holds the projection rows and `parts_offered`, which counts the manufacturer
 parts behind offers once each. `kn.supply.observations` and `kn.supply.declarations` hold the
 claim-backed rows. They refuse a price break without quantity, currency or an aware observed time,
-a non-positive break, a float price, a substitute of a part with itself, and a self-controlling
-organization. Trade and control rows must be `declared`, and compliance rows `declared` or
-`observed`; a derived, inferred or reported row is refused. `declared_origin` reads only trade
+a non-positive break, a float price, a count above the `BIGINT` range, a substitute of a part with
+itself, and a self-controlling organization. Trade and control rows must be `declared`, compliance
+rows `declared` or `observed`, and lifecycle rows `declared` or `reported`; any other assertion
+type is refused, and `derived` never passes. `declared_origin` reads only trade
 declarations, so a headquarters country never becomes an origin.
 
 `kn.supply.store.write(connection, rows)` writes in a savepoint of the caller's transaction.
@@ -130,7 +158,8 @@ domain's parameters and refuses a defined ID.
 converts minimum, typical and maximum exactly to the normalized unit with the rule, and stores text,
 lists, dimensions and curve points as canonical JSON. It refuses undeclared conditions, a missing
 modality, a unit of another quantity type or outside the registry, a conversion that would round,
-a fractional count, repeated list items, and a typical value under a limit qualifier.
+a fractional count, repeated list items, a typical value under a limit qualifier, and numbers
+out of the order minimum, typical, maximum.
 
 `kn.supply.comparison.compare` applies a comparison profile. The contract's
 `supply.parameter-strict-v1` compares two observations only with the same parameter, qualifier and
@@ -269,15 +298,33 @@ than vocabulary concepts. The 59 domain rows become contracts in `microelectroni
   registry has no exact factor between them.
 - The partial-date check in PostgreSQL validates the shape only; the typed rows accept the same
   shape.
+- MPN punctuation and inner spaces are significant, and no normalizer strips a vendor's ordering
+  suffix. A channel that rewrites `LM358-DR` as `LM358DR`, or reports only the full orderable MPN,
+  mints a separate part until a reviewer merges it or the source mapping states the base MPN and
+  the suffix. Folding punctuation could merge distinct parts. A channel sample that rewrites MPN
+  punctuation reopens this.
+- A manufacturer name that differs from a known organization only in its legal form, or that
+  equals one of its aliases, mints a new organization, and the parts it names become new
+  manufacturer parts. [`manufacturer-name-resolution`](../plan.md#manufacturer-name-resolution)
+  fixes this before the first supply crawler.
+- Only the typed rows restrict the assertion types of declarations. PostgreSQL accepts any
+  assertion type in `trade_declarations`, `compliance_declarations`, `lifecycle_declarations` and
+  `organization_control`, because `kn.supply.store.write` is the only writer. A second writer
+  reopens this.
 
 ## Verification
 
 [Task record 0083](../records/0083-part-supply-model-vendor-information-coverage.md) holds the
 documentation URLs, page status, and test evidence of the matrix.
 [Task record 0086](../records/0086-part-supply-model-supply-model-contracts.md) holds the
-contract decisions and acceptance evidence. `tests/supply/test_gates.py` covers the
-specification's fixtures, `tests/integration/test_supply.py` the PostgreSQL constraints, and the
-[combined model baseline](data-contracts/model-baseline.md) one row of every supply table.
+contract decisions and acceptance evidence.
+[Task record 0087](../records/0087-part-supply-model-part-supply-model-implementation-audit.md)
+holds the implementation audit: its findings, the identity-key fixes and the reproduced gates.
+`tests/supply/test_gates.py` covers the specification's fixtures,
+`tests/supply/test_identity_keys.py` the MPN and SKU variants under the match profiles,
+`tests/supply/test_row_rules.py` every row refusal, `tests/integration/test_supply.py` the
+PostgreSQL constraints, and the [combined model baseline](data-contracts/model-baseline.md) one
+row of every supply table.
 
 [matrix]: ../../../contracts/core/supply/coverage.yaml
 [contract]: ../../../contracts/core/supply/supply.odcs.json

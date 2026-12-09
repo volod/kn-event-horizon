@@ -2308,7 +2308,7 @@
               {
                 "fieldId": "part.mpn",
                 "normalizer": "mpn-v1",
-                "comparator": "exact",
+                "comparator": "normalized_exact",
                 "authority": "source_qualified"
               },
               {
@@ -3308,7 +3308,7 @@
                 "fieldId": "offer.sku",
                 "normalizer": "identifier-v1",
                 "comparator": "normalized_exact",
-                "authority": "weak"
+                "authority": "source_qualified"
               },
               {
                 "fieldId": "offer.variant",

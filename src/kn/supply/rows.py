@@ -8,7 +8,7 @@ from pydantic import AfterValidator, Field, StringConstraints, model_validator
 from kn.contracts.sqlalchemy import PARTIAL_DATE
 from kn.evidence.records import NUMBER_INTEGER_DIGITS, NUMBER_SCALE, Record, exact
 from kn.evidence.vocabulary import AssertionType
-from kn.review.model import Frozen, Instant, Text
+from kn.review.model import INTEGER_MAX, Frozen, Instant, Text
 
 # ISO 3166-1 alpha-2 codes; `EU` names the Union where a regulation applies to it as a whole.
 Country = Annotated[str, StringConstraints(strict=True, pattern=r"^[A-Z]{2}$")]
@@ -18,8 +18,9 @@ Language = Annotated[
 ]
 PartialDate = Annotated[str, StringConstraints(strict=True, pattern=PARTIAL_DATE)]
 Sha256 = Annotated[str, StringConstraints(strict=True, pattern=r"^[0-9a-f]{64}$")]
-Count = Annotated[int, Field(ge=0, strict=True)]
-PositiveCount = Annotated[int, Field(ge=1, strict=True)]
+# Counts are stored as BIGINT, so a larger value is refused before it can fail a write.
+Count = Annotated[int, Field(ge=0, le=INTEGER_MAX, strict=True)]
+PositiveCount = Annotated[int, Field(ge=1, le=INTEGER_MAX, strict=True)]
 
 
 def _amount(value: Decimal) -> Decimal:
@@ -64,7 +65,10 @@ class Observed(Provenance, Record):
 
 
 class Declared(Observed):
-    """A row that only a cited declaration may state: never derived, inferred or reported."""
+    """A row that only a cited statement may give; `DECLARED` lists its admitted assertion types.
+
+    `derived` is never admitted, so KN cannot infer such a row from other facts.
+    """
 
     DECLARED: ClassVar[frozenset[str]] = frozenset({"declared"})
 

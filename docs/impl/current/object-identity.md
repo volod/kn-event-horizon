@@ -159,8 +159,11 @@ Load the reviewed class JSON with `Profile.model_validate_json`. The seven profi
 organizations, product families, product models, manufacturer parts, orderable variants, supplier
 offers and document references. Organizations block on LEI, jurisdiction-qualified tax ID with
 country, registrable domain, or normalized legal name. Parts block on manufacturer plus
-normalized MPN and score the original MPN exactly. Variants block on part plus packaging or
-ordering suffix. Offers block on supplier, SKU and orderable variant together. Families and
+normalized MPN and compare the normalized MPN, so case and surrounding blanks never make a
+second part (profile `1.1.0`). Variants block on part plus packaging or ordering suffix. Offers
+block on supplier plus SKU, the supply contract's unique key, and the orderable variant
+discriminates, so a known SKU that names another variant waits for review (profile `1.1.0`). The
+[supply identity keys](part-supply-model.md#identity-keys) give the cases. Families and
 models block on manufacturer plus name, and their names never discriminate, so they link only
 through source anchors or review. Document references block on SHA-256, URI, or publisher number
 plus revision. Use resolved KN IDs for manufacturer, parent part, supplier and orderable

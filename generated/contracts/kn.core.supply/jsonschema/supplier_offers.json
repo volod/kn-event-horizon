@@ -349,7 +349,7 @@
           "normalizer": "identifier-v1"
         },
         {
-          "authority": "weak",
+          "authority": "source_qualified",
           "comparator": "normalized_exact",
           "fieldId": "offer.sku",
           "normalizer": "identifier-v1"

@@ -20,6 +20,8 @@ from kn.supply.coverage_model import Coverage, DictionaryRow, Group, Item
 COVERAGE_PATH = Path("contracts/core/supply/coverage.yaml")
 GLOBAL_PROFILE = "ALL"
 PARAMETER_PREFIX = "param"
+# A native entry ending in this suffix classifies every field below its prefix.
+WILDCARD = ".*"
 
 
 class CoverageError(ValueError):
@@ -64,6 +66,25 @@ def problems(coverage: Coverage, proposal_rows: list[tuple[int, str, str]]) -> l
         *_unit_problems(coverage),
         *_channel_problems(coverage, defined),
         *_dictionary_problems(coverage, defined, proposal_rows),
+    ]
+
+
+def unclassified(coverage: Coverage, channel_id: str, delivered: Iterable[str]) -> list[str]:
+    """Problems for each delivered native field that the channel does not classify.
+
+    A source run, sample or investigation report lists the native fields a channel delivered;
+    every one must be mapped, raw-only or excluded in the matrix. A blocked channel classifies
+    none, so all its delivered fields are reported.
+    """
+    channel = next((item for item in coverage.channels if item.id == channel_id), None)
+    if channel is None:
+        raise CoverageError([f"the coverage matrix has no channel {channel_id}"])
+    natives = {native for entry in channel.fields for native in entry.natives}
+    prefixes = tuple(native.removesuffix("*") for native in natives if native.endswith(WILDCARD))
+    return [
+        f"{channel_id}: native field {name} is not classified in the coverage matrix"
+        for name in sorted(set(delivered))
+        if name not in natives and not name.startswith(prefixes)
     ]
 
 

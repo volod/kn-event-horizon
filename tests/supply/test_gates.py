@@ -7,7 +7,8 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from kn.supply.declarations import TradeDeclaration, declared_origin
+from kn.review.model import INTEGER_MAX
+from kn.supply.declarations import LifecycleDeclaration, TradeDeclaration, declared_origin
 from kn.supply.objects import Organization, parts_offered
 from kn.supply.observations import StockReading, SubstituteRelation
 from kn.supply.series import default_freshness, label
@@ -146,3 +147,23 @@ def test_origin_is_declared_per_jurisdiction_and_never_inferred_from_headquarter
         for field_id in entry.mapped
     }
     assert "trade.country_of_origin" not in mapped
+
+
+@pytest.mark.parametrize("quantity", [INTEGER_MAX + 1, 10**30])
+def test_a_quantity_beyond_the_stored_integer_range_is_refused(quantity: int) -> None:
+    with pytest.raises(ValidationError, match="less than or equal to"):
+        price(quantity=quantity)
+    with pytest.raises(ValidationError, match="less than or equal to"):
+        stock(quantity, T0)
+    assert price(quantity=INTEGER_MAX).quantity == INTEGER_MAX
+
+
+@pytest.mark.parametrize("assertion", ["declared", "reported", "derived", "observed"])
+def test_a_lifecycle_status_is_a_cited_declaration_or_report(assertion: str) -> None:
+    values = {"subject_kn_id": PART, "status": "nrnd"}
+    stated = provenance(DISTRIBUTOR_SOURCE, assertion=assertion).model_dump()
+    if assertion in {"declared", "reported"}:
+        assert LifecycleDeclaration.model_validate({**stated, **values}).status == "nrnd"
+        return
+    with pytest.raises(ValidationError, match="cited declarations"):
+        LifecycleDeclaration.model_validate({**stated, **values})

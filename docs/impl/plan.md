@@ -34,38 +34,6 @@ archive.
 
 ## Implementation Tasks
 
-### Parts and measurements -- `part-supply-model`
-
-#### part-supply-model-implementation-audit
-
-The supply model is shared by the microelectronics domain and the InvenTree exchange, so a missing
-field or a wrong key would spread into both.
-
-- Serves: `part-supply-model` -- [Part and supply model](../design/spec.md#part-and-supply-model)
-- Agent status: CLEAR
-- Dependencies: The accepted task records of the group, including the [supply
-  contracts](current/part-supply-model.md#storage-contract), and the [implementation
-  audit](../guide/planning-workflow.md#implementation-audits) checks.
-- User-visible outcome: The domain and exchange groups extend a verified supply model. The audit
-  record gives every check a result and every finding a disposition. The current-state page lists
-  known limitations, and each scheduled finding is a plan task.
-- Scope boundary: Focus: coverage matrix completeness, with every vendor field mapped, raw-only, or
-  excluded with a reason; MPN normalization and manufacturer aliases; supplier SKU, packaging, and
-  pack quantity; price breaks with currency and observation time; lifecycle and availability states;
-  parameter units and qualifiers; extension by a domain without redefinition; mapping to the
-  interchange contract and InvenTree resources. Fixes only; new behavior becomes plan tasks.
-- Data and artifact paths: `contracts/core/supply/`, `src/kn/supply/`, `tests/supply/`,
-  `docs/impl/plan.md`, and the task record.
-- Execution path: Rerun the group's acceptance commands, then work through the audit checks. Load
-  MPNs that differ only in case, punctuation, or a packaging suffix, a price break in a second
-  currency, and a vendor field missing from the coverage matrix.
-- Acceptance gates: The coverage test fails on any unlisted vendor field. MPN variants resolve as
-  the identity rules require. A domain contract that redefines a supply field is refused. Every
-  finding has a severity, evidence, and a disposition, no `blocker` is accepted, and every fix
-  starts from a failing regression test. `make ci` passes with the scheduled tasks in the plan.
-- Documentation target: `current/part-supply-model.md` listed in the [areas
-  index](current.md#areas).
-
 ### Versioned exchange and synchronization -- `data-interchange`
 
 #### interchange-contract
@@ -75,8 +43,7 @@ Exchange with any counterpart needs one versioned, documented shape for KN objec
 - Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
 - Agent status: CLEAR
 - Execution stage: MODEL
-- Requires: `part-supply-model-implementation-audit`
-- Dependencies: none.
+- Dependencies: The [supply contract and identity keys](current/part-supply-model.md#identity-keys).
 - User-visible outcome: The versioned interchange record and package-manifest schemas at `0.1.0`
   compile to JSON Schema before a runtime exporter exists. Stable object, field and verification
   records give every adapter one early compatibility boundary.
@@ -223,7 +190,8 @@ A package must come back into KN as evidence, with its identity and provenance i
   `tests/integration/`.
 - Execution path: Export a fixture domain, rebuild empty, import, and compare.
 - Acceptance gates: The round trip into an empty rebuild reproduces objects, KN IDs, values, missing
-  reasons, and provenance references. A second import is idempotent. A delta package changes only
+  reasons, and provenance references, including every mapped field of one row of each supply
+  table (`tests/supply/fixtures.py`). A second import is idempotent. A delta package changes only
   its fields. An older upgradable package imports through the chain. A package with a forbidden
   licence is refused.
 - Documentation target: `current/data-interchange.md` listed in the
@@ -390,7 +358,7 @@ instances that drift from it.
 
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: CLEAR
-- Requires: `inventree-schema-registry`, `part-supply-model-implementation-audit`
+- Requires: `inventree-schema-registry`
 - Dependencies: The [resource mapping](../design/integrations/inventree.md#resource-mapping).
 - User-visible outcome: The target profile in `interchange/inventree/profiles/` maps each resource
   in the design page to interchange field IDs. It records endpoints, filters, cursors, the binding
@@ -1423,7 +1391,6 @@ Product identity and condition-bound observations need typed contracts.
 - Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
 - Agent status: CLEAR
 - Execution stage: MODEL
-- Requires: `part-supply-model-implementation-audit`
 - Dependencies: [Microelectronics design](../design/domains/microelectronics.md), the
   [pending seed policies](current/ontology-taxonomy/seeds.md#unmapped-rows-and-ownership), and the
   59 domain-owned rows in the
@@ -1801,7 +1768,7 @@ in pages that the owner saved in a browser.
 
 - Serves: `part-supply-model` -- [Part and supply model](../design/spec.md#part-and-supply-model)
 - Agent status: CLEAR
-- Requires: `part-supply-model-implementation-audit`, `html-page-acquisition`
+- Requires: `html-page-acquisition`
 - Dependencies: The fixed coverage matrix and supply contracts, the shipped
   [ingestion engine](current/ingestion-engine.md) and its prefetched packages.
 - User-visible outcome: Each supply source run produces a review report. For every native field of
@@ -1822,13 +1789,43 @@ in pages that the owner saved in a browser.
   or a changed hash. A rebuild gives the same report. `make ci` passes.
 - Documentation target: [Part and supply model](current/part-supply-model.md).
 
+#### manufacturer-name-resolution
+
+Vendor channels spell one manufacturer differently, and each spelling must reach the known
+organization instead of minting a second one, or every part it sells becomes a second part.
+
+- Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
+- Agent status: CLEAR
+- Dependencies: Finding SMA-08 of the [supply model
+  audit](records/0087-part-supply-model-part-supply-model-implementation-audit.md), the
+  organization match profile, and the manufacturer names that matrix channels map to
+  `part.manufacturer` and `organization.alias`.
+- User-visible outcome: A manufacturer name that equals a known organization's legal name up to
+  its legal form (`STMicroelectronics N.V.` and `STMICROELECTRONICS NV`, `Murata Manufacturing Co.,
+  Ltd.` and `Murata Manufacturing`), or equals one of its accumulated aliases or brands, reaches that
+  organization as a review candidate. Today such a name mints a new organization, and the parts it
+  names become new manufacturer parts.
+- Scope boundary: A versioned `legal-name-v2` normalizer with the legal forms of the studied
+  manufacturers' jurisdictions, alias and brand values as organization blocking keys, and a
+  profile version bump. Names still never link automatically, and recorded matches keep verifying
+  under their own profile version. No learned matcher; weights wait for
+  `identity-match-calibration`.
+- Data and artifact paths: `src/kn/identity/matching/`,
+  `contracts/core/identity/match-profiles/organization.json`, `tests/identity/`, `tests/supply/`.
+- Execution path: Write failing fixtures from the manufacturer spellings in the matrix channels,
+  then the normalizer and the alias blocking.
+- Acceptance gates: Both STMicroelectronics spellings and a reviewed alias reach one organization as
+  a review candidate, and another organization's name still mints. A match recorded under the
+  earlier profile still verifies. `make ci` passes.
+- Documentation target: [Object identity](current/object-identity.md).
+
 #### supply-crawler-digikey
 
 Watchlist parts need DigiKey identity, packaging variants, and offers within the API agreement.
 
 - Serves: `part-supply-model` -- [Part and supply model](../design/spec.md#part-and-supply-model)
 - Agent status: CLEAR
-- Requires: `supply-crawler-review-kit`, `source-auth-profiles`,
+- Requires: `supply-crawler-review-kit`, `source-auth-profiles`, `manufacturer-name-resolution`,
   `authorize-supply-crawler-sampling`
 - Human prerequisites: `authorize-supply-crawler-sampling`, `provide-supply-source-access`
 - Dependencies: The DigiKey dossier and sampling decision, and the OAuth credentials under their
@@ -2407,7 +2404,7 @@ loads.
 - Serves: `roboai-elt` -- [AI and robotics ELT](../design/spec.md#ai-and-robotics-elt)
 - Agent status: CLEAR
 - Execution stage: MODEL
-- Requires: `part-supply-model-implementation-audit`, `domain-seeds-implementation-audit`
+- Requires: `domain-seeds-implementation-audit`
 - Dependencies: [AI and robotics design](../design/domains/roboai.md) and the reviewed `roboai`
   seeds.
 - User-visible outcome: The `roboai` schema holds model families and releases with typed lineage,
@@ -2642,7 +2639,7 @@ source loads.
 - Serves: `distedge-elt` -- [Distributed edge ELT](../design/spec.md#distributed-edge-elt)
 - Agent status: CLEAR
 - Execution stage: MODEL
-- Requires: `part-supply-model-implementation-audit`, `domain-seeds-implementation-audit`
+- Requires: `domain-seeds-implementation-audit`
 - Dependencies: [Distributed edge design](../design/domains/distedge.md) and the reviewed
   `distedge` seeds.
 - User-visible outcome: The `distedge` schema holds software projects and releases, interface

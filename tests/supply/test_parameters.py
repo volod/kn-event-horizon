@@ -176,6 +176,21 @@ def test_readings_outside_the_dictionary_rules_are_refused(
         observed(**changes)
 
 
+@pytest.mark.parametrize(
+    "numbers",
+    [
+        {"minimum": Decimal(5), "maximum": Decimal(3)},
+        {"minimum": Decimal(5), "typical": Decimal(4)},
+        {"typical": Decimal(6), "maximum": Decimal(5)},
+    ],
+)
+def test_a_reading_whose_numbers_are_out_of_order_is_refused(numbers: dict[str, Any]) -> None:
+    changes = {"field_id": "param.supply_v_min_max", "unit": "V", "conditions": {}}
+    with pytest.raises(ValidationError, match="minimum <= typical <= maximum"):
+        observed(**changes, **{"typical": None, **numbers})
+    assert observed(**changes, typical=None, minimum=Decimal(-1), maximum=Decimal(-1)).value_min
+
+
 def test_a_modality_selects_any_registry_unit() -> None:
     row = observed(
         field_id="param.sensor.resolution",

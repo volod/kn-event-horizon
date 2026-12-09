@@ -744,7 +744,7 @@
         },
         {
           "authority": "source_qualified",
-          "comparator": "exact",
+          "comparator": "normalized_exact",
           "fieldId": "part.mpn",
           "normalizer": "mpn-v1"
         },
