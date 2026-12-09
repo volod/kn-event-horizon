@@ -1,0 +1,415 @@
+{
+  "format": "kn.seed-proposal.table",
+  "status": "unreviewed_proposal",
+  "domain": "roboai",
+  "source": {
+    "proposal_set": "ontology_and_tags_v1",
+    "authoring": "agent_authored",
+    "sheet_name": "02_Relations",
+    "sheet_position": 3
+  },
+  "title": "Controlled typed relations",
+  "notes": [
+    "One canonical direction per relation, with an inverse label."
+  ],
+  "header_row": 1,
+  "columns": [
+    {
+      "key": "relation",
+      "label": "Relation",
+      "column": "A"
+    },
+    {
+      "key": "from",
+      "label": "From",
+      "column": "B"
+    },
+    {
+      "key": "to",
+      "label": "To",
+      "column": "C"
+    },
+    {
+      "key": "meaning",
+      "label": "Meaning",
+      "column": "D"
+    },
+    {
+      "key": "minimum_evidence",
+      "label": "Minimum evidence",
+      "column": "E"
+    },
+    {
+      "key": "inverse_label",
+      "label": "Inverse label",
+      "column": "F"
+    },
+    {
+      "key": "common_error",
+      "label": "Common error to avoid",
+      "column": "G"
+    }
+  ],
+  "records": [
+    {
+      "source_row": 2,
+      "values": {
+        "relation": "develops",
+        "from": "ORG",
+        "to": "AIF/AIM/SWP",
+        "meaning": "Design and training responsibility",
+        "minimum_evidence": "developer publication, model card or repository",
+        "inverse_label": "developed_by",
+        "common_error": "A host, mirror or distributor is not the developer"
+      }
+    },
+    {
+      "source_row": 3,
+      "values": {
+        "relation": "manufactures",
+        "from": "ORG",
+        "to": "RBM/CMP",
+        "meaning": "Legal manufacturer of a product",
+        "minimum_evidence": "manufacturer documentation or declaration of conformity",
+        "inverse_label": "manufactured_by",
+        "common_error": "Do not infer the manufacturer from a brand or reseller"
+      }
+    },
+    {
+      "source_row": 4,
+      "values": {
+        "relation": "brands",
+        "from": "ORG",
+        "to": "RBF/RBM",
+        "meaning": "Markets the product under its brand",
+        "minimum_evidence": "product page",
+        "inverse_label": "branded_by",
+        "common_error": "The brand owner may differ from the manufacturer"
+      }
+    },
+    {
+      "source_row": 5,
+      "values": {
+        "relation": "integrates",
+        "from": "ORG",
+        "to": "SYS",
+        "meaning": "System integration responsibility",
+        "minimum_evidence": "contract or customer case study",
+        "inverse_label": "integrated_by",
+        "common_error": "An integrator is not the robot manufacturer"
+      }
+    },
+    {
+      "source_row": 6,
+      "values": {
+        "relation": "has_release",
+        "from": "AIF/SWP",
+        "to": "AIM/SWR",
+        "meaning": "A release belongs to a model family or project",
+        "minimum_evidence": "developer release notes",
+        "inverse_label": "release_of",
+        "common_error": "Never merge releases on a family name"
+      }
+    },
+    {
+      "source_row": 7,
+      "values": {
+        "relation": "derived_from",
+        "from": "AIM",
+        "to": "AIM",
+        "meaning": "Weights derived by fine-tuning, quantization, distillation, merging or pruning; derivation type is required",
+        "minimum_evidence": "model card or repository metadata",
+        "inverse_label": "base_of",
+        "common_error": "A derivative is a different release; benchmark values do not transfer"
+      }
+    },
+    {
+      "source_row": 8,
+      "values": {
+        "relation": "trained_on",
+        "from": "AIM",
+        "to": "DST",
+        "meaning": "Reported use of a dataset in training",
+        "minimum_evidence": "developer disclosure, assertion type reported",
+        "inverse_label": "used_to_train",
+        "common_error": "Absence from a list is not proof of non-use"
+      }
+    },
+    {
+      "source_row": 9,
+      "values": {
+        "relation": "evaluated_on",
+        "from": "BRS",
+        "to": "BMK",
+        "meaning": "The result belongs to a benchmark version",
+        "minimum_evidence": "result table with version",
+        "inverse_label": "has_result",
+        "common_error": "Never compare across benchmark versions"
+      }
+    },
+    {
+      "source_row": 10,
+      "values": {
+        "relation": "measures",
+        "from": "BRS",
+        "to": "AIM/RBM/SYS",
+        "meaning": "Subject of a result",
+        "minimum_evidence": "result table naming the exact release or model",
+        "inverse_label": "measured_by",
+        "common_error": "A family-level score is not a release score"
+      }
+    },
+    {
+      "source_row": 11,
+      "values": {
+        "relation": "has_model",
+        "from": "RBF",
+        "to": "RBM",
+        "meaning": "A robot model belongs to a family",
+        "minimum_evidence": "manufacturer catalogue",
+        "inverse_label": "model_of",
+        "common_error": "Nothing merges on a family label"
+      }
+    },
+    {
+      "source_row": 12,
+      "values": {
+        "relation": "includes_model",
+        "from": "SYS",
+        "to": "RBM",
+        "meaning": "A system configuration includes a robot model",
+        "minimum_evidence": "integrator documentation",
+        "inverse_label": "included_in",
+        "common_error": "A cell is not an installed unit count"
+      }
+    },
+    {
+      "source_row": 13,
+      "values": {
+        "relation": "integrates_component",
+        "from": "RBM/CMP",
+        "to": "CMP",
+        "meaning": "Component use in a product",
+        "minimum_evidence": "manufacturer documentation, supplier disclosure or teardown",
+        "inverse_label": "component_of",
+        "common_error": "Catalog compatibility is not use"
+      }
+    },
+    {
+      "source_row": 14,
+      "values": {
+        "relation": "runs_software",
+        "from": "RBM/SYS",
+        "to": "SWR",
+        "meaning": "Ships with or officially supports a software release",
+        "minimum_evidence": "manufacturer documentation",
+        "inverse_label": "runs_on",
+        "common_error": "A community port is not vendor support"
+      }
+    },
+    {
+      "source_row": 15,
+      "values": {
+        "relation": "runs_model",
+        "from": "RBM/SYS",
+        "to": "AIM",
+        "meaning": "Declared on-robot or controlling AI model release",
+        "minimum_evidence": "developer or manufacturer statement",
+        "inverse_label": "deployed_on",
+        "common_error": "A partnership announcement is not deployment"
+      }
+    },
+    {
+      "source_row": 16,
+      "values": {
+        "relation": "depends_on",
+        "from": "SWR",
+        "to": "SWR",
+        "meaning": "Declared software dependency",
+        "minimum_evidence": "package manifest",
+        "inverse_label": "dependency_of",
+        "common_error": "Optional plugins are not dependencies"
+      }
+    },
+    {
+      "source_row": 17,
+      "values": {
+        "relation": "claims_conformity_with",
+        "from": "CNF",
+        "to": "STD/LEG",
+        "meaning": "Scope of a conformity claim",
+        "minimum_evidence": "declaration of conformity or certificate",
+        "inverse_label": "conformity_claimed_by",
+        "common_error": "Designed according to a standard is not certified"
+      }
+    },
+    {
+      "source_row": 18,
+      "values": {
+        "relation": "certified_by",
+        "from": "CNF",
+        "to": "ORG",
+        "meaning": "Third-party certification",
+        "minimum_evidence": "certificate with number and scope",
+        "inverse_label": "certifies",
+        "common_error": "Self-declaration is not third-party certification"
+      }
+    },
+    {
+      "source_row": 19,
+      "values": {
+        "relation": "classified_under",
+        "from": "RCL",
+        "to": "LEG",
+        "meaning": "Legal category with provision",
+        "minimum_evidence": "authority decision, provider registration or analyst review",
+        "inverse_label": "classifies",
+        "common_error": "An analyst classification is not a legal determination"
+      }
+    },
+    {
+      "source_row": 20,
+      "values": {
+        "relation": "replaces",
+        "from": "STD/BMK",
+        "to": "STD/BMK",
+        "meaning": "Edition or version supersession",
+        "minimum_evidence": "publisher catalogue",
+        "inverse_label": "replaced_by",
+        "common_error": "Do not apply a withdrawn edition to new products"
+      }
+    },
+    {
+      "source_row": 21,
+      "values": {
+        "relation": "participates_in",
+        "from": "ORG",
+        "to": "PRJ",
+        "meaning": "Project participation with role",
+        "minimum_evidence": "funder database",
+        "inverse_label": "has_participant",
+        "common_error": "Participation is not product ownership"
+      }
+    },
+    {
+      "source_row": 22,
+      "values": {
+        "relation": "funded_by",
+        "from": "PRJ",
+        "to": "ORG/PRG",
+        "meaning": "Funding source",
+        "minimum_evidence": "grant record",
+        "inverse_label": "funds",
+        "common_error": "A call topic is not an award"
+      }
+    },
+    {
+      "source_row": 23,
+      "values": {
+        "relation": "publishes",
+        "from": "ORG",
+        "to": "PUB",
+        "meaning": "Affiliation of a publication",
+        "minimum_evidence": "publication metadata",
+        "inverse_label": "published_by",
+        "common_error": "Affiliation is not commercialization"
+      }
+    },
+    {
+      "source_row": 24,
+      "values": {
+        "relation": "assigned_to",
+        "from": "PAT",
+        "to": "ORG",
+        "meaning": "Patent applicant or assignee",
+        "minimum_evidence": "patent office record",
+        "inverse_label": "holds_patent",
+        "common_error": "The applicant at filing may differ from the current owner"
+      }
+    },
+    {
+      "source_row": 25,
+      "values": {
+        "relation": "acquires",
+        "from": "ORG",
+        "to": "ORG",
+        "meaning": "Completed acquisition with date",
+        "minimum_evidence": "filing or both parties' statements",
+        "inverse_label": "acquired_by",
+        "common_error": "An announced deal is not completed"
+      }
+    },
+    {
+      "source_row": 26,
+      "values": {
+        "relation": "invests_in",
+        "from": "INV",
+        "to": "ORG",
+        "meaning": "Investment event target",
+        "minimum_evidence": "filing or party press release",
+        "inverse_label": "investment_received",
+        "common_error": "A media estimate is not a disclosed amount"
+      }
+    },
+    {
+      "source_row": 27,
+      "values": {
+        "relation": "partners_with",
+        "from": "ORG",
+        "to": "ORG",
+        "meaning": "MoU, letter of intent or partnership announcement",
+        "minimum_evidence": "both parties' statements",
+        "inverse_label": "partners_with",
+        "common_error": "A partnership is not a contract or a supply relation"
+      }
+    },
+    {
+      "source_row": 28,
+      "values": {
+        "relation": "awarded_contract",
+        "from": "AWD",
+        "to": "ORG",
+        "meaning": "Contract award to a supplier",
+        "minimum_evidence": "official procurement notice",
+        "inverse_label": "awarded",
+        "common_error": "Tender participation is not an award"
+      }
+    },
+    {
+      "source_row": 29,
+      "values": {
+        "relation": "reports_involvement",
+        "from": "INC",
+        "to": "AIM/RBM/ORG",
+        "meaning": "An incident report names a system or organization",
+        "minimum_evidence": "incident record with source",
+        "inverse_label": "named_in_incident",
+        "common_error": "A report is an allegation, never a finding of fault"
+      }
+    },
+    {
+      "source_row": 30,
+      "values": {
+        "relation": "operates_facility",
+        "from": "ORG",
+        "to": "FAC",
+        "meaning": "Facility operation",
+        "minimum_evidence": "official or company source",
+        "inverse_label": "operated_by",
+        "common_error": "A headquarters is not a manufacturing site"
+      }
+    },
+    {
+      "source_row": 31,
+      "values": {
+        "relation": "counts_deployments",
+        "from": "DEP",
+        "to": "RB.* concept",
+        "meaning": "Scope of an aggregate statistic",
+        "minimum_evidence": "publisher table and definition",
+        "inverse_label": "counted_by",
+        "common_error": "Never divide a statistic into invented units"
+      }
+    }
+  ]
+}

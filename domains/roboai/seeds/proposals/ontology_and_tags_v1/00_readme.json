@@ -1,0 +1,104 @@
+{
+  "format": "kn.seed-proposal.notes",
+  "status": "unreviewed_proposal",
+  "domain": "roboai",
+  "source": {
+    "proposal_set": "ontology_and_tags_v1",
+    "authoring": "agent_authored",
+    "sheet_name": "00_README",
+    "sheet_position": 1
+  },
+  "rows": [
+    {
+      "source_row": 1,
+      "cells": {
+        "A": "Title",
+        "B": "AI and Robotics Knowledge Base -- ontology, classifiers and tags (roboai, v1)"
+      }
+    },
+    {
+      "source_row": 2,
+      "cells": {
+        "A": "Status",
+        "B": "Unreviewed proposal authored by a coding agent at the project owner's request. No source workbook exists. Every edition, URL, code, figure and example is unverified until the reviewed import checks it against the publication."
+      }
+    },
+    {
+      "source_row": 3,
+      "cells": {
+        "A": "Design principle",
+        "B": "Independent axes plus ontology: robot classifier (ISO 8373 terms and IFR mechanical-structure classes) for physical robots; AI system classifier for models and policies; technology tags; application tags; service vocabulary; regulatory classes kept apart from technical classes."
+      }
+    },
+    {
+      "source_row": 4,
+      "cells": {
+        "A": "Primary class",
+        "B": "One primary class per robot product from 03_Robot_Classifier and one per AI system from 04_AI_System_Classifier. Collaboration, teleoperation, access and footprint are facets, not competing roots."
+      }
+    },
+    {
+      "source_row": 5,
+      "cells": {
+        "A": "Technology tags",
+        "B": "Many-to-many RT.* tags. Demonstrated and claimed evidence stay apart."
+      }
+    },
+    {
+      "source_row": 6,
+      "cells": {
+        "A": "Application tags",
+        "B": "Many-to-many RAPP.* tags for markets. An application tag never implies a deployment."
+      }
+    },
+    {
+      "source_row": 7,
+      "cells": {
+        "A": "Regulatory classes",
+        "B": "08_Regulatory_Classes records categories of the EU AI Act and the EU Machinery Regulation as cited provisions. An analyst classification of a product is a reviewed claim, never a legal determination."
+      }
+    },
+    {
+      "source_row": 8,
+      "cells": {
+        "A": "Standards",
+        "B": "09_Standard_References lists standard editions used as test conditions and conformity targets. Only metadata and citations are kept; standard texts are licensed."
+      }
+    },
+    {
+      "source_row": 9,
+      "cells": {
+        "A": "Comparison",
+        "B": "10_Attribute_Dictionary defines field IDs, units and required conditions (M = required for an eligible comparison, R = recommended). 11_Comparison_Profiles gates comparisons on matched conditions."
+      }
+    },
+    {
+      "source_row": 10,
+      "cells": {
+        "A": "Maturity",
+        "B": "12_Maturity_Ladder separates announcement, demonstration, pilot and commercial availability. An announcement or a video is never availability."
+      }
+    },
+    {
+      "source_row": 11,
+      "cells": {
+        "A": "Identifiers",
+        "B": "Codes are local to roboai (RB.*, AI.*, RT.*, RAPP.*, RS*, REG.*, STD.*, RC*, M*). The import qualifies every code with the domain and scheme."
+      }
+    },
+    {
+      "source_row": 12,
+      "cells": {
+        "A": "Examples",
+        "B": "13_Tagging_Examples rows are fixtures only, never facts."
+      }
+    },
+    {
+      "source_row": 13,
+      "cells": {
+        "A": "Boundary",
+        "B": "Public or licensed technology and market evidence only. Metadata, links and hashes; no model weights, training data, dataset episodes or robot telemetry. No tracking of individual robots or people; organizations only, no personal contact data."
+      }
+    }
+  ]
+}

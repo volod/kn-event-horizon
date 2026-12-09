@@ -1,0 +1,275 @@
+{
+  "format": "kn.seed-proposal.table",
+  "status": "unreviewed_proposal",
+  "domain": "distedge",
+  "source": {
+    "proposal_set": "ontology_and_tags_v1",
+    "authoring": "agent_authored",
+    "sheet_name": "01_Entity_Ontology",
+    "sheet_position": 2
+  },
+  "title": "Entity classes -- implementation model",
+  "notes": [
+    "Hardware families, models and parts are the shared part and supply classes; the domain extends them and never redefines them."
+  ],
+  "header_row": 1,
+  "columns": [
+    {
+      "key": "id",
+      "label": "ID",
+      "column": "A"
+    },
+    {
+      "key": "entity_class",
+      "label": "Entity class",
+      "column": "B"
+    },
+    {
+      "key": "definition",
+      "label": "Definition",
+      "column": "C"
+    },
+    {
+      "key": "core_fields",
+      "label": "Core fields",
+      "column": "D"
+    },
+    {
+      "key": "outgoing_relations",
+      "label": "Outgoing relations",
+      "column": "E"
+    }
+  ],
+  "records": [
+    {
+      "source_row": 2,
+      "values": {
+        "id": "ORG",
+        "entity_class": "Organization",
+        "definition": "Legal entity or organizational unit",
+        "core_fields": "legal name, identifiers (LEI), country of registration, parent or control, roles (manufacturer, developer, integrator, regulator, standards body, research institution)",
+        "outgoing_relations": "manufactures; develops; brands; publishes; acquires; partners_with"
+      }
+    },
+    {
+      "source_row": 3,
+      "values": {
+        "id": "PRJ",
+        "entity_class": "ResearchProject",
+        "definition": "Funded research, innovation or defence-research project",
+        "core_fields": "funder, programme, grant ID, dates, budget, participants and roles",
+        "outgoing_relations": "funded_by"
+      }
+    },
+    {
+      "source_row": 4,
+      "values": {
+        "id": "PRG",
+        "entity_class": "Program",
+        "definition": "Public funding or procurement program",
+        "core_fields": "owner, dates, budget, scope",
+        "outgoing_relations": "funds"
+      }
+    },
+    {
+      "source_row": 5,
+      "values": {
+        "id": "PUB",
+        "entity_class": "Publication",
+        "definition": "Paper, preprint or technical report",
+        "core_fields": "DOI or arXiv ID, title, venue, date, affiliated organizations, licence",
+        "outgoing_relations": "describes"
+      }
+    },
+    {
+      "source_row": 6,
+      "values": {
+        "id": "PAT",
+        "entity_class": "PatentFamily",
+        "definition": "Patent family",
+        "core_fields": "family ID, publication numbers, priority date, applicants, CPC codes",
+        "outgoing_relations": "assigned_to"
+      }
+    },
+    {
+      "source_row": 7,
+      "values": {
+        "id": "PRF",
+        "entity_class": "ProductFamily",
+        "definition": "Shared supply product family",
+        "core_fields": "manufacturer, family name, primary class",
+        "outgoing_relations": "has_model"
+      }
+    },
+    {
+      "source_row": 8,
+      "values": {
+        "id": "PRM",
+        "entity_class": "ProductModel",
+        "definition": "Shared supply product model (SDR, receiver, monitoring system, edge node, link, timing unit)",
+        "core_fields": "legal manufacturer, exact model designation, variant, primary class, lifecycle, maturity level",
+        "outgoing_relations": "integrates_part; runs_software; implements_standard; classified_as"
+      }
+    },
+    {
+      "source_row": 9,
+      "values": {
+        "id": "MPN",
+        "entity_class": "ManufacturerPart",
+        "definition": "Shared supply manufacturer part; chips are owned by microelectronics",
+        "core_fields": "legal manufacturer, exact MPN",
+        "outgoing_relations": "-"
+      }
+    },
+    {
+      "source_row": 10,
+      "values": {
+        "id": "SWP",
+        "entity_class": "SoftwareProject",
+        "definition": "SDR framework, stream engine, middleware, orchestration or learning framework",
+        "core_fields": "repository URI, licence, maintaining organization, foundation and maturity claim",
+        "outgoing_relations": "has_release; fork_of"
+      }
+    },
+    {
+      "source_row": 11,
+      "values": {
+        "id": "SWR",
+        "entity_class": "SoftwareRelease",
+        "definition": "Released software version",
+        "core_fields": "project, version, date, licence",
+        "outgoing_relations": "depends_on; implements_standard"
+      }
+    },
+    {
+      "source_row": 12,
+      "values": {
+        "id": "STD",
+        "entity_class": "InterfaceStandard",
+        "definition": "Standard or specification edition",
+        "core_fields": "publisher, number, part, edition, title, status",
+        "outgoing_relations": "replaces"
+      }
+    },
+    {
+      "source_row": 13,
+      "values": {
+        "id": "CNF",
+        "entity_class": "ConformityClaim",
+        "definition": "Cited conformance, alignment or certification claim",
+        "core_fields": "product or release, standard and profile, claimant, certifier, certificate ID, scope, validity",
+        "outgoing_relations": "claims_conformity_with; certified_by"
+      }
+    },
+    {
+      "source_row": 14,
+      "values": {
+        "id": "EQA",
+        "entity_class": "EquipmentAuthorization",
+        "definition": "Regulatory equipment certification record; metadata only",
+        "core_fields": "authority, authorization ID, grantee, rule parts, frequency ranges, declared power, grant date",
+        "outgoing_relations": "authorizes_product; certified_under"
+      }
+    },
+    {
+      "source_row": 15,
+      "values": {
+        "id": "REG",
+        "entity_class": "RegulatoryInstrument",
+        "definition": "Spectrum, equipment or export-control instrument with version",
+        "core_fields": "jurisdiction, issuing authority, identifier, title, effective dates, amendments",
+        "outgoing_relations": "-"
+      }
+    },
+    {
+      "source_row": 16,
+      "values": {
+        "id": "ALC",
+        "entity_class": "SpectrumAllocation",
+        "definition": "Allocation of a frequency range to a radio service in a jurisdiction",
+        "core_fields": "jurisdiction, lower and upper frequency, service as written, primary or secondary status, footnotes, effective interval, source table",
+        "outgoing_relations": "allocation_under; issued_by"
+      }
+    },
+    {
+      "source_row": 17,
+      "values": {
+        "id": "CTL",
+        "entity_class": "ControlListEntry",
+        "definition": "Export-control list entry in the shared target-market policy model",
+        "core_fields": "regime or jurisdiction, list, entry code, text version, effective interval",
+        "outgoing_relations": "entry_of"
+      }
+    },
+    {
+      "source_row": 18,
+      "values": {
+        "id": "BMK",
+        "entity_class": "Benchmark",
+        "definition": "Benchmark suite with version",
+        "core_fields": "owner, name, version, scenarios, metric definitions",
+        "outgoing_relations": "replaces"
+      }
+    },
+    {
+      "source_row": 19,
+      "values": {
+        "id": "BRS",
+        "entity_class": "BenchmarkResult",
+        "definition": "Condition-bound result observation",
+        "core_fields": "subject, benchmark version, scenario, division, accuracy target, power boundary, value, evaluator",
+        "outgoing_relations": "evaluated_on; measures"
+      }
+    },
+    {
+      "source_row": 20,
+      "values": {
+        "id": "DST",
+        "entity_class": "Dataset",
+        "definition": "RF or edge benchmark dataset; metadata only",
+        "core_fields": "publisher, name, version, licence, collection method, signal classes, format",
+        "outgoing_relations": "derived_from"
+      }
+    },
+    {
+      "source_row": 21,
+      "values": {
+        "id": "OCC",
+        "entity_class": "SpectrumOccupancyStatistic",
+        "definition": "Aggregate occupancy published by a regulator or researcher; never per emitter",
+        "core_fields": "publisher, band, region, period, method, metric, value",
+        "outgoing_relations": "published_by"
+      }
+    },
+    {
+      "source_row": 22,
+      "values": {
+        "id": "AWD",
+        "entity_class": "ContractAward",
+        "definition": "Public procurement award or disclosed contract",
+        "core_fields": "buyer, supplier, notice ID, CPV codes, value, dates",
+        "outgoing_relations": "awarded_contract"
+      }
+    },
+    {
+      "source_row": 23,
+      "values": {
+        "id": "INV",
+        "entity_class": "InvestmentEvent",
+        "definition": "Funding round, acquisition or listing",
+        "core_fields": "target, participants, date, disclosed amount and currency",
+        "outgoing_relations": "invests_in"
+      }
+    },
+    {
+      "source_row": 24,
+      "values": {
+        "id": "FAC",
+        "entity_class": "Facility",
+        "definition": "Factory, laboratory or test range",
+        "core_fields": "operator, country, function; no sensor or station sites",
+        "outgoing_relations": "-"
+      }
+    }
+  ]
+}

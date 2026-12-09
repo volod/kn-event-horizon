@@ -1,0 +1,295 @@
+{
+  "format": "kn.seed-proposal.table",
+  "status": "unreviewed_proposal",
+  "domain": "roboai",
+  "source": {
+    "proposal_set": "ontology_and_tags_v1",
+    "authoring": "agent_authored",
+    "sheet_name": "01_Entity_Ontology",
+    "sheet_position": 2
+  },
+  "title": "Entity classes -- implementation model",
+  "notes": [
+    "Robot families, models and components are the shared part and supply classes; the domain extends them and never redefines them."
+  ],
+  "header_row": 1,
+  "columns": [
+    {
+      "key": "id",
+      "label": "ID",
+      "column": "A"
+    },
+    {
+      "key": "entity_class",
+      "label": "Entity class",
+      "column": "B"
+    },
+    {
+      "key": "definition",
+      "label": "Definition",
+      "column": "C"
+    },
+    {
+      "key": "core_fields",
+      "label": "Core fields",
+      "column": "D"
+    },
+    {
+      "key": "outgoing_relations",
+      "label": "Outgoing relations",
+      "column": "E"
+    }
+  ],
+  "records": [
+    {
+      "source_row": 2,
+      "values": {
+        "id": "ORG",
+        "entity_class": "Organization",
+        "definition": "Legal entity or organizational unit",
+        "core_fields": "legal name, identifiers (LEI), country of registration, parent or control, roles (developer, manufacturer, integrator, research institution, standards body, regulator)",
+        "outgoing_relations": "develops; manufactures; brands; publishes; operates_facility; acquires; partners_with"
+      }
+    },
+    {
+      "source_row": 3,
+      "values": {
+        "id": "PRJ",
+        "entity_class": "ResearchProject",
+        "definition": "Funded research or innovation project",
+        "core_fields": "funder, programme, grant ID, start and end, budget, participants and roles, objectives",
+        "outgoing_relations": "funded_by"
+      }
+    },
+    {
+      "source_row": 4,
+      "values": {
+        "id": "PRG",
+        "entity_class": "Program",
+        "definition": "Public or industrial program or partnership",
+        "core_fields": "owner, dates, budget, scope",
+        "outgoing_relations": "funds"
+      }
+    },
+    {
+      "source_row": 5,
+      "values": {
+        "id": "PUB",
+        "entity_class": "Publication",
+        "definition": "Paper, preprint or technical report",
+        "core_fields": "DOI or arXiv ID, title, venue, date, affiliated organizations, licence",
+        "outgoing_relations": "describes; reports_result"
+      }
+    },
+    {
+      "source_row": 6,
+      "values": {
+        "id": "PAT",
+        "entity_class": "PatentFamily",
+        "definition": "Patent family",
+        "core_fields": "family ID, publication numbers, priority date, applicants, CPC codes, jurisdictions",
+        "outgoing_relations": "assigned_to"
+      }
+    },
+    {
+      "source_row": 7,
+      "values": {
+        "id": "AIF",
+        "entity_class": "AIModelFamily",
+        "definition": "Named model line from one developer",
+        "core_fields": "developer, family name, modality, first release",
+        "outgoing_relations": "has_release"
+      }
+    },
+    {
+      "source_row": 8,
+      "values": {
+        "id": "AIM",
+        "entity_class": "AIModelRelease",
+        "definition": "Released model version or checkpoint",
+        "core_fields": "developer, exact name and version, release date with precision, access type, licence, declared parameter counts, context length, weights digest where published",
+        "outgoing_relations": "derived_from; trained_on"
+      }
+    },
+    {
+      "source_row": 9,
+      "values": {
+        "id": "DST",
+        "entity_class": "Dataset",
+        "definition": "Dataset with a version",
+        "core_fields": "publisher, name, version, licence, modality, size, collection method, embodiments",
+        "outgoing_relations": "derived_from"
+      }
+    },
+    {
+      "source_row": 10,
+      "values": {
+        "id": "BMK",
+        "entity_class": "Benchmark",
+        "definition": "Evaluation suite with a version",
+        "core_fields": "owner, name, version, task set, metric definitions, reference harness",
+        "outgoing_relations": "replaces"
+      }
+    },
+    {
+      "source_row": 11,
+      "values": {
+        "id": "BRS",
+        "entity_class": "BenchmarkResult",
+        "definition": "Condition-bound result observation",
+        "core_fields": "subject, benchmark version, harness version, settings, metric, value, evaluator qualifier, date",
+        "outgoing_relations": "evaluated_on; measures"
+      }
+    },
+    {
+      "source_row": 12,
+      "values": {
+        "id": "SWP",
+        "entity_class": "SoftwareProject",
+        "definition": "Software project (framework, simulator, middleware)",
+        "core_fields": "repository URI, licence, maintaining organization",
+        "outgoing_relations": "has_release"
+      }
+    },
+    {
+      "source_row": 13,
+      "values": {
+        "id": "SWR",
+        "entity_class": "SoftwareRelease",
+        "definition": "Released software version",
+        "core_fields": "project, version, date, licence",
+        "outgoing_relations": "depends_on"
+      }
+    },
+    {
+      "source_row": 14,
+      "values": {
+        "id": "RBF",
+        "entity_class": "RobotProductFamily",
+        "definition": "Shared supply product family for robots",
+        "core_fields": "manufacturer, family name, primary robot class",
+        "outgoing_relations": "has_model"
+      }
+    },
+    {
+      "source_row": 15,
+      "values": {
+        "id": "RBM",
+        "entity_class": "RobotModel",
+        "definition": "Shared supply product model or manufacturer part for a robot",
+        "core_fields": "legal manufacturer, exact model designation, variant, primary class, lifecycle, maturity level",
+        "outgoing_relations": "integrates_component; runs_software; runs_model"
+      }
+    },
+    {
+      "source_row": 16,
+      "values": {
+        "id": "CMP",
+        "entity_class": "RobotComponent",
+        "definition": "Actuator, reducer, sensor, gripper, controller or battery as a shared supply part",
+        "core_fields": "manufacturer, exact part number, component class",
+        "outgoing_relations": "integrates_component"
+      }
+    },
+    {
+      "source_row": 17,
+      "values": {
+        "id": "SYS",
+        "entity_class": "RobotSystem",
+        "definition": "Integrated cell or solution configuration offered by an integrator; never an individual installed unit",
+        "core_fields": "integrator, configuration, included models, application",
+        "outgoing_relations": "includes_model"
+      }
+    },
+    {
+      "source_row": 18,
+      "values": {
+        "id": "STD",
+        "entity_class": "Standard",
+        "definition": "Standard or technical specification edition",
+        "core_fields": "publisher, number, part, edition year, title, status",
+        "outgoing_relations": "replaces"
+      }
+    },
+    {
+      "source_row": 19,
+      "values": {
+        "id": "CNF",
+        "entity_class": "ConformityClaim",
+        "definition": "Cited claim that a product meets a standard edition or legal requirement",
+        "core_fields": "product, target, claimant, certificate ID, certifier, scope, validity",
+        "outgoing_relations": "claims_conformity_with; certified_by"
+      }
+    },
+    {
+      "source_row": 20,
+      "values": {
+        "id": "LEG",
+        "entity_class": "LegalInstrument",
+        "definition": "Law or regulation with provisions",
+        "core_fields": "jurisdiction, identifier (CELEX or ELI), title, entry into force, application dates per provision, amending acts",
+        "outgoing_relations": "has_provision"
+      }
+    },
+    {
+      "source_row": 21,
+      "values": {
+        "id": "RCL",
+        "entity_class": "RegulatoryClassification",
+        "definition": "Classification of an AI system or machine under a legal category",
+        "core_fields": "subject, category, provision, classifier (provider, authority, notified body, analyst), date",
+        "outgoing_relations": "classified_under"
+      }
+    },
+    {
+      "source_row": 22,
+      "values": {
+        "id": "DEP",
+        "entity_class": "DeploymentStatistic",
+        "definition": "Aggregate count for a market and period; never individual units",
+        "core_fields": "publisher, metric (installations, operational stock, adoption share), robot class, application, region, period, value, definition",
+        "outgoing_relations": "counts_deployments"
+      }
+    },
+    {
+      "source_row": 23,
+      "values": {
+        "id": "INV",
+        "entity_class": "InvestmentEvent",
+        "definition": "Funding round, acquisition or listing",
+        "core_fields": "target, participants, date, disclosed amount and currency",
+        "outgoing_relations": "invests_in"
+      }
+    },
+    {
+      "source_row": 24,
+      "values": {
+        "id": "AWD",
+        "entity_class": "ContractAward",
+        "definition": "Public procurement award or disclosed contract",
+        "core_fields": "buyer, supplier, notice ID, CPV codes, value, dates",
+        "outgoing_relations": "awarded_contract"
+      }
+    },
+    {
+      "source_row": 25,
+      "values": {
+        "id": "INC",
+        "entity_class": "IncidentReport",
+        "definition": "Reported AI or robot incident; a signal, not a finding",
+        "core_fields": "reporting source, date, involved systems as reported, harm type",
+        "outgoing_relations": "reports_involvement"
+      }
+    },
+    {
+      "source_row": 26,
+      "values": {
+        "id": "FAC",
+        "entity_class": "Facility",
+        "definition": "Factory, laboratory or test site",
+        "core_fields": "operator, country, optional public point with precision, function",
+        "outgoing_relations": "-"
+      }
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "format": "kn.seed-proposal.authored",
+  "status": "unreviewed_proposal",
+  "domain": "distedge",
+  "proposal_set": "data_sources_v1",
+  "authoring": {
+    "method": "Authored directly as JSON by a coding agent at the project owner's request; no source workbook exists",
+    "authored_on": "2026-12-09",
+    "basis": "Public documentation known to the author; no source was fetched or sampled. Every edition, URL, licence, code, figure and example is unverified until the reviewed import checks it",
+    "record": "docs/impl/records/0082-adhoc-roboai-distedge-domains.md",
+    "layout": "Same sheet formats as converted workbooks: kn.seed-proposal.table and kn.seed-proposal.notes. Row locators are stable authored rows; header row 1, records from row 2",
+    "encoding": "ASCII JSON"
+  },
+  "sheets": [
+    {
+      "sheet_name": "00_README",
+      "sheet_position": 1,
+      "file": "00_readme.json",
+      "format": "kn.seed-proposal.notes",
+      "sha256": "8f8cfa9e31462fa82ffc3f3aae80e3275fe3a7389c30c907324ce27dd11c31e1",
+      "row_count": 7
+    },
+    {
+      "sheet_name": "01_Data_Sources",
+      "sheet_position": 2,
+      "file": "01_data_sources.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "29cfcbe76c97c639a8e330e001ae0939c8befe4e3c8201db18cf4a474060c09a",
+      "record_count": 35
+    },
+    {
+      "sheet_name": "02_Coverage_Map",
+      "sheet_position": 3,
+      "file": "02_coverage_map.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "98ecaba3a8b8d095bf3de9463283b58457586a5a0db52297a2705b8c46c011c6",
+      "record_count": 9
+    },
+    {
+      "sheet_name": "03_Ingestion_Order",
+      "sheet_position": 4,
+      "file": "03_ingestion_order.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "86f62537618dc77315f2ee185e07ac7f1e70ccd792d0d64a872fafc6aedfa628",
+      "record_count": 7
+    },
+    {
+      "sheet_name": "04_Prospective_Signals",
+      "sheet_position": 5,
+      "file": "04_prospective_signals.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "36505da9352761f2fb1ded25bed9077140efa7ec0ff68e532108b0236912b2fc",
+      "record_count": 7
+    },
+    {
+      "sheet_name": "05_Watchlist",
+      "sheet_position": 6,
+      "file": "05_watchlist.json",
+      "format": "kn.seed-proposal.table",
+      "sha256": "029b1d6f2c63dfef0620e2fb04d7ae797f754e7e1232a85254ae1f1739960ef7",
+      "record_count": 18
+    }
+  ]
+}

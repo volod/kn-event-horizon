@@ -1,0 +1,435 @@
+{
+  "format": "kn.seed-proposal.table",
+  "status": "unreviewed_proposal",
+  "domain": "distedge",
+  "source": {
+    "proposal_set": "ontology_and_tags_v1",
+    "authoring": "agent_authored",
+    "sheet_name": "03_Product_Classifier",
+    "sheet_position": 4
+  },
+  "title": "Product classifier -- RF sensing, edge compute, software and datasets",
+  "notes": [
+    "Codes are LOCAL. Chips and modules owned by microelectronics are linked, not classified here."
+  ],
+  "header_row": 1,
+  "columns": [
+    {
+      "key": "kb_node",
+      "label": "KB node",
+      "column": "A"
+    },
+    {
+      "key": "parent",
+      "label": "Parent",
+      "column": "B"
+    },
+    {
+      "key": "class",
+      "label": "Class",
+      "column": "C"
+    },
+    {
+      "key": "origin",
+      "label": "Origin",
+      "column": "D"
+    },
+    {
+      "key": "rule",
+      "label": "Definition or rule",
+      "column": "E"
+    },
+    {
+      "key": "reference",
+      "label": "Reference",
+      "column": "F"
+    }
+  ],
+  "records": [
+    {
+      "source_row": 2,
+      "values": {
+        "kb_node": "DE.HW",
+        "parent": null,
+        "class": "Hardware",
+        "origin": "KB_EXTENSION",
+        "rule": "Physical products",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 3,
+      "values": {
+        "kb_node": "DE.HW.SDR",
+        "parent": "DE.HW",
+        "class": "Software-defined radio platform",
+        "origin": "KB_EXTENSION",
+        "rule": "Transceiver or receiver with host-programmable processing",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 4,
+      "values": {
+        "kb_node": "DE.HW.SDR.HOST",
+        "parent": "DE.HW.SDR",
+        "class": "Host-attached SDR",
+        "origin": "KB_EXTENSION",
+        "rule": "USB or PCIe attached",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 5,
+      "values": {
+        "kb_node": "DE.HW.SDR.NET",
+        "parent": "DE.HW.SDR",
+        "class": "Network-attached SDR",
+        "origin": "KB_EXTENSION",
+        "rule": "Ethernet streaming, for example VITA 49",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 6,
+      "values": {
+        "kb_node": "DE.HW.SDR.EMB",
+        "parent": "DE.HW.SDR",
+        "class": "Embedded SDR or RFSoC module",
+        "origin": "KB_EXTENSION",
+        "rule": "Integrated converters and processing on one module",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 7,
+      "values": {
+        "kb_node": "DE.HW.SDR.MC",
+        "parent": "DE.HW.SDR",
+        "class": "Multichannel phase-coherent SDR",
+        "origin": "KB_EXTENSION",
+        "rule": "Shared clocks and local oscillators across channels",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 8,
+      "values": {
+        "kb_node": "DE.HW.RX",
+        "parent": "DE.HW",
+        "class": "Wideband receiver or tuner",
+        "origin": "KB_EXTENSION",
+        "rule": "Receive-only RF front end with digitization",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 9,
+      "values": {
+        "kb_node": "DE.HW.SMS",
+        "parent": "DE.HW",
+        "class": "Spectrum monitoring system",
+        "origin": "KB_EXTENSION",
+        "rule": "Fixed, transportable or mobile monitoring station product",
+        "reference": "ITU Handbook on Spectrum Monitoring (verify edition)"
+      }
+    },
+    {
+      "source_row": 10,
+      "values": {
+        "kb_node": "DE.HW.DF",
+        "parent": "DE.HW",
+        "class": "Direction-finding system",
+        "origin": "KB_EXTENSION",
+        "rule": "Product class in the regulatory monitoring and interference-investigation market",
+        "reference": "ITU Handbook on Spectrum Monitoring (verify edition)"
+      }
+    },
+    {
+      "source_row": 11,
+      "values": {
+        "kb_node": "DE.HW.SA",
+        "parent": "DE.HW",
+        "class": "Signal or spectrum analyzer",
+        "origin": "KB_EXTENSION",
+        "rule": "Test and measurement instrument",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 12,
+      "values": {
+        "kb_node": "DE.HW.REC",
+        "parent": "DE.HW",
+        "class": "RF record and playback system",
+        "origin": "KB_EXTENSION",
+        "rule": "Test and measurement product; KN stores product metadata only",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 13,
+      "values": {
+        "kb_node": "DE.HW.ANT",
+        "parent": "DE.HW",
+        "class": "Antenna or antenna array",
+        "origin": "KB_EXTENSION",
+        "rule": "Including array antennas",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 14,
+      "values": {
+        "kb_node": "DE.HW.RFFE",
+        "parent": "DE.HW",
+        "class": "RF front end or converter",
+        "origin": "KB_EXTENSION",
+        "rule": "Low-noise amplifiers, filter banks, block converters",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 15,
+      "values": {
+        "kb_node": "DE.HW.TIME",
+        "parent": "DE.HW",
+        "class": "Timing and synchronization unit",
+        "origin": "KB_EXTENSION",
+        "rule": "GNSS-disciplined oscillator or PTP grandmaster",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 16,
+      "values": {
+        "kb_node": "DE.HW.EDGE",
+        "parent": "DE.HW",
+        "class": "Edge compute node",
+        "origin": "KB_EXTENSION",
+        "rule": "Computing near the sensor or data source",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 17,
+      "values": {
+        "kb_node": "DE.HW.EDGE.SOM",
+        "parent": "DE.HW.EDGE",
+        "class": "System-on-module carrier product",
+        "origin": "KB_EXTENSION",
+        "rule": "Module itself is a microelectronics part",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 18,
+      "values": {
+        "kb_node": "DE.HW.EDGE.VPX",
+        "parent": "DE.HW.EDGE",
+        "class": "OpenVPX module or chassis",
+        "origin": "KB_EXTENSION",
+        "rule": "Modular open-standard rugged compute",
+        "reference": "VITA 65 (verify)"
+      }
+    },
+    {
+      "source_row": 19,
+      "values": {
+        "kb_node": "DE.HW.EDGE.SRV",
+        "parent": "DE.HW.EDGE",
+        "class": "Edge server or micro data centre",
+        "origin": "KB_EXTENSION",
+        "rule": "Rack or rugged server at the edge",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 20,
+      "values": {
+        "kb_node": "DE.HW.SNODE",
+        "parent": "DE.HW",
+        "class": "Distributed sensor node",
+        "origin": "KB_EXTENSION",
+        "rule": "Low-power networked sensing node",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 21,
+      "values": {
+        "kb_node": "DE.HW.LINK",
+        "parent": "DE.HW",
+        "class": "Data link or mesh radio",
+        "origin": "KB_EXTENSION",
+        "rule": "Ad hoc mesh, point-to-point link or LPWAN gateway",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 22,
+      "values": {
+        "kb_node": "DE.HW.STOR",
+        "parent": "DE.HW",
+        "class": "Edge storage appliance",
+        "origin": "KB_EXTENSION",
+        "rule": "Rugged or local storage",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 23,
+      "values": {
+        "kb_node": "DE.SW",
+        "parent": null,
+        "class": "Software",
+        "origin": "KB_EXTENSION",
+        "rule": "Software projects and products",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 24,
+      "values": {
+        "kb_node": "DE.SW.SDRF",
+        "parent": "DE.SW",
+        "class": "SDR framework or driver",
+        "origin": "KB_EXTENSION",
+        "rule": "Signal-flow frameworks and hardware abstraction",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 25,
+      "values": {
+        "kb_node": "DE.SW.DSP",
+        "parent": "DE.SW",
+        "class": "Signal-processing or RF machine-learning library",
+        "origin": "KB_EXTENSION",
+        "rule": "DSP and RF ML toolkits",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 26,
+      "values": {
+        "kb_node": "DE.SW.RAN",
+        "parent": "DE.SW",
+        "class": "Open RAN or cellular software stack",
+        "origin": "KB_EXTENSION",
+        "rule": "Open-source and commercial RAN software",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 27,
+      "values": {
+        "kb_node": "DE.SW.STREAM",
+        "parent": "DE.SW",
+        "class": "Stream processing engine",
+        "origin": "KB_EXTENSION",
+        "rule": "Continuous computation over event streams",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 28,
+      "values": {
+        "kb_node": "DE.SW.MSG",
+        "parent": "DE.SW",
+        "class": "Messaging and publish-subscribe middleware",
+        "origin": "KB_EXTENSION",
+        "rule": "Brokers, DDS implementations, protocol stacks",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 29,
+      "values": {
+        "kb_node": "DE.SW.ORCH",
+        "parent": "DE.SW",
+        "class": "Edge orchestration platform",
+        "origin": "KB_EXTENSION",
+        "rule": "Workload placement across edge and cloud",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 30,
+      "values": {
+        "kb_node": "DE.SW.FL",
+        "parent": "DE.SW",
+        "class": "Federated or distributed learning framework",
+        "origin": "KB_EXTENSION",
+        "rule": "Training across devices without central raw data",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 31,
+      "values": {
+        "kb_node": "DE.SW.TSDB",
+        "parent": "DE.SW",
+        "class": "Time-series or edge database",
+        "origin": "KB_EXTENSION",
+        "rule": "Embedded and edge data stores",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 32,
+      "values": {
+        "kb_node": "DE.SW.FUSION",
+        "parent": "DE.SW",
+        "class": "Data fusion and analytics platform",
+        "origin": "KB_EXTENSION",
+        "rule": "Product class only; KN never performs fusion of operational data",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 33,
+      "values": {
+        "kb_node": "DE.SW.OBS",
+        "parent": "DE.SW",
+        "class": "Edge observability and device management",
+        "origin": "KB_EXTENSION",
+        "rule": "Fleet configuration, update and monitoring",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 34,
+      "values": {
+        "kb_node": "DE.DATA",
+        "parent": null,
+        "class": "Dataset",
+        "origin": "KB_EXTENSION",
+        "rule": "Datasets as metadata records",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 35,
+      "values": {
+        "kb_node": "DE.DATA.RF",
+        "parent": "DE.DATA",
+        "class": "RF dataset",
+        "origin": "KB_EXTENSION",
+        "rule": "Synthetic or consented captures; metadata only",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 36,
+      "values": {
+        "kb_node": "DE.DATA.BENCH",
+        "parent": "DE.DATA",
+        "class": "Edge or streaming benchmark dataset",
+        "origin": "KB_EXTENSION",
+        "rule": "Workload definitions and data",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    }
+  ]
+}

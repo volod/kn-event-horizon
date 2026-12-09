@@ -1,0 +1,130 @@
+{
+  "format": "kn.seed-proposal.table",
+  "status": "unreviewed_proposal",
+  "domain": "distedge",
+  "source": {
+    "proposal_set": "ontology_and_tags_v1",
+    "authoring": "agent_authored",
+    "sheet_name": "07_Service_Vocabulary",
+    "sheet_position": 8
+  },
+  "title": "Industrial service types",
+  "notes": [
+    "DS codes are local to distedge and are qualified on import."
+  ],
+  "header_row": 1,
+  "columns": [
+    {
+      "key": "id",
+      "label": "ID",
+      "column": "A"
+    },
+    {
+      "key": "service",
+      "label": "Service",
+      "column": "B"
+    },
+    {
+      "key": "value_chain_stage",
+      "label": "Value-chain stage",
+      "column": "C"
+    },
+    {
+      "key": "compare_store",
+      "label": "Compare and store",
+      "column": "D"
+    }
+  ],
+  "records": [
+    {
+      "source_row": 2,
+      "values": {
+        "id": "DS01",
+        "service": "Spectrum monitoring as a service",
+        "value_chain_stage": "Operation",
+        "compare_store": "Coverage region, frequency range, reporting cadence; aggregate reports only"
+      }
+    },
+    {
+      "source_row": 3,
+      "values": {
+        "id": "DS02",
+        "service": "Interference investigation",
+        "value_chain_stage": "Operation",
+        "compare_store": "Response time, jurisdiction, accreditation"
+      }
+    },
+    {
+      "source_row": 4,
+      "values": {
+        "id": "DS03",
+        "service": "RF test, calibration and EMC",
+        "value_chain_stage": "Compliance",
+        "compare_store": "Accreditation (ISO/IEC 17025), standards covered"
+      }
+    },
+    {
+      "source_row": 5,
+      "values": {
+        "id": "DS04",
+        "service": "Managed edge platform",
+        "value_chain_stage": "Operation",
+        "compare_store": "Node types, service level, data residency"
+      }
+    },
+    {
+      "source_row": 6,
+      "values": {
+        "id": "DS05",
+        "service": "Edge and RF system integration",
+        "value_chain_stage": "Deployment",
+        "compare_store": "Scope, standards alignment"
+      }
+    },
+    {
+      "source_row": 7,
+      "values": {
+        "id": "DS06",
+        "service": "Rugged hardware customization",
+        "value_chain_stage": "Development",
+        "compare_store": "Environmental qualification, protection rating"
+      }
+    },
+    {
+      "source_row": 8,
+      "values": {
+        "id": "DS07",
+        "service": "Data labeling for RF and sensor ML",
+        "value_chain_stage": "Development",
+        "compare_store": "Synthetic or consented data, licence"
+      }
+    },
+    {
+      "source_row": 9,
+      "values": {
+        "id": "DS08",
+        "service": "SDR and spectrum-management training",
+        "value_chain_stage": "Enablement",
+        "compare_store": "Curriculum, certification"
+      }
+    },
+    {
+      "source_row": 10,
+      "values": {
+        "id": "DS09",
+        "service": "Regulatory and export-control advisory",
+        "value_chain_stage": "Compliance",
+        "compare_store": "Jurisdictions and cited instruments; never a KN determination"
+      }
+    },
+    {
+      "source_row": 11,
+      "values": {
+        "id": "DS10",
+        "service": "Equipment certification support",
+        "value_chain_stage": "Compliance",
+        "compare_store": "Authorities, rule parts"
+      }
+    }
+  ]
+}

@@ -18,7 +18,7 @@ helper. The targets refuse to run as root and need Docker Engine with the Compos
 | `make db-reset` | Runs `db-down`, deletes `$DATA_DIR/postgres/`, then runs `db-up`. The password file and the rest of `$DATA_DIR` are kept. It refuses a `DATA_DIR` that is empty, relative, or `/`, and refuses `KN_ENVIRONMENT=released`. |
 | `make db-upgrade` | Runs `alembic upgrade head`, whose environment converges the Python platform policy, then verifies the installed contract. |
 | `make db-rebuild` | Recreates all disposable KN schemas from compiled DDL when `KN_ENVIRONMENT=development`; runs reviewed seed hooks and verifies the catalog. See [rebuild](data-contracts/rebuild.md). |
-| `make db-verify` | Runs the Python role, contract and structure probes against the running database. It prints `kn roles verified: 10 schemas, 30 roles, postgis 3.7.0`, or fails with an error that names the first failed check. |
+| `make db-verify` | Runs the Python role, contract and structure probes against the running database. It prints `kn roles verified: 12 schemas, 36 roles, postgis 3.7.0`, or fails with an error that names the first failed check. |
 | `make test-integration` | Runs the tests marked `integration` against the running database. It does not start or stop the database. See [Integration tests](#integration-tests). |
 | `make ci-local` | Runs `make ci`, then every local-only test (`integration` or `heavy`) against the running database. See [Where tests run](#where-tests-run). |
 
@@ -97,8 +97,8 @@ development needs an explicit guarded rebuild and source backfill, described und
 - PostGIS is installed in schema `public`, and every run updates it to the version of the image
   (`ALTER EXTENSION postgis UPDATE`). `PUBLIC` keeps `USAGE` on `public` but not `CREATE`.
 - Schemas: `system`, `semantic`, `identity`, `evidence`, `supply`, `interchange`, `space`,
-  `gdelt`, `microelectronics`, and `analytics`. The domain schemas match the packages under
-  `domains/`.
+  `gdelt`, `microelectronics`, `roboai`, `distedge`, and `analytics`. The domain schemas match the
+  packages under `domains/`; a domain schema can exist before its contracts register tables.
 - Each schema has three `NOLOGIN` group roles without elevated attributes, and each has
   `CONNECT` on `kn`. `PUBLIC` has no privilege on `kn` and none on the KN schemas.
 

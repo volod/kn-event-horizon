@@ -1,0 +1,635 @@
+{
+  "format": "kn.seed-proposal.table",
+  "status": "unreviewed_proposal",
+  "domain": "roboai",
+  "source": {
+    "proposal_set": "data_sources_v1",
+    "authoring": "agent_authored",
+    "sheet_name": "01_Data_Sources",
+    "sheet_position": 2
+  },
+  "title": "Source matrix -- discovery, validation and ingestion",
+  "notes": [
+    "No access was executed. Licence and limit notes come from documentation known to the author and must be confirmed in the terms review."
+  ],
+  "header_row": 1,
+  "columns": [
+    {
+      "key": "id",
+      "label": "ID",
+      "column": "A"
+    },
+    {
+      "key": "family",
+      "label": "Family",
+      "column": "B"
+    },
+    {
+      "key": "resource",
+      "label": "Resource",
+      "column": "C"
+    },
+    {
+      "key": "geography",
+      "label": "Geography",
+      "column": "D"
+    },
+    {
+      "key": "data_focus",
+      "label": "Data focus",
+      "column": "E"
+    },
+    {
+      "key": "machine_format",
+      "label": "Machine format",
+      "column": "F"
+    },
+    {
+      "key": "access_conditions",
+      "label": "Access conditions",
+      "column": "G"
+    },
+    {
+      "key": "priority",
+      "label": "Priority",
+      "column": "H"
+    },
+    {
+      "key": "cadence",
+      "label": "Cadence",
+      "column": "I"
+    },
+    {
+      "key": "url_docs",
+      "label": "URL or docs",
+      "column": "J"
+    },
+    {
+      "key": "limit_rule",
+      "label": "Limit or rule",
+      "column": "K"
+    }
+  ],
+  "records": [
+    {
+      "source_row": 2,
+      "values": {
+        "id": "R01",
+        "family": "AI models",
+        "resource": "Epoch AI -- Data on Notable AI Models",
+        "geography": "Global",
+        "data_focus": "Model releases, developers, parameters, training compute and dates with confidence notes",
+        "machine_format": "CSV download",
+        "access_conditions": "Open download; CC BY licence stated (verify)",
+        "priority": "P0",
+        "cadence": "Weekly",
+        "url_docs": "https://epoch.ai/data/notable-ai-models",
+        "limit_rule": "Compute values are often estimates; keep the qualifier and confidence"
+      }
+    },
+    {
+      "source_row": 3,
+      "values": {
+        "id": "R02",
+        "family": "AI models",
+        "resource": "Epoch AI -- Benchmarking Hub",
+        "geography": "Global",
+        "data_focus": "Third-party benchmark runs with settings",
+        "machine_format": "CSV download",
+        "access_conditions": "Open download; licence to verify",
+        "priority": "P1",
+        "cadence": "Weekly",
+        "url_docs": "https://epoch.ai/benchmarks",
+        "limit_rule": "Compare only within benchmark version and settings"
+      }
+    },
+    {
+      "source_row": 4,
+      "values": {
+        "id": "R03",
+        "family": "AI models",
+        "resource": "Hugging Face Hub API",
+        "geography": "Global",
+        "data_focus": "Model and dataset repositories, model cards, licences, base-model links",
+        "machine_format": "REST JSON",
+        "access_conditions": "Public API with rate limits; token optional; terms to verify",
+        "priority": "P0",
+        "cadence": "Daily",
+        "url_docs": "https://huggingface.co/docs/hub/api",
+        "limit_rule": "Self-declared metadata; an upload is not a release by the named developer"
+      }
+    },
+    {
+      "source_row": 5,
+      "values": {
+        "id": "R04",
+        "family": "Benchmarks",
+        "resource": "MLCommons MLPerf Training results",
+        "geography": "Global",
+        "data_focus": "System training-time results by round, division and system",
+        "machine_format": "Results repositories (CSV and JSON)",
+        "access_conditions": "Repository licence per round (verify)",
+        "priority": "P1",
+        "cadence": "Per round",
+        "url_docs": "https://mlcommons.org/benchmarks/training/",
+        "limit_rule": "Hardware results, never a model quality score"
+      }
+    },
+    {
+      "source_row": 6,
+      "values": {
+        "id": "R05",
+        "family": "Benchmarks",
+        "resource": "MLCommons AILuminate",
+        "geography": "Global",
+        "data_focus": "Safety benchmark grades for chat systems",
+        "machine_format": "Web and reports",
+        "access_conditions": "Terms to verify",
+        "priority": "P2",
+        "cadence": "Per release",
+        "url_docs": "https://mlcommons.org/ailuminate/",
+        "limit_rule": "Grades are benchmark-version specific"
+      }
+    },
+    {
+      "source_row": 7,
+      "values": {
+        "id": "R06",
+        "family": "Benchmarks",
+        "resource": "LMArena leaderboard",
+        "geography": "Global",
+        "data_focus": "Crowd preference ratings for chat models",
+        "machine_format": "Web; published datasets",
+        "access_conditions": "Terms to verify",
+        "priority": "P3",
+        "cadence": "Weekly",
+        "url_docs": "https://lmarena.ai",
+        "limit_rule": "Preference ratings are signals, not measurements"
+      }
+    },
+    {
+      "source_row": 8,
+      "values": {
+        "id": "R07",
+        "family": "Research",
+        "resource": "arXiv API and OAI-PMH (cs.RO, cs.AI, cs.LG, cs.CV, cs.CL)",
+        "geography": "Global",
+        "data_focus": "Preprint metadata and categories",
+        "machine_format": "Atom API; OAI-PMH XML",
+        "access_conditions": "Metadata reuse terms and request pacing (verify)",
+        "priority": "P0",
+        "cadence": "Daily",
+        "url_docs": "https://info.arxiv.org/help/api/index.html",
+        "limit_rule": "Preprints are unreviewed; full-text licences vary per paper"
+      }
+    },
+    {
+      "source_row": 9,
+      "values": {
+        "id": "R08",
+        "family": "Research",
+        "resource": "OpenAlex",
+        "geography": "Global",
+        "data_focus": "Works, institutions, topics, citations",
+        "machine_format": "REST JSON; snapshot",
+        "access_conditions": "CC0 data (verify); polite request pool",
+        "priority": "P1",
+        "cadence": "Weekly",
+        "url_docs": "https://docs.openalex.org",
+        "limit_rule": "Topic classification is algorithmic"
+      }
+    },
+    {
+      "source_row": 10,
+      "values": {
+        "id": "R09",
+        "family": "Research",
+        "resource": "Semantic Scholar Academic Graph API",
+        "geography": "Global",
+        "data_focus": "Papers and citations",
+        "machine_format": "REST JSON",
+        "access_conditions": "Licence agreement; key for higher rates (verify)",
+        "priority": "P2",
+        "cadence": "Weekly",
+        "url_docs": "https://api.semanticscholar.org",
+        "limit_rule": "Terms may restrict redistribution"
+      }
+    },
+    {
+      "source_row": 11,
+      "values": {
+        "id": "R10",
+        "family": "Research",
+        "resource": "Crossref REST API (robotics and AI venues)",
+        "geography": "Global",
+        "data_focus": "Proceedings and journal metadata",
+        "machine_format": "REST JSON",
+        "access_conditions": "Open metadata (verify)",
+        "priority": "P2",
+        "cadence": "Per event",
+        "url_docs": "https://www.crossref.org/documentation/retrieve-metadata/rest-api/",
+        "limit_rule": "Venue coverage varies"
+      }
+    },
+    {
+      "source_row": 12,
+      "values": {
+        "id": "R11",
+        "family": "Funding",
+        "resource": "CORDIS -- EU research projects (robotics and AI topics)",
+        "geography": "EU",
+        "data_focus": "Projects, participants, funding, dates",
+        "machine_format": "Bulk CSV, JSON and XML",
+        "access_conditions": "EU open data reuse (verify); same parser as microelectronics D04",
+        "priority": "P0",
+        "cadence": "Monthly",
+        "url_docs": "https://cordis.europa.eu",
+        "limit_rule": "A project is never a product"
+      }
+    },
+    {
+      "source_row": 13,
+      "values": {
+        "id": "R12",
+        "family": "Funding",
+        "resource": "Adra and euRobotics strategic agendas",
+        "geography": "EU",
+        "data_focus": "Research priorities and roadmaps",
+        "machine_format": "PDF and HTML",
+        "access_conditions": "Open web",
+        "priority": "P2",
+        "cadence": "Per release",
+        "url_docs": "https://adr-association.eu",
+        "limit_rule": "Agenda targets are not achievements"
+      }
+    },
+    {
+      "source_row": 14,
+      "values": {
+        "id": "R13",
+        "family": "Patents",
+        "resource": "EPO Open Patent Services",
+        "geography": "Global",
+        "data_focus": "Patent families for CPC B25J and G06N",
+        "machine_format": "REST XML",
+        "access_conditions": "Registration; fair-use quota",
+        "priority": "P2",
+        "cadence": "Monthly",
+        "url_docs": "https://www.epo.org",
+        "limit_rule": "Applicant names need normalization"
+      }
+    },
+    {
+      "source_row": 15,
+      "values": {
+        "id": "R14",
+        "family": "Patents",
+        "resource": "USPTO PatentsView API",
+        "geography": "US",
+        "data_focus": "Granted patents and applications with CPC and assignees",
+        "machine_format": "REST JSON",
+        "access_conditions": "API key; terms to verify",
+        "priority": "P2",
+        "cadence": "Quarterly",
+        "url_docs": "https://patentsview.org",
+        "limit_rule": "Assignee disambiguation is algorithmic"
+      }
+    },
+    {
+      "source_row": 16,
+      "values": {
+        "id": "R15",
+        "family": "Regulation",
+        "resource": "EUR-Lex -- EU AI Act, Regulation (EU) 2024/1689",
+        "geography": "EU",
+        "data_focus": "Articles, annexes, application dates and amending acts",
+        "machine_format": "HTML and XML; CELLAR",
+        "access_conditions": "Commission reuse policy (verify)",
+        "priority": "P0",
+        "cadence": "On change",
+        "url_docs": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj",
+        "limit_rule": "Track consolidated versions and amendments by date"
+      }
+    },
+    {
+      "source_row": 17,
+      "values": {
+        "id": "R16",
+        "family": "Regulation",
+        "resource": "EUR-Lex -- Machinery Regulation, Regulation (EU) 2023/1230",
+        "geography": "EU",
+        "data_focus": "Machinery categories and conformity routes",
+        "machine_format": "HTML and XML",
+        "access_conditions": "As R15",
+        "priority": "P1",
+        "cadence": "On change",
+        "url_docs": "https://eur-lex.europa.eu/eli/reg/2023/1230/oj",
+        "limit_rule": "Application dates and transition per provision"
+      }
+    },
+    {
+      "source_row": 18,
+      "values": {
+        "id": "R17",
+        "family": "Regulation",
+        "resource": "European Commission AI Office publications",
+        "geography": "EU",
+        "data_focus": "General-purpose AI code of practice, signatories, guidelines, templates",
+        "machine_format": "HTML and PDF",
+        "access_conditions": "Open web",
+        "priority": "P1",
+        "cadence": "On change",
+        "url_docs": "https://digital-strategy.ec.europa.eu",
+        "limit_rule": "A signature is a commitment, not compliance"
+      }
+    },
+    {
+      "source_row": 19,
+      "values": {
+        "id": "R18",
+        "family": "Standards",
+        "resource": "ISO Online Browsing Platform",
+        "geography": "Global",
+        "data_focus": "Standard number, edition, status and title",
+        "machine_format": "HTML",
+        "access_conditions": "Metadata view only; texts are licensed",
+        "priority": "P1",
+        "cadence": "Quarterly",
+        "url_docs": "https://www.iso.org/obp",
+        "limit_rule": "No standard text is stored"
+      }
+    },
+    {
+      "source_row": 20,
+      "values": {
+        "id": "R19",
+        "family": "Standards",
+        "resource": "NIST AI Risk Management Framework resources",
+        "geography": "US",
+        "data_focus": "Framework, profiles and crosswalks",
+        "machine_format": "HTML and PDF",
+        "access_conditions": "US government work (verify)",
+        "priority": "P2",
+        "cadence": "On change",
+        "url_docs": "https://www.nist.gov/itl/ai-risk-management-framework",
+        "limit_rule": "Voluntary framework, not regulation"
+      }
+    },
+    {
+      "source_row": 21,
+      "values": {
+        "id": "R20",
+        "family": "Regulation",
+        "resource": "OECD.AI Policy Observatory -- national AI policies",
+        "geography": "Global",
+        "data_focus": "Policy initiatives by country with dates",
+        "machine_format": "Web; downloads (verify)",
+        "access_conditions": "Terms to verify",
+        "priority": "P2",
+        "cadence": "Monthly",
+        "url_docs": "https://oecd.ai",
+        "limit_rule": "A listed policy is not implementation evidence"
+      }
+    },
+    {
+      "source_row": 22,
+      "values": {
+        "id": "R21",
+        "family": "Market statistics",
+        "resource": "IFR World Robotics press releases",
+        "geography": "Global",
+        "data_focus": "Headline installations and operational stock by region, industry and class",
+        "machine_format": "HTML and PDF",
+        "access_conditions": "Public press releases; the full report is licensed",
+        "priority": "P1",
+        "cadence": "Annual",
+        "url_docs": "https://ifr.org",
+        "limit_rule": "Curated citation of public figures only"
+      }
+    },
+    {
+      "source_row": 23,
+      "values": {
+        "id": "R22",
+        "family": "Market statistics",
+        "resource": "Eurostat -- ICT usage in enterprises (AI and robot use)",
+        "geography": "EU",
+        "data_focus": "Share of enterprises using AI or robots",
+        "machine_format": "SDMX and JSON API",
+        "access_conditions": "Eurostat reuse policy (verify)",
+        "priority": "P2",
+        "cadence": "Annual",
+        "url_docs": "https://ec.europa.eu/eurostat",
+        "limit_rule": "Survey definitions change between waves"
+      }
+    },
+    {
+      "source_row": 24,
+      "values": {
+        "id": "R23",
+        "family": "Trade",
+        "resource": "UN Comtrade -- HS 847950 and related codes",
+        "geography": "Global",
+        "data_focus": "Trade flows by reporter, partner and year",
+        "machine_format": "REST JSON",
+        "access_conditions": "Subscription key; free tier limits (verify)",
+        "priority": "P2",
+        "cadence": "Monthly",
+        "url_docs": "https://comtradeplus.un.org",
+        "limit_rule": "HS codes do not cover service robots; mirror flows differ"
+      }
+    },
+    {
+      "source_row": 25,
+      "values": {
+        "id": "R24",
+        "family": "Software",
+        "resource": "ROS rosdistro index",
+        "geography": "Global",
+        "data_focus": "Distributions, packages and repositories",
+        "machine_format": "YAML in a Git repository",
+        "access_conditions": "Repository licence (verify)",
+        "priority": "P1",
+        "cadence": "Weekly",
+        "url_docs": "https://github.com/ros/rosdistro",
+        "limit_rule": "Maintainer personal data excluded; presence is not support"
+      }
+    },
+    {
+      "source_row": 26,
+      "values": {
+        "id": "R25",
+        "family": "Software",
+        "resource": "GitHub REST API -- watchlist repositories",
+        "geography": "Global",
+        "data_focus": "Releases, licences, activity",
+        "machine_format": "REST JSON",
+        "access_conditions": "Token; rate limits; GitHub terms",
+        "priority": "P2",
+        "cadence": "Weekly",
+        "url_docs": "https://docs.github.com/en/rest",
+        "limit_rule": "Stars and activity are popularity signals"
+      }
+    },
+    {
+      "source_row": 27,
+      "values": {
+        "id": "R26",
+        "family": "Datasets",
+        "resource": "Open X-Embodiment dataset catalogue",
+        "geography": "Global",
+        "data_focus": "Constituent datasets, embodiments, episodes, licences",
+        "machine_format": "Web and repository metadata",
+        "access_conditions": "Licence per dataset (verify)",
+        "priority": "P1",
+        "cadence": "On change",
+        "url_docs": "https://robotics-transformer-x.github.io",
+        "limit_rule": "Metadata only; never the episodes"
+      }
+    },
+    {
+      "source_row": 28,
+      "values": {
+        "id": "R27",
+        "family": "Datasets",
+        "resource": "Hugging Face LeRobot datasets",
+        "geography": "Global",
+        "data_focus": "Robot learning dataset metadata",
+        "machine_format": "Hub API",
+        "access_conditions": "As R03",
+        "priority": "P2",
+        "cadence": "Weekly",
+        "url_docs": "https://huggingface.co/lerobot",
+        "limit_rule": "Community uploads vary in licence and quality"
+      }
+    },
+    {
+      "source_row": 29,
+      "values": {
+        "id": "R28",
+        "family": "Incidents",
+        "resource": "AI Incident Database",
+        "geography": "Global",
+        "data_focus": "Reported incidents and their reports",
+        "machine_format": "Snapshot downloads (verify)",
+        "access_conditions": "Licence to verify",
+        "priority": "P2",
+        "cadence": "Monthly",
+        "url_docs": "https://incidentdatabase.ai",
+        "limit_rule": "Reports are allegations, never findings of fault"
+      }
+    },
+    {
+      "source_row": 30,
+      "values": {
+        "id": "R29",
+        "family": "Incidents",
+        "resource": "OECD.AI AI Incidents and Hazards Monitor",
+        "geography": "Global",
+        "data_focus": "Media-derived incident signals",
+        "machine_format": "Web",
+        "access_conditions": "Terms to verify",
+        "priority": "P3",
+        "cadence": "Monthly",
+        "url_docs": "https://oecd.ai",
+        "limit_rule": "Media-derived; same rules as GDELT signals"
+      }
+    },
+    {
+      "source_row": 31,
+      "values": {
+        "id": "R30",
+        "family": "Industry",
+        "resource": "Robot manufacturer datasheets (watchlist families)",
+        "geography": "Global",
+        "data_focus": "Rated payload, reach, repeatability, axes, mass, protection rating",
+        "machine_format": "PDF and HTML through the curated method",
+        "access_conditions": "Vendor terms; curated citation only",
+        "priority": "P0",
+        "cadence": "On revision",
+        "url_docs": "(per vendor)",
+        "limit_rule": "Datasheet revision, page and table; no site scraping"
+      }
+    },
+    {
+      "source_row": 32,
+      "values": {
+        "id": "R31",
+        "family": "Industry",
+        "resource": "GLEIF LEI records",
+        "geography": "Global",
+        "data_focus": "Legal entity identity and parent relationships",
+        "machine_format": "REST JSON; golden copy",
+        "access_conditions": "Open licence (verify)",
+        "priority": "P1",
+        "cadence": "Daily",
+        "url_docs": "https://www.gleif.org",
+        "limit_rule": "Covers only entities with an LEI"
+      }
+    },
+    {
+      "source_row": 33,
+      "values": {
+        "id": "R32",
+        "family": "Procurement",
+        "resource": "TED -- EU public procurement notices (robotics and AI)",
+        "geography": "EU",
+        "data_focus": "Tenders and awards",
+        "machine_format": "API and bulk XML",
+        "access_conditions": "Open data (verify)",
+        "priority": "P2",
+        "cadence": "Weekly",
+        "url_docs": "https://ted.europa.eu",
+        "limit_rule": "Award values and suppliers are often incomplete"
+      }
+    },
+    {
+      "source_row": 34,
+      "values": {
+        "id": "R33",
+        "family": "Industry",
+        "resource": "Company filings and investor relations (watchlist)",
+        "geography": "Global",
+        "data_focus": "Segments, deployments, acquisitions",
+        "machine_format": "PDF and HTML through the curated method",
+        "access_conditions": "Curated citation",
+        "priority": "P2",
+        "cadence": "Quarterly",
+        "url_docs": "(per company)",
+        "limit_rule": "Forward-looking statements are not facts"
+      }
+    },
+    {
+      "source_row": 35,
+      "values": {
+        "id": "R34",
+        "family": "Research",
+        "resource": "Papers with Code (historical)",
+        "geography": "Global",
+        "data_focus": "Paper, task and result links",
+        "machine_format": "Archived data dumps (verify)",
+        "access_conditions": "Service reported discontinued in 2025; verify archive licence",
+        "priority": "P3",
+        "cadence": "Once",
+        "url_docs": "https://paperswithcode.com",
+        "limit_rule": "Historical only; self-reported leaderboards"
+      }
+    },
+    {
+      "source_row": 36,
+      "values": {
+        "id": "R35",
+        "family": "Market",
+        "resource": "Commercial investment databases",
+        "geography": "Global",
+        "data_focus": "Funding rounds and valuations",
+        "machine_format": "Licensed API",
+        "access_conditions": "Commercial licences usually forbid redistribution",
+        "priority": "P3",
+        "cadence": "-",
+        "url_docs": "(per provider)",
+        "limit_rule": "Candidate for rejection unless a licence permits use"
+      }
+    }
+  ]
+}

@@ -1,0 +1,415 @@
+{
+  "format": "kn.seed-proposal.table",
+  "status": "unreviewed_proposal",
+  "domain": "distedge",
+  "source": {
+    "proposal_set": "ontology_and_tags_v1",
+    "authoring": "agent_authored",
+    "sheet_name": "02_Relations",
+    "sheet_position": 3
+  },
+  "title": "Controlled typed relations",
+  "notes": [
+    "One canonical direction per relation, with an inverse label."
+  ],
+  "header_row": 1,
+  "columns": [
+    {
+      "key": "relation",
+      "label": "Relation",
+      "column": "A"
+    },
+    {
+      "key": "from",
+      "label": "From",
+      "column": "B"
+    },
+    {
+      "key": "to",
+      "label": "To",
+      "column": "C"
+    },
+    {
+      "key": "meaning",
+      "label": "Meaning",
+      "column": "D"
+    },
+    {
+      "key": "minimum_evidence",
+      "label": "Minimum evidence",
+      "column": "E"
+    },
+    {
+      "key": "inverse_label",
+      "label": "Inverse label",
+      "column": "F"
+    },
+    {
+      "key": "common_error",
+      "label": "Common error to avoid",
+      "column": "G"
+    }
+  ],
+  "records": [
+    {
+      "source_row": 2,
+      "values": {
+        "relation": "manufactures",
+        "from": "ORG",
+        "to": "PRM/MPN",
+        "meaning": "Legal manufacturer",
+        "minimum_evidence": "manufacturer documentation or equipment authorization",
+        "inverse_label": "manufactured_by",
+        "common_error": "An authorization grantee or brand may differ from the manufacturer"
+      }
+    },
+    {
+      "source_row": 3,
+      "values": {
+        "relation": "develops",
+        "from": "ORG",
+        "to": "SWP",
+        "meaning": "Development and maintenance responsibility",
+        "minimum_evidence": "repository or foundation record",
+        "inverse_label": "developed_by",
+        "common_error": "A commercial distributor is not the upstream developer"
+      }
+    },
+    {
+      "source_row": 4,
+      "values": {
+        "relation": "brands",
+        "from": "ORG",
+        "to": "PRF/PRM",
+        "meaning": "Markets under its brand",
+        "minimum_evidence": "product page",
+        "inverse_label": "branded_by",
+        "common_error": "OEM and white-label products"
+      }
+    },
+    {
+      "source_row": 5,
+      "values": {
+        "relation": "has_model",
+        "from": "PRF",
+        "to": "PRM",
+        "meaning": "A model belongs to a family",
+        "minimum_evidence": "manufacturer catalogue",
+        "inverse_label": "model_of",
+        "common_error": "Nothing merges on a family label"
+      }
+    },
+    {
+      "source_row": 6,
+      "values": {
+        "relation": "has_release",
+        "from": "SWP",
+        "to": "SWR",
+        "meaning": "A release belongs to a project",
+        "minimum_evidence": "release notes or tag",
+        "inverse_label": "release_of",
+        "common_error": "A fork's release is not the upstream release"
+      }
+    },
+    {
+      "source_row": 7,
+      "values": {
+        "relation": "fork_of",
+        "from": "SWP",
+        "to": "SWP",
+        "meaning": "Declared fork",
+        "minimum_evidence": "repository metadata",
+        "inverse_label": "forked_as",
+        "common_error": "A rename is not a fork"
+      }
+    },
+    {
+      "source_row": 8,
+      "values": {
+        "relation": "integrates_part",
+        "from": "PRM",
+        "to": "MPN",
+        "meaning": "Uses an RF transceiver, data converter, FPGA or module",
+        "minimum_evidence": "datasheet, teardown or supplier disclosure",
+        "inverse_label": "part_of",
+        "common_error": "A reference design is not the product"
+      }
+    },
+    {
+      "source_row": 9,
+      "values": {
+        "relation": "runs_software",
+        "from": "PRM",
+        "to": "SWR",
+        "meaning": "Officially supported software release",
+        "minimum_evidence": "vendor documentation",
+        "inverse_label": "runs_on",
+        "common_error": "A community driver is not vendor support"
+      }
+    },
+    {
+      "source_row": 10,
+      "values": {
+        "relation": "depends_on",
+        "from": "SWR",
+        "to": "SWR",
+        "meaning": "Declared software dependency",
+        "minimum_evidence": "package manifest",
+        "inverse_label": "dependency_of",
+        "common_error": "Optional plugins are not dependencies"
+      }
+    },
+    {
+      "source_row": 11,
+      "values": {
+        "relation": "implements_standard",
+        "from": "PRM/SWR",
+        "to": "STD",
+        "meaning": "Declares an implementation of a standard edition and profile",
+        "minimum_evidence": "vendor documentation",
+        "inverse_label": "implemented_by",
+        "common_error": "Compatible with is not conformance"
+      }
+    },
+    {
+      "source_row": 12,
+      "values": {
+        "relation": "claims_conformity_with",
+        "from": "CNF",
+        "to": "STD/REG",
+        "meaning": "Scope of a conformance or alignment claim",
+        "minimum_evidence": "declaration or certificate",
+        "inverse_label": "conformity_claimed_by",
+        "common_error": "SOSA aligned is not SOSA conformant"
+      }
+    },
+    {
+      "source_row": 13,
+      "values": {
+        "relation": "certified_by",
+        "from": "CNF",
+        "to": "ORG",
+        "meaning": "Third-party certification",
+        "minimum_evidence": "certificate with number and scope",
+        "inverse_label": "certifies",
+        "common_error": "Self-declaration is not certification"
+      }
+    },
+    {
+      "source_row": 14,
+      "values": {
+        "relation": "authorizes_product",
+        "from": "EQA",
+        "to": "PRM",
+        "meaning": "An authorization record names a product",
+        "minimum_evidence": "authority record plus manufacturer model mapping",
+        "inverse_label": "authorized_by",
+        "common_error": "An authorization covers the tested configuration only"
+      }
+    },
+    {
+      "source_row": 15,
+      "values": {
+        "relation": "certified_under",
+        "from": "EQA",
+        "to": "REG",
+        "meaning": "Rule parts of an authorization",
+        "minimum_evidence": "authority record",
+        "inverse_label": "basis_of",
+        "common_error": "Rule parts change over time"
+      }
+    },
+    {
+      "source_row": 16,
+      "values": {
+        "relation": "allocation_under",
+        "from": "ALC",
+        "to": "REG",
+        "meaning": "Allocation table edition",
+        "minimum_evidence": "official table",
+        "inverse_label": "contains_allocation",
+        "common_error": "A footnote can change the meaning of a row"
+      }
+    },
+    {
+      "source_row": 17,
+      "values": {
+        "relation": "issued_by",
+        "from": "ALC/REG",
+        "to": "ORG",
+        "meaning": "Issuing authority",
+        "minimum_evidence": "official publication",
+        "inverse_label": "issues",
+        "common_error": "The issuing jurisdiction is not the destination market"
+      }
+    },
+    {
+      "source_row": 18,
+      "values": {
+        "relation": "entry_of",
+        "from": "CTL",
+        "to": "REG",
+        "meaning": "Control-list entry belongs to an instrument version",
+        "minimum_evidence": "official list",
+        "inverse_label": "has_entry",
+        "common_error": "National lists implement regimes differently"
+      }
+    },
+    {
+      "source_row": 19,
+      "values": {
+        "relation": "classified_as",
+        "from": "PRM",
+        "to": "CTL",
+        "meaning": "Cited classification of a product under an entry",
+        "minimum_evidence": "manufacturer classification statement or authority ruling",
+        "inverse_label": "classifies",
+        "common_error": "Never inferred from technical parameters by KN"
+      }
+    },
+    {
+      "source_row": 20,
+      "values": {
+        "relation": "evaluated_on",
+        "from": "BRS",
+        "to": "BMK",
+        "meaning": "Result belongs to a benchmark version",
+        "minimum_evidence": "result table",
+        "inverse_label": "has_result",
+        "common_error": "Never compare across rounds or divisions"
+      }
+    },
+    {
+      "source_row": 21,
+      "values": {
+        "relation": "measures",
+        "from": "BRS",
+        "to": "PRM/SWR",
+        "meaning": "Subject of a result",
+        "minimum_evidence": "result table naming the exact system",
+        "inverse_label": "measured_by",
+        "common_error": "A system result is not a part result"
+      }
+    },
+    {
+      "source_row": 22,
+      "values": {
+        "relation": "derived_from",
+        "from": "DST",
+        "to": "DST",
+        "meaning": "Dataset derivation",
+        "minimum_evidence": "dataset documentation",
+        "inverse_label": "source_of",
+        "common_error": "A resampled dataset is a new version"
+      }
+    },
+    {
+      "source_row": 23,
+      "values": {
+        "relation": "replaces",
+        "from": "STD/BMK/REG",
+        "to": "STD/BMK/REG",
+        "meaning": "Edition or version supersession",
+        "minimum_evidence": "publisher catalogue",
+        "inverse_label": "replaced_by",
+        "common_error": "A withdrawn edition stays as history"
+      }
+    },
+    {
+      "source_row": 24,
+      "values": {
+        "relation": "participates_in",
+        "from": "ORG",
+        "to": "PRJ",
+        "meaning": "Project participation with role",
+        "minimum_evidence": "funder database",
+        "inverse_label": "has_participant",
+        "common_error": "Participation is not a product"
+      }
+    },
+    {
+      "source_row": 25,
+      "values": {
+        "relation": "funded_by",
+        "from": "PRJ",
+        "to": "ORG/PRG",
+        "meaning": "Funding source",
+        "minimum_evidence": "grant record",
+        "inverse_label": "funds",
+        "common_error": "A call topic is not an award"
+      }
+    },
+    {
+      "source_row": 26,
+      "values": {
+        "relation": "publishes",
+        "from": "ORG",
+        "to": "PUB",
+        "meaning": "Affiliation of a publication",
+        "minimum_evidence": "publication metadata",
+        "inverse_label": "published_by",
+        "common_error": "Affiliation is not commercialization"
+      }
+    },
+    {
+      "source_row": 27,
+      "values": {
+        "relation": "assigned_to",
+        "from": "PAT",
+        "to": "ORG",
+        "meaning": "Patent applicant or assignee",
+        "minimum_evidence": "patent office record",
+        "inverse_label": "holds_patent",
+        "common_error": "The applicant at filing may differ from the owner"
+      }
+    },
+    {
+      "source_row": 28,
+      "values": {
+        "relation": "acquires",
+        "from": "ORG",
+        "to": "ORG",
+        "meaning": "Completed acquisition with date",
+        "minimum_evidence": "filing or both parties' statements",
+        "inverse_label": "acquired_by",
+        "common_error": "An announced deal is not completed"
+      }
+    },
+    {
+      "source_row": 29,
+      "values": {
+        "relation": "partners_with",
+        "from": "ORG",
+        "to": "ORG",
+        "meaning": "MoU or partnership announcement",
+        "minimum_evidence": "both parties' statements",
+        "inverse_label": "partners_with",
+        "common_error": "A partnership is not a contract"
+      }
+    },
+    {
+      "source_row": 30,
+      "values": {
+        "relation": "awarded_contract",
+        "from": "AWD",
+        "to": "ORG",
+        "meaning": "Contract award to a supplier",
+        "minimum_evidence": "official procurement notice",
+        "inverse_label": "awarded",
+        "common_error": "Tender participation is not an award"
+      }
+    },
+    {
+      "source_row": 31,
+      "values": {
+        "relation": "published_by",
+        "from": "OCC",
+        "to": "ORG",
+        "meaning": "Publisher of an aggregate statistic",
+        "minimum_evidence": "report with method",
+        "inverse_label": "publishes_statistic",
+        "common_error": "An aggregate never becomes emitter-level data"
+      }
+    }
+  ]
+}

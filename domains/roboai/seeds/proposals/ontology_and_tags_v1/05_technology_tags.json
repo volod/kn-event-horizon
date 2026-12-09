@@ -1,0 +1,424 @@
+{
+  "format": "kn.seed-proposal.table",
+  "status": "unreviewed_proposal",
+  "domain": "roboai",
+  "source": {
+    "proposal_set": "ontology_and_tags_v1",
+    "authoring": "agent_authored",
+    "sheet_name": "05_Technology_Tags",
+    "sheet_position": 6
+  },
+  "title": "Technology tags -- KB extensions",
+  "notes": [
+    "Local tags. One item may carry several tags; demonstrated and claimed evidence stay apart."
+  ],
+  "header_row": 1,
+  "columns": [
+    {
+      "key": "tag_id",
+      "label": "Tag ID",
+      "column": "A"
+    },
+    {
+      "key": "technology",
+      "label": "Technology",
+      "column": "B"
+    },
+    {
+      "key": "group",
+      "label": "Group",
+      "column": "C"
+    },
+    {
+      "key": "watch_metric",
+      "label": "Watch metric",
+      "column": "D"
+    },
+    {
+      "key": "priority",
+      "label": "Priority",
+      "column": "E"
+    },
+    {
+      "key": "basis",
+      "label": "Basis",
+      "column": "F"
+    }
+  ],
+  "records": [
+    {
+      "source_row": 2,
+      "values": {
+        "tag_id": "RT.PER.3D",
+        "technology": "3D vision and depth sensing",
+        "group": "Perception",
+        "watch_metric": "Depth error at range; latency",
+        "priority": "P1",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 3,
+      "values": {
+        "tag_id": "RT.PER.SLAM",
+        "technology": "Visual and LiDAR SLAM",
+        "group": "Perception",
+        "watch_metric": "Drift per distance; relocalization rate",
+        "priority": "P1",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 4,
+      "values": {
+        "tag_id": "RT.PER.TAC",
+        "technology": "Tactile sensing and electronic skin",
+        "group": "Perception",
+        "watch_metric": "Spatial resolution; bandwidth; durability",
+        "priority": "P1",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 5,
+      "values": {
+        "tag_id": "RT.PER.FUS",
+        "technology": "Multimodal sensor fusion",
+        "group": "Perception",
+        "watch_metric": "Task success under sensor dropout",
+        "priority": "P2",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 6,
+      "values": {
+        "tag_id": "RT.MAN.GRASP",
+        "technology": "Grasping of novel objects",
+        "group": "Manipulation",
+        "watch_metric": "Success rate on unseen objects with trial count",
+        "priority": "P0",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 7,
+      "values": {
+        "tag_id": "RT.MAN.DEX",
+        "technology": "Dexterous multi-finger manipulation",
+        "group": "Manipulation",
+        "watch_metric": "Hand DoF; in-hand task success",
+        "priority": "P0",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 8,
+      "values": {
+        "tag_id": "RT.MAN.MOB",
+        "technology": "Mobile manipulation",
+        "group": "Manipulation",
+        "watch_metric": "Task success in unstructured sites",
+        "priority": "P1",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 9,
+      "values": {
+        "tag_id": "RT.LOC.LEG",
+        "technology": "Legged locomotion",
+        "group": "Locomotion",
+        "watch_metric": "Terrain success; cost of transport",
+        "priority": "P1",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 10,
+      "values": {
+        "tag_id": "RT.LOC.NAV",
+        "technology": "Navigation in human spaces",
+        "group": "Locomotion",
+        "watch_metric": "Interventions per hour",
+        "priority": "P2",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 11,
+      "values": {
+        "tag_id": "RT.CTL.WBC",
+        "technology": "Whole-body control",
+        "group": "Planning and control",
+        "watch_metric": "Balance recovery; payload while walking",
+        "priority": "P1",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 12,
+      "values": {
+        "tag_id": "RT.CTL.MPC",
+        "technology": "Model predictive control",
+        "group": "Planning and control",
+        "watch_metric": "Control rate on target hardware",
+        "priority": "P2",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 13,
+      "values": {
+        "tag_id": "RT.LRN.IL",
+        "technology": "Imitation learning from demonstrations",
+        "group": "Learning",
+        "watch_metric": "Demonstrations per task; success",
+        "priority": "P0",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 14,
+      "values": {
+        "tag_id": "RT.LRN.RL",
+        "technology": "Reinforcement learning",
+        "group": "Learning",
+        "watch_metric": "Samples to target; real-world success",
+        "priority": "P1",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 15,
+      "values": {
+        "tag_id": "RT.LRN.S2R",
+        "technology": "Sim-to-real transfer",
+        "group": "Learning",
+        "watch_metric": "Simulation versus real success gap",
+        "priority": "P0",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 16,
+      "values": {
+        "tag_id": "RT.LRN.TELE",
+        "technology": "Teleoperation data collection",
+        "group": "Learning",
+        "watch_metric": "Hours per skill; cost per hour",
+        "priority": "P1",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 17,
+      "values": {
+        "tag_id": "RT.FM.VLA",
+        "technology": "Vision-language-action models",
+        "group": "Foundation models",
+        "watch_metric": "Held-out task success; embodiments covered",
+        "priority": "P0",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 18,
+      "values": {
+        "tag_id": "RT.FM.LLM",
+        "technology": "Language model capability",
+        "group": "Foundation models",
+        "watch_metric": "Results per benchmark version and settings",
+        "priority": "P1",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 19,
+      "values": {
+        "tag_id": "RT.FM.REAS",
+        "technology": "Reasoning and test-time compute",
+        "group": "Foundation models",
+        "watch_metric": "Accuracy versus inference compute at matched settings",
+        "priority": "P1",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 20,
+      "values": {
+        "tag_id": "RT.FM.AGENT",
+        "technology": "Tool use and agents",
+        "group": "Foundation models",
+        "watch_metric": "Task completion on versioned agent benchmarks",
+        "priority": "P1",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 21,
+      "values": {
+        "tag_id": "RT.FM.WM",
+        "technology": "World models for prediction and simulation",
+        "group": "Foundation models",
+        "watch_metric": "Prediction horizon; downstream task success",
+        "priority": "P1",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 22,
+      "values": {
+        "tag_id": "RT.FM.EFF",
+        "technology": "Efficient models (distillation, quantization, sparsity)",
+        "group": "Foundation models",
+        "watch_metric": "Quality versus footprint at a matched benchmark",
+        "priority": "P0",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 23,
+      "values": {
+        "tag_id": "RT.HW.ACT",
+        "technology": "High torque-density actuators",
+        "group": "Hardware",
+        "watch_metric": "Torque density; backlash; cost per joint",
+        "priority": "P0",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 24,
+      "values": {
+        "tag_id": "RT.HW.SEA",
+        "technology": "Compliant and series-elastic actuation",
+        "group": "Hardware",
+        "watch_metric": "Bandwidth; impact force",
+        "priority": "P2",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 25,
+      "values": {
+        "tag_id": "RT.HW.BAT",
+        "technology": "Robot energy storage and runtime",
+        "group": "Hardware",
+        "watch_metric": "Runtime at a stated task; links to microelectronics power",
+        "priority": "P1",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 26,
+      "values": {
+        "tag_id": "RT.HW.EDGE",
+        "technology": "On-robot AI compute",
+        "group": "Hardware",
+        "watch_metric": "Latency and power at a matched model; links to microelectronics",
+        "priority": "P0",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 27,
+      "values": {
+        "tag_id": "RT.HRI.SAFE",
+        "technology": "Functional safety and collaborative operation",
+        "group": "Safety and interaction",
+        "watch_metric": "Certified safety functions with PL or SIL",
+        "priority": "P0",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 28,
+      "values": {
+        "tag_id": "RT.HRI.NL",
+        "technology": "Natural-language human-robot interaction",
+        "group": "Safety and interaction",
+        "watch_metric": "Instruction success rate",
+        "priority": "P2",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 29,
+      "values": {
+        "tag_id": "RT.SIM.DT",
+        "technology": "Simulation and digital twins",
+        "group": "Simulation and data",
+        "watch_metric": "Fidelity validated against real runs",
+        "priority": "P1",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 30,
+      "values": {
+        "tag_id": "RT.SIM.SYN",
+        "technology": "Synthetic data generation",
+        "group": "Simulation and data",
+        "watch_metric": "Real-world gain from synthetic data",
+        "priority": "P1",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 31,
+      "values": {
+        "tag_id": "RT.DATA.XEMB",
+        "technology": "Cross-embodiment robot datasets",
+        "group": "Simulation and data",
+        "watch_metric": "Episodes; embodiments; licence",
+        "priority": "P0",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 32,
+      "values": {
+        "tag_id": "RT.EVAL.BENCH",
+        "technology": "Evaluation methodology and benchmark integrity",
+        "group": "Evaluation and governance",
+        "watch_metric": "Contamination statements; reproducibility",
+        "priority": "P0",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 33,
+      "values": {
+        "tag_id": "RT.GOV.SAFE",
+        "technology": "AI safety evaluation and red-teaming",
+        "group": "Evaluation and governance",
+        "watch_metric": "Published evaluations per release",
+        "priority": "P1",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 34,
+      "values": {
+        "tag_id": "RT.GOV.SEC",
+        "technology": "AI and robot cybersecurity",
+        "group": "Evaluation and governance",
+        "watch_metric": "Published vulnerabilities; certifications",
+        "priority": "P1",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 35,
+      "values": {
+        "tag_id": "RT.FLEET",
+        "technology": "Fleet management and multi-robot coordination",
+        "group": "Operations",
+        "watch_metric": "Robots per operator; throughput",
+        "priority": "P2",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    }
+  ]
+}

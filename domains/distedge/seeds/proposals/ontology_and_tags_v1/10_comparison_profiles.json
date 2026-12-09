@@ -1,0 +1,125 @@
+{
+  "format": "kn.seed-proposal.table",
+  "status": "unreviewed_proposal",
+  "domain": "distedge",
+  "source": {
+    "proposal_set": "ontology_and_tags_v1",
+    "authoring": "agent_authored",
+    "sheet_name": "10_Comparison_Profiles",
+    "sheet_position": 11
+  },
+  "title": "Comparison protocols -- match conditions before ranking",
+  "notes": [
+    "A record with an unknown required field is excluded from ranking but stays visible."
+  ],
+  "header_row": 1,
+  "columns": [
+    {
+      "key": "id",
+      "label": "ID",
+      "column": "A"
+    },
+    {
+      "key": "workload",
+      "label": "Workload",
+      "column": "B"
+    },
+    {
+      "key": "required_profiles",
+      "label": "Required profiles",
+      "column": "C"
+    },
+    {
+      "key": "fixed_conditions_gate",
+      "label": "Fixed conditions gate",
+      "column": "D"
+    },
+    {
+      "key": "decision_metrics",
+      "label": "Decision metrics",
+      "column": "E"
+    }
+  ],
+  "records": [
+    {
+      "source_row": 2,
+      "values": {
+        "id": "DC01",
+        "workload": "Wideband SDR receive chain",
+        "required_profiles": "ALL+SDR",
+        "fixed_conditions_gate": "Same frequency, gain setting, sample rate and converter mode; per channel",
+        "decision_metrics": "Instantaneous bandwidth, noise figure, SFDR, power"
+      }
+    },
+    {
+      "source_row": 3,
+      "values": {
+        "id": "DC02",
+        "workload": "Spectrum monitoring scan",
+        "required_profiles": "ALL+RX",
+        "fixed_conditions_gate": "Same resolution bandwidth, span, detector and dwell",
+        "decision_metrics": "Scan speed, DANL"
+      }
+    },
+    {
+      "source_row": 4,
+      "values": {
+        "id": "DC03",
+        "workload": "Direction-finding accuracy",
+        "required_profiles": "ALL+DF",
+        "fixed_conditions_gate": "Same test environment and frequency range",
+        "decision_metrics": "Bearing accuracy, labeled vendor-stated"
+      }
+    },
+    {
+      "source_row": 5,
+      "values": {
+        "id": "DC04",
+        "workload": "Edge AI inference node",
+        "required_profiles": "ALL+EDGE_NODE",
+        "fixed_conditions_gate": "MLPerf Inference edge: same round, model, scenario, accuracy target, division and power boundary",
+        "decision_metrics": "Latency, throughput, energy"
+      }
+    },
+    {
+      "source_row": 6,
+      "values": {
+        "id": "DC05",
+        "workload": "Streaming platform",
+        "required_profiles": "STREAM_SW",
+        "fixed_conditions_gate": "Same benchmark harness, message size, partitions, durability and hardware",
+        "decision_metrics": "Throughput, p99 latency"
+      }
+    },
+    {
+      "source_row": 7,
+      "values": {
+        "id": "DC06",
+        "workload": "Edge node size, weight and power",
+        "required_profiles": "ALL+EDGE_NODE",
+        "fixed_conditions_gate": "Same form factor and cooling",
+        "decision_metrics": "Mass, volume, power envelope"
+      }
+    },
+    {
+      "source_row": 8,
+      "values": {
+        "id": "DC07",
+        "workload": "Timing holdover",
+        "required_profiles": "ALL+TIMING",
+        "fixed_conditions_gate": "Same oscillator class, temperature profile and duration",
+        "decision_metrics": "Holdover drift"
+      }
+    },
+    {
+      "source_row": 9,
+      "values": {
+        "id": "DC08",
+        "workload": "Mesh data link",
+        "required_profiles": "ALL+LINK",
+        "fixed_conditions_gate": "Same channel bandwidth, frequency range and range-test conditions",
+        "decision_metrics": "Throughput at range, latency"
+      }
+    }
+  ]
+}

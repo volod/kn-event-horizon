@@ -1,0 +1,55 @@
+{
+  "format": "kn.seed-proposal.notes",
+  "status": "unreviewed_proposal",
+  "domain": "roboai",
+  "source": {
+    "proposal_set": "data_sources_v1",
+    "authoring": "agent_authored",
+    "sheet_name": "00_README",
+    "sheet_position": 1
+  },
+  "rows": [
+    {
+      "source_row": 1,
+      "cells": {
+        "A": "Title",
+        "B": "AI and Robotics Knowledge Base -- data sources (roboai, v1)"
+      }
+    },
+    {
+      "source_row": 2,
+      "cells": {
+        "A": "Status",
+        "B": "Unreviewed proposal authored by a coding agent at the project owner's request. No source was fetched, sampled or contacted. Access, licence and limit notes are unverified candidates for the terms review."
+      }
+    },
+    {
+      "source_row": 3,
+      "cells": {
+        "A": "Rule",
+        "B": "No source is enabled because a row exists. Each follows the onboarding workflow: terms dossier, owner authorization, bounded sample, investigation, review and enablement."
+      }
+    },
+    {
+      "source_row": 4,
+      "cells": {
+        "A": "Priority",
+        "B": "P0 = first wave candidates; P1 = next; P2 = later; P3 = signal or likely rejection."
+      }
+    },
+    {
+      "source_row": 5,
+      "cells": {
+        "A": "Identifiers",
+        "B": "R01-R35 are native catalogue IDs for roboai and are qualified as roboai:R01."
+      }
+    },
+    {
+      "source_row": 6,
+      "cells": {
+        "A": "Signals",
+        "B": "Leaderboards, incident reports, media and popularity metrics are signals, never facts."
+      }
+    }
+  ]
+}

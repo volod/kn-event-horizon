@@ -1,0 +1,380 @@
+{
+  "format": "kn.seed-proposal.table",
+  "status": "unreviewed_proposal",
+  "domain": "distedge",
+  "source": {
+    "proposal_set": "ontology_and_tags_v1",
+    "authoring": "agent_authored",
+    "sheet_name": "05_Technology_Tags",
+    "sheet_position": 6
+  },
+  "title": "Technology tags -- KB extensions",
+  "notes": [
+    "Local tags. Research-topic tags describe publications and products; KN never applies the techniques to real signals."
+  ],
+  "header_row": 1,
+  "columns": [
+    {
+      "key": "tag_id",
+      "label": "Tag ID",
+      "column": "A"
+    },
+    {
+      "key": "technology",
+      "label": "Technology",
+      "column": "B"
+    },
+    {
+      "key": "group",
+      "label": "Group",
+      "column": "C"
+    },
+    {
+      "key": "watch_metric",
+      "label": "Watch metric",
+      "column": "D"
+    },
+    {
+      "key": "priority",
+      "label": "Priority",
+      "column": "E"
+    },
+    {
+      "key": "basis",
+      "label": "Basis",
+      "column": "F"
+    }
+  ],
+  "records": [
+    {
+      "source_row": 2,
+      "values": {
+        "tag_id": "DT.RF.DRS",
+        "technology": "Direct RF sampling and wideband digitization",
+        "group": "RF sensing",
+        "watch_metric": "Instantaneous bandwidth; effective bits at frequency",
+        "priority": "P0",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 3,
+      "values": {
+        "tag_id": "DT.RF.RFSOC",
+        "technology": "Integrated RF system-on-chip",
+        "group": "RF sensing",
+        "watch_metric": "Channels, bandwidth and power per module; links to microelectronics",
+        "priority": "P0",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 4,
+      "values": {
+        "tag_id": "DT.RF.COH",
+        "technology": "Phase-coherent multichannel reception",
+        "group": "RF sensing",
+        "watch_metric": "Channel count; phase stability",
+        "priority": "P1",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 5,
+      "values": {
+        "tag_id": "DT.RF.CR",
+        "technology": "Cognitive radio and dynamic spectrum access",
+        "group": "RF sensing",
+        "watch_metric": "Standards status; demonstrated sharing",
+        "priority": "P1",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 6,
+      "values": {
+        "tag_id": "DT.RF.SENS",
+        "technology": "Spectrum sensing and occupancy measurement",
+        "group": "RF sensing",
+        "watch_metric": "Scan speed at resolution bandwidth; sensitivity",
+        "priority": "P0",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 7,
+      "values": {
+        "tag_id": "DT.RF.AMC",
+        "technology": "Machine-learning modulation classification",
+        "group": "RF sensing",
+        "watch_metric": "Accuracy versus SNR on a named dataset version",
+        "priority": "P0",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 8,
+      "values": {
+        "tag_id": "DT.RF.SEI",
+        "technology": "RF fingerprinting (research topic)",
+        "group": "RF sensing",
+        "watch_metric": "Reported accuracy under stated conditions; KN never identifies emitters",
+        "priority": "P2",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 9,
+      "values": {
+        "tag_id": "DT.RF.LOC",
+        "technology": "Emitter localization methods (research topic)",
+        "group": "RF sensing",
+        "watch_metric": "Reported accuracy under stated conditions; KN never locates emitters",
+        "priority": "P2",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 10,
+      "values": {
+        "tag_id": "DT.RF.INT",
+        "technology": "Interference detection and mitigation",
+        "group": "RF sensing",
+        "watch_metric": "Detection probability at stated false-alarm rate",
+        "priority": "P1",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 11,
+      "values": {
+        "tag_id": "DT.RF.ISAC",
+        "technology": "Integrated sensing and communication",
+        "group": "RF sensing",
+        "watch_metric": "Standards status (for example IEEE 802.11bf)",
+        "priority": "P1",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 12,
+      "values": {
+        "tag_id": "DT.RF.BF",
+        "technology": "Adaptive antennas and digital beamforming",
+        "group": "RF sensing",
+        "watch_metric": "Elements; beams; power",
+        "priority": "P1",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 13,
+      "values": {
+        "tag_id": "DT.RF.PHOT",
+        "technology": "Microwave photonics for wideband RF",
+        "group": "RF sensing",
+        "watch_metric": "Bandwidth; noise figure",
+        "priority": "P2",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 14,
+      "values": {
+        "tag_id": "DT.EDGE.AI",
+        "technology": "Edge AI inference",
+        "group": "Edge compute",
+        "watch_metric": "Latency and energy at a matched model; links to microelectronics",
+        "priority": "P0",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 15,
+      "values": {
+        "tag_id": "DT.EDGE.TINY",
+        "technology": "TinyML on microcontrollers",
+        "group": "Edge compute",
+        "watch_metric": "MLPerf Tiny results; links to microelectronics",
+        "priority": "P1",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 16,
+      "values": {
+        "tag_id": "DT.EDGE.SWAP",
+        "technology": "Size, weight and power optimization",
+        "group": "Edge compute",
+        "watch_metric": "Compute per watt and per kilogram (labeled)",
+        "priority": "P1",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 17,
+      "values": {
+        "tag_id": "DT.EDGE.MOSA",
+        "technology": "Modular open systems approaches",
+        "group": "Edge compute",
+        "watch_metric": "Conformance-certified products",
+        "priority": "P1",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 18,
+      "values": {
+        "tag_id": "DT.EDGE.SEC",
+        "technology": "Edge security: secure boot, attestation, confidential computing",
+        "group": "Edge compute",
+        "watch_metric": "Certified features",
+        "priority": "P0",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 19,
+      "values": {
+        "tag_id": "DT.DATA.STREAM",
+        "technology": "Stream processing at the edge",
+        "group": "Edge data",
+        "watch_metric": "Throughput and p99 latency at a matched workload",
+        "priority": "P0",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 20,
+      "values": {
+        "tag_id": "DT.DATA.CONT",
+        "technology": "Edge-cloud continuum orchestration",
+        "group": "Edge data",
+        "watch_metric": "Node scale, footprint, failover",
+        "priority": "P0",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 21,
+      "values": {
+        "tag_id": "DT.DATA.FL",
+        "technology": "Federated learning",
+        "group": "Edge data",
+        "watch_metric": "Rounds to target accuracy; bytes per round",
+        "priority": "P0",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 22,
+      "values": {
+        "tag_id": "DT.DATA.SPLIT",
+        "technology": "Split and collaborative inference",
+        "group": "Edge data",
+        "watch_metric": "Latency and bandwidth trade-off",
+        "priority": "P1",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 23,
+      "values": {
+        "tag_id": "DT.DATA.REDUCE",
+        "technology": "Data reduction at the edge",
+        "group": "Edge data",
+        "watch_metric": "Reduction ratio at stated fidelity",
+        "priority": "P0",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 24,
+      "values": {
+        "tag_id": "DT.DATA.PUBSUB",
+        "technology": "Data-centric publish-subscribe",
+        "group": "Edge data",
+        "watch_metric": "Discovery and QoS features per standard",
+        "priority": "P1",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 25,
+      "values": {
+        "tag_id": "DT.DATA.PRIV",
+        "technology": "Privacy-preserving analytics",
+        "group": "Edge data",
+        "watch_metric": "Differential privacy and secure aggregation support",
+        "priority": "P1",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 26,
+      "values": {
+        "tag_id": "DT.DATA.PROV",
+        "technology": "Data provenance and lineage at the edge",
+        "group": "Edge data",
+        "watch_metric": "Standards and implementations",
+        "priority": "P1",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 27,
+      "values": {
+        "tag_id": "DT.NET.SYNC",
+        "technology": "Time synchronization",
+        "group": "Networking",
+        "watch_metric": "Offset to reference; holdover drift",
+        "priority": "P1",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 28,
+      "values": {
+        "tag_id": "DT.NET.DIL",
+        "technology": "Disconnected, intermittent and limited networking",
+        "group": "Networking",
+        "watch_metric": "Delivery under stated outage patterns",
+        "priority": "P1",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 29,
+      "values": {
+        "tag_id": "DT.NET.MESH",
+        "technology": "Mesh and ad hoc networking",
+        "group": "Networking",
+        "watch_metric": "Throughput at range; hop latency",
+        "priority": "P1",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 30,
+      "values": {
+        "tag_id": "DT.NET.RAN",
+        "technology": "Open RAN and RAN intelligent controllers",
+        "group": "Networking",
+        "watch_metric": "Specification releases; interoperability results",
+        "priority": "P1",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 31,
+      "values": {
+        "tag_id": "DT.NET.NTN",
+        "technology": "Non-terrestrial network edge",
+        "group": "Networking",
+        "watch_metric": "Satellite backhaul integration; links to space",
+        "priority": "P2",
+        "basis": "Local extension; no official taxonomy imported"
+      }
+    }
+  ]
+}

@@ -1,0 +1,226 @@
+{
+  "format": "kn.seed-proposal.table",
+  "status": "unreviewed_proposal",
+  "domain": "roboai",
+  "source": {
+    "proposal_set": "ontology_and_tags_v1",
+    "authoring": "agent_authored",
+    "sheet_name": "09_Standard_References",
+    "sheet_position": 10
+  },
+  "title": "Standard references -- editions used as conditions and conformity targets",
+  "notes": [
+    "Metadata and citations only; standard texts are licensed. Editions are unverified."
+  ],
+  "header_row": 1,
+  "columns": [
+    {
+      "key": "id",
+      "label": "ID",
+      "column": "A"
+    },
+    {
+      "key": "standard",
+      "label": "Standard",
+      "column": "B"
+    },
+    {
+      "key": "publisher",
+      "label": "Publisher",
+      "column": "C"
+    },
+    {
+      "key": "edition",
+      "label": "Edition",
+      "column": "D"
+    },
+    {
+      "key": "scope",
+      "label": "Scope",
+      "column": "E"
+    },
+    {
+      "key": "use_in_kb",
+      "label": "Use in KB",
+      "column": "F"
+    }
+  ],
+  "records": [
+    {
+      "source_row": 2,
+      "values": {
+        "id": "STD.ISO8373",
+        "standard": "ISO 8373 Robotics -- Vocabulary",
+        "publisher": "ISO",
+        "edition": "2021",
+        "scope": "Robot terms",
+        "use_in_kb": "Terminology backbone of 03_Robot_Classifier"
+      }
+    },
+    {
+      "source_row": 3,
+      "values": {
+        "id": "STD.ISO10218-1",
+        "standard": "ISO 10218-1 Robotics -- Safety requirements -- Part 1: Industrial robots",
+        "publisher": "ISO",
+        "edition": "2025",
+        "scope": "Robot safety",
+        "use_in_kb": "Conformity claims for arms"
+      }
+    },
+    {
+      "source_row": 4,
+      "values": {
+        "id": "STD.ISO10218-2",
+        "standard": "ISO 10218-2 Robotics -- Safety requirements -- Part 2: Industrial robot applications and robot cells",
+        "publisher": "ISO",
+        "edition": "2025",
+        "scope": "Application and cell safety, including collaborative applications",
+        "use_in_kb": "Conformity claims for systems"
+      }
+    },
+    {
+      "source_row": 5,
+      "values": {
+        "id": "STD.ISOTS15066",
+        "standard": "ISO/TS 15066 Robots and robotic devices -- Collaborative robots",
+        "publisher": "ISO",
+        "edition": "2016",
+        "scope": "Body-region force and pressure limits",
+        "use_in_kb": "Condition reference for RC02; check overlap with ISO 10218-2:2025"
+      }
+    },
+    {
+      "source_row": 6,
+      "values": {
+        "id": "STD.ISO13482",
+        "standard": "ISO 13482 Robots and robotic devices -- Safety requirements for personal care robots",
+        "publisher": "ISO",
+        "edition": "2014",
+        "scope": "Personal care robot safety",
+        "use_in_kb": "Conformity claims for service robots"
+      }
+    },
+    {
+      "source_row": 7,
+      "values": {
+        "id": "STD.ISO9283",
+        "standard": "ISO 9283 Manipulating industrial robots -- Performance criteria and related test methods",
+        "publisher": "ISO",
+        "edition": "1998",
+        "scope": "Pose accuracy and repeatability tests",
+        "use_in_kb": "Required test conditions for RC01"
+      }
+    },
+    {
+      "source_row": 8,
+      "values": {
+        "id": "STD.ISO3691-4",
+        "standard": "ISO 3691-4 Industrial trucks -- Safety -- Part 4: Driverless industrial trucks and their systems",
+        "publisher": "ISO",
+        "edition": "2023",
+        "scope": "AGV and AMR safety",
+        "use_in_kb": "Conformity claims for RC03"
+      }
+    },
+    {
+      "source_row": 9,
+      "values": {
+        "id": "STD.ISO13849-1",
+        "standard": "ISO 13849-1 Safety of machinery -- Safety-related parts of control systems -- Part 1",
+        "publisher": "ISO",
+        "edition": "2023",
+        "scope": "Performance levels",
+        "use_in_kb": "PL values in SAFETY profile"
+      }
+    },
+    {
+      "source_row": 10,
+      "values": {
+        "id": "STD.IEC62061",
+        "standard": "IEC 62061 Safety of machinery -- Functional safety of safety-related control systems",
+        "publisher": "IEC",
+        "edition": "2021",
+        "scope": "SIL for machinery",
+        "use_in_kb": "SIL values in SAFETY profile"
+      }
+    },
+    {
+      "source_row": 11,
+      "values": {
+        "id": "STD.IEC61508",
+        "standard": "IEC 61508 Functional safety of electrical, electronic and programmable electronic safety-related systems",
+        "publisher": "IEC",
+        "edition": "2010 (edition 2)",
+        "scope": "Generic functional safety",
+        "use_in_kb": "Reference for components"
+      }
+    },
+    {
+      "source_row": 12,
+      "values": {
+        "id": "STD.IEC80601-2-77",
+        "standard": "IEC 80601-2-77 Robotically assisted surgical equipment",
+        "publisher": "IEC",
+        "edition": "2019",
+        "scope": "Medical robot safety",
+        "use_in_kb": "Conformity claims for RB.SVC.MED"
+      }
+    },
+    {
+      "source_row": 13,
+      "values": {
+        "id": "STD.ISOIEC22989",
+        "standard": "ISO/IEC 22989 AI concepts and terminology",
+        "publisher": "ISO/IEC",
+        "edition": "2022",
+        "scope": "AI terms",
+        "use_in_kb": "Terminology reference for 04_AI_System_Classifier"
+      }
+    },
+    {
+      "source_row": 14,
+      "values": {
+        "id": "STD.ISOIEC23053",
+        "standard": "ISO/IEC 23053 Framework for AI systems using machine learning",
+        "publisher": "ISO/IEC",
+        "edition": "2022",
+        "scope": "ML system framework",
+        "use_in_kb": "Reference"
+      }
+    },
+    {
+      "source_row": 15,
+      "values": {
+        "id": "STD.ISOIEC42001",
+        "standard": "ISO/IEC 42001 AI management system",
+        "publisher": "ISO/IEC",
+        "edition": "2023",
+        "scope": "Organizational AI management",
+        "use_in_kb": "Organization certification claims"
+      }
+    },
+    {
+      "source_row": 16,
+      "values": {
+        "id": "STD.ISOIEC23894",
+        "standard": "ISO/IEC 23894 AI -- Guidance on risk management",
+        "publisher": "ISO/IEC",
+        "edition": "2023",
+        "scope": "AI risk management",
+        "use_in_kb": "Reference"
+      }
+    },
+    {
+      "source_row": 17,
+      "values": {
+        "id": "STD.NISTAIRMF",
+        "standard": "NIST AI 100-1 AI Risk Management Framework 1.0",
+        "publisher": "NIST",
+        "edition": "2023",
+        "scope": "Voluntary AI risk framework",
+        "use_in_kb": "Reference; not regulation"
+      }
+    }
+  ]
+}

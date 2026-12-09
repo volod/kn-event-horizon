@@ -1,0 +1,158 @@
+{
+  "format": "kn.seed-proposal.table",
+  "status": "unreviewed_proposal",
+  "domain": "roboai",
+  "source": {
+    "proposal_set": "data_sources_v1",
+    "authoring": "agent_authored",
+    "sheet_name": "02_Coverage_Map",
+    "sheet_position": 3
+  },
+  "title": "Coverage -- knowledge questions to source IDs",
+  "notes": [],
+  "header_row": 1,
+  "columns": [
+    {
+      "key": "question",
+      "label": "Question",
+      "column": "A"
+    },
+    {
+      "key": "primary_source_ids",
+      "label": "Primary source IDs",
+      "column": "B"
+    },
+    {
+      "key": "entity_coverage",
+      "label": "Entity coverage",
+      "column": "C"
+    },
+    {
+      "key": "class_tag_focus",
+      "label": "Class and tag focus",
+      "column": "D"
+    },
+    {
+      "key": "priority",
+      "label": "Priority",
+      "column": "E"
+    },
+    {
+      "key": "fields_outcome",
+      "label": "Fields and outcome",
+      "column": "F"
+    }
+  ],
+  "records": [
+    {
+      "source_row": 2,
+      "values": {
+        "question": "Which AI models exist, who develops them and how do they derive from each other?",
+        "primary_source_ids": "R01; R03; R07",
+        "entity_coverage": "Organization; AIModelFamily; AIModelRelease; Dataset",
+        "class_tag_focus": "AI.FM.*; RT.FM.*",
+        "priority": "P0",
+        "fields_outcome": "Release identity, access, licence, lineage"
+      }
+    },
+    {
+      "source_row": 3,
+      "values": {
+        "question": "How do models perform under matched evaluation settings?",
+        "primary_source_ids": "R02; R04; R05; R06",
+        "entity_coverage": "Benchmark; BenchmarkResult",
+        "class_tag_focus": "RC05; RC07",
+        "priority": "P0",
+        "fields_outcome": "Results with benchmark version, harness and evaluator"
+      }
+    },
+    {
+      "source_row": 4,
+      "values": {
+        "question": "Which robots are commercially available and with what rated capabilities?",
+        "primary_source_ids": "R30; R31; R33",
+        "entity_coverage": "RobotProductFamily; RobotModel; Organization",
+        "class_tag_focus": "RB.*; RC01-RC04",
+        "priority": "P0",
+        "fields_outcome": "Model identity, rated values with conditions, maturity level"
+      }
+    },
+    {
+      "source_row": 5,
+      "values": {
+        "question": "Where is robotics and AI research heading?",
+        "primary_source_ids": "R07; R08; R10; R11; R12",
+        "entity_coverage": "Publication; ResearchProject",
+        "class_tag_focus": "RT.*; RAPP.*",
+        "priority": "P1",
+        "fields_outcome": "Topic trends with stated denominators"
+      }
+    },
+    {
+      "source_row": 6,
+      "values": {
+        "question": "Who holds IP in manipulation and robot learning?",
+        "primary_source_ids": "R13; R14",
+        "entity_coverage": "PatentFamily; Organization",
+        "class_tag_focus": "RT.MAN.*; RT.LRN.*",
+        "priority": "P2",
+        "fields_outcome": "Families by applicant and priority year"
+      }
+    },
+    {
+      "source_row": 7,
+      "values": {
+        "question": "Which legal categories and standards apply to a product?",
+        "primary_source_ids": "R15; R16; R17; R18; R19",
+        "entity_coverage": "LegalInstrument; Standard; ConformityClaim; RegulatoryClassification",
+        "class_tag_focus": "REG.*; STD.*",
+        "priority": "P0",
+        "fields_outcome": "Cited categories, provisions and editions"
+      }
+    },
+    {
+      "source_row": 8,
+      "values": {
+        "question": "How large is robot adoption by market?",
+        "primary_source_ids": "R21; R22; R23",
+        "entity_coverage": "DeploymentStatistic",
+        "class_tag_focus": "RB.IND.*; RAPP.*",
+        "priority": "P1",
+        "fields_outcome": "Aggregates with definitions and periods"
+      }
+    },
+    {
+      "source_row": 9,
+      "values": {
+        "question": "Which software and datasets support robot learning?",
+        "primary_source_ids": "R24; R25; R26; R27",
+        "entity_coverage": "SoftwareProject; SoftwareRelease; Dataset",
+        "class_tag_focus": "RB.SW.*; RT.DATA.XEMB",
+        "priority": "P1",
+        "fields_outcome": "Releases, licences, embodiments"
+      }
+    },
+    {
+      "source_row": 10,
+      "values": {
+        "question": "Which incidents involve AI systems or robots?",
+        "primary_source_ids": "R28; R29",
+        "entity_coverage": "IncidentReport",
+        "class_tag_focus": "REG.*; RT.GOV.*",
+        "priority": "P2",
+        "fields_outcome": "Reported incidents as signals"
+      }
+    },
+    {
+      "source_row": 11,
+      "values": {
+        "question": "Who funds, buys and acquires in the sector?",
+        "primary_source_ids": "R11; R32; R33; R35",
+        "entity_coverage": "InvestmentEvent; ContractAward; Organization",
+        "class_tag_focus": "RAPP.*",
+        "priority": "P2",
+        "fields_outcome": "Awards and transactions with disclosed amounts"
+      }
+    }
+  ]
+}

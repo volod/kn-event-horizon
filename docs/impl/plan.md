@@ -1737,6 +1737,593 @@ plausible but wrong rankings.
 - Documentation target: `current/microelectronics-dashboards.md` listed in the [areas
   index](current.md#areas).
 
+### Authored domain vocabularies and catalogues -- `domain-seeds`
+
+#### domain-seed-import
+
+The `roboai` and `distedge` proposals exist only as authored JSON, so neither domain has reviewed
+vocabulary or catalogue rows, and the import code names the original three domains in several
+places.
+
+- Serves: `ontology-taxonomy` -- [Ontology and taxonomy](../design/spec.md#ontology-and-taxonomy)
+- Agent status: CLEAR
+- Execution stage: MODEL
+- Dependencies: The authored proposal sets under `domains/roboai/seeds/proposals/` and
+  `domains/distedge/seeds/proposals/`, the [AI and robotics design](../design/domains/roboai.md),
+  the [distributed edge design](../design/domains/distedge.md), and the
+  [authoring record](records/0082-adhoc-roboai-distedge-domains.md).
+- User-visible outcome: Rebuild loads reviewed `roboai` and `distedge` vocabulary, verification,
+  and source catalogue seeds, and the reconciliation classifies all nine proposal sets. One domain
+  registry replaces the separate domain lists in the proposal reader, seed decisions, source seed
+  loader, and the `system.source_catalogue` domain values.
+- Scope boundary: Reader support for the `kn.seed-proposal.authored` manifest, import decisions
+  for every authored sheet, reviewed seeds, publication verification or recorded unverified
+  reasons for the named official schemes, and catalogue rows that stay `candidate`. Facet,
+  standard-reference, maturity-ladder and content-boundary rows may stay `needs_mapping` with a
+  reason for their domain contract task. No source is investigated or enabled.
+- Data and artifact paths: `src/kn/semantic/`, `src/kn/sources/`, `domains/roboai/seeds/`,
+  `domains/distedge/seeds/`, `contracts/core/`, `tests/semantic/`, `tests/sources/`,
+  `$DATA_DIR/seed-import/<run-id>/`.
+- Execution path: Add failing reader, reconciliation and catalogue tests for both domains, then
+  generalize the domain registry, write the import decisions, stage with `make seed-import`, review
+  and promote the reviewed files, and rerun `make seed-check` and a rebuild.
+- Acceptance gates: Every authored row has a status and reason. An authored manifest with a changed
+  sheet digest, a missing sheet, or a workbook digest is refused. Identifiers are stable across two
+  runs and never collide with the converted domains. The catalogue holds the 70 new candidates with
+  native IDs. The three original domains' reviewed seeds are byte-identical. `make ci` passes.
+- Documentation target: [Ontology and taxonomy](current/ontology-taxonomy.md) and
+  [Source management](current/source-management.md).
+
+#### domain-seeds-implementation-audit
+
+Both new domains build on these seeds, so a misread authored manifest or a colliding identifier
+would spread into their contracts and catalogues.
+
+- Serves: `ontology-taxonomy` -- [Ontology and taxonomy](../design/spec.md#ontology-and-taxonomy)
+- Agent status: CLEAR
+- Requires: `domain-seed-import`
+- Dependencies: The accepted task record of the group and the [implementation
+  audit](../guide/planning-workflow.md#implementation-audits) checks.
+- User-visible outcome: The new domains extend verified seeds and catalogue rows. The audit record
+  gives every check a result and every finding a disposition. The current-state pages list known
+  limitations, and each scheduled finding is a plan task.
+- Scope boundary: Focus: authored-manifest provenance, the single domain registry, identifier
+  qualification and collisions, official-scheme verification states, catalogue lifecycle,
+  reconciliation completeness, and unchanged output for the original domains. Fixes only; new
+  behavior becomes plan tasks.
+- Data and artifact paths: `src/kn/semantic/`, `src/kn/sources/`, `domains/roboai/seeds/`,
+  `domains/distedge/seeds/`, `tests/`, `docs/impl/plan.md`, and the task record.
+- Execution path: Rerun the group's acceptance commands, then work through the audit checks. Plant
+  an authored manifest that claims a workbook, a code that collides across domains, and a removed
+  authored row.
+- Acceptance gates: The planted cases are refused or reported. Every finding has a severity,
+  evidence, and a disposition, no `blocker` is accepted, and every fix starts from a failing
+  regression test. `make ci` passes with the scheduled tasks in the plan.
+- Documentation target: [Ontology and taxonomy](current/ontology-taxonomy.md).
+
+### AI and robotics sources and observations -- `roboai-elt`
+
+#### roboai-domain-contracts
+
+AI model releases, robots and condition-bound results need typed contracts before any source
+loads.
+
+- Serves: `roboai-elt` -- [AI and robotics ELT](../design/spec.md#ai-and-robotics-elt)
+- Agent status: CLEAR
+- Execution stage: MODEL
+- Requires: `part-supply-model-implementation-audit`, `domain-seeds-implementation-audit`
+- Dependencies: [AI and robotics design](../design/domains/roboai.md) and the reviewed `roboai`
+  seeds.
+- User-visible outcome: The `roboai` schema holds model families and releases with typed lineage,
+  datasets, benchmarks, condition-bound benchmark and policy results, robot systems, conformity
+  claims, regulatory classifications, aggregate deployment statistics, and incident reports. Robot
+  families, models, and components use the shared supply classes.
+- Scope boundary: Contracts, policies, match profiles and fixtures that extend the shared part,
+  measurement and condition definitions rather than redefining them. Metadata only: no weights,
+  training data, or dataset episodes. No source parsers.
+- Data and artifact paths: `domains/roboai/contracts/`, `src/kn/domains/roboai/`,
+  `tests/domains/roboai/`.
+- Execution path: Write the contracts from the design page and the reviewed attribute dictionary,
+  comparison profiles and maturity ladder, then compile and rebuild. Resolve the pending profile,
+  facet and standard-reference rows to typed policies or explicit exclusions.
+- Acceptance gates: A model release requires the developer, exact name, and version, and a
+  quantized or fine-tuned derivative is a separate release with lineage. A result without its
+  benchmark version, harness version, or settings cannot join a comparison group. A success rate
+  requires its trial count. Robot identity requires the legal manufacturer and the exact model. An
+  announcement cannot set commercial availability.
+- Documentation target: A new `current/roboai-domain.md` page listed in the
+  [areas index](current.md#areas).
+
+#### roboai-source-terms-review
+
+AI and robotics sources need documented terms and limits before sampling.
+
+- Serves: `roboai-elt` -- [AI and robotics ELT](../design/spec.md#ai-and-robotics-elt)
+- Agent status: CLEAR
+- Research: yes
+- Requires: `domain-seeds-implementation-audit`
+- Dependencies: Public documentation for the Epoch AI datasets, the Hugging Face Hub API and terms,
+  the watchlist manufacturers' datasheet terms, and EUR-Lex reuse terms.
+- User-visible outcome: A dossier per first-wave source and catalogue state `investigating`.
+- Scope boundary: Documentation only; no data endpoints are called.
+- Data and artifact paths: `domains/roboai/sources/dossiers/`, and the task record.
+- Execution path: Follow the dossier template, and confirm or correct the proposal's licence and
+  limit notes.
+- Acceptance gates: Each first-wave source has a dossier or a blocker. Prohibitive terms move a
+  source to curated observations or rejection, which is a valid negative result.
+- Documentation target: `current/roboai-domain.md` listed in the [areas index](current.md#areas).
+
+#### authorize-roboai-sources
+
+AI and robotics sampling needs the owner's authorization.
+
+- Serves: `roboai-elt` -- [AI and robotics ELT](../design/spec.md#ai-and-robotics-elt)
+- Lane: HUMAN
+- Agent status: HUMAN-GATED
+- Requires: `roboai-source-terms-review`
+- Dependencies: The dossiers and proposed budgets prepared by an agent.
+- User-visible outcome: Recorded authorizations for the Epoch AI data, Hugging Face Hub metadata,
+  and datasheet capture, with budgets and catalogue state `sampling_authorized`.
+- Scope boundary: First-wave sources and bounded sampling only.
+- Data and artifact paths: `domains/roboai/sources/dossiers/`, and the task record.
+- Execution path: The owner reviews each dossier and approves, narrows, or rejects it.
+- Acceptance gates: Each first-wave source has a decision and budget, or a rejection with its
+  reason.
+- Documentation target: `current/roboai-domain.md` listed in the [areas index](current.md#areas).
+
+#### roboai-source-notable-models
+
+The model release registry starts from a published, licensed dataset.
+
+- Serves: `roboai-elt` -- [AI and robotics ELT](../design/spec.md#ai-and-robotics-elt)
+- Agent status: CLEAR
+- Requires: `roboai-domain-contracts`, `authorize-roboai-sources`
+- Human prerequisites: `authorize-roboai-sources`
+- Dependencies: Sampling authorization covering the Epoch AI notable-models download.
+- User-visible outcome: Model releases load with developer, release date and precision, access
+  type, parameter counts, and training compute with its estimate qualifier and confidence.
+  Developers resolve through evidenced identity.
+- Scope boundary: The published bulk file only. Estimates stay estimates, and KN derives no
+  compute value.
+- Data and artifact paths: `domains/roboai/sources/epoch_notable_models.yaml`,
+  `tests/fixtures/roboai/epoch_notable_models/`.
+- Execution path: Follow onboarding steps 3-4, using the bulk-file method.
+- Acceptance gates: Two releases of one family stay separate. A disclosed and an estimated compute
+  value for one release are both kept with their qualifiers. A rerun creates no duplicates. All
+  earlier suites pass.
+- Documentation target: `current/roboai-domain.md` listed in the [areas index](current.md#areas).
+
+#### roboai-source-model-hub
+
+Open model and dataset metadata come from the Hugging Face Hub.
+
+- Serves: `roboai-elt` -- [AI and robotics ELT](../design/spec.md#ai-and-robotics-elt)
+- Agent status: CLEAR
+- Requires: `roboai-source-notable-models`
+- Human prerequisites: `authorize-roboai-sources`
+- Dependencies: Sampling authorization with the approved organizations and request budget.
+- User-visible outcome: Repositories of approved organizations load with licence, declared
+  base-model lineage, and model-card metadata, linked to model releases only through evidenced
+  identity.
+- Scope boundary: Metadata through the documented API; no weights, files, or dataset rows. An
+  upload by another account is never a release by the named developer.
+- Data and artifact paths: `domains/roboai/sources/hf_hub.yaml`, `tests/fixtures/roboai/hf_hub/`.
+- Execution path: Follow onboarding steps 3-4, with pagination and conditional requests through
+  general engine features.
+- Acceptance gates: A re-upload, a quantized derivative, and a fine-tune are separate releases with
+  typed lineage. A missing licence is a missing reason, never open. All earlier suites pass.
+- Documentation target: `current/roboai-domain.md` listed in the [areas index](current.md#areas).
+
+#### roboai-curated-robot-datasheets
+
+Robot baselines need exact datasheet observations for the watchlist families.
+
+- Serves: `roboai-elt` -- [AI and robotics ELT](../design/spec.md#ai-and-robotics-elt)
+- Agent status: CLEAR
+- Requires: `roboai-source-model-hub`
+- Human prerequisites: `authorize-roboai-sources`
+- Dependencies: A curator and permitted datasheet access for the selected families.
+- User-visible outcome: Curated observations for selected robot models load with datasheet
+  revision, page, table, test conditions, qualifier, and maturity level.
+- Scope boundary: Curated files only; no vendor site scraping.
+- Data and artifact paths: `domains/roboai/curation/`, `tests/fixtures/roboai/datasheets/`.
+- Execution path: Use the curated-file schema for observations, with fixture tests for the
+  comparison profile gates.
+- Acceptance gates: A repeatability value without its ISO 9283 conditions is excluded from matched
+  groups but stays visible. A demonstration without a stated autonomy mode cannot rise above the
+  recorded-demonstration level. All earlier suites pass.
+- Documentation target: `current/roboai-domain.md` listed in the [areas index](current.md#areas).
+
+#### roboai-elt-implementation-audit
+
+Release identity and condition-bound results are the hardest parts of the domain to change once
+comparisons depend on them.
+
+- Serves: `roboai-elt` -- [AI and robotics ELT](../design/spec.md#ai-and-robotics-elt)
+- Agent status: CLEAR
+- Requires: `roboai-domain-contracts`, `roboai-source-terms-review`, `roboai-source-notable-models`,
+  `roboai-source-model-hub`, `roboai-curated-robot-datasheets`
+- Human prerequisites: `authorize-roboai-sources`
+- Dependencies: The accepted task records of the group and the [implementation
+  audit](../guide/planning-workflow.md#implementation-audits) checks.
+- User-visible outcome: Comparisons rest on verified release and robot identity and on matched
+  settings. The audit record gives every check a result and every finding a disposition. The
+  current-state page lists known limitations, and each scheduled finding is a plan task.
+- Scope boundary: Focus: release identity and derivative lineage; benchmark, harness and setting
+  comparability; trial counts; robot identity through the shared supply model; maturity levels;
+  regulatory citations with application dates; metadata-only storage; licences. Fixes only; new
+  behavior becomes plan tasks.
+- Data and artifact paths: `domains/roboai/`, `src/kn/domains/roboai/`, `tests/fixtures/roboai/`,
+  `docs/impl/plan.md`, and the task record.
+- Execution path: Rerun the group's acceptance commands, then work through the audit checks. Plant
+  a re-uploaded model, a result with a changed harness version, a success rate without trials, and
+  a demonstration claimed as available.
+- Acceptance gates: The planted cases never share a comparison group or set availability. Every
+  finding has a severity, evidence, and a disposition, no `blocker` is accepted, and every fix
+  starts from a failing regression test. `make ci` passes with the scheduled tasks in the plan.
+- Documentation target: `current/roboai-domain.md` listed in the [areas index](current.md#areas).
+
+### AI and robotics dashboards -- `roboai-dashboards`
+
+#### roboai-analytics-marts
+
+Model and robot comparisons need marts that group only matched settings.
+
+- Serves: `roboai-dashboards` -- [AI and robotics dashboards](../design/spec.md#ai-and-robotics-dashboards)
+- Agent status: CLEAR
+- Requires: `roboai-elt-implementation-audit`, `space-dashboards-implementation-audit`
+- Human prerequisites: `authorize-roboai-sources`, `authorize-space-source-sampling`
+- Dependencies: none.
+- User-visible outcome: The `analytics` schema holds a model release landscape mart, one comparison
+  mart per profile, a robot platform mart with maturity levels, and a regulation and standards mart.
+- Scope boundary: dbt models and tests. Rank only within a comparison group.
+- Data and artifact paths: `analytics/dbt/models/roboai/`, `tests/analytics/`.
+- Execution path: dbt tests for comparison-group isolation, maturity filtering, and unknown
+  handling.
+- Acceptance gates: Results with different settings never share a group. Availability counts only
+  commercial maturity levels. The shared [book-rights
+  fixture](current/book-sources.md#export-exclusion) passes `check_export` for every mart that reads
+  evidence.
+- Documentation target: A new `current/roboai-dashboards.md` page listed in the
+  [areas index](current.md#areas).
+
+#### roboai-comparison-dashboards
+
+Analysts need the model, benchmark, robot, and regulation views in both languages.
+
+- Serves: `roboai-dashboards` -- [AI and robotics dashboards](../design/spec.md#ai-and-robotics-dashboards)
+- Agent status: CLEAR
+- Requires: `roboai-analytics-marts`
+- Human prerequisites: `authorize-roboai-sources`, `authorize-space-source-sampling`
+- Dependencies: none.
+- User-visible outcome: Model landscape, benchmark comparison, robot platform, and regulation
+  dashboards in `en` and `uk`.
+- Scope boundary: Dashboard bundles over the existing marts. No new collection.
+- Data and artifact paths: `analytics/dashboards/roboai/`, `tests/dashboards/`,
+  `$DATA_DIR/e2e/<run-id>/`.
+- Execution path: Define the bundles, deploy, and run screenshot checks in both locales.
+- Acceptance gates: An analyst can open "Why this fact?" from a canonical comparison value. No
+  chart ranks across comparison groups or shows one overall model score. The maturity filter
+  changes rows. Both locales render.
+- Documentation target: `current/roboai-dashboards.md` listed in the
+  [areas index](current.md#areas).
+
+#### roboai-dashboards-implementation-audit
+
+Benchmark dashboards invite rankings, so a grouping error would produce plausible but wrong
+leaders.
+
+- Serves: `roboai-dashboards` -- [AI and robotics dashboards](../design/spec.md#ai-and-robotics-dashboards)
+- Agent status: CLEAR
+- Requires: `roboai-analytics-marts`, `roboai-comparison-dashboards`
+- Human prerequisites: `authorize-roboai-sources`, `authorize-space-source-sampling`
+- Dependencies: The accepted task records of the group and the [implementation
+  audit](../guide/planning-workflow.md#implementation-audits) checks.
+- User-visible outcome: Comparisons are shown to group only matched settings. The audit record
+  gives every check a result and every finding a disposition. The current-state page lists known
+  limitations, and each scheduled finding is a plan task.
+- Scope boundary: Focus: matched-setting grouping in every mart; maturity filters; derivative
+  releases; missing values shown as missing; bilingual labels; reuse of the dashboard pattern.
+  Fixes only; new behavior becomes plan tasks.
+- Data and artifact paths: `analytics/dbt/models/roboai/`, `analytics/dashboards/roboai/`,
+  `tests/analytics/`, `tests/dashboards/`, `docs/impl/plan.md`, and the task record.
+- Execution path: Rerun the group's acceptance commands, then work through the audit checks. Plant
+  results that differ only in harness version, a derivative release, and a pilot shown as
+  available.
+- Acceptance gates: Mismatched settings never share a ranking, and missing values show as missing.
+  Every finding has a severity, evidence, and a disposition, no `blocker` is accepted, and every
+  fix starts from a failing regression test. `make ci` passes with the scheduled tasks in the plan.
+- Documentation target: `current/roboai-dashboards.md` listed in the
+  [areas index](current.md#areas).
+
+### Distributed edge sources and observations -- `distedge-elt`
+
+#### distedge-domain-contracts
+
+RF products, edge platforms, allocations, and the content boundary need typed contracts before any
+source loads.
+
+- Serves: `distedge-elt` -- [Distributed edge ELT](../design/spec.md#distributed-edge-elt)
+- Agent status: CLEAR
+- Execution stage: MODEL
+- Requires: `part-supply-model-implementation-audit`, `domain-seeds-implementation-audit`
+- Dependencies: [Distributed edge design](../design/domains/distedge.md) and the reviewed
+  `distedge` seeds.
+- User-visible outcome: The `distedge` schema holds software projects and releases, interface
+  standards and conformity claims, equipment authorizations, spectrum allocations, benchmark
+  results, datasets, and aggregate occupancy statistics. Hardware uses the shared supply classes,
+  and parts that microelectronics owns are linked. Refused content classes are declared as domain
+  data and checked by a general intake rule.
+- Scope boundary: Contracts, policies, match profiles, the general refused-content intake rule, and
+  fixtures. No source parsers and no per-source special case in the engine.
+- Data and artifact paths: `domains/distedge/contracts/`, `src/kn/domains/distedge/`,
+  `src/kn/engine/`, `tests/domains/distedge/`.
+- Execution path: Write the contracts from the design page, the reviewed attribute dictionary,
+  comparison profiles and content boundaries, then compile and rebuild. Add failing intake fixtures
+  for every refused class before the engine rule.
+- Acceptance gates: A fixture of each refused class (`CB01`-`CB07`) is refused before staging with a
+  stable reason, and an allowed aggregate occupancy fixture loads. An allocation requires its
+  jurisdiction, numeric range, service, status, and effective interval. Band labels derive from
+  numeric ranges. An instantaneous bandwidth without its sample rate cannot join a comparison
+  group. A product cannot hold an export-control entry that no source states.
+- Documentation target: A new `current/distedge-domain.md` page listed in the
+  [areas index](current.md#areas).
+
+#### distedge-source-terms-review
+
+Distributed edge sources need documented terms and limits before sampling.
+
+- Serves: `distedge-elt` -- [Distributed edge ELT](../design/spec.md#distributed-edge-elt)
+- Agent status: CLEAR
+- Research: yes
+- Requires: `domain-seeds-implementation-audit`
+- Dependencies: Public documentation for MLPerf Inference results, the CNCF landscape repository,
+  CEPT frequency information, and the watchlist vendors' datasheet terms.
+- User-visible outcome: A dossier per first-wave source and catalogue state `investigating`. Each
+  dossier states how the source stays clear of the refused content classes.
+- Scope boundary: Documentation only; no data endpoints are called.
+- Data and artifact paths: `domains/distedge/sources/dossiers/`, and the task record.
+- Execution path: Follow the dossier template, and confirm or correct the proposal's licence and
+  limit notes.
+- Acceptance gates: Each first-wave source has a dossier or a blocker. A source whose content
+  cannot be separated from the refused classes is rejected, which is a valid negative result.
+- Documentation target: `current/distedge-domain.md` listed in the [areas index](current.md#areas).
+
+#### authorize-distedge-sources
+
+Distributed edge sampling needs the owner's authorization.
+
+- Serves: `distedge-elt` -- [Distributed edge ELT](../design/spec.md#distributed-edge-elt)
+- Lane: HUMAN
+- Agent status: HUMAN-GATED
+- Requires: `distedge-source-terms-review`
+- Dependencies: The dossiers and proposed budgets prepared by an agent.
+- User-visible outcome: Recorded authorizations for MLPerf Inference results, the CNCF landscape,
+  CEPT frequency information, and datasheet capture, with budgets and catalogue state
+  `sampling_authorized`.
+- Scope boundary: First-wave sources and bounded sampling only. Export-control sources follow the
+  microelectronics policy authorization.
+- Data and artifact paths: `domains/distedge/sources/dossiers/`, and the task record.
+- Execution path: The owner reviews each dossier and approves, narrows, or rejects it.
+- Acceptance gates: Each first-wave source has a decision and budget, or a rejection with its
+  reason.
+- Documentation target: `current/distedge-domain.md` listed in the [areas index](current.md#areas).
+
+#### distedge-source-cncf-landscape
+
+Edge platform identity starts from structured landscape data.
+
+- Serves: `distedge-elt` -- [Distributed edge ELT](../design/spec.md#distributed-edge-elt)
+- Agent status: CLEAR
+- Requires: `distedge-domain-contracts`, `authorize-distedge-sources`
+- Human prerequisites: `authorize-distedge-sources`
+- Dependencies: Sampling authorization covering the landscape repository.
+- User-visible outcome: Edge and data-platform projects load with maintaining organization,
+  licence, repository, and dated maturity claims.
+- Scope boundary: The landscape data file for approved categories. Membership is not adoption.
+- Data and artifact paths: `domains/distedge/sources/cncf_landscape.yaml`,
+  `tests/fixtures/distedge/cncf_landscape/`.
+- Execution path: Follow onboarding steps 3-4.
+- Acceptance gates: A project in two categories is one project. A changed maturity level is a new
+  dated claim, and the old one stays as history. A rerun creates no duplicates. All earlier suites
+  pass.
+- Documentation target: `current/distedge-domain.md` listed in the [areas index](current.md#areas).
+
+#### distedge-source-spectrum-allocations
+
+Market views need official allocation tables with their history.
+
+- Serves: `distedge-elt` -- [Distributed edge ELT](../design/spec.md#distributed-edge-elt)
+- Agent status: CLEAR
+- Requires: `distedge-source-cncf-landscape`
+- Human prerequisites: `authorize-distedge-sources`
+- Dependencies: Sampling authorization covering CEPT frequency information.
+- User-visible outcome: Allocations load by jurisdiction, numeric range, service, primary or
+  secondary status, footnotes, and effective dates, with ITU and IEEE band tags derived by rule.
+- Scope boundary: Official allocation tables only. No assignments, licensees, or station records.
+- Data and artifact paths: `domains/distedge/sources/cept_allocations.yaml`,
+  `tests/fixtures/distedge/cept_allocations/`.
+- Execution path: Follow onboarding steps 3-4.
+- Acceptance gates: Overlapping allocations in two jurisdictions stay separate. A superseded table
+  keeps history, and as-of queries return the allocation in force. A range on a band edge tags by
+  the declared rule. All earlier suites pass.
+- Documentation target: `current/distedge-domain.md` listed in the [areas index](current.md#areas).
+
+#### distedge-curated-rf-datasheets
+
+RF and edge product baselines need exact datasheet observations for the watchlist families.
+
+- Serves: `distedge-elt` -- [Distributed edge ELT](../design/spec.md#distributed-edge-elt)
+- Agent status: CLEAR
+- Requires: `distedge-source-spectrum-allocations`
+- Human prerequisites: `authorize-distedge-sources`
+- Dependencies: A curator and permitted datasheet access for the selected families.
+- User-visible outcome: Curated observations for selected SDR, receiver, monitoring, timing, and
+  edge products load with datasheet revision, page, table, conditions, and qualifier.
+- Scope boundary: Curated files only; no vendor site scraping. Product metadata only.
+- Data and artifact paths: `domains/distedge/curation/`, `tests/fixtures/distedge/datasheets/`.
+- Execution path: Use the curated-file schema for observations, with fixture tests for the
+  comparison profile gates.
+- Acceptance gates: A noise figure without its frequency and gain is excluded from matched groups
+  but stays visible. A bearing accuracy without its test environment stays labeled vendor-stated
+  and unranked. All earlier suites pass.
+- Documentation target: `current/distedge-domain.md` listed in the [areas index](current.md#areas).
+
+#### distedge-source-mlperf-inference
+
+Edge system performance starts from published MLPerf Inference results.
+
+- Serves: `distedge-elt` -- [Distributed edge ELT](../design/spec.md#distributed-edge-elt)
+- Agent status: CLEAR
+- Requires: `distedge-curated-rf-datasheets`, `microelectronics-elt-implementation-audit`
+- Human prerequisites: `authorize-distedge-sources`, `authorize-microelectronics-sources`
+- Dependencies: Sampling authorization covering the edge-category results.
+- User-visible outcome: Edge results load with round, division, scenario, model, accuracy target,
+  system, and measured power where reported. Systems link to parts only through evidenced identity.
+- Scope boundary: Published results only, through the same MLPerf parser and comparison rules as
+  MLPerf Tiny. One collection serves the distedge candidate `E01` and the microelectronics
+  candidate `D17` (MLPerf Edge), and each result loads once. No derived ranking across rounds.
+- Data and artifact paths: `domains/distedge/sources/mlperf_inference.yaml`,
+  `tests/fixtures/distedge/mlperf_inference/`.
+- Execution path: Follow onboarding steps 3-4, extending the general MLPerf parser instead of adding
+  a second one.
+- Acceptance gates: Results from different rounds, divisions, scenarios, or power boundaries never
+  share a comparison group. Both catalogue rows point to the one source definition, and a rerun
+  creates no duplicate results. The MLPerf Tiny suite still passes. All earlier suites pass.
+- Documentation target: `current/distedge-domain.md` listed in the [areas index](current.md#areas).
+
+#### distedge-policy-references
+
+Export-control entries cited for RF and edge products need the shared policy evidence.
+
+- Serves: `distedge-elt` -- [Distributed edge ELT](../design/spec.md#distributed-edge-elt)
+- Agent status: CLEAR
+- Requires: `distedge-source-mlperf-inference`
+- Human prerequisites: `authorize-distedge-sources`, `authorize-microelectronics-sources`
+- Dependencies: The target-market policy observations from the microelectronics group and an
+  approval covering the control-list sources named in the dossier.
+- User-visible outcome: Control-list entries relevant to SDR, monitoring, and edge products are
+  queryable by jurisdiction and effective date through the shared policy observations. Products
+  link to them only through cited classifications.
+- Scope boundary: Informational policy evidence through the shared mechanism. No new policy model
+  and no determination.
+- Data and artifact paths: `domains/distedge/`, `tests/fixtures/distedge/`.
+- Execution path: Extend the shared policy sources with the cited entries and link products through
+  curated classification statements.
+- Acceptance gates: A product without a cited classification shows unknown. A superseded list
+  version keeps history. Switching markets changes only the policy detail. All earlier suites pass.
+- Documentation target: `current/distedge-domain.md` listed in the [areas index](current.md#areas).
+
+#### distedge-elt-implementation-audit
+
+The content boundary and condition-bound RF observations decide whether the domain stays technology
+awareness and whether its comparisons hold.
+
+- Serves: `distedge-elt` -- [Distributed edge ELT](../design/spec.md#distributed-edge-elt)
+- Agent status: CLEAR
+- Requires: `distedge-domain-contracts`, `distedge-source-terms-review`,
+  `distedge-source-cncf-landscape`, `distedge-source-spectrum-allocations`,
+  `distedge-curated-rf-datasheets`, `distedge-source-mlperf-inference`,
+  `distedge-policy-references`
+- Human prerequisites: `authorize-distedge-sources`, `authorize-microelectronics-sources`
+- Dependencies: The accepted task records of the group and the [implementation
+  audit](../guide/planning-workflow.md#implementation-audits) checks.
+- User-visible outcome: The domain rests on enforced content boundaries and matched conditions. The
+  audit record gives every check a result and every finding a disposition. The current-state page
+  lists known limitations, and each scheduled finding is a plan task.
+- Scope boundary: Focus: refused content classes at every intake path, including curated files and
+  replay; RF observation conditions; band derivation at edges; allocation history and
+  jurisdictions; MLPerf round and division comparability; export-control citations; shared supply
+  identity. Fixes only; new behavior becomes plan tasks.
+- Data and artifact paths: `domains/distedge/`, `src/kn/domains/distedge/`,
+  `tests/fixtures/distedge/`, `docs/impl/plan.md`, and the task record.
+- Execution path: Rerun the group's acceptance commands, then work through the audit checks. Plant
+  an I/Q recording in a curated file, an emitter identifier with coordinates in a dataset record, a
+  range on a band edge, and two allocation table editions.
+- Acceptance gates: Every planted refused class is rejected before staging at every intake path,
+  and allocation history answers as-of queries. Every finding has a severity, evidence, and a
+  disposition, no `blocker` is accepted, and every fix starts from a failing regression test.
+  `make ci` passes with the scheduled tasks in the plan.
+- Documentation target: `current/distedge-domain.md` listed in the [areas index](current.md#areas).
+
+### Distributed edge dashboards -- `distedge-dashboards`
+
+#### distedge-analytics-marts
+
+RF and edge comparisons need marts that group only matched conditions.
+
+- Serves: `distedge-dashboards` -- [Distributed edge dashboards](../design/spec.md#distributed-edge-dashboards)
+- Agent status: CLEAR
+- Requires: `distedge-elt-implementation-audit`, `space-dashboards-implementation-audit`
+- Human prerequisites: `authorize-distedge-sources`, `authorize-microelectronics-sources`,
+  `authorize-space-source-sampling`
+- Dependencies: none.
+- User-visible outcome: The `analytics` schema holds one comparison mart per RF and edge profile,
+  an edge platform mart, an allocation mart by jurisdiction and date, and a watch mart.
+- Scope boundary: dbt models and tests. Rank only within a comparison group. No emitter, sensor, or
+  device location appears in any mart.
+- Data and artifact paths: `analytics/dbt/models/distedge/`, `tests/analytics/`.
+- Execution path: dbt tests for comparison-group isolation, band filtering by numeric range, and
+  unknown handling.
+- Acceptance gates: Incomparable records never share a comparison group. Band filters select by
+  numeric range. The shared [book-rights fixture](current/book-sources.md#export-exclusion) passes
+  `check_export` for every mart that reads evidence.
+- Documentation target: A new `current/distedge-dashboards.md` page listed in the
+  [areas index](current.md#areas).
+
+#### distedge-comparison-dashboards
+
+Analysts need RF, edge platform, allocation, and watch views in both languages.
+
+- Serves: `distedge-dashboards` -- [Distributed edge dashboards](../design/spec.md#distributed-edge-dashboards)
+- Agent status: CLEAR
+- Requires: `distedge-analytics-marts`, `microelectronics-dashboards-implementation-audit`
+- Human prerequisites: `authorize-distedge-sources`, `authorize-gdelt-collection`,
+  `authorize-microelectronics-sources`, `authorize-space-source-sampling`
+- Dependencies: none.
+- User-visible outcome: RF comparison, edge platform, allocation, and watch dashboards in `en` and
+  `uk`, with the shared market panel for allocation and export-control detail.
+- Scope boundary: Dashboard bundles over the existing marts and the shared market panel. No new
+  collection, no map of emitters, sensors, or devices, and no live spectrum display.
+- Data and artifact paths: `analytics/dashboards/distedge/`, `tests/dashboards/`,
+  `$DATA_DIR/e2e/<run-id>/`.
+- Execution path: Define the bundles, deploy, and run screenshot checks in both locales.
+- Acceptance gates: An analyst can open "Why this fact?" from a canonical comparison value.
+  Switching jurisdiction changes only the cited allocation and policy detail, with identical product
+  IDs, row counts, and ranks. No chart ranks across comparison groups. Both locales render.
+- Documentation target: `current/distedge-dashboards.md` listed in the
+  [areas index](current.md#areas).
+
+#### distedge-dashboards-implementation-audit
+
+Market panels sit beside technical rankings, so a leak of policy or allocation into a rank would
+mislead without any visible failure.
+
+- Serves: `distedge-dashboards` -- [Distributed edge dashboards](../design/spec.md#distributed-edge-dashboards)
+- Agent status: CLEAR
+- Requires: `distedge-analytics-marts`, `distedge-comparison-dashboards`
+- Human prerequisites: `authorize-distedge-sources`, `authorize-gdelt-collection`,
+  `authorize-microelectronics-sources`, `authorize-space-source-sampling`
+- Dependencies: The accepted task records of the group and the [implementation
+  audit](../guide/planning-workflow.md#implementation-audits) checks.
+- User-visible outcome: Rankings are shown to depend only on matched technical conditions. The
+  audit record gives every check a result and every finding a disposition. The current-state page
+  lists known limitations, and each scheduled finding is a plan task.
+- Scope boundary: Focus: matched-condition grouping; band filters at edges; jurisdiction switches;
+  missing values shown as missing; absence of any location or live spectrum surface; bilingual
+  labels. Fixes only; new behavior becomes plan tasks.
+- Data and artifact paths: `analytics/dbt/models/distedge/`, `analytics/dashboards/distedge/`,
+  `tests/analytics/`, `tests/dashboards/`, `docs/impl/plan.md`, and the task record.
+- Execution path: Rerun the group's acceptance commands, then work through the audit checks. Plant
+  observations that differ in one condition, a range on a band edge, and a market with no cited
+  entry.
+- Acceptance gates: Mismatched conditions never share a ranking, and a market switch never changes
+  a rank. Every finding has a severity, evidence, and a disposition, no `blocker` is accepted, and
+  every fix starts from a failing regression test. `make ci` passes with the scheduled tasks in the
+  plan.
+- Documentation target: `current/distedge-dashboards.md` listed in the
+  [areas index](current.md#areas).
+
 ### Integrated model and backfill -- `model-baseline`
 
 #### development-model-baseline
@@ -1747,8 +2334,10 @@ Release evaluation needs one integrated rebuild and backfill across the complete
 - Agent status: CLEAR
 - Execution stage: MODEL
 - Requires: `data-interchange-implementation-audit`, `space-elt-implementation-audit`,
-  `gdelt-elt-implementation-audit`, `microelectronics-elt-implementation-audit`
-- Human prerequisites: `authorize-gdelt-collection`, `authorize-microelectronics-sources`,
+  `gdelt-elt-implementation-audit`, `microelectronics-elt-implementation-audit`,
+  `roboai-elt-implementation-audit`, `distedge-elt-implementation-audit`
+- Human prerequisites: `authorize-distedge-sources`, `authorize-gdelt-collection`,
+  `authorize-microelectronics-sources`, `authorize-roboai-sources`,
   `authorize-space-source-sampling`
 - Dependencies: The [contract workflow](../guide/schema-first-development.md), registered
   core/domain contracts, reviewed seeds and deterministic fixture data. No live source is needed.
@@ -1756,7 +2345,7 @@ Release evaluation needs one integrated rebuild and backfill across the complete
   [registered-subset check](current/data-contracts/model-baseline.md); the complete checkpoint
   also needs fixtures from every registered owner.
 - User-visible outcome: One compiled development baseline contains the identity, evidence, human
-  verification, supply/measurement, source/run, exchange and three domain models together.
+  verification, supply/measurement, source/run, exchange and five domain models together.
   Runtime tasks can use these definitions without introducing another interpretation of a key,
   timestamp, unit, missing reason or review scope.
 - Scope boundary: Cross-contract compatibility, common traits and field IDs, constraints, seed
@@ -1785,7 +2374,8 @@ Later engines and counterpart adapters will depend on the shared model boundarie
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
 - Requires: `development-model-baseline`
-- Human prerequisites: `authorize-gdelt-collection`, `authorize-microelectronics-sources`,
+- Human prerequisites: `authorize-distedge-sources`, `authorize-gdelt-collection`,
+  `authorize-microelectronics-sources`, `authorize-roboai-sources`,
   `authorize-space-source-sampling`
 - Dependencies: The model task records and [implementation audit](../guide/planning-workflow.md#implementation-audits)
   checks. No live pipeline or owner access is needed.
@@ -1811,8 +2401,10 @@ Release needs end-to-end proof that dashboards and maps work in both languages.
 - Serves: `localization` -- [Localization](../design/spec.md#localization)
 - Agent status: CLEAR
 - Requires: `space-dashboards-implementation-audit`, `gdelt-dashboards-implementation-audit`,
-  `microelectronics-dashboards-implementation-audit`
-- Human prerequisites: `authorize-gdelt-collection`, `authorize-microelectronics-sources`,
+  `microelectronics-dashboards-implementation-audit`, `roboai-dashboards-implementation-audit`,
+  `distedge-dashboards-implementation-audit`
+- Human prerequisites: `authorize-distedge-sources`, `authorize-gdelt-collection`,
+  `authorize-microelectronics-sources`, `authorize-roboai-sources`,
   `authorize-space-source-sampling`
 - Dependencies: Browser automation when product browser surfaces exist. The available CLI and
   multilingual data checks are documented in
@@ -1838,7 +2430,8 @@ Message keys, plural rules, and locale fallback need verification across dashboa
 - Serves: `localization` -- [Localization](../design/spec.md#localization)
 - Agent status: CLEAR
 - Requires: `bilingual-acceptance-suite`
-- Human prerequisites: `authorize-gdelt-collection`, `authorize-microelectronics-sources`,
+- Human prerequisites: `authorize-distedge-sources`, `authorize-gdelt-collection`,
+  `authorize-microelectronics-sources`, `authorize-roboai-sources`,
   `authorize-space-source-sampling`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
@@ -2065,7 +2658,7 @@ Leaving the development phase is the owner's decision.
   `localization-implementation-audit`, `operations-hardening-implementation-audit`,
   `vocabulary-namespace-implementation-audit`
 - Dependencies: The evidence of every capability evaluation, compiled by an agent into a release
-  checklist. Through their own prerequisites, these gates cover the bilingual suite, all three
+  checklist. Through their own prerequisites, these gates cover the bilingual suite, all five
   domains' dashboards, scheduled ingestion, security, the restore drill, InvenTree exchange with
   `vl-itree`, and identity calibration. If a newer stable InvenTree release exists at approval,
   the upgrade check runs on it first, so the joint release ships on the newest stable release.
@@ -2086,10 +2679,10 @@ After release approval, schema change must preserve data instead of rebuilding.
 - Research: yes
 - Requires: `approve-release`
 - Human prerequisites: `align-vl-itree-release`, `approve-inventree-write-exchange`,
-  `approve-release`, `approve-space-source-enablement`, `authorize-gdelt-collection`,
-  `authorize-microelectronics-sources`, `authorize-space-source-sampling`,
-  `provide-inventree-instance-access`, `provide-target-server-and-backup`,
-  `review-space-dashboards`, `review-ukrainian-terminology`
+  `approve-release`, `approve-space-source-enablement`, `authorize-distedge-sources`,
+  `authorize-gdelt-collection`, `authorize-microelectronics-sources`, `authorize-roboai-sources`,
+  `authorize-space-source-sampling`, `provide-inventree-instance-access`,
+  `provide-target-server-and-backup`, `review-space-dashboards`, `review-ukrainian-terminology`
 - Dependencies: The release approval and its scope.
 - User-visible outcome: Contracts at `1.0.0` and versioned migrations generated from contract
   diffs. Destructive-change refusal, dataset versions, and the released-environment guard on
@@ -2113,10 +2706,10 @@ decision before the first versioned migration ships.
 - Agent status: CLEAR
 - Requires: `release-migration-mode`
 - Human prerequisites: `align-vl-itree-release`, `approve-inventree-write-exchange`,
-  `approve-release`, `approve-space-source-enablement`, `authorize-gdelt-collection`,
-  `authorize-microelectronics-sources`, `authorize-space-source-sampling`,
-  `provide-inventree-instance-access`, `provide-target-server-and-backup`,
-  `review-space-dashboards`, `review-ukrainian-terminology`
+  `approve-release`, `approve-space-source-enablement`, `authorize-distedge-sources`,
+  `authorize-gdelt-collection`, `authorize-microelectronics-sources`, `authorize-roboai-sources`,
+  `authorize-space-source-sampling`, `provide-inventree-instance-access`,
+  `provide-target-server-and-backup`, `review-space-dashboards`, `review-ukrainian-terminology`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: The first release migrates without losing durable state. The audit record

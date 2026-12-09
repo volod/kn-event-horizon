@@ -1,0 +1,346 @@
+{
+  "format": "kn.seed-proposal.table",
+  "status": "unreviewed_proposal",
+  "domain": "distedge",
+  "source": {
+    "proposal_set": "ontology_and_tags_v1",
+    "authoring": "agent_authored",
+    "sheet_name": "04_Frequency_Bands",
+    "sheet_position": 5
+  },
+  "title": "Frequency band nomenclature -- ITU band numbers and IEEE letter bands",
+  "notes": [
+    "Band edges overlap between schemes. ITU band N covers 0.3 x 10^N to 3 x 10^N Hz with the lower limit excluded and the upper limit included (verify). A product's coverage is a numeric range tagged with every overlapping band by a declared rule."
+  ],
+  "header_row": 1,
+  "columns": [
+    {
+      "key": "band_id",
+      "label": "Band ID",
+      "column": "A"
+    },
+    {
+      "key": "scheme",
+      "label": "Scheme",
+      "column": "B"
+    },
+    {
+      "key": "designation",
+      "label": "Designation",
+      "column": "C"
+    },
+    {
+      "key": "lower",
+      "label": "Lower edge",
+      "column": "D"
+    },
+    {
+      "key": "upper",
+      "label": "Upper edge",
+      "column": "E"
+    },
+    {
+      "key": "unit",
+      "label": "Unit",
+      "column": "F"
+    },
+    {
+      "key": "origin",
+      "label": "Origin",
+      "column": "G"
+    },
+    {
+      "key": "reference",
+      "label": "Reference",
+      "column": "H"
+    }
+  ],
+  "records": [
+    {
+      "source_row": 2,
+      "values": {
+        "band_id": "BAND.ITU.4",
+        "scheme": "ITU",
+        "designation": "VLF",
+        "lower": 3000,
+        "upper": 30000,
+        "unit": "Hz",
+        "origin": "OFFICIAL",
+        "reference": "ITU Radio Regulations Article 2 and ITU-R V.431 (verify edition)"
+      }
+    },
+    {
+      "source_row": 3,
+      "values": {
+        "band_id": "BAND.ITU.5",
+        "scheme": "ITU",
+        "designation": "LF",
+        "lower": 30000,
+        "upper": 300000,
+        "unit": "Hz",
+        "origin": "OFFICIAL",
+        "reference": "ITU Radio Regulations Article 2 and ITU-R V.431 (verify edition)"
+      }
+    },
+    {
+      "source_row": 4,
+      "values": {
+        "band_id": "BAND.ITU.6",
+        "scheme": "ITU",
+        "designation": "MF",
+        "lower": 300000,
+        "upper": 3000000,
+        "unit": "Hz",
+        "origin": "OFFICIAL",
+        "reference": "ITU Radio Regulations Article 2 and ITU-R V.431 (verify edition)"
+      }
+    },
+    {
+      "source_row": 5,
+      "values": {
+        "band_id": "BAND.ITU.7",
+        "scheme": "ITU",
+        "designation": "HF",
+        "lower": 3000000,
+        "upper": 30000000,
+        "unit": "Hz",
+        "origin": "OFFICIAL",
+        "reference": "ITU Radio Regulations Article 2 and ITU-R V.431 (verify edition)"
+      }
+    },
+    {
+      "source_row": 6,
+      "values": {
+        "band_id": "BAND.ITU.8",
+        "scheme": "ITU",
+        "designation": "VHF",
+        "lower": 30000000,
+        "upper": 300000000,
+        "unit": "Hz",
+        "origin": "OFFICIAL",
+        "reference": "ITU Radio Regulations Article 2 and ITU-R V.431 (verify edition)"
+      }
+    },
+    {
+      "source_row": 7,
+      "values": {
+        "band_id": "BAND.ITU.9",
+        "scheme": "ITU",
+        "designation": "UHF",
+        "lower": 300000000,
+        "upper": 3000000000,
+        "unit": "Hz",
+        "origin": "OFFICIAL",
+        "reference": "ITU Radio Regulations Article 2 and ITU-R V.431 (verify edition)"
+      }
+    },
+    {
+      "source_row": 8,
+      "values": {
+        "band_id": "BAND.ITU.10",
+        "scheme": "ITU",
+        "designation": "SHF",
+        "lower": 3000000000,
+        "upper": 30000000000,
+        "unit": "Hz",
+        "origin": "OFFICIAL",
+        "reference": "ITU Radio Regulations Article 2 and ITU-R V.431 (verify edition)"
+      }
+    },
+    {
+      "source_row": 9,
+      "values": {
+        "band_id": "BAND.ITU.11",
+        "scheme": "ITU",
+        "designation": "EHF",
+        "lower": 30000000000,
+        "upper": 300000000000,
+        "unit": "Hz",
+        "origin": "OFFICIAL",
+        "reference": "ITU Radio Regulations Article 2 and ITU-R V.431 (verify edition)"
+      }
+    },
+    {
+      "source_row": 10,
+      "values": {
+        "band_id": "BAND.ITU.12",
+        "scheme": "ITU",
+        "designation": "THF (verify designation)",
+        "lower": 300000000000,
+        "upper": 3000000000000,
+        "unit": "Hz",
+        "origin": "OFFICIAL",
+        "reference": "ITU Radio Regulations Article 2 and ITU-R V.431 (verify edition)"
+      }
+    },
+    {
+      "source_row": 11,
+      "values": {
+        "band_id": "BAND.IEEE.HF",
+        "scheme": "IEEE",
+        "designation": "HF",
+        "lower": 3000000,
+        "upper": 30000000,
+        "unit": "Hz",
+        "origin": "OFFICIAL",
+        "reference": "IEEE Std 521-2019 (verify)"
+      }
+    },
+    {
+      "source_row": 12,
+      "values": {
+        "band_id": "BAND.IEEE.VHF",
+        "scheme": "IEEE",
+        "designation": "VHF",
+        "lower": 30000000,
+        "upper": 300000000,
+        "unit": "Hz",
+        "origin": "OFFICIAL",
+        "reference": "IEEE Std 521-2019 (verify)"
+      }
+    },
+    {
+      "source_row": 13,
+      "values": {
+        "band_id": "BAND.IEEE.UHF",
+        "scheme": "IEEE",
+        "designation": "UHF",
+        "lower": 300000000,
+        "upper": 1000000000,
+        "unit": "Hz",
+        "origin": "OFFICIAL",
+        "reference": "IEEE Std 521-2019 (verify)"
+      }
+    },
+    {
+      "source_row": 14,
+      "values": {
+        "band_id": "BAND.IEEE.L",
+        "scheme": "IEEE",
+        "designation": "L",
+        "lower": 1000000000,
+        "upper": 2000000000,
+        "unit": "Hz",
+        "origin": "OFFICIAL",
+        "reference": "IEEE Std 521-2019 (verify)"
+      }
+    },
+    {
+      "source_row": 15,
+      "values": {
+        "band_id": "BAND.IEEE.S",
+        "scheme": "IEEE",
+        "designation": "S",
+        "lower": 2000000000,
+        "upper": 4000000000,
+        "unit": "Hz",
+        "origin": "OFFICIAL",
+        "reference": "IEEE Std 521-2019 (verify)"
+      }
+    },
+    {
+      "source_row": 16,
+      "values": {
+        "band_id": "BAND.IEEE.C",
+        "scheme": "IEEE",
+        "designation": "C",
+        "lower": 4000000000,
+        "upper": 8000000000,
+        "unit": "Hz",
+        "origin": "OFFICIAL",
+        "reference": "IEEE Std 521-2019 (verify)"
+      }
+    },
+    {
+      "source_row": 17,
+      "values": {
+        "band_id": "BAND.IEEE.X",
+        "scheme": "IEEE",
+        "designation": "X",
+        "lower": 8000000000,
+        "upper": 12000000000,
+        "unit": "Hz",
+        "origin": "OFFICIAL",
+        "reference": "IEEE Std 521-2019 (verify)"
+      }
+    },
+    {
+      "source_row": 18,
+      "values": {
+        "band_id": "BAND.IEEE.KU",
+        "scheme": "IEEE",
+        "designation": "Ku",
+        "lower": 12000000000,
+        "upper": 18000000000,
+        "unit": "Hz",
+        "origin": "OFFICIAL",
+        "reference": "IEEE Std 521-2019 (verify)"
+      }
+    },
+    {
+      "source_row": 19,
+      "values": {
+        "band_id": "BAND.IEEE.K",
+        "scheme": "IEEE",
+        "designation": "K",
+        "lower": 18000000000,
+        "upper": 27000000000,
+        "unit": "Hz",
+        "origin": "OFFICIAL",
+        "reference": "IEEE Std 521-2019 (verify)"
+      }
+    },
+    {
+      "source_row": 20,
+      "values": {
+        "band_id": "BAND.IEEE.KA",
+        "scheme": "IEEE",
+        "designation": "Ka",
+        "lower": 27000000000,
+        "upper": 40000000000,
+        "unit": "Hz",
+        "origin": "OFFICIAL",
+        "reference": "IEEE Std 521-2019 (verify)"
+      }
+    },
+    {
+      "source_row": 21,
+      "values": {
+        "band_id": "BAND.IEEE.V",
+        "scheme": "IEEE",
+        "designation": "V",
+        "lower": 40000000000,
+        "upper": 75000000000,
+        "unit": "Hz",
+        "origin": "OFFICIAL",
+        "reference": "IEEE Std 521-2019 (verify)"
+      }
+    },
+    {
+      "source_row": 22,
+      "values": {
+        "band_id": "BAND.IEEE.W",
+        "scheme": "IEEE",
+        "designation": "W",
+        "lower": 75000000000,
+        "upper": 110000000000,
+        "unit": "Hz",
+        "origin": "OFFICIAL",
+        "reference": "IEEE Std 521-2019 (verify)"
+      }
+    },
+    {
+      "source_row": 23,
+      "values": {
+        "band_id": "BAND.IEEE.MM",
+        "scheme": "IEEE",
+        "designation": "mm",
+        "lower": 110000000000,
+        "upper": 300000000000,
+        "unit": "Hz",
+        "origin": "OFFICIAL",
+        "reference": "IEEE Std 521-2019 (verify)"
+      }
+    }
+  ]
+}

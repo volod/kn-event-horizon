@@ -1,0 +1,115 @@
+{
+  "format": "kn.seed-proposal.table",
+  "status": "unreviewed_proposal",
+  "domain": "roboai",
+  "source": {
+    "proposal_set": "ontology_and_tags_v1",
+    "authoring": "agent_authored",
+    "sheet_name": "12_Maturity_Ladder",
+    "sheet_position": 13
+  },
+  "title": "Maturity ladder -- evidence levels for availability claims",
+  "notes": [
+    "For AI models, open weights or a generally available API meet M5."
+  ],
+  "header_row": 1,
+  "columns": [
+    {
+      "key": "level",
+      "label": "Level",
+      "column": "A"
+    },
+    {
+      "key": "name",
+      "label": "Name",
+      "column": "B"
+    },
+    {
+      "key": "definition",
+      "label": "Definition",
+      "column": "C"
+    },
+    {
+      "key": "minimum_evidence",
+      "label": "Minimum evidence",
+      "column": "D"
+    },
+    {
+      "key": "counts_as_available",
+      "label": "Counts as available",
+      "column": "E"
+    }
+  ],
+  "records": [
+    {
+      "source_row": 2,
+      "values": {
+        "level": "M0",
+        "name": "Announcement",
+        "definition": "Stated plan or announcement",
+        "minimum_evidence": "Press release or public statement",
+        "counts_as_available": "no"
+      }
+    },
+    {
+      "source_row": 3,
+      "values": {
+        "level": "M1",
+        "name": "Research result",
+        "definition": "Laboratory result",
+        "minimum_evidence": "Publication or preprint with method",
+        "counts_as_available": "no"
+      }
+    },
+    {
+      "source_row": 4,
+      "values": {
+        "level": "M2",
+        "name": "Recorded demonstration",
+        "definition": "Video or event demonstration",
+        "minimum_evidence": "Source recording with stated autonomy mode, or autonomy unknown",
+        "counts_as_available": "no"
+      }
+    },
+    {
+      "source_row": 5,
+      "values": {
+        "level": "M3",
+        "name": "Independent demonstration",
+        "definition": "Observed by an independent party under stated conditions",
+        "minimum_evidence": "Independent report",
+        "counts_as_available": "no"
+      }
+    },
+    {
+      "source_row": 6,
+      "values": {
+        "level": "M4",
+        "name": "Pilot deployment",
+        "definition": "Named customer pilot with site and dates",
+        "minimum_evidence": "Statements by both parties or a contract",
+        "counts_as_available": "no"
+      }
+    },
+    {
+      "source_row": 7,
+      "values": {
+        "level": "M5",
+        "name": "Commercial availability",
+        "definition": "Orderable with price or quote route and delivery terms",
+        "minimum_evidence": "Product page, distributor listing or contract",
+        "counts_as_available": "yes"
+      }
+    },
+    {
+      "source_row": 8,
+      "values": {
+        "level": "M6",
+        "name": "Fleet deployment",
+        "definition": "Repeated deployments with stated counts",
+        "minimum_evidence": "Filing or customer statements with counts",
+        "counts_as_available": "yes"
+      }
+    }
+  ]
+}

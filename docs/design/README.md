@@ -4,8 +4,9 @@ The [product specification](spec.md) is the living source of truth for product b
 the capability registry, the evaluation contract for each capability, explicit boundaries, and the
 process for adding capabilities discovered during implementation.
 
-Domain detail lives in the [space](domains/space.md), [GDELT](domains/gdelt.md), and
-[microelectronics](domains/microelectronics.md) design pages. The seed proposals that those pages
+Domain detail lives in the [space](domains/space.md), [GDELT](domains/gdelt.md),
+[microelectronics](domains/microelectronics.md), [AI and robotics](domains/roboai.md), and
+[distributed edge](domains/distedge.md) design pages. The seed proposals that those pages
 reference are described in [domains/README.md](../../domains/README.md). Counterpart-system detail
 lives in the [InvenTree exchange](integrations/inventree.md) and
 [book-ocr](integrations/book-ocr.md) design pages.

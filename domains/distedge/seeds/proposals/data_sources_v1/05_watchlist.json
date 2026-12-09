@@ -1,0 +1,248 @@
+{
+  "format": "kn.seed-proposal.table",
+  "status": "unreviewed_proposal",
+  "domain": "distedge",
+  "source": {
+    "proposal_set": "data_sources_v1",
+    "authoring": "agent_authored",
+    "sheet_name": "05_Watchlist",
+    "sheet_position": 6
+  },
+  "title": "Seed watchlist -- manufacturers, developers and platforms",
+  "notes": [
+    "Watchlist rows name organizations for source scoping only. Ownership and product notes are unverified cautions, not facts. Public sources only."
+  ],
+  "header_row": 1,
+  "columns": [
+    {
+      "key": "actor",
+      "label": "Actor",
+      "column": "A"
+    },
+    {
+      "key": "geography_focus",
+      "label": "Geography focus",
+      "column": "B"
+    },
+    {
+      "key": "product_competence_focus",
+      "label": "Product or competence focus",
+      "column": "C"
+    },
+    {
+      "key": "source_ids",
+      "label": "Source IDs",
+      "column": "D"
+    },
+    {
+      "key": "role",
+      "label": "Role",
+      "column": "E"
+    },
+    {
+      "key": "provenance_caution",
+      "label": "Provenance caution",
+      "column": "F"
+    }
+  ],
+  "records": [
+    {
+      "source_row": 2,
+      "values": {
+        "actor": "Rohde & Schwarz",
+        "geography_focus": "DE / EU",
+        "product_competence_focus": "Monitoring receivers, direction finding, analyzers",
+        "source_ids": "E29",
+        "role": "Anchor vendor",
+        "provenance_caution": "Civil and defence lines differ; classification per product"
+      }
+    },
+    {
+      "source_row": 3,
+      "values": {
+        "actor": "Hensoldt",
+        "geography_focus": "DE / EU",
+        "product_competence_focus": "Sensor and electronic-support products",
+        "source_ids": "E29; E24",
+        "role": "EU defence electronics anchor",
+        "provenance_caution": "Public product information only"
+      }
+    },
+    {
+      "source_row": 4,
+      "values": {
+        "actor": "Thales",
+        "geography_focus": "FR / EU",
+        "product_competence_focus": "Communications and sensor systems",
+        "source_ids": "E29",
+        "role": "EU anchor",
+        "provenance_caution": "Public product information only"
+      }
+    },
+    {
+      "source_row": 5,
+      "values": {
+        "actor": "CRFS",
+        "geography_focus": "UK",
+        "product_competence_focus": "RF spectrum monitoring sensors",
+        "source_ids": "E29",
+        "role": "Monitoring benchmark",
+        "provenance_caution": "-"
+      }
+    },
+    {
+      "source_row": 6,
+      "values": {
+        "actor": "Narda Safety Test Solutions",
+        "geography_focus": "DE / EU",
+        "product_competence_focus": "Portable spectrum and direction-finding instruments",
+        "source_ids": "E29",
+        "role": "Monitoring benchmark",
+        "provenance_caution": "-"
+      }
+    },
+    {
+      "source_row": 7,
+      "values": {
+        "actor": "Keysight Technologies",
+        "geography_focus": "US",
+        "product_competence_focus": "Signal analyzers, test and measurement",
+        "source_ids": "E29",
+        "role": "Test benchmark",
+        "provenance_caution": "-"
+      }
+    },
+    {
+      "source_row": 8,
+      "values": {
+        "actor": "Ettus Research",
+        "geography_focus": "US",
+        "product_competence_focus": "USRP SDR",
+        "source_ids": "E29; E12",
+        "role": "SDR benchmark",
+        "provenance_caution": "Brand versus legal manufacturer and parent; verify"
+      }
+    },
+    {
+      "source_row": 9,
+      "values": {
+        "actor": "Analog Devices",
+        "geography_focus": "US",
+        "product_competence_focus": "RF transceivers and evaluation platforms",
+        "source_ids": "E29",
+        "role": "Component anchor",
+        "provenance_caution": "Parts belong to microelectronics"
+      }
+    },
+    {
+      "source_row": 10,
+      "values": {
+        "actor": "AMD",
+        "geography_focus": "US",
+        "product_competence_focus": "RFSoC devices",
+        "source_ids": "E29",
+        "role": "Component anchor",
+        "provenance_caution": "Parts belong to microelectronics"
+      }
+    },
+    {
+      "source_row": 11,
+      "values": {
+        "actor": "Epiq Solutions",
+        "geography_focus": "US",
+        "product_competence_focus": "Embedded SDR modules",
+        "source_ids": "E29",
+        "role": "SDR module reference",
+        "provenance_caution": "-"
+      }
+    },
+    {
+      "source_row": 12,
+      "values": {
+        "actor": "Per Vices",
+        "geography_focus": "CA",
+        "product_competence_focus": "High-bandwidth SDR",
+        "source_ids": "E29",
+        "role": "Canada priority",
+        "provenance_caution": "-"
+      }
+    },
+    {
+      "source_row": 13,
+      "values": {
+        "actor": "Nuand",
+        "geography_focus": "US",
+        "product_competence_focus": "bladeRF SDR",
+        "source_ids": "E29",
+        "role": "SDR reference",
+        "provenance_caution": "-"
+      }
+    },
+    {
+      "source_row": 14,
+      "values": {
+        "actor": "Kontron",
+        "geography_focus": "DE and AT / EU",
+        "product_competence_focus": "Edge computers and modules",
+        "source_ids": "E29",
+        "role": "EU edge hardware",
+        "provenance_caution": "-"
+      }
+    },
+    {
+      "source_row": 15,
+      "values": {
+        "actor": "Curtiss-Wright Defense Solutions",
+        "geography_focus": "US and UK",
+        "product_competence_focus": "Rugged VPX computing",
+        "source_ids": "E29",
+        "role": "Modular open systems benchmark",
+        "provenance_caution": "-"
+      }
+    },
+    {
+      "source_row": 16,
+      "values": {
+        "actor": "Apache Kafka community",
+        "geography_focus": "Global",
+        "product_competence_focus": "Stream processing",
+        "source_ids": "E04; E06",
+        "role": "Software anchor",
+        "provenance_caution": "Commercial distributions are separate products"
+      }
+    },
+    {
+      "source_row": 17,
+      "values": {
+        "actor": "ZettaScale Technology",
+        "geography_focus": "FR / EU",
+        "product_competence_focus": "Eclipse Zenoh",
+        "source_ids": "E06",
+        "role": "EU edge software",
+        "provenance_caution": "-"
+      }
+    },
+    {
+      "source_row": 18,
+      "values": {
+        "actor": "Flower Labs",
+        "geography_focus": "DE and UK",
+        "product_competence_focus": "Federated learning",
+        "source_ids": "E06",
+        "role": "EU and UK software",
+        "provenance_caution": "-"
+      }
+    },
+    {
+      "source_row": 19,
+      "values": {
+        "actor": "Ukrainian RF and edge developers (owner-curated)",
+        "geography_focus": "UA",
+        "product_competence_focus": "Placeholder for owner-curated public organizations",
+        "source_ids": "E29",
+        "role": "Priority geography placeholder",
+        "provenance_caution": "Owner curates names; public sources only"
+      }
+    }
+  ]
+}

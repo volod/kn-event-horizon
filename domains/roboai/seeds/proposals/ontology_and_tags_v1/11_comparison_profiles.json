@@ -1,0 +1,125 @@
+{
+  "format": "kn.seed-proposal.table",
+  "status": "unreviewed_proposal",
+  "domain": "roboai",
+  "source": {
+    "proposal_set": "ontology_and_tags_v1",
+    "authoring": "agent_authored",
+    "sheet_name": "11_Comparison_Profiles",
+    "sheet_position": 12
+  },
+  "title": "Comparison protocols -- match conditions before ranking",
+  "notes": [
+    "A record with an unknown required field is excluded from ranking but stays visible."
+  ],
+  "header_row": 1,
+  "columns": [
+    {
+      "key": "id",
+      "label": "ID",
+      "column": "A"
+    },
+    {
+      "key": "workload",
+      "label": "Workload",
+      "column": "B"
+    },
+    {
+      "key": "required_profiles",
+      "label": "Required profiles",
+      "column": "C"
+    },
+    {
+      "key": "fixed_conditions_gate",
+      "label": "Fixed conditions gate",
+      "column": "D"
+    },
+    {
+      "key": "decision_metrics",
+      "label": "Decision metrics",
+      "column": "E"
+    }
+  ],
+  "records": [
+    {
+      "source_row": 2,
+      "values": {
+        "id": "RC01",
+        "workload": "Industrial arm handling",
+        "required_profiles": "ALL+ARM+SAFETY",
+        "fixed_conditions_gate": "Same payload class; ISO 9283 load, speed and temperature; same cycle definition",
+        "decision_metrics": "Repeatability, reach at payload, cycle time"
+      }
+    },
+    {
+      "source_row": 3,
+      "values": {
+        "id": "RC02",
+        "workload": "Collaborative application cell",
+        "required_profiles": "ALL+ARM+SAFETY",
+        "fixed_conditions_gate": "Same collaborative operation method and risk-assessment scope; certified safety functions only",
+        "decision_metrics": "Payload, reach, safety-rated speed"
+      }
+    },
+    {
+      "source_row": 4,
+      "values": {
+        "id": "RC03",
+        "workload": "Warehouse mobile robot",
+        "required_profiles": "ALL+MOBILE+SAFETY",
+        "fixed_conditions_gate": "Same payload, floor, navigation constraints and duty cycle",
+        "decision_metrics": "Runtime at payload, speed, positioning accuracy"
+      }
+    },
+    {
+      "source_row": 5,
+      "values": {
+        "id": "RC04",
+        "workload": "Humanoid or legged platform",
+        "required_profiles": "ALL+HUMANOID or ALL+MOBILE",
+        "fixed_conditions_gate": "Same task, autonomy mode and duration; teleoperated demonstrations never share a group with autonomous ones",
+        "decision_metrics": "Runtime at task, sustained carry, success rate with trials"
+      }
+    },
+    {
+      "source_row": 6,
+      "values": {
+        "id": "RC05",
+        "workload": "Model benchmark",
+        "required_profiles": "ALL+AI_MODEL+AI_EVAL",
+        "fixed_conditions_gate": "Same benchmark version, harness version, prompting, decoding and tool use",
+        "decision_metrics": "Metric value with evaluator qualifier"
+      }
+    },
+    {
+      "source_row": 7,
+      "values": {
+        "id": "RC06",
+        "workload": "Robot policy evaluation",
+        "required_profiles": "ALL+AI_MODEL+ROBOT_POLICY",
+        "fixed_conditions_gate": "Same task suite version, embodiment, environment and a minimum trial count",
+        "decision_metrics": "Success rate with denominator, interventions"
+      }
+    },
+    {
+      "source_row": 8,
+      "values": {
+        "id": "RC07",
+        "workload": "On-robot inference",
+        "required_profiles": "ALL+AI_MODEL+AI_EVAL",
+        "fixed_conditions_gate": "Same model release, precision, hardware configuration, batch size and power boundary",
+        "decision_metrics": "Latency, throughput, energy per inference"
+      }
+    },
+    {
+      "source_row": 9,
+      "values": {
+        "id": "RC08",
+        "workload": "Joint actuator",
+        "required_profiles": "ALL+ACTUATOR",
+        "fixed_conditions_gate": "Same supply voltage, thermal limits and duration basis",
+        "decision_metrics": "Continuous torque, torque density"
+      }
+    }
+  ]
+}

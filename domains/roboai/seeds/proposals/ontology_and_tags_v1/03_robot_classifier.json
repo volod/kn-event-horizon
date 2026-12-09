@@ -1,0 +1,479 @@
+{
+  "format": "kn.seed-proposal.table",
+  "status": "unreviewed_proposal",
+  "domain": "roboai",
+  "source": {
+    "proposal_set": "ontology_and_tags_v1",
+    "authoring": "agent_authored",
+    "sheet_name": "03_Robot_Classifier",
+    "sheet_position": 4
+  },
+  "title": "Robot classifier -- ISO 8373 terms, IFR structure classes and KB extensions",
+  "notes": [
+    "Codes are LOCAL. ISO_TERM rows paraphrase ISO 8373 terms, IFR_CLASS rows follow the IFR statistics classes, and KB_FACET rows are facets, never primary classes."
+  ],
+  "header_row": 1,
+  "columns": [
+    {
+      "key": "kb_node",
+      "label": "KB node",
+      "column": "A"
+    },
+    {
+      "key": "parent",
+      "label": "Parent",
+      "column": "B"
+    },
+    {
+      "key": "class",
+      "label": "Class",
+      "column": "C"
+    },
+    {
+      "key": "origin",
+      "label": "Origin",
+      "column": "D"
+    },
+    {
+      "key": "rule",
+      "label": "Definition or rule",
+      "column": "E"
+    },
+    {
+      "key": "reference",
+      "label": "Reference",
+      "column": "F"
+    }
+  ],
+  "records": [
+    {
+      "source_row": 2,
+      "values": {
+        "kb_node": "RB",
+        "parent": null,
+        "class": "Robot",
+        "origin": "ISO_TERM",
+        "rule": "Programmed actuated mechanism with a degree of autonomy for locomotion, manipulation or positioning",
+        "reference": "ISO 8373:2021 (verify term wording)"
+      }
+    },
+    {
+      "source_row": 3,
+      "values": {
+        "kb_node": "RB.IND",
+        "parent": "RB",
+        "class": "Industrial robot",
+        "origin": "ISO_TERM",
+        "rule": "Robot for automation applications in an industrial environment",
+        "reference": "ISO 8373:2021 (verify term wording)"
+      }
+    },
+    {
+      "source_row": 4,
+      "values": {
+        "kb_node": "RB.IND.ART",
+        "parent": "RB.IND",
+        "class": "Articulated robot",
+        "origin": "IFR_CLASS",
+        "rule": "Rotary-jointed manipulator",
+        "reference": "IFR World Robotics classification (verify)"
+      }
+    },
+    {
+      "source_row": 5,
+      "values": {
+        "kb_node": "RB.IND.SCARA",
+        "parent": "RB.IND",
+        "class": "SCARA robot",
+        "origin": "IFR_CLASS",
+        "rule": "Selective compliance assembly robot arm",
+        "reference": "IFR World Robotics classification (verify)"
+      }
+    },
+    {
+      "source_row": 6,
+      "values": {
+        "kb_node": "RB.IND.CART",
+        "parent": "RB.IND",
+        "class": "Cartesian (linear or gantry) robot",
+        "origin": "IFR_CLASS",
+        "rule": "Three prismatic axes",
+        "reference": "IFR World Robotics classification (verify)"
+      }
+    },
+    {
+      "source_row": 7,
+      "values": {
+        "kb_node": "RB.IND.PAR",
+        "parent": "RB.IND",
+        "class": "Parallel (delta) robot",
+        "origin": "IFR_CLASS",
+        "rule": "Closed-loop kinematic structure",
+        "reference": "IFR World Robotics classification (verify)"
+      }
+    },
+    {
+      "source_row": 8,
+      "values": {
+        "kb_node": "RB.IND.CYL",
+        "parent": "RB.IND",
+        "class": "Cylindrical robot",
+        "origin": "IFR_CLASS",
+        "rule": "Cylindrical work envelope",
+        "reference": "IFR World Robotics classification (verify)"
+      }
+    },
+    {
+      "source_row": 9,
+      "values": {
+        "kb_node": "RB.IND.OTH",
+        "parent": "RB.IND",
+        "class": "Other industrial robot",
+        "origin": "IFR_CLASS",
+        "rule": "Structure not classified above",
+        "reference": "IFR World Robotics classification (verify)"
+      }
+    },
+    {
+      "source_row": 10,
+      "values": {
+        "kb_node": "RB.SVC",
+        "parent": "RB",
+        "class": "Service robot",
+        "origin": "ISO_TERM",
+        "rule": "Robot performing useful tasks for people or equipment outside industrial automation",
+        "reference": "ISO 8373:2021 (verify term wording)"
+      }
+    },
+    {
+      "source_row": 11,
+      "values": {
+        "kb_node": "RB.SVC.PRO",
+        "parent": "RB.SVC",
+        "class": "Professional service robot",
+        "origin": "IFR_CLASS",
+        "rule": "Service robot for commercial tasks, operated by trained people",
+        "reference": "IFR World Robotics classification (verify)"
+      }
+    },
+    {
+      "source_row": 12,
+      "values": {
+        "kb_node": "RB.SVC.CON",
+        "parent": "RB.SVC",
+        "class": "Consumer service robot",
+        "origin": "IFR_CLASS",
+        "rule": "Service robot for personal or domestic use",
+        "reference": "IFR World Robotics classification (verify)"
+      }
+    },
+    {
+      "source_row": 13,
+      "values": {
+        "kb_node": "RB.SVC.MED",
+        "parent": "RB.SVC",
+        "class": "Medical robot",
+        "origin": "KB_EXTENSION",
+        "rule": "Robotically assisted surgical, rehabilitation or care equipment; medical device rules apply",
+        "reference": "IEC 80601-2-77 and -78 scope (verify)"
+      }
+    },
+    {
+      "source_row": 14,
+      "values": {
+        "kb_node": "RB.MOB",
+        "parent": "RB",
+        "class": "Mobile robot",
+        "origin": "ISO_TERM",
+        "rule": "Robot able to travel under its own control",
+        "reference": "ISO 8373:2021 (verify term wording)"
+      }
+    },
+    {
+      "source_row": 15,
+      "values": {
+        "kb_node": "RB.MOB.AMR",
+        "parent": "RB.MOB",
+        "class": "Autonomous mobile robot (AMR)",
+        "origin": "KB_EXTENSION",
+        "rule": "Navigates without fixed infrastructure",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 16,
+      "values": {
+        "kb_node": "RB.MOB.AGV",
+        "parent": "RB.MOB",
+        "class": "Automated guided vehicle or driverless industrial truck",
+        "origin": "KB_EXTENSION",
+        "rule": "Follows guided paths; ISO 3691-4 scope",
+        "reference": "ISO 3691-4:2023 (verify)"
+      }
+    },
+    {
+      "source_row": 17,
+      "values": {
+        "kb_node": "RB.MOB.LEG",
+        "parent": "RB.MOB",
+        "class": "Legged robot",
+        "origin": "KB_EXTENSION",
+        "rule": "Quadruped or other multi-legged platform",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 18,
+      "values": {
+        "kb_node": "RB.MOB.HUM",
+        "parent": "RB.MOB",
+        "class": "Humanoid robot",
+        "origin": "KB_EXTENSION",
+        "rule": "Human-like body plan; legged or wheeled base; manipulation is a facet",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 19,
+      "values": {
+        "kb_node": "RB.MOB.MM",
+        "parent": "RB.MOB",
+        "class": "Mobile manipulator",
+        "origin": "KB_EXTENSION",
+        "rule": "Manipulator on a mobile base",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 20,
+      "values": {
+        "kb_node": "RB.MOB.UAV",
+        "parent": "RB.MOB",
+        "class": "Uncrewed aerial robot",
+        "origin": "KB_EXTENSION",
+        "rule": "Drone with onboard autonomy functions; civil and dual-use market classes only",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 21,
+      "values": {
+        "kb_node": "RB.MOB.UGV",
+        "parent": "RB.MOB",
+        "class": "Uncrewed ground vehicle (field robot)",
+        "origin": "KB_EXTENSION",
+        "rule": "Outdoor ground platform for agriculture, inspection or logistics",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 22,
+      "values": {
+        "kb_node": "RB.MOB.MAR",
+        "parent": "RB.MOB",
+        "class": "Marine robot",
+        "origin": "KB_EXTENSION",
+        "rule": "Surface or underwater vehicle (USV, AUV, ROV)",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 23,
+      "values": {
+        "kb_node": "RB.MOB.SPC",
+        "parent": "RB.MOB",
+        "class": "Space robot",
+        "origin": "KB_EXTENSION",
+        "rule": "Rover, orbital manipulator or servicing robot; links to the space domain",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 24,
+      "values": {
+        "kb_node": "RB.EXO",
+        "parent": "RB",
+        "class": "Wearable robot or exoskeleton",
+        "origin": "KB_EXTENSION",
+        "rule": "Powered device worn by a person",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 25,
+      "values": {
+        "kb_node": "RB.CMP",
+        "parent": "RB",
+        "class": "Robot component",
+        "origin": "KB_EXTENSION",
+        "rule": "Part sold for robot integration; shared supply part",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 26,
+      "values": {
+        "kb_node": "RB.CMP.ACT",
+        "parent": "RB.CMP",
+        "class": "Actuator or joint module",
+        "origin": "KB_EXTENSION",
+        "rule": "Motor, drive and sensing as one joint",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 27,
+      "values": {
+        "kb_node": "RB.CMP.RED",
+        "parent": "RB.CMP",
+        "class": "Reducer or gearbox",
+        "origin": "KB_EXTENSION",
+        "rule": "Harmonic, cycloidal or planetary reducer",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 28,
+      "values": {
+        "kb_node": "RB.CMP.EOAT",
+        "parent": "RB.CMP",
+        "class": "End effector, gripper or hand",
+        "origin": "KB_EXTENSION",
+        "rule": "Tooling at the robot flange",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 29,
+      "values": {
+        "kb_node": "RB.CMP.SNS",
+        "parent": "RB.CMP",
+        "class": "Robot sensor",
+        "origin": "KB_EXTENSION",
+        "rule": "Force-torque, tactile, safety scanner or 3D camera; electronic parts link to microelectronics",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 30,
+      "values": {
+        "kb_node": "RB.CMP.CTL",
+        "parent": "RB.CMP",
+        "class": "Robot controller or compute module",
+        "origin": "KB_EXTENSION",
+        "rule": "Motion or AI compute unit; chips link to microelectronics",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 31,
+      "values": {
+        "kb_node": "RB.CMP.PWR",
+        "parent": "RB.CMP",
+        "class": "Battery or power system",
+        "origin": "KB_EXTENSION",
+        "rule": "Energy storage and power conversion for robots",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 32,
+      "values": {
+        "kb_node": "RB.SW",
+        "parent": "RB",
+        "class": "Robot software",
+        "origin": "KB_EXTENSION",
+        "rule": "Software products and projects for robots",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 33,
+      "values": {
+        "kb_node": "RB.SW.MW",
+        "parent": "RB.SW",
+        "class": "Robot middleware",
+        "origin": "KB_EXTENSION",
+        "rule": "Communication and component framework, such as ROS 2",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 34,
+      "values": {
+        "kb_node": "RB.SW.SIM",
+        "parent": "RB.SW",
+        "class": "Simulator or digital twin",
+        "origin": "KB_EXTENSION",
+        "rule": "Physics simulation and synthetic data tools",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 35,
+      "values": {
+        "kb_node": "RB.SW.NAV",
+        "parent": "RB.SW",
+        "class": "Navigation and fleet management",
+        "origin": "KB_EXTENSION",
+        "rule": "Mapping, path planning and multi-robot coordination",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 36,
+      "values": {
+        "kb_node": "RB.SW.PRG",
+        "parent": "RB.SW",
+        "class": "Programming and offline programming",
+        "origin": "KB_EXTENSION",
+        "rule": "Task programming tools",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 37,
+      "values": {
+        "kb_node": "FACET",
+        "parent": null,
+        "class": "Facets (never primary classes)",
+        "origin": "KB_FACET",
+        "rule": "Cross-cutting properties as cited claims",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 38,
+      "values": {
+        "kb_node": "FACET.COLLAB",
+        "parent": "FACET",
+        "class": "Designed for collaborative applications",
+        "origin": "KB_FACET",
+        "rule": "Collaboration is a property of an application and its risk assessment, not of the arm alone",
+        "reference": "ISO 10218-2:2025 (verify)"
+      }
+    },
+    {
+      "source_row": 39,
+      "values": {
+        "kb_node": "FACET.TELE",
+        "parent": "FACET",
+        "class": "Teleoperated or remote-supervised",
+        "origin": "KB_FACET",
+        "rule": "Required on every demonstration claim",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    },
+    {
+      "source_row": 40,
+      "values": {
+        "kb_node": "FACET.AUTONOMY",
+        "parent": "FACET",
+        "class": "Stated autonomy level",
+        "origin": "KB_FACET",
+        "rule": "A cited claim with test conditions; no autonomy scale is imported",
+        "reference": "Local extension; no official taxonomy imported"
+      }
+    }
+  ]
+}

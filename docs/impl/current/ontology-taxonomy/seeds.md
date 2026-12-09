@@ -31,7 +31,12 @@ Provenance also retains `source_language`, original `values`, and `formulas_not_
 proposal columns are never used as definitions. See [text integrity](text.md).
 
 `kn.semantic.proposals` checks the manifest's sheet set, digests, row counts, source identity, and
-unique row locators. `seed_ontology` and `seed_vocabulary` contain the explicit import decisions;
+unique row locators. It reads the three converted domains only. The agent-authored `roboai` and
+`distedge` proposal sets (manifest format `kn.seed-proposal.authored`) are checked by the
+repository manifest test in `tests/quality/test_seed_proposals.py` and produce no seed or catalogue
+row until the planned [domain seed import](../../plan.md#domain-seed-import).
+
+`seed_ontology` and `seed_vocabulary` contain the explicit import decisions;
 `seed_model` builds the snapshots. `kn.semantic.seeds.reconcile()` validates the complete combined
 model before writing any artifact. Unrecognized sheets remain `needs_mapping`; missing native
 codes fail rather than being fabricated. Codes derived from uncoded labels are stable textual

@@ -1,0 +1,307 @@
+{
+  "format": "kn.seed-proposal.table",
+  "status": "unreviewed_proposal",
+  "domain": "roboai",
+  "source": {
+    "proposal_set": "ontology_and_tags_v1",
+    "authoring": "agent_authored",
+    "sheet_name": "08_Regulatory_Classes",
+    "sheet_position": 9
+  },
+  "title": "Regulatory classes -- EU AI Act and EU Machinery Regulation",
+  "notes": [
+    "Official legal categories cited by provision. Application dates come from the Official Journal text and any amending act; verify the current consolidated text, including amendments proposed after 2025."
+  ],
+  "header_row": 1,
+  "columns": [
+    {
+      "key": "code",
+      "label": "Code",
+      "column": "A"
+    },
+    {
+      "key": "parent",
+      "label": "Parent",
+      "column": "B"
+    },
+    {
+      "key": "category",
+      "label": "Category",
+      "column": "C"
+    },
+    {
+      "key": "legal_basis",
+      "label": "Legal basis",
+      "column": "D"
+    },
+    {
+      "key": "origin",
+      "label": "Origin",
+      "column": "E"
+    },
+    {
+      "key": "note",
+      "label": "Note",
+      "column": "F"
+    },
+    {
+      "key": "reference",
+      "label": "Reference",
+      "column": "G"
+    }
+  ],
+  "records": [
+    {
+      "source_row": 2,
+      "values": {
+        "code": "REG.EUAIA",
+        "parent": null,
+        "category": "EU Artificial Intelligence Act",
+        "legal_basis": "Regulation (EU) 2024/1689",
+        "origin": "OFFICIAL",
+        "note": "Root of AI Act categories",
+        "reference": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj"
+      }
+    },
+    {
+      "source_row": 3,
+      "values": {
+        "code": "REG.EUAIA.PROH",
+        "parent": "REG.EUAIA",
+        "category": "Prohibited AI practices",
+        "legal_basis": "Article 5",
+        "origin": "OFFICIAL",
+        "note": "Practice-level prohibition; never inferred from a product class",
+        "reference": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj"
+      }
+    },
+    {
+      "source_row": 4,
+      "values": {
+        "code": "REG.EUAIA.HR",
+        "parent": "REG.EUAIA",
+        "category": "High-risk AI system",
+        "legal_basis": "Article 6",
+        "origin": "OFFICIAL",
+        "note": "Two routes below",
+        "reference": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj"
+      }
+    },
+    {
+      "source_row": 5,
+      "values": {
+        "code": "REG.EUAIA.HR.PROD",
+        "parent": "REG.EUAIA.HR",
+        "category": "Safety component of a product, or a product, under Annex I legislation",
+        "legal_basis": "Article 6(1); Annex I",
+        "origin": "OFFICIAL",
+        "note": "Links to machinery and medical device rules",
+        "reference": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj"
+      }
+    },
+    {
+      "source_row": 6,
+      "values": {
+        "code": "REG.EUAIA.HR.A3",
+        "parent": "REG.EUAIA.HR",
+        "category": "Use case listed in Annex III",
+        "legal_basis": "Article 6(2); Annex III",
+        "origin": "OFFICIAL",
+        "note": "Article 6(3) exceptions are provider assessments, recorded as claims",
+        "reference": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj"
+      }
+    },
+    {
+      "source_row": 7,
+      "values": {
+        "code": "REG.EUAIA.HR.A3.1",
+        "parent": "REG.EUAIA.HR.A3",
+        "category": "Biometrics",
+        "legal_basis": "Annex III point 1",
+        "origin": "OFFICIAL",
+        "note": "Verify wording",
+        "reference": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj"
+      }
+    },
+    {
+      "source_row": 8,
+      "values": {
+        "code": "REG.EUAIA.HR.A3.2",
+        "parent": "REG.EUAIA.HR.A3",
+        "category": "Critical infrastructure",
+        "legal_basis": "Annex III point 2",
+        "origin": "OFFICIAL",
+        "note": "Verify wording",
+        "reference": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj"
+      }
+    },
+    {
+      "source_row": 9,
+      "values": {
+        "code": "REG.EUAIA.HR.A3.3",
+        "parent": "REG.EUAIA.HR.A3",
+        "category": "Education and vocational training",
+        "legal_basis": "Annex III point 3",
+        "origin": "OFFICIAL",
+        "note": "Verify wording",
+        "reference": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj"
+      }
+    },
+    {
+      "source_row": 10,
+      "values": {
+        "code": "REG.EUAIA.HR.A3.4",
+        "parent": "REG.EUAIA.HR.A3",
+        "category": "Employment, workers management and access to self-employment",
+        "legal_basis": "Annex III point 4",
+        "origin": "OFFICIAL",
+        "note": "Verify wording",
+        "reference": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj"
+      }
+    },
+    {
+      "source_row": 11,
+      "values": {
+        "code": "REG.EUAIA.HR.A3.5",
+        "parent": "REG.EUAIA.HR.A3",
+        "category": "Access to essential private and public services and benefits",
+        "legal_basis": "Annex III point 5",
+        "origin": "OFFICIAL",
+        "note": "Verify wording",
+        "reference": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj"
+      }
+    },
+    {
+      "source_row": 12,
+      "values": {
+        "code": "REG.EUAIA.HR.A3.6",
+        "parent": "REG.EUAIA.HR.A3",
+        "category": "Law enforcement",
+        "legal_basis": "Annex III point 6",
+        "origin": "OFFICIAL",
+        "note": "Verify wording",
+        "reference": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj"
+      }
+    },
+    {
+      "source_row": 13,
+      "values": {
+        "code": "REG.EUAIA.HR.A3.7",
+        "parent": "REG.EUAIA.HR.A3",
+        "category": "Migration, asylum and border control management",
+        "legal_basis": "Annex III point 7",
+        "origin": "OFFICIAL",
+        "note": "Verify wording",
+        "reference": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj"
+      }
+    },
+    {
+      "source_row": 14,
+      "values": {
+        "code": "REG.EUAIA.HR.A3.8",
+        "parent": "REG.EUAIA.HR.A3",
+        "category": "Administration of justice and democratic processes",
+        "legal_basis": "Annex III point 8",
+        "origin": "OFFICIAL",
+        "note": "Verify wording",
+        "reference": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj"
+      }
+    },
+    {
+      "source_row": 15,
+      "values": {
+        "code": "REG.EUAIA.TRANS",
+        "parent": "REG.EUAIA",
+        "category": "Transparency obligations for certain AI systems",
+        "legal_basis": "Article 50",
+        "origin": "OFFICIAL",
+        "note": "Applies alongside other categories",
+        "reference": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj"
+      }
+    },
+    {
+      "source_row": 16,
+      "values": {
+        "code": "REG.EUAIA.GPAI",
+        "parent": "REG.EUAIA",
+        "category": "General-purpose AI model",
+        "legal_basis": "Article 3(63); Chapter V",
+        "origin": "OFFICIAL",
+        "note": "Model-level obligations, separate from system categories",
+        "reference": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj"
+      }
+    },
+    {
+      "source_row": 17,
+      "values": {
+        "code": "REG.EUAIA.GPAI.SR",
+        "parent": "REG.EUAIA.GPAI",
+        "category": "General-purpose AI model with systemic risk",
+        "legal_basis": "Article 51",
+        "origin": "OFFICIAL",
+        "note": "Designation by threshold or Commission decision; cited per model",
+        "reference": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj"
+      }
+    },
+    {
+      "source_row": 18,
+      "values": {
+        "code": "REG.EUAIA.OTHER",
+        "parent": "REG.EUAIA",
+        "category": "No specific category identified",
+        "legal_basis": "-",
+        "origin": "KB_EXTENSION",
+        "note": "Analyst residual class, not a term of the Act",
+        "reference": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj"
+      }
+    },
+    {
+      "source_row": 19,
+      "values": {
+        "code": "REG.EUMR",
+        "parent": null,
+        "category": "EU Machinery Regulation",
+        "legal_basis": "Regulation (EU) 2023/1230",
+        "origin": "OFFICIAL",
+        "note": "Root of machinery categories; verify application date",
+        "reference": "https://eur-lex.europa.eu/eli/reg/2023/1230/oj"
+      }
+    },
+    {
+      "source_row": 20,
+      "values": {
+        "code": "REG.EUMR.A1A",
+        "parent": "REG.EUMR",
+        "category": "Annex I Part A machinery",
+        "legal_basis": "Annex I Part A",
+        "origin": "OFFICIAL",
+        "note": "Mandatory third-party conformity assessment; includes safety components with self-evolving behaviour using machine learning (verify)",
+        "reference": "https://eur-lex.europa.eu/eli/reg/2023/1230/oj"
+      }
+    },
+    {
+      "source_row": 21,
+      "values": {
+        "code": "REG.EUMR.A1B",
+        "parent": "REG.EUMR",
+        "category": "Annex I Part B machinery",
+        "legal_basis": "Annex I Part B",
+        "origin": "OFFICIAL",
+        "note": "Verify conformity routes",
+        "reference": "https://eur-lex.europa.eu/eli/reg/2023/1230/oj"
+      }
+    },
+    {
+      "source_row": 22,
+      "values": {
+        "code": "REG.EUMR.OTHER",
+        "parent": "REG.EUMR",
+        "category": "Other machinery",
+        "legal_basis": "-",
+        "origin": "KB_EXTENSION",
+        "note": "Analyst residual class",
+        "reference": "https://eur-lex.europa.eu/eli/reg/2023/1230/oj"
+      }
+    }
+  ]
+}
