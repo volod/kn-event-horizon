@@ -1,0 +1,53 @@
+{
+  "_meta": {
+    "contract_digest": "7a7cd6ae9f22fa39c72e9365ec81de84619f09928d3c0c664c2b2f313413e24e",
+    "contract_version": "1.0.0",
+    "decimal_encoding": "exact base-10 strings"
+  },
+  "date_detection": false,
+  "dynamic": "strict",
+  "numeric_detection": false,
+  "properties": {
+    "approval_id": {
+      "type": "keyword"
+    },
+    "approved_at": {
+      "format": "strict_date_time",
+      "type": "date"
+    },
+    "approver": {
+      "type": "keyword"
+    },
+    "claim_key": {
+      "type": "keyword"
+    },
+    "decision": {
+      "type": "keyword"
+    },
+    "fetched_at": {
+      "format": "strict_date_time",
+      "type": "date"
+    },
+    "licence": {
+      "type": "keyword"
+    },
+    "origin_uri": {
+      "type": "keyword"
+    },
+    "plan_id": {
+      "type": "keyword"
+    },
+    "purpose": {
+      "type": "keyword"
+    },
+    "record_version": {
+      "type": "keyword"
+    },
+    "rights": {
+      "type": "keyword"
+    },
+    "target_digest": {
+      "type": "keyword"
+    }
+  }
+}

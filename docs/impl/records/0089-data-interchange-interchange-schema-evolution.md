@@ -97,9 +97,9 @@ The task left the plan. `interchange-package-import` now requires only `intercha
 and names the [upgrade chain](../current/data-interchange.md#upgrade-chain).
 `data-interchange-implementation-audit` no longer requires this task.
 
-`data-interchange` stays `planned`. Package export, import, the exchange ledger, and three-way
-sync remain open. The next agent priority is
-[`exchange-ledger-contracts`](../plan.md#exchange-ledger-contracts).
+`data-interchange` stays `planned`. Package export, import, and three-way sync were still open.
+The next agent priority was exchange ledger contracts, accepted in
+[record 0090](0090-data-interchange-exchange-ledger-contracts.md).
 
 Before: 148 tasks, 124 agent, 24 human; agent tasks with human prerequisites 81;
 BLOCKED BY HUMAN=10, CLEAR=110, HUMAN-GATED=14, RUN NEEDED=14; DELIVERY=139, MODEL=9.

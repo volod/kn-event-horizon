@@ -51,6 +51,7 @@ def test_the_registry_deploys_governance_first_then_domain_contracts() -> None:
         ("kn.core.identity", "identity"),
         ("kn.core.evidence", "evidence"),
         ("kn.core.supply", "supply"),
+        ("kn.core.interchange", "interchange"),
     ]
     validate_registry(fixture_contracts())
 

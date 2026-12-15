@@ -1,0 +1,177 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "action": {
+      "enum": [
+        "create",
+        "update"
+      ],
+      "type": "string",
+      "x-kn": {
+        "enum": [
+          "create",
+          "update"
+        ],
+        "fieldId": "interchange.plan_operations.action"
+      }
+    },
+    "after_hash": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "interchange.plan_operations.after_hash"
+      }
+    },
+    "after_version": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "interchange.plan_operations.after_version"
+      }
+    },
+    "before_hash": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "interchange.plan_operations.before_hash"
+      }
+    },
+    "before_version": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "interchange.plan_operations.before_version"
+      }
+    },
+    "binding_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "interchange.plan_operations.binding_id",
+        "foreignKey": {
+          "fields": [
+            "binding_id"
+          ],
+          "table": "bindings",
+          "targetFields": [
+            "binding_id"
+          ]
+        }
+      }
+    },
+    "field_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "interchange.plan_operations.field_id"
+      }
+    },
+    "idempotency_key": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "interchange.plan_operations.idempotency_key"
+      }
+    },
+    "owner": {
+      "enum": [
+        "kn",
+        "counterpart"
+      ],
+      "type": "string",
+      "x-kn": {
+        "enum": [
+          "kn",
+          "counterpart"
+        ],
+        "fieldId": "interchange.plan_operations.owner"
+      }
+    },
+    "plan_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "interchange.plan_operations.plan_id",
+        "foreignKey": {
+          "fields": [
+            "plan_id"
+          ],
+          "table": "plans",
+          "targetFields": [
+            "plan_id"
+          ]
+        }
+      }
+    },
+    "rights": {
+      "enum": [
+        "forbidden",
+        "restricted",
+        "permitted",
+        "owner_private",
+        "unknown"
+      ],
+      "type": "string",
+      "x-kn": {
+        "enum": [
+          "forbidden",
+          "restricted",
+          "permitted",
+          "owner_private",
+          "unknown"
+        ],
+        "fieldId": "interchange.plan_operations.rights"
+      }
+    },
+    "sequence": {
+      "maximum": 9223372036854775807,
+      "minimum": -9223372036854775808,
+      "type": "integer",
+      "x-kn": {
+        "fieldId": "interchange.plan_operations.sequence"
+      }
+    }
+  },
+  "required": [
+    "idempotency_key",
+    "plan_id",
+    "binding_id",
+    "field_id",
+    "action",
+    "sequence",
+    "owner",
+    "rights",
+    "before_version",
+    "before_hash",
+    "after_version",
+    "after_hash"
+  ],
+  "type": "object",
+  "x-kn": {
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "interchange.plan_operations.idempotency_key",
+        "interchange.plan_operations.plan_id",
+        "interchange.plan_operations.binding_id",
+        "interchange.plan_operations.field_id",
+        "interchange.plan_operations.action",
+        "interchange.plan_operations.sequence",
+        "interchange.plan_operations.owner",
+        "interchange.plan_operations.rights",
+        "interchange.plan_operations.before_version",
+        "interchange.plan_operations.before_hash",
+        "interchange.plan_operations.after_version",
+        "interchange.plan_operations.after_hash"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "index": [
+      {
+        "fields": [
+          "plan_id",
+          "binding_id",
+          "field_id"
+        ],
+        "method": "btree",
+        "name": "plan_operations_field_idx",
+        "unique": true
+      }
+    ]
+  }
+}

@@ -3,11 +3,13 @@
 The interchange contract `kn.interchange` at version `0.1.0` is the early adapter boundary. It is
 ODCS, and `kn.interchange` compiles it to JSON Schema only. `kn interchange diff` classifies
 contract changes and normalized counterpart schema snapshots. Upgrade steps chain an older package
-to `0.1.0`. The contract does not write a ZIP, store an exchange ledger, or talk to a counterpart.
+to `0.1.0`. The wire contract does not write a ZIP or talk to a counterpart. Bindings,
+plans and receipts are stored by the separate registered contract `kn.core.interchange`.
 The [data interchange](../../design/spec.md#data-interchange) capability stays planned until package
 round-trip and three-way sync pass. Records
-[0088](../records/0088-data-interchange-interchange-contract.md) and
-[0089](../records/0089-data-interchange-interchange-schema-evolution.md) hold the acceptance
+[0088](../records/0088-data-interchange-interchange-contract.md),
+[0089](../records/0089-data-interchange-interchange-schema-evolution.md) and
+[0090](../records/0090-data-interchange-exchange-ledger-contracts.md) hold the acceptance
 evidence.
 
 `kn contract compile` and the storage registry do not include this contract. The storage profile
@@ -215,6 +217,72 @@ uv run pytest tests/interchange/test_evolution_contract.py \
   tests/interchange/test_evolution_cli.py
 ```
 
+## Exchange ledger
+
+Registered storage contract `kn.core.interchange` version `1.0.0` lives in schema `interchange`.
+The readable source is `contracts/core/interchange/ledger.odcs.json`
+([directory notes](../../../contracts/core/interchange/README.md)).
+`kn.interchange.ledger.document.render()` writes that file and the registry copy
+`src/kn/contracts/resources/interchange/1.0.0.json`. `make contract-compile` refreshes
+`generated/contracts/kn.core.interchange/`. The wire contract `kn.interchange` stays unregistered
+and has no tables. `kn.interchange` does not import the ledger package.
+
+The ledger has eight tables and 137 fields: `bindings`, `field_owners`, `field_sync`, `plans`,
+`plan_operations`, `approvals`, `conflicts` and `receipts`. Field IDs are
+`interchange.<table>.<column>`. Every table uses human-verification strategy `external` with
+resolver `contract-v1`. A receipt may store a verification reference. That reference does not
+insert a row in `evidence.human_verification_decisions`.
+
+```bash
+source scripts/shared/common.sh && kn_load_env
+uv run pytest tests/interchange/test_ledger_contract.py \
+  tests/interchange/test_ledger_replay.py
+uv run pytest tests/integration/test_exchange_ledger.py
+```
+
+`kn.interchange.ledger.project(rows, catalog)` checks a fixture batch and returns primary-key
+ordered rows. `kn.interchange.ledger.apply(connection, rows)` inserts them in the caller's
+transaction. The caller sets role `kn_interchange_loader`. A second apply of the same rows returns
+0. The same idempotency key with different content fails with rule `idempotency`, and the hint
+does not repeat the stored or rejected value. Foreign keys are deferred. The model baseline
+drains them before the next rebuild.
+
+Ids and the plan idempotency key are SHA-256 digests of canonical JSON. A binding id covers the
+counterpart, resource, counterpart key and binding version. A plan key uses kind `plan-key`. An
+operation key uses kind `operation` and covers the action, binding version, counterpart, object
+key, field, plan version and resource. A changed payload keeps this key, and the store refuses
+the new content. `plan_operations.idempotency_key` is the primary key so a receipt can cite it.
+Receipts are unique on that key. Plans are unique on their plan key.
+
+An active binding has `ended_at` null. Partial unique indexes `bindings_active_object_idx` and
+`bindings_active_subject_idx` allow one active binding for a counterpart object and one for a KN
+ID on that counterpart and resource. A closed row with the same keys is history. Replay reports a
+second active row as rule `duplicate_binding` before any write.
+
+`field_sync` and `receipts` each store base, KN and counterpart version, hash and canonical JSON
+value. Hashes are SHA-256 of that canonical text. Replay requires a receipt's three versions and
+its sync state to equal the matching `field_sync` row, rule `version`. PostgreSQL stores the
+authored `sync_state`. Action selection stays with the later sync task. Comparison text is
+canonical JSON. Replay checks the hash and the interchange field ID. Value checks against the
+wire schema stay with package validation.
+
+An approval's `target_digest` is `plan_target` of the plan header and its operations. `approved`
+and `applied` plans require decision `approved`. `refused` requires `rejected`. `drafted` and
+`superseded` have no approval. A receipt belongs only to an `approved` or `applied` plan and cites
+that approval. An approved plan may have an operation and no receipt. That gap is the resumable
+key the later sync task fills. Receipt columns for the written value, the read-back value, the
+verification reference and a loss kind are present now. Replay stores the authored outcome.
+
+The representative fixture uses counterpart `fixture-counterpart` and class
+`core.manufacturer_part`. It covers every binding status, redirect state, sync state, plan status,
+receipt outcome, conflict kind, approval decision, action, owner and loss kind. Conflict detail is
+a canonical JSON object and must not carry credential keys. Rejected origins, blank keys and bad
+hashes fail with a hint that does not echo the rejected value.
+
+Counterpart calls, sync-action selection, crash recovery, merge handling and `kn lineage` stay in
+`exchange-binding-ledger`, with the append-only file journal under
+`$DATA_DIR/exchange/<counterpart>/`.
+
 ## Known limits
 
 - The catalog exposes every matrix field at the same ID, with `compatibility` `stable` and no
@@ -227,6 +295,8 @@ uv run pytest tests/interchange/test_evolution_contract.py \
 - The contract is not a message bus, and no deletion is propagated.
 - The committed upgrade chain supports `0.1.0` only. A later contract version needs a step in
   `contracts/interchange/upgrades/chain.json` and a directory under `contracts/interchange/`.
-- Package ZIP export and import, the exchange ledger, and live counterpart calls remain in the
+- Package ZIP export and import, the exchange file journal, sync decisions, and live counterpart
+  calls remain in the
   [forward plan](../plan.md#versioned-exchange-and-synchronization----data-interchange). Schema
-  diffs read fixture snapshots; they do not probe an API.
+  diffs read fixture snapshots. The registered ledger stores authored sync state. Version
+  agreement is a replay rule, and PostgreSQL keeps the authored columns.

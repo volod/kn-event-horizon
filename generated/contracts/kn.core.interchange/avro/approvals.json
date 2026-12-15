@@ -1,0 +1,179 @@
+{
+  "fields": [
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.approvals.approval_id"
+      },
+      "kn.fieldId": "interchange.approvals.approval_id",
+      "name": "approval_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.approvals.plan_id",
+        "foreignKey": {
+          "fields": [
+            "plan_id"
+          ],
+          "table": "plans",
+          "targetFields": [
+            "plan_id"
+          ]
+        }
+      },
+      "kn.fieldId": "interchange.approvals.plan_id",
+      "name": "plan_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "approved",
+          "rejected"
+        ],
+        "fieldId": "interchange.approvals.decision"
+      },
+      "kn.fieldId": "interchange.approvals.decision",
+      "name": "decision",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.approvals.approver"
+      },
+      "kn.fieldId": "interchange.approvals.approver",
+      "name": "approver",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.approvals.approved_at"
+      },
+      "kn.fieldId": "interchange.approvals.approved_at",
+      "name": "approved_at",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "factual",
+          "publication",
+          "terminology",
+          "integrity",
+          "workflow"
+        ],
+        "fieldId": "interchange.approvals.purpose"
+      },
+      "kn.fieldId": "interchange.approvals.purpose",
+      "name": "purpose",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.approvals.target_digest"
+      },
+      "kn.fieldId": "interchange.approvals.target_digest",
+      "name": "target_digest",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "forbidden",
+          "restricted",
+          "permitted",
+          "owner_private",
+          "unknown"
+        ],
+        "fieldId": "interchange.approvals.rights"
+      },
+      "kn.fieldId": "interchange.approvals.rights",
+      "name": "rights",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.approvals.claim_key"
+      },
+      "kn.fieldId": "interchange.approvals.claim_key",
+      "name": "claim_key",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.approvals.origin_uri"
+      },
+      "kn.fieldId": "interchange.approvals.origin_uri",
+      "name": "origin_uri",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.approvals.fetched_at"
+      },
+      "kn.fieldId": "interchange.approvals.fetched_at",
+      "name": "fetched_at",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.approvals.licence"
+      },
+      "kn.fieldId": "interchange.approvals.licence",
+      "name": "licence",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.approvals.record_version"
+      },
+      "kn.fieldId": "interchange.approvals.record_version",
+      "name": "record_version",
+      "type": "string"
+    }
+  ],
+  "kn.contractDigest": "7a7cd6ae9f22fa39c72e9365ec81de84619f09928d3c0c664c2b2f313413e24e",
+  "kn.contractVersion": "1.0.0",
+  "kn.extensions": {
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "interchange.approvals.approval_id",
+        "interchange.approvals.plan_id",
+        "interchange.approvals.decision",
+        "interchange.approvals.approver",
+        "interchange.approvals.approved_at",
+        "interchange.approvals.purpose",
+        "interchange.approvals.target_digest",
+        "interchange.approvals.rights",
+        "interchange.approvals.claim_key",
+        "interchange.approvals.origin_uri",
+        "interchange.approvals.fetched_at",
+        "interchange.approvals.licence",
+        "interchange.approvals.record_version"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "index": [
+      {
+        "fields": [
+          "plan_id"
+        ],
+        "method": "btree",
+        "name": "approvals_plan_idx",
+        "unique": true
+      }
+    ]
+  },
+  "name": "approvals",
+  "namespace": "kn.interchange",
+  "type": "record"
+}

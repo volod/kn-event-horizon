@@ -36,33 +36,6 @@ archive.
 
 ### Versioned exchange and synchronization -- `data-interchange`
 
-#### exchange-ledger-contracts
-
-Bindings, plans and receipts must have stable storage before synchronization algorithms or a live
-counterpart begin creating durable references.
-
-- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
-- Agent status: CLEAR
-- Execution stage: MODEL
-- Dependencies: The ledger and synchronization states in the specification, using synthetic
-  counterpart IDs and authored object/version fixtures rather than a live service. Field and
-  class IDs come from the [interchange contract](current/data-interchange.md).
-- User-visible outcome: Registered contracts define counterpart bindings, field ownership,
-  three-way versions/hashes, plans, approvals, receipts, conflicts and resumable operation keys.
-- Scope boundary: Schema, deterministic keys, uniqueness and version constraints, provenance,
-  rights and verification references, and model-only replay. Counterpart calls, sync decisions,
-  crash recovery and merge handling remain in `exchange-binding-ledger`.
-- Data and artifact paths: `contracts/core/interchange/`, `src/kn/contracts/resources/`,
-  `src/kn/interchange/ledger/`, `tests/interchange/`, `tests/integration/`.
-- Execution path: Compile and rebuild the ledger with synthetic rows covering every state and
-  every later receipt field; plant duplicate bindings, mismatched versions and incomplete keys.
-- Acceptance gates: The compiled model preserves all three comparison versions and idempotency
-  keys, rejects duplicate active bindings, and round-trips approvals/receipts with provenance.
-  Fixture replay is deterministic without lineage CLI, a sync engine or a counterpart endpoint.
-  `make ci` and integration checks pass.
-- Documentation target: `current/data-interchange.md` listed in the
-  [areas index](current.md#areas).
-
 #### interchange-package-export
 
 The early interchange schema needs a runtime exporter once canonical selection and change
@@ -94,8 +67,7 @@ overwritten unseen.
 
 - Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
 - Agent status: CLEAR
-- Requires: `exchange-ledger-contracts`
-- Dependencies: none.
+- Dependencies: The [exchange ledger](current/data-interchange.md#exchange-ledger).
 - User-visible outcome: The append-only exchange ledger in `$DATA_DIR/exchange/<counterpart>/`
   records bindings, per-field sync state, plans, and receipts, and rebuild replays it into the
   `interchange` schema. `kn lineage` shows outbound receipts.
@@ -149,8 +121,8 @@ counterparts depend on it costs a major contract version.
 
 - Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
 - Agent status: CLEAR
-- Requires: `exchange-ledger-contracts`, `interchange-package-export`,
-  `exchange-binding-ledger`, `interchange-package-import`
+- Requires: `interchange-package-export`, `exchange-binding-ledger`,
+  `interchange-package-import`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Counterpart adapters build on a verified, versioned boundary. The audit

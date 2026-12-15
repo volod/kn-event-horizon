@@ -1,0 +1,51 @@
+{
+  "_meta": {
+    "contract_digest": "7a7cd6ae9f22fa39c72e9365ec81de84619f09928d3c0c664c2b2f313413e24e",
+    "contract_version": "1.0.0",
+    "decimal_encoding": "exact base-10 strings"
+  },
+  "date_detection": false,
+  "dynamic": "strict",
+  "numeric_detection": false,
+  "properties": {
+    "base_hash": {
+      "type": "keyword"
+    },
+    "base_value": {
+      "type": "keyword"
+    },
+    "base_version": {
+      "type": "keyword"
+    },
+    "binding_id": {
+      "type": "keyword"
+    },
+    "counterpart_hash": {
+      "type": "keyword"
+    },
+    "counterpart_value": {
+      "type": "keyword"
+    },
+    "counterpart_version": {
+      "type": "keyword"
+    },
+    "field_id": {
+      "type": "keyword"
+    },
+    "kn_hash": {
+      "type": "keyword"
+    },
+    "kn_value": {
+      "type": "keyword"
+    },
+    "kn_version": {
+      "type": "keyword"
+    },
+    "owner": {
+      "type": "keyword"
+    },
+    "sync_state": {
+      "type": "keyword"
+    }
+  }
+}

@@ -1,0 +1,1260 @@
+{
+  "contract_digest": "7a7cd6ae9f22fa39c72e9365ec81de84619f09928d3c0c664c2b2f313413e24e",
+  "contract_version": "1.0.0",
+  "schema": "interchange",
+  "tables": {
+    "approvals": {
+      "checks": [
+        {
+          "expression": "interchange.approvals.decision IN ('approved', 'rejected')",
+          "name": "ck_approvals_decision_enum"
+        },
+        {
+          "expression": "interchange.approvals.purpose IN ('factual', 'publication', 'terminology', 'integrity', 'workflow')",
+          "name": "ck_approvals_purpose_enum"
+        },
+        {
+          "expression": "interchange.approvals.rights IN ('forbidden', 'restricted', 'permitted', 'owner_private', 'unknown')",
+          "name": "ck_approvals_rights_enum"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "Deterministic approval id",
+          "name": "approval_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Plan this decision covers",
+          "name": "plan_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Approval decision",
+          "name": "decision",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Synthetic approver id",
+          "name": "approver",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC instant of the decision",
+          "name": "approved_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "Review purpose",
+          "name": "purpose",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Digest of the exact plan content",
+          "name": "target_digest",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Rights profile of the decision",
+          "name": "rights",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "SHA-256 claim key cited by this row",
+          "name": "claim_key",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Redacted origin URI with no userinfo",
+          "name": "origin_uri",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC instant the cited record was fetched",
+          "name": "fetched_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "Licence token of the cited record",
+          "name": "licence",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Record version of the cited record",
+          "name": "record_version",
+          "nullable": false,
+          "type": "TEXT"
+        }
+      ],
+      "comment": "Approval or rejection of one plan, with the approver and provenance.",
+      "foreign_keys": [
+        {
+          "columns": [
+            "plan_id"
+          ],
+          "deferrable": true,
+          "initially": "DEFERRED",
+          "name": "fk_approvals_plan_id",
+          "targets": [
+            "interchange.plans.plan_id"
+          ]
+        }
+      ],
+      "indexes": [
+        {
+          "columns": [
+            "plan_id"
+          ],
+          "method": "btree",
+          "name": "approvals_plan_idx",
+          "unique": true
+        }
+      ],
+      "partition_by": null,
+      "primary_key": [
+        "approval_id"
+      ]
+    },
+    "bindings": {
+      "checks": [
+        {
+          "expression": "interchange.bindings.redirect_state IN ('none', 'redirect')",
+          "name": "ck_bindings_redirect_state_enum"
+        },
+        {
+          "expression": "interchange.bindings.rights IN ('forbidden', 'restricted', 'permitted', 'owner_private', 'unknown')",
+          "name": "ck_bindings_rights_enum"
+        },
+        {
+          "expression": "interchange.bindings.status IN ('active', 'redirected', 'counterpart_missing', 'closed')",
+          "name": "ck_bindings_status_enum"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "Deterministic binding id",
+          "name": "binding_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Synthetic counterpart instance id",
+          "name": "counterpart_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Interchange class id of the bound resource",
+          "name": "resource",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Counterpart object key",
+          "name": "counterpart_key",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "KN ID bound to the counterpart object",
+          "name": "kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Binding generation",
+          "name": "binding_version",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC instant the binding was recorded",
+          "name": "bound_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "Binding status",
+          "name": "status",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Redirect state",
+          "name": "redirect_state",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "KN ID the binding redirects to",
+          "name": "redirect_kn_id",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC instant the binding closed",
+          "name": "ended_at",
+          "nullable": true,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "Rights profile of the binding",
+          "name": "rights",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "SHA-256 claim key cited by this row",
+          "name": "claim_key",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Redacted origin URI with no userinfo",
+          "name": "origin_uri",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC instant the cited record was fetched",
+          "name": "fetched_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "Licence token of the cited record",
+          "name": "licence",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Record version of the cited record",
+          "name": "record_version",
+          "nullable": false,
+          "type": "TEXT"
+        }
+      ],
+      "comment": "Counterpart bindings. An active binding leaves ended_at null.",
+      "foreign_keys": [],
+      "indexes": [
+        {
+          "columns": [
+            "counterpart_id",
+            "resource",
+            "counterpart_key"
+          ],
+          "method": "btree",
+          "name": "bindings_active_object_idx",
+          "unique": true,
+          "where": "interchange.bindings.ended_at IS NULL"
+        },
+        {
+          "columns": [
+            "kn_id",
+            "counterpart_id",
+            "resource"
+          ],
+          "method": "btree",
+          "name": "bindings_active_subject_idx",
+          "unique": true,
+          "where": "interchange.bindings.ended_at IS NULL"
+        }
+      ],
+      "partition_by": null,
+      "primary_key": [
+        "binding_id"
+      ]
+    },
+    "conflicts": {
+      "checks": [
+        {
+          "expression": "interchange.conflicts.kind IN ('duplicate_binding', 'version_mismatch', 'ownership', 'counterpart_missing', 'review')",
+          "name": "ck_conflicts_kind_enum"
+        },
+        {
+          "expression": "interchange.conflicts.rights IN ('forbidden', 'restricted', 'permitted', 'owner_private', 'unknown')",
+          "name": "ck_conflicts_rights_enum"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "Deterministic conflict id",
+          "name": "conflict_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Conflict kind",
+          "name": "kind",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Binding this conflict cites",
+          "name": "binding_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Second binding of a duplicate-binding conflict",
+          "name": "other_binding_id",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Interchange field ID, or binding",
+          "name": "field_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "KN ID named by the conflict",
+          "name": "kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Counterpart instance id",
+          "name": "counterpart_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Interchange class id",
+          "name": "resource",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Counterpart object key",
+          "name": "counterpart_key",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC instant the conflict was recorded",
+          "name": "opened_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "UTC instant the conflict closed",
+          "name": "resolved_at",
+          "nullable": true,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "Plan that recorded the conflict",
+          "name": "plan_id",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Canonical JSON object with no credentials",
+          "name": "detail_json",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Rights profile of the conflict",
+          "name": "rights",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "SHA-256 claim key cited by this row",
+          "name": "claim_key",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Redacted origin URI with no userinfo",
+          "name": "origin_uri",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC instant the cited record was fetched",
+          "name": "fetched_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "Licence token of the cited record",
+          "name": "licence",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Record version of the cited record",
+          "name": "record_version",
+          "nullable": false,
+          "type": "TEXT"
+        }
+      ],
+      "comment": "Recorded conflicts. field_id is binding when the conflict names the whole binding.",
+      "foreign_keys": [
+        {
+          "columns": [
+            "binding_id"
+          ],
+          "deferrable": true,
+          "initially": "DEFERRED",
+          "name": "fk_conflicts_binding_id",
+          "targets": [
+            "interchange.bindings.binding_id"
+          ]
+        },
+        {
+          "columns": [
+            "other_binding_id"
+          ],
+          "deferrable": true,
+          "initially": "DEFERRED",
+          "name": "fk_conflicts_other_binding_id",
+          "targets": [
+            "interchange.bindings.binding_id"
+          ]
+        },
+        {
+          "columns": [
+            "plan_id"
+          ],
+          "deferrable": true,
+          "initially": "DEFERRED",
+          "name": "fk_conflicts_plan_id",
+          "targets": [
+            "interchange.plans.plan_id"
+          ]
+        }
+      ],
+      "indexes": [
+        {
+          "columns": [
+            "kind",
+            "counterpart_id",
+            "resource",
+            "counterpart_key",
+            "field_id"
+          ],
+          "method": "btree",
+          "name": "conflicts_open_idx",
+          "unique": true,
+          "where": "interchange.conflicts.resolved_at IS NULL"
+        }
+      ],
+      "partition_by": null,
+      "primary_key": [
+        "conflict_id"
+      ]
+    },
+    "field_owners": {
+      "checks": [
+        {
+          "expression": "interchange.field_owners.owner IN ('kn', 'counterpart')",
+          "name": "ck_field_owners_owner_enum"
+        },
+        {
+          "expression": "interchange.field_owners.rights IN ('forbidden', 'restricted', 'permitted', 'owner_private', 'unknown')",
+          "name": "ck_field_owners_rights_enum"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "Counterpart instance id",
+          "name": "counterpart_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Interchange class id",
+          "name": "resource",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Interchange field ID",
+          "name": "field_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Field owner",
+          "name": "owner",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Rights profile of the field",
+          "name": "rights",
+          "nullable": false,
+          "type": "TEXT"
+        }
+      ],
+      "comment": "One owner for each mapped interchange field of a counterpart resource.",
+      "foreign_keys": [],
+      "indexes": [],
+      "partition_by": null,
+      "primary_key": [
+        "counterpart_id",
+        "resource",
+        "field_id"
+      ]
+    },
+    "field_sync": {
+      "checks": [
+        {
+          "expression": "interchange.field_sync.owner IN ('kn', 'counterpart')",
+          "name": "ck_field_sync_owner_enum"
+        },
+        {
+          "expression": "interchange.field_sync.sync_state IN ('in_sync', 'kn_changed', 'counterpart_changed', 'both_changed')",
+          "name": "ck_field_sync_sync_state_enum"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "Binding that holds this field",
+          "name": "binding_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Interchange field ID",
+          "name": "field_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Field owner copied from ownership",
+          "name": "owner",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Stored sync state",
+          "name": "sync_state",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "base version",
+          "name": "base_version",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "SHA-256 of the base value",
+          "name": "base_hash",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Canonical JSON base value",
+          "name": "base_value",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "KN version",
+          "name": "kn_version",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "SHA-256 of the KN value",
+          "name": "kn_hash",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Canonical JSON KN value",
+          "name": "kn_value",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "counterpart version",
+          "name": "counterpart_version",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "SHA-256 of the counterpart value",
+          "name": "counterpart_hash",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Canonical JSON counterpart value",
+          "name": "counterpart_value",
+          "nullable": false,
+          "type": "TEXT"
+        }
+      ],
+      "comment": "Base, KN and counterpart versions and hashes for one bound field.",
+      "foreign_keys": [
+        {
+          "columns": [
+            "binding_id"
+          ],
+          "deferrable": true,
+          "initially": "DEFERRED",
+          "name": "fk_field_sync_binding_id",
+          "targets": [
+            "interchange.bindings.binding_id"
+          ]
+        }
+      ],
+      "indexes": [],
+      "partition_by": null,
+      "primary_key": [
+        "binding_id",
+        "field_id"
+      ]
+    },
+    "plan_operations": {
+      "checks": [
+        {
+          "expression": "interchange.plan_operations.action IN ('create', 'update')",
+          "name": "ck_plan_operations_action_enum"
+        },
+        {
+          "expression": "interchange.plan_operations.owner IN ('kn', 'counterpart')",
+          "name": "ck_plan_operations_owner_enum"
+        },
+        {
+          "expression": "interchange.plan_operations.rights IN ('forbidden', 'restricted', 'permitted', 'owner_private', 'unknown')",
+          "name": "ck_plan_operations_rights_enum"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "Resumable operation key",
+          "name": "idempotency_key",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Plan that contains this action",
+          "name": "plan_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Binding this action addresses",
+          "name": "binding_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Interchange field ID",
+          "name": "field_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Create or update. Deletion is absent.",
+          "name": "action",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Dependency order within the plan",
+          "name": "sequence",
+          "nullable": false,
+          "type": "BIGINT"
+        },
+        {
+          "comment": "Field owner",
+          "name": "owner",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Rights profile of the action",
+          "name": "rights",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Version before the action",
+          "name": "before_version",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Hash before the action",
+          "name": "before_hash",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Version the action proposes",
+          "name": "after_version",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Hash the action proposes",
+          "name": "after_hash",
+          "nullable": false,
+          "type": "TEXT"
+        }
+      ],
+      "comment": "One field action. The primary key is the resumable operation key.",
+      "foreign_keys": [
+        {
+          "columns": [
+            "binding_id"
+          ],
+          "deferrable": true,
+          "initially": "DEFERRED",
+          "name": "fk_plan_operations_binding_id",
+          "targets": [
+            "interchange.bindings.binding_id"
+          ]
+        },
+        {
+          "columns": [
+            "plan_id"
+          ],
+          "deferrable": true,
+          "initially": "DEFERRED",
+          "name": "fk_plan_operations_plan_id",
+          "targets": [
+            "interchange.plans.plan_id"
+          ]
+        }
+      ],
+      "indexes": [
+        {
+          "columns": [
+            "plan_id",
+            "binding_id",
+            "field_id"
+          ],
+          "method": "btree",
+          "name": "plan_operations_field_idx",
+          "unique": true
+        }
+      ],
+      "partition_by": null,
+      "primary_key": [
+        "idempotency_key"
+      ]
+    },
+    "plans": {
+      "checks": [
+        {
+          "expression": "interchange.plans.rights IN ('forbidden', 'restricted', 'permitted', 'owner_private', 'unknown')",
+          "name": "ck_plans_rights_enum"
+        },
+        {
+          "expression": "interchange.plans.status IN ('drafted', 'approved', 'applied', 'refused', 'superseded')",
+          "name": "ck_plans_status_enum"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "Deterministic plan id",
+          "name": "plan_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Resumable plan key",
+          "name": "idempotency_key",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Counterpart instance id",
+          "name": "counterpart_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Plan version",
+          "name": "plan_version",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Plan status",
+          "name": "status",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC instant the plan was recorded",
+          "name": "created_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "Interchange contract version",
+          "name": "contract_version",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Interchange contract digest",
+          "name": "contract_digest",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Rights profile of the plan",
+          "name": "rights",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "SHA-256 claim key cited by this row",
+          "name": "claim_key",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Redacted origin URI with no userinfo",
+          "name": "origin_uri",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC instant the cited record was fetched",
+          "name": "fetched_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "Licence token of the cited record",
+          "name": "licence",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Record version of the cited record",
+          "name": "record_version",
+          "nullable": false,
+          "type": "TEXT"
+        }
+      ],
+      "comment": "Exchange plans. idempotency_key resumes the same plan version.",
+      "foreign_keys": [],
+      "indexes": [
+        {
+          "columns": [
+            "idempotency_key"
+          ],
+          "method": "btree",
+          "name": "plans_idempotency_idx",
+          "unique": true
+        }
+      ],
+      "partition_by": null,
+      "primary_key": [
+        "plan_id"
+      ]
+    },
+    "receipts": {
+      "checks": [
+        {
+          "expression": "interchange.receipts.action IN ('create', 'update')",
+          "name": "ck_receipts_action_enum"
+        },
+        {
+          "expression": "interchange.receipts.loss_kind IN ('rights_excluded', 'unrepresentable', 'verification_unsupported')",
+          "name": "ck_receipts_loss_kind_enum"
+        },
+        {
+          "expression": "interchange.receipts.outcome IN ('read_back_equal', 'read_back_differs', 'echo', 'conflict', 'skipped')",
+          "name": "ck_receipts_outcome_enum"
+        },
+        {
+          "expression": "interchange.receipts.owner IN ('kn', 'counterpart')",
+          "name": "ck_receipts_owner_enum"
+        },
+        {
+          "expression": "num_nonnulls(interchange.receipts.read_back_version, interchange.receipts.read_back_hash, interchange.receipts.read_back_value) IN (0, 3)",
+          "name": "ck_receipts_read_back_record_presence"
+        },
+        {
+          "expression": "interchange.receipts.rights IN ('forbidden', 'restricted', 'permitted', 'owner_private', 'unknown')",
+          "name": "ck_receipts_rights_enum"
+        },
+        {
+          "expression": "interchange.receipts.sync_state IN ('in_sync', 'kn_changed', 'counterpart_changed', 'both_changed')",
+          "name": "ck_receipts_sync_state_enum"
+        },
+        {
+          "expression": "interchange.receipts.verification_attribution IN ('local', 'external')",
+          "name": "ck_receipts_verification_attribution_enum"
+        },
+        {
+          "expression": "interchange.receipts.verification_purpose IN ('factual', 'publication', 'terminology', 'integrity', 'workflow')",
+          "name": "ck_receipts_verification_purpose_enum"
+        },
+        {
+          "expression": "num_nonnulls(interchange.receipts.verification_ref, interchange.receipts.verification_purpose, interchange.receipts.verification_attribution) IN (0, 3)",
+          "name": "ck_receipts_verification_ref_presence"
+        },
+        {
+          "expression": "num_nonnulls(interchange.receipts.written_version, interchange.receipts.written_hash, interchange.receipts.written_value) IN (0, 3)",
+          "name": "ck_receipts_written_record_presence"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "Deterministic receipt id",
+          "name": "receipt_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Operation key this receipt closes",
+          "name": "idempotency_key",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Plan the operation belongs to",
+          "name": "plan_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Approval that authorized the plan",
+          "name": "approval_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Binding the receipt addresses",
+          "name": "binding_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Conflict cited by a conflict outcome",
+          "name": "conflict_id",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "KN ID at receipt time",
+          "name": "kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Counterpart instance id",
+          "name": "counterpart_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Interchange class id",
+          "name": "resource",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Counterpart object key",
+          "name": "counterpart_key",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Interchange field ID",
+          "name": "field_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Field owner",
+          "name": "owner",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Planned action",
+          "name": "action",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Receipt outcome",
+          "name": "outcome",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Sync state copied onto the receipt",
+          "name": "sync_state",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Binding generation at receipt time",
+          "name": "binding_version",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "base version",
+          "name": "base_version",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "SHA-256 of the base value",
+          "name": "base_hash",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Canonical JSON base value",
+          "name": "base_value",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "KN version",
+          "name": "kn_version",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "SHA-256 of the KN value",
+          "name": "kn_hash",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Canonical JSON KN value",
+          "name": "kn_value",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "counterpart version",
+          "name": "counterpart_version",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "SHA-256 of the counterpart value",
+          "name": "counterpart_hash",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Canonical JSON counterpart value",
+          "name": "counterpart_value",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "written version",
+          "name": "written_version",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "SHA-256 of the written value",
+          "name": "written_hash",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Canonical JSON written value",
+          "name": "written_value",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "read-back version",
+          "name": "read_back_version",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "SHA-256 of the read-back value",
+          "name": "read_back_hash",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Canonical JSON read-back value",
+          "name": "read_back_value",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC instant the receipt was recorded",
+          "name": "recorded_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "Rights profile of the receipt",
+          "name": "rights",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Interchange contract version",
+          "name": "contract_version",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Interchange contract digest",
+          "name": "contract_digest",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "SHA-256 claim key cited by this row",
+          "name": "claim_key",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Redacted origin URI with no userinfo",
+          "name": "origin_uri",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC instant the cited record was fetched",
+          "name": "fetched_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "Licence token of the cited record",
+          "name": "licence",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Record version of the cited record",
+          "name": "record_version",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Digest of a referenced review",
+          "name": "verification_ref",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Purpose of the referenced review",
+          "name": "verification_purpose",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Whether the reference is local or external",
+          "name": "verification_attribution",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Loss kind when the field could not be carried",
+          "name": "loss_kind",
+          "nullable": true,
+          "type": "TEXT"
+        }
+      ],
+      "comment": "Read-back receipts. Columns cover later apply, echo, conflict, loss and verification.",
+      "foreign_keys": [
+        {
+          "columns": [
+            "approval_id"
+          ],
+          "deferrable": true,
+          "initially": "DEFERRED",
+          "name": "fk_receipts_approval_id",
+          "targets": [
+            "interchange.approvals.approval_id"
+          ]
+        },
+        {
+          "columns": [
+            "binding_id"
+          ],
+          "deferrable": true,
+          "initially": "DEFERRED",
+          "name": "fk_receipts_binding_id",
+          "targets": [
+            "interchange.bindings.binding_id"
+          ]
+        },
+        {
+          "columns": [
+            "conflict_id"
+          ],
+          "deferrable": true,
+          "initially": "DEFERRED",
+          "name": "fk_receipts_conflict_id",
+          "targets": [
+            "interchange.conflicts.conflict_id"
+          ]
+        },
+        {
+          "columns": [
+            "idempotency_key"
+          ],
+          "deferrable": true,
+          "initially": "DEFERRED",
+          "name": "fk_receipts_idempotency_key",
+          "targets": [
+            "interchange.plan_operations.idempotency_key"
+          ]
+        },
+        {
+          "columns": [
+            "plan_id"
+          ],
+          "deferrable": true,
+          "initially": "DEFERRED",
+          "name": "fk_receipts_plan_id",
+          "targets": [
+            "interchange.plans.plan_id"
+          ]
+        }
+      ],
+      "indexes": [
+        {
+          "columns": [
+            "idempotency_key"
+          ],
+          "method": "btree",
+          "name": "receipts_key_idx",
+          "unique": true
+        }
+      ],
+      "partition_by": null,
+      "primary_key": [
+        "receipt_id"
+      ]
+    }
+  }
+}

@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "base_hash": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "interchange.field_sync.base_hash"
+      }
+    },
+    "base_value": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "interchange.field_sync.base_value"
+      }
+    },
+    "base_version": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "interchange.field_sync.base_version"
+      }
+    },
+    "binding_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "interchange.field_sync.binding_id",
+        "foreignKey": {
+          "fields": [
+            "binding_id"
+          ],
+          "table": "bindings",
+          "targetFields": [
+            "binding_id"
+          ]
+        }
+      }
+    },
+    "counterpart_hash": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "interchange.field_sync.counterpart_hash"
+      }
+    },
+    "counterpart_value": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "interchange.field_sync.counterpart_value"
+      }
+    },
+    "counterpart_version": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "interchange.field_sync.counterpart_version"
+      }
+    },
+    "field_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "interchange.field_sync.field_id"
+      }
+    },
+    "kn_hash": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "interchange.field_sync.kn_hash"
+      }
+    },
+    "kn_value": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "interchange.field_sync.kn_value"
+      }
+    },
+    "kn_version": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "interchange.field_sync.kn_version"
+      }
+    },
+    "owner": {
+      "enum": [
+        "kn",
+        "counterpart"
+      ],
+      "type": "string",
+      "x-kn": {
+        "enum": [
+          "kn",
+          "counterpart"
+        ],
+        "fieldId": "interchange.field_sync.owner"
+      }
+    },
+    "sync_state": {
+      "enum": [
+        "in_sync",
+        "kn_changed",
+        "counterpart_changed",
+        "both_changed"
+      ],
+      "type": "string",
+      "x-kn": {
+        "enum": [
+          "in_sync",
+          "kn_changed",
+          "counterpart_changed",
+          "both_changed"
+        ],
+        "fieldId": "interchange.field_sync.sync_state"
+      }
+    }
+  },
+  "required": [
+    "binding_id",
+    "field_id",
+    "owner",
+    "sync_state",
+    "base_version",
+    "base_hash",
+    "base_value",
+    "kn_version",
+    "kn_hash",
+    "kn_value",
+    "counterpart_version",
+    "counterpart_hash",
+    "counterpart_value"
+  ],
+  "type": "object",
+  "x-kn": {
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "interchange.field_sync.binding_id",
+        "interchange.field_sync.field_id",
+        "interchange.field_sync.owner",
+        "interchange.field_sync.sync_state",
+        "interchange.field_sync.base_version",
+        "interchange.field_sync.base_hash",
+        "interchange.field_sync.base_value",
+        "interchange.field_sync.kn_version",
+        "interchange.field_sync.kn_hash",
+        "interchange.field_sync.kn_value",
+        "interchange.field_sync.counterpart_version",
+        "interchange.field_sync.counterpart_hash",
+        "interchange.field_sync.counterpart_value"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    }
+  }
+}
