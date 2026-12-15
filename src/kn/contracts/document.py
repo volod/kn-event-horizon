@@ -78,23 +78,27 @@ def _json_pairs(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     return result
 
 
-def read_document(path: Path) -> dict[str, Any]:
-    """Load exactly one JSON or YAML mapping, with bounded input and safe parse errors."""
-    with path.open("rb") as stream:
-        content = stream.read(MAX_DOCUMENT_BYTES + 1)
-    if len(content) > MAX_DOCUMENT_BYTES:
+def parse_json(text: str) -> dict[str, Any]:
+    """Parse one JSON object with the same duplicate, NUL, depth and size limits as files."""
+    if len(text.encode("utf-8")) > MAX_DOCUMENT_BYTES:
         raise ContractError((), "size", f"limit documents to {MAX_DOCUMENT_BYTES} bytes")
     try:
-        text = content.decode("utf-8")
-        data = (
-            json.loads(text, object_pairs_hook=_json_pairs)
-            if path.suffix.lower() == ".json"
-            else yaml.load(text, Loader=ContractLoader)
-        )
+        data = json.loads(text, object_pairs_hook=_json_pairs)
         _json_value(data)
     except json.JSONDecodeError as error:
         hint = f"use well-formed JSON; check line {error.lineno}, column {error.colno}"
         raise ContractError((), "syntax", hint) from None
+    except (RecursionError, UnicodeError):
+        raise ContractError((), "syntax", "use UTF-8 and reduce document nesting") from None
+    if not isinstance(data, dict):
+        raise ContractError((), "type", "use a JSON object at the document root")
+    return data
+
+
+def _parse_yaml(text: str) -> dict[str, Any]:
+    try:
+        data = yaml.load(text, Loader=ContractLoader)
+        _json_value(data)
     except yaml.YAMLError as error:
         mark = getattr(error, "problem_mark", None)
         hint = "use one well-formed YAML or JSON document"
@@ -106,3 +110,18 @@ def read_document(path: Path) -> dict[str, Any]:
     if not isinstance(data, dict):
         raise ContractError((), "type", "use a JSON or YAML object at the document root")
     return data
+
+
+def read_document(path: Path) -> dict[str, Any]:
+    """Load exactly one JSON or YAML mapping, with bounded input and safe parse errors."""
+    with path.open("rb") as stream:
+        content = stream.read(MAX_DOCUMENT_BYTES + 1)
+    if len(content) > MAX_DOCUMENT_BYTES:
+        raise ContractError((), "size", f"limit documents to {MAX_DOCUMENT_BYTES} bytes")
+    try:
+        text = content.decode("utf-8")
+    except UnicodeError:
+        raise ContractError((), "syntax", "use UTF-8 and reduce document nesting") from None
+    if path.suffix.lower() == ".json":
+        return parse_json(text)
+    return _parse_yaml(text)

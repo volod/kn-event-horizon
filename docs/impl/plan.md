@@ -36,30 +36,6 @@ archive.
 
 ### Versioned exchange and synchronization -- `data-interchange`
 
-#### interchange-contract
-
-Exchange with any counterpart needs one versioned, documented shape for KN objects.
-
-- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
-- Agent status: CLEAR
-- Execution stage: MODEL
-- Dependencies: The [supply contract and identity keys](current/part-supply-model.md#identity-keys).
-- User-visible outcome: The versioned interchange record and package-manifest schemas at `0.1.0`
-  compile to JSON Schema before a runtime exporter exists. Stable object, field and verification
-  records give every adapter one early compatibility boundary.
-- Scope boundary: Object, identifier, field, relation, missingness, provenance, human verification,
-  lifecycle, full/delta manifest and loss-report definitions. Snapshot queries, ZIP writing and
-  CLI behavior belong to `interchange-package-export`.
-- Data and artifact paths: `contracts/interchange/`, `src/kn/interchange/`, `tests/interchange/`.
-- Execution path: Compile the record and manifest definitions; validate synthetic examples for
-  each supply class, composite key, lifecycle state, field change and optional verification scope.
-- Acceptance gates: Valid fixtures round-trip exactly; invalid references, missing reasons,
-  versions and verification metadata fail with diagnostics. Full/delta and rights/loss metadata
-  have fixed schemas. No runtime tracker, human projection, raw replay or counterpart is needed.
-  `make ci` passes.
-- Documentation target: A new `current/data-interchange.md` page listed in the
-  [areas index](current.md#areas).
-
 #### interchange-schema-evolution
 
 Both the interchange contract and counterpart schemas will change. Each change must be classified
@@ -68,8 +44,7 @@ before it can break an exchange.
 - Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
 - Agent status: CLEAR
 - Execution stage: MODEL
-- Requires: `interchange-contract`
-- Dependencies: none.
+- Dependencies: The [interchange contract](current/data-interchange.md).
 - User-visible outcome: `kn interchange diff` classifies contract changes as compatible, additive,
   or breaking, and CI fails on an undersized version bump. Upgrade steps chain older packages to
   the current version. The same classifier compares normalized external schema snapshots for
@@ -98,9 +73,9 @@ counterpart begin creating durable references.
 - Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
 - Agent status: CLEAR
 - Execution stage: MODEL
-- Requires: `interchange-contract`
 - Dependencies: The ledger and synchronization states in the specification, using synthetic
-  counterpart IDs and authored object/version fixtures rather than a live service.
+  counterpart IDs and authored object/version fixtures rather than a live service. Field and
+  class IDs come from the [interchange contract](current/data-interchange.md).
 - User-visible outcome: Registered contracts define counterpart bindings, field ownership,
   three-way versions/hashes, plans, approvals, receipts, conflicts and resumable operation keys.
 - Scope boundary: Schema, deterministic keys, uniqueness and version constraints, provenance,
@@ -114,7 +89,7 @@ counterpart begin creating durable references.
   keys, rejects duplicate active bindings, and round-trips approvals/receipts with provenance.
   Fixture replay is deterministic without lineage CLI, a sync engine or a counterpart endpoint.
   `make ci` and integration checks pass.
-- Documentation target: A new `current/data-interchange.md` page listed in the
+- Documentation target: `current/data-interchange.md` listed in the
   [areas index](current.md#areas).
 
 #### interchange-package-export
@@ -124,8 +99,7 @@ tracking are available.
 
 - Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
 - Agent status: CLEAR
-- Requires: `interchange-contract`
-- Dependencies: The accepted interchange schema and manifest definitions.
+- Dependencies: The [interchange contract](current/data-interchange.md).
 - User-visible outcome: `kn interchange export` writes an atomic, verified deterministic ZIP
   from one snapshot; `kn interchange validate` checks a package against its declared version.
 - Scope boundary: Runtime snapshot queries, full/delta selection, rights filtering and excluded
@@ -204,7 +178,7 @@ counterparts depend on it costs a major contract version.
 
 - Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
 - Agent status: CLEAR
-- Requires: `interchange-contract`, `interchange-schema-evolution`, `exchange-ledger-contracts`,
+- Requires: `interchange-schema-evolution`, `exchange-ledger-contracts`,
   `interchange-package-export`, `exchange-binding-ledger`, `interchange-package-import`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.

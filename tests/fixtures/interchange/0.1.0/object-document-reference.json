@@ -1,0 +1,38 @@
+{
+  "class": "core.document_reference",
+  "contract_version": "0.1.0",
+  "fields": [
+    {
+      "change": "added",
+      "field_id": "document.sha256",
+      "provenance": {
+        "claim_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "fetched_at": "2026-01-15T12:00:00Z",
+        "licence": "CC0-1.0",
+        "origin_uri": "https://example.invalid/parts/lm358",
+        "record_version": "1"
+      },
+      "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  ],
+  "identifiers": [],
+  "identity_attributes": [
+    {
+      "field_id": "document.number",
+      "normalized": "BST-EXAMPLE",
+      "normalizer": "upper-identifier-v1",
+      "original": "BST-EXAMPLE"
+    },
+    {
+      "field_id": "document.revision",
+      "normalized": "1",
+      "normalizer": "casefold-v1",
+      "original": "1"
+    }
+  ],
+  "kn_id": "kn:019b76da-a800-7000-8000-0000000000a6",
+  "lifecycle": {
+    "redirects": [],
+    "state": "retired"
+  }
+}

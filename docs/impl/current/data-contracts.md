@@ -252,8 +252,10 @@ numeric bounds hold this dataset exactly; oversized new values fail and keep the
 file available.
 Structural drift checking covers tables, columns, types including PostGIS geometry, nullability,
 comments and references through Alembic; it does not prove equivalence of arbitrary manually
-altered check expressions. The pinned standard and implemented ODCS profile remain bounded;
-ontology content, runtime semantic policies and interchange compilation remain separately planned.
+altered check expressions. The pinned standard and storage ODCS profile remain bounded. Ontology
+content and runtime semantic policies remain separately planned. Interchange version `0.1.0`
+compiles through `kn.interchange` to JSON Schema only, as described in
+[Data interchange](data-interchange.md).
 
 Known limitations, with what would reopen them:
 

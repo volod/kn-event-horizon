@@ -1,0 +1,53 @@
+{
+  "class": "core.organization",
+  "contract_version": "0.1.0",
+  "fields": [
+    {
+      "change": "added",
+      "field_id": "organization.name",
+      "provenance": {
+        "claim_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "fetched_at": "2026-01-15T12:00:00Z",
+        "licence": "CC0-1.0",
+        "origin_uri": "https://example.invalid/parts/lm358",
+        "record_version": "1"
+      },
+      "value": "Example Instruments"
+    }
+  ],
+  "identifiers": [
+    {
+      "authority": "source_qualified",
+      "namespace": "tax",
+      "native_id": "EX123"
+    }
+  ],
+  "identity_attributes": [
+    {
+      "field_id": "organization.tax_id",
+      "normalized": "EX123",
+      "normalizer": "identifier-v1",
+      "original": "EX123"
+    },
+    {
+      "field_id": "organization.country",
+      "normalized": "FI",
+      "normalizer": "upper-identifier-v1",
+      "original": "FI"
+    }
+  ],
+  "kn_id": "kn:019b76da-a800-7000-8000-0000000000a1",
+  "lifecycle": {
+    "redirects": [],
+    "state": "active"
+  },
+  "verification": {
+    "attribution": "external",
+    "human_verification_decision_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "human_verified_at": "2026-01-15T12:00:00Z",
+    "human_verified_by": "local:owner",
+    "purpose": "factual",
+    "scope": "record",
+    "target_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "class": "core.substitute_relation",
+  "contract_version": "0.1.0",
+  "fields": [
+    {
+      "change": "added",
+      "field_id": "substitute.kind",
+      "provenance": {
+        "claim_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "fetched_at": "2026-01-15T12:00:00Z",
+        "licence": "CC0-1.0",
+        "origin_uri": "https://example.invalid/parts/lm358",
+        "record_version": "1"
+      },
+      "value": "drop_in"
+    },
+    {
+      "change": "added",
+      "field_id": "substitute.declared_by",
+      "provenance": {
+        "claim_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "fetched_at": "2026-01-15T12:00:00Z",
+        "licence": "CC0-1.0",
+        "origin_uri": "https://example.invalid/parts/lm358",
+        "record_version": "1"
+      },
+      "value": "manufacturer"
+    },
+    {
+      "change": "unchanged",
+      "field_id": "substitute.source_part",
+      "provenance": {
+        "claim_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "fetched_at": "2026-01-15T12:00:00Z",
+        "licence": "CC0-1.0",
+        "origin_uri": "https://example.invalid/parts/lm358",
+        "record_version": "1"
+      },
+      "value": "kn:019b76da-a800-7000-8000-0000000000a4"
+    },
+    {
+      "change": "unchanged",
+      "field_id": "substitute.target_part",
+      "provenance": {
+        "claim_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "fetched_at": "2026-01-15T12:00:00Z",
+        "licence": "CC0-1.0",
+        "origin_uri": "https://example.invalid/parts/lm358",
+        "record_version": "1"
+      },
+      "value": "kn:019b76da-a800-7000-8000-0000000000a5"
+    }
+  ],
+  "relation_type": "core.substitute",
+  "source_class": "core.manufacturer_part",
+  "source_kn_id": "kn:019b76da-a800-7000-8000-0000000000a4",
+  "target_class": "core.manufacturer_part",
+  "target_kn_id": "kn:019b76da-a800-7000-8000-0000000000a5"
+}

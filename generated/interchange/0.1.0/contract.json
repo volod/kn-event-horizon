@@ -1,0 +1,1678 @@
+{
+  "apiVersion": "v3.1.0",
+  "customProperties": [
+    {
+      "property": "kn.interchange",
+      "value": {
+        "compatibility": "stable",
+        "exposed": true
+      }
+    }
+  ],
+  "description": {
+    "limitations": "Compilation emits JSON Schema only. Export and import are separate.",
+    "purpose": "Versioned object, observation, relation and package records."
+  },
+  "id": "kn.interchange",
+  "kind": "DataContract",
+  "name": "KN interchange",
+  "schema": [
+    {
+      "description": "An identifier published by an authority.",
+      "logicalType": "object",
+      "name": "identifier",
+      "physicalType": "definition",
+      "properties": [
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.identifier.namespace"
+            }
+          ],
+          "description": "Identifier namespace.",
+          "logicalType": "string",
+          "logicalTypeOptions": {
+            "pattern": "^[a-z][a-z0-9_]{0,63}$"
+          },
+          "name": "namespace",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.identifier.native_id"
+            }
+          ],
+          "description": "Native identifier.",
+          "logicalType": "string",
+          "logicalTypeOptions": {
+            "pattern": "^\\S+$"
+          },
+          "name": "native_id",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.identifier.authority"
+            },
+            {
+              "property": "kn.enum",
+              "value": [
+                "authoritative",
+                "source_qualified",
+                "weak"
+              ]
+            }
+          ],
+          "description": "Authority of this identifier.",
+          "logicalType": "string",
+          "name": "authority",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.identifier.valid_from"
+            }
+          ],
+          "description": "Validity start, when bounded.",
+          "logicalType": "timestamp",
+          "name": "valid_from",
+          "required": false
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.identifier.valid_to"
+            }
+          ],
+          "description": "Validity end, when bounded.",
+          "logicalType": "timestamp",
+          "name": "valid_to",
+          "required": false
+        }
+      ]
+    },
+    {
+      "description": "One identity attribute and the normalizer that published it.",
+      "logicalType": "object",
+      "name": "identity_attribute",
+      "physicalType": "definition",
+      "properties": [
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.attribute.field_id"
+            }
+          ],
+          "description": "Identity attribute field.",
+          "logicalType": "string",
+          "logicalTypeOptions": {
+            "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$"
+          },
+          "name": "field_id",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.attribute.normalizer"
+            }
+          ],
+          "description": "Profile normalizer.",
+          "logicalType": "string",
+          "logicalTypeOptions": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
+          "name": "normalizer",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.attribute.original"
+            }
+          ],
+          "description": "Value as published.",
+          "logicalType": "string",
+          "logicalTypeOptions": {
+            "minLength": 1
+          },
+          "name": "original",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.attribute.normalized"
+            }
+          ],
+          "description": "Normalized value.",
+          "logicalType": "string",
+          "logicalTypeOptions": {
+            "minLength": 1
+          },
+          "name": "normalized",
+          "required": true
+        }
+      ]
+    },
+    {
+      "description": "Provenance of one stated field. The claim itself stays in the evidence store.",
+      "logicalType": "object",
+      "name": "provenance",
+      "physicalType": "definition",
+      "properties": [
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.provenance.claim_key"
+            }
+          ],
+          "description": "SHA-256 claim key.",
+          "logicalType": "string",
+          "logicalTypeOptions": {
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "name": "claim_key",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.provenance.origin_uri"
+            }
+          ],
+          "description": "Redacted origin URI.",
+          "logicalType": "string",
+          "logicalTypeOptions": {
+            "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:\\S+$"
+          },
+          "name": "origin_uri",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.provenance.fetched_at"
+            }
+          ],
+          "description": "Fetch time.",
+          "logicalType": "timestamp",
+          "name": "fetched_at",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.provenance.licence"
+            }
+          ],
+          "description": "Licence token.",
+          "logicalType": "string",
+          "logicalTypeOptions": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$"
+          },
+          "name": "licence",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.provenance.record_version"
+            }
+          ],
+          "description": "Record version at the source.",
+          "logicalType": "string",
+          "logicalTypeOptions": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+          },
+          "name": "record_version",
+          "required": true
+        }
+      ]
+    },
+    {
+      "description": "A half-open validity interval. At least one end is set.",
+      "logicalType": "object",
+      "name": "validity",
+      "physicalType": "definition",
+      "properties": [
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.validity.valid_from"
+            }
+          ],
+          "description": "Interval start, or null.",
+          "logicalType": "timestamp",
+          "name": "valid_from",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.validity.valid_to"
+            }
+          ],
+          "description": "Interval end, or null.",
+          "logicalType": "timestamp",
+          "name": "valid_to",
+          "required": true
+        }
+      ]
+    },
+    {
+      "description": "A complete human-verification stamp. Omit the object when the target is unverified.",
+      "logicalType": "object",
+      "name": "verification",
+      "physicalType": "definition",
+      "properties": [
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.verification.attribution"
+            },
+            {
+              "property": "kn.enum",
+              "value": [
+                "local",
+                "external"
+              ]
+            }
+          ],
+          "description": "Local acceptance or an external assessment.",
+          "logicalType": "string",
+          "name": "attribution",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.verification.scope"
+            },
+            {
+              "property": "kn.enum",
+              "value": [
+                "record",
+                "field"
+              ]
+            }
+          ],
+          "description": "Record or field target.",
+          "logicalType": "string",
+          "name": "scope",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.verification.purpose"
+            },
+            {
+              "property": "kn.enum",
+              "value": [
+                "factual",
+                "publication",
+                "terminology",
+                "integrity",
+                "workflow"
+              ]
+            }
+          ],
+          "description": "Verification purpose.",
+          "logicalType": "string",
+          "name": "purpose",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.verification.target_version"
+            }
+          ],
+          "description": "Digest of the exact target version.",
+          "logicalType": "string",
+          "logicalTypeOptions": {
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "name": "target_version",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.verification.human_verified_at"
+            }
+          ],
+          "description": "Verification time.",
+          "logicalType": "timestamp",
+          "name": "human_verified_at",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.verification.human_verified_by"
+            }
+          ],
+          "description": "Human reviewer.",
+          "logicalType": "string",
+          "logicalTypeOptions": {
+            "pattern": "^\\S+$"
+          },
+          "name": "human_verified_by",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.verification.human_verification_decision_id"
+            }
+          ],
+          "description": "Decision digest.",
+          "logicalType": "string",
+          "logicalTypeOptions": {
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "name": "human_verification_decision_id",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.verification.field_id"
+            }
+          ],
+          "description": "Field target. Omit it on a record stamp.",
+          "logicalType": "string",
+          "logicalTypeOptions": {
+            "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$"
+          },
+          "name": "field_id",
+          "required": false
+        }
+      ]
+    },
+    {
+      "description": "Identity lifecycle. Retired and merged objects stay addressable.",
+      "logicalType": "object",
+      "name": "lifecycle",
+      "physicalType": "definition",
+      "properties": [
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.lifecycle.state"
+            },
+            {
+              "property": "kn.enum",
+              "value": [
+                "active",
+                "merged",
+                "split",
+                "retired"
+              ]
+            }
+          ],
+          "description": "Lifecycle state.",
+          "logicalType": "string",
+          "name": "state",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.lifecycle.redirects"
+            }
+          ],
+          "description": "Successor KN IDs. Empty unless merged or split.",
+          "items": {
+            "logicalType": "string",
+            "logicalTypeOptions": {
+              "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          },
+          "logicalType": "array",
+          "logicalTypeOptions": {
+            "uniqueItems": true
+          },
+          "name": "redirects",
+          "required": true
+        }
+      ]
+    },
+    {
+      "description": "One field on a record. A value and a missing reason never travel together.",
+      "logicalType": "object",
+      "name": "field",
+      "physicalType": "definition",
+      "properties": [
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.field.field_id"
+            }
+          ],
+          "description": "Interchange field ID.",
+          "logicalType": "string",
+          "logicalTypeOptions": {
+            "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$"
+          },
+          "name": "field_id",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.field.change"
+            },
+            {
+              "property": "kn.enum",
+              "value": [
+                "added",
+                "changed",
+                "unchanged",
+                "emptied",
+                "not_stated"
+              ]
+            }
+          ],
+          "description": "Field change.",
+          "logicalType": "string",
+          "name": "change",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.field.value"
+            }
+          ],
+          "description": "Stated value.",
+          "logicalType": "string",
+          "name": "value",
+          "required": false
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.field.missing_reason"
+            },
+            {
+              "property": "kn.enum",
+              "value": [
+                "source_empty",
+                "not_found",
+                "not_disclosed",
+                "requires_vendor_quote",
+                "cannot_verify",
+                "not_applicable"
+              ]
+            }
+          ],
+          "description": "Why a stated field has no value.",
+          "logicalType": "string",
+          "name": "missing_reason",
+          "required": false
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.field.unit"
+            }
+          ],
+          "description": "Normalized unit of a quantity value.",
+          "logicalType": "string",
+          "logicalTypeOptions": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._+/-]{0,31}$"
+          },
+          "name": "unit",
+          "required": false
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.field.qualifier"
+            }
+          ],
+          "description": "Value qualifier.",
+          "logicalType": "string",
+          "logicalTypeOptions": {
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "name": "qualifier",
+          "required": false
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.field.conditions"
+            }
+          ],
+          "description": "Condition set for this value.",
+          "logicalType": "object",
+          "name": "conditions",
+          "required": false
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.field.validity"
+            }
+          ],
+          "description": "Validity of this value.",
+          "logicalType": "object",
+          "name": "validity",
+          "physicalName": "validity",
+          "required": false
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.field.provenance"
+            }
+          ],
+          "description": "Provenance of a stated field.",
+          "logicalType": "object",
+          "name": "provenance",
+          "physicalName": "provenance",
+          "required": false
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.field.verification"
+            }
+          ],
+          "description": "Field verification stamp.",
+          "logicalType": "object",
+          "name": "verification",
+          "physicalName": "verification",
+          "required": false
+        }
+      ]
+    },
+    {
+      "description": "Rights profile of a package.",
+      "logicalType": "object",
+      "name": "rights",
+      "physicalType": "definition",
+      "properties": [
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.rights.profile"
+            },
+            {
+              "property": "kn.enum",
+              "value": [
+                "forbidden",
+                "restricted",
+                "permitted",
+                "owner_private",
+                "unknown"
+              ]
+            }
+          ],
+          "description": "Export policy.",
+          "logicalType": "string",
+          "name": "profile",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.rights.basis"
+            }
+          ],
+          "description": "Rights basis.",
+          "logicalType": "string",
+          "logicalTypeOptions": {
+            "maxLength": 200,
+            "minLength": 1
+          },
+          "name": "basis",
+          "required": false
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.rights.holder"
+            }
+          ],
+          "description": "Rights holder.",
+          "logicalType": "string",
+          "logicalTypeOptions": {
+            "maxLength": 200,
+            "minLength": 1
+          },
+          "name": "holder",
+          "required": false
+        }
+      ]
+    },
+    {
+      "description": "One file inside a package.",
+      "logicalType": "object",
+      "name": "file_entry",
+      "physicalType": "definition",
+      "properties": [
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.file.path"
+            }
+          ],
+          "description": "Relative package path.",
+          "logicalType": "string",
+          "logicalTypeOptions": {
+            "pattern": "^[a-z0-9][a-z0-9._/-]{0,200}$"
+          },
+          "name": "path",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.file.sha256"
+            }
+          ],
+          "description": "SHA-256 of the file bytes.",
+          "logicalType": "string",
+          "logicalTypeOptions": {
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "name": "sha256",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.file.media_type"
+            },
+            {
+              "property": "kn.enum",
+              "value": [
+                "application/json",
+                "application/x-ndjson"
+              ]
+            }
+          ],
+          "description": "Media type.",
+          "logicalType": "string",
+          "name": "media_type",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.file.count"
+            }
+          ],
+          "description": "Records in the file.",
+          "logicalType": "integer",
+          "logicalTypeOptions": {
+            "minimum": 0
+          },
+          "name": "count",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.file.class"
+            }
+          ],
+          "description": "Class carried by the file.",
+          "logicalType": "string",
+          "logicalTypeOptions": {
+            "pattern": "^core\\.[a-z][a-z0-9_]*$"
+          },
+          "name": "class",
+          "required": false
+        }
+      ]
+    },
+    {
+      "description": "How many records a package left out for one reason.",
+      "logicalType": "object",
+      "name": "excluded_count",
+      "physicalType": "definition",
+      "properties": [
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.excluded.reason"
+            },
+            {
+              "property": "kn.enum",
+              "value": [
+                "rights",
+                "unrepresentable",
+                "verification"
+              ]
+            }
+          ],
+          "description": "Exclusion reason.",
+          "logicalType": "string",
+          "name": "reason",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.excluded.count"
+            }
+          ],
+          "description": "Excluded records.",
+          "logicalType": "integer",
+          "logicalTypeOptions": {
+            "minimum": 0
+          },
+          "name": "count",
+          "required": true
+        }
+      ]
+    },
+    {
+      "description": "One reported loss. The export task owns when a loss is raised.",
+      "logicalType": "object",
+      "name": "loss_item",
+      "physicalType": "definition",
+      "properties": [
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.loss.kind"
+            },
+            {
+              "property": "kn.enum",
+              "value": [
+                "rights_excluded",
+                "unrepresentable",
+                "verification_unsupported"
+              ]
+            }
+          ],
+          "description": "Loss kind.",
+          "logicalType": "string",
+          "name": "kind",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.loss.reason"
+            }
+          ],
+          "description": "Loss reason.",
+          "logicalType": "string",
+          "logicalTypeOptions": {
+            "maxLength": 200,
+            "minLength": 1
+          },
+          "name": "reason",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.loss.count"
+            }
+          ],
+          "description": "Affected records or fields.",
+          "logicalType": "integer",
+          "logicalTypeOptions": {
+            "minimum": 1
+          },
+          "name": "count",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.loss.class"
+            }
+          ],
+          "description": "Affected class.",
+          "logicalType": "string",
+          "logicalTypeOptions": {
+            "pattern": "^core\\.[a-z][a-z0-9_]*$"
+          },
+          "name": "class",
+          "required": false
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.loss.kn_id"
+            }
+          ],
+          "description": "Affected object.",
+          "logicalType": "string",
+          "logicalTypeOptions": {
+            "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "name": "kn_id",
+          "required": false
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.loss.field_id"
+            }
+          ],
+          "description": "Affected field.",
+          "logicalType": "string",
+          "logicalTypeOptions": {
+            "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$"
+          },
+          "name": "field_id",
+          "required": false
+        }
+      ]
+    },
+    {
+      "description": "One equality filter in a package scope.",
+      "logicalType": "object",
+      "name": "filter",
+      "physicalType": "definition",
+      "properties": [
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.filter.field_id"
+            }
+          ],
+          "description": "Filtered field.",
+          "logicalType": "string",
+          "logicalTypeOptions": {
+            "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$"
+          },
+          "name": "field_id",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.filter.equals"
+            }
+          ],
+          "description": "Required value.",
+          "logicalType": "string",
+          "name": "equals",
+          "required": true
+        }
+      ]
+    },
+    {
+      "description": "Classes and filters a package includes.",
+      "logicalType": "object",
+      "name": "scope",
+      "physicalType": "definition",
+      "properties": [
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.scope.classes"
+            }
+          ],
+          "description": "Classes in scope.",
+          "items": {
+            "logicalType": "string",
+            "logicalTypeOptions": {
+              "pattern": "^core\\.[a-z][a-z0-9_]*$"
+            }
+          },
+          "logicalType": "array",
+          "logicalTypeOptions": {
+            "uniqueItems": true
+          },
+          "name": "classes",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.scope.filters"
+            }
+          ],
+          "description": "Equality filters.",
+          "items": {
+            "logicalType": "object",
+            "physicalName": "filter"
+          },
+          "logicalType": "array",
+          "name": "filters",
+          "required": true
+        }
+      ]
+    },
+    {
+      "description": "Record and file counts.",
+      "logicalType": "object",
+      "name": "counts",
+      "physicalType": "definition",
+      "properties": [
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.counts.records"
+            }
+          ],
+          "description": "Records in the package.",
+          "logicalType": "integer",
+          "logicalTypeOptions": {
+            "minimum": 0
+          },
+          "name": "records",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.counts.files"
+            }
+          ],
+          "description": "Files in the package.",
+          "logicalType": "integer",
+          "logicalTypeOptions": {
+            "minimum": 0
+          },
+          "name": "files",
+          "required": true
+        }
+      ]
+    },
+    {
+      "description": "One identity object, including retired and merged objects.",
+      "logicalType": "object",
+      "name": "object_record",
+      "physicalType": "document",
+      "properties": [
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.object.contract_version"
+            },
+            {
+              "property": "kn.enum",
+              "value": [
+                "0.1.0"
+              ]
+            }
+          ],
+          "description": "Interchange contract version of this document.",
+          "logicalType": "string",
+          "name": "contract_version",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.object.kn_id"
+            }
+          ],
+          "description": "Object KN ID.",
+          "logicalType": "string",
+          "logicalTypeOptions": {
+            "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "name": "kn_id",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.object.class"
+            }
+          ],
+          "description": "Object class.",
+          "logicalType": "string",
+          "logicalTypeOptions": {
+            "pattern": "^core\\.[a-z][a-z0-9_]*$"
+          },
+          "name": "class",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.object.lifecycle"
+            }
+          ],
+          "description": "Identity lifecycle.",
+          "logicalType": "object",
+          "name": "lifecycle",
+          "physicalName": "lifecycle",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.object.identifiers"
+            }
+          ],
+          "description": "Published identifiers.",
+          "items": {
+            "logicalType": "object",
+            "physicalName": "identifier"
+          },
+          "logicalType": "array",
+          "name": "identifiers",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.object.identity_attributes"
+            }
+          ],
+          "description": "Identity attributes, including one blocking key.",
+          "items": {
+            "logicalType": "object",
+            "physicalName": "identity_attribute"
+          },
+          "logicalType": "array",
+          "logicalTypeOptions": {
+            "minItems": 1
+          },
+          "name": "identity_attributes",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.object.fields"
+            }
+          ],
+          "description": "Fields on this record.",
+          "items": {
+            "logicalType": "object",
+            "physicalName": "field"
+          },
+          "logicalType": "array",
+          "name": "fields",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.object.verification"
+            }
+          ],
+          "description": "Record verification stamp.",
+          "logicalType": "object",
+          "name": "verification",
+          "physicalName": "verification",
+          "required": false
+        }
+      ]
+    },
+    {
+      "description": "One observation of a subject object.",
+      "logicalType": "object",
+      "name": "observation_record",
+      "physicalType": "document",
+      "properties": [
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.observation.contract_version"
+            },
+            {
+              "property": "kn.enum",
+              "value": [
+                "0.1.0"
+              ]
+            }
+          ],
+          "description": "Interchange contract version of this document.",
+          "logicalType": "string",
+          "name": "contract_version",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.observation.class"
+            }
+          ],
+          "description": "Observation class.",
+          "logicalType": "string",
+          "logicalTypeOptions": {
+            "pattern": "^core\\.[a-z][a-z0-9_]*$"
+          },
+          "name": "class",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.observation.subject_kn_id"
+            }
+          ],
+          "description": "Subject KN ID.",
+          "logicalType": "string",
+          "logicalTypeOptions": {
+            "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "name": "subject_kn_id",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.observation.subject_class"
+            }
+          ],
+          "description": "Subject class.",
+          "logicalType": "string",
+          "logicalTypeOptions": {
+            "pattern": "^core\\.[a-z][a-z0-9_]*$"
+          },
+          "name": "subject_class",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.observation.fields"
+            }
+          ],
+          "description": "Fields on this record.",
+          "items": {
+            "logicalType": "object",
+            "physicalName": "field"
+          },
+          "logicalType": "array",
+          "name": "fields",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.observation.verification"
+            }
+          ],
+          "description": "Record verification stamp.",
+          "logicalType": "object",
+          "name": "verification",
+          "physicalName": "verification",
+          "required": false
+        }
+      ]
+    },
+    {
+      "description": "One relation between two objects.",
+      "logicalType": "object",
+      "name": "relation_record",
+      "physicalType": "document",
+      "properties": [
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.relation.contract_version"
+            },
+            {
+              "property": "kn.enum",
+              "value": [
+                "0.1.0"
+              ]
+            }
+          ],
+          "description": "Interchange contract version of this document.",
+          "logicalType": "string",
+          "name": "contract_version",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.relation.class"
+            }
+          ],
+          "description": "Relation class.",
+          "logicalType": "string",
+          "logicalTypeOptions": {
+            "pattern": "^core\\.[a-z][a-z0-9_]*$"
+          },
+          "name": "class",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.relation.relation_type"
+            }
+          ],
+          "description": "Relation type.",
+          "logicalType": "string",
+          "logicalTypeOptions": {
+            "pattern": "^core\\.[a-z][a-z0-9_]*$"
+          },
+          "name": "relation_type",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.relation.source_kn_id"
+            }
+          ],
+          "description": "Source KN ID.",
+          "logicalType": "string",
+          "logicalTypeOptions": {
+            "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "name": "source_kn_id",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.relation.source_class"
+            }
+          ],
+          "description": "Source class.",
+          "logicalType": "string",
+          "logicalTypeOptions": {
+            "pattern": "^core\\.[a-z][a-z0-9_]*$"
+          },
+          "name": "source_class",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.relation.target_kn_id"
+            }
+          ],
+          "description": "Target KN ID.",
+          "logicalType": "string",
+          "logicalTypeOptions": {
+            "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "name": "target_kn_id",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.relation.target_class"
+            }
+          ],
+          "description": "Target class.",
+          "logicalType": "string",
+          "logicalTypeOptions": {
+            "pattern": "^core\\.[a-z][a-z0-9_]*$"
+          },
+          "name": "target_class",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.relation.fields"
+            }
+          ],
+          "description": "Fields on this record.",
+          "items": {
+            "logicalType": "object",
+            "physicalName": "field"
+          },
+          "logicalType": "array",
+          "name": "fields",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.relation.verification"
+            }
+          ],
+          "description": "Record verification stamp.",
+          "logicalType": "object",
+          "name": "verification",
+          "physicalName": "verification",
+          "required": false
+        }
+      ]
+    },
+    {
+      "description": "A full snapshot or a delta since a watermark.",
+      "logicalType": "object",
+      "name": "package_manifest",
+      "physicalType": "document",
+      "properties": [
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.manifest.contract_version"
+            },
+            {
+              "property": "kn.enum",
+              "value": [
+                "0.1.0"
+              ]
+            }
+          ],
+          "description": "Interchange contract version of this document.",
+          "logicalType": "string",
+          "name": "contract_version",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.manifest.kind"
+            },
+            {
+              "property": "kn.enum",
+              "value": [
+                "full",
+                "delta"
+              ]
+            }
+          ],
+          "description": "Full or delta.",
+          "logicalType": "string",
+          "name": "kind",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.manifest.contract_digest"
+            }
+          ],
+          "description": "Digest of the contract this package names.",
+          "logicalType": "string",
+          "logicalTypeOptions": {
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "name": "contract_digest",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.manifest.producer_instance_id"
+            }
+          ],
+          "description": "Producer instance.",
+          "logicalType": "string",
+          "logicalTypeOptions": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+          },
+          "name": "producer_instance_id",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.manifest.as_of"
+            }
+          ],
+          "description": "Snapshot time.",
+          "logicalType": "timestamp",
+          "name": "as_of",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.manifest.watermark"
+            }
+          ],
+          "description": "Delta watermark, or null for a full package.",
+          "logicalType": "string",
+          "logicalTypeOptions": {
+            "maxLength": 200,
+            "minLength": 1
+          },
+          "name": "watermark",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.manifest.scope"
+            }
+          ],
+          "description": "Package scope.",
+          "logicalType": "object",
+          "name": "scope",
+          "physicalName": "scope",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.manifest.counts"
+            }
+          ],
+          "description": "Package counts.",
+          "logicalType": "object",
+          "name": "counts",
+          "physicalName": "counts",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.manifest.excluded_counts"
+            }
+          ],
+          "description": "Exclusion counts, one for each reason.",
+          "items": {
+            "logicalType": "object",
+            "physicalName": "excluded_count"
+          },
+          "logicalType": "array",
+          "logicalTypeOptions": {
+            "maxItems": 3,
+            "minItems": 3
+          },
+          "name": "excluded_counts",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.manifest.files"
+            }
+          ],
+          "description": "Package files, in path order.",
+          "items": {
+            "logicalType": "object",
+            "physicalName": "file_entry"
+          },
+          "logicalType": "array",
+          "name": "files",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.manifest.rights"
+            }
+          ],
+          "description": "Rights profile.",
+          "logicalType": "object",
+          "name": "rights",
+          "physicalName": "rights",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.manifest.generator_digest"
+            }
+          ],
+          "description": "Generator digest.",
+          "logicalType": "string",
+          "logicalTypeOptions": {
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "name": "generator_digest",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.manifest.loss_report_sha256"
+            }
+          ],
+          "description": "SHA-256 of the loss report artifact, including its trailing newline.",
+          "logicalType": "string",
+          "logicalTypeOptions": {
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "name": "loss_report_sha256",
+          "required": true
+        }
+      ]
+    },
+    {
+      "description": "Losses a package reports. An empty list is a package with no loss.",
+      "logicalType": "object",
+      "name": "loss_report",
+      "physicalType": "document",
+      "properties": [
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.report.contract_version"
+            },
+            {
+              "property": "kn.enum",
+              "value": [
+                "0.1.0"
+              ]
+            }
+          ],
+          "description": "Interchange contract version of this document.",
+          "logicalType": "string",
+          "name": "contract_version",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.report.items"
+            }
+          ],
+          "description": "Loss items.",
+          "items": {
+            "logicalType": "object",
+            "physicalName": "loss_item"
+          },
+          "logicalType": "array",
+          "name": "items",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "status": "active",
+  "version": "0.1.0"
+}
