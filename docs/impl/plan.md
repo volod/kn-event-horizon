@@ -2917,6 +2917,73 @@ mislead without any visible failure.
 - Documentation target: `current/distedge-dashboards.md` listed in the
   [areas index](current.md#areas).
 
+### Supplier inquiries and response evidence -- `supplier-inquiries`
+
+#### inquiry-contact-lists
+
+Operators need a justified list of business channels for a specific request.
+
+- Serves: `supplier-inquiries` -- [Supplier inquiries](../design/spec.md#supplier-inquiries)
+- Agent status: CLEAR
+- Dependencies: Approved-source fixtures with synthetic organizations, channels and relations.
+- User-visible outcome: An operator can review matches for a product, company or topic and
+  export selected contacts or just email addresses for an RFI, RFP or RFQ.
+- Scope boundary: Versioned briefs, identity and topic resolution, cited channel observations,
+  eligibility, ranking, deduplication, selection, suppression and private export. No live
+  discovery, personal contacts, mailbox access or message delivery.
+- Data and artifact paths: `contracts/core/`, `src/kn/inquiries/`, `tests/inquiries/` and
+  `$DATA_DIR/inquiries/<run-id>/`.
+- Execution path: Register contracts and use the existing source, identity, semantic and
+  evidence layers. Exercise the CLI from brief through review and export with a fixed clock.
+- Acceptance gates: Assert exact ordered results, reasons and citations across target and
+  request types. Cover ambiguous aliases, regional filters, duplicate paths, shared inboxes,
+  forms, stale evidence and empty lists. Changed selections invalidate approval. Recheck
+  restrictions at export and verify zero prohibited addresses and zero outbound calls.
+  `make ci` and the database integration tests pass.
+- Documentation target: New `current/supplier-inquiries.md` in the [areas index](current.md#areas).
+
+#### inquiry-response-evidence
+
+Operators need to trace a supplier's answer to the exact question and terms it covers.
+
+- Serves: `supplier-inquiries` -- [Supplier inquiries](../design/spec.md#supplier-inquiries)
+- Agent status: CLEAR
+- Requires: `inquiry-contact-lists`
+- Dependencies: Synthetic replies and permissions only.
+- User-visible outcome: Operators can record recipient outcomes, import sanitized answers,
+  inspect revisions and review disputed or incomplete evidence.
+- Scope boundary: Private prefetched packages, per-recipient events, suppression, conditional supply
+  observations, rights, retention and replay. Exclude correspondence, awards and ordering.
+- Data and artifact paths: `contracts/core/`, `src/kn/inquiries/`, `tests/inquiries/`,
+  `tests/integration/` and `$DATA_DIR/inquiries/<run-id>/`.
+- Execution path: Validate the reviewed package profile and rights before staging. Exercise
+  CLI intake through identity resolution, claim selection and supply projections. Rebuild
+  twice from permitted inputs and decisions.
+- Acceptance gates: Match answers to the correct request revision and respondent. Test
+  duplicate, corrected, conflicting and unmatched replies, missing quantities, expired prices,
+  declines and silence. Verify opt-outs across inquiries, refusal before storage, redacted
+  diagnostics and identical replay without restoring purged data. `make ci` and `make ci-local`
+  pass.
+- Documentation target: `current/supplier-inquiries.md` in the [areas index](current.md#areas).
+
+#### supplier-inquiries-implementation-audit
+
+Verify the full path from a brief to a rights-filtered answer before integrated backfill.
+
+- Serves: `supplier-inquiries` -- [Supplier inquiries](../design/spec.md#supplier-inquiries)
+- Agent status: CLEAR
+- Requires: `inquiry-response-evidence`
+- Dependencies: Both task records and the [audit checks](../guide/planning-workflow.md#implementation-audits).
+- User-visible outcome: Reproducible contact lists and response lineage with documented limits.
+- Scope boundary: CLI, access controls, contracts, evidence, supply and recovery. No live contact.
+- Data and artifact paths: `src/kn/`, `tests/`, `$DATA_DIR/inquiries/<run-id>/` and the task record.
+- Execution path: Repeat both fixture suites through the CLI. Withdraw rights between review
+  and export, then restore with a suppressed address and a restricted quote.
+- Acceptance gates: All six audit checks have evidence. No blocked channel or private value
+  reaches an unauthorized reader. Every finding has a disposition, no blocker remains and
+  fixes start with failing regressions. `make ci` and the database integration tests pass.
+- Documentation target: `current/supplier-inquiries.md` in the [areas index](current.md#areas).
+
 ### Integrated model and backfill -- `model-baseline`
 
 #### development-model-baseline
@@ -2928,7 +2995,8 @@ Release evaluation needs one integrated rebuild and backfill across the complete
 - Execution stage: MODEL
 - Requires: `data-interchange-implementation-audit`, `space-elt-implementation-audit`,
   `gdelt-elt-implementation-audit`, `microelectronics-elt-implementation-audit`,
-  `roboai-elt-implementation-audit`, `distedge-elt-implementation-audit`
+  `roboai-elt-implementation-audit`, `distedge-elt-implementation-audit`,
+  `supplier-inquiries-implementation-audit`
 - Human prerequisites: `authorize-distedge-sources`, `authorize-gdelt-collection`,
   `authorize-microelectronics-sources`, `authorize-roboai-sources`,
   `authorize-space-source-sampling`
@@ -2938,7 +3006,7 @@ Release evaluation needs one integrated rebuild and backfill across the complete
   [registered-subset check](current/data-contracts/model-baseline.md); the complete checkpoint
   also needs fixtures from every registered owner.
 - User-visible outcome: One compiled development baseline contains the identity, evidence, human
-  verification, supply/measurement, source/run, exchange and five domain models together.
+  verification, supply/measurement, inquiry, source/run, exchange and five domain models together.
   Runtime tasks can use these definitions without introducing another interpretation of a key,
   timestamp, unit, missing reason or review scope.
 - Scope boundary: Cross-contract compatibility, common traits and field IDs, constraints, seed
@@ -3113,7 +3181,7 @@ Security properties need one consolidated, repeatable proof.
 - Serves: `operations-hardening` -- [Operations hardening](../design/spec.md#operations-hardening)
 - Agent status: CLEAR
 - Requires: `reverse-proxy-auth`, `obsidian-export-implementation-audit`,
-  `inventree-exchange-implementation-audit`
+  `inventree-exchange-implementation-audit`, `supplier-inquiries-implementation-audit`
 - Human prerequisites: `approve-space-source-enablement`, `authorize-space-source-sampling`
 - Dependencies: none.
 - User-visible outcome: `make security` runs the checks for schema isolation, loader DDL denial,
@@ -3125,6 +3193,8 @@ Security properties need one consolidated, repeatable proof.
 - Execution path: Map each property in the specification to a test. Withdraw permission for one
   of two supporting claims and rebuild the mart and ZIP from the remaining permitted evidence.
   Repeat with both supports restricted and verify that the value disappears from both outputs.
+  Check that private inquiry lists and replies cannot leak through logs, analytics, vaults,
+  interchange packages or counterpart writes.
 - Acceptance gates: Every property has a passing test, and a planted violation fails each test.
 - Documentation target: `current/operations.md` listed in the [areas index](current.md#areas).
 
