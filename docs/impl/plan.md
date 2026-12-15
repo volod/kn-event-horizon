@@ -36,35 +36,6 @@ archive.
 
 ### Versioned exchange and synchronization -- `data-interchange`
 
-#### interchange-schema-evolution
-
-Both the interchange contract and counterpart schemas will change. Each change must be classified
-before it can break an exchange.
-
-- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
-- Agent status: CLEAR
-- Execution stage: MODEL
-- Dependencies: The [interchange contract](current/data-interchange.md).
-- User-visible outcome: `kn interchange diff` classifies contract changes as compatible, additive,
-  or breaking, and CI fails on an undersized version bump. Upgrade steps chain older packages to
-  the current version. The same classifier compares normalized external schema snapshots for
-  adapter profiles.
-- Scope boundary: A diff keyed by field ID; the version-bump gate; the upgrade-step format and
-  runner; extension data for unknown newer-minor fields; refusal of newer majors; older-version
-  export with a loss report; the external schema-fact model with its `compatible`,
-  `compatible_with_review`, and `breaking` classes. A second contract version exists only as a test
-  fixture.
-- Data and artifact paths: `contracts/interchange/upgrades/`, `src/kn/interchange/evolution/`,
-  `tests/interchange/`, `tests/fixtures/interchange/`.
-- Execution path: Write diff fixtures for every row of the specification's change table and every
-  external change type, then the classifier and the upgrade runner.
-- Acceptance gates: Each fixture change gets its declared class. An undersized bump fails the check.
-  A `0.1.0` fixture package read through the chain equals direct fixture serialization at that version.
-  Unknown newer-minor fields round-trip byte-identically, and a newer major is refused. An
-  older-version export with an unmappable field is refused with a loss report.
-- Documentation target: `current/data-interchange.md` listed in the
-  [areas index](current.md#areas).
-
 #### exchange-ledger-contracts
 
 Bindings, plans and receipts must have stable storage before synchronization algorithms or a live
@@ -151,8 +122,8 @@ A package must come back into KN as evidence, with its identity and provenance i
 
 - Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
 - Agent status: CLEAR
-- Requires: `interchange-schema-evolution`, `interchange-package-export`
-- Dependencies: none.
+- Requires: `interchange-package-export`
+- Dependencies: The [upgrade chain](current/data-interchange.md#upgrade-chain).
 - User-visible outcome: `kn interchange import <package>` commits the original ZIP as a blob
   capture and loads it through the engine. KN IDs resolve directly for the same producer, and
   identifiers and attributes resolve them for other producers. Each imported claim cites the
@@ -178,8 +149,8 @@ counterparts depend on it costs a major contract version.
 
 - Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
 - Agent status: CLEAR
-- Requires: `interchange-schema-evolution`, `exchange-ledger-contracts`,
-  `interchange-package-export`, `exchange-binding-ledger`, `interchange-package-import`
+- Requires: `exchange-ledger-contracts`, `interchange-package-export`,
+  `exchange-binding-ledger`, `interchange-package-import`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Counterpart adapters build on a verified, versioned boundary. The audit

@@ -34,6 +34,8 @@ from kn.identity.journal import Journal
 from kn.identity.lifecycle_reviews import Change, Reclassification, ReviewDetails
 from kn.identity.model import Assignment, Merge, Restore, Retire, SourceKey, Split
 from kn.identity.queries import inspect
+from kn.interchange.evolution.command import add_parser as add_interchange_parser
+from kn.interchange.evolution.command import operation as interchange_operation
 from kn.metadata import project_info
 from kn.operations import (
     contract_operation,
@@ -166,6 +168,7 @@ def build_parser(
             default=Path(os.environ.get("DATA_DIR", ".data")),
             help=tr.text("cli.data_dir_help"),
         )
+    add_interchange_parser(subcommands, parser_class, tr)
     return parser
 
 
@@ -323,7 +326,8 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 def _operation_exit(command: str, status: object) -> int:
     return int(
-        status == "purge_required" or (command == "source" and status in {"blocked", "failed"})
+        status in {"purge_required", "undersized"}
+        or (command == "source" and status in {"blocked", "failed"})
     )
 
 
@@ -379,6 +383,15 @@ def _run(args: argparse.Namespace, translator: Translator) -> dict[str, object]:
         return _run_source(args)
     if args.command == "book":
         return import_book_package(args.package, args.source, args.data_dir)
+    if args.command == "interchange":
+        return interchange_operation(
+            args.action,
+            args.before,
+            args.after,
+            check=args.check,
+            external=args.external,
+            profile=args.profile,
+        )
     if args.command == "vocabulary":
         if args.action == "export":
             return export_scheme(args.scheme, args.data_dir)

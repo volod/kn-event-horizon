@@ -79,9 +79,9 @@ The task left the plan. `interchange-schema-evolution`, `exchange-ledger-contrac
 [interchange contract](../current/data-interchange.md) in `Dependencies`.
 `data-interchange-implementation-audit` keeps its other requirements.
 
-`data-interchange` stays `planned`. The registry row links the current-state page. Diffs,
-packages, upgrade chains, and three-way sync are still open. Next agent priority is
-[`interchange-schema-evolution`](../plan.md#interchange-schema-evolution).
+`data-interchange` stays `planned`. The registry row links the current-state page. Packages and
+three-way sync were still open. The next agent priority was interchange schema evolution, accepted
+in [record 0089](0089-data-interchange-interchange-schema-evolution.md).
 
 Final `make plan-status`: 148 tasks, 124 agent, 24 human; agent tasks with human prerequisites
 81; BLOCKED BY HUMAN=10, CLEAR=110, HUMAN-GATED=14, RUN NEEDED=14; DELIVERY=139, MODEL=9.

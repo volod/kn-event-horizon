@@ -1,0 +1,362 @@
+{
+  "cases": [
+    {
+      "name": "documentation",
+      "classification": "compatible",
+      "change": "documentation",
+      "key": "part.mpn",
+      "before": {
+        "version": "0.1.0",
+        "fields": {
+          "part.mpn": {
+            "logical_type": "string",
+            "value_kind": "text",
+            "documentation": "MPN"
+          }
+        }
+      },
+      "after": {
+        "version": "0.2.0",
+        "fields": {
+          "part.mpn": {
+            "logical_type": "string",
+            "value_kind": "text",
+            "documentation": "Manufacturer part number"
+          }
+        }
+      }
+    },
+    {
+      "name": "constraint_clarification",
+      "classification": "compatible",
+      "change": "constraint_clarification",
+      "key": "part.mpn",
+      "before": {
+        "version": "0.1.0",
+        "fields": {
+          "part.mpn": {
+            "logical_type": "string",
+            "value_kind": "text",
+            "constraint": "length",
+            "accepts": "text"
+          }
+        }
+      },
+      "after": {
+        "version": "0.2.0",
+        "fields": {
+          "part.mpn": {
+            "logical_type": "string",
+            "value_kind": "text",
+            "constraint": "character length",
+            "accepts": "text"
+          }
+        }
+      }
+    },
+    {
+      "name": "new_optional_field",
+      "classification": "additive",
+      "change": "new_optional_field",
+      "key": "part.note",
+      "before": {
+        "version": "0.1.0",
+        "fields": {
+          "part.mpn": {
+            "logical_type": "string",
+            "value_kind": "text"
+          }
+        }
+      },
+      "after": {
+        "version": "0.2.0",
+        "fields": {
+          "part.mpn": {
+            "logical_type": "string",
+            "value_kind": "text"
+          },
+          "part.note": {
+            "logical_type": "string",
+            "value_kind": "text"
+          }
+        }
+      }
+    },
+    {
+      "name": "new_optional_class",
+      "classification": "additive",
+      "change": "new_optional_class",
+      "key": "class:core.widget",
+      "before": {
+        "version": "0.1.0",
+        "classes": {}
+      },
+      "after": {
+        "version": "0.2.0",
+        "classes": {
+          "core.widget": {
+            "kind": "object"
+          }
+        }
+      }
+    },
+    {
+      "name": "open_enum_value",
+      "classification": "additive",
+      "change": "open_enum_value",
+      "key": "lifecycle.status",
+      "before": {
+        "version": "0.1.0",
+        "fields": {
+          "lifecycle.status": {
+            "logical_type": "string",
+            "value_kind": "enum",
+            "enum": [
+              "active"
+            ],
+            "enum_open": true
+          }
+        }
+      },
+      "after": {
+        "version": "0.2.0",
+        "fields": {
+          "lifecycle.status": {
+            "logical_type": "string",
+            "value_kind": "enum",
+            "enum": [
+              "active",
+              "nrnd"
+            ],
+            "enum_open": true
+          }
+        }
+      }
+    },
+    {
+      "name": "rename",
+      "classification": "additive",
+      "change": "rename",
+      "key": "part.mpn",
+      "before": {
+        "version": "0.1.0",
+        "fields": {
+          "part.mpn": {
+            "logical_type": "string",
+            "value_kind": "text",
+            "storage_field_id": "part.mpn"
+          }
+        }
+      },
+      "after": {
+        "version": "0.2.0",
+        "fields": {
+          "part.mpn": {
+            "logical_type": "string",
+            "value_kind": "text",
+            "storage_field_id": "part.manufacturer_part_number",
+            "aliases": [
+              "part.mpn"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "deprecation",
+      "classification": "additive",
+      "change": "deprecation",
+      "key": "part.mpn",
+      "before": {
+        "version": "0.1.0",
+        "fields": {
+          "part.mpn": {
+            "logical_type": "string",
+            "value_kind": "text",
+            "compatibility": "stable"
+          }
+        }
+      },
+      "after": {
+        "version": "0.2.0",
+        "fields": {
+          "part.mpn": {
+            "logical_type": "string",
+            "value_kind": "text",
+            "compatibility": "deprecated"
+          }
+        }
+      }
+    },
+    {
+      "name": "removal",
+      "classification": "breaking",
+      "change": "removal",
+      "key": "part.note",
+      "before": {
+        "version": "0.1.0",
+        "fields": {
+          "part.note": {
+            "logical_type": "string",
+            "value_kind": "text"
+          }
+        }
+      },
+      "after": {
+        "version": "0.2.0",
+        "fields": {}
+      }
+    },
+    {
+      "name": "removal_class",
+      "classification": "breaking",
+      "change": "removal",
+      "key": "class:core.widget",
+      "before": {
+        "version": "0.1.0",
+        "classes": {
+          "core.widget": {
+            "kind": "object"
+          }
+        }
+      },
+      "after": {
+        "version": "0.2.0",
+        "classes": {}
+      }
+    },
+    {
+      "name": "type_change",
+      "classification": "breaking",
+      "change": "type_change",
+      "key": "part.mpn",
+      "before": {
+        "version": "0.1.0",
+        "fields": {
+          "part.mpn": {
+            "logical_type": "string",
+            "value_kind": "text"
+          }
+        }
+      },
+      "after": {
+        "version": "0.2.0",
+        "fields": {
+          "part.mpn": {
+            "logical_type": "integer",
+            "value_kind": "integer"
+          }
+        }
+      }
+    },
+    {
+      "name": "unit_change",
+      "classification": "breaking",
+      "change": "unit_change",
+      "key": "physical.weight",
+      "before": {
+        "version": "0.1.0",
+        "fields": {
+          "physical.weight": {
+            "logical_type": "number",
+            "value_kind": "decimal",
+            "unit": "g"
+          }
+        }
+      },
+      "after": {
+        "version": "0.2.0",
+        "fields": {
+          "physical.weight": {
+            "logical_type": "number",
+            "value_kind": "decimal",
+            "unit": "kg"
+          }
+        }
+      }
+    },
+    {
+      "name": "meaning_change",
+      "classification": "breaking",
+      "change": "meaning_change",
+      "key": "physical.weight",
+      "before": {
+        "version": "0.1.0",
+        "fields": {
+          "physical.weight": {
+            "logical_type": "string",
+            "value_kind": "text",
+            "meaning": "mass"
+          }
+        }
+      },
+      "after": {
+        "version": "0.2.0",
+        "fields": {
+          "physical.weight": {
+            "logical_type": "string",
+            "value_kind": "text",
+            "meaning": "weight"
+          }
+        }
+      }
+    },
+    {
+      "name": "optional_to_required",
+      "classification": "breaking",
+      "change": "optional_to_required",
+      "key": "part.mpn",
+      "before": {
+        "version": "0.1.0",
+        "fields": {
+          "part.mpn": {
+            "logical_type": "string",
+            "value_kind": "text",
+            "required": false
+          }
+        }
+      },
+      "after": {
+        "version": "0.2.0",
+        "fields": {
+          "part.mpn": {
+            "logical_type": "string",
+            "value_kind": "text",
+            "required": true
+          }
+        }
+      }
+    },
+    {
+      "name": "closed_enum_narrowed",
+      "classification": "breaking",
+      "change": "closed_enum_narrowed",
+      "key": "compliance.rohs_status",
+      "before": {
+        "version": "0.1.0",
+        "fields": {
+          "compliance.rohs_status": {
+            "logical_type": "string",
+            "value_kind": "enum",
+            "enum": [
+              "compliant",
+              "unknown"
+            ]
+          }
+        }
+      },
+      "after": {
+        "version": "0.2.0",
+        "fields": {
+          "compliance.rohs_status": {
+            "logical_type": "string",
+            "value_kind": "enum",
+            "enum": [
+              "compliant"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}
