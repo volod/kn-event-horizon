@@ -38,6 +38,10 @@ def render_result(translator: Translator, command: str, result: dict[str, object
 
 
 def _interchange_result(translator: Translator, result: dict[str, object]) -> str:
+    if result.get("status") == "exported":
+        return translator.text("cli.interchange_exported", **result)
+    if result.get("status") == "valid":
+        return translator.text("cli.interchange_valid", **result)
     if "required_bump" in result:
         return translator.text("cli.interchange_diff", **result)
     return translator.text("cli.interchange_external", **result)

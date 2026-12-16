@@ -1,8 +1,9 @@
-"""Run the shared book-rights fixture through every KN export path that exists today.
+"""Run the shared book-rights fixture through the rights-filtered paths that exist today.
 
-The Obsidian export, interchange packages, and analytics marts are later tasks; their suites run
-`check_export` too. Today's rights-filtered outputs are the book filter calls those exports use,
-canonical selection for an audience, the lineage view, and the reviewed SKOS export.
+Interchange packages pass the same fixture in `tests/interchange/test_package_rights.py`.
+The Obsidian export and analytics marts are later tasks; their suites run `check_export` too.
+Today's paths here are the book filter calls those exports use, canonical selection for an
+audience, the lineage view, and the reviewed SKOS export.
 """
 
 from collections import Counter

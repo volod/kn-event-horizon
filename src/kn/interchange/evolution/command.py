@@ -11,6 +11,7 @@ from kn.interchange.evolution.facts import diff_schemas
 from kn.interchange.evolution.facts_model import load_profile, load_snapshot
 from kn.interchange.evolution.model import Change, ContractReport, ExternalReport
 from kn.interchange.evolution.snapshot import load_contract_view
+from kn.interchange.export.command import add_package_parsers
 
 
 def add_parser(
@@ -36,6 +37,7 @@ def add_parser(
         "--external", action="store_true", help=translator.text("cli.interchange_external_help")
     )
     diff.add_argument("--profile", type=Path, help=translator.text("cli.interchange_profile_help"))
+    add_package_parsers(actions, translator)
 
 
 def operation(
