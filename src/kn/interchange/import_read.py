@@ -1,27 +1,28 @@
 """Open a package ZIP, upgrade it, and refuse a forbidden licence before any write."""
 
 import hashlib
-import json
 from collections.abc import Mapping, Sequence
 from typing import Any
 
 from kn.contracts.exports import artifact_json
 from kn.contracts.model import canonical
 from kn.interchange.errors import InterchangeError, problem
-from kn.interchange.evolution.model import UpgradeChain
+from kn.interchange.evolution.model import UpgradeChain, parse_version
 from kn.interchange.evolution.package import read_package
-from kn.interchange.export.package import (
-    LOSS_NAME,
-    MANIFEST_NAME,
-    read_members,
-    zip_members,
-)
 from kn.interchange.import_model import FORBIDDEN, PACKAGE_CODE, OpenedPackage
 from kn.interchange.model import (
     CONTRACT_VERSION,
     EXCLUSION_REASONS,
     InterchangeContract,
     document_name,
+)
+from kn.interchange.package_files import (
+    LOSS_NAME,
+    MANIFEST_NAME,
+    parse_object,
+    read_frame,
+    unique_objects,
+    zip_members,
 )
 from kn.interchange.validate import validate
 
@@ -30,20 +31,27 @@ def open_package(
     payload: bytes, contract: InterchangeContract, chain: UpgradeChain
 ) -> OpenedPackage:
     """Upgrade an older package, then validate it. A forbidden licence is refused."""
-    manifest, members = _manifest(payload)
-    records = _lines(manifest, members)
+    frame = read_frame(payload)
+    manifest = frame.manifest
+    records = [parse_object(line) for line in frame.lines()]
     version = str(manifest.get("contract_version"))
     extensions: tuple[str, ...] = ()
     if version == contract.version:
-        _current_documents(manifest, members, contract)
+        validate(manifest, "package_manifest", contract)
+        validate(frame.loss_report, "loss_report", contract)
     else:
+        skipped: tuple[str, ...] = ()
+        if parse_version(version) > parse_version(contract.version):
+            records, skipped = _known_classes(records, contract)
         records, extensions = _upgrade(records, version, contract, chain)
+        extensions = (*skipped, *extensions)
     prepared = tuple(_prepare(record, contract, extensions) for record in records)
     for record in prepared:
         name = document_name(contract, str(record.get("class")))
         if name is None:
             raise InterchangeError([problem(("class",), "reference", "use a known class")])
         validate(record, name, contract)
+    unique_objects(prepared)
     _rights(manifest, prepared)
     _lifecycle(prepared)
     return OpenedPackage(manifest, prepared, extensions)
@@ -76,29 +84,13 @@ def seal_package(
         watermark=watermark,
     )
     validate(manifest, "package_manifest", contract)
-    validate(json.loads(loss), "loss_report", contract)
+    validate(parse_object(loss), "loss_report", contract)
     members = {
         **files,
         LOSS_NAME: loss,
         MANIFEST_NAME: artifact_json(manifest).encode("ascii"),
     }
     return zip_members(members)
-
-
-def _manifest(payload: bytes) -> tuple[dict[str, Any], dict[str, bytes]]:
-    members = read_members(payload)
-    if MANIFEST_NAME not in members or LOSS_NAME not in members:
-        raise InterchangeError([problem((), "package", "require a manifest and a loss report")])
-    manifest = _object(members[MANIFEST_NAME])
-    _hashes(manifest, members)
-    return manifest, members
-
-
-def _current_documents(
-    manifest: dict[str, Any], members: dict[str, bytes], contract: InterchangeContract
-) -> None:
-    validate(manifest, "package_manifest", contract)
-    validate(_object(members[LOSS_NAME]), "loss_report", contract)
 
 
 def _upgrade(
@@ -118,6 +110,19 @@ def _upgrade(
     if not isinstance(upgraded, list):
         raise InterchangeError([problem(("records",), "package", "list package records")])
     return [item for item in upgraded if isinstance(item, dict)], read.extensions
+
+
+def _known_classes(
+    records: list[dict[str, Any]], contract: InterchangeContract
+) -> tuple[list[dict[str, Any]], tuple[str, ...]]:
+    """A newer minor may add a class. Its records are extensions, not a refusal."""
+    kept = [record for record in records if record.get("class") in contract.classes_by_id]
+    skipped = tuple(
+        f"class:{record.get('class')}"
+        for record in records
+        if record.get("class") not in contract.classes_by_id
+    )
+    return kept, skipped
 
 
 def _prepare(
@@ -205,48 +210,6 @@ def _authoritative(record: dict[str, Any]) -> set[tuple[str, str]]:
     return found
 
 
-def _lines(manifest: dict[str, Any], members: dict[str, bytes]) -> list[dict[str, Any]]:
-    records: list[dict[str, Any]] = []
-    for path in _paths(manifest, members):
-        for line in members[path].splitlines():
-            if not line.strip():
-                raise InterchangeError([problem(("files",), "manifest", "omit blank record lines")])
-            parsed = _object(line)
-            records.append(parsed)
-    return records
-
-
-def _paths(manifest: dict[str, Any], members: dict[str, bytes]) -> list[str]:
-    files = manifest.get("files")
-    if isinstance(files, list) and files:
-        return [
-            item["path"]
-            for item in files
-            if isinstance(item, dict) and isinstance(item.get("path"), str)
-        ]
-    return sorted(name for name in members if name.endswith(".jsonl"))
-
-
-def _hashes(manifest: dict[str, Any], members: dict[str, bytes]) -> None:
-    files = manifest.get("files")
-    if isinstance(files, list):
-        for item in files:
-            _file_hash(item, members)
-    digest = manifest.get("loss_report_sha256")
-    if isinstance(digest, str) and hashlib.sha256(members[LOSS_NAME]).hexdigest() != digest:
-        raise InterchangeError(
-            [problem(("loss_report_sha256",), "manifest", "hash the loss report")]
-        )
-
-
-def _file_hash(item: object, members: dict[str, bytes]) -> None:
-    if not isinstance(item, dict) or not isinstance(item.get("path"), str):
-        raise InterchangeError([problem(("files",), "manifest", "use a file entry")])
-    data = members.get(item["path"])
-    if data is None or hashlib.sha256(data).hexdigest() != item.get("sha256"):
-        raise InterchangeError([problem(("files",), "manifest", "hash each package file")])
-
-
 def _with_identity(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """The upgrade reader names every record with a kn: id. Observations borrow their subject."""
     adapted: list[dict[str, Any]] = []
@@ -260,16 +223,6 @@ def _with_identity(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
             copy["kn_id"] = subject
         adapted.append(copy)
     return adapted
-
-
-def _object(data: bytes | str) -> dict[str, Any]:
-    try:
-        parsed = json.loads(data)
-    except (json.JSONDecodeError, UnicodeDecodeError):
-        raise InterchangeError([problem((), "package", "use UTF-8 JSON")]) from None
-    if not isinstance(parsed, dict):
-        raise InterchangeError([problem((), "type", "use a JSON object")])
-    return parsed
 
 
 def _jsonl(records: Sequence[Mapping[str, Any]]) -> bytes:

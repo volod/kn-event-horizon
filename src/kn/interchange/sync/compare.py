@@ -1,7 +1,8 @@
 """Three-way sync actions and echo suppression.
 
-Equality is canonical JSON. A counterpart value equal to the last value KN wrote is an echo:
-it confirms the binding and creates no claim. Rank order is the evidence update-policy order.
+The sync state compares canonical JSON. A counterpart value that `echoes` the last value KN
+wrote, in the counterpart's own representation, is an echo: it confirms the binding and creates
+no claim. Rank order is the evidence update-policy order.
 A higher rank has the lower index. Equal ranks do not win, so a KN-owned field opens a review
 instead of being overwritten.
 """
@@ -9,6 +10,7 @@ instead of being overwritten.
 from kn.evidence.policy import RANK_ORDER
 from kn.interchange.ledger.keys import value_hash, value_text
 from kn.interchange.ledger.model import ValueHash
+from kn.interchange.sync.echo import echoes
 from kn.interchange.sync.model import (
     ACTION_CLAIM,
     ACTION_NONE,
@@ -18,8 +20,6 @@ from kn.interchange.sync.model import (
     Decision,
     FieldView,
 )
-
-_IMPORTS = frozenset({"counterpart_changed", "both_changed"})
 
 
 def snapshot(version: str, value: object) -> ValueHash:
@@ -69,8 +69,13 @@ def decide(view: FieldView) -> Decision:
 
 
 def _import(view: FieldView, state: str) -> Decision:
-    last = None if view.last_write is None else value_text(view.last_write)
-    if last is not None and value_text(view.counterpart) == last and state in _IMPORTS:
+    if view.last_write is not None and echoes(
+        view.last_write,
+        view.counterpart,
+        value_kind=view.value_kind,
+        unit=view.unit,
+        scale=view.scale,
+    ):
         return Decision(state, ACTION_NONE, None, True, False)
     claim = Claim(view.field_id, value_text(view.counterpart), view.claim_rank)
     loses = _rank(view.claim_rank) >= _rank(view.kn_rank)

@@ -186,7 +186,8 @@ def _apply(
 ) -> int:
     before = _claim_count(connection)
     at = fetched_at(str(opened.manifest["as_of"]))
-    inactive = inactive_ids(journal.state(), opened.records, package_producer, same=same)
+    state = journal.state()
+    inactive = inactive_ids(state, opened.records, package_producer, same=same)
     profiles = load_profiles()
     planned = plan_import(
         opened,
@@ -197,6 +198,7 @@ def _apply(
         record_id=record_id,
         fetch_id=fetch_id,
         inactive=inactive,
+        tracked=state.record_versions,
     )
     try:
         if same:

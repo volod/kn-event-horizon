@@ -1,14 +1,17 @@
-"""Send one field write and recover it by reading the counterpart."""
+"""Send one field write and recover it by reading the counterpart.
+
+Sessions in other processes may perform the same write. The intent append is the claim on the
+call: only the caller whose append stored the intent sends. A receipt is appended under the
+journal lock only when the operation has none, so a second reader returns the first receipt.
+"""
 
 import json
 import logging
+from collections.abc import Sequence
 
-from kn.interchange.ledger.keys import digest, plan_target, value_hash, value_text
+from kn.interchange.ledger.keys import value_hash, value_text
 from kn.interchange.ledger.model import (
-    Approval,
-    FieldSync,
     Operation,
-    Plan,
     Provenance,
     Receipt,
     ValueHash,
@@ -16,14 +19,14 @@ from kn.interchange.ledger.model import (
 from kn.interchange.ledger.refs import operation_identity
 from kn.interchange.model import InterchangeContract
 from kn.interchange.sync.compare import comparison_state
+from kn.interchange.sync.echo import echoes
 from kn.interchange.sync.errors import refuse
-from kn.interchange.sync.journal import Journal
+from kn.interchange.sync.journal import Event, Journal
 from kn.interchange.sync.model import Counterpart, Intent, Write
+from kn.interchange.sync.rows import approval_row, intent_row, plan_row, receipt_row, sync_row
 
 logger = logging.getLogger(__name__)
 
-_APPROVER = "sync"
-_PURPOSE = "workflow"
 _READ_VERSION = "read"
 
 
@@ -37,25 +40,27 @@ def perform(
     """Send `write` once. A later call with the same plan reads the counterpart instead."""
     if write.owner != "kn":
         raise refuse("ownership", "write only a kn-owned field")
-    intent = _intent(catalog, provenance, write)
+    intent = intent_row(catalog, provenance, write)
     stored = _receipt_for(journal, intent.operation)
     if stored is not None:
         return stored
     if _intent_for(journal, intent.operation) is None:
-        _begin(journal, intent)
-        _send(counterpart, intent)
+        if _begin(journal, intent):
+            _send(counterpart, intent)
     else:
         intent = _intent_for(journal, intent.operation) or intent
-    return _finish(journal, counterpart, intent)
+    return _finish(journal, catalog, counterpart, intent)
 
 
-def recover(journal: Journal, counterpart: Counterpart) -> tuple[Receipt, ...]:
+def recover(
+    journal: Journal, catalog: InterchangeContract, counterpart: Counterpart
+) -> tuple[Receipt, ...]:
     """Finish every intent that has no receipt. Each one is read, not sent again."""
     finished = []
     for intent in _intents(journal):
         if _receipt_for(journal, intent.operation) is not None:
             continue
-        finished.append(_finish(journal, counterpart, intent))
+        finished.append(_finish(journal, catalog, counterpart, intent))
     if finished:
         logger.info(
             "recovered exchange ledger counterpart=%s receipts=%s",
@@ -65,86 +70,16 @@ def recover(journal: Journal, counterpart: Counterpart) -> tuple[Receipt, ...]:
     return tuple(finished)
 
 
-def _intent(catalog: InterchangeContract, provenance: Provenance, write: Write) -> Intent:
-    operation = Operation(
-        counterpart_id=write.binding.counterpart_id,
-        plan_version=_plan_version(write),
-        resource=write.binding.resource,
-        counterpart_key=write.binding.counterpart_key,
-        binding_version=write.binding.binding_version,
-        field_id=write.field_id,
-        action="update",
-        sequence=1,
-        owner=write.owner,
-        rights=write.rights,
-        before_version=write.base.version,
-        before_hash=write.base.digest,
-        after_version=write.after.version,
-        after_hash=write.after.digest,
-    )
-    return Intent(
-        operation=operation,
-        base=write.base,
-        kn=write.after,
-        intended=write.after,
-        provenance=provenance,
-        rights=write.rights,
-        contract_version=catalog.version,
-        contract_digest=catalog.digest,
-        recorded_at=write.recorded_at,
-    )
-
-
-def _plan_version(write: Write) -> str:
-    return digest(
-        {
-            "after": write.after.digest,
-            "base": write.base.digest,
-            "binding": write.binding.binding_version,
-            "field": write.field_id,
-            "kind": "sync-plan",
-            "resource": write.binding.resource,
-        }
-    )
-
-
-def _begin(journal: Journal, intent: Intent) -> None:
-    plan = _plan(intent)
-    journal.append(
+def _begin(journal: Journal, intent: Intent) -> int:
+    """Store the plan and intent. Zero means another session stored them first."""
+    plan = plan_row(intent)
+    return journal.append(
         (
             ("plan", plan),
             ("operation", intent.operation),
-            ("approval", _approval(intent, plan)),
+            ("approval", approval_row(intent, plan)),
             ("intent", intent),
         )
-    )
-
-
-def _plan(intent: Intent) -> Plan:
-    operation = intent.operation
-    return Plan(
-        counterpart_id=operation.counterpart_id,
-        plan_version=operation.plan_version,
-        status="approved",
-        created_at=intent.recorded_at,
-        contract_version=intent.contract_version,
-        contract_digest=intent.contract_digest,
-        rights=intent.rights,
-        provenance=intent.provenance,
-    )
-
-
-def _approval(intent: Intent, plan: Plan) -> Approval:
-    return Approval(
-        counterpart_id=plan.counterpart_id,
-        plan_version=plan.plan_version,
-        decision="approved",
-        approver=_APPROVER,
-        approved_at=intent.recorded_at,
-        purpose=_PURPOSE,
-        target_digest=plan_target(plan, (intent.operation,)),
-        rights=intent.rights,
-        provenance=intent.provenance,
     )
 
 
@@ -158,64 +93,45 @@ def _send(counterpart: Counterpart, intent: Intent) -> None:
     )
 
 
-def _finish(journal: Journal, counterpart: Counterpart, intent: Intent) -> Receipt:
+def _finish(
+    journal: Journal, catalog: InterchangeContract, counterpart: Counterpart, intent: Intent
+) -> Receipt:
     operation = intent.operation
     observed = _observed(
         intent,
         counterpart.read(operation.resource, operation.counterpart_key, operation.field_id),
     )
-    state = comparison_state(intent.base.value, intent.kn.value, observed.value)
-    sync = _sync(intent, observed, state)
-    outcome = "read_back_equal" if observed == intent.intended else "read_back_differs"
-    receipt = _receipt(intent, observed, state, outcome)
-    journal.append((("sync", sync), ("receipt", receipt)))
+    landed = _landed(catalog, operation.field_id, intent.intended, observed)
+    state = (
+        "in_sync"
+        if landed
+        else comparison_state(intent.base.value, intent.kn.value, observed.value)
+    )
+    sync = sync_row(intent, observed, state)
+    outcome = "read_back_equal" if landed else "read_back_differs"
+    receipt = receipt_row(intent, observed, state, outcome)
+    with journal.locked() as locked:
+        stored = _receipt_in(locked.events, operation)
+        if stored is not None:
+            return stored
+        locked.append((("sync", sync), ("receipt", receipt)))
     return receipt
 
 
-def _sync(intent: Intent, observed: ValueHash, state: str) -> FieldSync:
-    operation = intent.operation
-    return FieldSync(
-        counterpart_id=operation.counterpart_id,
-        resource=operation.resource,
-        counterpart_key=operation.counterpart_key,
-        binding_version=operation.binding_version,
-        field_id=operation.field_id,
-        owner=operation.owner,
-        sync_state=state,
-        base=intent.base,
-        kn=intent.kn,
-        counterpart=observed,
-    )
-
-
-def _receipt(intent: Intent, observed: ValueHash, state: str, outcome: str) -> Receipt:
-    operation = intent.operation
-    return Receipt(
-        counterpart_id=operation.counterpart_id,
-        plan_version=operation.plan_version,
-        resource=operation.resource,
-        counterpart_key=operation.counterpart_key,
-        binding_version=operation.binding_version,
-        field_id=operation.field_id,
-        owner=operation.owner,
-        action=operation.action,
-        outcome=outcome,
-        sync_state=state,
-        base=intent.base,
-        kn=intent.kn,
-        counterpart=observed,
-        written=intent.intended,
-        read_back=observed,
-        recorded_at=intent.recorded_at,
-        rights=intent.rights,
-        contract_version=intent.contract_version,
-        contract_digest=intent.contract_digest,
-        provenance=intent.provenance,
-        verification=None,
-        loss_kind=None,
-        conflict_kind=None,
-        conflict_field_id=None,
-        conflict_opened_at=None,
+def _landed(
+    catalog: InterchangeContract, field_id: str, intended: ValueHash, observed: ValueHash
+) -> bool:
+    """The counterpart holds the written value, perhaps in its own form. No scale is declared
+    for a receipt, so a value the counterpart rounded reads back as different."""
+    if observed == intended:
+        return True
+    spec = catalog.fields_by_id.get(field_id)
+    return echoes(
+        json.loads(intended.value),
+        json.loads(observed.value),
+        value_kind=None if spec is None else spec.value_kind,
+        unit=None if spec is None else spec.unit,
+        scale=None,
     )
 
 
@@ -248,8 +164,12 @@ def _intent_for(journal: Journal, operation: Operation) -> Intent | None:
 
 
 def _receipt_for(journal: Journal, operation: Operation) -> Receipt | None:
+    return _receipt_in(journal.read(), operation)
+
+
+def _receipt_in(events: Sequence[Event], operation: Operation) -> Receipt | None:
     identity = operation_identity(operation)
-    for kind, body in journal.read():
+    for kind, body in events:
         if kind == "receipt" and isinstance(body, Receipt) and operation_identity(body) == identity:
             return body
     return None

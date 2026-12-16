@@ -1519,9 +1519,12 @@ loss, governed by the [human verification design](human-verification.md#rebuild-
 **Package.** `kn interchange export` writes a ZIP with `manifest.json` and one JSON Lines file per
 class in deterministic order. The manifest holds the contract version, producer instance ID, as-of
 snapshot, watermark, scope and filters, counts and excluded counts, per-file SHA-256, rights
-profile, and generator digest. A package is full or a delta since a watermark, is written
-atomically and verified, and is never partial. `kn interchange validate` checks a package against
-its declared version. `kn interchange import` treats a package as a source through the
+profile, and generator digest. The scope names every class the export covered, including a class
+with no records. A package is full or a delta since a watermark, is written atomically and
+verified, and is never partial. Validation and import read the same frame: a package whose
+members, hashes, or record counts disagree with its manifest, or that lists an object twice, is
+refused by both. `kn interchange validate` checks a package against its declared version. `kn
+interchange import` treats a package as a source through the
 [ingestion engine](#ingestion-engine) under the same update policies. A package never clears or
 deletes anything by omission.
 
@@ -1535,8 +1538,10 @@ deletes anything by omission.
 
 CI fails when a version bump is smaller than its classification. An upgrade step in
 `contracts/interchange/upgrades/` is a pure data transformation with fixtures. Readers accept any
-supported version by chaining steps. Fields from a newer minor are kept as extension data and
-round-tripped, and a newer major is refused with a diagnostic. During development every version
+supported version by chaining steps. Fields and classes from a newer minor are kept as extension
+data: a reader keeps them on the record and round-trips them, and an import keeps them in the
+archived package without a claim, so a later reader version can replay them. A newer major is
+refused with a diagnostic. During development every version
 with an upgrade chain to the current one is supported. After release the current and previous
 majors are supported for a declared deprecation window. An export may target an older supported
 version only when every exported field maps back. Otherwise it is refused with a loss report.
@@ -1565,7 +1570,11 @@ field has two owners.
 
 **Echo suppression.** When an import reads a counterpart value equal to the last value KN wrote to
 that bound field, the value is an echo of KN's own data. It confirms the binding and creates no
-claim. Only values that differ from KN's last write are counterpart claims, at the counterpart's
+claim. Equality allows for the counterpart's representation: a number with other trailing zeros,
+in another unit of the same quantity, or rounded to the scale the adapter profile declares for that
+counterpart field, and text whose whitespace the counterpart trimmed or collapsed, are the same
+value. A read-back after a write uses the same equality. Only values that differ from KN's last
+write are counterpart claims, at the counterpart's
 source rank. KN's own exports therefore never come back as owner entries that would freeze them.
 
 A three-way comparison of base, KN current, and counterpart current gives:
@@ -1585,12 +1594,15 @@ Evaluation:
   on an undersized bump.
 - Two exports of one snapshot are byte-identical. Exporting and then importing into an empty
   rebuild reproduces objects, KN IDs, values, missing reasons, and provenance references.
+- A full package and its delta give the same current facts whichever is imported first, and a
+  repeated import adds nothing. A package with a member, hash, or count that disagrees with its
+  manifest is refused by validation and import.
 - A `0.1.0` fixture package read through the upgrade chain equals a current export of the same
   data. Unknown newer-minor fields round-trip, and a newer major is refused.
 - Restricted-rights fields are absent and counted as excluded in the manifest.
 - Snapshot diff fixtures classify each external change type correctly.
 - Three-way fixtures cover every sync state, and the ledger replays to identical bindings. An
-  echoed value creates no claim.
+  echoed value creates no claim, including one that differs only by rounding, unit, or whitespace.
 
 Negative result: a change that no upgrade step can carry without loss needs a new major version
 with a documented loss report. A counterpart version whose diff breaks a mapped field gets a new
@@ -2195,7 +2207,7 @@ ready required tasks in written order before optional work.
 | 10 | `part-supply-model` | shipped | Every vendor coverage group maps or records an exclusion; part, variant, offer, price, and substitute fixtures pass | [Coverage matrix, supply contract and attribute dictionary](../impl/current/part-supply-model.md) |
 | 11 | `source-management` | shipped | Catalogue import, lifecycle decisions, bounded sampling, enablement validation, error mapping and onboarding fixture checks pass; run status matches fixtures | [Catalogue, crawler validation, onboarding and status](../impl/current/source-management.md) |
 | 12 | `ingestion-engine` | planned | Failure-mode fixtures yield declared statuses without cursor jumps; two rebuilds produce identical canonical tables; a prefetched package gives one snapshot from every location; auth profiles, keyed request templates and HTML pages report each failed key with its code and replay from WARC | [HTTP and curated snapshots, replay and checkpoints](../impl/current/ingestion-engine.md) |
-| 13 | `data-interchange` | planned | Contract diffs enforce version bumps; packages reproduce and round-trip; upgrade chains and three-way sync fixtures pass | [Data interchange](../impl/current/data-interchange.md) |
+| 13 | `data-interchange` | shipped | Contract diffs enforce version bumps; packages reproduce and round-trip; upgrade chains and three-way sync fixtures pass | [Data interchange](../impl/current/data-interchange.md) |
 | 14 | `inventree-exchange` | planned | The target release imports deterministically; approved plans apply idempotently with read-back; schema drift blocks writes; the upgrade check classifies candidate releases; `vl-itree` passes read and write exchange | - |
 | 15 | `obsidian-export` | planned | Fixture vault verifies hashes and links, excludes restricted rights and secrets, and reproduces identically | - |
 | 16 | `space-elt` | planned | Permitted live samples load; launch, catalog, count, and tariff semantics are never conflated; rebuild reproduces the domain | - |

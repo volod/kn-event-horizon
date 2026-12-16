@@ -11,7 +11,6 @@ from kn.evidence.ranking import RankTable
 from kn.interchange.errors import InterchangeError
 from kn.interchange.evolution.chain import load_chain
 from kn.interchange.evolution.model import UpgradeChain
-from kn.interchange.export.package import LOSS_NAME, MANIFEST_NAME, zip_members
 from kn.interchange.export.query import _provenance
 from kn.interchange.import_identity import load_profiles
 from kn.interchange.import_load import plan_import
@@ -20,6 +19,7 @@ from kn.interchange.import_read import open_package, seal_package
 from kn.interchange.importer import import_package
 from kn.interchange.load import load
 from kn.interchange.model import CONTRACT_VERSION, EXCLUSION_REASONS, InterchangeContract
+from kn.interchange.package_files import LOSS_NAME, MANIFEST_NAME, zip_members
 from kn.quality.project_root import discover_project_root
 from kn.supply.contract import supply_contract
 from tests.interchange.builders import FETCHED, ORG, PART, attribute, not_stated, stated
@@ -121,6 +121,18 @@ def test_newer_minor_extension_is_reported_and_not_kept() -> None:
     assert "part.future_code" not in field_ids
 
 
+def test_newer_minor_record_of_an_unknown_class_is_reported_and_not_kept() -> None:
+    contract = load(discover_project_root())
+    future = {"class": "core.future_class", "fields": [], "kn_id": ORG}
+    payload = _legacy(_part(contract), "0.2.0", extra=future)
+    opened = open_package(payload, contract, _chain())
+    assert [record["class"] for record in opened.records] == ["core.manufacturer_part"]
+    assert opened.extensions == ("class:core.future_class",)
+    with pytest.raises(InterchangeError, match="use a known class"):
+        current = _legacy(_part(contract), CONTRACT_VERSION, extra=future, digest=contract.digest)
+        open_package(current, contract, _chain())
+
+
 def test_supply_fixture_package_opens() -> None:
     contract = load(discover_project_root())
     built = supply_package(contract)
@@ -163,21 +175,28 @@ def _sealed(*records: dict[str, object], rights: str = "permitted") -> bytes:
     )
 
 
-def _legacy(record: dict[str, object], version: str) -> bytes:
+def _legacy(
+    record: dict[str, object],
+    version: str,
+    *,
+    extra: dict[str, object] | None = None,
+    digest: str = _DIGEST,
+) -> bytes:
     body = dict(record)
-    line = (canonical(body) + "\n").encode("ascii")
+    lines = [body] if extra is None else [body, extra]
+    line = "".join(canonical(item) + "\n" for item in lines).encode("ascii")
     path = "classes/core.manufacturer_part.jsonl"
     loss = artifact_json({"contract_version": version, "items": []}).encode("ascii")
     manifest = {
         "as_of": FETCHED,
-        "contract_digest": _DIGEST,
+        "contract_digest": digest,
         "contract_version": version,
-        "counts": {"files": 1, "records": 1},
+        "counts": {"files": 1, "records": len(lines)},
         "excluded_counts": [{"count": 0, "reason": reason} for reason in EXCLUSION_REASONS],
         "files": [
             {
                 "class": "core.manufacturer_part",
-                "count": 1,
+                "count": len(lines),
                 "media_type": "application/x-ndjson",
                 "path": path,
                 "sha256": hashlib.sha256(line).hexdigest(),

@@ -15,7 +15,8 @@ _LOG = logging.getLogger(__name__)
 
 
 def load_chain(path: Path) -> UpgradeChain:
-    """Load `chain.json`. Each version starts at most one step, and each step moves forward."""
+    """Load `chain.json`. Each version starts at most one step, each step moves forward, and
+    every step reaches the current version, so no committed step silently supports nothing."""
     try:
         chain = UpgradeChain.model_validate(read_document(path))
     except ValidationError:
@@ -25,6 +26,8 @@ def load_chain(path: Path) -> UpgradeChain:
     targets: set[str] = set()
     for step in chain.steps:
         _check_step(step, sources, targets)
+    for step in chain.steps:
+        _check_reaches(chain, step)
     return chain
 
 
@@ -90,6 +93,17 @@ def _check_step(step: UpgradeStep, sources: set[str], targets: set[str]) -> None
         raise ContractError(("steps",), "upgrade", "rename each field once")
     sources.add(step.from_version)
     targets.add(step.to_version)
+
+
+def _check_reaches(chain: UpgradeChain, step: UpgradeStep) -> None:
+    cursor: UpgradeStep | None = step
+    for _ in chain.steps:
+        if cursor is None:
+            break
+        if cursor.to_version == chain.current:
+            return
+        cursor = _step_from(chain, cursor.to_version)
+    raise ContractError(("steps",), "upgrade", "connect each step to the current version")
 
 
 def _apply(document: dict[str, Any], step: UpgradeStep) -> dict[str, Any]:

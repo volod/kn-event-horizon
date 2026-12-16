@@ -6,6 +6,7 @@ from dataclasses import fields, is_dataclass
 from datetime import datetime
 from typing import Union, get_args, get_origin
 
+from kn.contracts.model import canonical
 from kn.evidence.lineage import instant
 from kn.interchange.ledger.model import (
     Approval,
@@ -41,8 +42,6 @@ TYPES: dict[str, type[object]] = {
 
 def encode(kind: str, body: object) -> str:
     """One canonical journal line. The kind selects the body type on read."""
-    from kn.contracts.model import canonical
-
     return canonical({"body": dump(body), "kind": kind})
 
 

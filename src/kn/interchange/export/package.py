@@ -1,12 +1,10 @@
 """Deterministic package bytes, verification, and an atomic publish."""
 
 import hashlib
-import io
 import logging
 import re
 from collections.abc import Callable
 from pathlib import Path
-from zipfile import ZIP_STORED, BadZipFile, ZipFile, ZipInfo
 
 from kn.archive.files import mkdirs, publish, synced_write
 from kn.contracts.exports import artifact_json
@@ -15,16 +13,27 @@ from kn.evidence.ranking import Audience
 from kn.interchange.errors import InterchangeError, problem
 from kn.interchange.export.model import Snapshot
 from kn.interchange.export.select import select
-from kn.interchange.model import CONTRACT_VERSION, EXCLUSION_REASONS, InterchangeContract
+from kn.interchange.model import (
+    CONTRACT_VERSION,
+    EXCLUSION_REASONS,
+    InterchangeContract,
+    document_name,
+)
+from kn.interchange.package_files import (
+    LOSS_NAME,
+    MANIFEST_NAME,
+    PackageFrame,
+    parse_object,
+    read_file,
+    read_frame,
+    unique_objects,
+    zip_members,
+)
 from kn.interchange.validate import validate
 
 _LOG = logging.getLogger(__name__)
-_ZIP_DATE = (1980, 1, 1, 0, 0, 0)
-_ENCRYPTED = 0x1
 _PRODUCER = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
 _GENERATOR = hashlib.sha256(b"kn.interchange.export 0.1.0\n").hexdigest()
-MANIFEST_NAME = "manifest.json"
-LOSS_NAME = "loss-report.json"
 PACKAGE_NAME = "package.zip"
 PARTIAL_NAME = ".package.zip.partial"
 _HOLDER = "owner"
@@ -56,27 +65,25 @@ def build_package(
         watermark=watermark,
         rights_profile=rights_profile,
         excluded=chosen.excluded,
+        scope=_scope(contract, classes),
     )
     validate(loss, "loss_report", contract)
     validate(manifest, "package_manifest", contract)
     members[LOSS_NAME] = loss_bytes
     members[MANIFEST_NAME] = artifact_json(manifest).encode("ascii")
-    payload = _zip(members)
+    payload = zip_members(members)
     verify_bytes(payload, contract)
     return payload
 
 
 def verify_bytes(payload: bytes, contract: InterchangeContract) -> dict[str, int | str]:
     """Check a package against the contract version it declares."""
-    members = _read_zip(payload)
-    return _verify_members(members, contract)
+    return _verify_members(read_frame(payload), contract)
 
 
 def verify_package(path: Path, contract: InterchangeContract) -> dict[str, int | str]:
     """Check a package file. A link or a partial archive is refused."""
-    if path.is_symlink() or not path.is_file():
-        raise InterchangeError([problem((), "package", "read a package file")])
-    return verify_bytes(path.read_bytes(), contract)
+    return verify_bytes(read_file(path), contract)
 
 
 def publish_package(data_dir: Path, payload: bytes, check: Callable[[bytes], None]) -> Path:
@@ -135,6 +142,7 @@ def _manifest(
     watermark: str | None,
     rights_profile: str,
     excluded: dict[str, int],
+    scope: list[str],
 ) -> dict[str, object]:
     entries: list[dict[str, object]] = []
     records = 0
@@ -164,17 +172,20 @@ def _manifest(
         "loss_report_sha256": hashlib.sha256(loss).hexdigest(),
         "producer_instance_id": producer_instance_id,
         "rights": {"basis": _BASIS, "holder": _HOLDER, "profile": rights_profile},
-        "scope": {"classes": [str(entry["class"]) for entry in entries], "filters": []},
+        "scope": {"classes": scope, "filters": []},
         "watermark": watermark,
     }
 
 
-def _verify_members(
-    members: dict[str, bytes], contract: InterchangeContract
-) -> dict[str, int | str]:
-    if MANIFEST_NAME not in members or LOSS_NAME not in members:
-        raise InterchangeError([problem((), "package", "require a manifest and a loss report")])
-    manifest = _object(members[MANIFEST_NAME], "package_manifest", contract)
+def _scope(contract: InterchangeContract, classes: frozenset[str] | None) -> list[str]:
+    """Every object class this export covered, with or without records. The reader exports
+    object classes, so an observation or relation class is never in scope."""
+    covered = {key for key, spec in contract.classes_by_id.items() if spec.kind == "object"}
+    return sorted(covered if classes is None else covered & classes)
+
+
+def _verify_members(frame: PackageFrame, contract: InterchangeContract) -> dict[str, int | str]:
+    manifest = frame.manifest
     if manifest.get("contract_version") != contract.version:
         raise InterchangeError(
             [problem(("contract_version",), "version", "use interchange contract 0.1.0")]
@@ -183,118 +194,18 @@ def _verify_members(
         raise InterchangeError(
             [problem(("contract_digest",), "version", "use the digest of this contract")]
         )
-    loss = members[LOSS_NAME]
-    if hashlib.sha256(loss).hexdigest() != manifest.get("loss_report_sha256"):
-        raise InterchangeError(
-            [problem(("loss_report_sha256",), "manifest", "hash the loss report")]
-        )
-    _object(loss, "loss_report", contract)
-    files = manifest.get("files")
-    if not isinstance(files, list):
-        raise InterchangeError([problem(("files",), "manifest", "list package files")])
-    expected = {
-        MANIFEST_NAME,
-        LOSS_NAME,
-        *(item["path"] for item in files if isinstance(item, dict)),
-    }
-    if set(members) != expected:
-        raise InterchangeError([problem(("files",), "manifest", "list each package file once")])
-    records = 0
-    for item in files:
-        records += _file(members, item, contract)
+    validate(manifest, "package_manifest", contract)
+    validate(frame.loss_report, "loss_report", contract)
+    records = [parse_object(line) for line in frame.lines()]
+    for record in records:
+        name = document_name(contract, str(record.get("class")))
+        validate(record, name or "object_record", contract)
+    unique_objects(records)
     return {
         "contract_version": contract.version,
-        "files": len(files),
-        "records": records,
+        "files": len(frame.files),
+        "records": len(frame.lines()),
     }
-
-
-def _file(members: dict[str, bytes], item: object, contract: InterchangeContract) -> int:
-    if not isinstance(item, dict) or not isinstance(item.get("path"), str):
-        raise InterchangeError([problem(("files",), "manifest", "use a file entry")])
-    path = item["path"]
-    data = members.get(path)
-    if data is None or hashlib.sha256(data).hexdigest() != item.get("sha256"):
-        raise InterchangeError([problem(("files",), "manifest", "hash each package file")])
-    count = 0
-    for line in data.splitlines():
-        if not line:
-            raise InterchangeError([problem(("files",), "manifest", "omit blank record lines")])
-        schema = "object_record"
-        _object(line, schema, contract)
-        count += 1
-    if count != item.get("count"):
-        raise InterchangeError([problem(("counts", "records"), "manifest", "count the records")])
-    return count
-
-
-def _object(data: bytes, schema_name: str, contract: InterchangeContract) -> dict[str, object]:
-    import json
-
-    try:
-        document = json.loads(data)
-    except json.JSONDecodeError:
-        raise InterchangeError([problem((), "package", "use UTF-8 JSON")]) from None
-    if not isinstance(document, dict):
-        raise InterchangeError([problem((), "type", "use a JSON object")])
-    class_id = document.get("class")
-    if schema_name == "object_record" and isinstance(class_id, str):
-        name = contract.classes_by_id.get(class_id)
-        if name is not None:
-            from kn.interchange.model import document_name
-
-            schema_name = document_name(contract, class_id) or schema_name
-    validate(document, schema_name, contract)
-    return document
-
-
-def read_members(payload: bytes) -> dict[str, bytes]:
-    """Package members, using the same path checks as verification."""
-    return _read_zip(payload)
-
-
-def zip_members(members: dict[str, bytes]) -> bytes:
-    """Deterministic stored ZIP. Names are sorted and timestamps are fixed."""
-    return _zip(members)
-
-
-def _read_zip(payload: bytes) -> dict[str, bytes]:
-    try:
-        archive = ZipFile(io.BytesIO(payload))
-    except BadZipFile:
-        raise InterchangeError([problem((), "package", "refuse an incomplete package")]) from None
-    names = [info.filename for info in archive.infolist()]
-    if len(names) != len(set(names)):
-        raise InterchangeError([problem(("files",), "manifest", "list each package file once")])
-    members: dict[str, bytes] = {}
-    for info in archive.infolist():
-        if info.is_dir() or info.flag_bits & _ENCRYPTED or not _safe(info.filename):
-            raise InterchangeError(
-                [problem(("files",), "manifest", "use a relative path without traversal")]
-            )
-        members[info.filename] = archive.read(info)
-    return members
-
-
-def _zip(members: dict[str, bytes]) -> bytes:
-    buffer = io.BytesIO()
-    with ZipFile(buffer, "w") as archive:
-        for name in sorted(members):
-            info = ZipInfo(filename=name, date_time=_ZIP_DATE)
-            info.compress_type = ZIP_STORED
-            info.external_attr = 0o644 << 16
-            archive.writestr(info, members[name])
-    return buffer.getvalue()
-
-
-def _safe(path: str) -> bool:
-    return (
-        bool(path)
-        and not path.startswith("/")
-        and "\\" not in path
-        and ".." not in path.split("/")
-        and "//" not in path
-    )
 
 
 def _producer(value: str) -> None:

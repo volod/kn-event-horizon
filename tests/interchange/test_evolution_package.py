@@ -127,6 +127,54 @@ def test_a_step_must_advance_a_single_version(tmp_path: Path) -> None:
     assert error.value.hint == "advance the contract version"
 
 
+@pytest.mark.parametrize(
+    "steps",
+    [
+        [{"from_version": "0.1.0", "to_version": "0.2.0"}],
+        [{"from_version": "0.0.1", "to_version": "0.0.2"}],
+        [
+            {"from_version": "0.0.2", "to_version": "0.1.0"},
+            {"from_version": "0.0.1", "to_version": "0.0.3"},
+        ],
+    ],
+)
+def test_every_step_leads_to_the_current_version(
+    tmp_path: Path, steps: list[dict[str, str]]
+) -> None:
+    path = tmp_path / "chain.json"
+    path.write_text(json.dumps({"current": "0.1.0", "steps": steps}), encoding="ascii")
+    with pytest.raises(ContractError) as error:
+        load_chain(path)
+    assert error.value.hint == "connect each step to the current version"
+
+
+def test_a_two_step_chain_upgrades_and_maps_back(tmp_path: Path) -> None:
+    from kn.interchange.evolution.chain import map_back, supported, upgrade_document
+
+    path = tmp_path / "chain.json"
+    steps = [
+        {
+            "from_version": "0.1.0",
+            "renames": [{"source": "b", "target": "c"}],
+            "to_version": "0.2.0",
+        },
+        {
+            "from_version": "0.0.1",
+            "renames": [{"source": "a", "target": "b"}],
+            "to_version": "0.1.0",
+        },
+    ]
+    path.write_text(json.dumps({"current": "0.2.0", "steps": steps}), encoding="ascii")
+    chain = load_chain(path)
+    record = {"class": "core.organization", "fields": [{"field_id": "a"}], "kn_id": "k"}
+    upgraded = upgrade_document({"contract_version": "0.0.1", "records": [record]}, chain)
+    assert upgraded["contract_version"] == "0.2.0"
+    assert upgraded["records"][0]["fields"] == [{"field_id": "c"}]
+    assert map_back("c", "0.0.1", chain) == "a"
+    assert map_back("c", "0.1.0", chain) == "b"
+    assert supported(chain, "0.0.1") and not supported(chain, "0.0.2")
+
+
 def test_a_package_names_its_records() -> None:
     with pytest.raises(ContractError) as error:
         read_package(

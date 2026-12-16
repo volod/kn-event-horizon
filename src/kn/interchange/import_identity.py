@@ -39,6 +39,15 @@ def object_source(producer: str, kn_id: str) -> SourceKey:
     return SourceKey(source=PACKAGE_SOURCE_ID, key=f"{producer}:{kn_id}")
 
 
+def field_record(source: SourceKey, field_id: str) -> SourceKey:
+    """One tracked record per field, owned through the object's source record.
+
+    Each field carries its own fetch time. Tracking fields as versions of one record would make
+    every earlier field history once a later delta arrived, whatever order packages came in.
+    """
+    return SourceKey(source=source.source, key=f"{source.key}#{field_id}")
+
+
 def record_source(producer: str, record: dict[str, Any]) -> SourceKey:
     """One source key per object, or per observation of one subject."""
     if "lifecycle" in record and isinstance(record.get("kn_id"), str):

@@ -88,6 +88,7 @@ class Session:
         """Compare one field, store its sync state, and record a claim only when it is new."""
         self._require_active(item.binding)
         owner = self._owner(item.binding, item.field_id)
+        spec = self.catalog.fields_by_id.get(item.field_id)
         decision = decide(
             FieldView(
                 field_id=item.field_id,
@@ -98,6 +99,9 @@ class Session:
                 last_write=item.last_write,
                 claim_rank=item.claim_rank,
                 kn_rank=item.kn_rank,
+                value_kind=None if spec is None else spec.value_kind,
+                unit=None if spec is None else spec.unit,
+                scale=item.counterpart_scale,
             )
         )
         base, kn_value, counterpart = versions(item.base, item.kn, item.counterpart)
@@ -119,7 +123,7 @@ class Session:
 
     def recover(self, counterpart: Counterpart) -> tuple[Receipt, ...]:
         """Read counterpart state for every intent that has no receipt."""
-        return recover_writes(self.journal, counterpart)
+        return recover_writes(self.journal, self.catalog, counterpart)
 
     def merge(self, left: Binding, right: Binding, survivor: str, at: datetime) -> Conflict:
         """Redirect the binding that did not survive, and record one duplicate-binding conflict."""

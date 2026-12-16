@@ -20,7 +20,11 @@ JOURNAL_NAME = "ledger-v1.jsonl"
 
 @dataclass(frozen=True)
 class FieldView:
-    """One field at the moment of comparison. Values are canonicalized by `decide`."""
+    """One field at the moment of comparison. Values are canonicalized by `decide`.
+
+    `value_kind` and `unit` come from the interchange catalog, and `scale` is the number of
+    decimal places the counterpart stores. They decide which representations are an echo.
+    """
 
     field_id: str
     owner: str
@@ -30,6 +34,9 @@ class FieldView:
     last_write: object | None
     claim_rank: str
     kn_rank: str
+    value_kind: str | None = None
+    unit: str | None = None
+    scale: int | None = None
 
 
 @dataclass(frozen=True)
@@ -68,7 +75,11 @@ class StoredClaim:
 
 @dataclass(frozen=True)
 class Observation:
-    """Values read for one bound field. The declared owner supplies field ownership."""
+    """Values read for one bound field. The declared owner supplies field ownership.
+
+    `counterpart_scale` is the number of decimal places the counterpart stores for this field,
+    as its adapter profile declares. A number rounded to that scale is an echo.
+    """
 
     binding: Binding
     field_id: str
@@ -79,6 +90,7 @@ class Observation:
     claim_rank: str
     kn_rank: str
     opened_at: datetime
+    counterpart_scale: int | None = None
 
 
 @dataclass(frozen=True)
