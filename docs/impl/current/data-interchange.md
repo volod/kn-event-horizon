@@ -4,14 +4,16 @@ The interchange contract `kn.interchange` at version `0.1.0` is the early adapte
 ODCS, and `kn.interchange` compiles it to JSON Schema only. `kn interchange diff` classifies
 contract changes and normalized counterpart schema snapshots. Upgrade steps chain an older package
 to `0.1.0`. `kn interchange export` writes one verified ZIP from a snapshot, and
-`kn interchange validate` checks that ZIP against the version it declares. Bindings,
-plans and receipts are stored by the separate registered contract `kn.core.interchange`.
-The [data interchange](../../design/spec.md#data-interchange) capability stays planned until package
-round-trip and three-way sync pass. Records
+`kn interchange validate` checks that ZIP against the version it declares. The registered
+contract `kn.core.interchange` stores bindings, plans and receipts. The exchange journal under
+`$DATA_DIR/exchange/<counterpart>/` records sync decisions, and rebuild loads them into that
+schema. The [data interchange](../../design/spec.md#data-interchange) capability stays planned
+until a package round-trip passes. Records
 [0088](../records/0088-data-interchange-interchange-contract.md),
 [0089](../records/0089-data-interchange-interchange-schema-evolution.md),
-[0090](../records/0090-data-interchange-exchange-ledger-contracts.md) and
-[0091](../records/0091-data-interchange-interchange-package-export.md) hold the acceptance
+[0090](../records/0090-data-interchange-exchange-ledger-contracts.md),
+[0091](../records/0091-data-interchange-interchange-package-export.md) and
+[0092](../records/0092-data-interchange-exchange-binding-ledger.md) hold the acceptance
 evidence.
 
 `kn contract compile` and the storage registry do not include this contract. The storage profile
@@ -338,16 +340,17 @@ second active row as rule `duplicate_binding` before any write.
 `field_sync` and `receipts` each store base, KN and counterpart version, hash and canonical JSON
 value. Hashes are SHA-256 of that canonical text. Replay requires a receipt's three versions and
 its sync state to equal the matching `field_sync` row, rule `version`. PostgreSQL stores the
-authored `sync_state`. Action selection stays with the later sync task. Comparison text is
-canonical JSON. Replay checks the hash and the interchange field ID. Value checks against the
-wire schema stay with package validation.
+authored `sync_state`. `kn.interchange.sync` chooses the action. Comparison text is canonical
+JSON. Replay checks the hash and the interchange field ID. Value checks against the wire schema
+stay with package validation.
 
 An approval's `target_digest` is `plan_target` of the plan header and its operations. `approved`
 and `applied` plans require decision `approved`. `refused` requires `rejected`. `drafted` and
 `superseded` have no approval. A receipt belongs only to an `approved` or `applied` plan and cites
-that approval. An approved plan may have an operation and no receipt. That gap is the resumable
-key the later sync task fills. Receipt columns for the written value, the read-back value, the
-verification reference and a loss kind are present now. Replay stores the authored outcome.
+that approval. An approved plan may have an operation and no receipt. Recovery treats that gap
+as a call that may have landed, reads the counterpart, and appends the receipt. Receipt columns
+for the written value, the read-back value, the verification reference and a loss kind are
+present now. Replay stores the authored outcome.
 
 The representative fixture uses counterpart `fixture-counterpart` and class
 `core.manufacturer_part`. It covers every binding status, redirect state, sync state, plan status,
@@ -355,9 +358,71 @@ receipt outcome, conflict kind, approval decision, action, owner and loss kind. 
 a canonical JSON object and must not carry credential keys. Rejected origins, blank keys and bad
 hashes fail with a hint that does not echo the rejected value.
 
-Counterpart calls, sync-action selection, crash recovery, merge handling and `kn lineage` stay in
-`exchange-binding-ledger`, with the append-only file journal under
-`$DATA_DIR/exchange/<counterpart>/`.
+## Exchange journal
+
+`Session` in `kn.interchange.sync` appends one counterpart journal at
+`$DATA_DIR/exchange/<counterpart-id>/ledger-v1.jsonl`. The counterpart id matches
+`^[a-z][a-z0-9-]{0,62}$`. Each line is canonical JSON with keys `body` and `kind`. The writer
+takes an exclusive lock, fsyncs the file and its parent directories, and refuses a symlink on
+the path. Directories are mode `0700` and the file is mode `0600`. A trailing line without a
+newline refuses further appends. An exact duplicate line is skipped. A missing `exchange`
+directory is an empty replay.
+
+Kinds are `binding`, `owner`, `sync`, `plan`, `operation`, `approval`, `conflict`, `receipt`,
+`intent` and `claim`. Fold keeps the latest row for each SQL natural key. `claim` and `intent`
+stay in the file. Rebuild replays the journal when the deployed contracts include
+`kn.core.interchange`, as role `kn_interchange_loader`, inside the rebuild transaction. Dropping
+the schema first makes a second rebuild project the same rows once.
+
+A field owner is `kn` or `counterpart`, and one field has one owner. KN writes a field only when
+it owns that field.
+
+`decide` compares the canonical JSON of the base, the KN current value and the counterpart
+current value:
+
+| State | Action |
+| --- | --- |
+| `in_sync` | Nothing. Currents that agree are in sync even when both differ from the base. |
+| `kn_changed` | `update` when KN owns the field. A counterpart-owned field is left unchanged. |
+| `counterpart_changed`, `both_changed` | Import the counterpart value as a journal claim at the counterpart source rank. |
+
+A counterpart value whose canonical JSON equals the last value KN wrote is an echo. It confirms
+the binding and creates no claim. Equality is that text. Rounding, units and whitespace stay as
+written. A different value becomes a `StoredClaim` in the journal. Package import writes
+`evidence.claims`.
+
+Rank order is `kn.evidence.policy.RANK_ORDER`, highest first. The lower index wins. A claim that
+loses or ties on a KN-owned field appends a `conflicts` row of kind `review`, and KN leaves the
+field unchanged. A losing claim on a counterpart-owned field stays a claim. That field gets no
+review row and no write.
+
+`perform` fsyncs the plan, operation, approval and intent before the counterpart write. A crash
+after that call leaves the intent without a receipt. `recover`, and a later `perform` of the same
+operation, read the counterpart and append the receipt. That operation stays a read. The receipt
+outcome is `read_back_equal` or `read_back_differs`. When the read equals the intended write, the
+sync state becomes `in_sync`. The plan stays `approved`. Claims come from `observe`. A different
+after-hash is a new plan version and may write.
+
+`merge` of two active bindings replaces the binding that did not survive. The replacement keeps
+the same binding version, sets status `redirected`, redirect state `redirect`, and `ended_at`.
+One `duplicate_binding` conflict cites the survivor and the other key. The append is that
+binding and the conflict. `bind` refuses a second active object
+(counterpart, resource, key) or subject (KN ID, counterpart, resource). An identical re-bind
+appends nothing.
+
+`kn lineage` lists outbound receipts for the resolved object and the objects that redirect to
+its terminals. The heading is `Outbound receipts: {count}`, including zero. A receipt outside
+the audience is counted in `withheld.receipts` and omitted. `--field` drops other fields before
+that count. `lineage_operation` loads the receipts and passes them in.
+`kn.identity.lineage` stays on identity data.
+
+```bash
+source scripts/shared/common.sh && kn_load_env
+uv run pytest tests/interchange/test_sync_compare.py \
+  tests/interchange/test_sync_journal.py \
+  tests/identity/test_lineage_receipts.py
+uv run pytest tests/integration/test_exchange_sync.py
+```
 
 ## Known limits
 
@@ -374,7 +439,13 @@ Counterpart calls, sync-action selection, crash recovery, merge handling and `kn
 - Export reads object classes and canonical facts. Observations and relations are outside this
   export. Identity attributes stay on an object when field values are withheld, because the
   object record requires its blocking key.
-- Package import, the exchange file journal, sync decisions, and live counterpart calls remain
-  in the [forward plan](../plan.md#versioned-exchange-and-synchronization----data-interchange).
+- Package import remains in the
+  [forward plan](../plan.md#versioned-exchange-and-synchronization----data-interchange).
   Schema diffs read fixture snapshots. The registered ledger stores authored sync state. Version
   agreement is a replay rule, and PostgreSQL keeps the authored columns.
+- Echo equality is canonical JSON. An echo that differs only by rounding, units or whitespace
+  is still a claim. The interchange audit is the place that checks that limit.
+- A counterpart claim is a journal event. Package import and a later adapter write
+  `evidence.claims` and `evidence.review_items`.
+- The session calls a `Counterpart` with `write` and `read`. A counterpart adapter remains
+  later work.

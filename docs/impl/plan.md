@@ -36,34 +36,6 @@ archive.
 
 ### Versioned exchange and synchronization -- `data-interchange`
 
-#### exchange-binding-ledger
-
-Repeated exchanges need durable bindings and sync state, so nothing is resent blindly or
-overwritten unseen.
-
-- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
-- Agent status: CLEAR
-- Dependencies: The [exchange ledger](current/data-interchange.md#exchange-ledger).
-- User-visible outcome: The append-only exchange ledger in `$DATA_DIR/exchange/<counterpart>/`
-  records bindings, per-field sync state, plans, and receipts, and rebuild replays it into the
-  `interchange` schema. `kn lineage` shows outbound receipts.
-- Scope boundary: The ledger format and replay, field ownership, echo suppression of values KN
-  wrote, the three-way comparison, redirect handling for bindings of merged objects,
-  duplicate-binding detection, and crash recovery that reads counterpart state instead of resending.
-  No counterpart adapter.
-  Consume the early exchange-ledger contract for every binding, version, plan and receipt; this
-  task owns synchronization behavior rather than a second schema definition.
-- Data and artifact paths: `contracts/core/interchange/`, `src/kn/interchange/ledger/`,
-  `$DATA_DIR/exchange/`, `tests/interchange/`.
-- Execution path: Use fixture ledgers and a fake counterpart that records calls. Cover every sync
-  state and a crash between a call and its receipt.
-- Acceptance gates: Replay reproduces bindings and sync state. Each three-way fixture gives its
-  declared action. A counterpart value equal to KN's last write creates no claim, and a different
-  value becomes a counterpart claim. Two bound objects that merge produce one redirect and one
-  duplicate-binding conflict, and no write. A simulated crash recovers without a duplicate call.
-- Documentation target: `current/data-interchange.md` listed in the
-  [areas index](current.md#areas).
-
 #### interchange-package-import
 
 A package must come back into KN as evidence, with its identity and provenance intact.
@@ -96,7 +68,7 @@ counterparts depend on it costs a major contract version.
 
 - Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
 - Agent status: CLEAR
-- Requires: `exchange-binding-ledger`, `interchange-package-import`
+- Requires: `interchange-package-import`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Counterpart adapters build on a verified, versioned boundary. The audit

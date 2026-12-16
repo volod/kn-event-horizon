@@ -53,7 +53,9 @@ or one field to every record and decision behind it. `REFERENCE` is a KN ID or a
 identifier `NAMESPACE:VALUE`, such as `inventree:vl-itree:part:42`; every colon is tried as the
 separator, and an identifier held by more than one object, or by none, reports `E_INPUT`. The
 command reads the identity journal, resolves the reference before it opens the database, and then
-reads the evidence schema in a PostgreSQL read-only transaction. It needs `KN_DATABASE_URL` and
+reads the evidence schema in a PostgreSQL read-only transaction. It also reads
+`$DATA_DIR/exchange/` for outbound receipts. A missing exchange directory leaves that count at
+zero. It needs `KN_DATABASE_URL` and
 its password or password file; an unavailable database reports `E_DATABASE`. `--data-dir`,
 and `--json` behave as for `kn identity`. The text output gives English section headings with
 counts followed by canonical JSON rows.
@@ -71,13 +73,14 @@ successors. The view lists, in this order:
 | `records` | Linked and claimed source records with `last_seen` and every version: fetch ID, archive record ID, code digest, field hashes, change set and later sightings |
 | `claims`, `confirmations`, `evidence` | Claims about covered objects in field and recording order, their confirmations, and the evidence rows both cite |
 | `facts`, `outcomes`, `review_items`, `review_decisions` | Current fact versions of the audience, the selection outcome of each evaluated claim, and the review items and decisions the facts name |
+| `receipts` | Outbound exchange receipts for covered objects, in time order: action, outcome, sync state, written value and read-back value |
 | `withheld`, `gaps` | Counts of rows withheld by rights, and broken references in the chain |
 
 A claim about a split object belongs to the successor that now holds its source record, so each
 successor shows only the records and claims it received. `--field` keeps one stable field ID in
-claims, facts, attributes, field hashes and change sets; versions that did not state the field
-stay listed. JSON columns appear parsed, without their `_json` suffix, exact decimals as plain
-strings and times in UTC.
+claims, facts, attributes, field hashes, change sets and outbound receipts. Versions that did
+not state the field stay listed. JSON columns appear parsed, without their `_json` suffix, exact
+decimals as plain strings and times in UTC.
 
 The default audience is `internal`, and without `--permit` every rights statement is visible.
 With `--permit`, a claim or confirmation whose evidence rights are not listed is withheld, and so
@@ -98,10 +101,13 @@ split object whose record or recorded parent link cannot place it under a succes
 version's `parent_link_id` in the JSON view identifies the link that supplied its object. The
 claim follows that link's split assignment, even if the parent later relinks. A complete chain runs
 from the fact through its claim and change set to the version's fetch and archive record ID.
-Outbound exchange receipts join the view with the exchange ledger.
+`receipts` lists outbound exchange receipts from
+`$DATA_DIR/exchange/<counterpart>/ledger-v1.jsonl` for the covered KN IDs. A receipt outside the
+audience is counted in `withheld.receipts` and left out of `receipts`.
 
-`kn.identity.lineage.lineage(state, rows, reference, field_id=..., audience=...)` builds the same
-view for other read-only callers. `rows` implements `kn.evidence.lineage.EvidenceRows`;
+`lineage(state, rows, reference, field_id=..., audience=..., receipts=..., receipt_withheld=...)`
+builds the same view for other read-only callers. The caller supplies receipts already limited to
+the audience and field. `rows` implements `kn.evidence.lineage.EvidenceRows`;
 `SqlEvidenceRows(connection)` reads the registered evidence tables in the caller's transaction.
 
 ## Storage and wire contracts

@@ -57,5 +57,6 @@ def _headings(tr: Translator, result: dict[str, object]) -> dict[str, str]:
         "review_decisions": tr.text(
             "cli.lineage_review_decisions", count=count("review_decisions")
         ),
+        "receipts": tr.text("cli.lineage_receipts", count=count("receipts")),
         "gaps": tr.text("cli.lineage_gaps", count=count("gaps")),
     }

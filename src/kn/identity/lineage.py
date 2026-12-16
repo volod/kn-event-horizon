@@ -8,7 +8,7 @@ does not permit every rights statement sees no identity attribute or match featu
 """
 
 from collections import Counter
-from collections.abc import Callable, Collection, Iterator
+from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
 from typing import Any
 
 from kn.evidence.lineage import EvidenceRows, Row, View, evidence_view, gap
@@ -66,8 +66,14 @@ def lineage(
     *,
     field_id: str | None = None,
     audience: Audience | None = None,
+    receipts: Sequence[Mapping[str, Any]] | None = None,
+    receipt_withheld: int = 0,
 ) -> View:
-    """The lineage view; the same keys and values in every locale."""
+    """The lineage view; the same keys and values in every locale.
+
+    `receipts` are outbound exchange receipts already limited to this audience and field.
+    `receipt_withheld` counts receipts the audience may not see.
+    """
     audience = audience or Audience()
     kn_id = target(state, reference)
     terminals = state.resolve(kn_id)
@@ -89,6 +95,9 @@ def lineage(
         found.gaps.extend(gap("claim_successor_missing", key) for key in sorted(unplaced))
     identity = _identity(state, scope, held, linked, field_id, open_view, found.withheld)
     cited = linked | {row["record_id"] for row in claims}
+    withheld = {name: count for name, count in sorted(found.withheld.items()) if count}
+    if receipt_withheld:
+        withheld["receipts"] = receipt_withheld
     return {
         "action": "lineage",
         "reference": reference,
@@ -100,7 +109,8 @@ def lineage(
         **identity,
         "records": records(state, cited, field_id),
         **found.sections,
-        "withheld": {name: count for name, count in sorted(found.withheld.items()) if count},
+        "receipts": [dict(row) for row in receipts or ()],
+        "withheld": dict(sorted(withheld.items())),
         "gaps": [*_claim_gaps(state, claims), *found.gaps],
     }
 

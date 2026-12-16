@@ -163,6 +163,7 @@
   "cli.lineage_attributes": "Identity attributes: {count}",
   "cli.lineage_links": "Links: {count}",
   "cli.lineage_matches": "Match records: {count}",
+  "cli.lineage_receipts": "Outbound receipts: {count}",
   "cli.lineage_records": "Source records: {count}",
   "cli.lineage_claims": "Claims: {count}",
   "cli.lineage_confirmations": "Confirmations: {count}",

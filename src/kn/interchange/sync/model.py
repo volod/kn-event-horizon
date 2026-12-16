@@ -1,0 +1,119 @@
+"""Sync decisions and the counterpart call boundary. No adapter lives here."""
+
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Protocol
+
+from kn.interchange.ledger.model import (
+    Binding,
+    Operation,
+    Provenance,
+    ValueHash,
+)
+
+ACTION_NONE = "none"
+ACTION_UPDATE = "update"
+ACTION_CLAIM = "claim"
+ACTION_REVIEW = "review"
+JOURNAL_NAME = "ledger-v1.jsonl"
+
+
+@dataclass(frozen=True)
+class FieldView:
+    """One field at the moment of comparison. Values are canonicalized by `decide`."""
+
+    field_id: str
+    owner: str
+    base: object
+    kn: object
+    counterpart: object
+    last_write: object | None
+    claim_rank: str
+    kn_rank: str
+
+
+@dataclass(frozen=True)
+class Claim:
+    """A counterpart value that is not an echo of KN's last write."""
+
+    field_id: str
+    value: str
+    source_rank: str
+
+
+@dataclass(frozen=True)
+class Decision:
+    """The action for one field. `write` is true only for a KN-owned `kn_changed` field."""
+
+    state: str
+    action: str
+    claim: Claim | None
+    echo: bool
+    write: bool
+
+
+@dataclass(frozen=True)
+class StoredClaim:
+    """The durable journal copy of a counterpart claim. It is not an evidence row."""
+
+    counterpart_id: str
+    resource: str
+    counterpart_key: str
+    binding_version: str
+    field_id: str
+    value: str
+    source_rank: str
+    provenance: Provenance
+
+
+@dataclass(frozen=True)
+class Observation:
+    """Values read for one bound field. The declared owner supplies field ownership."""
+
+    binding: Binding
+    field_id: str
+    base: object
+    kn: object
+    counterpart: object
+    last_write: object | None
+    claim_rank: str
+    kn_rank: str
+    opened_at: datetime
+
+
+@dataclass(frozen=True)
+class Write:
+    """One approved field update. `after` is the value KN sends."""
+
+    binding: Binding
+    field_id: str
+    owner: str
+    base: ValueHash
+    after: ValueHash
+    recorded_at: datetime
+    rights: str
+
+
+@dataclass(frozen=True)
+class Intent:
+    """A call that was about to start. Recovery reads; it does not send this again."""
+
+    operation: Operation
+    base: ValueHash
+    kn: ValueHash
+    intended: ValueHash
+    provenance: Provenance
+    rights: str
+    contract_version: str
+    contract_digest: str
+    recorded_at: datetime
+
+
+class Counterpart(Protocol):
+    """A test double or a later adapter. `value` is canonical JSON text."""
+
+    def write(self, resource: str, key: str, field_id: str, value: str) -> None:
+        """Send one field value."""
+
+    def read(self, resource: str, key: str, field_id: str) -> str:
+        """Return the counterpart's current JSON value."""

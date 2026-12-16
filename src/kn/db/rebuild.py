@@ -82,6 +82,8 @@ def rebuild(
             restore_claim_status(connection)
         if {INGESTION_CONTRACT, "kn.core.evidence"} <= contract_ids:
             replay_archive(connection, directory, deployed)
+        if "kn.core.interchange" in contract_ids:
+            _replay_exchange(connection, directory)
         report = _replay_reviews(connection, deployed, directory, restored_ids)
         verify(connection, deployed)
         verify_compiled_catalog(connection, deployed)
@@ -110,6 +112,13 @@ def _replay_reviews(
         orphan_contracts=frozenset({evidence}),
     )
     return (*direct, *queued)
+
+
+def _replay_exchange(connection: Connection, directory: Path) -> None:
+    from kn.interchange.load import load
+    from kn.interchange.sync.replay import replay_exchange
+
+    replay_exchange(connection, directory, load(discover_project_root()))
 
 
 def _drop_schemas(connection: Connection) -> None:
