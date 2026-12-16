@@ -1,0 +1,251 @@
+{
+  "classes": [
+    {
+      "attributes": [
+        {
+          "field_id": "document.sha256",
+          "normalizer": "identity-v1"
+        },
+        {
+          "field_id": "document.uri",
+          "normalizer": "identifier-v1"
+        },
+        {
+          "field_id": "document.number",
+          "normalizer": "upper-identifier-v1"
+        },
+        {
+          "field_id": "document.revision",
+          "normalizer": "casefold-v1"
+        }
+      ],
+      "blocking_keys": [
+        [
+          "document.sha256"
+        ],
+        [
+          "document.uri"
+        ],
+        [
+          "document.number",
+          "document.revision"
+        ]
+      ],
+      "id": "core.document_reference",
+      "kind": "object"
+    },
+    {
+      "attributes": [
+        {
+          "field_id": "part.manufacturer",
+          "normalizer": "identifier-v1"
+        },
+        {
+          "field_id": "part.mpn",
+          "normalizer": "mpn-v1"
+        },
+        {
+          "field_id": "part.package_code",
+          "normalizer": "upper-identifier-v1"
+        },
+        {
+          "field_id": "part.packaging_suffix",
+          "normalizer": "mpn-v1"
+        },
+        {
+          "field_id": "part.gtin",
+          "normalizer": "gtin-v1"
+        }
+      ],
+      "blocking_keys": [
+        [
+          "part.manufacturer",
+          "part.mpn"
+        ]
+      ],
+      "id": "core.manufacturer_part",
+      "kind": "object"
+    },
+    {
+      "attributes": [
+        {
+          "field_id": "variant.part",
+          "normalizer": "identifier-v1"
+        },
+        {
+          "field_id": "variant.packaging",
+          "normalizer": "casefold-v1"
+        },
+        {
+          "field_id": "variant.ordering_suffix",
+          "normalizer": "mpn-v1"
+        },
+        {
+          "field_id": "variant.gtin",
+          "normalizer": "gtin-v1"
+        }
+      ],
+      "blocking_keys": [
+        [
+          "variant.part",
+          "variant.packaging"
+        ],
+        [
+          "variant.part",
+          "variant.ordering_suffix"
+        ]
+      ],
+      "id": "core.orderable_variant",
+      "kind": "object"
+    },
+    {
+      "attributes": [
+        {
+          "field_id": "organization.lei",
+          "normalizer": "upper-identifier-v1"
+        },
+        {
+          "field_id": "organization.tax_id",
+          "normalizer": "identifier-v1"
+        },
+        {
+          "field_id": "organization.domain",
+          "normalizer": "registrable-domain-v1"
+        },
+        {
+          "field_id": "organization.name",
+          "normalizer": "legal-name-v1"
+        },
+        {
+          "field_id": "organization.country",
+          "normalizer": "upper-identifier-v1"
+        }
+      ],
+      "blocking_keys": [
+        [
+          "organization.lei"
+        ],
+        [
+          "organization.tax_id",
+          "organization.country"
+        ],
+        [
+          "organization.domain"
+        ],
+        [
+          "organization.name"
+        ]
+      ],
+      "id": "core.organization",
+      "kind": "object"
+    },
+    {
+      "attributes": [
+        {
+          "field_id": "family.manufacturer",
+          "normalizer": "identifier-v1"
+        },
+        {
+          "field_id": "family.name",
+          "normalizer": "casefold-v1"
+        }
+      ],
+      "blocking_keys": [
+        [
+          "family.manufacturer",
+          "family.name"
+        ]
+      ],
+      "id": "core.product_family",
+      "kind": "object"
+    },
+    {
+      "attributes": [
+        {
+          "field_id": "model.manufacturer",
+          "normalizer": "identifier-v1"
+        },
+        {
+          "field_id": "model.family",
+          "normalizer": "identifier-v1"
+        },
+        {
+          "field_id": "model.name",
+          "normalizer": "casefold-v1"
+        }
+      ],
+      "blocking_keys": [
+        [
+          "model.manufacturer",
+          "model.name"
+        ]
+      ],
+      "id": "core.product_model",
+      "kind": "object"
+    },
+    {
+      "attributes": [
+        {
+          "field_id": "offer.supplier",
+          "normalizer": "identifier-v1"
+        },
+        {
+          "field_id": "offer.sku",
+          "normalizer": "identifier-v1"
+        },
+        {
+          "field_id": "offer.variant",
+          "normalizer": "identifier-v1"
+        }
+      ],
+      "blocking_keys": [
+        [
+          "offer.supplier",
+          "offer.sku"
+        ]
+      ],
+      "id": "core.supplier_offer",
+      "kind": "object"
+    },
+    {
+      "id": "core.leadtime_observation",
+      "kind": "observation",
+      "subject_classes": [
+        "core.supplier_offer"
+      ]
+    },
+    {
+      "id": "core.parameter_observation",
+      "kind": "observation",
+      "subject_classes": [
+        "core.organization",
+        "core.product_family",
+        "core.product_model",
+        "core.manufacturer_part",
+        "core.orderable_variant",
+        "core.supplier_offer"
+      ]
+    },
+    {
+      "id": "core.price_observation",
+      "kind": "observation",
+      "subject_classes": [
+        "core.supplier_offer"
+      ]
+    },
+    {
+      "id": "core.stock_observation",
+      "kind": "observation",
+      "subject_classes": [
+        "core.supplier_offer"
+      ]
+    },
+    {
+      "id": "core.substitute_relation",
+      "kind": "relation",
+      "relation_type": "core.substitute",
+      "source_class": "core.manufacturer_part",
+      "target_class": "core.manufacturer_part"
+    }
+  ]
+}

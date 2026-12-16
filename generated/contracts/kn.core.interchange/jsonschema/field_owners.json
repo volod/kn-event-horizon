@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "counterpart_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "interchange.field_owners.counterpart_id"
+      }
+    },
+    "field_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "interchange.field_owners.field_id"
+      }
+    },
+    "owner": {
+      "enum": [
+        "kn",
+        "counterpart"
+      ],
+      "type": "string",
+      "x-kn": {
+        "enum": [
+          "kn",
+          "counterpart"
+        ],
+        "fieldId": "interchange.field_owners.owner"
+      }
+    },
+    "resource": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "interchange.field_owners.resource"
+      }
+    },
+    "rights": {
+      "enum": [
+        "forbidden",
+        "restricted",
+        "permitted",
+        "owner_private",
+        "unknown"
+      ],
+      "type": "string",
+      "x-kn": {
+        "enum": [
+          "forbidden",
+          "restricted",
+          "permitted",
+          "owner_private",
+          "unknown"
+        ],
+        "fieldId": "interchange.field_owners.rights"
+      }
+    }
+  },
+  "required": [
+    "counterpart_id",
+    "resource",
+    "field_id",
+    "owner",
+    "rights"
+  ],
+  "type": "object",
+  "x-kn": {
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "interchange.field_owners.counterpart_id",
+        "interchange.field_owners.resource",
+        "interchange.field_owners.field_id",
+        "interchange.field_owners.owner",
+        "interchange.field_owners.rights"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    }
+  }
+}

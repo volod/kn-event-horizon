@@ -1,0 +1,31 @@
+{
+  "class": "core.orderable_variant",
+  "contract_version": "0.1.0",
+  "fields": [],
+  "identifiers": [],
+  "identity_attributes": [
+    {
+      "field_id": "variant.part",
+      "normalized": "kn:019b76da-a800-7000-8000-0000000000a4",
+      "normalizer": "identifier-v1",
+      "original": "kn:019b76da-a800-7000-8000-0000000000a4"
+    },
+    {
+      "field_id": "variant.packaging",
+      "normalized": "reel",
+      "normalizer": "casefold-v1",
+      "original": "reel"
+    },
+    {
+      "field_id": "variant.ordering_suffix",
+      "normalized": "R",
+      "normalizer": "mpn-v1",
+      "original": "R"
+    }
+  ],
+  "kn_id": "kn:019b76da-a800-7000-8000-0000000000d1",
+  "lifecycle": {
+    "redirects": [],
+    "state": "active"
+  }
+}

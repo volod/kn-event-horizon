@@ -1,0 +1,120 @@
+{
+  "class": "core.manufacturer_part",
+  "contract_version": "0.1.0",
+  "fields": [
+    {
+      "change": "added",
+      "field_id": "part.package_code",
+      "provenance": {
+        "claim_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "fetched_at": "2026-01-15T12:00:00Z",
+        "licence": "CC0-1.0",
+        "origin_uri": "https://example.invalid/parts/lm358",
+        "record_version": "1"
+      },
+      "value": "SOIC-8"
+    },
+    {
+      "change": "added",
+      "field_id": "physical.length",
+      "provenance": {
+        "claim_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "fetched_at": "2026-01-15T12:00:00Z",
+        "licence": "CC0-1.0",
+        "origin_uri": "https://example.invalid/parts/lm358",
+        "record_version": "1"
+      },
+      "unit": "m",
+      "validity": {
+        "valid_from": "2026-01-01T00:00:00Z",
+        "valid_to": null
+      },
+      "value": "0.0049"
+    },
+    {
+      "change": "changed",
+      "field_id": "lifecycle.status",
+      "provenance": {
+        "claim_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "fetched_at": "2026-01-15T12:00:00Z",
+        "licence": "CC0-1.0",
+        "origin_uri": "https://example.invalid/parts/lm358",
+        "record_version": "1"
+      },
+      "value": "nrnd",
+      "verification": {
+        "attribution": "local",
+        "field_id": "lifecycle.status",
+        "human_verification_decision_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "human_verified_at": "2026-01-15T12:00:00Z",
+        "human_verified_by": "local:owner",
+        "purpose": "factual",
+        "scope": "field",
+        "target_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "change": "unchanged",
+      "field_id": "compliance.lead_free",
+      "provenance": {
+        "claim_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "fetched_at": "2026-01-15T12:00:00Z",
+        "licence": "CC0-1.0",
+        "origin_uri": "https://example.invalid/parts/lm358",
+        "record_version": "1"
+      },
+      "value": true
+    },
+    {
+      "change": "emptied",
+      "field_id": "physical.weight",
+      "missing_reason": "source_empty",
+      "provenance": {
+        "claim_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "fetched_at": "2026-01-15T12:00:00Z",
+        "licence": "CC0-1.0",
+        "origin_uri": "https://example.invalid/parts/lm358",
+        "record_version": "1"
+      }
+    },
+    {
+      "change": "not_stated",
+      "field_id": "physical.height"
+    }
+  ],
+  "identifiers": [
+    {
+      "authority": "source_qualified",
+      "namespace": "mpn",
+      "native_id": "LM358DR"
+    }
+  ],
+  "identity_attributes": [
+    {
+      "field_id": "part.manufacturer",
+      "normalized": "kn:019b76da-a800-7000-8000-0000000000a1",
+      "normalizer": "identifier-v1",
+      "original": "kn:019b76da-a800-7000-8000-0000000000a1"
+    },
+    {
+      "field_id": "part.mpn",
+      "normalized": "LM358DR",
+      "normalizer": "mpn-v1",
+      "original": "LM358DR"
+    }
+  ],
+  "kn_id": "kn:019b76da-a800-7000-8000-0000000000a4",
+  "lifecycle": {
+    "redirects": [],
+    "state": "active"
+  },
+  "verification": {
+    "attribution": "local",
+    "human_verification_decision_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "human_verified_at": "2026-01-15T12:00:00Z",
+    "human_verified_by": "local:owner",
+    "purpose": "factual",
+    "scope": "record",
+    "target_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  }
+}

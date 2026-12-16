@@ -46,6 +46,7 @@ from tests.integration.ingestion_fixtures import (
     seed_dataset_fixture,
     seed_ingestion_fixture,
 )
+from tests.integration.ledger_fixtures import assert_ledger_snapshot, seed_ledger_fixture
 from tests.integration.review_fixtures import (
     OPEN,
     SATCOM,
@@ -72,6 +73,7 @@ FIXTURE_OWNERS = {
     "kn.core.identity",
     "kn.core.evidence",
     "kn.core.supply",
+    "kn.core.interchange",
 }
 
 
@@ -137,6 +139,12 @@ def _assert_semantic(
         expected = list(rows)
         expected.sort(key=lambda row: tuple(row[key] for key in table.primary_key))
         assert snapshot[f"semantic.{name}"] == expected, name
+
+
+def _seed_ledger(connection: Connection, contracts: Sequence[Contract]) -> None:
+    ledger = next(item for item in contracts if item.contract_id == "kn.core.interchange")
+    assert seed_ledger_fixture(connection) > 0
+    _drain_references(connection, ledger)
 
 
 def _drain_references(connection: Connection, contract: Contract) -> None:
@@ -271,6 +279,7 @@ def test_registered_model_fixture_rebuild_is_lossless_and_repeatable(
         assert seed_evidence_fixture(connection) > 0
         _drain_references(connection, evidence)
         assert seed_supply_fixture(connection) > 0
+        _seed_ledger(connection, contracts)
         capture = raw_archive.metadata(manifest.captures[0].record_id)
         seed_ingestion_fixture(connection, capture)
         seed_dataset_fixture(connection, raw_archive, dataset_blob, satcom)
@@ -287,6 +296,7 @@ def test_registered_model_fixture_rebuild_is_lossless_and_repeatable(
         _assert_dataset_snapshot(snapshot, dataset_blob)
         assert_ingestion_snapshot(snapshot, capture)
         assert_supply_snapshot(snapshot)
+        assert_ledger_snapshot(snapshot)
         _assert_semantic(snapshot, semantic, semantic_fixture)
         assert snapshot[TABLE_NAME] == sorted(
             reviewed_catalogue(), key=lambda row: row["source_id"]

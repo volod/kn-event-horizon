@@ -1,0 +1,25 @@
+{
+  "class": "core.supplier_offer",
+  "contract_version": "0.1.0",
+  "fields": [],
+  "identifiers": [],
+  "identity_attributes": [
+    {
+      "field_id": "offer.supplier",
+      "normalized": "kn:019b76da-a800-7000-8000-0000000000c1",
+      "normalizer": "identifier-v1",
+      "original": "kn:019b76da-a800-7000-8000-0000000000c1"
+    },
+    {
+      "field_id": "offer.sku",
+      "normalized": "296-1395-1-ND",
+      "normalizer": "identifier-v1",
+      "original": "296-1395-1-ND"
+    }
+  ],
+  "kn_id": "kn:019b76da-a800-7000-8000-0000000000c2",
+  "lifecycle": {
+    "redirects": [],
+    "state": "active"
+  }
+}

@@ -36,87 +36,6 @@ archive.
 
 ### Versioned exchange and synchronization -- `data-interchange`
 
-#### interchange-contract
-
-Exchange with any counterpart needs one versioned, documented shape for KN objects.
-
-- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
-- Agent status: CLEAR
-- Execution stage: MODEL
-- Dependencies: The [supply contract and identity keys](current/part-supply-model.md#identity-keys).
-- User-visible outcome: The versioned interchange record and package-manifest schemas at `0.1.0`
-  compile to JSON Schema before a runtime exporter exists. Stable object, field and verification
-  records give every adapter one early compatibility boundary.
-- Scope boundary: Object, identifier, field, relation, missingness, provenance, human verification,
-  lifecycle, full/delta manifest and loss-report definitions. Snapshot queries, ZIP writing and
-  CLI behavior belong to `interchange-package-export`.
-- Data and artifact paths: `contracts/interchange/`, `src/kn/interchange/`, `tests/interchange/`.
-- Execution path: Compile the record and manifest definitions; validate synthetic examples for
-  each supply class, composite key, lifecycle state, field change and optional verification scope.
-- Acceptance gates: Valid fixtures round-trip exactly; invalid references, missing reasons,
-  versions and verification metadata fail with diagnostics. Full/delta and rights/loss metadata
-  have fixed schemas. No runtime tracker, human projection, raw replay or counterpart is needed.
-  `make ci` passes.
-- Documentation target: A new `current/data-interchange.md` page listed in the
-  [areas index](current.md#areas).
-
-#### interchange-schema-evolution
-
-Both the interchange contract and counterpart schemas will change. Each change must be classified
-before it can break an exchange.
-
-- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
-- Agent status: CLEAR
-- Execution stage: MODEL
-- Requires: `interchange-contract`
-- Dependencies: none.
-- User-visible outcome: `kn interchange diff` classifies contract changes as compatible, additive,
-  or breaking, and CI fails on an undersized version bump. Upgrade steps chain older packages to
-  the current version. The same classifier compares normalized external schema snapshots for
-  adapter profiles.
-- Scope boundary: A diff keyed by field ID; the version-bump gate; the upgrade-step format and
-  runner; extension data for unknown newer-minor fields; refusal of newer majors; older-version
-  export with a loss report; the external schema-fact model with its `compatible`,
-  `compatible_with_review`, and `breaking` classes. A second contract version exists only as a test
-  fixture.
-- Data and artifact paths: `contracts/interchange/upgrades/`, `src/kn/interchange/evolution/`,
-  `tests/interchange/`, `tests/fixtures/interchange/`.
-- Execution path: Write diff fixtures for every row of the specification's change table and every
-  external change type, then the classifier and the upgrade runner.
-- Acceptance gates: Each fixture change gets its declared class. An undersized bump fails the check.
-  A `0.1.0` fixture package read through the chain equals direct fixture serialization at that version.
-  Unknown newer-minor fields round-trip byte-identically, and a newer major is refused. An
-  older-version export with an unmappable field is refused with a loss report.
-- Documentation target: `current/data-interchange.md` listed in the
-  [areas index](current.md#areas).
-
-#### exchange-ledger-contracts
-
-Bindings, plans and receipts must have stable storage before synchronization algorithms or a live
-counterpart begin creating durable references.
-
-- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
-- Agent status: CLEAR
-- Execution stage: MODEL
-- Requires: `interchange-contract`
-- Dependencies: The ledger and synchronization states in the specification, using synthetic
-  counterpart IDs and authored object/version fixtures rather than a live service.
-- User-visible outcome: Registered contracts define counterpart bindings, field ownership,
-  three-way versions/hashes, plans, approvals, receipts, conflicts and resumable operation keys.
-- Scope boundary: Schema, deterministic keys, uniqueness and version constraints, provenance,
-  rights and verification references, and model-only replay. Counterpart calls, sync decisions,
-  crash recovery and merge handling remain in `exchange-binding-ledger`.
-- Data and artifact paths: `contracts/core/interchange/`, `src/kn/contracts/resources/`,
-  `src/kn/interchange/ledger/`, `tests/interchange/`, `tests/integration/`.
-- Execution path: Compile and rebuild the ledger with synthetic rows covering every state and
-  every later receipt field; plant duplicate bindings, mismatched versions and incomplete keys.
-- Acceptance gates: The compiled model preserves all three comparison versions and idempotency
-  keys, rejects duplicate active bindings, and round-trips approvals/receipts with provenance.
-  Fixture replay is deterministic without lineage CLI, a sync engine or a counterpart endpoint.
-  `make ci` and integration checks pass.
-- Documentation target: A new `current/data-interchange.md` page listed in the
-  [areas index](current.md#areas).
-
 #### interchange-package-export
 
 The early interchange schema needs a runtime exporter once canonical selection and change
@@ -124,8 +43,7 @@ tracking are available.
 
 - Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
 - Agent status: CLEAR
-- Requires: `interchange-contract`
-- Dependencies: The accepted interchange schema and manifest definitions.
+- Dependencies: The [interchange contract](current/data-interchange.md).
 - User-visible outcome: `kn interchange export` writes an atomic, verified deterministic ZIP
   from one snapshot; `kn interchange validate` checks a package against its declared version.
 - Scope boundary: Runtime snapshot queries, full/delta selection, rights filtering and excluded
@@ -149,8 +67,7 @@ overwritten unseen.
 
 - Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
 - Agent status: CLEAR
-- Requires: `exchange-ledger-contracts`
-- Dependencies: none.
+- Dependencies: The [exchange ledger](current/data-interchange.md#exchange-ledger).
 - User-visible outcome: The append-only exchange ledger in `$DATA_DIR/exchange/<counterpart>/`
   records bindings, per-field sync state, plans, and receipts, and rebuild replays it into the
   `interchange` schema. `kn lineage` shows outbound receipts.
@@ -177,8 +94,8 @@ A package must come back into KN as evidence, with its identity and provenance i
 
 - Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
 - Agent status: CLEAR
-- Requires: `interchange-schema-evolution`, `interchange-package-export`
-- Dependencies: none.
+- Requires: `interchange-package-export`
+- Dependencies: The [upgrade chain](current/data-interchange.md#upgrade-chain).
 - User-visible outcome: `kn interchange import <package>` commits the original ZIP as a blob
   capture and loads it through the engine. KN IDs resolve directly for the same producer, and
   identifiers and attributes resolve them for other producers. Each imported claim cites the
@@ -204,8 +121,8 @@ counterparts depend on it costs a major contract version.
 
 - Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
 - Agent status: CLEAR
-- Requires: `interchange-contract`, `interchange-schema-evolution`, `exchange-ledger-contracts`,
-  `interchange-package-export`, `exchange-binding-ledger`, `interchange-package-import`
+- Requires: `interchange-package-export`, `exchange-binding-ledger`,
+  `interchange-package-import`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Counterpart adapters build on a verified, versioned boundary. The audit
@@ -2917,6 +2834,73 @@ mislead without any visible failure.
 - Documentation target: `current/distedge-dashboards.md` listed in the
   [areas index](current.md#areas).
 
+### Supplier inquiries and response evidence -- `supplier-inquiries`
+
+#### inquiry-contact-lists
+
+Operators need a justified list of business channels for a specific request.
+
+- Serves: `supplier-inquiries` -- [Supplier inquiries](../design/spec.md#supplier-inquiries)
+- Agent status: CLEAR
+- Dependencies: Approved-source fixtures with synthetic organizations, channels and relations.
+- User-visible outcome: An operator can review matches for a product, company or topic and
+  export selected contacts or just email addresses for an RFI, RFP or RFQ.
+- Scope boundary: Versioned briefs, identity and topic resolution, cited channel observations,
+  eligibility, ranking, deduplication, selection, suppression and private export. No live
+  discovery, personal contacts, mailbox access or message delivery.
+- Data and artifact paths: `contracts/core/`, `src/kn/inquiries/`, `tests/inquiries/` and
+  `$DATA_DIR/inquiries/<run-id>/`.
+- Execution path: Register contracts and use the existing source, identity, semantic and
+  evidence layers. Exercise the CLI from brief through review and export with a fixed clock.
+- Acceptance gates: Assert exact ordered results, reasons and citations across target and
+  request types. Cover ambiguous aliases, regional filters, duplicate paths, shared inboxes,
+  forms, stale evidence and empty lists. Changed selections invalidate approval. Recheck
+  restrictions at export and verify zero prohibited addresses and zero outbound calls.
+  `make ci` and the database integration tests pass.
+- Documentation target: New `current/supplier-inquiries.md` in the [areas index](current.md#areas).
+
+#### inquiry-response-evidence
+
+Operators need to trace a supplier's answer to the exact question and terms it covers.
+
+- Serves: `supplier-inquiries` -- [Supplier inquiries](../design/spec.md#supplier-inquiries)
+- Agent status: CLEAR
+- Requires: `inquiry-contact-lists`
+- Dependencies: Synthetic replies and permissions only.
+- User-visible outcome: Operators can record recipient outcomes, import sanitized answers,
+  inspect revisions and review disputed or incomplete evidence.
+- Scope boundary: Private prefetched packages, per-recipient events, suppression, conditional supply
+  observations, rights, retention and replay. Exclude correspondence, awards and ordering.
+- Data and artifact paths: `contracts/core/`, `src/kn/inquiries/`, `tests/inquiries/`,
+  `tests/integration/` and `$DATA_DIR/inquiries/<run-id>/`.
+- Execution path: Validate the reviewed package profile and rights before staging. Exercise
+  CLI intake through identity resolution, claim selection and supply projections. Rebuild
+  twice from permitted inputs and decisions.
+- Acceptance gates: Match answers to the correct request revision and respondent. Test
+  duplicate, corrected, conflicting and unmatched replies, missing quantities, expired prices,
+  declines and silence. Verify opt-outs across inquiries, refusal before storage, redacted
+  diagnostics and identical replay without restoring purged data. `make ci` and `make ci-local`
+  pass.
+- Documentation target: `current/supplier-inquiries.md` in the [areas index](current.md#areas).
+
+#### supplier-inquiries-implementation-audit
+
+Verify the full path from a brief to a rights-filtered answer before integrated backfill.
+
+- Serves: `supplier-inquiries` -- [Supplier inquiries](../design/spec.md#supplier-inquiries)
+- Agent status: CLEAR
+- Requires: `inquiry-response-evidence`
+- Dependencies: Both task records and the [audit checks](../guide/planning-workflow.md#implementation-audits).
+- User-visible outcome: Reproducible contact lists and response lineage with documented limits.
+- Scope boundary: CLI, access controls, contracts, evidence, supply and recovery. No live contact.
+- Data and artifact paths: `src/kn/`, `tests/`, `$DATA_DIR/inquiries/<run-id>/` and the task record.
+- Execution path: Repeat both fixture suites through the CLI. Withdraw rights between review
+  and export, then restore with a suppressed address and a restricted quote.
+- Acceptance gates: All six audit checks have evidence. No blocked channel or private value
+  reaches an unauthorized reader. Every finding has a disposition, no blocker remains and
+  fixes start with failing regressions. `make ci` and the database integration tests pass.
+- Documentation target: `current/supplier-inquiries.md` in the [areas index](current.md#areas).
+
 ### Integrated model and backfill -- `model-baseline`
 
 #### development-model-baseline
@@ -2928,7 +2912,8 @@ Release evaluation needs one integrated rebuild and backfill across the complete
 - Execution stage: MODEL
 - Requires: `data-interchange-implementation-audit`, `space-elt-implementation-audit`,
   `gdelt-elt-implementation-audit`, `microelectronics-elt-implementation-audit`,
-  `roboai-elt-implementation-audit`, `distedge-elt-implementation-audit`
+  `roboai-elt-implementation-audit`, `distedge-elt-implementation-audit`,
+  `supplier-inquiries-implementation-audit`
 - Human prerequisites: `authorize-distedge-sources`, `authorize-gdelt-collection`,
   `authorize-microelectronics-sources`, `authorize-roboai-sources`,
   `authorize-space-source-sampling`
@@ -2938,7 +2923,7 @@ Release evaluation needs one integrated rebuild and backfill across the complete
   [registered-subset check](current/data-contracts/model-baseline.md); the complete checkpoint
   also needs fixtures from every registered owner.
 - User-visible outcome: One compiled development baseline contains the identity, evidence, human
-  verification, supply/measurement, source/run, exchange and five domain models together.
+  verification, supply/measurement, inquiry, source/run, exchange and five domain models together.
   Runtime tasks can use these definitions without introducing another interpretation of a key,
   timestamp, unit, missing reason or review scope.
 - Scope boundary: Cross-contract compatibility, common traits and field IDs, constraints, seed
@@ -3113,7 +3098,7 @@ Security properties need one consolidated, repeatable proof.
 - Serves: `operations-hardening` -- [Operations hardening](../design/spec.md#operations-hardening)
 - Agent status: CLEAR
 - Requires: `reverse-proxy-auth`, `obsidian-export-implementation-audit`,
-  `inventree-exchange-implementation-audit`
+  `inventree-exchange-implementation-audit`, `supplier-inquiries-implementation-audit`
 - Human prerequisites: `approve-space-source-enablement`, `authorize-space-source-sampling`
 - Dependencies: none.
 - User-visible outcome: `make security` runs the checks for schema isolation, loader DDL denial,
@@ -3125,6 +3110,8 @@ Security properties need one consolidated, repeatable proof.
 - Execution path: Map each property in the specification to a test. Withdraw permission for one
   of two supporting claims and rebuild the mart and ZIP from the remaining permitted evidence.
   Repeat with both supports restricted and verify that the value disappears from both outputs.
+  Check that private inquiry lists and replies cannot leak through logs, analytics, vaults,
+  interchange packages or counterpart writes.
 - Acceptance gates: Every property has a passing test, and a planted violation fails each test.
 - Documentation target: `current/operations.md` listed in the [areas index](current.md#areas).
 

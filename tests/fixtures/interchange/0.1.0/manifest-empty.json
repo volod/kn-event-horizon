@@ -1,0 +1,38 @@
+{
+  "as_of": "2026-01-15T12:00:00Z",
+  "contract_digest": "772cec9f5adfe3dca9524068a81f0c57e298e4642e1dc4e2989442276f780b28",
+  "contract_version": "0.1.0",
+  "counts": {
+    "files": 0,
+    "records": 0
+  },
+  "excluded_counts": [
+    {
+      "count": 0,
+      "reason": "rights"
+    },
+    {
+      "count": 0,
+      "reason": "unrepresentable"
+    },
+    {
+      "count": 0,
+      "reason": "verification"
+    }
+  ],
+  "files": [],
+  "generator_digest": "cded2807f8c379dff77eb53b3fb8f613e4a1dccce309842201a8502395878c53",
+  "kind": "full",
+  "loss_report_sha256": "0620a893871359b3cab52e39eff6eeae0a6ac8469c1d2cabf5bd6e808fd70e24",
+  "producer_instance_id": "fixture",
+  "rights": {
+    "basis": "owner fixture",
+    "holder": "owner",
+    "profile": "permitted"
+  },
+  "scope": {
+    "classes": [],
+    "filters": []
+  },
+  "watermark": null
+}

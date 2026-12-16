@@ -1,0 +1,593 @@
+{
+  "fields": [
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.receipts.receipt_id"
+      },
+      "kn.fieldId": "interchange.receipts.receipt_id",
+      "name": "receipt_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.receipts.idempotency_key",
+        "foreignKey": {
+          "fields": [
+            "idempotency_key"
+          ],
+          "table": "plan_operations",
+          "targetFields": [
+            "idempotency_key"
+          ]
+        }
+      },
+      "kn.fieldId": "interchange.receipts.idempotency_key",
+      "name": "idempotency_key",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.receipts.plan_id",
+        "foreignKey": {
+          "fields": [
+            "plan_id"
+          ],
+          "table": "plans",
+          "targetFields": [
+            "plan_id"
+          ]
+        }
+      },
+      "kn.fieldId": "interchange.receipts.plan_id",
+      "name": "plan_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.receipts.approval_id",
+        "foreignKey": {
+          "fields": [
+            "approval_id"
+          ],
+          "table": "approvals",
+          "targetFields": [
+            "approval_id"
+          ]
+        }
+      },
+      "kn.fieldId": "interchange.receipts.approval_id",
+      "name": "approval_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.receipts.binding_id",
+        "foreignKey": {
+          "fields": [
+            "binding_id"
+          ],
+          "table": "bindings",
+          "targetFields": [
+            "binding_id"
+          ]
+        }
+      },
+      "kn.fieldId": "interchange.receipts.binding_id",
+      "name": "binding_id",
+      "type": "string"
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "interchange.receipts.conflict_id",
+        "foreignKey": {
+          "fields": [
+            "conflict_id"
+          ],
+          "table": "conflicts",
+          "targetFields": [
+            "conflict_id"
+          ]
+        }
+      },
+      "kn.fieldId": "interchange.receipts.conflict_id",
+      "name": "conflict_id",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.receipts.kn_id"
+      },
+      "kn.fieldId": "interchange.receipts.kn_id",
+      "name": "kn_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.receipts.counterpart_id"
+      },
+      "kn.fieldId": "interchange.receipts.counterpart_id",
+      "name": "counterpart_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.receipts.resource"
+      },
+      "kn.fieldId": "interchange.receipts.resource",
+      "name": "resource",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.receipts.counterpart_key"
+      },
+      "kn.fieldId": "interchange.receipts.counterpart_key",
+      "name": "counterpart_key",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.receipts.field_id"
+      },
+      "kn.fieldId": "interchange.receipts.field_id",
+      "name": "field_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "kn",
+          "counterpart"
+        ],
+        "fieldId": "interchange.receipts.owner"
+      },
+      "kn.fieldId": "interchange.receipts.owner",
+      "name": "owner",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "create",
+          "update"
+        ],
+        "fieldId": "interchange.receipts.action"
+      },
+      "kn.fieldId": "interchange.receipts.action",
+      "name": "action",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "read_back_equal",
+          "read_back_differs",
+          "echo",
+          "conflict",
+          "skipped"
+        ],
+        "fieldId": "interchange.receipts.outcome"
+      },
+      "kn.fieldId": "interchange.receipts.outcome",
+      "name": "outcome",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "in_sync",
+          "kn_changed",
+          "counterpart_changed",
+          "both_changed"
+        ],
+        "fieldId": "interchange.receipts.sync_state"
+      },
+      "kn.fieldId": "interchange.receipts.sync_state",
+      "name": "sync_state",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.receipts.binding_version"
+      },
+      "kn.fieldId": "interchange.receipts.binding_version",
+      "name": "binding_version",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.receipts.base_version"
+      },
+      "kn.fieldId": "interchange.receipts.base_version",
+      "name": "base_version",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.receipts.base_hash"
+      },
+      "kn.fieldId": "interchange.receipts.base_hash",
+      "name": "base_hash",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.receipts.base_value"
+      },
+      "kn.fieldId": "interchange.receipts.base_value",
+      "name": "base_value",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.receipts.kn_version"
+      },
+      "kn.fieldId": "interchange.receipts.kn_version",
+      "name": "kn_version",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.receipts.kn_hash"
+      },
+      "kn.fieldId": "interchange.receipts.kn_hash",
+      "name": "kn_hash",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.receipts.kn_value"
+      },
+      "kn.fieldId": "interchange.receipts.kn_value",
+      "name": "kn_value",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.receipts.counterpart_version"
+      },
+      "kn.fieldId": "interchange.receipts.counterpart_version",
+      "name": "counterpart_version",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.receipts.counterpart_hash"
+      },
+      "kn.fieldId": "interchange.receipts.counterpart_hash",
+      "name": "counterpart_hash",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.receipts.counterpart_value"
+      },
+      "kn.fieldId": "interchange.receipts.counterpart_value",
+      "name": "counterpart_value",
+      "type": "string"
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "interchange.receipts.written_version"
+      },
+      "kn.fieldId": "interchange.receipts.written_version",
+      "name": "written_version",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "interchange.receipts.written_hash"
+      },
+      "kn.fieldId": "interchange.receipts.written_hash",
+      "name": "written_hash",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "interchange.receipts.written_value"
+      },
+      "kn.fieldId": "interchange.receipts.written_value",
+      "name": "written_value",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "interchange.receipts.read_back_version"
+      },
+      "kn.fieldId": "interchange.receipts.read_back_version",
+      "name": "read_back_version",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "interchange.receipts.read_back_hash"
+      },
+      "kn.fieldId": "interchange.receipts.read_back_hash",
+      "name": "read_back_hash",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "interchange.receipts.read_back_value"
+      },
+      "kn.fieldId": "interchange.receipts.read_back_value",
+      "name": "read_back_value",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.receipts.recorded_at"
+      },
+      "kn.fieldId": "interchange.receipts.recorded_at",
+      "name": "recorded_at",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "forbidden",
+          "restricted",
+          "permitted",
+          "owner_private",
+          "unknown"
+        ],
+        "fieldId": "interchange.receipts.rights"
+      },
+      "kn.fieldId": "interchange.receipts.rights",
+      "name": "rights",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.receipts.contract_version"
+      },
+      "kn.fieldId": "interchange.receipts.contract_version",
+      "name": "contract_version",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.receipts.contract_digest"
+      },
+      "kn.fieldId": "interchange.receipts.contract_digest",
+      "name": "contract_digest",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.receipts.claim_key"
+      },
+      "kn.fieldId": "interchange.receipts.claim_key",
+      "name": "claim_key",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.receipts.origin_uri"
+      },
+      "kn.fieldId": "interchange.receipts.origin_uri",
+      "name": "origin_uri",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.receipts.fetched_at"
+      },
+      "kn.fieldId": "interchange.receipts.fetched_at",
+      "name": "fetched_at",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.receipts.licence"
+      },
+      "kn.fieldId": "interchange.receipts.licence",
+      "name": "licence",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.receipts.record_version"
+      },
+      "kn.fieldId": "interchange.receipts.record_version",
+      "name": "record_version",
+      "type": "string"
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "interchange.receipts.verification_ref"
+      },
+      "kn.fieldId": "interchange.receipts.verification_ref",
+      "name": "verification_ref",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "enum": [
+          "factual",
+          "publication",
+          "terminology",
+          "integrity",
+          "workflow"
+        ],
+        "fieldId": "interchange.receipts.verification_purpose"
+      },
+      "kn.fieldId": "interchange.receipts.verification_purpose",
+      "name": "verification_purpose",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "enum": [
+          "local",
+          "external"
+        ],
+        "fieldId": "interchange.receipts.verification_attribution"
+      },
+      "kn.fieldId": "interchange.receipts.verification_attribution",
+      "name": "verification_attribution",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "enum": [
+          "rights_excluded",
+          "unrepresentable",
+          "verification_unsupported"
+        ],
+        "fieldId": "interchange.receipts.loss_kind"
+      },
+      "kn.fieldId": "interchange.receipts.loss_kind",
+      "name": "loss_kind",
+      "type": [
+        "null",
+        "string"
+      ]
+    }
+  ],
+  "kn.contractDigest": "7a7cd6ae9f22fa39c72e9365ec81de84619f09928d3c0c664c2b2f313413e24e",
+  "kn.contractVersion": "1.0.0",
+  "kn.extensions": {
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "interchange.receipts.receipt_id",
+        "interchange.receipts.idempotency_key",
+        "interchange.receipts.plan_id",
+        "interchange.receipts.approval_id",
+        "interchange.receipts.binding_id",
+        "interchange.receipts.conflict_id",
+        "interchange.receipts.kn_id",
+        "interchange.receipts.counterpart_id",
+        "interchange.receipts.resource",
+        "interchange.receipts.counterpart_key",
+        "interchange.receipts.field_id",
+        "interchange.receipts.owner",
+        "interchange.receipts.action",
+        "interchange.receipts.outcome",
+        "interchange.receipts.sync_state",
+        "interchange.receipts.binding_version",
+        "interchange.receipts.base_version",
+        "interchange.receipts.base_hash",
+        "interchange.receipts.base_value",
+        "interchange.receipts.kn_version",
+        "interchange.receipts.kn_hash",
+        "interchange.receipts.kn_value",
+        "interchange.receipts.counterpart_version",
+        "interchange.receipts.counterpart_hash",
+        "interchange.receipts.counterpart_value",
+        "interchange.receipts.written_version",
+        "interchange.receipts.written_hash",
+        "interchange.receipts.written_value",
+        "interchange.receipts.read_back_version",
+        "interchange.receipts.read_back_hash",
+        "interchange.receipts.read_back_value",
+        "interchange.receipts.recorded_at",
+        "interchange.receipts.rights",
+        "interchange.receipts.contract_version",
+        "interchange.receipts.contract_digest",
+        "interchange.receipts.claim_key",
+        "interchange.receipts.origin_uri",
+        "interchange.receipts.fetched_at",
+        "interchange.receipts.licence",
+        "interchange.receipts.record_version",
+        "interchange.receipts.verification_ref",
+        "interchange.receipts.verification_purpose",
+        "interchange.receipts.verification_attribution",
+        "interchange.receipts.loss_kind"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "index": [
+      {
+        "fields": [
+          "idempotency_key"
+        ],
+        "method": "btree",
+        "name": "receipts_key_idx",
+        "unique": true
+      }
+    ],
+    "presence": [
+      {
+        "fields": [
+          "written_version",
+          "written_hash",
+          "written_value"
+        ],
+        "name": "written_record",
+        "rule": "all_or_none"
+      },
+      {
+        "fields": [
+          "read_back_version",
+          "read_back_hash",
+          "read_back_value"
+        ],
+        "name": "read_back_record",
+        "rule": "all_or_none"
+      },
+      {
+        "fields": [
+          "verification_ref",
+          "verification_purpose",
+          "verification_attribution"
+        ],
+        "name": "verification_ref",
+        "rule": "all_or_none"
+      }
+    ]
+  },
+  "name": "receipts",
+  "namespace": "kn.interchange",
+  "type": "record"
+}

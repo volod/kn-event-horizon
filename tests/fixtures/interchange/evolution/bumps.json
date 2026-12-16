@@ -1,0 +1,116 @@
+{
+  "cases": [
+    {
+      "before": "0.1.0",
+      "after": "0.1.0",
+      "classification": "compatible",
+      "changed": false,
+      "ok": true
+    },
+    {
+      "before": "0.1.0",
+      "after": "0.1.0",
+      "classification": "compatible",
+      "changed": true,
+      "ok": false
+    },
+    {
+      "before": "0.1.0",
+      "after": "0.1.1",
+      "classification": "compatible",
+      "changed": true,
+      "ok": true
+    },
+    {
+      "before": "0.1.0",
+      "after": "0.2.0",
+      "classification": "compatible",
+      "changed": true,
+      "ok": true
+    },
+    {
+      "before": "0.1.0",
+      "after": "1.0.0",
+      "classification": "additive",
+      "changed": true,
+      "ok": true
+    },
+    {
+      "before": "0.1.0",
+      "after": "0.1.1",
+      "classification": "additive",
+      "changed": true,
+      "ok": false
+    },
+    {
+      "before": "0.1.0",
+      "after": "0.2.0",
+      "classification": "additive",
+      "changed": true,
+      "ok": true
+    },
+    {
+      "before": "0.1.0",
+      "after": "0.1.1",
+      "classification": "breaking",
+      "changed": true,
+      "ok": false
+    },
+    {
+      "before": "0.1.0",
+      "after": "0.2.0",
+      "classification": "breaking",
+      "changed": true,
+      "ok": true
+    },
+    {
+      "before": "0.1.0",
+      "after": "1.0.0",
+      "classification": "breaking",
+      "changed": true,
+      "ok": true
+    },
+    {
+      "before": "1.2.3",
+      "after": "1.3.0",
+      "classification": "breaking",
+      "changed": true,
+      "ok": false
+    },
+    {
+      "before": "1.2.3",
+      "after": "1.2.4",
+      "classification": "breaking",
+      "changed": true,
+      "ok": false
+    },
+    {
+      "before": "1.2.3",
+      "after": "2.0.0",
+      "classification": "breaking",
+      "changed": true,
+      "ok": true
+    },
+    {
+      "before": "1.4.2",
+      "after": "1.4.1",
+      "classification": "compatible",
+      "changed": false,
+      "ok": false
+    },
+    {
+      "before": "1.2.3",
+      "after": "1.3.0",
+      "classification": "additive",
+      "changed": true,
+      "ok": true
+    },
+    {
+      "before": "1.2.3",
+      "after": "1.2.4",
+      "classification": "additive",
+      "changed": true,
+      "ok": false
+    }
+  ]
+}

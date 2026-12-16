@@ -15,7 +15,7 @@
       "--help"
     ],
     "expected": {
-      "stdout": "usage: kn [-h] [--json]\n          {info,contract,db,identity,review,lineage,source,raw,space,book,vocabulary}\n          ...\n\noptions:\n  -h, --help            show this help message and exit\n  --json                emit machine-readable JSON with stable keys\n\ncommands:\n  {info,contract,db,identity,review,lineage,source,raw,space,book,vocabulary}\n    info                show the installed project identity\n    contract            validate or compile open data contracts\n    db                  apply or verify governed schema revisions\n    identity            inspect and review object identity\n    review              list and decide review items\n    lineage             trace an object or field to its records and decisions\n    source              list, validate, run, replay, and monitor sources\n    raw                 inspect the durable raw archive\n    space               space-domain datasets\n    book                import recovered book packages\n    vocabulary          review and export controlled vocabularies\n",
+      "stdout": "usage: kn [-h] [--json]\n          {info,contract,db,identity,review,lineage,source,raw,space,book,vocabulary,interchange}\n          ...\n\noptions:\n  -h, --help            show this help message and exit\n  --json                emit machine-readable JSON with stable keys\n\ncommands:\n  {info,contract,db,identity,review,lineage,source,raw,space,book,vocabulary,interchange}\n    info                show the installed project identity\n    contract            validate or compile open data contracts\n    db                  apply or verify governed schema revisions\n    identity            inspect and review object identity\n    review              list and decide review items\n    lineage             trace an object or field to its records and decisions\n    source              list, validate, run, replay, and monitor sources\n    raw                 inspect the durable raw archive\n    space               space-domain datasets\n    book                import recovered book packages\n    vocabulary          review and export controlled vocabularies\n    interchange         classify interchange contract and counterpart schema\n                        changes\n",
       "stderr": "",
       "exit_code": 0
     },
@@ -129,7 +129,7 @@
     ],
     "expected": {
       "exit_code": 0,
-      "stderr": "Contract kn.system.governance 1.0.0 e7000add899f2410545fcecfce284780101ecde63c854c3a17a128ffcb7f008e\nContract kn.system.source_catalogue 1.0.0 3f95478ced82bbd471a59b7451e1dbaabe21caf9a633809a402b2c84d75997af\nContract kn.system.ingestion_state 1.0.0 30561830107a4ed455668342f0323f54a299699e7ddec8a646c8e75eb8d997e9\nContract kn.system.dataset_imports 1.0.0 f44250816c6f42f2bcc1803c1a3b4af31b6293615739b729be51fedfa72e1524\nContract kn.space.satcom 1.0.0 da2abfeadfbdca862c6144358576422fa5b48dcf078aad6a28478f2a65187246\nContract kn.core.semantic 1.0.0 0fb9971b4b55742d2c3855f206bc7a8e25de93ea6beb0ba9be80f6c17e566944\nContract kn.core.human_verification 1.0.0 5fce8e3b635a0bd6a49f2e31f4e20905a541ed7696909e464922628d6be73e35\nContract kn.core.identity 1.0.0 30574ce33df4be587e272e68d4644daa102e5df21ccc80bfc399980f2b2144d8\nContract kn.core.evidence 1.0.0 753ddd4d1c310c7d62390428a96507352a86f0cbdf99dfcf5dba4c1979fc7a61\nContract kn.core.supply 1.0.0 4b93095413366d3df0dfa42a95c4db38f8c0d9f8ed6a19bec68099864351ec09\n",
+      "stderr": "Contract kn.system.governance 1.0.0 e7000add899f2410545fcecfce284780101ecde63c854c3a17a128ffcb7f008e\nContract kn.system.source_catalogue 1.0.0 3f95478ced82bbd471a59b7451e1dbaabe21caf9a633809a402b2c84d75997af\nContract kn.system.ingestion_state 1.0.0 30561830107a4ed455668342f0323f54a299699e7ddec8a646c8e75eb8d997e9\nContract kn.system.dataset_imports 1.0.0 f44250816c6f42f2bcc1803c1a3b4af31b6293615739b729be51fedfa72e1524\nContract kn.space.satcom 1.0.0 da2abfeadfbdca862c6144358576422fa5b48dcf078aad6a28478f2a65187246\nContract kn.core.semantic 1.0.0 0fb9971b4b55742d2c3855f206bc7a8e25de93ea6beb0ba9be80f6c17e566944\nContract kn.core.human_verification 1.0.0 5fce8e3b635a0bd6a49f2e31f4e20905a541ed7696909e464922628d6be73e35\nContract kn.core.identity 1.0.0 30574ce33df4be587e272e68d4644daa102e5df21ccc80bfc399980f2b2144d8\nContract kn.core.evidence 1.0.0 753ddd4d1c310c7d62390428a96507352a86f0cbdf99dfcf5dba4c1979fc7a61\nContract kn.core.supply 1.0.0 4b93095413366d3df0dfa42a95c4db38f8c0d9f8ed6a19bec68099864351ec09\nContract kn.core.interchange 1.0.0 7a7cd6ae9f22fa39c72e9365ec81de84619f09928d3c0c664c2b2f313413e24e\n",
       "stdout": ""
     },
     "id": "contract-lint"
@@ -142,7 +142,7 @@
     ],
     "expected": {
       "exit_code": 0,
-      "stderr": "Contract kn.system.governance 1.0.0 e7000add899f2410545fcecfce284780101ecde63c854c3a17a128ffcb7f008e\nContract kn.system.source_catalogue 1.0.0 3f95478ced82bbd471a59b7451e1dbaabe21caf9a633809a402b2c84d75997af\nContract kn.system.ingestion_state 1.0.0 30561830107a4ed455668342f0323f54a299699e7ddec8a646c8e75eb8d997e9\nContract kn.system.dataset_imports 1.0.0 f44250816c6f42f2bcc1803c1a3b4af31b6293615739b729be51fedfa72e1524\nContract kn.space.satcom 1.0.0 da2abfeadfbdca862c6144358576422fa5b48dcf078aad6a28478f2a65187246\nContract kn.core.semantic 1.0.0 0fb9971b4b55742d2c3855f206bc7a8e25de93ea6beb0ba9be80f6c17e566944\nContract kn.core.human_verification 1.0.0 5fce8e3b635a0bd6a49f2e31f4e20905a541ed7696909e464922628d6be73e35\nContract kn.core.identity 1.0.0 30574ce33df4be587e272e68d4644daa102e5df21ccc80bfc399980f2b2144d8\nContract kn.core.evidence 1.0.0 753ddd4d1c310c7d62390428a96507352a86f0cbdf99dfcf5dba4c1979fc7a61\nContract kn.core.supply 1.0.0 4b93095413366d3df0dfa42a95c4db38f8c0d9f8ed6a19bec68099864351ec09\n",
+      "stderr": "Contract kn.system.governance 1.0.0 e7000add899f2410545fcecfce284780101ecde63c854c3a17a128ffcb7f008e\nContract kn.system.source_catalogue 1.0.0 3f95478ced82bbd471a59b7451e1dbaabe21caf9a633809a402b2c84d75997af\nContract kn.system.ingestion_state 1.0.0 30561830107a4ed455668342f0323f54a299699e7ddec8a646c8e75eb8d997e9\nContract kn.system.dataset_imports 1.0.0 f44250816c6f42f2bcc1803c1a3b4af31b6293615739b729be51fedfa72e1524\nContract kn.space.satcom 1.0.0 da2abfeadfbdca862c6144358576422fa5b48dcf078aad6a28478f2a65187246\nContract kn.core.semantic 1.0.0 0fb9971b4b55742d2c3855f206bc7a8e25de93ea6beb0ba9be80f6c17e566944\nContract kn.core.human_verification 1.0.0 5fce8e3b635a0bd6a49f2e31f4e20905a541ed7696909e464922628d6be73e35\nContract kn.core.identity 1.0.0 30574ce33df4be587e272e68d4644daa102e5df21ccc80bfc399980f2b2144d8\nContract kn.core.evidence 1.0.0 753ddd4d1c310c7d62390428a96507352a86f0cbdf99dfcf5dba4c1979fc7a61\nContract kn.core.supply 1.0.0 4b93095413366d3df0dfa42a95c4db38f8c0d9f8ed6a19bec68099864351ec09\nContract kn.core.interchange 1.0.0 7a7cd6ae9f22fa39c72e9365ec81de84619f09928d3c0c664c2b2f313413e24e\n",
       "stdout": ""
     },
     "id": "contract-check"
@@ -165,7 +165,7 @@
       "unknown"
     ],
     "expected": {
-      "stdout": "usage: kn [-h] [--json]\n          {info,contract,db,identity,review,lineage,source,raw,space,book,vocabulary}\n          ...\n",
+      "stdout": "usage: kn [-h] [--json]\n          {info,contract,db,identity,review,lineage,source,raw,space,book,vocabulary,interchange}\n          ...\n",
       "stderr": "E_ARGUMENTS: invalid arguments for kn; use --help.\n",
       "exit_code": 2
     },
@@ -176,7 +176,7 @@
     "expected": {
       "exit_code": 2,
       "stderr": "E_ARGUMENTS: invalid arguments for kn; use --help.\n",
-      "stdout": "usage: kn [-h] [--json]\n          {info,contract,db,identity,review,lineage,source,raw,space,book,vocabulary} ...\n"
+      "stdout": "usage: kn [-h] [--json]\n          {info,contract,db,identity,review,lineage,source,raw,space,book,vocabulary,interchange}\n          ...\n"
     },
     "id": "missing-command"
   },

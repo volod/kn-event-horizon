@@ -1,0 +1,1467 @@
+{
+  "cases": [
+    {
+      "name": "documentation",
+      "classification": "compatible",
+      "change": "documentation",
+      "profile": {
+        "operations": [
+          {
+            "fields": [
+              "name"
+            ],
+            "filters": [
+              "search"
+            ],
+            "operation": "list",
+            "resource": "part"
+          }
+        ]
+      },
+      "before": {
+        "api_version": "570",
+        "digest": "reviewed",
+        "resources": [
+          {
+            "operations": [
+              {
+                "authentication": "session",
+                "fields": [
+                  {
+                    "documentation": "Name.",
+                    "id": "name",
+                    "name": "name",
+                    "type": "string"
+                  }
+                ],
+                "filters": [
+                  {
+                    "id": "search",
+                    "name": "search",
+                    "type": "string"
+                  }
+                ],
+                "method": "GET",
+                "operation": "list",
+                "pagination": "limit",
+                "path": "/api/part/"
+              }
+            ],
+            "resource": "part"
+          }
+        ]
+      },
+      "after": {
+        "api_version": "570",
+        "digest": "reviewed",
+        "resources": [
+          {
+            "operations": [
+              {
+                "authentication": "session",
+                "fields": [
+                  {
+                    "documentation": "Title.",
+                    "id": "name",
+                    "name": "name",
+                    "type": "string"
+                  }
+                ],
+                "filters": [
+                  {
+                    "id": "search",
+                    "name": "search",
+                    "type": "string"
+                  }
+                ],
+                "method": "GET",
+                "operation": "list",
+                "pagination": "limit",
+                "path": "/api/part/"
+              }
+            ],
+            "resource": "part"
+          }
+        ]
+      }
+    },
+    {
+      "name": "required_on_create",
+      "classification": "compatible_with_review",
+      "change": "required_on_create",
+      "profile": {
+        "operations": [
+          {
+            "fields": [
+              "name"
+            ],
+            "filters": [
+              "search"
+            ],
+            "operation": "list",
+            "resource": "part"
+          }
+        ]
+      },
+      "before": {
+        "api_version": "570",
+        "digest": "reviewed",
+        "resources": [
+          {
+            "operations": [
+              {
+                "authentication": "session",
+                "fields": [
+                  {
+                    "documentation": "Name.",
+                    "id": "name",
+                    "name": "name",
+                    "type": "string"
+                  }
+                ],
+                "filters": [
+                  {
+                    "id": "search",
+                    "name": "search",
+                    "type": "string"
+                  }
+                ],
+                "method": "GET",
+                "operation": "list",
+                "pagination": "limit",
+                "path": "/api/part/"
+              }
+            ],
+            "resource": "part"
+          }
+        ]
+      },
+      "after": {
+        "api_version": "570",
+        "digest": "reviewed",
+        "resources": [
+          {
+            "operations": [
+              {
+                "authentication": "session",
+                "fields": [
+                  {
+                    "documentation": "Name.",
+                    "id": "name",
+                    "name": "name",
+                    "type": "string"
+                  },
+                  {
+                    "documentation": "Name.",
+                    "id": "sku",
+                    "name": "sku",
+                    "type": "string",
+                    "required_on_create": true
+                  }
+                ],
+                "filters": [
+                  {
+                    "id": "search",
+                    "name": "search",
+                    "type": "string"
+                  }
+                ],
+                "method": "GET",
+                "operation": "list",
+                "pagination": "limit",
+                "path": "/api/part/"
+              }
+            ],
+            "resource": "part"
+          }
+        ]
+      }
+    },
+    {
+      "name": "enum_value",
+      "classification": "compatible_with_review",
+      "change": "enum_value",
+      "profile": {
+        "operations": [
+          {
+            "fields": [
+              "name"
+            ],
+            "filters": [
+              "search"
+            ],
+            "operation": "list",
+            "resource": "part"
+          }
+        ]
+      },
+      "before": {
+        "api_version": "570",
+        "digest": "reviewed",
+        "resources": [
+          {
+            "operations": [
+              {
+                "authentication": "session",
+                "fields": [
+                  {
+                    "documentation": "Name.",
+                    "id": "name",
+                    "name": "name",
+                    "type": "string"
+                  }
+                ],
+                "filters": [
+                  {
+                    "id": "search",
+                    "name": "search",
+                    "type": "string"
+                  }
+                ],
+                "method": "GET",
+                "operation": "list",
+                "pagination": "limit",
+                "path": "/api/part/"
+              }
+            ],
+            "resource": "part"
+          }
+        ]
+      },
+      "after": {
+        "api_version": "570",
+        "digest": "reviewed",
+        "resources": [
+          {
+            "operations": [
+              {
+                "authentication": "session",
+                "fields": [
+                  {
+                    "documentation": "Name.",
+                    "id": "name",
+                    "name": "name",
+                    "type": "string",
+                    "enum": [
+                      "active",
+                      "nrnd"
+                    ]
+                  }
+                ],
+                "filters": [
+                  {
+                    "id": "search",
+                    "name": "search",
+                    "type": "string"
+                  }
+                ],
+                "method": "GET",
+                "operation": "list",
+                "pagination": "limit",
+                "path": "/api/part/"
+              }
+            ],
+            "resource": "part"
+          }
+        ]
+      }
+    },
+    {
+      "name": "nullable",
+      "classification": "compatible_with_review",
+      "change": "nullable",
+      "profile": {
+        "operations": [
+          {
+            "fields": [
+              "name"
+            ],
+            "filters": [
+              "search"
+            ],
+            "operation": "list",
+            "resource": "part"
+          }
+        ]
+      },
+      "before": {
+        "api_version": "570",
+        "digest": "reviewed",
+        "resources": [
+          {
+            "operations": [
+              {
+                "authentication": "session",
+                "fields": [
+                  {
+                    "documentation": "Name.",
+                    "id": "name",
+                    "name": "name",
+                    "type": "string"
+                  }
+                ],
+                "filters": [
+                  {
+                    "id": "search",
+                    "name": "search",
+                    "type": "string"
+                  }
+                ],
+                "method": "GET",
+                "operation": "list",
+                "pagination": "limit",
+                "path": "/api/part/"
+              }
+            ],
+            "resource": "part"
+          }
+        ]
+      },
+      "after": {
+        "api_version": "570",
+        "digest": "reviewed",
+        "resources": [
+          {
+            "operations": [
+              {
+                "authentication": "session",
+                "fields": [
+                  {
+                    "documentation": "Name.",
+                    "id": "name",
+                    "name": "name",
+                    "type": "string",
+                    "nullable": true
+                  }
+                ],
+                "filters": [
+                  {
+                    "id": "search",
+                    "name": "search",
+                    "type": "string"
+                  }
+                ],
+                "method": "GET",
+                "operation": "list",
+                "pagination": "limit",
+                "path": "/api/part/"
+              }
+            ],
+            "resource": "part"
+          }
+        ]
+      }
+    },
+    {
+      "name": "pagination",
+      "classification": "compatible_with_review",
+      "change": "pagination",
+      "profile": {
+        "operations": [
+          {
+            "fields": [
+              "name"
+            ],
+            "filters": [
+              "search"
+            ],
+            "operation": "list",
+            "resource": "part"
+          }
+        ]
+      },
+      "before": {
+        "api_version": "570",
+        "digest": "reviewed",
+        "resources": [
+          {
+            "operations": [
+              {
+                "authentication": "session",
+                "fields": [
+                  {
+                    "documentation": "Name.",
+                    "id": "name",
+                    "name": "name",
+                    "type": "string"
+                  }
+                ],
+                "filters": [
+                  {
+                    "id": "search",
+                    "name": "search",
+                    "type": "string"
+                  }
+                ],
+                "method": "GET",
+                "operation": "list",
+                "pagination": "limit",
+                "path": "/api/part/"
+              }
+            ],
+            "resource": "part"
+          }
+        ]
+      },
+      "after": {
+        "api_version": "570",
+        "digest": "reviewed",
+        "resources": [
+          {
+            "operations": [
+              {
+                "authentication": "session",
+                "fields": [
+                  {
+                    "documentation": "Name.",
+                    "id": "name",
+                    "name": "name",
+                    "type": "string"
+                  }
+                ],
+                "filters": [
+                  {
+                    "id": "search",
+                    "name": "search",
+                    "type": "string"
+                  }
+                ],
+                "method": "GET",
+                "operation": "list",
+                "pagination": "cursor",
+                "path": "/api/part/"
+              }
+            ],
+            "resource": "part"
+          }
+        ]
+      }
+    },
+    {
+      "name": "authentication",
+      "classification": "compatible_with_review",
+      "change": "authentication",
+      "profile": {
+        "operations": [
+          {
+            "fields": [
+              "name"
+            ],
+            "filters": [
+              "search"
+            ],
+            "operation": "list",
+            "resource": "part"
+          }
+        ]
+      },
+      "before": {
+        "api_version": "570",
+        "digest": "reviewed",
+        "resources": [
+          {
+            "operations": [
+              {
+                "authentication": "session",
+                "fields": [
+                  {
+                    "documentation": "Name.",
+                    "id": "name",
+                    "name": "name",
+                    "type": "string"
+                  }
+                ],
+                "filters": [
+                  {
+                    "id": "search",
+                    "name": "search",
+                    "type": "string"
+                  }
+                ],
+                "method": "GET",
+                "operation": "list",
+                "pagination": "limit",
+                "path": "/api/part/"
+              }
+            ],
+            "resource": "part"
+          }
+        ]
+      },
+      "after": {
+        "api_version": "570",
+        "digest": "reviewed",
+        "resources": [
+          {
+            "operations": [
+              {
+                "authentication": "certificate",
+                "fields": [
+                  {
+                    "documentation": "Name.",
+                    "id": "name",
+                    "name": "name",
+                    "type": "string"
+                  }
+                ],
+                "filters": [
+                  {
+                    "id": "search",
+                    "name": "search",
+                    "type": "string"
+                  }
+                ],
+                "method": "GET",
+                "operation": "list",
+                "pagination": "limit",
+                "path": "/api/part/"
+              }
+            ],
+            "resource": "part"
+          }
+        ]
+      }
+    },
+    {
+      "name": "field_removed",
+      "classification": "breaking",
+      "change": "field_removed",
+      "profile": {
+        "operations": [
+          {
+            "fields": [
+              "name"
+            ],
+            "filters": [
+              "search"
+            ],
+            "operation": "list",
+            "resource": "part"
+          }
+        ]
+      },
+      "before": {
+        "api_version": "570",
+        "digest": "reviewed",
+        "resources": [
+          {
+            "operations": [
+              {
+                "authentication": "session",
+                "fields": [
+                  {
+                    "documentation": "Name.",
+                    "id": "name",
+                    "name": "name",
+                    "type": "string"
+                  }
+                ],
+                "filters": [
+                  {
+                    "id": "search",
+                    "name": "search",
+                    "type": "string"
+                  }
+                ],
+                "method": "GET",
+                "operation": "list",
+                "pagination": "limit",
+                "path": "/api/part/"
+              }
+            ],
+            "resource": "part"
+          }
+        ]
+      },
+      "after": {
+        "api_version": "570",
+        "digest": "reviewed",
+        "resources": [
+          {
+            "operations": [
+              {
+                "authentication": "session",
+                "fields": [],
+                "filters": [
+                  {
+                    "id": "search",
+                    "name": "search",
+                    "type": "string"
+                  }
+                ],
+                "method": "GET",
+                "operation": "list",
+                "pagination": "limit",
+                "path": "/api/part/"
+              }
+            ],
+            "resource": "part"
+          }
+        ]
+      }
+    },
+    {
+      "name": "field_renamed",
+      "classification": "breaking",
+      "change": "field_renamed",
+      "profile": {
+        "operations": [
+          {
+            "fields": [
+              "name"
+            ],
+            "filters": [
+              "search"
+            ],
+            "operation": "list",
+            "resource": "part"
+          }
+        ]
+      },
+      "before": {
+        "api_version": "570",
+        "digest": "reviewed",
+        "resources": [
+          {
+            "operations": [
+              {
+                "authentication": "session",
+                "fields": [
+                  {
+                    "documentation": "Name.",
+                    "id": "name",
+                    "name": "name",
+                    "type": "string"
+                  }
+                ],
+                "filters": [
+                  {
+                    "id": "search",
+                    "name": "search",
+                    "type": "string"
+                  }
+                ],
+                "method": "GET",
+                "operation": "list",
+                "pagination": "limit",
+                "path": "/api/part/"
+              }
+            ],
+            "resource": "part"
+          }
+        ]
+      },
+      "after": {
+        "api_version": "570",
+        "digest": "reviewed",
+        "resources": [
+          {
+            "operations": [
+              {
+                "authentication": "session",
+                "fields": [
+                  {
+                    "documentation": "Name.",
+                    "id": "name",
+                    "name": "title",
+                    "type": "string"
+                  }
+                ],
+                "filters": [
+                  {
+                    "id": "search",
+                    "name": "search",
+                    "type": "string"
+                  }
+                ],
+                "method": "GET",
+                "operation": "list",
+                "pagination": "limit",
+                "path": "/api/part/"
+              }
+            ],
+            "resource": "part"
+          }
+        ]
+      }
+    },
+    {
+      "name": "field_moved",
+      "classification": "breaking",
+      "change": "field_moved",
+      "profile": {
+        "operations": [
+          {
+            "fields": [
+              "name"
+            ],
+            "filters": [
+              "search"
+            ],
+            "operation": "list",
+            "resource": "part"
+          }
+        ]
+      },
+      "before": {
+        "api_version": "570",
+        "digest": "reviewed",
+        "resources": [
+          {
+            "operations": [
+              {
+                "authentication": "session",
+                "fields": [
+                  {
+                    "documentation": "Name.",
+                    "id": "name",
+                    "name": "name",
+                    "type": "string"
+                  }
+                ],
+                "filters": [
+                  {
+                    "id": "search",
+                    "name": "search",
+                    "type": "string"
+                  }
+                ],
+                "method": "GET",
+                "operation": "list",
+                "pagination": "limit",
+                "path": "/api/part/"
+              }
+            ],
+            "resource": "part"
+          }
+        ]
+      },
+      "after": {
+        "api_version": "570",
+        "digest": "reviewed",
+        "resources": [
+          {
+            "operations": [
+              {
+                "authentication": "session",
+                "fields": [],
+                "filters": [
+                  {
+                    "id": "search",
+                    "name": "search",
+                    "type": "string"
+                  }
+                ],
+                "method": "GET",
+                "operation": "list",
+                "pagination": "limit",
+                "path": "/api/part/"
+              }
+            ],
+            "resource": "part"
+          },
+          {
+            "resource": "part",
+            "operations": [
+              {
+                "operation": "retrieve",
+                "method": "GET",
+                "path": "/api/part/{id}/",
+                "fields": [
+                  {
+                    "documentation": "Name.",
+                    "id": "name",
+                    "name": "name",
+                    "type": "string"
+                  }
+                ],
+                "filters": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "field_retyped",
+      "classification": "breaking",
+      "change": "field_retyped",
+      "profile": {
+        "operations": [
+          {
+            "fields": [
+              "name"
+            ],
+            "filters": [
+              "search"
+            ],
+            "operation": "list",
+            "resource": "part"
+          }
+        ]
+      },
+      "before": {
+        "api_version": "570",
+        "digest": "reviewed",
+        "resources": [
+          {
+            "operations": [
+              {
+                "authentication": "session",
+                "fields": [
+                  {
+                    "documentation": "Name.",
+                    "id": "name",
+                    "name": "name",
+                    "type": "string"
+                  }
+                ],
+                "filters": [
+                  {
+                    "id": "search",
+                    "name": "search",
+                    "type": "string"
+                  }
+                ],
+                "method": "GET",
+                "operation": "list",
+                "pagination": "limit",
+                "path": "/api/part/"
+              }
+            ],
+            "resource": "part"
+          }
+        ]
+      },
+      "after": {
+        "api_version": "570",
+        "digest": "reviewed",
+        "resources": [
+          {
+            "operations": [
+              {
+                "authentication": "session",
+                "fields": [
+                  {
+                    "documentation": "Name.",
+                    "id": "name",
+                    "name": "name",
+                    "type": "integer"
+                  }
+                ],
+                "filters": [
+                  {
+                    "id": "search",
+                    "name": "search",
+                    "type": "string"
+                  }
+                ],
+                "method": "GET",
+                "operation": "list",
+                "pagination": "limit",
+                "path": "/api/part/"
+              }
+            ],
+            "resource": "part"
+          }
+        ]
+      }
+    },
+    {
+      "name": "field_read_only",
+      "classification": "breaking",
+      "change": "field_read_only",
+      "profile": {
+        "operations": [
+          {
+            "fields": [
+              "name"
+            ],
+            "filters": [
+              "search"
+            ],
+            "operation": "list",
+            "resource": "part"
+          }
+        ]
+      },
+      "before": {
+        "api_version": "570",
+        "digest": "reviewed",
+        "resources": [
+          {
+            "operations": [
+              {
+                "authentication": "session",
+                "fields": [
+                  {
+                    "documentation": "Name.",
+                    "id": "name",
+                    "name": "name",
+                    "type": "string"
+                  }
+                ],
+                "filters": [
+                  {
+                    "id": "search",
+                    "name": "search",
+                    "type": "string"
+                  }
+                ],
+                "method": "GET",
+                "operation": "list",
+                "pagination": "limit",
+                "path": "/api/part/"
+              }
+            ],
+            "resource": "part"
+          }
+        ]
+      },
+      "after": {
+        "api_version": "570",
+        "digest": "reviewed",
+        "resources": [
+          {
+            "operations": [
+              {
+                "authentication": "session",
+                "fields": [
+                  {
+                    "documentation": "Name.",
+                    "id": "name",
+                    "name": "name",
+                    "type": "string",
+                    "read_only": true
+                  }
+                ],
+                "filters": [
+                  {
+                    "id": "search",
+                    "name": "search",
+                    "type": "string"
+                  }
+                ],
+                "method": "GET",
+                "operation": "list",
+                "pagination": "limit",
+                "path": "/api/part/"
+              }
+            ],
+            "resource": "part"
+          }
+        ]
+      }
+    },
+    {
+      "name": "filter_renamed",
+      "classification": "breaking",
+      "change": "filter_renamed",
+      "profile": {
+        "operations": [
+          {
+            "fields": [
+              "name"
+            ],
+            "filters": [
+              "search"
+            ],
+            "operation": "list",
+            "resource": "part"
+          }
+        ]
+      },
+      "before": {
+        "api_version": "570",
+        "digest": "reviewed",
+        "resources": [
+          {
+            "operations": [
+              {
+                "authentication": "session",
+                "fields": [
+                  {
+                    "documentation": "Name.",
+                    "id": "name",
+                    "name": "name",
+                    "type": "string"
+                  }
+                ],
+                "filters": [
+                  {
+                    "id": "search",
+                    "name": "search",
+                    "type": "string"
+                  }
+                ],
+                "method": "GET",
+                "operation": "list",
+                "pagination": "limit",
+                "path": "/api/part/"
+              }
+            ],
+            "resource": "part"
+          }
+        ]
+      },
+      "after": {
+        "api_version": "570",
+        "digest": "reviewed",
+        "resources": [
+          {
+            "operations": [
+              {
+                "authentication": "session",
+                "fields": [
+                  {
+                    "documentation": "Name.",
+                    "id": "name",
+                    "name": "name",
+                    "type": "string"
+                  }
+                ],
+                "filters": [
+                  {
+                    "id": "search",
+                    "name": "q",
+                    "type": "string"
+                  }
+                ],
+                "method": "GET",
+                "operation": "list",
+                "pagination": "limit",
+                "path": "/api/part/"
+              }
+            ],
+            "resource": "part"
+          }
+        ]
+      }
+    },
+    {
+      "name": "filter_removed",
+      "classification": "breaking",
+      "change": "filter_removed",
+      "profile": {
+        "operations": [
+          {
+            "fields": [
+              "name"
+            ],
+            "filters": [
+              "search"
+            ],
+            "operation": "list",
+            "resource": "part"
+          }
+        ]
+      },
+      "before": {
+        "api_version": "570",
+        "digest": "reviewed",
+        "resources": [
+          {
+            "operations": [
+              {
+                "authentication": "session",
+                "fields": [
+                  {
+                    "documentation": "Name.",
+                    "id": "name",
+                    "name": "name",
+                    "type": "string"
+                  }
+                ],
+                "filters": [
+                  {
+                    "id": "search",
+                    "name": "search",
+                    "type": "string"
+                  }
+                ],
+                "method": "GET",
+                "operation": "list",
+                "pagination": "limit",
+                "path": "/api/part/"
+              }
+            ],
+            "resource": "part"
+          }
+        ]
+      },
+      "after": {
+        "api_version": "570",
+        "digest": "reviewed",
+        "resources": [
+          {
+            "operations": [
+              {
+                "authentication": "session",
+                "fields": [
+                  {
+                    "documentation": "Name.",
+                    "id": "name",
+                    "name": "name",
+                    "type": "string"
+                  }
+                ],
+                "filters": [],
+                "method": "GET",
+                "operation": "list",
+                "pagination": "limit",
+                "path": "/api/part/"
+              }
+            ],
+            "resource": "part"
+          }
+        ]
+      }
+    },
+    {
+      "name": "endpoint_moved",
+      "classification": "breaking",
+      "change": "endpoint_moved",
+      "profile": {
+        "operations": [
+          {
+            "fields": [
+              "name"
+            ],
+            "filters": [
+              "search"
+            ],
+            "operation": "list",
+            "resource": "part"
+          }
+        ]
+      },
+      "before": {
+        "api_version": "570",
+        "digest": "reviewed",
+        "resources": [
+          {
+            "operations": [
+              {
+                "authentication": "session",
+                "fields": [
+                  {
+                    "documentation": "Name.",
+                    "id": "name",
+                    "name": "name",
+                    "type": "string"
+                  }
+                ],
+                "filters": [
+                  {
+                    "id": "search",
+                    "name": "search",
+                    "type": "string"
+                  }
+                ],
+                "method": "GET",
+                "operation": "list",
+                "pagination": "limit",
+                "path": "/api/part/"
+              }
+            ],
+            "resource": "part"
+          }
+        ]
+      },
+      "after": {
+        "api_version": "570",
+        "digest": "reviewed",
+        "resources": [
+          {
+            "operations": [
+              {
+                "authentication": "session",
+                "fields": [
+                  {
+                    "documentation": "Name.",
+                    "id": "name",
+                    "name": "name",
+                    "type": "string"
+                  }
+                ],
+                "filters": [
+                  {
+                    "id": "search",
+                    "name": "search",
+                    "type": "string"
+                  }
+                ],
+                "method": "GET",
+                "operation": "list",
+                "pagination": "limit",
+                "path": "/api/parts/"
+              }
+            ],
+            "resource": "part"
+          }
+        ]
+      }
+    },
+    {
+      "name": "method_changed",
+      "classification": "breaking",
+      "change": "method_changed",
+      "profile": {
+        "operations": [
+          {
+            "fields": [
+              "name"
+            ],
+            "filters": [
+              "search"
+            ],
+            "operation": "list",
+            "resource": "part"
+          }
+        ]
+      },
+      "before": {
+        "api_version": "570",
+        "digest": "reviewed",
+        "resources": [
+          {
+            "operations": [
+              {
+                "authentication": "session",
+                "fields": [
+                  {
+                    "documentation": "Name.",
+                    "id": "name",
+                    "name": "name",
+                    "type": "string"
+                  }
+                ],
+                "filters": [
+                  {
+                    "id": "search",
+                    "name": "search",
+                    "type": "string"
+                  }
+                ],
+                "method": "GET",
+                "operation": "list",
+                "pagination": "limit",
+                "path": "/api/part/"
+              }
+            ],
+            "resource": "part"
+          }
+        ]
+      },
+      "after": {
+        "api_version": "570",
+        "digest": "reviewed",
+        "resources": [
+          {
+            "operations": [
+              {
+                "authentication": "session",
+                "fields": [
+                  {
+                    "documentation": "Name.",
+                    "id": "name",
+                    "name": "name",
+                    "type": "string"
+                  }
+                ],
+                "filters": [
+                  {
+                    "id": "search",
+                    "name": "search",
+                    "type": "string"
+                  }
+                ],
+                "method": "POST",
+                "operation": "list",
+                "pagination": "limit",
+                "path": "/api/part/"
+              }
+            ],
+            "resource": "part"
+          }
+        ]
+      }
+    },
+    {
+      "name": "unmapped_removal",
+      "classification": "compatible",
+      "change": null,
+      "profile": {
+        "operations": [
+          {
+            "fields": [
+              "name"
+            ],
+            "filters": [
+              "search"
+            ],
+            "operation": "list",
+            "resource": "part"
+          }
+        ]
+      },
+      "before": {
+        "api_version": "570",
+        "digest": "reviewed",
+        "resources": [
+          {
+            "operations": [
+              {
+                "authentication": "session",
+                "fields": [
+                  {
+                    "documentation": "Name.",
+                    "id": "name",
+                    "name": "name",
+                    "type": "string"
+                  },
+                  {
+                    "documentation": "Name.",
+                    "id": "note",
+                    "name": "note",
+                    "type": "string"
+                  }
+                ],
+                "filters": [
+                  {
+                    "id": "search",
+                    "name": "search",
+                    "type": "string"
+                  }
+                ],
+                "method": "GET",
+                "operation": "list",
+                "pagination": "limit",
+                "path": "/api/part/"
+              }
+            ],
+            "resource": "part"
+          }
+        ]
+      },
+      "after": {
+        "api_version": "570",
+        "digest": "reviewed",
+        "resources": [
+          {
+            "operations": [
+              {
+                "authentication": "session",
+                "fields": [
+                  {
+                    "documentation": "Name.",
+                    "id": "name",
+                    "name": "name",
+                    "type": "string"
+                  }
+                ],
+                "filters": [
+                  {
+                    "id": "search",
+                    "name": "search",
+                    "type": "string"
+                  }
+                ],
+                "method": "GET",
+                "operation": "list",
+                "pagination": "limit",
+                "path": "/api/part/"
+              }
+            ],
+            "resource": "part"
+          }
+        ]
+      }
+    },
+    {
+      "name": "digest_only",
+      "classification": "compatible",
+      "change": null,
+      "profile": {
+        "operations": [
+          {
+            "fields": [
+              "name"
+            ],
+            "filters": [
+              "search"
+            ],
+            "operation": "list",
+            "resource": "part"
+          }
+        ]
+      },
+      "before": {
+        "api_version": "570",
+        "digest": "reviewed",
+        "resources": [
+          {
+            "operations": [
+              {
+                "authentication": "session",
+                "fields": [
+                  {
+                    "documentation": "Name.",
+                    "id": "name",
+                    "name": "name",
+                    "type": "string"
+                  }
+                ],
+                "filters": [
+                  {
+                    "id": "search",
+                    "name": "search",
+                    "type": "string"
+                  }
+                ],
+                "method": "GET",
+                "operation": "list",
+                "pagination": "limit",
+                "path": "/api/part/"
+              }
+            ],
+            "resource": "part"
+          }
+        ]
+      },
+      "after": {
+        "api_version": "570",
+        "digest": "other",
+        "resources": [
+          {
+            "operations": [
+              {
+                "authentication": "session",
+                "fields": [
+                  {
+                    "documentation": "Name.",
+                    "id": "name",
+                    "name": "name",
+                    "type": "string"
+                  }
+                ],
+                "filters": [
+                  {
+                    "id": "search",
+                    "name": "search",
+                    "type": "string"
+                  }
+                ],
+                "method": "GET",
+                "operation": "list",
+                "pagination": "limit",
+                "path": "/api/part/"
+              }
+            ],
+            "resource": "part"
+          }
+        ]
+      }
+    }
+  ]
+}

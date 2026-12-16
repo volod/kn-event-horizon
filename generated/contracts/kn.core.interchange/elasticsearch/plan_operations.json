@@ -1,0 +1,48 @@
+{
+  "_meta": {
+    "contract_digest": "7a7cd6ae9f22fa39c72e9365ec81de84619f09928d3c0c664c2b2f313413e24e",
+    "contract_version": "1.0.0",
+    "decimal_encoding": "exact base-10 strings"
+  },
+  "date_detection": false,
+  "dynamic": "strict",
+  "numeric_detection": false,
+  "properties": {
+    "action": {
+      "type": "keyword"
+    },
+    "after_hash": {
+      "type": "keyword"
+    },
+    "after_version": {
+      "type": "keyword"
+    },
+    "before_hash": {
+      "type": "keyword"
+    },
+    "before_version": {
+      "type": "keyword"
+    },
+    "binding_id": {
+      "type": "keyword"
+    },
+    "field_id": {
+      "type": "keyword"
+    },
+    "idempotency_key": {
+      "type": "keyword"
+    },
+    "owner": {
+      "type": "keyword"
+    },
+    "plan_id": {
+      "type": "keyword"
+    },
+    "rights": {
+      "type": "keyword"
+    },
+    "sequence": {
+      "type": "long"
+    }
+  }
+}

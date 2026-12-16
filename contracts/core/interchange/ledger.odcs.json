@@ -1,0 +1,2595 @@
+{
+  "apiVersion": "v3.1.0",
+  "kind": "DataContract",
+  "id": "kn.core.interchange",
+  "name": "KN exchange ledger",
+  "version": "1.0.0",
+  "status": "draft",
+  "customProperties": [
+    {
+      "property": "kn.storageSchema",
+      "value": "interchange"
+    }
+  ],
+  "schema": [
+    {
+      "name": "bindings",
+      "logicalType": "object",
+      "physicalType": "table",
+      "description": "Counterpart bindings. An active binding leaves ended_at null.",
+      "properties": [
+        {
+          "name": "binding_id",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": true,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.bindings.binding_id"
+            }
+          ],
+          "description": "Deterministic binding id"
+        },
+        {
+          "name": "counterpart_id",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.bindings.counterpart_id"
+            }
+          ],
+          "description": "Synthetic counterpart instance id"
+        },
+        {
+          "name": "resource",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.bindings.resource"
+            }
+          ],
+          "description": "Interchange class id of the bound resource"
+        },
+        {
+          "name": "counterpart_key",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.bindings.counterpart_key"
+            }
+          ],
+          "description": "Counterpart object key"
+        },
+        {
+          "name": "kn_id",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.bindings.kn_id"
+            }
+          ],
+          "description": "KN ID bound to the counterpart object"
+        },
+        {
+          "name": "binding_version",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.bindings.binding_version"
+            }
+          ],
+          "description": "Binding generation"
+        },
+        {
+          "name": "bound_at",
+          "logicalType": "timestamp",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.bindings.bound_at"
+            }
+          ],
+          "description": "UTC instant the binding was recorded"
+        },
+        {
+          "name": "status",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.bindings.status"
+            },
+            {
+              "property": "kn.enum",
+              "value": [
+                "active",
+                "redirected",
+                "counterpart_missing",
+                "closed"
+              ]
+            }
+          ],
+          "description": "Binding status"
+        },
+        {
+          "name": "redirect_state",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.bindings.redirect_state"
+            },
+            {
+              "property": "kn.enum",
+              "value": [
+                "none",
+                "redirect"
+              ]
+            }
+          ],
+          "description": "Redirect state"
+        },
+        {
+          "name": "redirect_kn_id",
+          "logicalType": "string",
+          "required": false,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.bindings.redirect_kn_id"
+            }
+          ],
+          "description": "KN ID the binding redirects to"
+        },
+        {
+          "name": "ended_at",
+          "logicalType": "timestamp",
+          "required": false,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.bindings.ended_at"
+            }
+          ],
+          "description": "UTC instant the binding closed"
+        },
+        {
+          "name": "rights",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.bindings.rights"
+            },
+            {
+              "property": "kn.enum",
+              "value": [
+                "forbidden",
+                "restricted",
+                "permitted",
+                "owner_private",
+                "unknown"
+              ]
+            }
+          ],
+          "description": "Rights profile of the binding"
+        },
+        {
+          "name": "claim_key",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.bindings.claim_key"
+            }
+          ],
+          "description": "SHA-256 claim key cited by this row"
+        },
+        {
+          "name": "origin_uri",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.bindings.origin_uri"
+            }
+          ],
+          "description": "Redacted origin URI with no userinfo"
+        },
+        {
+          "name": "fetched_at",
+          "logicalType": "timestamp",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.bindings.fetched_at"
+            }
+          ],
+          "description": "UTC instant the cited record was fetched"
+        },
+        {
+          "name": "licence",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.bindings.licence"
+            }
+          ],
+          "description": "Licence token of the cited record"
+        },
+        {
+          "name": "record_version",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.bindings.record_version"
+            }
+          ],
+          "description": "Record version of the cited record"
+        }
+      ],
+      "customProperties": [
+        {
+          "property": "kn.humanVerification",
+          "value": {
+            "strategy": "external",
+            "resolver": "contract-v1",
+            "recordFields": [
+              "interchange.bindings.binding_id",
+              "interchange.bindings.counterpart_id",
+              "interchange.bindings.resource",
+              "interchange.bindings.counterpart_key",
+              "interchange.bindings.kn_id",
+              "interchange.bindings.binding_version",
+              "interchange.bindings.bound_at",
+              "interchange.bindings.status",
+              "interchange.bindings.redirect_state",
+              "interchange.bindings.redirect_kn_id",
+              "interchange.bindings.ended_at",
+              "interchange.bindings.rights",
+              "interchange.bindings.claim_key",
+              "interchange.bindings.origin_uri",
+              "interchange.bindings.fetched_at",
+              "interchange.bindings.licence",
+              "interchange.bindings.record_version"
+            ],
+            "fieldContexts": {},
+            "defaultFieldContext": "record"
+          }
+        },
+        {
+          "property": "kn.index",
+          "value": [
+            {
+              "name": "bindings_active_object_idx",
+              "fields": [
+                "counterpart_id",
+                "resource",
+                "counterpart_key"
+              ],
+              "method": "btree",
+              "unique": true,
+              "whereNull": "ended_at"
+            },
+            {
+              "name": "bindings_active_subject_idx",
+              "fields": [
+                "kn_id",
+                "counterpart_id",
+                "resource"
+              ],
+              "method": "btree",
+              "unique": true,
+              "whereNull": "ended_at"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "field_owners",
+      "logicalType": "object",
+      "physicalType": "table",
+      "description": "One owner for each mapped interchange field of a counterpart resource.",
+      "properties": [
+        {
+          "name": "counterpart_id",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": true,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.field_owners.counterpart_id"
+            }
+          ],
+          "description": "Counterpart instance id"
+        },
+        {
+          "name": "resource",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": true,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.field_owners.resource"
+            }
+          ],
+          "description": "Interchange class id"
+        },
+        {
+          "name": "field_id",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": true,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.field_owners.field_id"
+            }
+          ],
+          "description": "Interchange field ID"
+        },
+        {
+          "name": "owner",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.field_owners.owner"
+            },
+            {
+              "property": "kn.enum",
+              "value": [
+                "kn",
+                "counterpart"
+              ]
+            }
+          ],
+          "description": "Field owner"
+        },
+        {
+          "name": "rights",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.field_owners.rights"
+            },
+            {
+              "property": "kn.enum",
+              "value": [
+                "forbidden",
+                "restricted",
+                "permitted",
+                "owner_private",
+                "unknown"
+              ]
+            }
+          ],
+          "description": "Rights profile of the field"
+        }
+      ],
+      "customProperties": [
+        {
+          "property": "kn.humanVerification",
+          "value": {
+            "strategy": "external",
+            "resolver": "contract-v1",
+            "recordFields": [
+              "interchange.field_owners.counterpart_id",
+              "interchange.field_owners.resource",
+              "interchange.field_owners.field_id",
+              "interchange.field_owners.owner",
+              "interchange.field_owners.rights"
+            ],
+            "fieldContexts": {},
+            "defaultFieldContext": "record"
+          }
+        }
+      ]
+    },
+    {
+      "name": "field_sync",
+      "logicalType": "object",
+      "physicalType": "table",
+      "description": "Base, KN and counterpart versions and hashes for one bound field.",
+      "properties": [
+        {
+          "name": "binding_id",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": true,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.field_sync.binding_id"
+            },
+            {
+              "property": "kn.foreignKey",
+              "value": {
+                "table": "bindings",
+                "fields": [
+                  "binding_id"
+                ],
+                "targetFields": [
+                  "binding_id"
+                ]
+              }
+            }
+          ],
+          "description": "Binding that holds this field"
+        },
+        {
+          "name": "field_id",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": true,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.field_sync.field_id"
+            }
+          ],
+          "description": "Interchange field ID"
+        },
+        {
+          "name": "owner",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.field_sync.owner"
+            },
+            {
+              "property": "kn.enum",
+              "value": [
+                "kn",
+                "counterpart"
+              ]
+            }
+          ],
+          "description": "Field owner copied from ownership"
+        },
+        {
+          "name": "sync_state",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.field_sync.sync_state"
+            },
+            {
+              "property": "kn.enum",
+              "value": [
+                "in_sync",
+                "kn_changed",
+                "counterpart_changed",
+                "both_changed"
+              ]
+            }
+          ],
+          "description": "Stored sync state"
+        },
+        {
+          "name": "base_version",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.field_sync.base_version"
+            }
+          ],
+          "description": "base version"
+        },
+        {
+          "name": "base_hash",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.field_sync.base_hash"
+            }
+          ],
+          "description": "SHA-256 of the base value"
+        },
+        {
+          "name": "base_value",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.field_sync.base_value"
+            }
+          ],
+          "description": "Canonical JSON base value"
+        },
+        {
+          "name": "kn_version",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.field_sync.kn_version"
+            }
+          ],
+          "description": "KN version"
+        },
+        {
+          "name": "kn_hash",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.field_sync.kn_hash"
+            }
+          ],
+          "description": "SHA-256 of the KN value"
+        },
+        {
+          "name": "kn_value",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.field_sync.kn_value"
+            }
+          ],
+          "description": "Canonical JSON KN value"
+        },
+        {
+          "name": "counterpart_version",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.field_sync.counterpart_version"
+            }
+          ],
+          "description": "counterpart version"
+        },
+        {
+          "name": "counterpart_hash",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.field_sync.counterpart_hash"
+            }
+          ],
+          "description": "SHA-256 of the counterpart value"
+        },
+        {
+          "name": "counterpart_value",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.field_sync.counterpart_value"
+            }
+          ],
+          "description": "Canonical JSON counterpart value"
+        }
+      ],
+      "customProperties": [
+        {
+          "property": "kn.humanVerification",
+          "value": {
+            "strategy": "external",
+            "resolver": "contract-v1",
+            "recordFields": [
+              "interchange.field_sync.binding_id",
+              "interchange.field_sync.field_id",
+              "interchange.field_sync.owner",
+              "interchange.field_sync.sync_state",
+              "interchange.field_sync.base_version",
+              "interchange.field_sync.base_hash",
+              "interchange.field_sync.base_value",
+              "interchange.field_sync.kn_version",
+              "interchange.field_sync.kn_hash",
+              "interchange.field_sync.kn_value",
+              "interchange.field_sync.counterpart_version",
+              "interchange.field_sync.counterpart_hash",
+              "interchange.field_sync.counterpart_value"
+            ],
+            "fieldContexts": {},
+            "defaultFieldContext": "record"
+          }
+        }
+      ]
+    },
+    {
+      "name": "plans",
+      "logicalType": "object",
+      "physicalType": "table",
+      "description": "Exchange plans. idempotency_key resumes the same plan version.",
+      "properties": [
+        {
+          "name": "plan_id",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": true,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.plans.plan_id"
+            }
+          ],
+          "description": "Deterministic plan id"
+        },
+        {
+          "name": "idempotency_key",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.plans.idempotency_key"
+            }
+          ],
+          "description": "Resumable plan key"
+        },
+        {
+          "name": "counterpart_id",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.plans.counterpart_id"
+            }
+          ],
+          "description": "Counterpart instance id"
+        },
+        {
+          "name": "plan_version",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.plans.plan_version"
+            }
+          ],
+          "description": "Plan version"
+        },
+        {
+          "name": "status",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.plans.status"
+            },
+            {
+              "property": "kn.enum",
+              "value": [
+                "drafted",
+                "approved",
+                "applied",
+                "refused",
+                "superseded"
+              ]
+            }
+          ],
+          "description": "Plan status"
+        },
+        {
+          "name": "created_at",
+          "logicalType": "timestamp",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.plans.created_at"
+            }
+          ],
+          "description": "UTC instant the plan was recorded"
+        },
+        {
+          "name": "contract_version",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.plans.contract_version"
+            }
+          ],
+          "description": "Interchange contract version"
+        },
+        {
+          "name": "contract_digest",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.plans.contract_digest"
+            }
+          ],
+          "description": "Interchange contract digest"
+        },
+        {
+          "name": "rights",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.plans.rights"
+            },
+            {
+              "property": "kn.enum",
+              "value": [
+                "forbidden",
+                "restricted",
+                "permitted",
+                "owner_private",
+                "unknown"
+              ]
+            }
+          ],
+          "description": "Rights profile of the plan"
+        },
+        {
+          "name": "claim_key",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.plans.claim_key"
+            }
+          ],
+          "description": "SHA-256 claim key cited by this row"
+        },
+        {
+          "name": "origin_uri",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.plans.origin_uri"
+            }
+          ],
+          "description": "Redacted origin URI with no userinfo"
+        },
+        {
+          "name": "fetched_at",
+          "logicalType": "timestamp",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.plans.fetched_at"
+            }
+          ],
+          "description": "UTC instant the cited record was fetched"
+        },
+        {
+          "name": "licence",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.plans.licence"
+            }
+          ],
+          "description": "Licence token of the cited record"
+        },
+        {
+          "name": "record_version",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.plans.record_version"
+            }
+          ],
+          "description": "Record version of the cited record"
+        }
+      ],
+      "customProperties": [
+        {
+          "property": "kn.humanVerification",
+          "value": {
+            "strategy": "external",
+            "resolver": "contract-v1",
+            "recordFields": [
+              "interchange.plans.plan_id",
+              "interchange.plans.idempotency_key",
+              "interchange.plans.counterpart_id",
+              "interchange.plans.plan_version",
+              "interchange.plans.status",
+              "interchange.plans.created_at",
+              "interchange.plans.contract_version",
+              "interchange.plans.contract_digest",
+              "interchange.plans.rights",
+              "interchange.plans.claim_key",
+              "interchange.plans.origin_uri",
+              "interchange.plans.fetched_at",
+              "interchange.plans.licence",
+              "interchange.plans.record_version"
+            ],
+            "fieldContexts": {},
+            "defaultFieldContext": "record"
+          }
+        },
+        {
+          "property": "kn.index",
+          "value": [
+            {
+              "name": "plans_idempotency_idx",
+              "fields": [
+                "idempotency_key"
+              ],
+              "method": "btree",
+              "unique": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "plan_operations",
+      "logicalType": "object",
+      "physicalType": "table",
+      "description": "One field action. The primary key is the resumable operation key.",
+      "properties": [
+        {
+          "name": "idempotency_key",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": true,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.plan_operations.idempotency_key"
+            }
+          ],
+          "description": "Resumable operation key"
+        },
+        {
+          "name": "plan_id",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.plan_operations.plan_id"
+            },
+            {
+              "property": "kn.foreignKey",
+              "value": {
+                "table": "plans",
+                "fields": [
+                  "plan_id"
+                ],
+                "targetFields": [
+                  "plan_id"
+                ]
+              }
+            }
+          ],
+          "description": "Plan that contains this action"
+        },
+        {
+          "name": "binding_id",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.plan_operations.binding_id"
+            },
+            {
+              "property": "kn.foreignKey",
+              "value": {
+                "table": "bindings",
+                "fields": [
+                  "binding_id"
+                ],
+                "targetFields": [
+                  "binding_id"
+                ]
+              }
+            }
+          ],
+          "description": "Binding this action addresses"
+        },
+        {
+          "name": "field_id",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.plan_operations.field_id"
+            }
+          ],
+          "description": "Interchange field ID"
+        },
+        {
+          "name": "action",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.plan_operations.action"
+            },
+            {
+              "property": "kn.enum",
+              "value": [
+                "create",
+                "update"
+              ]
+            }
+          ],
+          "description": "Create or update. Deletion is absent."
+        },
+        {
+          "name": "sequence",
+          "logicalType": "integer",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.plan_operations.sequence"
+            }
+          ],
+          "description": "Dependency order within the plan"
+        },
+        {
+          "name": "owner",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.plan_operations.owner"
+            },
+            {
+              "property": "kn.enum",
+              "value": [
+                "kn",
+                "counterpart"
+              ]
+            }
+          ],
+          "description": "Field owner"
+        },
+        {
+          "name": "rights",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.plan_operations.rights"
+            },
+            {
+              "property": "kn.enum",
+              "value": [
+                "forbidden",
+                "restricted",
+                "permitted",
+                "owner_private",
+                "unknown"
+              ]
+            }
+          ],
+          "description": "Rights profile of the action"
+        },
+        {
+          "name": "before_version",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.plan_operations.before_version"
+            }
+          ],
+          "description": "Version before the action"
+        },
+        {
+          "name": "before_hash",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.plan_operations.before_hash"
+            }
+          ],
+          "description": "Hash before the action"
+        },
+        {
+          "name": "after_version",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.plan_operations.after_version"
+            }
+          ],
+          "description": "Version the action proposes"
+        },
+        {
+          "name": "after_hash",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.plan_operations.after_hash"
+            }
+          ],
+          "description": "Hash the action proposes"
+        }
+      ],
+      "customProperties": [
+        {
+          "property": "kn.humanVerification",
+          "value": {
+            "strategy": "external",
+            "resolver": "contract-v1",
+            "recordFields": [
+              "interchange.plan_operations.idempotency_key",
+              "interchange.plan_operations.plan_id",
+              "interchange.plan_operations.binding_id",
+              "interchange.plan_operations.field_id",
+              "interchange.plan_operations.action",
+              "interchange.plan_operations.sequence",
+              "interchange.plan_operations.owner",
+              "interchange.plan_operations.rights",
+              "interchange.plan_operations.before_version",
+              "interchange.plan_operations.before_hash",
+              "interchange.plan_operations.after_version",
+              "interchange.plan_operations.after_hash"
+            ],
+            "fieldContexts": {},
+            "defaultFieldContext": "record"
+          }
+        },
+        {
+          "property": "kn.index",
+          "value": [
+            {
+              "name": "plan_operations_field_idx",
+              "fields": [
+                "plan_id",
+                "binding_id",
+                "field_id"
+              ],
+              "method": "btree",
+              "unique": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "approvals",
+      "logicalType": "object",
+      "physicalType": "table",
+      "description": "Approval or rejection of one plan, with the approver and provenance.",
+      "properties": [
+        {
+          "name": "approval_id",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": true,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.approvals.approval_id"
+            }
+          ],
+          "description": "Deterministic approval id"
+        },
+        {
+          "name": "plan_id",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.approvals.plan_id"
+            },
+            {
+              "property": "kn.foreignKey",
+              "value": {
+                "table": "plans",
+                "fields": [
+                  "plan_id"
+                ],
+                "targetFields": [
+                  "plan_id"
+                ]
+              }
+            }
+          ],
+          "description": "Plan this decision covers"
+        },
+        {
+          "name": "decision",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.approvals.decision"
+            },
+            {
+              "property": "kn.enum",
+              "value": [
+                "approved",
+                "rejected"
+              ]
+            }
+          ],
+          "description": "Approval decision"
+        },
+        {
+          "name": "approver",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.approvals.approver"
+            }
+          ],
+          "description": "Synthetic approver id"
+        },
+        {
+          "name": "approved_at",
+          "logicalType": "timestamp",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.approvals.approved_at"
+            }
+          ],
+          "description": "UTC instant of the decision"
+        },
+        {
+          "name": "purpose",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.approvals.purpose"
+            },
+            {
+              "property": "kn.enum",
+              "value": [
+                "factual",
+                "publication",
+                "terminology",
+                "integrity",
+                "workflow"
+              ]
+            }
+          ],
+          "description": "Review purpose"
+        },
+        {
+          "name": "target_digest",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.approvals.target_digest"
+            }
+          ],
+          "description": "Digest of the exact plan content"
+        },
+        {
+          "name": "rights",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.approvals.rights"
+            },
+            {
+              "property": "kn.enum",
+              "value": [
+                "forbidden",
+                "restricted",
+                "permitted",
+                "owner_private",
+                "unknown"
+              ]
+            }
+          ],
+          "description": "Rights profile of the decision"
+        },
+        {
+          "name": "claim_key",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.approvals.claim_key"
+            }
+          ],
+          "description": "SHA-256 claim key cited by this row"
+        },
+        {
+          "name": "origin_uri",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.approvals.origin_uri"
+            }
+          ],
+          "description": "Redacted origin URI with no userinfo"
+        },
+        {
+          "name": "fetched_at",
+          "logicalType": "timestamp",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.approvals.fetched_at"
+            }
+          ],
+          "description": "UTC instant the cited record was fetched"
+        },
+        {
+          "name": "licence",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.approvals.licence"
+            }
+          ],
+          "description": "Licence token of the cited record"
+        },
+        {
+          "name": "record_version",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.approvals.record_version"
+            }
+          ],
+          "description": "Record version of the cited record"
+        }
+      ],
+      "customProperties": [
+        {
+          "property": "kn.humanVerification",
+          "value": {
+            "strategy": "external",
+            "resolver": "contract-v1",
+            "recordFields": [
+              "interchange.approvals.approval_id",
+              "interchange.approvals.plan_id",
+              "interchange.approvals.decision",
+              "interchange.approvals.approver",
+              "interchange.approvals.approved_at",
+              "interchange.approvals.purpose",
+              "interchange.approvals.target_digest",
+              "interchange.approvals.rights",
+              "interchange.approvals.claim_key",
+              "interchange.approvals.origin_uri",
+              "interchange.approvals.fetched_at",
+              "interchange.approvals.licence",
+              "interchange.approvals.record_version"
+            ],
+            "fieldContexts": {},
+            "defaultFieldContext": "record"
+          }
+        },
+        {
+          "property": "kn.index",
+          "value": [
+            {
+              "name": "approvals_plan_idx",
+              "fields": [
+                "plan_id"
+              ],
+              "method": "btree",
+              "unique": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "conflicts",
+      "logicalType": "object",
+      "physicalType": "table",
+      "description": "Recorded conflicts. field_id is binding when the conflict names the whole binding.",
+      "properties": [
+        {
+          "name": "conflict_id",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": true,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.conflicts.conflict_id"
+            }
+          ],
+          "description": "Deterministic conflict id"
+        },
+        {
+          "name": "kind",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.conflicts.kind"
+            },
+            {
+              "property": "kn.enum",
+              "value": [
+                "duplicate_binding",
+                "version_mismatch",
+                "ownership",
+                "counterpart_missing",
+                "review"
+              ]
+            }
+          ],
+          "description": "Conflict kind"
+        },
+        {
+          "name": "binding_id",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.conflicts.binding_id"
+            },
+            {
+              "property": "kn.foreignKey",
+              "value": {
+                "table": "bindings",
+                "fields": [
+                  "binding_id"
+                ],
+                "targetFields": [
+                  "binding_id"
+                ]
+              }
+            }
+          ],
+          "description": "Binding this conflict cites"
+        },
+        {
+          "name": "other_binding_id",
+          "logicalType": "string",
+          "required": false,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.conflicts.other_binding_id"
+            },
+            {
+              "property": "kn.foreignKey",
+              "value": {
+                "table": "bindings",
+                "fields": [
+                  "other_binding_id"
+                ],
+                "targetFields": [
+                  "binding_id"
+                ]
+              }
+            }
+          ],
+          "description": "Second binding of a duplicate-binding conflict"
+        },
+        {
+          "name": "field_id",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.conflicts.field_id"
+            }
+          ],
+          "description": "Interchange field ID, or binding"
+        },
+        {
+          "name": "kn_id",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.conflicts.kn_id"
+            }
+          ],
+          "description": "KN ID named by the conflict"
+        },
+        {
+          "name": "counterpart_id",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.conflicts.counterpart_id"
+            }
+          ],
+          "description": "Counterpart instance id"
+        },
+        {
+          "name": "resource",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.conflicts.resource"
+            }
+          ],
+          "description": "Interchange class id"
+        },
+        {
+          "name": "counterpart_key",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.conflicts.counterpart_key"
+            }
+          ],
+          "description": "Counterpart object key"
+        },
+        {
+          "name": "opened_at",
+          "logicalType": "timestamp",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.conflicts.opened_at"
+            }
+          ],
+          "description": "UTC instant the conflict was recorded"
+        },
+        {
+          "name": "resolved_at",
+          "logicalType": "timestamp",
+          "required": false,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.conflicts.resolved_at"
+            }
+          ],
+          "description": "UTC instant the conflict closed"
+        },
+        {
+          "name": "plan_id",
+          "logicalType": "string",
+          "required": false,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.conflicts.plan_id"
+            },
+            {
+              "property": "kn.foreignKey",
+              "value": {
+                "table": "plans",
+                "fields": [
+                  "plan_id"
+                ],
+                "targetFields": [
+                  "plan_id"
+                ]
+              }
+            }
+          ],
+          "description": "Plan that recorded the conflict"
+        },
+        {
+          "name": "detail_json",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.conflicts.detail_json"
+            }
+          ],
+          "description": "Canonical JSON object with no credentials"
+        },
+        {
+          "name": "rights",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.conflicts.rights"
+            },
+            {
+              "property": "kn.enum",
+              "value": [
+                "forbidden",
+                "restricted",
+                "permitted",
+                "owner_private",
+                "unknown"
+              ]
+            }
+          ],
+          "description": "Rights profile of the conflict"
+        },
+        {
+          "name": "claim_key",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.conflicts.claim_key"
+            }
+          ],
+          "description": "SHA-256 claim key cited by this row"
+        },
+        {
+          "name": "origin_uri",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.conflicts.origin_uri"
+            }
+          ],
+          "description": "Redacted origin URI with no userinfo"
+        },
+        {
+          "name": "fetched_at",
+          "logicalType": "timestamp",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.conflicts.fetched_at"
+            }
+          ],
+          "description": "UTC instant the cited record was fetched"
+        },
+        {
+          "name": "licence",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.conflicts.licence"
+            }
+          ],
+          "description": "Licence token of the cited record"
+        },
+        {
+          "name": "record_version",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.conflicts.record_version"
+            }
+          ],
+          "description": "Record version of the cited record"
+        }
+      ],
+      "customProperties": [
+        {
+          "property": "kn.humanVerification",
+          "value": {
+            "strategy": "external",
+            "resolver": "contract-v1",
+            "recordFields": [
+              "interchange.conflicts.conflict_id",
+              "interchange.conflicts.kind",
+              "interchange.conflicts.binding_id",
+              "interchange.conflicts.other_binding_id",
+              "interchange.conflicts.field_id",
+              "interchange.conflicts.kn_id",
+              "interchange.conflicts.counterpart_id",
+              "interchange.conflicts.resource",
+              "interchange.conflicts.counterpart_key",
+              "interchange.conflicts.opened_at",
+              "interchange.conflicts.resolved_at",
+              "interchange.conflicts.plan_id",
+              "interchange.conflicts.detail_json",
+              "interchange.conflicts.rights",
+              "interchange.conflicts.claim_key",
+              "interchange.conflicts.origin_uri",
+              "interchange.conflicts.fetched_at",
+              "interchange.conflicts.licence",
+              "interchange.conflicts.record_version"
+            ],
+            "fieldContexts": {},
+            "defaultFieldContext": "record"
+          }
+        },
+        {
+          "property": "kn.index",
+          "value": [
+            {
+              "name": "conflicts_open_idx",
+              "fields": [
+                "kind",
+                "counterpart_id",
+                "resource",
+                "counterpart_key",
+                "field_id"
+              ],
+              "method": "btree",
+              "unique": true,
+              "whereNull": "resolved_at"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "receipts",
+      "logicalType": "object",
+      "physicalType": "table",
+      "description": "Read-back receipts. Columns cover later apply, echo, conflict, loss and verification.",
+      "properties": [
+        {
+          "name": "receipt_id",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": true,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.receipts.receipt_id"
+            }
+          ],
+          "description": "Deterministic receipt id"
+        },
+        {
+          "name": "idempotency_key",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.receipts.idempotency_key"
+            },
+            {
+              "property": "kn.foreignKey",
+              "value": {
+                "table": "plan_operations",
+                "fields": [
+                  "idempotency_key"
+                ],
+                "targetFields": [
+                  "idempotency_key"
+                ]
+              }
+            }
+          ],
+          "description": "Operation key this receipt closes"
+        },
+        {
+          "name": "plan_id",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.receipts.plan_id"
+            },
+            {
+              "property": "kn.foreignKey",
+              "value": {
+                "table": "plans",
+                "fields": [
+                  "plan_id"
+                ],
+                "targetFields": [
+                  "plan_id"
+                ]
+              }
+            }
+          ],
+          "description": "Plan the operation belongs to"
+        },
+        {
+          "name": "approval_id",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.receipts.approval_id"
+            },
+            {
+              "property": "kn.foreignKey",
+              "value": {
+                "table": "approvals",
+                "fields": [
+                  "approval_id"
+                ],
+                "targetFields": [
+                  "approval_id"
+                ]
+              }
+            }
+          ],
+          "description": "Approval that authorized the plan"
+        },
+        {
+          "name": "binding_id",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.receipts.binding_id"
+            },
+            {
+              "property": "kn.foreignKey",
+              "value": {
+                "table": "bindings",
+                "fields": [
+                  "binding_id"
+                ],
+                "targetFields": [
+                  "binding_id"
+                ]
+              }
+            }
+          ],
+          "description": "Binding the receipt addresses"
+        },
+        {
+          "name": "conflict_id",
+          "logicalType": "string",
+          "required": false,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.receipts.conflict_id"
+            },
+            {
+              "property": "kn.foreignKey",
+              "value": {
+                "table": "conflicts",
+                "fields": [
+                  "conflict_id"
+                ],
+                "targetFields": [
+                  "conflict_id"
+                ]
+              }
+            }
+          ],
+          "description": "Conflict cited by a conflict outcome"
+        },
+        {
+          "name": "kn_id",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.receipts.kn_id"
+            }
+          ],
+          "description": "KN ID at receipt time"
+        },
+        {
+          "name": "counterpart_id",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.receipts.counterpart_id"
+            }
+          ],
+          "description": "Counterpart instance id"
+        },
+        {
+          "name": "resource",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.receipts.resource"
+            }
+          ],
+          "description": "Interchange class id"
+        },
+        {
+          "name": "counterpart_key",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.receipts.counterpart_key"
+            }
+          ],
+          "description": "Counterpart object key"
+        },
+        {
+          "name": "field_id",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.receipts.field_id"
+            }
+          ],
+          "description": "Interchange field ID"
+        },
+        {
+          "name": "owner",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.receipts.owner"
+            },
+            {
+              "property": "kn.enum",
+              "value": [
+                "kn",
+                "counterpart"
+              ]
+            }
+          ],
+          "description": "Field owner"
+        },
+        {
+          "name": "action",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.receipts.action"
+            },
+            {
+              "property": "kn.enum",
+              "value": [
+                "create",
+                "update"
+              ]
+            }
+          ],
+          "description": "Planned action"
+        },
+        {
+          "name": "outcome",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.receipts.outcome"
+            },
+            {
+              "property": "kn.enum",
+              "value": [
+                "read_back_equal",
+                "read_back_differs",
+                "echo",
+                "conflict",
+                "skipped"
+              ]
+            }
+          ],
+          "description": "Receipt outcome"
+        },
+        {
+          "name": "sync_state",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.receipts.sync_state"
+            },
+            {
+              "property": "kn.enum",
+              "value": [
+                "in_sync",
+                "kn_changed",
+                "counterpart_changed",
+                "both_changed"
+              ]
+            }
+          ],
+          "description": "Sync state copied onto the receipt"
+        },
+        {
+          "name": "binding_version",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.receipts.binding_version"
+            }
+          ],
+          "description": "Binding generation at receipt time"
+        },
+        {
+          "name": "base_version",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.receipts.base_version"
+            }
+          ],
+          "description": "base version"
+        },
+        {
+          "name": "base_hash",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.receipts.base_hash"
+            }
+          ],
+          "description": "SHA-256 of the base value"
+        },
+        {
+          "name": "base_value",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.receipts.base_value"
+            }
+          ],
+          "description": "Canonical JSON base value"
+        },
+        {
+          "name": "kn_version",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.receipts.kn_version"
+            }
+          ],
+          "description": "KN version"
+        },
+        {
+          "name": "kn_hash",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.receipts.kn_hash"
+            }
+          ],
+          "description": "SHA-256 of the KN value"
+        },
+        {
+          "name": "kn_value",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.receipts.kn_value"
+            }
+          ],
+          "description": "Canonical JSON KN value"
+        },
+        {
+          "name": "counterpart_version",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.receipts.counterpart_version"
+            }
+          ],
+          "description": "counterpart version"
+        },
+        {
+          "name": "counterpart_hash",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.receipts.counterpart_hash"
+            }
+          ],
+          "description": "SHA-256 of the counterpart value"
+        },
+        {
+          "name": "counterpart_value",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.receipts.counterpart_value"
+            }
+          ],
+          "description": "Canonical JSON counterpart value"
+        },
+        {
+          "name": "written_version",
+          "logicalType": "string",
+          "required": false,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.receipts.written_version"
+            }
+          ],
+          "description": "written version"
+        },
+        {
+          "name": "written_hash",
+          "logicalType": "string",
+          "required": false,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.receipts.written_hash"
+            }
+          ],
+          "description": "SHA-256 of the written value"
+        },
+        {
+          "name": "written_value",
+          "logicalType": "string",
+          "required": false,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.receipts.written_value"
+            }
+          ],
+          "description": "Canonical JSON written value"
+        },
+        {
+          "name": "read_back_version",
+          "logicalType": "string",
+          "required": false,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.receipts.read_back_version"
+            }
+          ],
+          "description": "read-back version"
+        },
+        {
+          "name": "read_back_hash",
+          "logicalType": "string",
+          "required": false,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.receipts.read_back_hash"
+            }
+          ],
+          "description": "SHA-256 of the read-back value"
+        },
+        {
+          "name": "read_back_value",
+          "logicalType": "string",
+          "required": false,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.receipts.read_back_value"
+            }
+          ],
+          "description": "Canonical JSON read-back value"
+        },
+        {
+          "name": "recorded_at",
+          "logicalType": "timestamp",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.receipts.recorded_at"
+            }
+          ],
+          "description": "UTC instant the receipt was recorded"
+        },
+        {
+          "name": "rights",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.receipts.rights"
+            },
+            {
+              "property": "kn.enum",
+              "value": [
+                "forbidden",
+                "restricted",
+                "permitted",
+                "owner_private",
+                "unknown"
+              ]
+            }
+          ],
+          "description": "Rights profile of the receipt"
+        },
+        {
+          "name": "contract_version",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.receipts.contract_version"
+            }
+          ],
+          "description": "Interchange contract version"
+        },
+        {
+          "name": "contract_digest",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.receipts.contract_digest"
+            }
+          ],
+          "description": "Interchange contract digest"
+        },
+        {
+          "name": "claim_key",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.receipts.claim_key"
+            }
+          ],
+          "description": "SHA-256 claim key cited by this row"
+        },
+        {
+          "name": "origin_uri",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.receipts.origin_uri"
+            }
+          ],
+          "description": "Redacted origin URI with no userinfo"
+        },
+        {
+          "name": "fetched_at",
+          "logicalType": "timestamp",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.receipts.fetched_at"
+            }
+          ],
+          "description": "UTC instant the cited record was fetched"
+        },
+        {
+          "name": "licence",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.receipts.licence"
+            }
+          ],
+          "description": "Licence token of the cited record"
+        },
+        {
+          "name": "record_version",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.receipts.record_version"
+            }
+          ],
+          "description": "Record version of the cited record"
+        },
+        {
+          "name": "verification_ref",
+          "logicalType": "string",
+          "required": false,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.receipts.verification_ref"
+            }
+          ],
+          "description": "Digest of a referenced review"
+        },
+        {
+          "name": "verification_purpose",
+          "logicalType": "string",
+          "required": false,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.receipts.verification_purpose"
+            },
+            {
+              "property": "kn.enum",
+              "value": [
+                "factual",
+                "publication",
+                "terminology",
+                "integrity",
+                "workflow"
+              ]
+            }
+          ],
+          "description": "Purpose of the referenced review"
+        },
+        {
+          "name": "verification_attribution",
+          "logicalType": "string",
+          "required": false,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.receipts.verification_attribution"
+            },
+            {
+              "property": "kn.enum",
+              "value": [
+                "local",
+                "external"
+              ]
+            }
+          ],
+          "description": "Whether the reference is local or external"
+        },
+        {
+          "name": "loss_kind",
+          "logicalType": "string",
+          "required": false,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.receipts.loss_kind"
+            },
+            {
+              "property": "kn.enum",
+              "value": [
+                "rights_excluded",
+                "unrepresentable",
+                "verification_unsupported"
+              ]
+            }
+          ],
+          "description": "Loss kind when the field could not be carried"
+        }
+      ],
+      "customProperties": [
+        {
+          "property": "kn.humanVerification",
+          "value": {
+            "strategy": "external",
+            "resolver": "contract-v1",
+            "recordFields": [
+              "interchange.receipts.receipt_id",
+              "interchange.receipts.idempotency_key",
+              "interchange.receipts.plan_id",
+              "interchange.receipts.approval_id",
+              "interchange.receipts.binding_id",
+              "interchange.receipts.conflict_id",
+              "interchange.receipts.kn_id",
+              "interchange.receipts.counterpart_id",
+              "interchange.receipts.resource",
+              "interchange.receipts.counterpart_key",
+              "interchange.receipts.field_id",
+              "interchange.receipts.owner",
+              "interchange.receipts.action",
+              "interchange.receipts.outcome",
+              "interchange.receipts.sync_state",
+              "interchange.receipts.binding_version",
+              "interchange.receipts.base_version",
+              "interchange.receipts.base_hash",
+              "interchange.receipts.base_value",
+              "interchange.receipts.kn_version",
+              "interchange.receipts.kn_hash",
+              "interchange.receipts.kn_value",
+              "interchange.receipts.counterpart_version",
+              "interchange.receipts.counterpart_hash",
+              "interchange.receipts.counterpart_value",
+              "interchange.receipts.written_version",
+              "interchange.receipts.written_hash",
+              "interchange.receipts.written_value",
+              "interchange.receipts.read_back_version",
+              "interchange.receipts.read_back_hash",
+              "interchange.receipts.read_back_value",
+              "interchange.receipts.recorded_at",
+              "interchange.receipts.rights",
+              "interchange.receipts.contract_version",
+              "interchange.receipts.contract_digest",
+              "interchange.receipts.claim_key",
+              "interchange.receipts.origin_uri",
+              "interchange.receipts.fetched_at",
+              "interchange.receipts.licence",
+              "interchange.receipts.record_version",
+              "interchange.receipts.verification_ref",
+              "interchange.receipts.verification_purpose",
+              "interchange.receipts.verification_attribution",
+              "interchange.receipts.loss_kind"
+            ],
+            "fieldContexts": {},
+            "defaultFieldContext": "record"
+          }
+        },
+        {
+          "property": "kn.presence",
+          "value": [
+            {
+              "name": "written_record",
+              "rule": "all_or_none",
+              "fields": [
+                "written_version",
+                "written_hash",
+                "written_value"
+              ]
+            },
+            {
+              "name": "read_back_record",
+              "rule": "all_or_none",
+              "fields": [
+                "read_back_version",
+                "read_back_hash",
+                "read_back_value"
+              ]
+            },
+            {
+              "name": "verification_ref",
+              "rule": "all_or_none",
+              "fields": [
+                "verification_ref",
+                "verification_purpose",
+                "verification_attribution"
+              ]
+            }
+          ]
+        },
+        {
+          "property": "kn.index",
+          "value": [
+            {
+              "name": "receipts_key_idx",
+              "fields": [
+                "idempotency_key"
+              ],
+              "method": "btree",
+              "unique": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "class": "core.parameter_observation",
+  "contract_version": "0.1.0",
+  "fields": [
+    {
+      "change": "added",
+      "field_id": "parameter.field_id",
+      "provenance": {
+        "claim_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "fetched_at": "2026-01-15T12:00:00Z",
+        "licence": "CC0-1.0",
+        "origin_uri": "https://example.invalid/parts/lm358",
+        "record_version": "1"
+      },
+      "value": "electrical.vcc"
+    },
+    {
+      "change": "added",
+      "conditions": {
+        "temperature_k": 298
+      },
+      "field_id": "parameter.min",
+      "provenance": {
+        "claim_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "fetched_at": "2026-01-15T12:00:00Z",
+        "licence": "CC0-1.0",
+        "origin_uri": "https://example.invalid/parts/lm358",
+        "record_version": "1"
+      },
+      "qualifier": "declared",
+      "value": "1.70"
+    },
+    {
+      "change": "added",
+      "field_id": "parameter.unit",
+      "provenance": {
+        "claim_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "fetched_at": "2026-01-15T12:00:00Z",
+        "licence": "CC0-1.0",
+        "origin_uri": "https://example.invalid/parts/lm358",
+        "record_version": "1"
+      },
+      "value": "V"
+    },
+    {
+      "change": "added",
+      "field_id": "parameter.qualifier",
+      "provenance": {
+        "claim_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "fetched_at": "2026-01-15T12:00:00Z",
+        "licence": "CC0-1.0",
+        "origin_uri": "https://example.invalid/parts/lm358",
+        "record_version": "1"
+      },
+      "value": "measured"
+    },
+    {
+      "change": "added",
+      "field_id": "parameter.conditions",
+      "provenance": {
+        "claim_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "fetched_at": "2026-01-15T12:00:00Z",
+        "licence": "CC0-1.0",
+        "origin_uri": "https://example.invalid/parts/lm358",
+        "record_version": "1"
+      },
+      "value": {
+        "temperature_k": 298
+      }
+    },
+    {
+      "change": "added",
+      "field_id": "parameter.normalized_unit",
+      "provenance": {
+        "claim_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "fetched_at": "2026-01-15T12:00:00Z",
+        "licence": "CC0-1.0",
+        "origin_uri": "https://example.invalid/parts/lm358",
+        "record_version": "1"
+      },
+      "value": "V"
+    }
+  ],
+  "subject_class": "core.manufacturer_part",
+  "subject_kn_id": "kn:019b76da-a800-7000-8000-0000000000a4"
+}

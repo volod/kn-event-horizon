@@ -1,0 +1,265 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "binding_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "interchange.conflicts.binding_id",
+        "foreignKey": {
+          "fields": [
+            "binding_id"
+          ],
+          "table": "bindings",
+          "targetFields": [
+            "binding_id"
+          ]
+        }
+      }
+    },
+    "claim_key": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "interchange.conflicts.claim_key"
+      }
+    },
+    "conflict_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "interchange.conflicts.conflict_id"
+      }
+    },
+    "counterpart_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "interchange.conflicts.counterpart_id"
+      }
+    },
+    "counterpart_key": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "interchange.conflicts.counterpart_key"
+      }
+    },
+    "detail_json": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "interchange.conflicts.detail_json"
+      }
+    },
+    "fetched_at": {
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+      "type": "string",
+      "x-kn": {
+        "fieldId": "interchange.conflicts.fetched_at"
+      }
+    },
+    "field_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "interchange.conflicts.field_id"
+      }
+    },
+    "kind": {
+      "enum": [
+        "duplicate_binding",
+        "version_mismatch",
+        "ownership",
+        "counterpart_missing",
+        "review"
+      ],
+      "type": "string",
+      "x-kn": {
+        "enum": [
+          "duplicate_binding",
+          "version_mismatch",
+          "ownership",
+          "counterpart_missing",
+          "review"
+        ],
+        "fieldId": "interchange.conflicts.kind"
+      }
+    },
+    "kn_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "interchange.conflicts.kn_id"
+      }
+    },
+    "licence": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "interchange.conflicts.licence"
+      }
+    },
+    "opened_at": {
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+      "type": "string",
+      "x-kn": {
+        "fieldId": "interchange.conflicts.opened_at"
+      }
+    },
+    "origin_uri": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "interchange.conflicts.origin_uri"
+      }
+    },
+    "other_binding_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "interchange.conflicts.other_binding_id",
+            "foreignKey": {
+              "fields": [
+                "other_binding_id"
+              ],
+              "table": "bindings",
+              "targetFields": [
+                "binding_id"
+              ]
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "plan_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "interchange.conflicts.plan_id",
+            "foreignKey": {
+              "fields": [
+                "plan_id"
+              ],
+              "table": "plans",
+              "targetFields": [
+                "plan_id"
+              ]
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "record_version": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "interchange.conflicts.record_version"
+      }
+    },
+    "resolved_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "interchange.conflicts.resolved_at"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "resource": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "interchange.conflicts.resource"
+      }
+    },
+    "rights": {
+      "enum": [
+        "forbidden",
+        "restricted",
+        "permitted",
+        "owner_private",
+        "unknown"
+      ],
+      "type": "string",
+      "x-kn": {
+        "enum": [
+          "forbidden",
+          "restricted",
+          "permitted",
+          "owner_private",
+          "unknown"
+        ],
+        "fieldId": "interchange.conflicts.rights"
+      }
+    }
+  },
+  "required": [
+    "conflict_id",
+    "kind",
+    "binding_id",
+    "field_id",
+    "kn_id",
+    "counterpart_id",
+    "resource",
+    "counterpart_key",
+    "opened_at",
+    "detail_json",
+    "rights",
+    "claim_key",
+    "origin_uri",
+    "fetched_at",
+    "licence",
+    "record_version"
+  ],
+  "type": "object",
+  "x-kn": {
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "interchange.conflicts.conflict_id",
+        "interchange.conflicts.kind",
+        "interchange.conflicts.binding_id",
+        "interchange.conflicts.other_binding_id",
+        "interchange.conflicts.field_id",
+        "interchange.conflicts.kn_id",
+        "interchange.conflicts.counterpart_id",
+        "interchange.conflicts.resource",
+        "interchange.conflicts.counterpart_key",
+        "interchange.conflicts.opened_at",
+        "interchange.conflicts.resolved_at",
+        "interchange.conflicts.plan_id",
+        "interchange.conflicts.detail_json",
+        "interchange.conflicts.rights",
+        "interchange.conflicts.claim_key",
+        "interchange.conflicts.origin_uri",
+        "interchange.conflicts.fetched_at",
+        "interchange.conflicts.licence",
+        "interchange.conflicts.record_version"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "index": [
+      {
+        "fields": [
+          "kind",
+          "counterpart_id",
+          "resource",
+          "counterpart_key",
+          "field_id"
+        ],
+        "method": "btree",
+        "name": "conflicts_open_idx",
+        "unique": true,
+        "whereNull": "resolved_at"
+      }
+    ]
+  }
+}

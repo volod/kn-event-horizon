@@ -1,0 +1,3747 @@
+{
+  "$defs": {
+    "counts": {
+      "additionalProperties": false,
+      "description": "Record and file counts.",
+      "properties": {
+        "files": {
+          "description": "Files in the package.",
+          "maximum": 9223372036854775807,
+          "minimum": 0,
+          "type": "integer",
+          "x-kn-field-id": "interchange.counts.files"
+        },
+        "records": {
+          "description": "Records in the package.",
+          "maximum": 9223372036854775807,
+          "minimum": 0,
+          "type": "integer",
+          "x-kn-field-id": "interchange.counts.records"
+        }
+      },
+      "required": [
+        "records",
+        "files"
+      ],
+      "type": "object"
+    },
+    "excluded_count": {
+      "additionalProperties": false,
+      "description": "How many records a package left out for one reason.",
+      "properties": {
+        "count": {
+          "description": "Excluded records.",
+          "maximum": 9223372036854775807,
+          "minimum": 0,
+          "type": "integer",
+          "x-kn-field-id": "interchange.excluded.count"
+        },
+        "reason": {
+          "description": "Exclusion reason.",
+          "enum": [
+            "rights",
+            "unrepresentable",
+            "verification"
+          ],
+          "type": "string",
+          "x-kn-field-id": "interchange.excluded.reason"
+        }
+      },
+      "required": [
+        "reason",
+        "count"
+      ],
+      "type": "object"
+    },
+    "field": {
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "change": {
+                "const": "not_stated"
+              }
+            },
+            "required": [
+              "change"
+            ]
+          },
+          "then": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "value"
+                  ]
+                },
+                {
+                  "required": [
+                    "missing_reason"
+                  ]
+                },
+                {
+                  "required": [
+                    "unit"
+                  ]
+                },
+                {
+                  "required": [
+                    "qualifier"
+                  ]
+                },
+                {
+                  "required": [
+                    "conditions"
+                  ]
+                },
+                {
+                  "required": [
+                    "validity"
+                  ]
+                },
+                {
+                  "required": [
+                    "provenance"
+                  ]
+                },
+                {
+                  "required": [
+                    "verification"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "change": {
+                "const": "emptied"
+              }
+            },
+            "required": [
+              "change"
+            ]
+          },
+          "then": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "value"
+                  ]
+                },
+                {
+                  "required": [
+                    "unit"
+                  ]
+                },
+                {
+                  "required": [
+                    "qualifier"
+                  ]
+                },
+                {
+                  "required": [
+                    "conditions"
+                  ]
+                }
+              ]
+            },
+            "properties": {
+              "missing_reason": {
+                "const": "source_empty"
+              }
+            },
+            "required": [
+              "missing_reason",
+              "provenance"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "change": {
+                "enum": [
+                  "added",
+                  "changed",
+                  "unchanged"
+                ]
+              }
+            },
+            "required": [
+              "change"
+            ]
+          },
+          "then": {
+            "oneOf": [
+              {
+                "not": {
+                  "required": [
+                    "missing_reason"
+                  ]
+                },
+                "required": [
+                  "value"
+                ]
+              },
+              {
+                "not": {
+                  "required": [
+                    "value"
+                  ]
+                },
+                "properties": {
+                  "missing_reason": {
+                    "enum": [
+                      "not_found",
+                      "not_disclosed",
+                      "requires_vendor_quote",
+                      "cannot_verify",
+                      "not_applicable"
+                    ]
+                  }
+                },
+                "required": [
+                  "missing_reason"
+                ]
+              }
+            ],
+            "required": [
+              "provenance"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "compliance.conflict_minerals_report"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "compliance.halogen_free"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "compliance.lead_free"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "compliance.material_declaration"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "compliance.reach_svhc"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "compliance.rohs_directive"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "compliance.rohs_status"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "enum": [
+                  "compliant",
+                  "compliant_with_exemption",
+                  "not_compliant",
+                  "unknown"
+                ],
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "document.kind"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "enum": [
+                  "datasheet",
+                  "errata",
+                  "application_note",
+                  "reference_manual",
+                  "user_manual",
+                  "pcn",
+                  "pdn",
+                  "cad_symbol",
+                  "footprint",
+                  "model_3d",
+                  "compliance_declaration",
+                  "certificate",
+                  "handling_instructions",
+                  "product_page",
+                  "flyer",
+                  "other"
+                ],
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "document.number"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "document.published_on"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "pattern": "^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$",
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "document.revision"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "document.rights"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "document.sha256"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "document.title"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "document.uri"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "family.manufacturer"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "family.name"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "leadtime.factory_days"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "maximum": 9223372036854775807,
+                "minimum": -9223372036854775808,
+                "type": "integer"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "leadtime.observed_at"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "lifecycle.effective_date"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "pattern": "^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$",
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "lifecycle.last_ship_date"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "pattern": "^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$",
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "lifecycle.last_time_buy_date"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "pattern": "^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$",
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "lifecycle.longevity_end_date"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "pattern": "^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$",
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "lifecycle.status"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "enum": [
+                  "research",
+                  "announced",
+                  "preview",
+                  "sampling",
+                  "active",
+                  "nrnd",
+                  "last_time_buy",
+                  "end_of_life",
+                  "obsolete"
+                ],
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "media.credit"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "media.kind"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "enum": [
+                  "image",
+                  "diagram",
+                  "video"
+                ],
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "media.sha256"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "media.uri"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "model.family"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "model.manufacturer"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "model.name"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "notice.effective_on"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "pattern": "^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$",
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "notice.id"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "notice.kind"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "enum": [
+                  "pcn",
+                  "pdn",
+                  "eol"
+                ],
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "notice.published_on"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "pattern": "^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$",
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "offer.authorized"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "offer.maximum_order_quantity"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "maximum": 9223372036854775807,
+                "minimum": -9223372036854775808,
+                "type": "integer"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "offer.minimum_order_quantity"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "maximum": 9223372036854775807,
+                "minimum": -9223372036854775808,
+                "type": "integer"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "offer.order_multiple"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "maximum": 9223372036854775807,
+                "minimum": -9223372036854775808,
+                "type": "integer"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "offer.pack_quantity"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "maximum": 9223372036854775807,
+                "minimum": -9223372036854775808,
+                "type": "integer"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "offer.packaging"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "offer.product_uri"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "offer.ship_from_region"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "offer.sku"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "offer.supplier"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "offer.variant"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "organization.alias"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "organization.brand"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "organization.country"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "organization.domain"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "organization.lei"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "organization.name"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "organization.parent"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "organization.role"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "enum": [
+                  "manufacturer",
+                  "brand_owner",
+                  "distributor",
+                  "authorized_reseller",
+                  "contract_manufacturer"
+                ],
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "organization.tax_id"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "organization.website"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "parameter.conditions"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "object"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "parameter.conversion_rule"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "parameter.field_id"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "parameter.max"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "pattern": "^-?0*[0-9]{1,20}(?:\\.[0-9]{1,18}0*)?$",
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "parameter.min"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "pattern": "^-?0*[0-9]{1,20}(?:\\.[0-9]{1,18}0*)?$",
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "parameter.native_code"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "parameter.native_name"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "parameter.normalized_unit"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "parameter.qualifier"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "enum": [
+                  "measured",
+                  "declared",
+                  "derived",
+                  "absolute_maximum",
+                  "recommended_operating"
+                ],
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "parameter.raw_value"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "parameter.typ"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "pattern": "^-?0*[0-9]{1,20}(?:\\.[0-9]{1,18}0*)?$",
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "parameter.unit"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "parameter.value_text"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "part.alias"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "part.description_language"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "part.description_long"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "part.description_short"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "part.gtin"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "part.keywords"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "part.manufacturer"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "part.model"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "part.mpn"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "part.mpn_normalized"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "part.package_code"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "part.packaging_suffix"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "part.revision"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "part.series"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "part.vendor_category"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "part.vendor_category_code"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "part.vendor_updated_at"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "physical.height"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "pattern": "^-?0*[0-9]{1,20}(?:\\.[0-9]{1,18}0*)?$",
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "physical.length"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "pattern": "^-?0*[0-9]{1,20}(?:\\.[0-9]{1,18}0*)?$",
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "physical.msl"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "enum": [
+                  "1",
+                  "2",
+                  "2a",
+                  "3",
+                  "4",
+                  "5",
+                  "5a",
+                  "6"
+                ],
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "physical.package_type"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "physical.peak_reflow_temp"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "pattern": "^-?0*[0-9]{1,20}(?:\\.[0-9]{1,18}0*)?$",
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "physical.peak_reflow_time"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "pattern": "^-?0*[0-9]{1,20}(?:\\.[0-9]{1,18}0*)?$",
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "physical.pin_count"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "maximum": 9223372036854775807,
+                "minimum": -9223372036854775808,
+                "type": "integer"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "physical.weight"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "pattern": "^-?0*[0-9]{1,20}(?:\\.[0-9]{1,18}0*)?$",
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "physical.width"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "pattern": "^-?0*[0-9]{1,20}(?:\\.[0-9]{1,18}0*)?$",
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "price.currency"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "price.customer_class"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "enum": [
+                  "list",
+                  "account",
+                  "contract"
+                ],
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "price.observed_at"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "price.quantity"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "maximum": 9223372036854775807,
+                "minimum": -9223372036854775808,
+                "type": "integer"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "price.tax_basis"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "price.unit_price"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "pattern": "^-?0*[0-9]{1,20}(?:\\.[0-9]{1,18}0*)?$",
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "stock.expected_on"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "pattern": "^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$",
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "stock.kind"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "enum": [
+                  "on_hand",
+                  "factory",
+                  "on_order"
+                ],
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "stock.observed_at"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "stock.quantity"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "maximum": 9223372036854775807,
+                "minimum": -9223372036854775808,
+                "type": "integer"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "substitute.declared_by"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "enum": [
+                  "manufacturer",
+                  "distributor",
+                  "aggregator",
+                  "analyst"
+                ],
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "substitute.kind"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "enum": [
+                  "drop_in",
+                  "functional_equivalent",
+                  "upgrade",
+                  "cross_reference"
+                ],
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "substitute.source_part"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "substitute.target_part"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "trade.country_of_origin"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "trade.export_classification"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "trade.jurisdiction"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "trade.tariff_code"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "variant.gtin"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "variant.manufacturer_code"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "variant.minimum_order_quantity"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "maximum": 9223372036854775807,
+                "minimum": -9223372036854775808,
+                "type": "integer"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "variant.order_multiple"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "maximum": 9223372036854775807,
+                "minimum": -9223372036854775808,
+                "type": "integer"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "variant.ordering_suffix"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "variant.packaging"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "variant.part"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field_id": {
+                "const": "variant.standard_pack_quantity"
+              }
+            },
+            "required": [
+              "field_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "maximum": 9223372036854775807,
+                "minimum": -9223372036854775808,
+                "type": "integer"
+              }
+            }
+          }
+        }
+      ],
+      "description": "One field on a record. A value and a missing reason never travel together.",
+      "properties": {
+        "change": {
+          "description": "Field change.",
+          "enum": [
+            "added",
+            "changed",
+            "unchanged",
+            "emptied",
+            "not_stated"
+          ],
+          "type": "string",
+          "x-kn-field-id": "interchange.field.change"
+        },
+        "conditions": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "type": "object",
+          "x-kn-field-id": "interchange.field.conditions"
+        },
+        "field_id": {
+          "description": "Interchange field ID.",
+          "enum": [
+            "compliance.conflict_minerals_report",
+            "compliance.halogen_free",
+            "compliance.lead_free",
+            "compliance.material_declaration",
+            "compliance.reach_svhc",
+            "compliance.rohs_directive",
+            "compliance.rohs_status",
+            "document.kind",
+            "document.number",
+            "document.published_on",
+            "document.revision",
+            "document.rights",
+            "document.sha256",
+            "document.title",
+            "document.uri",
+            "family.manufacturer",
+            "family.name",
+            "leadtime.factory_days",
+            "leadtime.observed_at",
+            "lifecycle.effective_date",
+            "lifecycle.last_ship_date",
+            "lifecycle.last_time_buy_date",
+            "lifecycle.longevity_end_date",
+            "lifecycle.status",
+            "media.credit",
+            "media.kind",
+            "media.sha256",
+            "media.uri",
+            "model.family",
+            "model.manufacturer",
+            "model.name",
+            "notice.effective_on",
+            "notice.id",
+            "notice.kind",
+            "notice.published_on",
+            "offer.authorized",
+            "offer.maximum_order_quantity",
+            "offer.minimum_order_quantity",
+            "offer.order_multiple",
+            "offer.pack_quantity",
+            "offer.packaging",
+            "offer.product_uri",
+            "offer.ship_from_region",
+            "offer.sku",
+            "offer.supplier",
+            "offer.variant",
+            "organization.alias",
+            "organization.brand",
+            "organization.country",
+            "organization.domain",
+            "organization.lei",
+            "organization.name",
+            "organization.parent",
+            "organization.role",
+            "organization.tax_id",
+            "organization.website",
+            "parameter.conditions",
+            "parameter.conversion_rule",
+            "parameter.field_id",
+            "parameter.max",
+            "parameter.min",
+            "parameter.native_code",
+            "parameter.native_name",
+            "parameter.normalized_unit",
+            "parameter.qualifier",
+            "parameter.raw_value",
+            "parameter.typ",
+            "parameter.unit",
+            "parameter.value_text",
+            "part.alias",
+            "part.description_language",
+            "part.description_long",
+            "part.description_short",
+            "part.gtin",
+            "part.keywords",
+            "part.manufacturer",
+            "part.model",
+            "part.mpn",
+            "part.mpn_normalized",
+            "part.package_code",
+            "part.packaging_suffix",
+            "part.revision",
+            "part.series",
+            "part.vendor_category",
+            "part.vendor_category_code",
+            "part.vendor_updated_at",
+            "physical.height",
+            "physical.length",
+            "physical.msl",
+            "physical.package_type",
+            "physical.peak_reflow_temp",
+            "physical.peak_reflow_time",
+            "physical.pin_count",
+            "physical.weight",
+            "physical.width",
+            "price.currency",
+            "price.customer_class",
+            "price.observed_at",
+            "price.quantity",
+            "price.tax_basis",
+            "price.unit_price",
+            "stock.expected_on",
+            "stock.kind",
+            "stock.observed_at",
+            "stock.quantity",
+            "substitute.declared_by",
+            "substitute.kind",
+            "substitute.source_part",
+            "substitute.target_part",
+            "trade.country_of_origin",
+            "trade.export_classification",
+            "trade.jurisdiction",
+            "trade.tariff_code",
+            "variant.gtin",
+            "variant.manufacturer_code",
+            "variant.minimum_order_quantity",
+            "variant.order_multiple",
+            "variant.ordering_suffix",
+            "variant.packaging",
+            "variant.part",
+            "variant.standard_pack_quantity"
+          ],
+          "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$",
+          "type": "string",
+          "x-kn-field-id": "interchange.field.field_id"
+        },
+        "missing_reason": {
+          "description": "Why a stated field has no value.",
+          "enum": [
+            "source_empty",
+            "not_found",
+            "not_disclosed",
+            "requires_vendor_quote",
+            "cannot_verify",
+            "not_applicable"
+          ],
+          "type": "string",
+          "x-kn-field-id": "interchange.field.missing_reason"
+        },
+        "provenance": {
+          "$ref": "#/$defs/provenance",
+          "x-kn-field-id": "interchange.field.provenance"
+        },
+        "qualifier": {
+          "description": "Value qualifier.",
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "type": "string",
+          "x-kn-field-id": "interchange.field.qualifier"
+        },
+        "unit": {
+          "description": "Normalized unit of a quantity value.",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._+/-]{0,31}$",
+          "type": "string",
+          "x-kn-field-id": "interchange.field.unit"
+        },
+        "validity": {
+          "$ref": "#/$defs/validity",
+          "x-kn-field-id": "interchange.field.validity"
+        },
+        "value": {
+          "x-kn-field-id": "interchange.field.value"
+        },
+        "verification": {
+          "$ref": "#/$defs/verification",
+          "x-kn-field-id": "interchange.field.verification"
+        }
+      },
+      "required": [
+        "field_id",
+        "change"
+      ],
+      "type": "object"
+    },
+    "file_entry": {
+      "additionalProperties": false,
+      "description": "One file inside a package.",
+      "properties": {
+        "class": {
+          "description": "Class carried by the file.",
+          "enum": [
+            "core.document_reference",
+            "core.leadtime_observation",
+            "core.manufacturer_part",
+            "core.orderable_variant",
+            "core.organization",
+            "core.parameter_observation",
+            "core.price_observation",
+            "core.product_family",
+            "core.product_model",
+            "core.stock_observation",
+            "core.substitute_relation",
+            "core.supplier_offer"
+          ],
+          "pattern": "^core\\.[a-z][a-z0-9_]*$",
+          "type": "string",
+          "x-kn-field-id": "interchange.file.class"
+        },
+        "count": {
+          "description": "Records in the file.",
+          "maximum": 9223372036854775807,
+          "minimum": 0,
+          "type": "integer",
+          "x-kn-field-id": "interchange.file.count"
+        },
+        "media_type": {
+          "description": "Media type.",
+          "enum": [
+            "application/json",
+            "application/x-ndjson"
+          ],
+          "type": "string",
+          "x-kn-field-id": "interchange.file.media_type"
+        },
+        "path": {
+          "description": "Relative package path.",
+          "pattern": "^[a-z0-9][a-z0-9._/-]{0,200}$",
+          "type": "string",
+          "x-kn-field-id": "interchange.file.path"
+        },
+        "sha256": {
+          "description": "SHA-256 of the file bytes.",
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string",
+          "x-kn-field-id": "interchange.file.sha256"
+        }
+      },
+      "required": [
+        "path",
+        "sha256",
+        "media_type",
+        "count"
+      ],
+      "type": "object"
+    },
+    "filter": {
+      "additionalProperties": false,
+      "description": "One equality filter in a package scope.",
+      "properties": {
+        "equals": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "maximum": 9223372036854775807,
+              "minimum": -9223372036854775808,
+              "type": "integer"
+            },
+            {
+              "type": "boolean"
+            }
+          ],
+          "x-kn-field-id": "interchange.filter.equals"
+        },
+        "field_id": {
+          "description": "Filtered field.",
+          "enum": [
+            "compliance.conflict_minerals_report",
+            "compliance.halogen_free",
+            "compliance.lead_free",
+            "compliance.material_declaration",
+            "compliance.reach_svhc",
+            "compliance.rohs_directive",
+            "compliance.rohs_status",
+            "document.kind",
+            "document.number",
+            "document.published_on",
+            "document.revision",
+            "document.rights",
+            "document.sha256",
+            "document.title",
+            "document.uri",
+            "family.manufacturer",
+            "family.name",
+            "leadtime.factory_days",
+            "leadtime.observed_at",
+            "lifecycle.effective_date",
+            "lifecycle.last_ship_date",
+            "lifecycle.last_time_buy_date",
+            "lifecycle.longevity_end_date",
+            "lifecycle.status",
+            "media.credit",
+            "media.kind",
+            "media.sha256",
+            "media.uri",
+            "model.family",
+            "model.manufacturer",
+            "model.name",
+            "notice.effective_on",
+            "notice.id",
+            "notice.kind",
+            "notice.published_on",
+            "offer.authorized",
+            "offer.maximum_order_quantity",
+            "offer.minimum_order_quantity",
+            "offer.order_multiple",
+            "offer.pack_quantity",
+            "offer.packaging",
+            "offer.product_uri",
+            "offer.ship_from_region",
+            "offer.sku",
+            "offer.supplier",
+            "offer.variant",
+            "organization.alias",
+            "organization.brand",
+            "organization.country",
+            "organization.domain",
+            "organization.lei",
+            "organization.name",
+            "organization.parent",
+            "organization.role",
+            "organization.tax_id",
+            "organization.website",
+            "parameter.conditions",
+            "parameter.conversion_rule",
+            "parameter.field_id",
+            "parameter.max",
+            "parameter.min",
+            "parameter.native_code",
+            "parameter.native_name",
+            "parameter.normalized_unit",
+            "parameter.qualifier",
+            "parameter.raw_value",
+            "parameter.typ",
+            "parameter.unit",
+            "parameter.value_text",
+            "part.alias",
+            "part.description_language",
+            "part.description_long",
+            "part.description_short",
+            "part.gtin",
+            "part.keywords",
+            "part.manufacturer",
+            "part.model",
+            "part.mpn",
+            "part.mpn_normalized",
+            "part.package_code",
+            "part.packaging_suffix",
+            "part.revision",
+            "part.series",
+            "part.vendor_category",
+            "part.vendor_category_code",
+            "part.vendor_updated_at",
+            "physical.height",
+            "physical.length",
+            "physical.msl",
+            "physical.package_type",
+            "physical.peak_reflow_temp",
+            "physical.peak_reflow_time",
+            "physical.pin_count",
+            "physical.weight",
+            "physical.width",
+            "price.currency",
+            "price.customer_class",
+            "price.observed_at",
+            "price.quantity",
+            "price.tax_basis",
+            "price.unit_price",
+            "stock.expected_on",
+            "stock.kind",
+            "stock.observed_at",
+            "stock.quantity",
+            "substitute.declared_by",
+            "substitute.kind",
+            "substitute.source_part",
+            "substitute.target_part",
+            "trade.country_of_origin",
+            "trade.export_classification",
+            "trade.jurisdiction",
+            "trade.tariff_code",
+            "variant.gtin",
+            "variant.manufacturer_code",
+            "variant.minimum_order_quantity",
+            "variant.order_multiple",
+            "variant.ordering_suffix",
+            "variant.packaging",
+            "variant.part",
+            "variant.standard_pack_quantity"
+          ],
+          "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$",
+          "type": "string",
+          "x-kn-field-id": "interchange.filter.field_id"
+        }
+      },
+      "required": [
+        "field_id",
+        "equals"
+      ],
+      "type": "object"
+    },
+    "identifier": {
+      "additionalProperties": false,
+      "description": "An identifier published by an authority.",
+      "properties": {
+        "authority": {
+          "description": "Authority of this identifier.",
+          "enum": [
+            "authoritative",
+            "source_qualified",
+            "weak"
+          ],
+          "type": "string",
+          "x-kn-field-id": "interchange.identifier.authority"
+        },
+        "namespace": {
+          "description": "Identifier namespace.",
+          "pattern": "^[a-z][a-z0-9_]{0,63}$",
+          "type": "string",
+          "x-kn-field-id": "interchange.identifier.namespace"
+        },
+        "native_id": {
+          "description": "Native identifier.",
+          "pattern": "^\\S+$",
+          "type": "string",
+          "x-kn-field-id": "interchange.identifier.native_id"
+        },
+        "valid_from": {
+          "description": "Validity start, when bounded.",
+          "format": "date-time",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+          "type": "string",
+          "x-kn-field-id": "interchange.identifier.valid_from"
+        },
+        "valid_to": {
+          "description": "Validity end, when bounded.",
+          "format": "date-time",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+          "type": "string",
+          "x-kn-field-id": "interchange.identifier.valid_to"
+        }
+      },
+      "required": [
+        "namespace",
+        "native_id",
+        "authority"
+      ],
+      "type": "object"
+    },
+    "identity_attribute": {
+      "additionalProperties": false,
+      "description": "One identity attribute and the normalizer that published it.",
+      "properties": {
+        "field_id": {
+          "description": "Identity attribute field.",
+          "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$",
+          "type": "string",
+          "x-kn-field-id": "interchange.attribute.field_id"
+        },
+        "normalized": {
+          "description": "Normalized value.",
+          "minLength": 1,
+          "type": "string",
+          "x-kn-field-id": "interchange.attribute.normalized"
+        },
+        "normalizer": {
+          "description": "Profile normalizer.",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+          "type": "string",
+          "x-kn-field-id": "interchange.attribute.normalizer"
+        },
+        "original": {
+          "description": "Value as published.",
+          "minLength": 1,
+          "type": "string",
+          "x-kn-field-id": "interchange.attribute.original"
+        }
+      },
+      "required": [
+        "field_id",
+        "normalizer",
+        "original",
+        "normalized"
+      ],
+      "type": "object"
+    },
+    "lifecycle": {
+      "additionalProperties": false,
+      "description": "Identity lifecycle. Retired and merged objects stay addressable.",
+      "properties": {
+        "redirects": {
+          "items": {
+            "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "type": "string"
+          },
+          "type": "array",
+          "uniqueItems": true,
+          "x-kn-field-id": "interchange.lifecycle.redirects"
+        },
+        "state": {
+          "description": "Lifecycle state.",
+          "enum": [
+            "active",
+            "merged",
+            "split",
+            "retired"
+          ],
+          "type": "string",
+          "x-kn-field-id": "interchange.lifecycle.state"
+        }
+      },
+      "required": [
+        "state",
+        "redirects"
+      ],
+      "type": "object"
+    },
+    "loss_item": {
+      "additionalProperties": false,
+      "description": "One reported loss. The export task owns when a loss is raised.",
+      "properties": {
+        "class": {
+          "description": "Affected class.",
+          "enum": [
+            "core.document_reference",
+            "core.leadtime_observation",
+            "core.manufacturer_part",
+            "core.orderable_variant",
+            "core.organization",
+            "core.parameter_observation",
+            "core.price_observation",
+            "core.product_family",
+            "core.product_model",
+            "core.stock_observation",
+            "core.substitute_relation",
+            "core.supplier_offer"
+          ],
+          "pattern": "^core\\.[a-z][a-z0-9_]*$",
+          "type": "string",
+          "x-kn-field-id": "interchange.loss.class"
+        },
+        "count": {
+          "description": "Affected records or fields.",
+          "maximum": 9223372036854775807,
+          "minimum": 1,
+          "type": "integer",
+          "x-kn-field-id": "interchange.loss.count"
+        },
+        "field_id": {
+          "description": "Affected field.",
+          "enum": [
+            "compliance.conflict_minerals_report",
+            "compliance.halogen_free",
+            "compliance.lead_free",
+            "compliance.material_declaration",
+            "compliance.reach_svhc",
+            "compliance.rohs_directive",
+            "compliance.rohs_status",
+            "document.kind",
+            "document.number",
+            "document.published_on",
+            "document.revision",
+            "document.rights",
+            "document.sha256",
+            "document.title",
+            "document.uri",
+            "family.manufacturer",
+            "family.name",
+            "leadtime.factory_days",
+            "leadtime.observed_at",
+            "lifecycle.effective_date",
+            "lifecycle.last_ship_date",
+            "lifecycle.last_time_buy_date",
+            "lifecycle.longevity_end_date",
+            "lifecycle.status",
+            "media.credit",
+            "media.kind",
+            "media.sha256",
+            "media.uri",
+            "model.family",
+            "model.manufacturer",
+            "model.name",
+            "notice.effective_on",
+            "notice.id",
+            "notice.kind",
+            "notice.published_on",
+            "offer.authorized",
+            "offer.maximum_order_quantity",
+            "offer.minimum_order_quantity",
+            "offer.order_multiple",
+            "offer.pack_quantity",
+            "offer.packaging",
+            "offer.product_uri",
+            "offer.ship_from_region",
+            "offer.sku",
+            "offer.supplier",
+            "offer.variant",
+            "organization.alias",
+            "organization.brand",
+            "organization.country",
+            "organization.domain",
+            "organization.lei",
+            "organization.name",
+            "organization.parent",
+            "organization.role",
+            "organization.tax_id",
+            "organization.website",
+            "parameter.conditions",
+            "parameter.conversion_rule",
+            "parameter.field_id",
+            "parameter.max",
+            "parameter.min",
+            "parameter.native_code",
+            "parameter.native_name",
+            "parameter.normalized_unit",
+            "parameter.qualifier",
+            "parameter.raw_value",
+            "parameter.typ",
+            "parameter.unit",
+            "parameter.value_text",
+            "part.alias",
+            "part.description_language",
+            "part.description_long",
+            "part.description_short",
+            "part.gtin",
+            "part.keywords",
+            "part.manufacturer",
+            "part.model",
+            "part.mpn",
+            "part.mpn_normalized",
+            "part.package_code",
+            "part.packaging_suffix",
+            "part.revision",
+            "part.series",
+            "part.vendor_category",
+            "part.vendor_category_code",
+            "part.vendor_updated_at",
+            "physical.height",
+            "physical.length",
+            "physical.msl",
+            "physical.package_type",
+            "physical.peak_reflow_temp",
+            "physical.peak_reflow_time",
+            "physical.pin_count",
+            "physical.weight",
+            "physical.width",
+            "price.currency",
+            "price.customer_class",
+            "price.observed_at",
+            "price.quantity",
+            "price.tax_basis",
+            "price.unit_price",
+            "stock.expected_on",
+            "stock.kind",
+            "stock.observed_at",
+            "stock.quantity",
+            "substitute.declared_by",
+            "substitute.kind",
+            "substitute.source_part",
+            "substitute.target_part",
+            "trade.country_of_origin",
+            "trade.export_classification",
+            "trade.jurisdiction",
+            "trade.tariff_code",
+            "variant.gtin",
+            "variant.manufacturer_code",
+            "variant.minimum_order_quantity",
+            "variant.order_multiple",
+            "variant.ordering_suffix",
+            "variant.packaging",
+            "variant.part",
+            "variant.standard_pack_quantity"
+          ],
+          "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$",
+          "type": "string",
+          "x-kn-field-id": "interchange.loss.field_id"
+        },
+        "kind": {
+          "description": "Loss kind.",
+          "enum": [
+            "rights_excluded",
+            "unrepresentable",
+            "verification_unsupported"
+          ],
+          "type": "string",
+          "x-kn-field-id": "interchange.loss.kind"
+        },
+        "kn_id": {
+          "description": "Affected object.",
+          "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "type": "string",
+          "x-kn-field-id": "interchange.loss.kn_id"
+        },
+        "reason": {
+          "description": "Loss reason.",
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string",
+          "x-kn-field-id": "interchange.loss.reason"
+        }
+      },
+      "required": [
+        "kind",
+        "reason",
+        "count"
+      ],
+      "type": "object"
+    },
+    "provenance": {
+      "additionalProperties": false,
+      "description": "Provenance of one stated field. The claim itself stays in the evidence store.",
+      "properties": {
+        "claim_key": {
+          "description": "SHA-256 claim key.",
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string",
+          "x-kn-field-id": "interchange.provenance.claim_key"
+        },
+        "fetched_at": {
+          "description": "Fetch time.",
+          "format": "date-time",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+          "type": "string",
+          "x-kn-field-id": "interchange.provenance.fetched_at"
+        },
+        "licence": {
+          "description": "Licence token.",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$",
+          "type": "string",
+          "x-kn-field-id": "interchange.provenance.licence"
+        },
+        "origin_uri": {
+          "description": "Redacted origin URI.",
+          "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:\\S+$",
+          "type": "string",
+          "x-kn-field-id": "interchange.provenance.origin_uri"
+        },
+        "record_version": {
+          "description": "Record version at the source.",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$",
+          "type": "string",
+          "x-kn-field-id": "interchange.provenance.record_version"
+        }
+      },
+      "required": [
+        "claim_key",
+        "origin_uri",
+        "fetched_at",
+        "licence",
+        "record_version"
+      ],
+      "type": "object"
+    },
+    "rights": {
+      "additionalProperties": false,
+      "description": "Rights profile of a package.",
+      "properties": {
+        "basis": {
+          "description": "Rights basis.",
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string",
+          "x-kn-field-id": "interchange.rights.basis"
+        },
+        "holder": {
+          "description": "Rights holder.",
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string",
+          "x-kn-field-id": "interchange.rights.holder"
+        },
+        "profile": {
+          "description": "Export policy.",
+          "enum": [
+            "forbidden",
+            "restricted",
+            "permitted",
+            "owner_private",
+            "unknown"
+          ],
+          "type": "string",
+          "x-kn-field-id": "interchange.rights.profile"
+        }
+      },
+      "required": [
+        "profile"
+      ],
+      "type": "object"
+    },
+    "scope": {
+      "additionalProperties": false,
+      "description": "Classes and filters a package includes.",
+      "properties": {
+        "classes": {
+          "items": {
+            "enum": [
+              "core.document_reference",
+              "core.leadtime_observation",
+              "core.manufacturer_part",
+              "core.orderable_variant",
+              "core.organization",
+              "core.parameter_observation",
+              "core.price_observation",
+              "core.product_family",
+              "core.product_model",
+              "core.stock_observation",
+              "core.substitute_relation",
+              "core.supplier_offer"
+            ],
+            "pattern": "^core\\.[a-z][a-z0-9_]*$",
+            "type": "string"
+          },
+          "type": "array",
+          "uniqueItems": true,
+          "x-kn-field-id": "interchange.scope.classes"
+        },
+        "filters": {
+          "items": {
+            "$ref": "#/$defs/filter"
+          },
+          "type": "array",
+          "x-kn-field-id": "interchange.scope.filters"
+        }
+      },
+      "required": [
+        "classes",
+        "filters"
+      ],
+      "type": "object"
+    },
+    "validity": {
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "not": {
+            "properties": {
+              "valid_from": {
+                "type": "null"
+              },
+              "valid_to": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "valid_from",
+              "valid_to"
+            ]
+          }
+        }
+      ],
+      "description": "A half-open validity interval. At least one end is set.",
+      "properties": {
+        "valid_from": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-kn-field-id": "interchange.validity.valid_from"
+        },
+        "valid_to": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-kn-field-id": "interchange.validity.valid_to"
+        }
+      },
+      "required": [
+        "valid_from",
+        "valid_to"
+      ],
+      "type": "object"
+    },
+    "verification": {
+      "additionalProperties": false,
+      "description": "A complete human-verification stamp. Omit the object when the target is unverified.",
+      "properties": {
+        "attribution": {
+          "description": "Local acceptance or an external assessment.",
+          "enum": [
+            "local",
+            "external"
+          ],
+          "type": "string",
+          "x-kn-field-id": "interchange.verification.attribution"
+        },
+        "field_id": {
+          "description": "Field target. Omit it on a record stamp.",
+          "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$",
+          "type": "string",
+          "x-kn-field-id": "interchange.verification.field_id"
+        },
+        "human_verification_decision_id": {
+          "description": "Decision digest.",
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string",
+          "x-kn-field-id": "interchange.verification.human_verification_decision_id"
+        },
+        "human_verified_at": {
+          "description": "Verification time.",
+          "format": "date-time",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+          "type": "string",
+          "x-kn-field-id": "interchange.verification.human_verified_at"
+        },
+        "human_verified_by": {
+          "description": "Human reviewer.",
+          "pattern": "^\\S+$",
+          "type": "string",
+          "x-kn-field-id": "interchange.verification.human_verified_by"
+        },
+        "purpose": {
+          "description": "Verification purpose.",
+          "enum": [
+            "factual",
+            "publication",
+            "terminology",
+            "integrity",
+            "workflow"
+          ],
+          "type": "string",
+          "x-kn-field-id": "interchange.verification.purpose"
+        },
+        "scope": {
+          "description": "Record or field target.",
+          "enum": [
+            "record",
+            "field"
+          ],
+          "type": "string",
+          "x-kn-field-id": "interchange.verification.scope"
+        },
+        "target_version": {
+          "description": "Digest of the exact target version.",
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string",
+          "x-kn-field-id": "interchange.verification.target_version"
+        }
+      },
+      "required": [
+        "attribution",
+        "scope",
+        "purpose",
+        "target_version",
+        "human_verified_at",
+        "human_verified_by",
+        "human_verification_decision_id"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "urn:kn:interchange:0.1.0:object_record",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One identity object, including retired and merged objects.",
+  "properties": {
+    "class": {
+      "description": "Object class.",
+      "enum": [
+        "core.document_reference",
+        "core.manufacturer_part",
+        "core.orderable_variant",
+        "core.organization",
+        "core.product_family",
+        "core.product_model",
+        "core.supplier_offer"
+      ],
+      "pattern": "^core\\.[a-z][a-z0-9_]*$",
+      "type": "string",
+      "x-kn-field-id": "interchange.object.class"
+    },
+    "contract_version": {
+      "description": "Interchange contract version of this document.",
+      "enum": [
+        "0.1.0"
+      ],
+      "type": "string",
+      "x-kn-field-id": "interchange.object.contract_version"
+    },
+    "fields": {
+      "items": {
+        "$ref": "#/$defs/field"
+      },
+      "type": "array",
+      "x-kn-field-id": "interchange.object.fields"
+    },
+    "identifiers": {
+      "items": {
+        "$ref": "#/$defs/identifier"
+      },
+      "type": "array",
+      "x-kn-field-id": "interchange.object.identifiers"
+    },
+    "identity_attributes": {
+      "items": {
+        "$ref": "#/$defs/identity_attribute"
+      },
+      "minItems": 1,
+      "type": "array",
+      "x-kn-field-id": "interchange.object.identity_attributes"
+    },
+    "kn_id": {
+      "description": "Object KN ID.",
+      "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "type": "string",
+      "x-kn-field-id": "interchange.object.kn_id"
+    },
+    "lifecycle": {
+      "$ref": "#/$defs/lifecycle",
+      "x-kn-field-id": "interchange.object.lifecycle"
+    },
+    "verification": {
+      "$ref": "#/$defs/verification",
+      "x-kn-field-id": "interchange.object.verification"
+    }
+  },
+  "required": [
+    "contract_version",
+    "kn_id",
+    "class",
+    "lifecycle",
+    "identifiers",
+    "identity_attributes",
+    "fields"
+  ],
+  "title": "object_record",
+  "type": "object",
+  "x-kn-contract-digest": "772cec9f5adfe3dca9524068a81f0c57e298e4642e1dc4e2989442276f780b28",
+  "x-kn-contract-id": "kn.interchange",
+  "x-kn-contract-version": "0.1.0"
+}

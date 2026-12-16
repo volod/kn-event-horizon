@@ -1,0 +1,28 @@
+{
+  "class": "core.product_model",
+  "contract_version": "0.1.0",
+  "fields": [],
+  "identifiers": [],
+  "identity_attributes": [
+    {
+      "field_id": "model.manufacturer",
+      "normalized": "kn:019b76da-a800-7000-8000-0000000000a1",
+      "normalizer": "identifier-v1",
+      "original": "kn:019b76da-a800-7000-8000-0000000000a1"
+    },
+    {
+      "field_id": "model.name",
+      "normalized": "LM358",
+      "normalizer": "casefold-v1",
+      "original": "LM358"
+    }
+  ],
+  "kn_id": "kn:019b76da-a800-7000-8000-0000000000a3",
+  "lifecycle": {
+    "redirects": [
+      "kn:019b76da-a800-7000-8000-0000000000b2",
+      "kn:019b76da-a800-7000-8000-0000000000b3"
+    ],
+    "state": "split"
+  }
+}

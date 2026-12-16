@@ -1,0 +1,155 @@
+{
+  "fields": [
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.field_sync.binding_id",
+        "foreignKey": {
+          "fields": [
+            "binding_id"
+          ],
+          "table": "bindings",
+          "targetFields": [
+            "binding_id"
+          ]
+        }
+      },
+      "kn.fieldId": "interchange.field_sync.binding_id",
+      "name": "binding_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.field_sync.field_id"
+      },
+      "kn.fieldId": "interchange.field_sync.field_id",
+      "name": "field_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "kn",
+          "counterpart"
+        ],
+        "fieldId": "interchange.field_sync.owner"
+      },
+      "kn.fieldId": "interchange.field_sync.owner",
+      "name": "owner",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "in_sync",
+          "kn_changed",
+          "counterpart_changed",
+          "both_changed"
+        ],
+        "fieldId": "interchange.field_sync.sync_state"
+      },
+      "kn.fieldId": "interchange.field_sync.sync_state",
+      "name": "sync_state",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.field_sync.base_version"
+      },
+      "kn.fieldId": "interchange.field_sync.base_version",
+      "name": "base_version",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.field_sync.base_hash"
+      },
+      "kn.fieldId": "interchange.field_sync.base_hash",
+      "name": "base_hash",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.field_sync.base_value"
+      },
+      "kn.fieldId": "interchange.field_sync.base_value",
+      "name": "base_value",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.field_sync.kn_version"
+      },
+      "kn.fieldId": "interchange.field_sync.kn_version",
+      "name": "kn_version",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.field_sync.kn_hash"
+      },
+      "kn.fieldId": "interchange.field_sync.kn_hash",
+      "name": "kn_hash",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.field_sync.kn_value"
+      },
+      "kn.fieldId": "interchange.field_sync.kn_value",
+      "name": "kn_value",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.field_sync.counterpart_version"
+      },
+      "kn.fieldId": "interchange.field_sync.counterpart_version",
+      "name": "counterpart_version",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.field_sync.counterpart_hash"
+      },
+      "kn.fieldId": "interchange.field_sync.counterpart_hash",
+      "name": "counterpart_hash",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.field_sync.counterpart_value"
+      },
+      "kn.fieldId": "interchange.field_sync.counterpart_value",
+      "name": "counterpart_value",
+      "type": "string"
+    }
+  ],
+  "kn.contractDigest": "7a7cd6ae9f22fa39c72e9365ec81de84619f09928d3c0c664c2b2f313413e24e",
+  "kn.contractVersion": "1.0.0",
+  "kn.extensions": {
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "interchange.field_sync.binding_id",
+        "interchange.field_sync.field_id",
+        "interchange.field_sync.owner",
+        "interchange.field_sync.sync_state",
+        "interchange.field_sync.base_version",
+        "interchange.field_sync.base_hash",
+        "interchange.field_sync.base_value",
+        "interchange.field_sync.kn_version",
+        "interchange.field_sync.kn_hash",
+        "interchange.field_sync.kn_value",
+        "interchange.field_sync.counterpart_version",
+        "interchange.field_sync.counterpart_hash",
+        "interchange.field_sync.counterpart_value"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    }
+  },
+  "name": "field_sync",
+  "namespace": "kn.interchange",
+  "type": "record"
+}

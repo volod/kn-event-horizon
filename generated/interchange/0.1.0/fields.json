@@ -1,0 +1,1319 @@
+{
+  "fields": [
+    {
+      "classes": [
+        "core.manufacturer_part"
+      ],
+      "compatibility": "stable",
+      "field_id": "compliance.conflict_minerals_report",
+      "logical_type": "string",
+      "storage_field_id": "compliance.conflict_minerals_report",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.manufacturer_part"
+      ],
+      "compatibility": "stable",
+      "field_id": "compliance.halogen_free",
+      "logical_type": "boolean",
+      "storage_field_id": "compliance.halogen_free",
+      "value_kind": "boolean"
+    },
+    {
+      "classes": [
+        "core.manufacturer_part"
+      ],
+      "compatibility": "stable",
+      "field_id": "compliance.lead_free",
+      "logical_type": "boolean",
+      "storage_field_id": "compliance.lead_free",
+      "value_kind": "boolean"
+    },
+    {
+      "classes": [
+        "core.manufacturer_part"
+      ],
+      "compatibility": "stable",
+      "field_id": "compliance.material_declaration",
+      "logical_type": "string",
+      "storage_field_id": "compliance.material_declaration",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.manufacturer_part"
+      ],
+      "compatibility": "stable",
+      "field_id": "compliance.reach_svhc",
+      "logical_type": "string",
+      "storage_field_id": "compliance.reach_svhc",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.manufacturer_part"
+      ],
+      "compatibility": "stable",
+      "field_id": "compliance.rohs_directive",
+      "logical_type": "string",
+      "storage_field_id": "compliance.rohs_directive",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.manufacturer_part"
+      ],
+      "compatibility": "stable",
+      "enum": [
+        "compliant",
+        "compliant_with_exemption",
+        "not_compliant",
+        "unknown"
+      ],
+      "field_id": "compliance.rohs_status",
+      "logical_type": "string",
+      "storage_field_id": "compliance.rohs_status",
+      "value_kind": "enum"
+    },
+    {
+      "classes": [
+        "core.document_reference"
+      ],
+      "compatibility": "stable",
+      "enum": [
+        "datasheet",
+        "errata",
+        "application_note",
+        "reference_manual",
+        "user_manual",
+        "pcn",
+        "pdn",
+        "cad_symbol",
+        "footprint",
+        "model_3d",
+        "compliance_declaration",
+        "certificate",
+        "handling_instructions",
+        "product_page",
+        "flyer",
+        "other"
+      ],
+      "field_id": "document.kind",
+      "logical_type": "string",
+      "storage_field_id": "document.kind",
+      "value_kind": "enum"
+    },
+    {
+      "classes": [
+        "core.document_reference"
+      ],
+      "compatibility": "stable",
+      "field_id": "document.number",
+      "logical_type": "string",
+      "storage_field_id": "document.number",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.document_reference"
+      ],
+      "compatibility": "stable",
+      "field_id": "document.published_on",
+      "logical_type": "string",
+      "partial_date": true,
+      "storage_field_id": "document.published_on",
+      "value_kind": "date"
+    },
+    {
+      "classes": [
+        "core.document_reference"
+      ],
+      "compatibility": "stable",
+      "field_id": "document.revision",
+      "logical_type": "string",
+      "storage_field_id": "document.revision",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.document_reference"
+      ],
+      "compatibility": "stable",
+      "field_id": "document.rights",
+      "logical_type": "string",
+      "storage_field_id": "document.rights",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.document_reference"
+      ],
+      "compatibility": "stable",
+      "field_id": "document.sha256",
+      "logical_type": "string",
+      "storage_field_id": "document.sha256",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.document_reference"
+      ],
+      "compatibility": "stable",
+      "field_id": "document.title",
+      "logical_type": "string",
+      "storage_field_id": "document.title",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.document_reference"
+      ],
+      "compatibility": "stable",
+      "field_id": "document.uri",
+      "logical_type": "string",
+      "storage_field_id": "document.uri",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.product_family"
+      ],
+      "compatibility": "stable",
+      "field_id": "family.manufacturer",
+      "logical_type": "string",
+      "storage_field_id": "family.manufacturer",
+      "value_kind": "kn_id"
+    },
+    {
+      "classes": [
+        "core.product_family"
+      ],
+      "compatibility": "stable",
+      "field_id": "family.name",
+      "logical_type": "string",
+      "storage_field_id": "family.name",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.leadtime_observation"
+      ],
+      "compatibility": "stable",
+      "field_id": "leadtime.factory_days",
+      "logical_type": "integer",
+      "storage_field_id": "leadtime.factory_days",
+      "value_kind": "integer"
+    },
+    {
+      "classes": [
+        "core.leadtime_observation"
+      ],
+      "compatibility": "stable",
+      "field_id": "leadtime.observed_at",
+      "logical_type": "timestamp",
+      "storage_field_id": "leadtime.observed_at",
+      "value_kind": "timestamp"
+    },
+    {
+      "classes": [
+        "core.manufacturer_part"
+      ],
+      "compatibility": "stable",
+      "field_id": "lifecycle.effective_date",
+      "logical_type": "string",
+      "partial_date": true,
+      "storage_field_id": "lifecycle.effective_date",
+      "value_kind": "date"
+    },
+    {
+      "classes": [
+        "core.manufacturer_part"
+      ],
+      "compatibility": "stable",
+      "field_id": "lifecycle.last_ship_date",
+      "logical_type": "string",
+      "partial_date": true,
+      "storage_field_id": "lifecycle.last_ship_date",
+      "value_kind": "date"
+    },
+    {
+      "classes": [
+        "core.manufacturer_part"
+      ],
+      "compatibility": "stable",
+      "field_id": "lifecycle.last_time_buy_date",
+      "logical_type": "string",
+      "partial_date": true,
+      "storage_field_id": "lifecycle.last_time_buy_date",
+      "value_kind": "date"
+    },
+    {
+      "classes": [
+        "core.manufacturer_part"
+      ],
+      "compatibility": "stable",
+      "field_id": "lifecycle.longevity_end_date",
+      "logical_type": "string",
+      "partial_date": true,
+      "storage_field_id": "lifecycle.longevity_end_date",
+      "value_kind": "date"
+    },
+    {
+      "classes": [
+        "core.manufacturer_part"
+      ],
+      "compatibility": "stable",
+      "enum": [
+        "research",
+        "announced",
+        "preview",
+        "sampling",
+        "active",
+        "nrnd",
+        "last_time_buy",
+        "end_of_life",
+        "obsolete"
+      ],
+      "field_id": "lifecycle.status",
+      "logical_type": "string",
+      "storage_field_id": "lifecycle.status",
+      "value_kind": "enum"
+    },
+    {
+      "classes": [
+        "core.document_reference"
+      ],
+      "compatibility": "stable",
+      "field_id": "media.credit",
+      "logical_type": "string",
+      "storage_field_id": "media.credit",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.document_reference"
+      ],
+      "compatibility": "stable",
+      "enum": [
+        "image",
+        "diagram",
+        "video"
+      ],
+      "field_id": "media.kind",
+      "logical_type": "string",
+      "storage_field_id": "media.kind",
+      "value_kind": "enum"
+    },
+    {
+      "classes": [
+        "core.document_reference"
+      ],
+      "compatibility": "stable",
+      "field_id": "media.sha256",
+      "logical_type": "string",
+      "storage_field_id": "media.sha256",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.document_reference"
+      ],
+      "compatibility": "stable",
+      "field_id": "media.uri",
+      "logical_type": "string",
+      "storage_field_id": "media.uri",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.product_model"
+      ],
+      "compatibility": "stable",
+      "field_id": "model.family",
+      "logical_type": "string",
+      "storage_field_id": "model.family",
+      "value_kind": "kn_id"
+    },
+    {
+      "classes": [
+        "core.product_model"
+      ],
+      "compatibility": "stable",
+      "field_id": "model.manufacturer",
+      "logical_type": "string",
+      "storage_field_id": "model.manufacturer",
+      "value_kind": "kn_id"
+    },
+    {
+      "classes": [
+        "core.product_model"
+      ],
+      "compatibility": "stable",
+      "field_id": "model.name",
+      "logical_type": "string",
+      "storage_field_id": "model.name",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.document_reference"
+      ],
+      "compatibility": "stable",
+      "field_id": "notice.effective_on",
+      "logical_type": "string",
+      "partial_date": true,
+      "storage_field_id": "notice.effective_on",
+      "value_kind": "date"
+    },
+    {
+      "classes": [
+        "core.document_reference"
+      ],
+      "compatibility": "stable",
+      "field_id": "notice.id",
+      "logical_type": "string",
+      "storage_field_id": "notice.id",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.document_reference"
+      ],
+      "compatibility": "stable",
+      "enum": [
+        "pcn",
+        "pdn",
+        "eol"
+      ],
+      "field_id": "notice.kind",
+      "logical_type": "string",
+      "storage_field_id": "notice.kind",
+      "value_kind": "enum"
+    },
+    {
+      "classes": [
+        "core.document_reference"
+      ],
+      "compatibility": "stable",
+      "field_id": "notice.published_on",
+      "logical_type": "string",
+      "partial_date": true,
+      "storage_field_id": "notice.published_on",
+      "value_kind": "date"
+    },
+    {
+      "classes": [
+        "core.supplier_offer"
+      ],
+      "compatibility": "stable",
+      "field_id": "offer.authorized",
+      "logical_type": "boolean",
+      "storage_field_id": "offer.authorized",
+      "value_kind": "boolean"
+    },
+    {
+      "classes": [
+        "core.supplier_offer"
+      ],
+      "compatibility": "stable",
+      "field_id": "offer.maximum_order_quantity",
+      "logical_type": "integer",
+      "storage_field_id": "offer.maximum_order_quantity",
+      "value_kind": "integer"
+    },
+    {
+      "classes": [
+        "core.supplier_offer"
+      ],
+      "compatibility": "stable",
+      "field_id": "offer.minimum_order_quantity",
+      "logical_type": "integer",
+      "storage_field_id": "offer.minimum_order_quantity",
+      "value_kind": "integer"
+    },
+    {
+      "classes": [
+        "core.supplier_offer"
+      ],
+      "compatibility": "stable",
+      "field_id": "offer.order_multiple",
+      "logical_type": "integer",
+      "storage_field_id": "offer.order_multiple",
+      "value_kind": "integer"
+    },
+    {
+      "classes": [
+        "core.supplier_offer"
+      ],
+      "compatibility": "stable",
+      "field_id": "offer.pack_quantity",
+      "logical_type": "integer",
+      "storage_field_id": "offer.pack_quantity",
+      "value_kind": "integer"
+    },
+    {
+      "classes": [
+        "core.supplier_offer"
+      ],
+      "compatibility": "stable",
+      "field_id": "offer.packaging",
+      "logical_type": "string",
+      "storage_field_id": "offer.packaging",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.supplier_offer"
+      ],
+      "compatibility": "stable",
+      "field_id": "offer.product_uri",
+      "logical_type": "string",
+      "storage_field_id": "offer.product_uri",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.supplier_offer"
+      ],
+      "compatibility": "stable",
+      "field_id": "offer.ship_from_region",
+      "logical_type": "string",
+      "storage_field_id": "offer.ship_from_region",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.supplier_offer"
+      ],
+      "compatibility": "stable",
+      "field_id": "offer.sku",
+      "logical_type": "string",
+      "storage_field_id": "offer.sku",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.supplier_offer"
+      ],
+      "compatibility": "stable",
+      "field_id": "offer.supplier",
+      "logical_type": "string",
+      "storage_field_id": "offer.supplier",
+      "value_kind": "kn_id"
+    },
+    {
+      "classes": [
+        "core.supplier_offer"
+      ],
+      "compatibility": "stable",
+      "field_id": "offer.variant",
+      "logical_type": "string",
+      "storage_field_id": "offer.variant",
+      "value_kind": "kn_id"
+    },
+    {
+      "classes": [
+        "core.organization"
+      ],
+      "compatibility": "stable",
+      "field_id": "organization.alias",
+      "logical_type": "string",
+      "storage_field_id": "organization.alias",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.organization"
+      ],
+      "compatibility": "stable",
+      "field_id": "organization.brand",
+      "logical_type": "string",
+      "storage_field_id": "organization.brand",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.organization"
+      ],
+      "compatibility": "stable",
+      "field_id": "organization.country",
+      "logical_type": "string",
+      "storage_field_id": "organization.country",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.organization"
+      ],
+      "compatibility": "stable",
+      "field_id": "organization.domain",
+      "logical_type": "string",
+      "storage_field_id": "organization.domain",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.organization"
+      ],
+      "compatibility": "stable",
+      "field_id": "organization.lei",
+      "logical_type": "string",
+      "storage_field_id": "organization.lei",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.organization"
+      ],
+      "compatibility": "stable",
+      "field_id": "organization.name",
+      "logical_type": "string",
+      "storage_field_id": "organization.name",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.organization"
+      ],
+      "compatibility": "stable",
+      "field_id": "organization.parent",
+      "logical_type": "string",
+      "storage_field_id": "organization.parent",
+      "value_kind": "kn_id"
+    },
+    {
+      "classes": [
+        "core.organization"
+      ],
+      "compatibility": "stable",
+      "enum": [
+        "manufacturer",
+        "brand_owner",
+        "distributor",
+        "authorized_reseller",
+        "contract_manufacturer"
+      ],
+      "field_id": "organization.role",
+      "logical_type": "string",
+      "storage_field_id": "organization.role",
+      "value_kind": "enum"
+    },
+    {
+      "classes": [
+        "core.organization"
+      ],
+      "compatibility": "stable",
+      "field_id": "organization.tax_id",
+      "logical_type": "string",
+      "storage_field_id": "organization.tax_id",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.organization"
+      ],
+      "compatibility": "stable",
+      "field_id": "organization.website",
+      "logical_type": "string",
+      "storage_field_id": "organization.website",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.parameter_observation"
+      ],
+      "compatibility": "stable",
+      "field_id": "parameter.conditions",
+      "logical_type": "string",
+      "storage_field_id": "parameter.conditions",
+      "value_kind": "json"
+    },
+    {
+      "classes": [
+        "core.parameter_observation"
+      ],
+      "compatibility": "stable",
+      "field_id": "parameter.conversion_rule",
+      "logical_type": "string",
+      "storage_field_id": "parameter.conversion_rule",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.parameter_observation"
+      ],
+      "compatibility": "stable",
+      "field_id": "parameter.field_id",
+      "logical_type": "string",
+      "storage_field_id": "parameter.field_id",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.parameter_observation"
+      ],
+      "compatibility": "stable",
+      "field_id": "parameter.max",
+      "logical_type": "number",
+      "storage_field_id": "parameter.max",
+      "value_kind": "decimal"
+    },
+    {
+      "classes": [
+        "core.parameter_observation"
+      ],
+      "compatibility": "stable",
+      "field_id": "parameter.min",
+      "logical_type": "number",
+      "storage_field_id": "parameter.min",
+      "value_kind": "decimal"
+    },
+    {
+      "classes": [
+        "core.parameter_observation"
+      ],
+      "compatibility": "stable",
+      "field_id": "parameter.native_code",
+      "logical_type": "string",
+      "storage_field_id": "parameter.native_code",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.parameter_observation"
+      ],
+      "compatibility": "stable",
+      "field_id": "parameter.native_name",
+      "logical_type": "string",
+      "storage_field_id": "parameter.native_name",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.parameter_observation"
+      ],
+      "compatibility": "stable",
+      "field_id": "parameter.normalized_unit",
+      "logical_type": "string",
+      "storage_field_id": "parameter.normalized_unit",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.parameter_observation"
+      ],
+      "compatibility": "stable",
+      "enum": [
+        "measured",
+        "declared",
+        "derived",
+        "absolute_maximum",
+        "recommended_operating"
+      ],
+      "field_id": "parameter.qualifier",
+      "logical_type": "string",
+      "storage_field_id": "parameter.qualifier",
+      "value_kind": "enum"
+    },
+    {
+      "classes": [
+        "core.parameter_observation"
+      ],
+      "compatibility": "stable",
+      "field_id": "parameter.raw_value",
+      "logical_type": "string",
+      "storage_field_id": "parameter.raw_value",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.parameter_observation"
+      ],
+      "compatibility": "stable",
+      "field_id": "parameter.typ",
+      "logical_type": "number",
+      "storage_field_id": "parameter.typ",
+      "value_kind": "decimal"
+    },
+    {
+      "classes": [
+        "core.parameter_observation"
+      ],
+      "compatibility": "stable",
+      "field_id": "parameter.unit",
+      "logical_type": "string",
+      "storage_field_id": "parameter.unit",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.parameter_observation"
+      ],
+      "compatibility": "stable",
+      "field_id": "parameter.value_text",
+      "logical_type": "string",
+      "storage_field_id": "parameter.value_text",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.manufacturer_part"
+      ],
+      "compatibility": "stable",
+      "field_id": "part.alias",
+      "logical_type": "string",
+      "storage_field_id": "part.alias",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.manufacturer_part"
+      ],
+      "compatibility": "stable",
+      "field_id": "part.description_language",
+      "logical_type": "string",
+      "storage_field_id": "part.description_language",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.manufacturer_part"
+      ],
+      "compatibility": "stable",
+      "field_id": "part.description_long",
+      "logical_type": "string",
+      "storage_field_id": "part.description_long",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.manufacturer_part"
+      ],
+      "compatibility": "stable",
+      "field_id": "part.description_short",
+      "logical_type": "string",
+      "storage_field_id": "part.description_short",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.manufacturer_part"
+      ],
+      "compatibility": "stable",
+      "field_id": "part.gtin",
+      "logical_type": "string",
+      "storage_field_id": "part.gtin",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.manufacturer_part"
+      ],
+      "compatibility": "stable",
+      "field_id": "part.keywords",
+      "logical_type": "string",
+      "storage_field_id": "part.keywords",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.manufacturer_part"
+      ],
+      "compatibility": "stable",
+      "field_id": "part.manufacturer",
+      "logical_type": "string",
+      "storage_field_id": "part.manufacturer",
+      "value_kind": "kn_id"
+    },
+    {
+      "classes": [
+        "core.manufacturer_part"
+      ],
+      "compatibility": "stable",
+      "field_id": "part.model",
+      "logical_type": "string",
+      "storage_field_id": "part.model",
+      "value_kind": "kn_id"
+    },
+    {
+      "classes": [
+        "core.manufacturer_part"
+      ],
+      "compatibility": "stable",
+      "field_id": "part.mpn",
+      "logical_type": "string",
+      "storage_field_id": "part.mpn",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.manufacturer_part"
+      ],
+      "compatibility": "stable",
+      "field_id": "part.mpn_normalized",
+      "logical_type": "string",
+      "storage_field_id": "part.mpn_normalized",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.manufacturer_part"
+      ],
+      "compatibility": "stable",
+      "field_id": "part.package_code",
+      "logical_type": "string",
+      "storage_field_id": "part.package_code",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.manufacturer_part"
+      ],
+      "compatibility": "stable",
+      "field_id": "part.packaging_suffix",
+      "logical_type": "string",
+      "storage_field_id": "part.packaging_suffix",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.manufacturer_part"
+      ],
+      "compatibility": "stable",
+      "field_id": "part.revision",
+      "logical_type": "string",
+      "storage_field_id": "part.revision",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.manufacturer_part"
+      ],
+      "compatibility": "stable",
+      "field_id": "part.series",
+      "logical_type": "string",
+      "storage_field_id": "part.series",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.manufacturer_part"
+      ],
+      "compatibility": "stable",
+      "field_id": "part.vendor_category",
+      "logical_type": "string",
+      "storage_field_id": "part.vendor_category",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.manufacturer_part"
+      ],
+      "compatibility": "stable",
+      "field_id": "part.vendor_category_code",
+      "logical_type": "string",
+      "storage_field_id": "part.vendor_category_code",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.manufacturer_part"
+      ],
+      "compatibility": "stable",
+      "field_id": "part.vendor_updated_at",
+      "logical_type": "timestamp",
+      "storage_field_id": "part.vendor_updated_at",
+      "value_kind": "timestamp"
+    },
+    {
+      "classes": [
+        "core.manufacturer_part"
+      ],
+      "compatibility": "stable",
+      "field_id": "physical.height",
+      "logical_type": "number",
+      "storage_field_id": "physical.height",
+      "unit": "m",
+      "value_kind": "decimal"
+    },
+    {
+      "classes": [
+        "core.manufacturer_part"
+      ],
+      "compatibility": "stable",
+      "field_id": "physical.length",
+      "logical_type": "number",
+      "storage_field_id": "physical.length",
+      "unit": "m",
+      "value_kind": "decimal"
+    },
+    {
+      "classes": [
+        "core.manufacturer_part"
+      ],
+      "compatibility": "stable",
+      "enum": [
+        "1",
+        "2",
+        "2a",
+        "3",
+        "4",
+        "5",
+        "5a",
+        "6"
+      ],
+      "field_id": "physical.msl",
+      "logical_type": "string",
+      "storage_field_id": "physical.msl",
+      "value_kind": "enum"
+    },
+    {
+      "classes": [
+        "core.manufacturer_part"
+      ],
+      "compatibility": "stable",
+      "field_id": "physical.package_type",
+      "logical_type": "string",
+      "storage_field_id": "physical.package_type",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.manufacturer_part"
+      ],
+      "compatibility": "stable",
+      "field_id": "physical.peak_reflow_temp",
+      "logical_type": "number",
+      "storage_field_id": "physical.peak_reflow_temp",
+      "unit": "K",
+      "value_kind": "decimal"
+    },
+    {
+      "classes": [
+        "core.manufacturer_part"
+      ],
+      "compatibility": "stable",
+      "field_id": "physical.peak_reflow_time",
+      "logical_type": "number",
+      "storage_field_id": "physical.peak_reflow_time",
+      "unit": "s",
+      "value_kind": "decimal"
+    },
+    {
+      "classes": [
+        "core.manufacturer_part"
+      ],
+      "compatibility": "stable",
+      "field_id": "physical.pin_count",
+      "logical_type": "integer",
+      "storage_field_id": "physical.pin_count",
+      "value_kind": "integer"
+    },
+    {
+      "classes": [
+        "core.manufacturer_part"
+      ],
+      "compatibility": "stable",
+      "field_id": "physical.weight",
+      "logical_type": "number",
+      "storage_field_id": "physical.weight",
+      "unit": "kg",
+      "value_kind": "decimal"
+    },
+    {
+      "classes": [
+        "core.manufacturer_part"
+      ],
+      "compatibility": "stable",
+      "field_id": "physical.width",
+      "logical_type": "number",
+      "storage_field_id": "physical.width",
+      "unit": "m",
+      "value_kind": "decimal"
+    },
+    {
+      "classes": [
+        "core.price_observation"
+      ],
+      "compatibility": "stable",
+      "field_id": "price.currency",
+      "logical_type": "string",
+      "storage_field_id": "price.currency",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.price_observation"
+      ],
+      "compatibility": "stable",
+      "enum": [
+        "list",
+        "account",
+        "contract"
+      ],
+      "field_id": "price.customer_class",
+      "logical_type": "string",
+      "storage_field_id": "price.customer_class",
+      "value_kind": "enum"
+    },
+    {
+      "classes": [
+        "core.price_observation"
+      ],
+      "compatibility": "stable",
+      "field_id": "price.observed_at",
+      "logical_type": "timestamp",
+      "storage_field_id": "price.observed_at",
+      "value_kind": "timestamp"
+    },
+    {
+      "classes": [
+        "core.price_observation"
+      ],
+      "compatibility": "stable",
+      "field_id": "price.quantity",
+      "logical_type": "integer",
+      "storage_field_id": "price.quantity",
+      "value_kind": "integer"
+    },
+    {
+      "classes": [
+        "core.price_observation"
+      ],
+      "compatibility": "stable",
+      "field_id": "price.tax_basis",
+      "logical_type": "string",
+      "storage_field_id": "price.tax_basis",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.price_observation"
+      ],
+      "compatibility": "stable",
+      "field_id": "price.unit_price",
+      "logical_type": "number",
+      "storage_field_id": "price.unit_price",
+      "value_kind": "decimal"
+    },
+    {
+      "classes": [
+        "core.stock_observation"
+      ],
+      "compatibility": "stable",
+      "field_id": "stock.expected_on",
+      "logical_type": "string",
+      "partial_date": true,
+      "storage_field_id": "stock.expected_on",
+      "value_kind": "date"
+    },
+    {
+      "classes": [
+        "core.stock_observation"
+      ],
+      "compatibility": "stable",
+      "enum": [
+        "on_hand",
+        "factory",
+        "on_order"
+      ],
+      "field_id": "stock.kind",
+      "logical_type": "string",
+      "storage_field_id": "stock.kind",
+      "value_kind": "enum"
+    },
+    {
+      "classes": [
+        "core.stock_observation"
+      ],
+      "compatibility": "stable",
+      "field_id": "stock.observed_at",
+      "logical_type": "timestamp",
+      "storage_field_id": "stock.observed_at",
+      "value_kind": "timestamp"
+    },
+    {
+      "classes": [
+        "core.stock_observation"
+      ],
+      "compatibility": "stable",
+      "field_id": "stock.quantity",
+      "logical_type": "integer",
+      "storage_field_id": "stock.quantity",
+      "value_kind": "integer"
+    },
+    {
+      "classes": [
+        "core.substitute_relation"
+      ],
+      "compatibility": "stable",
+      "enum": [
+        "manufacturer",
+        "distributor",
+        "aggregator",
+        "analyst"
+      ],
+      "field_id": "substitute.declared_by",
+      "logical_type": "string",
+      "storage_field_id": "substitute.declared_by",
+      "value_kind": "enum"
+    },
+    {
+      "classes": [
+        "core.substitute_relation"
+      ],
+      "compatibility": "stable",
+      "enum": [
+        "drop_in",
+        "functional_equivalent",
+        "upgrade",
+        "cross_reference"
+      ],
+      "field_id": "substitute.kind",
+      "logical_type": "string",
+      "storage_field_id": "substitute.kind",
+      "value_kind": "enum"
+    },
+    {
+      "classes": [
+        "core.substitute_relation"
+      ],
+      "compatibility": "stable",
+      "field_id": "substitute.source_part",
+      "logical_type": "string",
+      "storage_field_id": "substitute.source_part",
+      "value_kind": "kn_id"
+    },
+    {
+      "classes": [
+        "core.substitute_relation"
+      ],
+      "compatibility": "stable",
+      "field_id": "substitute.target_part",
+      "logical_type": "string",
+      "storage_field_id": "substitute.target_part",
+      "value_kind": "kn_id"
+    },
+    {
+      "classes": [
+        "core.orderable_variant"
+      ],
+      "compatibility": "stable",
+      "field_id": "trade.country_of_origin",
+      "logical_type": "string",
+      "storage_field_id": "trade.country_of_origin",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.manufacturer_part"
+      ],
+      "compatibility": "stable",
+      "field_id": "trade.export_classification",
+      "logical_type": "string",
+      "storage_field_id": "trade.export_classification",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.manufacturer_part"
+      ],
+      "compatibility": "stable",
+      "field_id": "trade.jurisdiction",
+      "logical_type": "string",
+      "storage_field_id": "trade.jurisdiction",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.manufacturer_part"
+      ],
+      "compatibility": "stable",
+      "field_id": "trade.tariff_code",
+      "logical_type": "string",
+      "storage_field_id": "trade.tariff_code",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.orderable_variant"
+      ],
+      "compatibility": "stable",
+      "field_id": "variant.gtin",
+      "logical_type": "string",
+      "storage_field_id": "variant.gtin",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.orderable_variant"
+      ],
+      "compatibility": "stable",
+      "field_id": "variant.manufacturer_code",
+      "logical_type": "string",
+      "storage_field_id": "variant.manufacturer_code",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.orderable_variant"
+      ],
+      "compatibility": "stable",
+      "field_id": "variant.minimum_order_quantity",
+      "logical_type": "integer",
+      "storage_field_id": "variant.minimum_order_quantity",
+      "value_kind": "integer"
+    },
+    {
+      "classes": [
+        "core.orderable_variant"
+      ],
+      "compatibility": "stable",
+      "field_id": "variant.order_multiple",
+      "logical_type": "integer",
+      "storage_field_id": "variant.order_multiple",
+      "value_kind": "integer"
+    },
+    {
+      "classes": [
+        "core.orderable_variant"
+      ],
+      "compatibility": "stable",
+      "field_id": "variant.ordering_suffix",
+      "logical_type": "string",
+      "storage_field_id": "variant.ordering_suffix",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.orderable_variant"
+      ],
+      "compatibility": "stable",
+      "field_id": "variant.packaging",
+      "logical_type": "string",
+      "storage_field_id": "variant.packaging",
+      "value_kind": "text"
+    },
+    {
+      "classes": [
+        "core.orderable_variant"
+      ],
+      "compatibility": "stable",
+      "field_id": "variant.part",
+      "logical_type": "string",
+      "storage_field_id": "variant.part",
+      "value_kind": "kn_id"
+    },
+    {
+      "classes": [
+        "core.orderable_variant"
+      ],
+      "compatibility": "stable",
+      "field_id": "variant.standard_pack_quantity",
+      "logical_type": "integer",
+      "storage_field_id": "variant.standard_pack_quantity",
+      "value_kind": "integer"
+    }
+  ]
+}

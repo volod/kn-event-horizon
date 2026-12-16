@@ -1,0 +1,230 @@
+{
+  "fields": [
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.bindings.binding_id"
+      },
+      "kn.fieldId": "interchange.bindings.binding_id",
+      "name": "binding_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.bindings.counterpart_id"
+      },
+      "kn.fieldId": "interchange.bindings.counterpart_id",
+      "name": "counterpart_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.bindings.resource"
+      },
+      "kn.fieldId": "interchange.bindings.resource",
+      "name": "resource",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.bindings.counterpart_key"
+      },
+      "kn.fieldId": "interchange.bindings.counterpart_key",
+      "name": "counterpart_key",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.bindings.kn_id"
+      },
+      "kn.fieldId": "interchange.bindings.kn_id",
+      "name": "kn_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.bindings.binding_version"
+      },
+      "kn.fieldId": "interchange.bindings.binding_version",
+      "name": "binding_version",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.bindings.bound_at"
+      },
+      "kn.fieldId": "interchange.bindings.bound_at",
+      "name": "bound_at",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "active",
+          "redirected",
+          "counterpart_missing",
+          "closed"
+        ],
+        "fieldId": "interchange.bindings.status"
+      },
+      "kn.fieldId": "interchange.bindings.status",
+      "name": "status",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "none",
+          "redirect"
+        ],
+        "fieldId": "interchange.bindings.redirect_state"
+      },
+      "kn.fieldId": "interchange.bindings.redirect_state",
+      "name": "redirect_state",
+      "type": "string"
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "interchange.bindings.redirect_kn_id"
+      },
+      "kn.fieldId": "interchange.bindings.redirect_kn_id",
+      "name": "redirect_kn_id",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "interchange.bindings.ended_at"
+      },
+      "kn.fieldId": "interchange.bindings.ended_at",
+      "name": "ended_at",
+      "type": [
+        "null",
+        {
+          "logicalType": "timestamp-micros",
+          "type": "long"
+        }
+      ]
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "forbidden",
+          "restricted",
+          "permitted",
+          "owner_private",
+          "unknown"
+        ],
+        "fieldId": "interchange.bindings.rights"
+      },
+      "kn.fieldId": "interchange.bindings.rights",
+      "name": "rights",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.bindings.claim_key"
+      },
+      "kn.fieldId": "interchange.bindings.claim_key",
+      "name": "claim_key",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.bindings.origin_uri"
+      },
+      "kn.fieldId": "interchange.bindings.origin_uri",
+      "name": "origin_uri",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.bindings.fetched_at"
+      },
+      "kn.fieldId": "interchange.bindings.fetched_at",
+      "name": "fetched_at",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.bindings.licence"
+      },
+      "kn.fieldId": "interchange.bindings.licence",
+      "name": "licence",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.bindings.record_version"
+      },
+      "kn.fieldId": "interchange.bindings.record_version",
+      "name": "record_version",
+      "type": "string"
+    }
+  ],
+  "kn.contractDigest": "7a7cd6ae9f22fa39c72e9365ec81de84619f09928d3c0c664c2b2f313413e24e",
+  "kn.contractVersion": "1.0.0",
+  "kn.extensions": {
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "interchange.bindings.binding_id",
+        "interchange.bindings.counterpart_id",
+        "interchange.bindings.resource",
+        "interchange.bindings.counterpart_key",
+        "interchange.bindings.kn_id",
+        "interchange.bindings.binding_version",
+        "interchange.bindings.bound_at",
+        "interchange.bindings.status",
+        "interchange.bindings.redirect_state",
+        "interchange.bindings.redirect_kn_id",
+        "interchange.bindings.ended_at",
+        "interchange.bindings.rights",
+        "interchange.bindings.claim_key",
+        "interchange.bindings.origin_uri",
+        "interchange.bindings.fetched_at",
+        "interchange.bindings.licence",
+        "interchange.bindings.record_version"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "index": [
+      {
+        "fields": [
+          "counterpart_id",
+          "resource",
+          "counterpart_key"
+        ],
+        "method": "btree",
+        "name": "bindings_active_object_idx",
+        "unique": true,
+        "whereNull": "ended_at"
+      },
+      {
+        "fields": [
+          "kn_id",
+          "counterpart_id",
+          "resource"
+        ],
+        "method": "btree",
+        "name": "bindings_active_subject_idx",
+        "unique": true,
+        "whereNull": "ended_at"
+      }
+    ]
+  },
+  "name": "bindings",
+  "namespace": "kn.interchange",
+  "type": "record"
+}

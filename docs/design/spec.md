@@ -92,7 +92,9 @@ The repository foundation includes:
 The product includes a runtime platform, localization, data contracts, an
 ontology and taxonomy model, object identity, a raw archive, an evidence model, a part and supply
 model, source management, an ingestion engine, data interchange, InvenTree exchange, and Obsidian
-export (the core engine). Identity, partial-update tracking, interchange, and compatibility are
+export (the core engine). Across domains, [supplier inquiries](#supplier-inquiries) help an
+operator find business contacts and evaluate evidence from responses.
+Identity, partial-update tracking, interchange, and compatibility are
 initial requirements, not later refinements. After the core come space ELT, orchestration, and
 space dashboards; then GDELT and microelectronics ELT and dashboards; then AI and robotics and
 distributed edge ELT and dashboards; then operations hardening and release readiness. Optional
@@ -107,7 +109,8 @@ an acceptance test. No runtime dependency on a coding agent. No claims of compre
 ownership. No private customer data, private end-user terminal locations, or tracking of people.
 No stock control, purchasing, sales, or build management inside KN. No real-time bidirectional
 synchronization, and no deletion in a counterpart system. No personal contact data (people's
-names, emails, phone numbers) is exchanged.
+names, emails, phone numbers) is exchanged. KN can list published organizational channels for
+manual inquiries. It never sends messages, submits forms, or reads a mailbox.
 
 Target host: one Linux server with at least 32 GB RAM, 4 TB disk, and an NVIDIA GPU with 16 GB
 VRAM used only by optional AI extraction. It runs Docker Engine with Compose v2. CPU is unspecified;
@@ -615,8 +618,9 @@ field ID. A storage field can change through rebuild without changing the interc
 as long as its mapping is kept.
 
 Boundary: not a general schema registry; no schema editing through a UI or a crawler.
-Only the implemented ODCS profile is
-accepted; broader ontology and interchange compilation remain separately planned.
+The storage compiler accepts only its table profile and does not compile interchange.
+Interchange version `0.1.0` has its own ODCS profile and compiles to JSON Schema only.
+Ontology compilation remains separately planned.
 
 Evaluation:
 
@@ -1180,6 +1184,79 @@ Evaluation:
 Negative result: a group that no permitted source delivers stays in the matrix as
 `no_permitted_source` with the reason. A group the contracts cannot type safely stays raw-only
 with the reason.
+
+### Supplier inquiries
+
+An operator investigating a product, company, or topic needs to know whom to ask, why that
+organization is relevant, and what its answer establishes. The CLI generates a reviewable
+contact list for a request for information (RFI), request for proposal (RFP), or request for
+quotation (RFQ). Each inquiry has a stable ID, a versioned brief, and a target list.
+
+**Select recipients.** Resolve products and companies to KN IDs and topics to reviewed
+taxonomy concepts. Show ambiguous matches for operator selection. For a product, follow cited
+manufacturer and supplier links. For a company, stay with the selected organization. For a
+topic, show organizations with evidence of relevant capabilities or linked products. Preserve
+the evidence path for each match. Apply the requested market, role and language filters.
+
+| Request | Prefer channels designated for | Record from a response |
+| --- | --- | --- |
+| RFI | General or technical inquiries about the open questions | Answers by question, specifications, conditions and document references |
+| RFP | Proposals for the stated scope and requirements | Proposed approach, requirement coverage, deliverables, schedule and exceptions |
+| RFQ | Sales or quotation requests for the specified item, quantity and market | Supplier, exact variant, quantity break, unit price, currency, lead time, delivery terms and validity |
+
+Map published role email addresses and official inquiry forms from approved captures or
+curated observations to the organization, purpose, market, language and supporting evidence.
+Require permission for the intended use. Never guess addresses, harvest personal details, use
+counterpart contacts or treat a media mention as authorization. Exclude expired, stale,
+withdrawn, bounced and do-not-contact channels. Hold uncertain ownership or purpose for review.
+Prefer an exact purpose and market match over a permitted general channel. Break ties by
+freshness, then stable ID.
+
+**Review the list.** Group by organization and normalized channel, retaining all matched
+targets and citations. A shared inbox must not merge companies or produce duplicate addresses
+in an email list. Show the company, role, channel, request type, matched targets, reason,
+source locator, last confirmation and freshness. Report excluded counts by reason without
+revealing restricted values. Let the operator select recipients and save a private list or
+an email-only subset. Keep form-only matches visible in the review. Require operator approval
+of the exact brief and selection before export. Record the actor and time. Recheck permissions,
+freshness and suppression at export and return any changed list for review. The operator
+handles delivery outside KN.
+
+**Record outcomes.** Track each recipient separately. An operator can record external
+dispatch, a bounce, opt-out, decline, no response by a deadline or a reply, with event time.
+Suppress further use of an opted-out channel within the requested scope across inquiries.
+Silence or refusal says nothing about capability, price or availability.
+
+Import only authorized, sanitized observations as a private prefetched package through the
+[ingestion engine](#ingestion-engine). Link each response revision to the inquiry version, respondent
+organization, relevant targets and questions, receipt time, curator, evidence locator and
+rights. Keep correspondence, signatures, personal addresses and attachments outside KN.
+Refuse unpermitted inputs before staging. Route ambiguous links and conflicting assertions
+to review. Repeated imports are idempotent and corrections retain their history.
+
+Apply the [evidence model](#evidence-model) using the respondent's source rank. A proposal is
+a declaration, never an award. Record quoted terms as dated, conditional
+[supply observations](#part-and-supply-model). An incomplete price break stays out of the price
+series. Never generalize a private quote to a market price or show an expired offer as current.
+Preserve missing reasons and compare only compatible conditions. KN neither issues quotes nor
+chooses suppliers or places orders.
+
+**Access and retention.** Default briefs, lists, outcomes and replies to `owner_private`.
+Require explicit rights for retention, use and any further disclosure. Keep private inputs
+and generated lists out of Git and their contents out of logs. Exclude inquiry records from
+dashboards, vaults and interchange. Recompute any publishable facts from evidence permitted
+for that audience. Enforce retention deadlines and withdrawals on inputs, stored observations
+and managed outputs, including on replay and restore. Retain only permitted audit and
+suppression metadata after purge.
+
+**Evaluation.** Offline fixtures for all three target types and request types reproduce the
+expected ordered lists and citations, with zero ineligible addresses. A shared inbox and a
+form-only supplier exercise both outputs. An opt-out after review blocks export. Replay a
+duplicate reply, a correction, a conflicting answer and an expired quote. Verify exact
+lineage, no duplicate observations and no private values in unauthorized outputs after restore.
+
+**Negative result.** Return an empty list with reasons when no eligible channel exists.
+An unresolvable or unusable reply yields a reason and no new fact.
 
 ### Source management
 
@@ -2118,7 +2195,7 @@ ready required tasks in written order before optional work.
 | 10 | `part-supply-model` | shipped | Every vendor coverage group maps or records an exclusion; part, variant, offer, price, and substitute fixtures pass | [Coverage matrix, supply contract and attribute dictionary](../impl/current/part-supply-model.md) |
 | 11 | `source-management` | shipped | Catalogue import, lifecycle decisions, bounded sampling, enablement validation, error mapping and onboarding fixture checks pass; run status matches fixtures | [Catalogue, crawler validation, onboarding and status](../impl/current/source-management.md) |
 | 12 | `ingestion-engine` | planned | Failure-mode fixtures yield declared statuses without cursor jumps; two rebuilds produce identical canonical tables; a prefetched package gives one snapshot from every location; auth profiles, keyed request templates and HTML pages report each failed key with its code and replay from WARC | [HTTP and curated snapshots, replay and checkpoints](../impl/current/ingestion-engine.md) |
-| 13 | `data-interchange` | planned | Contract diffs enforce version bumps; packages reproduce and round-trip; upgrade chains and three-way sync fixtures pass | - |
+| 13 | `data-interchange` | planned | Contract diffs enforce version bumps; packages reproduce and round-trip; upgrade chains and three-way sync fixtures pass | [Data interchange](../impl/current/data-interchange.md) |
 | 14 | `inventree-exchange` | planned | The target release imports deterministically; approved plans apply idempotently with read-back; schema drift blocks writes; the upgrade check classifies candidate releases; `vl-itree` passes read and write exchange | - |
 | 15 | `obsidian-export` | planned | Fixture vault verifies hashes and links, excludes restricted rights and secrets, and reproduces identically | - |
 | 16 | `space-elt` | planned | Permitted live samples load; launch, catalog, count, and tariff semantics are never conflated; rebuild reproduces the domain | - |
@@ -2137,6 +2214,7 @@ ready required tasks in written order before optional work.
 | 29 | `roboai-dashboards` | planned | Bilingual bundles never rank results with different settings, and maturity filters hold | - |
 | 30 | `distedge-elt` | planned | Refused content classes are rejected before staging; condition-bound RF observations, allocation history and cited export references pass | - |
 | 31 | `distedge-dashboards` | planned | Bilingual bundles never rank incomparable records, and a jurisdiction switch changes only cited detail | - |
+| 32 | `supplier-inquiries` | planned | RFI, RFP and RFQ fixtures reproduce eligible contact lists, trace answers to requests, protect private replies and exclude expired quotes from current offers | - |
 
 ## Extending This Specification
 

@@ -1,0 +1,13 @@
+{
+  "contract_version": "0.1.0",
+  "items": [
+    {
+      "class": "core.manufacturer_part",
+      "count": 1,
+      "field_id": "physical.weight",
+      "kind": "unrepresentable",
+      "kn_id": "kn:019b76da-a800-7000-8000-0000000000a4",
+      "reason": "counterpart has no mass"
+    }
+  ]
+}

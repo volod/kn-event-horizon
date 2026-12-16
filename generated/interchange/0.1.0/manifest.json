@@ -1,0 +1,15 @@
+{
+  "artifacts": {
+    "classes.json": "f6ad97e60e2b73fd0eb9dca831a06cc8b10e1feb77b71529d68d65a748c65b99",
+    "contract.json": "4d89f48823114099b0c83723980218b6ce03d3b521bdb397e778dcfb9bc759d7",
+    "fields.json": "a92b95f72c1884df22afb7d4dcbf02793017a57d737beb3c1d9d6de5ea90240b",
+    "jsonschema/loss_report.json": "42ce8fb429fa34f3c2078e92d5df9cf662a5f9a466580d25e949fe7a0d4eefa1",
+    "jsonschema/object_record.json": "06aca07c83cf431ad53923803fe099b7adf65eaecc1e64951ffbb1a3bc3f1b83",
+    "jsonschema/observation_record.json": "a1f3620674b68336280ac4accae68dc5f489545d990afc6c3484fd7b8e99486e",
+    "jsonschema/package_manifest.json": "f4ecb44491ec6749b078e7ee0539446a80ed0954ed164fadf13ed52edb68579e",
+    "jsonschema/relation_record.json": "e797720e19712bf54cb331cb3bf96f0d352d7394245a5de4487ea3de050fca67"
+  },
+  "contract_digest": "772cec9f5adfe3dca9524068a81f0c57e298e4642e1dc4e2989442276f780b28",
+  "contract_id": "kn.interchange",
+  "contract_version": "0.1.0"
+}

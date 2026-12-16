@@ -30,7 +30,8 @@ deployment order, with paths relative to the registry and an optional reference 
     {"path": "evidence/1.0.0.json"},
     {"path": "identity/1.0.0.json", "references": "identity/references.json"},
     {"path": "evidence/claims/1.0.0.json"},
-    {"path": "supply/1.0.0.json", "references": "supply/references.json"}
+    {"path": "supply/1.0.0.json", "references": "supply/references.json"},
+    {"path": "interchange/1.0.0.json"}
   ]
 }
 ```
@@ -38,6 +39,7 @@ deployment order, with paths relative to the registry and an optional reference 
 The identity entry deploys the [identity registry and replay model](object-identity.md).
 The supply entry deploys the [part and supply model](part-supply-model.md#storage-contract) with
 its own reference catalog.
+The interchange entry deploys the [exchange ledger](data-interchange.md#exchange-ledger).
 The semantic entry deploys the [ontology meta-model](ontology-taxonomy.md), with no content import.
 The first entry is the governance contract `kn.system.governance`. Its table
 `system.installed_contracts` is the installed-contract marker: one row per registered contract with
@@ -98,10 +100,11 @@ schema objects come from SQLAlchemy metadata, and the platform policy from typed
 
 The [shared human verification protocol](evidence-model.md) adds a registered decision-log contract
 and typed record/field targets, UTC/null semantics, authenticated reviewer context, durable history
-and transactional application. The registry defines 106 tables and 1,046 fields, including the
+and transactional application. The registry defines 114 tables and 1,183 fields, including the
 [ingestion state](ingestion-engine.md),
-[prefetched dataset](ingestion-engine.md#local-prefetched-packages) and
-[supply](part-supply-model.md#storage-contract) contracts.
+[prefetched dataset](ingestion-engine.md#local-prefetched-packages),
+[supply](part-supply-model.md#storage-contract) and
+[exchange ledger](data-interchange.md#exchange-ledger) contracts.
 Every table declares coverage for its record
 and fields. The registry validates this at registration, and
 [the shared read projection](evidence-model.md#current-verification-reads) exposes the current
@@ -252,8 +255,10 @@ numeric bounds hold this dataset exactly; oversized new values fail and keep the
 file available.
 Structural drift checking covers tables, columns, types including PostGIS geometry, nullability,
 comments and references through Alembic; it does not prove equivalence of arbitrary manually
-altered check expressions. The pinned standard and implemented ODCS profile remain bounded;
-ontology content, runtime semantic policies and interchange compilation remain separately planned.
+altered check expressions. The pinned standard and storage ODCS profile remain bounded. Ontology
+content and runtime semantic policies remain separately planned. Interchange version `0.1.0`
+compiles through `kn.interchange` to JSON Schema only, as described in
+[Data interchange](data-interchange.md).
 
 Known limitations, with what would reopen them:
 

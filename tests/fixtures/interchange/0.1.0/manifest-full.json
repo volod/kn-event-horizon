@@ -1,0 +1,136 @@
+{
+  "as_of": "2026-01-15T12:00:00Z",
+  "contract_digest": "772cec9f5adfe3dca9524068a81f0c57e298e4642e1dc4e2989442276f780b28",
+  "contract_version": "0.1.0",
+  "counts": {
+    "files": 12,
+    "records": 12
+  },
+  "excluded_counts": [
+    {
+      "count": 0,
+      "reason": "rights"
+    },
+    {
+      "count": 0,
+      "reason": "unrepresentable"
+    },
+    {
+      "count": 0,
+      "reason": "verification"
+    }
+  ],
+  "files": [
+    {
+      "class": "core.document_reference",
+      "count": 1,
+      "media_type": "application/x-ndjson",
+      "path": "classes/object-document-reference.jsonl",
+      "sha256": "a02d0bb21059b5a4029ad08c638902678fa7542d0eb4a61dd57fb9b13fcde882"
+    },
+    {
+      "class": "core.manufacturer_part",
+      "count": 1,
+      "media_type": "application/x-ndjson",
+      "path": "classes/object-manufacturer-part.jsonl",
+      "sha256": "cfa69d786d5e5dd2f4b0b6c5241b3049f63573f2966437f36a2fb4b607cb6f42"
+    },
+    {
+      "class": "core.orderable_variant",
+      "count": 1,
+      "media_type": "application/x-ndjson",
+      "path": "classes/object-orderable-variant.jsonl",
+      "sha256": "dcfdbb04e1de30268d337aeb5bda28e4bc5ebf94243623d5a62adfeef3819290"
+    },
+    {
+      "class": "core.organization",
+      "count": 1,
+      "media_type": "application/x-ndjson",
+      "path": "classes/object-organization.jsonl",
+      "sha256": "21b9a2d5137204e0b77429a6ff45d8e2ab9f3a2b326415ceae88082b0cff7695"
+    },
+    {
+      "class": "core.product_family",
+      "count": 1,
+      "media_type": "application/x-ndjson",
+      "path": "classes/object-product-family.jsonl",
+      "sha256": "0c50cd0416420e33c2b5570a3e9d32aa776768fa8a47f762b5f82b8597cf7b39"
+    },
+    {
+      "class": "core.product_model",
+      "count": 1,
+      "media_type": "application/x-ndjson",
+      "path": "classes/object-product-model.jsonl",
+      "sha256": "b7e01f9943b9822ed4c3cde3f0ffac155c64921326bafe53b8ab97b639320bdd"
+    },
+    {
+      "class": "core.supplier_offer",
+      "count": 1,
+      "media_type": "application/x-ndjson",
+      "path": "classes/object-supplier-offer.jsonl",
+      "sha256": "1a1221cc3067e986d232e2e8fd0a14a914ca777e752846dc29a3d73991d7031e"
+    },
+    {
+      "class": "core.leadtime_observation",
+      "count": 1,
+      "media_type": "application/x-ndjson",
+      "path": "classes/observation-leadtime.jsonl",
+      "sha256": "b9d9077b1ad8591b47b617dff7c7ef3db962f9aa7205c440e519fd19480b1404"
+    },
+    {
+      "class": "core.parameter_observation",
+      "count": 1,
+      "media_type": "application/x-ndjson",
+      "path": "classes/observation-parameter.jsonl",
+      "sha256": "0bb669b073be33dd47078646e32e8b037d18577a47acb2d6c925feda46968eee"
+    },
+    {
+      "class": "core.price_observation",
+      "count": 1,
+      "media_type": "application/x-ndjson",
+      "path": "classes/observation-price.jsonl",
+      "sha256": "abbd8ff1ff077c7e2372f92fd0c09749aa2a4ebb5fa7b8c9a64d6a09f14e337a"
+    },
+    {
+      "class": "core.stock_observation",
+      "count": 1,
+      "media_type": "application/x-ndjson",
+      "path": "classes/observation-stock.jsonl",
+      "sha256": "fee2a8d21bdc1bc140408476886c2970c826b9521219bd15f073a69a9093ddea"
+    },
+    {
+      "class": "core.substitute_relation",
+      "count": 1,
+      "media_type": "application/x-ndjson",
+      "path": "classes/relation-substitute.jsonl",
+      "sha256": "ee9da9e72b69b9c644dfa098eb4c5e48fec6205f9bcc7f776f6eaecfd466e296"
+    }
+  ],
+  "generator_digest": "cded2807f8c379dff77eb53b3fb8f613e4a1dccce309842201a8502395878c53",
+  "kind": "full",
+  "loss_report_sha256": "03bbaa17200a0477f0b3f82896e0d0925c7245de031e3f5f7c758fc0e6f8835b",
+  "producer_instance_id": "fixture",
+  "rights": {
+    "basis": "owner fixture",
+    "holder": "owner",
+    "profile": "permitted"
+  },
+  "scope": {
+    "classes": [
+      "core.document_reference",
+      "core.leadtime_observation",
+      "core.manufacturer_part",
+      "core.orderable_variant",
+      "core.organization",
+      "core.parameter_observation",
+      "core.price_observation",
+      "core.product_family",
+      "core.product_model",
+      "core.stock_observation",
+      "core.substitute_relation",
+      "core.supplier_offer"
+    ],
+    "filters": []
+  },
+  "watermark": null
+}

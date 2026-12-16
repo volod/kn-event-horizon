@@ -1,0 +1,172 @@
+{
+  "fields": [
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.plan_operations.idempotency_key"
+      },
+      "kn.fieldId": "interchange.plan_operations.idempotency_key",
+      "name": "idempotency_key",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.plan_operations.plan_id",
+        "foreignKey": {
+          "fields": [
+            "plan_id"
+          ],
+          "table": "plans",
+          "targetFields": [
+            "plan_id"
+          ]
+        }
+      },
+      "kn.fieldId": "interchange.plan_operations.plan_id",
+      "name": "plan_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.plan_operations.binding_id",
+        "foreignKey": {
+          "fields": [
+            "binding_id"
+          ],
+          "table": "bindings",
+          "targetFields": [
+            "binding_id"
+          ]
+        }
+      },
+      "kn.fieldId": "interchange.plan_operations.binding_id",
+      "name": "binding_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.plan_operations.field_id"
+      },
+      "kn.fieldId": "interchange.plan_operations.field_id",
+      "name": "field_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "create",
+          "update"
+        ],
+        "fieldId": "interchange.plan_operations.action"
+      },
+      "kn.fieldId": "interchange.plan_operations.action",
+      "name": "action",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.plan_operations.sequence"
+      },
+      "kn.fieldId": "interchange.plan_operations.sequence",
+      "name": "sequence",
+      "type": "long"
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "kn",
+          "counterpart"
+        ],
+        "fieldId": "interchange.plan_operations.owner"
+      },
+      "kn.fieldId": "interchange.plan_operations.owner",
+      "name": "owner",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "forbidden",
+          "restricted",
+          "permitted",
+          "owner_private",
+          "unknown"
+        ],
+        "fieldId": "interchange.plan_operations.rights"
+      },
+      "kn.fieldId": "interchange.plan_operations.rights",
+      "name": "rights",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.plan_operations.before_version"
+      },
+      "kn.fieldId": "interchange.plan_operations.before_version",
+      "name": "before_version",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.plan_operations.before_hash"
+      },
+      "kn.fieldId": "interchange.plan_operations.before_hash",
+      "name": "before_hash",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.plan_operations.after_version"
+      },
+      "kn.fieldId": "interchange.plan_operations.after_version",
+      "name": "after_version",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.plan_operations.after_hash"
+      },
+      "kn.fieldId": "interchange.plan_operations.after_hash",
+      "name": "after_hash",
+      "type": "string"
+    }
+  ],
+  "kn.contractDigest": "7a7cd6ae9f22fa39c72e9365ec81de84619f09928d3c0c664c2b2f313413e24e",
+  "kn.contractVersion": "1.0.0",
+  "kn.extensions": {
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "interchange.plan_operations.idempotency_key",
+        "interchange.plan_operations.plan_id",
+        "interchange.plan_operations.binding_id",
+        "interchange.plan_operations.field_id",
+        "interchange.plan_operations.action",
+        "interchange.plan_operations.sequence",
+        "interchange.plan_operations.owner",
+        "interchange.plan_operations.rights",
+        "interchange.plan_operations.before_version",
+        "interchange.plan_operations.before_hash",
+        "interchange.plan_operations.after_version",
+        "interchange.plan_operations.after_hash"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "index": [
+      {
+        "fields": [
+          "plan_id",
+          "binding_id",
+          "field_id"
+        ],
+        "method": "btree",
+        "name": "plan_operations_field_idx",
+        "unique": true
+      }
+    ]
+  },
+  "name": "plan_operations",
+  "namespace": "kn.interchange",
+  "type": "record"
+}

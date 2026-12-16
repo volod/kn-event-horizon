@@ -2,9 +2,10 @@
 
 `make model-baseline` provides combined-registry fixture validation for governance, the source
 catalogue, SATCOM, semantic, human verification, identity, evidence, ingestion state, prefetched
-dataset bookkeeping and supply. These define 106 tables and 1,046 fields. The full checkpoint in
-the [plan](../../plan.md) also requires exchange and canonical domain fixtures. Each delivery
-group extends the subset check. The integrated result and its audit gate release approval.
+dataset bookkeeping, supply and the exchange ledger. These define 114 tables and 1,183 fields.
+The full checkpoint in the [plan](../../plan.md) also requires the exchange file journal and
+canonical domain fixtures. Each delivery group extends the subset check. The integrated result
+and its audit gate release approval.
 
 ## Run and evidence
 
@@ -37,7 +38,7 @@ consistent row of every evidence table. Reimporting SATCOM and rewriting the evi
 must be no-ops. The fixture supplies decimal weights, condition values, aware timestamps,
 multilingual labels, nulls and a translation review reference alongside the reviewed seeds.
 
-All 106 tables must contain representative data. Every typed SATCOM row and original CSV cell must
+All 114 tables must contain representative data. Every typed SATCOM row and original CSV cell must
 equal the source fixture, and every semantic field must equal the reviewed seed or native fixture
 value. The catalogue must match the reviewed seeds, including the 119 proposals and the
 SATCOM lifecycle registration. The test reads every column and
@@ -91,3 +92,9 @@ table as the supply loader after the evidence rows: two manufacturer parts, pack
 and offers, documents, every declaration and observation kind, and a typed parameter reading.
 Rewriting the rows changes nothing, and each rebuild's supply snapshot must equal the
 independently built fixture rows.
+
+The [exchange ledger fixture](../data-interchange.md#exchange-ledger) writes one batch of bindings,
+field owners, comparison versions, plans, approvals, conflicts and receipts as the interchange
+loader. The batch covers every binding status, sync state, plan status, receipt outcome and
+conflict kind. Rewriting it changes nothing. Each rebuild's ledger snapshot must equal the
+projected rows, including all three comparison versions and the resumable operation keys.

@@ -1,0 +1,48 @@
+{
+  "as_of": "2026-01-15T12:00:00Z",
+  "contract_digest": "772cec9f5adfe3dca9524068a81f0c57e298e4642e1dc4e2989442276f780b28",
+  "contract_version": "0.1.0",
+  "counts": {
+    "files": 1,
+    "records": 1
+  },
+  "excluded_counts": [
+    {
+      "count": 0,
+      "reason": "rights"
+    },
+    {
+      "count": 0,
+      "reason": "unrepresentable"
+    },
+    {
+      "count": 0,
+      "reason": "verification"
+    }
+  ],
+  "files": [
+    {
+      "class": "core.manufacturer_part",
+      "count": 1,
+      "media_type": "application/x-ndjson",
+      "path": "classes/object-manufacturer-part.jsonl",
+      "sha256": "cfa69d786d5e5dd2f4b0b6c5241b3049f63573f2966437f36a2fb4b607cb6f42"
+    }
+  ],
+  "generator_digest": "cded2807f8c379dff77eb53b3fb8f613e4a1dccce309842201a8502395878c53",
+  "kind": "delta",
+  "loss_report_sha256": "03bbaa17200a0477f0b3f82896e0d0925c7245de031e3f5f7c758fc0e6f8835b",
+  "producer_instance_id": "fixture",
+  "rights": {
+    "basis": "owner fixture",
+    "holder": "owner",
+    "profile": "permitted"
+  },
+  "scope": {
+    "classes": [
+      "core.manufacturer_part"
+    ],
+    "filters": []
+  },
+  "watermark": "2026-01-01T00:00:00Z"
+}

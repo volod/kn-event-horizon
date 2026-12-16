@@ -1,0 +1,75 @@
+{
+  "fields": [
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.field_owners.counterpart_id"
+      },
+      "kn.fieldId": "interchange.field_owners.counterpart_id",
+      "name": "counterpart_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.field_owners.resource"
+      },
+      "kn.fieldId": "interchange.field_owners.resource",
+      "name": "resource",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "interchange.field_owners.field_id"
+      },
+      "kn.fieldId": "interchange.field_owners.field_id",
+      "name": "field_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "kn",
+          "counterpart"
+        ],
+        "fieldId": "interchange.field_owners.owner"
+      },
+      "kn.fieldId": "interchange.field_owners.owner",
+      "name": "owner",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "forbidden",
+          "restricted",
+          "permitted",
+          "owner_private",
+          "unknown"
+        ],
+        "fieldId": "interchange.field_owners.rights"
+      },
+      "kn.fieldId": "interchange.field_owners.rights",
+      "name": "rights",
+      "type": "string"
+    }
+  ],
+  "kn.contractDigest": "7a7cd6ae9f22fa39c72e9365ec81de84619f09928d3c0c664c2b2f313413e24e",
+  "kn.contractVersion": "1.0.0",
+  "kn.extensions": {
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "interchange.field_owners.counterpart_id",
+        "interchange.field_owners.resource",
+        "interchange.field_owners.field_id",
+        "interchange.field_owners.owner",
+        "interchange.field_owners.rights"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    }
+  },
+  "name": "field_owners",
+  "namespace": "kn.interchange",
+  "type": "record"
+}

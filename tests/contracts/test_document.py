@@ -75,6 +75,11 @@ def test_nul_characters_are_refused_because_postgresql_text_cannot_hold_them(
         document.read_document(path)
 
 
+def test_parse_json_rejects_duplicate_keys() -> None:
+    with pytest.raises(ContractError, match="duplicate"):
+        document.parse_json('{"id": "a", "id": "b"}')
+
+
 def test_the_root_hint_fits_contracts_and_reference_catalogs(tmp_path: Path) -> None:
     path = tmp_path / "references.json"
     path.write_text("[]")

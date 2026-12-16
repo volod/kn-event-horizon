@@ -26,6 +26,8 @@ def render_result(translator: Translator, command: str, result: dict[str, object
         return translator.text("cli.seed_ok", **result)
     if command == "book":
         return translator.text("cli.book_ok", **result)
+    if command == "interchange":
+        return _interchange_result(translator, result)
     if command == "db":
         return translator.text("cli.db_ok")
     if command == "raw":
@@ -33,6 +35,12 @@ def render_result(translator: Translator, command: str, result: dict[str, object
     if command == "source":
         return _source_result(translator, result)
     return _artifact_result(translator, result)
+
+
+def _interchange_result(translator: Translator, result: dict[str, object]) -> str:
+    if "required_bump" in result:
+        return translator.text("cli.interchange_diff", **result)
+    return translator.text("cli.interchange_external", **result)
 
 
 def _source_result(translator: Translator, result: dict[str, object]) -> str:

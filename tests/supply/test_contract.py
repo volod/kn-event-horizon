@@ -45,7 +45,7 @@ VOCABULARIES: list[tuple[str, Any]] = [
 
 
 def test_the_contract_is_registered_and_binds_every_matrix_field() -> None:
-    assert [item.contract_id for item in registered_contracts()][-1] == CONTRACT_ID
+    assert CONTRACT_ID in {item.contract_id for item in registered_contracts()}
     contract = supply_contract()
     assert contract.schema == "supply"
     assert binding_problems(matrix(), contract) == []
