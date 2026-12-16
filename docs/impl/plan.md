@@ -36,30 +36,6 @@ archive.
 
 ### Versioned exchange and synchronization -- `data-interchange`
 
-#### interchange-package-export
-
-The early interchange schema needs a runtime exporter once canonical selection and change
-tracking are available.
-
-- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
-- Agent status: CLEAR
-- Dependencies: The [interchange contract](current/data-interchange.md).
-- User-visible outcome: `kn interchange export` writes an atomic, verified deterministic ZIP
-  from one snapshot; `kn interchange validate` checks a package against its declared version.
-- Scope boundary: Runtime snapshot queries, full/delta selection, rights filtering and excluded
-  counts, packaging and validation. Consume the early contracts without redefining their fields.
-- Data and artifact paths: `src/kn/interchange/`, `$DATA_DIR/interchange/<run-id>/`,
-  `tests/interchange/`.
-- Execution path: Export rebuilt fixture objects, including a merged/retired object, changed
-  fields, human review metadata and restricted evidence; verify the manifest and every file.
-- Acceptance gates: Two exports are byte-identical and every hash verifies. Restricted data is
-  absent and counted. Lifecycle redirects and delta watermarks remain correct. Optional human
-  metadata preserves nulls, purpose and target version; unsupported fields appear in the loss
-  report. A partial package never becomes visible. The shared [book-rights
-  fixture](current/book-sources.md#export-exclusion) passes `check_export` for the package.
-  `make ci` passes.
-- Documentation target: `current/data-interchange.md` listed in the [areas index](current.md#areas).
-
 #### exchange-binding-ledger
 
 Repeated exchanges need durable bindings and sync state, so nothing is resent blindly or
@@ -94,7 +70,6 @@ A package must come back into KN as evidence, with its identity and provenance i
 
 - Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
 - Agent status: CLEAR
-- Requires: `interchange-package-export`
 - Dependencies: The [upgrade chain](current/data-interchange.md#upgrade-chain).
 - User-visible outcome: `kn interchange import <package>` commits the original ZIP as a blob
   capture and loads it through the engine. KN IDs resolve directly for the same producer, and
@@ -121,8 +96,7 @@ counterparts depend on it costs a major contract version.
 
 - Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
 - Agent status: CLEAR
-- Requires: `interchange-package-export`, `exchange-binding-ledger`,
-  `interchange-package-import`
+- Requires: `exchange-binding-ledger`, `interchange-package-import`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Counterpart adapters build on a verified, versioned boundary. The audit

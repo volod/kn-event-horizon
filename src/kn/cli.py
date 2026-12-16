@@ -35,7 +35,8 @@ from kn.identity.lifecycle_reviews import Change, Reclassification, ReviewDetail
 from kn.identity.model import Assignment, Merge, Restore, Retire, SourceKey, Split
 from kn.identity.queries import inspect
 from kn.interchange.evolution.command import add_parser as add_interchange_parser
-from kn.interchange.evolution.command import operation as interchange_operation
+from kn.interchange.evolution.command import operation as interchange_diff
+from kn.interchange.export.command import export_operation, validate_operation
 from kn.metadata import project_info
 from kn.operations import (
     contract_operation,
@@ -384,19 +385,27 @@ def _run(args: argparse.Namespace, translator: Translator) -> dict[str, object]:
     if args.command == "book":
         return import_book_package(args.package, args.source, args.data_dir)
     if args.command == "interchange":
-        return interchange_operation(
-            args.action,
-            args.before,
-            args.after,
-            check=args.check,
-            external=args.external,
-            profile=args.profile,
-        )
+        return _interchange(args)
     if args.command == "vocabulary":
         if args.action == "export":
             return export_scheme(args.scheme, args.data_dir)
         return import_proposals(discover_project_root(), args.data_dir, check=args.check)
     return satcom_operation(args.action, args.source, args.data_dir, staged=args.staged)
+
+
+def _interchange(args: argparse.Namespace) -> dict[str, object]:
+    if args.action == "export":
+        return export_operation(args)
+    if args.action == "validate":
+        return validate_operation(args.package)
+    return interchange_diff(
+        args.action,
+        args.before,
+        args.after,
+        check=args.check,
+        external=args.external,
+        profile=args.profile,
+    )
 
 
 def _run_source(args: argparse.Namespace) -> dict[str, object]:

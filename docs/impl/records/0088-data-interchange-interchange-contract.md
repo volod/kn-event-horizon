@@ -52,8 +52,8 @@ strings. A quantity unit is required only when a value is present and must be th
 `parameter.field_id` is free text. Price, stock, and lead time observe `core.supplier_offer`
 only. Parameters observe the six object classes other than document references.
 `loss_report_sha256` is a digest shape here; fixtures hash the loss-report artifact bytes,
-including the trailing newline. Package file bytes belong to
-[`interchange-package-export`](../plan.md#interchange-package-export).
+including the trailing newline. Package file bytes are in
+[record 0091](0091-data-interchange-interchange-package-export.md).
 
 ## Acceptance evidence
 

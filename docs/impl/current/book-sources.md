@@ -161,8 +161,9 @@ and `redistributable` with `forbidden` and `permitted`. Its `book_rights_cases` 
 registered for the whole suite. An export suite wraps its export in a function that receives the
 reader's audience and the cases, and returns row counts written and excluded per book source.
 `check_export` requires each book to reach only its readers, every withheld book to be counted,
-and an export that knows no book to release none. The Obsidian export, interchange packages, and
-analytics marts do not exist yet; their plan tasks and audits rerun this fixture.
+and an export that knows no book to release none. Interchange packages pass it in
+`tests/interchange/test_package_rights.py`. The Obsidian export and analytics marts do not exist
+yet; their plan tasks and audits rerun this fixture.
 
 ## Modules
 
@@ -238,8 +239,9 @@ whole-scan import, archive verification, and unchanged retry.
   book has one. A book-ocr package that carries one reopens this.
 - The reader holds the package in memory. The whole recovered book (an 80 MiB ZIP with 3,435
   members) peaked at 410 MiB resident during `kn source run` and 415 MiB during a rebuild.
-- The Obsidian export, interchange packages, and analytics marts do not exist yet. The exclusion
-  is proven on today's rights-filtered paths and must pass again in each export's own suite.
+- The Obsidian export and analytics marts do not exist yet. Interchange packages pass the shared
+  fixture. The exclusion is proven on today's rights-filtered paths and must pass again in each
+  later export's own suite.
 - Exports read a book's rights from its enabled profile. A book whose profile an export does not
   load is withheld, not shown.
 - Printed cross-references (`references.json`) stay in the package and are not imported.

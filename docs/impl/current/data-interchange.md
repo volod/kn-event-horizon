@@ -3,13 +3,15 @@
 The interchange contract `kn.interchange` at version `0.1.0` is the early adapter boundary. It is
 ODCS, and `kn.interchange` compiles it to JSON Schema only. `kn interchange diff` classifies
 contract changes and normalized counterpart schema snapshots. Upgrade steps chain an older package
-to `0.1.0`. The wire contract does not write a ZIP or talk to a counterpart. Bindings,
+to `0.1.0`. `kn interchange export` writes one verified ZIP from a snapshot, and
+`kn interchange validate` checks that ZIP against the version it declares. Bindings,
 plans and receipts are stored by the separate registered contract `kn.core.interchange`.
 The [data interchange](../../design/spec.md#data-interchange) capability stays planned until package
 round-trip and three-way sync pass. Records
 [0088](../records/0088-data-interchange-interchange-contract.md),
-[0089](../records/0089-data-interchange-interchange-schema-evolution.md) and
-[0090](../records/0090-data-interchange-exchange-ledger-contracts.md) hold the acceptance
+[0089](../records/0089-data-interchange-interchange-schema-evolution.md),
+[0090](../records/0090-data-interchange-exchange-ledger-contracts.md) and
+[0091](../records/0091-data-interchange-interchange-package-export.md) hold the acceptance
 evidence.
 
 `kn contract compile` and the storage registry do not include this contract. The storage profile
@@ -126,14 +128,88 @@ and an empty class list are a valid empty snapshot.
 
 File paths are unique, sorted, relative, and contain neither `..` nor `//`. A file class, when
 set, is a known class in scope. The rights profile is `forbidden`, `restricted`, `permitted`,
-`owner_private`, or `unknown`. `loss_report_sha256` is checked as a SHA-256 shape. This version
-does not open the loss-report bytes. Fixtures hash the canonical artifact JSON of the loss
-report, including its trailing newline, and hash one compact canonical JSON line per class file.
-[`interchange-package-export`](../plan.md#interchange-package-export) owns the package bytes.
+`owner_private`, or `unknown`. `loss_report_sha256` is a SHA-256.
+[Package verification](#package-export) opens the loss-report bytes and requires that digest.
+Fixtures hash the canonical artifact JSON of the loss report, including its trailing newline,
+and hash one compact canonical JSON line per class file.
 
 A loss item has kind `rights_excluded`, `unrepresentable`, or `verification_unsupported`, a
 reason, and a count of at least one. An optional class, KN ID, or field ID must exist in the
 catalog.
+
+## Package export
+
+`kn interchange export` reads one snapshot and writes one ZIP.
+`kn interchange validate PACKAGE` checks a package file against the contract version it declares.
+
+```bash
+source scripts/shared/common.sh && kn_load_env
+kn interchange export --data-dir "$DATA_DIR"
+kn interchange export --since 2026-03-01T00:00:00Z --audience shared --permit CC0-1.0
+kn interchange validate "$DATA_DIR/interchange/<run-id>/package.zip"
+```
+
+The export opens one `REPEATABLE READ` read-only transaction. `as_of` is that transaction's
+timestamp. Identity attributes and identifiers come from the events for that KN ID, so a merged
+object keeps the key recorded for it. Current identity rows fill in only when that object has no
+events. Canonical facts are the current rows for the named audience. A fact whose KN ID is absent
+from the identity snapshot is skipped. The log line is `skipped N interchange facts`.
+
+The ZIP uses stored entries, the timestamp 1980-01-01, and sorted member names. Members are
+`classes/<class_id>.jsonl`, `loss-report.json`, and `manifest.json`. Each class file is one
+compact canonical JSON line per record and a newline. The loss report is artifact JSON: indent 2,
+sorted keys, and a trailing newline. The manifest and the loss report are not entries in `files`.
+`generator_digest` is the SHA-256 of the bytes `kn.interchange.export 0.1.0` followed by a
+newline. The run id is the SHA-256 of the ZIP. The published path is
+`$DATA_DIR/interchange/<run-id>/package.zip`.
+
+Publish verifies the bytes, writes `.package.zip.partial`, verifies that file, and then renames
+it. A failed check removes the partial file and an empty run directory. `package.zip` appears
+only after both checks pass. Publishing those same bytes again returns the existing path.
+
+A full export sets `watermark` to JSON null. `--since` stores that string unchanged and keeps an
+object or field only when its revision is strictly later. A merge revises the survivor, so the
+survivor and the merged object's redirect are in a delta after the merge. An object whose only
+revision is an earlier mint stays out.
+
+`--audience` defaults to `internal`. An export with no `--permit` keeps every rights token. Each
+`--permit` keeps only the named token and releases no book source. A field the audience cannot
+receive is omitted. Its loss kind is `rights_excluded`, and the excluded count reason is
+`rights`. The loss text does not include the value. A reading with no rights token is kept only
+when the audience itself has no rights list.
+
+`--class` may be repeated. Other classes are omitted, and they are not losses. `--producer`
+defaults to `KN_INSTANCE_ID`, or to `local` when that variable is unset. `--rights-profile`
+defaults to `permitted` and is stored on the manifest. The holder is `owner` and the basis is
+`snapshot`.
+
+A stamp whose members are all null is omitted, and that omission is not a loss. A complete stamp
+keeps its purpose and target version. An unknown key, a partial stamp, or a purpose outside the
+contract is `verification_unsupported`. The field value can still be exported without that stamp.
+A validity end of JSON null is preserved.
+
+An unknown field is `unrepresentable`, reason `field is not in the interchange catalog`, with no
+field ID. A known field on the wrong class uses reason `field does not belong to this class` and
+includes the field ID. A class outside the catalog is `unrepresentable`, reason
+`class is not in the interchange catalog`.
+
+Text output for an export is `Interchange package <run-id>: <records> records, <excluded> excluded.`
+Validation text is `Interchange package <version>: <records> records, <files> files.` JSON status
+is `exported` or `valid`.
+
+The SQL reader exports object classes and canonical facts. Observations and relations are outside
+this export. An object record keeps its blocking identity attributes when a guarded book audience
+withholds the field values, because the record requires that key. Evidence-backed field values
+follow the audience.
+
+```bash
+uv run pytest tests/interchange/test_package_export.py \
+  tests/interchange/test_package_rights.py \
+  tests/interchange/test_package_cli.py
+```
+
+The shared [book-rights fixture](book-sources.md#export-exclusion) passes in
+`tests/interchange/test_package_rights.py`.
 
 ## Schema evolution
 
@@ -295,8 +371,10 @@ Counterpart calls, sync-action selection, crash recovery, merge handling and `kn
 - The contract is not a message bus, and no deletion is propagated.
 - The committed upgrade chain supports `0.1.0` only. A later contract version needs a step in
   `contracts/interchange/upgrades/chain.json` and a directory under `contracts/interchange/`.
-- Package ZIP export and import, the exchange file journal, sync decisions, and live counterpart
-  calls remain in the
-  [forward plan](../plan.md#versioned-exchange-and-synchronization----data-interchange). Schema
-  diffs read fixture snapshots. The registered ledger stores authored sync state. Version
+- Export reads object classes and canonical facts. Observations and relations are outside this
+  export. Identity attributes stay on an object when field values are withheld, because the
+  object record requires its blocking key.
+- Package import, the exchange file journal, sync decisions, and live counterpart calls remain
+  in the [forward plan](../plan.md#versioned-exchange-and-synchronization----data-interchange).
+  Schema diffs read fixture snapshots. The registered ledger stores authored sync state. Version
   agreement is a replay rule, and PostgreSQL keeps the authored columns.
