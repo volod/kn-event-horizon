@@ -2,6 +2,7 @@
 
 import json
 import logging
+import re
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from datetime import date, datetime
@@ -19,6 +20,7 @@ from kn.identity.store import contract as identity_contract
 from kn.interchange.export.model import ObjectSnapshot, Reading, Snapshot
 
 _LOG = logging.getLogger(__name__)
+_CLAIM_LOCATOR = re.compile(r"^claim:([0-9a-f]{64})/([^/]+)")
 _CHANGES = {
     "added": "added",
     "changed": "changed",
@@ -202,12 +204,18 @@ def _claim_value(row: Mapping[str, Any]) -> tuple[bool, Any, str | None]:
 
 
 def _provenance(claim: Mapping[str, Any], evidence: Mapping[str, Any]) -> dict[str, str]:
+    claim_key = str(claim["claim_key"])
+    record_version = str(claim["source_version_id"])
+    cited = _CLAIM_LOCATOR.match(str(evidence.get("locator", "")))
+    if cited is not None:
+        claim_key = cited.group(1)
+        record_version = cited.group(2)
     return {
-        "claim_key": str(claim["claim_key"]),
+        "claim_key": claim_key,
         "fetched_at": _text_time(evidence["fetched_at"]),
         "licence": str(evidence["rights"]),
         "origin_uri": str(evidence["origin_uri"]),
-        "record_version": str(claim["source_version_id"]),
+        "record_version": record_version,
     }
 
 

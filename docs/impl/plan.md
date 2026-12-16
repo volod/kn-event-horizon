@@ -36,31 +36,6 @@ archive.
 
 ### Versioned exchange and synchronization -- `data-interchange`
 
-#### interchange-package-import
-
-A package must come back into KN as evidence, with its identity and provenance intact.
-
-- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
-- Agent status: CLEAR
-- Dependencies: The [upgrade chain](current/data-interchange.md#upgrade-chain).
-- User-visible outcome: `kn interchange import <package>` commits the original ZIP as a blob
-  capture and loads it through the engine. KN IDs resolve directly for the same producer, and
-  identifiers and attributes resolve them for other producers. Each imported claim cites the
-  package and the original provenance reference.
-- Scope boundary: The package source method under the same update policies (a package never
-  clears or deletes by omission), rights checks on import, and round-trip tests. Packages from
-  other producers default to `owner_private` rights until reviewed.
-- Data and artifact paths: `src/kn/interchange/importer.py`, `tests/interchange/`,
-  `tests/integration/`.
-- Execution path: Export a fixture domain, rebuild empty, import, and compare.
-- Acceptance gates: The round trip into an empty rebuild reproduces objects, KN IDs, values, missing
-  reasons, and provenance references, including every mapped field of one row of each supply
-  table (`tests/supply/fixtures.py`). A second import is idempotent. A delta package changes only
-  its fields. An older upgradable package imports through the chain. A package with a forbidden
-  licence is refused.
-- Documentation target: `current/data-interchange.md` listed in the
-  [areas index](current.md#areas).
-
 #### data-interchange-implementation-audit
 
 The interchange contract is the versioned external boundary, so a design flaw found after
@@ -68,7 +43,6 @@ counterparts depend on it costs a major contract version.
 
 - Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
 - Agent status: CLEAR
-- Requires: `interchange-package-import`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Counterpart adapters build on a verified, versioned boundary. The audit

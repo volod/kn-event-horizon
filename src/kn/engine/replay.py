@@ -32,6 +32,10 @@ def replay_archive(connection: Connection, data_dir: Path, contracts: tuple[Cont
         key = capture.batch
         if key.batch_id == PACKAGE_BATCH and capture.mime_type == PACKAGE_MIME:
             replay_package(connection, data_dir, archive, capture)
+        elif key.batch_id == "interchange" and capture.mime_type == "application/zip":
+            from kn.interchange.importer import replay_interchange
+
+            replay_interchange(connection, data_dir, archive, capture)
         elif key.batch_id == CURATED_BATCH and (capture.key, capture.mime_type) == (
             RECIPE_KEY,
             RECIPE_MIME,

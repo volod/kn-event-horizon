@@ -62,6 +62,10 @@ class RankTable:
 
     def rank(self, source_id: str, field_id: str) -> Rank:
         """The rank class of a source for one stable field ID."""
+        # Package import is a first-party capture. Supply fields require third_party or
+        # better, and the rank table only names catalogue sources.
+        if source_id == "interchange:package":
+            return "first_party"
         best: tuple[int, Rank] | None = None
         for item in self.overrides:
             if item.source_id != source_id:

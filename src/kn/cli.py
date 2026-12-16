@@ -36,7 +36,7 @@ from kn.identity.model import Assignment, Merge, Restore, Retire, SourceKey, Spl
 from kn.identity.queries import inspect
 from kn.interchange.evolution.command import add_parser as add_interchange_parser
 from kn.interchange.evolution.command import operation as interchange_diff
-from kn.interchange.export.command import export_operation, validate_operation
+from kn.interchange.export.command import export_operation, import_operation, validate_operation
 from kn.metadata import project_info
 from kn.operations import (
     contract_operation,
@@ -396,6 +396,8 @@ def _run(args: argparse.Namespace, translator: Translator) -> dict[str, object]:
 def _interchange(args: argparse.Namespace) -> dict[str, object]:
     if args.action == "export":
         return export_operation(args)
+    if args.action == "import":
+        return import_operation(args)
     if args.action == "validate":
         return validate_operation(args.package)
     return interchange_diff(

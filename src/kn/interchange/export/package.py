@@ -248,6 +248,16 @@ def _object(data: bytes, schema_name: str, contract: InterchangeContract) -> dic
     return document
 
 
+def read_members(payload: bytes) -> dict[str, bytes]:
+    """Package members, using the same path checks as verification."""
+    return _read_zip(payload)
+
+
+def zip_members(members: dict[str, bytes]) -> bytes:
+    """Deterministic stored ZIP. Names are sorted and timestamps are fixed."""
+    return _zip(members)
+
+
 def _read_zip(payload: bytes) -> dict[str, bytes]:
     try:
         archive = ZipFile(io.BytesIO(payload))

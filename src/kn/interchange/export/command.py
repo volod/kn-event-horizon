@@ -1,4 +1,4 @@
-"""Operator entry for `kn interchange export` and `kn interchange validate`."""
+"""Operator entry for interchange export, import, and validate."""
 
 import argparse
 import io
@@ -59,6 +59,14 @@ def add_package_parsers(
     validate.add_argument(
         "package", type=Path, help=translator.text("cli.interchange_package_help")
     )
+    imported = actions.add_parser("import", help=translator.text("cli.interchange_import_help"))
+    imported.add_argument(
+        "package", type=Path, help=translator.text("cli.interchange_package_help")
+    )
+    imported.add_argument("--data-dir", type=Path, help=translator.text("cli.data_dir_help"))
+    imported.add_argument(
+        "--producer", help=translator.text("cli.interchange_import_producer_help")
+    )
 
 
 def export_operation(args: argparse.Namespace) -> dict[str, object]:
@@ -104,6 +112,16 @@ def export_operation(args: argparse.Namespace) -> dict[str, object]:
         "run_id": path.parent.name,
         "status": "exported",
     }
+
+
+def import_operation(args: argparse.Namespace) -> dict[str, object]:
+    """Commit one package and load it through the ingestion engine."""
+    from kn.interchange.importer import import_package
+
+    producer = args.producer
+    return import_package(
+        args.package, _data_dir(args), producer=None if producer is None else str(producer)
+    )
 
 
 def validate_operation(path: Path) -> dict[str, object]:

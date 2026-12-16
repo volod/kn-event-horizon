@@ -107,8 +107,9 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0090 | `exchange-ledger-contracts` | [Exchange ledger contracts](0090-data-interchange-exchange-ledger-contracts.md) |
 | 0091 | `interchange-package-export` | [Interchange package export](0091-data-interchange-interchange-package-export.md) |
 | 0092 | `exchange-binding-ledger` | [Exchange binding ledger](0092-data-interchange-exchange-binding-ledger.md) |
+| 0093 | `interchange-package-import` | [Interchange package import](0093-data-interchange-interchange-package-import.md) |
 
-Next unused sequence is `0093`.
+Next unused sequence is `0094`.
 
 [retention-record]: 0073-ingestion-engine-capture-retention-enforcement.md
 [rebuild-record]: 0074-ingestion-engine-rebuild-from-raw.md

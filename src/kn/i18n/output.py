@@ -38,6 +38,13 @@ def render_result(translator: Translator, command: str, result: dict[str, object
 
 
 def _interchange_result(translator: Translator, result: dict[str, object]) -> str:
+    if result.get("status") == "imported":
+        return translator.text(
+            "cli.interchange_imported",
+            run_id=result["run_id"],
+            records=result["records"],
+            claims=result["claims"],
+        )
     if result.get("status") == "exported":
         return translator.text("cli.interchange_exported", **result)
     if result.get("status") == "valid":

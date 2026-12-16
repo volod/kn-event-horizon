@@ -3,17 +3,19 @@
 The interchange contract `kn.interchange` at version `0.1.0` is the early adapter boundary. It is
 ODCS, and `kn.interchange` compiles it to JSON Schema only. `kn interchange diff` classifies
 contract changes and normalized counterpart schema snapshots. Upgrade steps chain an older package
-to `0.1.0`. `kn interchange export` writes one verified ZIP from a snapshot, and
-`kn interchange validate` checks that ZIP against the version it declares. The registered
+to `0.1.0`. `kn interchange export` writes one verified ZIP from a snapshot.
+`kn interchange import` loads that ZIP back through the engine, and
+`kn interchange validate` checks a ZIP against the version it declares. The registered
 contract `kn.core.interchange` stores bindings, plans and receipts. The exchange journal under
 `$DATA_DIR/exchange/<counterpart>/` records sync decisions, and rebuild loads them into that
 schema. The [data interchange](../../design/spec.md#data-interchange) capability stays planned
-until a package round-trip passes. Records
+until the implementation audit. Records
 [0088](../records/0088-data-interchange-interchange-contract.md),
 [0089](../records/0089-data-interchange-interchange-schema-evolution.md),
 [0090](../records/0090-data-interchange-exchange-ledger-contracts.md),
-[0091](../records/0091-data-interchange-interchange-package-export.md) and
-[0092](../records/0092-data-interchange-exchange-binding-ledger.md) hold the acceptance
+[0091](../records/0091-data-interchange-interchange-package-export.md),
+[0092](../records/0092-data-interchange-exchange-binding-ledger.md) and
+[0093](../records/0093-data-interchange-interchange-package-import.md) hold the acceptance
 evidence.
 
 `kn contract compile` and the storage registry do not include this contract. The storage profile
@@ -114,9 +116,8 @@ names attribution (`local` or `external`), scope (`record` or `field`), purpose,
 the exact target version, the reviewer, the time, and the decision digest. Field scope requires
 `field_id` to be that field. Record scope omits `field_id`.
 
-External attribution is an attributed assessment. This version checks that shape only. It does
-not create local human acceptance. Import enforcement belongs to
-[`interchange-package-import`](../plan.md#interchange-package-import). The
+External attribution is an attributed assessment. Import checks that shape and does not create
+local human acceptance. The
 [human verification design](../../design/human-verification.md#rebuild-ingestion-and-exchange)
 states the exchange rule.
 
@@ -212,6 +213,83 @@ uv run pytest tests/interchange/test_package_export.py \
 
 The shared [book-rights fixture](book-sources.md#export-exclusion) passes in
 `tests/interchange/test_package_rights.py`.
+
+## Package import
+
+`kn interchange import PACKAGE` commits the original ZIP as a blob and loads it through the
+ingestion engine. A package never clears or deletes a field by omission.
+
+```bash
+source scripts/shared/common.sh && kn_load_env
+kn interchange import "$DATA_DIR/interchange/<run-id>/package.zip"
+kn interchange import package.zip --data-dir "$DATA_DIR" --producer local
+```
+
+The command reads a package file and refuses a symlink. A manifest rights profile `forbidden`,
+or a field licence `forbidden`, is refused before the archive commit and before any claim. The
+rule is `rights` and the hint is `refuse a forbidden licence`.
+
+The blob is the original ZIP. The batch id is `interchange`, the MIME type is `application/zip`,
+the source id is `interchange:package`, and the capture key is `package`. The origin is
+`urn:sha256:<zip-sha256>`. The run id is that digest. Retention access is the manifest rights
+profile, and the deletion scope is `interchange.package`. `config_sha256` is the loaded contract
+digest. `code_sha256` is the SHA-256 of the bytes `kn.interchange.import 0.1.0` followed by a
+newline. An older package is upgraded in memory. The stored blob stays the original bytes.
+Committing those same bytes again returns the existing capture.
+
+Rebuild replays a capture with that batch id and MIME type through the same load and does not
+write the blob again. Replay follows fetch time, so a delta's `as_of` is later than the full
+package.
+
+The local producer is `--producer`, else `KN_INSTANCE_ID`, else `local`. When the package
+producer equals that id, an object keeps its KN ID. Import appends a mint for that id before
+the engine load, so resolution does not assign a new id. A second import of the same object
+appends no second mint. A class that does not match the stored class is refused with hint
+`keep the class of this kn identifier`. An inactive package id is skipped.
+
+Another producer does not mint the foreign KN ID. Identifiers and identity attributes resolve a
+local id. Evidence rights are `owner_private`, and the original licence stays in the claim
+locator. A later package from that producer with the same authoritative identifier links to the
+same local id when its fetch time is strictly later.
+
+Each stated field is one delivery. An omitted field is not a delivery. A field that is empty on
+first sight is an omission and creates no claim. A later delta that empties a stated field
+records `source_empty`. Any other missing reason is stored on the claim and is not selected as
+a canonical fact. The locator is `claim:<claim_key>/<record_version>/<licence>`. Export reads
+the claim key and the record version from that locator. The licence on the claim is the
+evidence rights.
+
+Evidence class is `secondary` and assertion type is `declared`. `interchange:package` ranks as
+`first_party`, which meets a third-party minimum. A field that requires primary evidence keeps
+the claim and does not become a canonical fact. A high-impact field, other than an accumulate
+field, stays unresolved with reason `review_pending`.
+
+A stamp on a record is not local human acceptance. A split lifecycle is refused before any
+write, with hint `split import is not supported`. Retire ends the object's links. Merge requires
+one redirect whose survivor shares an authoritative identifier, and the hint otherwise is
+`a merge needs a shared authoritative identifier`. A package that omits an object does not
+retire it.
+
+Observations and relations can be imported. Export does not emit them. Their subject or source
+must be an object in the same package or already known locally. An object value must name an
+object the import has minted or that already exists. Selection refuses an unknown KN ID.
+
+Import uses the [upgrade chain](#upgrade-chain). The committed chain has no steps, so a package
+older than `0.1.0` fails until a step is committed. A newer major is refused. A newer minor is
+accepted. Field IDs absent from the catalog are counted in `extensions` and are not stored.
+
+Text output is `Interchange package <run-id>: <records> records, <claims> claims.` The claim
+count is the number of new claim rows, so a repeat reports 0. JSON status is `imported`. A
+package whose identity needs review fails with rule `identity` and hint
+`the package identity needs review`.
+
+```bash
+uv run pytest tests/interchange/test_package_import.py
+source scripts/shared/common.sh && kn_load_env && kn_db_test_env
+uv run pytest tests/integration/test_interchange_import.py
+```
+
+`make ci` runs the unit file. The SQL round trip is integration and runs separately.
 
 ## Schema evolution
 
@@ -439,13 +517,14 @@ uv run pytest tests/integration/test_exchange_sync.py
 - Export reads object classes and canonical facts. Observations and relations are outside this
   export. Identity attributes stay on an object when field values are withheld, because the
   object record requires its blocking key.
-- Package import remains in the
-  [forward plan](../plan.md#versioned-exchange-and-synchronization----data-interchange).
-  Schema diffs read fixture snapshots. The registered ledger stores authored sync state. Version
+- Schema diffs read fixture snapshots. The registered ledger stores authored sync state. Version
   agreement is a replay rule, and PostgreSQL keeps the authored columns.
 - Echo equality is canonical JSON. An echo that differs only by rounding, units or whitespace
   is still a claim. The interchange audit is the place that checks that limit.
-- A counterpart claim is a journal event. Package import and a later adapter write
-  `evidence.claims` and `evidence.review_items`.
+- Import evidence is secondary. A field that requires primary evidence stays a claim and is not
+  a canonical fact. A high-impact field, other than an accumulate field, stays unresolved with
+  reason `review_pending` until primary evidence or a review decision.
+- A counterpart claim is a journal event. Package import writes `evidence.claims`. A later
+  adapter writes claims of its own.
 - The session calls a `Counterpart` with `write` and `read`. A counterpart adapter remains
   later work.
