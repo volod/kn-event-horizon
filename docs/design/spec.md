@@ -1625,7 +1625,7 @@ mapping and the `vl-itree` deployment facts.
 exact image tag and digest, and the `vl-itree` release tag that pins it. The KN test service, the
 reviewed schema snapshot, the adapter profile, and the `vl-itree` image reference all name the
 same release, and `deploy/versions.yaml` records all three values. The current target is
-InvenTree `1.7.3` (API version 570), pinned by the `vl-itree` release `v0.1.0`. The
+InvenTree `1.7.6` (API version 570), pinned by the `vl-itree` release `v1.0.0`. The
 [target release](integrations/inventree.md#target-release) table lists its image digests. That
 release meets the [vl-itree requirements](integrations/inventree.md#vl-itree-requirements): exact
 image pins, TLS, and a password guard. A later target passes the upgrade check first, and the owner

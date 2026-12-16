@@ -8,30 +8,34 @@ the [part and supply model](../spec.md#part-and-supply-model).
 
 | Instance ID | Description | Release policy |
 | --- | --- | --- |
-| `vl-itree` | The owner's InvenTree deployment, maintained in the [vl-itree repository](https://github.com/volod/vl-itree) | Released together with KN on one pinned target InvenTree release, the newest stable release at release time; currently `1.7.3` through the `vl-itree` release `v0.1.0` |
+| `vl-itree` | The owner's InvenTree deployment, maintained in the [vl-itree repository](https://github.com/volod/vl-itree) | Released together with KN on one pinned target InvenTree release, the newest stable release at release time; currently `1.7.6` through the `vl-itree` release `v1.0.0` |
 
 Other instances use the same profile shape, need their own owner approval, and are probed on every
 session. Any instance can run a release other than the target.
 
 ## Target release
 
-The joint target is set by the `vl-itree` release tag `v0.1.0` (commit `c85fb56`). Its
+The joint target is set by the `vl-itree` release tag
+[`v1.0.0`](https://github.com/volod/vl-itree/releases/tag/v1.0.0) (commit `72d9ed4`). Its
 `docker/versions.env` is the source of the pins below, and `deploy/versions.yaml` in KN copies
 them. The KN test service runs the same four images.
 
 | Image | Tag | Digest |
 | --- | --- | --- |
-| `inventree/inventree` (server and worker) | `1.7.3` | `sha256:bd58a1d1891dac39a19b5c40a7fa6bd9fc4d6752ae0bd69da4582a4afce5dfb7` |
+| `inventree/inventree` (server and worker) | `1.7.6` | `sha256:f41bf1b301a50533a07a9d83450284b19cdde0a3e586e5f8048d0122e5d7521a` |
 | `postgres` | `17.12` | `sha256:b60e90042aa6b8dbecd58e224b3e36114dbf8ad754465264c2476ad58a86e45c` |
 | `redis` | `7.4.12-alpine` | `sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe` |
 | `caddy` | `2.11.9-alpine` | `sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0` |
 
-The digests are multi-arch index digests. InvenTree `1.7.3` declares API version 570 in its
-`api_version.py`, and the probe confirms the value the instance reports.
+The digests are multi-arch index digests. On 2026-12-16 the InvenTree `1.7.6` digest equalled the
+floating `stable` tag. InvenTree `1.7.6` declares API version 570 in its `api_version.py`, as 1.7.3
+did, and the probe confirms the value the instance reports. Between 1.7.3 and 1.7.6 the official
+Compose recipe, `.env` template, `Caddyfile`, Django settings, and the company, part, and common
+serializers are unchanged, and no database migration was added.
 
 ## The vl-itree deployment
 
-The release `v0.1.0` adapts the official InvenTree 1.7.3 Compose recipe. Facts that affect the
+The release `v1.0.0` adapts the official InvenTree 1.7.6 Compose recipe. Facts that affect the
 exchange:
 
 - `run-itree.sh` builds the runtime `.env` from `docker/env.template`, the untracked `.env.local`,
@@ -50,23 +54,23 @@ exchange:
 - `run-itree-dump.sh` writes the database dump, a secret `keys.tar.gz` with `secret_key.txt`,
   `config.yaml`, `oidc.pem`, and the internal CA, and the assets. It fails when the secret key or
   `config.yaml` is missing.
-- The `Caddyfile` is vendored from InvenTree 1.7.3, and its local changes are marked.
+- The `Caddyfile` is vendored from InvenTree 1.7.6, and its local changes are marked.
 - The repository documents the upgrade, restore, and the `kn-exchange` user and token in `docs/`.
-- The running instance moves to `v0.1.0` through the release's one-time migration. Before it, the
-  instance ran the floating `stable` tag over plain HTTP on every interface with the default
-  database password, so KN does not connect to it until the migration is reported.
+- The instance holds no data, so it starts `v1.0.0` from empty volumes and needs neither the
+  release's one-time migration nor a data migration. KN does not connect to it until the owner
+  reports the deployment.
 - No API user exists by default. The owner creates the `kn-exchange` user and its token.
 - KN never reads the InvenTree database directly; it uses only the REST API.
 
 ## vl-itree requirements
 
 `vl-itree` can run on another machine, so KN exchange requires the following of it. The owner
-applies these changes in the `vl-itree` repository. The last column shows how `v0.1.0` meets
+applies these changes in the `vl-itree` repository. The last column shows how `v1.0.0` meets
 each one.
 
-| Requirement | Rule | In `v0.1.0` |
+| Requirement | Rule | In `v1.0.0` |
 | --- | --- | --- |
-| Pinned release | `inventree/inventree`, `postgres`, `redis`, and `caddy` are referenced by exact tag and digest. The InvenTree tag is the joint target release. The `Caddyfile` is vendored from the same InvenTree tag. | `docker/versions.env`; `docker/Caddyfile` from 1.7.3, checked against the upstream hash by the tests |
+| Pinned release | `inventree/inventree`, `postgres`, `redis`, and `caddy` are referenced by exact tag and digest. The InvenTree tag is the joint target release. The `Caddyfile` is vendored from the same InvenTree tag. | `docker/versions.env`; `docker/Caddyfile` from 1.7.6, checked against the upstream hash by the tests |
 | TLS | A non-loopback listener serves HTTPS only. Plain HTTP binds to `127.0.0.1` or only redirects. The certificate is owner-supplied or from the proxy's internal CA, whose root certificate is exported for KN. Clients never disable verification. | Modes `internal` and `owner`; `export-ca`; HTTP on loopback only |
 | Bind address | Published ports bind to an address set in `.env`, `127.0.0.1` by default. A non-loopback bind with an `http://` site URL is refused. | `INVENTREE_BIND_ADDR` in `.env.local` |
 | Password guard | Secrets live in an untracked local file that the launcher never overwrites. A working instance refuses to start when a password is missing, a placeholder, a known default such as `inventree`, or shorter than 16 characters. Only an explicit loopback-only development mode skips the guard. Existing databases get a scripted password rotation. | `.env.local` (mode 600), checks in `run-itree.sh`, `rotate-db-password`, `--dev` |
@@ -77,7 +81,8 @@ each one.
 ## API facts the adapter relies on
 
 These facts come from the InvenTree documentation read on 2026-11-21 (`latest`, API version 582)
-and from the 1.7.3 source (API version 570). The schema-registry task confirms each one against
+and from the 1.7.3 source (API version 570), which 1.7.6 keeps. The schema-registry task confirms
+each one against
 the target release's captured snapshot before a profile uses it.
 
 - `GET /api/` returns server information, including the software `version` and the integer
@@ -92,11 +97,12 @@ the target release's captured snapshot before a profile uses it.
   restore without the matching secret invalidates tokens. A token expires within 365 days. Each
   issuance call with the same token name revokes the previous token, so KN never calls the
   issuance endpoint.
-- Permissions in 1.7.3 come from roles. `part` covers parts, manufacturer parts, and supplier
+- Permissions in 1.7.6 come from roles. `part` covers parts, manufacturer parts, and supplier
   parts. `purchase_order` covers companies, manufacturer parts, supplier parts, supplier price
   breaks, and purchase orders. `part_category` covers categories. `pricing` covers only cached part
   pricing and sale and internal price breaks. Parameters, parameter templates, and attachments
-  have no role of their own.
+  have no role of their own. From 1.7.4, reading a model's metadata needs only its `view`
+  permission, so a view-only user can read metadata bindings.
 - List endpoints require the `limit` query parameter, with offset pagination.
 - `403` means permission denied and `409` means a locked object. API throttling maps to the
   `rate_limited` error code.
@@ -142,7 +148,8 @@ counterpart-owned fields, InvenTree is the only source.
 No profile supports releases before the target. These documented InvenTree API changes are the
 kinds of change a future release can bring, so each one becomes a schema-diff fixture for the
 classifier. API numbers come from the server's `api_version.py` history. Every entry except API
-579 is part of the 1.7.3 target. API 579 comes after it, so it is the first known change that the
+579 is part of the 1.7.6 target (API 570). API 579 comes after it, so it is the first known change
+that the
 next upgrade check meets.
 
 | Version | Change | Expected class |
@@ -160,7 +167,7 @@ next upgrade check meets.
 The schema-registry task and the first `vl-itree` read run confirm these before the target profile
 is reviewed:
 
-- that the instance reports version `1.7.3` and API version 570, and that its image digest
+- that the instance reports version `1.7.6` and API version 570, and that its image digest
   matches the [target release](#target-release);
 - the OpenAPI download path and whether the instance permits schema download;
 - the metadata endpoints per model;

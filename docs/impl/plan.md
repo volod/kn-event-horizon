@@ -70,8 +70,8 @@ instance.
 
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: CLEAR
-- Dependencies: Docker Engine with Compose v2. The joint target release is InvenTree `1.7.3` (API
-  version 570), pinned by the `vl-itree` release `v0.1.0`. Its
+- Dependencies: Docker Engine with Compose v2. The joint target release is InvenTree `1.7.6` (API
+  version 570), pinned by the `vl-itree` release `v1.0.0`. Its
   [target release](../design/integrations/inventree.md#target-release) table gives the InvenTree,
   PostgreSQL, Redis, and Caddy image tags and digests.
 - User-visible outcome: `make inventree-up` and `make inventree-down` run the target release in
@@ -85,10 +85,10 @@ instance.
   `vl-itree` release tag in `deploy/versions.yaml`. No connection to an owner instance.
 - Data and artifact paths: `deploy/compose.yaml`, `deploy/inventree/`, `deploy/versions.yaml`,
   `tests/fixtures/inventree/seed/`, `Makefile`.
-- Execution path: Pin the four images by the tags and digests of `vl-itree` `v0.1.0`, start them
+- Execution path: Pin the four images by the tags and digests of `vl-itree` `v1.0.0`, start them
   from empty volumes, and seed the service through the API.
 - Acceptance gates: The target release reaches healthy from empty volumes, and `GET /api/` reports
-  version `1.7.3` and API version 570. The seed loads the
+  version `1.7.6` and API version 570. The seed loads the
   catalogue, and the API reports the expected counts. No port is published beyond loopback.
   `make ci` stays green without Docker.
 - Documentation target: A new `current/inventree-exchange.md` page listed in the
@@ -103,23 +103,23 @@ with changed passwords, because it can run on another machine.
 - Lane: HUMAN
 - Agent status: HUMAN-GATED
 - Requires: `inventree-test-service`
-- Dependencies: The `vl-itree` release `v0.1.0` pins InvenTree `1.7.3` and meets the
+- Dependencies: The `vl-itree` release `v1.0.0` pins InvenTree `1.7.6` and meets the
   [vl-itree requirements](../design/integrations/inventree.md#vl-itree-requirements) in the
-  repository. The owner deploys it on the instance through the release's one-time migration:
-  offline backup, password rotation, TLS settings, and start. The owner then reports the HTTPS
+  repository. The instance holds no data, so the owner deploys it from empty volumes: a strong
+  database password in `.env.local`, TLS settings, and start. The owner then reports the HTTPS
   site URL, the certificate mode, and, in `internal` mode, the root certificate fingerprint. A
   later target passes `inventree-upgrade-check` and gets a new `vl-itree` release tag.
 - User-visible outcome: `vl-itree` runs the target release from pinned images, serves HTTPS to
   other machines, and refuses to start with unchanged passwords. `deploy/versions.yaml` records
-  InvenTree `1.7.3`, its image digest, and the `vl-itree` release tag `v0.1.0`.
+  InvenTree `1.7.6`, its image digest, and the `vl-itree` release tag `v1.0.0`.
 - Scope boundary: The
   [vl-itree requirements](../design/integrations/inventree.md#vl-itree-requirements) and their
   deployment, in the `vl-itree` repository. KN never deploys `vl-itree`.
-- Data and artifact paths: The `vl-itree` release tag `v0.1.0`, `deploy/versions.yaml`, and the
+- Data and artifact paths: The `vl-itree` release tag `v1.0.0`, `deploy/versions.yaml`, and the
   task record.
-- Execution path: The owner migrates and deploys the release. The agent records the versions that
+- Execution path: The owner deploys the release. The agent records the versions that
   the instance reports over HTTPS.
-- Acceptance gates: The instance reports version `1.7.3` and API version 570 over verified TLS
+- Acceptance gates: The instance reports version `1.7.6` and API version 570 over verified TLS
   from another machine. Its image reference matches `deploy/versions.yaml`. The launcher refuses
   a default password.
 - Documentation target: `current/inventree-exchange.md` listed in the
