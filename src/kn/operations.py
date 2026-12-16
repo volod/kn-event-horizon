@@ -21,7 +21,8 @@ from kn.engine.retention import enforce_retention, read_policy
 from kn.evidence.lineage import SqlEvidenceRows
 from kn.evidence.ranking import Audience
 from kn.identity.journal import Journal
-from kn.identity.lineage import lineage, target
+from kn.identity.lineage import lineage, members, target
+from kn.interchange.sync.receipts import select_receipts, visible_receipts
 from kn.review.reports import ReplayReport, write_report
 from kn.sources.catalogue import list_sources
 
@@ -154,13 +155,26 @@ def lineage_operation(
     The reference resolves first, so an unknown object never opens the database.
     """
     state = journal.state()
-    target(state, reference)
+    kn_id = target(state, reference)
+    shown, withheld = select_receipts(
+        visible_receipts(journal.data_dir, members(state, state.resolve(kn_id))),
+        field_id,
+        audience,
+    )
     engine = engine_from_env()
     try:
         with engine.connect() as base:
             connection = base.execution_options(postgresql_readonly=True)
             with connection.begin():
                 rows = SqlEvidenceRows(connection)
-                return lineage(state, rows, reference, field_id=field_id, audience=audience)
+                return lineage(
+                    state,
+                    rows,
+                    reference,
+                    field_id=field_id,
+                    audience=audience,
+                    receipts=shown,
+                    receipt_withheld=withheld,
+                )
     finally:
         engine.dispose()

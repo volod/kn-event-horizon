@@ -34,93 +34,6 @@ archive.
 
 ## Implementation Tasks
 
-### Versioned exchange and synchronization -- `data-interchange`
-
-#### exchange-binding-ledger
-
-Repeated exchanges need durable bindings and sync state, so nothing is resent blindly or
-overwritten unseen.
-
-- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
-- Agent status: CLEAR
-- Dependencies: The [exchange ledger](current/data-interchange.md#exchange-ledger).
-- User-visible outcome: The append-only exchange ledger in `$DATA_DIR/exchange/<counterpart>/`
-  records bindings, per-field sync state, plans, and receipts, and rebuild replays it into the
-  `interchange` schema. `kn lineage` shows outbound receipts.
-- Scope boundary: The ledger format and replay, field ownership, echo suppression of values KN
-  wrote, the three-way comparison, redirect handling for bindings of merged objects,
-  duplicate-binding detection, and crash recovery that reads counterpart state instead of resending.
-  No counterpart adapter.
-  Consume the early exchange-ledger contract for every binding, version, plan and receipt; this
-  task owns synchronization behavior rather than a second schema definition.
-- Data and artifact paths: `contracts/core/interchange/`, `src/kn/interchange/ledger/`,
-  `$DATA_DIR/exchange/`, `tests/interchange/`.
-- Execution path: Use fixture ledgers and a fake counterpart that records calls. Cover every sync
-  state and a crash between a call and its receipt.
-- Acceptance gates: Replay reproduces bindings and sync state. Each three-way fixture gives its
-  declared action. A counterpart value equal to KN's last write creates no claim, and a different
-  value becomes a counterpart claim. Two bound objects that merge produce one redirect and one
-  duplicate-binding conflict, and no write. A simulated crash recovers without a duplicate call.
-- Documentation target: `current/data-interchange.md` listed in the
-  [areas index](current.md#areas).
-
-#### interchange-package-import
-
-A package must come back into KN as evidence, with its identity and provenance intact.
-
-- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
-- Agent status: CLEAR
-- Dependencies: The [upgrade chain](current/data-interchange.md#upgrade-chain).
-- User-visible outcome: `kn interchange import <package>` commits the original ZIP as a blob
-  capture and loads it through the engine. KN IDs resolve directly for the same producer, and
-  identifiers and attributes resolve them for other producers. Each imported claim cites the
-  package and the original provenance reference.
-- Scope boundary: The package source method under the same update policies (a package never
-  clears or deletes by omission), rights checks on import, and round-trip tests. Packages from
-  other producers default to `owner_private` rights until reviewed.
-- Data and artifact paths: `src/kn/interchange/importer.py`, `tests/interchange/`,
-  `tests/integration/`.
-- Execution path: Export a fixture domain, rebuild empty, import, and compare.
-- Acceptance gates: The round trip into an empty rebuild reproduces objects, KN IDs, values, missing
-  reasons, and provenance references, including every mapped field of one row of each supply
-  table (`tests/supply/fixtures.py`). A second import is idempotent. A delta package changes only
-  its fields. An older upgradable package imports through the chain. A package with a forbidden
-  licence is refused.
-- Documentation target: `current/data-interchange.md` listed in the
-  [areas index](current.md#areas).
-
-#### data-interchange-implementation-audit
-
-The interchange contract is the versioned external boundary, so a design flaw found after
-counterparts depend on it costs a major contract version.
-
-- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
-- Agent status: CLEAR
-- Requires: `exchange-binding-ledger`, `interchange-package-import`
-- Dependencies: The accepted task records of the group and the [implementation
-  audit](../guide/planning-workflow.md#implementation-audits) checks.
-- User-visible outcome: Counterpart adapters build on a verified, versioned boundary. The audit
-  record gives every check a result and every finding a disposition. The current-state page lists
-  known limitations, and each scheduled finding is a plan task.
-- Scope boundary: Focus: semver rules and the diff classifier; upgrade steps across every supported
-  version; package integrity and partial packages; binding uniqueness and field ownership; echo
-  suppression under rounding, unit, and whitespace normalization; three-way conflict states; lost or
-  duplicated receipts; a package from a newer contract version; loss reports; a second counterpart
-  type through adapter profiles without contract changes. Fixes only; new behavior becomes plan
-  tasks.
-- Data and artifact paths: `contracts/interchange/`, `contracts/core/interchange/`,
-  `src/kn/interchange/`, `tests/interchange/`, `docs/impl/plan.md`, and the task record.
-- Execution path: Rerun the group's acceptance commands, then work through the audit checks.
-  Classify planted compatible and breaking diffs, import a package twice and out of order, plant an
-  echo that differs only by rounding, and import a package that declares a newer minor version.
-- Acceptance gates: Every planted diff gets its expected class. Repeated and reordered imports are
-  idempotent. An echo never becomes a new claim. A package from an unknown major version is refused
-  with a report. The shared [book-rights fixture](current/book-sources.md#export-exclusion) passes
-  again. Every finding has a severity, evidence, and a disposition, no `blocker` is accepted, and
-  every fix starts from a failing regression test. `make ci` passes with the scheduled tasks in the
-  plan.
-- Documentation target: `current/data-interchange.md` listed in the [areas index](current.md#areas).
-
 ### InvenTree adapter and upgrade -- `inventree-exchange`
 
 #### provide-inventree-instance-access
@@ -219,7 +132,7 @@ matching the reviewed target.
 
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: CLEAR
-- Requires: `inventree-test-service`, `data-interchange-implementation-audit`
+- Requires: `inventree-test-service`
 - Dependencies: The pinned test service.
 - User-visible outcome: `kn inventree probe --instance <id>` reports the software version, API
   version, schema digest, and selected profile. `kn inventree schema capture` archives the API
@@ -242,6 +155,37 @@ matching the reviewed target.
 - Documentation target: `current/inventree-exchange.md` listed in the
   [areas index](current.md#areas).
 
+#### exchange-binding-resources
+
+One KN object can be bound to several resources of one counterpart, and the exchange ledger must
+keep those bindings and their field owners apart.
+
+- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
+- Agent status: CLEAR
+- Dependencies: Finding DIA-13 of the
+  [data interchange audit](records/0094-data-interchange-data-interchange-implementation-audit.md),
+  the [exchange ledger](current/data-interchange.md#exchange-ledger), and the InvenTree
+  [resource mapping](../design/integrations/inventree.md#resource-mapping).
+- User-visible outcome: Bindings, field owners, sync rows, plan operations, conflicts and receipts
+  name the counterpart resource as well as the interchange class. A manufacturer part bound to an
+  InvenTree `ManufacturerPart` and to an InvenTree `Part` keeps both bindings active, each with its
+  own field owners. Today `bindings.resource` holds the interchange class, the counterpart resource
+  is only text inside the key, and the second binding is refused as `duplicate_binding`.
+- Scope boundary: The `kn.core.interchange` ledger contract and its registry copy, natural keys,
+  the active binding indexes, the journal codec, replay checks, the representative fixture and the
+  sync session. The wire contract `kn.interchange` does not change. No adapter.
+- Data and artifact paths: `contracts/core/interchange/`, `src/kn/contracts/resources/interchange/`,
+  `src/kn/interchange/ledger/`, `src/kn/interchange/sync/`, `tests/interchange/`,
+  `tests/integration/test_exchange_ledger.py`, `tests/integration/test_exchange_sync.py`.
+- Execution path: Write the failing two-resource fixture first, then change the contract, replay and
+  the session.
+- Acceptance gates: One KN ID binds to two resources of one counterpart, and a second active binding
+  for the same resource and KN ID is still refused. Field ownership is per counterpart resource and
+  field, and one field of one resource still has one owner. The journal replays to identical rows,
+  and a rebuild projects them once. `make ci` passes, and the exchange integration tests pass
+  locally.
+- Documentation target: [Data interchange](current/data-interchange.md).
+
 #### inventree-adapter-profiles
 
 The target release needs one reviewed mapping to the interchange contract, with a safe policy for
@@ -249,7 +193,7 @@ instances that drift from it.
 
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: CLEAR
-- Requires: `inventree-schema-registry`
+- Requires: `inventree-schema-registry`, `exchange-binding-resources`
 - Dependencies: The [resource mapping](../design/integrations/inventree.md#resource-mapping).
 - User-visible outcome: The target profile in `interchange/inventree/profiles/` maps each resource
   in the design page to interchange field IDs. It records endpoints, filters, cursors, the binding
@@ -274,7 +218,7 @@ the update policies.
 
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: CLEAR
-- Requires: `inventree-adapter-profiles`, `data-interchange-implementation-audit`
+- Requires: `inventree-adapter-profiles`
 - Dependencies: The pinned test service. No owner instance is used here.
 - User-visible outcome: An InvenTree instance profile runs as an `adapter_api` source through
   `kn source run` and `kn source replay`. Allowlisted resources are archived, mapped through the
@@ -300,13 +244,40 @@ the update policies.
 - Documentation target: `current/inventree-exchange.md` listed in the
   [areas index](current.md#areas).
 
+#### interchange-observation-export
+
+Counterparts take price breaks, stock, lead times, parameters and substitutes from the interchange
+contract, never from KN tables, so the package export must carry them.
+
+- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
+- Agent status: CLEAR
+- Dependencies: Finding DIA-14 of the
+  [data interchange audit](records/0094-data-interchange-data-interchange-implementation-audit.md),
+  the [package export](current/data-interchange.md#package-export), and the supply observation
+  and substitute rows.
+- User-visible outcome: `kn interchange export` writes the price, stock, lead-time and parameter
+  observation classes and the substitute relation class from one snapshot, under the rights,
+  delta and loss rules of object records. Today only object classes are exported, so
+  `inventree-write-export` has no contract source for price breaks and parameters.
+- Scope boundary: The SQL reader, selection and rendering of observation and relation records, the
+  manifest scope, and the loss report. Import already reads these classes. No adapter.
+- Data and artifact paths: `src/kn/interchange/export/`, `tests/interchange/`,
+  `tests/integration/test_interchange_import.py`.
+- Execution path: Add failing export fixtures for one row of each observation and relation class,
+  then the reader.
+- Acceptance gates: Two exports of one snapshot are byte-identical. A full export imported into an
+  empty rebuild reproduces each observation and relation with its subject, values and provenance. A
+  delta keeps only later observations. A restricted price is absent and counted as excluded.
+  `make ci` passes, and the interchange integration tests pass locally.
+- Documentation target: [Data interchange](current/data-interchange.md).
+
 #### inventree-write-export
 
 KN knowledge must reach InvenTree only through deterministic, approved, verifiable plans.
 
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: CLEAR
-- Requires: `inventree-read-import`
+- Requires: `inventree-read-import`, `interchange-observation-export`
 - Dependencies: none.
 - User-visible outcome: `kn inventree plan` writes a dry-run plan with per-field changes, owners,
   conflicts, a loss report, and a request estimate. `kn inventree apply --plan <id>` applies an
@@ -2884,8 +2855,8 @@ Release evaluation needs one integrated rebuild and backfill across the complete
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
 - Execution stage: MODEL
-- Requires: `data-interchange-implementation-audit`, `space-elt-implementation-audit`,
-  `gdelt-elt-implementation-audit`, `microelectronics-elt-implementation-audit`,
+- Requires: `space-elt-implementation-audit`, `gdelt-elt-implementation-audit`,
+  `microelectronics-elt-implementation-audit`,
   `roboai-elt-implementation-audit`, `distedge-elt-implementation-audit`,
   `supplier-inquiries-implementation-audit`
 - Human prerequisites: `authorize-distedge-sources`, `authorize-gdelt-collection`,

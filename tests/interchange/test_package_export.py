@@ -87,7 +87,8 @@ def test_a_delta_keeps_the_watermark_and_only_later_changes() -> None:
     assert all(item["field_id"] != "part.series" for item in part["fields"])
     assert _record(payload, "core.product_family", FAMILY)["lifecycle"]["redirects"] == [SUCCESSOR]
     assert _record(payload, "core.product_family", SUCCESSOR)["lifecycle"]["state"] == "active"
-    assert "core.organization" not in manifest["scope"]["classes"]
+    assert "core.organization" in manifest["scope"]["classes"]
+    assert all(item["class"] != "core.organization" for item in manifest["files"])
 
 
 def test_a_class_filter_keeps_only_the_named_classes() -> None:
@@ -103,6 +104,30 @@ def test_a_class_filter_keeps_only_the_named_classes() -> None:
     manifest = _manifest(payload)
     assert manifest["scope"]["classes"] == ["core.manufacturer_part"]
     assert _record(payload, "core.manufacturer_part", PART)["lifecycle"]["state"] == "retired"
+
+
+def test_the_scope_names_every_class_the_export_covered_even_without_records() -> None:
+    contract = load(discover_project_root())
+    objects = sorted(key for key, spec in contract.classes_by_id.items() if spec.kind == "object")
+    full = _manifest(
+        build_package(
+            _snapshot(), contract, _AUDIENCE, producer_instance_id="fixture", watermark=None
+        )
+    )
+    assert full["scope"]["classes"] == objects
+    assert {item["class"] for item in full["files"]} < set(objects)
+    empty = _manifest(
+        build_package(
+            Snapshot(as_of=AS_OF),
+            contract,
+            _AUDIENCE,
+            producer_instance_id="fixture",
+            watermark=None,
+            classes=frozenset({"core.organization", "core.price_observation", "core.unknown"}),
+        )
+    )
+    assert empty["scope"]["classes"] == ["core.organization"]
+    assert empty["files"] == []
 
 
 def test_a_failed_check_never_publishes_the_package(tmp_path: Path) -> None:

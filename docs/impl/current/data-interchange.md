@@ -3,16 +3,20 @@
 The interchange contract `kn.interchange` at version `0.1.0` is the early adapter boundary. It is
 ODCS, and `kn.interchange` compiles it to JSON Schema only. `kn interchange diff` classifies
 contract changes and normalized counterpart schema snapshots. Upgrade steps chain an older package
-to `0.1.0`. `kn interchange export` writes one verified ZIP from a snapshot, and
-`kn interchange validate` checks that ZIP against the version it declares. Bindings,
-plans and receipts are stored by the separate registered contract `kn.core.interchange`.
-The [data interchange](../../design/spec.md#data-interchange) capability stays planned until package
-round-trip and three-way sync pass. Records
-[0088](../records/0088-data-interchange-interchange-contract.md),
+to `0.1.0`. `kn interchange export` writes one verified ZIP from a snapshot.
+`kn interchange import` loads that ZIP back through the engine, and
+`kn interchange validate` checks a ZIP against the version it declares. The registered
+contract `kn.core.interchange` stores bindings, plans and receipts. The exchange journal under
+`$DATA_DIR/exchange/<counterpart>/` records sync decisions, and rebuild loads them into that
+schema. The [data interchange](../../design/spec.md#data-interchange) capability is shipped.
+Records [0088](../records/0088-data-interchange-interchange-contract.md),
 [0089](../records/0089-data-interchange-interchange-schema-evolution.md),
-[0090](../records/0090-data-interchange-exchange-ledger-contracts.md) and
-[0091](../records/0091-data-interchange-interchange-package-export.md) hold the acceptance
-evidence.
+[0090](../records/0090-data-interchange-exchange-ledger-contracts.md),
+[0091](../records/0091-data-interchange-interchange-package-export.md),
+[0092](../records/0092-data-interchange-exchange-binding-ledger.md) and
+[0093](../records/0093-data-interchange-interchange-package-import.md) hold the acceptance
+evidence, and the [implementation audit](../records/0094-data-interchange-data-interchange-implementation-audit.md)
+holds the audit findings.
 
 `kn contract compile` and the storage registry do not include this contract. The storage profile
 requires `physicalType: table`, so `kn.contracts.loader.load_contract` refuses the interchange
@@ -112,9 +116,8 @@ names attribution (`local` or `external`), scope (`record` or `field`), purpose,
 the exact target version, the reviewer, the time, and the decision digest. Field scope requires
 `field_id` to be that field. Record scope omits `field_id`.
 
-External attribution is an attributed assessment. This version checks that shape only. It does
-not create local human acceptance. Import enforcement belongs to
-[`interchange-package-import`](../plan.md#interchange-package-import). The
+External attribution is an attributed assessment. Import checks that shape and does not create
+local human acceptance. The
 [human verification design](../../design/human-verification.md#rebuild-ingestion-and-exchange)
 states the exchange rule.
 
@@ -127,7 +130,8 @@ of file entries, and `counts.records` is the sum of their counts. `excluded_coun
 and an empty class list are a valid empty snapshot.
 
 File paths are unique, sorted, relative, and contain neither `..` nor `//`. A file class, when
-set, is a known class in scope. The rights profile is `forbidden`, `restricted`, `permitted`,
+set, is a known class in scope. The scope names every class the export covered, so a class in
+scope without a file had no records. The rights profile is `forbidden`, `restricted`, `permitted`,
 `owner_private`, or `unknown`. `loss_report_sha256` is a SHA-256.
 [Package verification](#package-export) opens the loss-report bytes and requires that digest.
 Fixtures hash the canonical artifact JSON of the loss report, including its trailing newline,
@@ -178,7 +182,10 @@ receive is omitted. Its loss kind is `rights_excluded`, and the excluded count r
 `rights`. The loss text does not include the value. A reading with no rights token is kept only
 when the audience itself has no rights list.
 
-`--class` may be repeated. Other classes are omitted, and they are not losses. `--producer`
+`--class` may be repeated. Other classes are omitted, and they are not losses. The manifest
+scope lists every object class the export covered: all of them, or the named ones that are
+object classes. A covered class without records has no file. An observation or relation class is
+never in scope, because the reader exports object classes only. `--producer`
 defaults to `KN_INSTANCE_ID`, or to `local` when that variable is unset. `--rights-profile`
 defaults to `permitted` and is stored on the manifest. The holder is `owner` and the basis is
 `snapshot`.
@@ -210,6 +217,116 @@ uv run pytest tests/interchange/test_package_export.py \
 
 The shared [book-rights fixture](book-sources.md#export-exclusion) passes in
 `tests/interchange/test_package_rights.py`.
+
+## Package frame
+
+`kn.interchange.package_files` reads a package for both validation and import, for every contract
+version. It uses the hardened ZIP reader of prefetched packages
+(`kn.engine.packages.files.zip_members`) with `MAX_PACKAGE_FILES` 256 members and
+`MAX_UNPACKED_BYTES` 1 GiB declared unpacked size, and reads no more than each declared size.
+Links, traversal, duplicate names, encrypted members and compression other than stored or
+deflated are refused. A corrupt member is `refuse an incomplete package`, and too many or too
+large members are `refuse an oversized package`.
+
+The manifest and the loss report are required. The loss report must match
+`loss_report_sha256`. The member set must equal the manifest, the loss report and the listed files,
+with rule `manifest` and hint `list each package file once`. Each listed file must match its
+SHA-256, contain no blank line, and hold exactly `count` lines (`count the records`). A final line
+without a newline is accepted. Each line and the manifest are strict UTF-8 JSON objects:
+duplicate keys, NUL and nesting deeper than 32 are refused. An object KN ID may appear once in a
+package, with hint `list each object once`. Observations of one subject may repeat.
+
+```bash
+uv run pytest tests/interchange/test_package_integrity.py
+```
+
+## Package import
+
+`kn interchange import PACKAGE` commits the original ZIP as a blob and loads it through the
+ingestion engine. A package never clears or deletes a field by omission.
+
+```bash
+source scripts/shared/common.sh && kn_load_env
+kn interchange import "$DATA_DIR/interchange/<run-id>/package.zip"
+kn interchange import package.zip --data-dir "$DATA_DIR" --producer local
+```
+
+The command reads a package file and refuses a symlink. A manifest rights profile `forbidden`,
+or a field licence `forbidden`, is refused before the archive commit and before any claim. The
+rule is `rights` and the hint is `refuse a forbidden licence`.
+
+The blob is the original ZIP. The batch id is `interchange`, the MIME type is `application/zip`,
+the source id is `interchange:package`, and the capture key is `package`. The origin is
+`urn:sha256:<zip-sha256>`. The run id is that digest. Retention access is the manifest rights
+profile, and the deletion scope is `interchange.package`. `config_sha256` is the loaded contract
+digest. `code_sha256` is the SHA-256 of the bytes `kn.interchange.import 0.1.0` followed by a
+newline. An older package is upgraded in memory. The stored blob stays the original bytes.
+Committing those same bytes again returns the existing capture.
+
+Rebuild replays a capture with that batch id and MIME type through the same load and does not
+write the blob again. Replay follows fetch time, so a delta's `as_of` is later than the full
+package.
+
+The local producer is `--producer`, else `KN_INSTANCE_ID`, else `local`. When the package
+producer equals that id, an object keeps its KN ID. Import appends a mint for that id before
+the engine load, so resolution does not assign a new id. A second import of the same object
+appends no second mint. A class that does not match the stored class is refused with hint
+`keep the class of this kn identifier`. An inactive package id is skipped.
+
+Another producer does not mint the foreign KN ID. Identifiers and identity attributes resolve a
+local id. Evidence rights are `owner_private`, and the original licence stays in the claim
+locator. A later package from that producer with the same authoritative identifier links to the
+same local id when its fetch time is strictly later.
+
+Each stated field is one delivery of its own tracked record, `<producer>:<kn-id>#<field-id>`, whose
+parent is the object's source record. Each field therefore orders by its own fetch time: a delta
+imported before its full package leaves every other field of the full package current. An
+omitted field is not a delivery. A field that is empty on first sight is an omission: it is not
+delivered and creates no claim, so it cannot make an earlier package's value of that field
+history. A later delta that empties a stated field records `source_empty`. Any other missing reason
+is stored on the claim and is not selected as
+a canonical fact. The locator is `claim:<claim_key>/<record_version>/<licence>`. Export reads
+the claim key and the record version from that locator. The licence on the claim is the
+evidence rights.
+
+Evidence class is `secondary` and assertion type is `declared`. `interchange:package` ranks as
+`first_party`, which meets a third-party minimum. A field that requires primary evidence keeps
+the claim and does not become a canonical fact. A high-impact field, other than an accumulate
+field, stays unresolved with reason `review_pending`.
+
+A stamp on a record is not local human acceptance. A split lifecycle is refused before any
+write, with hint `split import is not supported`. Retire ends the object's links. Merge requires
+one redirect whose survivor shares an authoritative identifier, and the hint otherwise is
+`a merge needs a shared authoritative identifier`. A package that omits an object does not
+retire it.
+
+Observations and relations can be imported. Export does not emit them. Their subject or source
+must be an object in the same package or already known locally. An object value must name an
+object the import has minted or that already exists. Selection refuses an unknown KN ID.
+
+Import uses the [upgrade chain](#upgrade-chain). The committed chain has no steps, so a package
+older than `0.1.0` fails until a step is committed. A newer major is refused. A newer minor is
+accepted. Field IDs absent from the catalog, and records of a class the catalog does not have
+(`class:<class-id>`), are counted in `extensions` and are not stored. The archived package keeps
+them, so a rebuild with a later reader replays them. A current-version package with an unknown
+class is refused.
+
+Text output is `Interchange package <run-id>: <records> records, <claims> claims.` The claim
+count is the number of new claim rows, so a repeat reports 0. JSON status is `imported`. A
+package whose identity needs review fails with rule `identity` and hint
+`the package identity needs review`.
+
+```bash
+uv run pytest tests/interchange/test_package_import.py
+source scripts/shared/common.sh && kn_load_env && kn_db_test_env
+uv run pytest tests/integration/test_interchange_import.py \
+  tests/integration/test_interchange_reorder.py
+```
+
+`make ci` runs the unit file. The SQL round trip is integration and runs separately.
+`test_interchange_reorder.py` imports a full package and its delta in order, reordered, and
+repeated. The current facts agree. The reordered import lacks only the delta's `source_empty`
+claim, which a second import of the delta adds.
 
 ## Schema evolution
 
@@ -259,7 +376,9 @@ like this:
 }
 ```
 
-A reader at the current version returns that package unchanged. An older package is rewritten by
+`load_chain` refuses a step that does not lead to the current version, with hint
+`connect each step to the current version`. A reader at the current version returns that package
+unchanged. An older package is rewritten by
 chaining steps until the current version. A newer minor, or a newer patch of the same major, is
 accepted. Field IDs absent from the reader catalog stay on the record and round-trip in canonical
 JSON. A newer major is refused with rule `version` and hint `refuse a newer major version`. The
@@ -338,16 +457,17 @@ second active row as rule `duplicate_binding` before any write.
 `field_sync` and `receipts` each store base, KN and counterpart version, hash and canonical JSON
 value. Hashes are SHA-256 of that canonical text. Replay requires a receipt's three versions and
 its sync state to equal the matching `field_sync` row, rule `version`. PostgreSQL stores the
-authored `sync_state`. Action selection stays with the later sync task. Comparison text is
-canonical JSON. Replay checks the hash and the interchange field ID. Value checks against the
-wire schema stay with package validation.
+authored `sync_state`. `kn.interchange.sync` chooses the action. Comparison text is canonical
+JSON. Replay checks the hash and the interchange field ID. Value checks against the wire schema
+stay with package validation.
 
 An approval's `target_digest` is `plan_target` of the plan header and its operations. `approved`
 and `applied` plans require decision `approved`. `refused` requires `rejected`. `drafted` and
 `superseded` have no approval. A receipt belongs only to an `approved` or `applied` plan and cites
-that approval. An approved plan may have an operation and no receipt. That gap is the resumable
-key the later sync task fills. Receipt columns for the written value, the read-back value, the
-verification reference and a loss kind are present now. Replay stores the authored outcome.
+that approval. An approved plan may have an operation and no receipt. Recovery treats that gap
+as a call that may have landed, reads the counterpart, and appends the receipt. Receipt columns
+for the written value, the read-back value, the verification reference and a loss kind are
+present now. Replay stores the authored outcome.
 
 The representative fixture uses counterpart `fixture-counterpart` and class
 `core.manufacturer_part`. It covers every binding status, redirect state, sync state, plan status,
@@ -355,9 +475,91 @@ receipt outcome, conflict kind, approval decision, action, owner and loss kind. 
 a canonical JSON object and must not carry credential keys. Rejected origins, blank keys and bad
 hashes fail with a hint that does not echo the rejected value.
 
-Counterpart calls, sync-action selection, crash recovery, merge handling and `kn lineage` stay in
-`exchange-binding-ledger`, with the append-only file journal under
-`$DATA_DIR/exchange/<counterpart>/`.
+## Exchange journal
+
+`Session` in `kn.interchange.sync` appends one counterpart journal at
+`$DATA_DIR/exchange/<counterpart-id>/ledger-v1.jsonl`. The counterpart id matches
+`^[a-z][a-z0-9-]{0,62}$`. Each line is canonical JSON with keys `body` and `kind`. The writer
+takes an exclusive lock, fsyncs the file and its parent directories, and refuses a symlink on
+the path. Directories are mode `0700` and the file is mode `0600`. A trailing line without a
+newline refuses further appends. An exact duplicate line is skipped. A missing `exchange`
+directory is an empty replay.
+
+Kinds are `binding`, `owner`, `sync`, `plan`, `operation`, `approval`, `conflict`, `receipt`,
+`intent` and `claim`. Fold keeps the latest row for each SQL natural key. `claim` and `intent`
+stay in the file. Rebuild replays the journal when the deployed contracts include
+`kn.core.interchange`, as role `kn_interchange_loader`, inside the rebuild transaction. Dropping
+the schema first makes a second rebuild project the same rows once.
+
+A field owner is `kn` or `counterpart`, and one field has one owner. KN writes a field only when
+it owns that field.
+
+`decide` compares the canonical JSON of the base, the KN current value and the counterpart
+current value:
+
+| State | Action |
+| --- | --- |
+| `in_sync` | Nothing. Currents that agree are in sync even when both differ from the base. |
+| `kn_changed` | `update` when KN owns the field. A counterpart-owned field is left unchanged. |
+| `counterpart_changed`, `both_changed` | Import the counterpart value as a journal claim at the counterpart source rank. |
+
+A counterpart value that `kn.interchange.sync.echo.echoes` the last value KN wrote is an echo. It
+confirms the binding and creates no claim. The session takes the field's value kind and unit from
+the catalog, and `Observation.counterpart_scale` is the decimal places the counterpart stores, as
+its adapter profile declares:
+
+- Equal canonical JSON is an echo for every kind.
+- `text` and `enum`: equal after trimming and collapsing whitespace. Case still differs.
+- `decimal` and `integer`: equal numbers, from a decimal string, a JSON number, or an object
+  `{"unit": ..., "value": ...}` converted exactly through `kn.engine.mapping.units.UNITS` to the
+  field's unit. A unit of another quantity, an unknown unit, NaN, infinity and booleans never match.
+  With a declared scale, a counterpart value on that scale within half a unit of the last place of
+  the written value is an echo, so either half rounding matches. Without a scale, a rounded value
+  is a claim, because it could be a person's edit.
+- Other kinds keep canonical JSON equality.
+
+The sync state still compares canonical JSON. A different value becomes a `StoredClaim` in the
+journal. Package import writes `evidence.claims`.
+
+Rank order is `kn.evidence.policy.RANK_ORDER`, highest first. The lower index wins. A claim that
+loses or ties on a KN-owned field appends a `conflicts` row of kind `review`, and KN leaves the
+field unchanged. A losing claim on a counterpart-owned field stays a claim. That field gets no
+review row and no write.
+
+`perform` fsyncs the plan, operation, approval and intent before the counterpart write. A crash
+after that call leaves the intent without a receipt. `recover`, and a later `perform` of the same
+operation, read the counterpart and append the receipt. That operation stays a read. The receipt
+outcome is `read_back_equal` or `read_back_differs`. A read-back that echoes the intended write by
+kind and unit, without a scale, is equal, and the sync state becomes `in_sync`. The receipt keeps
+the text it read. Sessions in other processes may perform the same write: only the caller whose
+append stored the intent sends, and a receipt is appended under the journal lock only when the
+operation has none, so a second reader returns the first receipt. The plan stays `approved`. Claims
+come from `observe`. A different
+after-hash is a new plan version and may write.
+
+`merge` of two active bindings replaces the binding that did not survive. The replacement keeps
+the same binding version, sets status `redirected`, redirect state `redirect`, and `ended_at`.
+One `duplicate_binding` conflict cites the survivor and the other key. The append is that
+binding and the conflict. `bind` refuses a second active object
+(counterpart, resource, key) or subject (KN ID, counterpart, resource). An identical re-bind
+appends nothing.
+
+`kn lineage` lists outbound receipts for the resolved object and the objects that redirect to
+its terminals. The heading is `Outbound receipts: {count}`, including zero. A receipt outside
+the audience is counted in `withheld.receipts` and omitted. `--field` drops other fields before
+that count. `lineage_operation` loads the receipts and passes them in.
+`kn.identity.lineage` stays on identity data.
+
+```bash
+source scripts/shared/common.sh && kn_load_env
+uv run pytest tests/interchange/test_sync_compare.py \
+  tests/interchange/test_sync_journal.py \
+  tests/interchange/test_sync_echo.py \
+  tests/interchange/test_sync_concurrency.py \
+  tests/interchange/test_sync_counterparts.py \
+  tests/identity/test_lineage_receipts.py
+uv run pytest tests/integration/test_exchange_sync.py
+```
 
 ## Known limits
 
@@ -372,9 +574,32 @@ Counterpart calls, sync-action selection, crash recovery, merge handling and `kn
 - The committed upgrade chain supports `0.1.0` only. A later contract version needs a step in
   `contracts/interchange/upgrades/chain.json` and a directory under `contracts/interchange/`.
 - Export reads object classes and canonical facts. Observations and relations are outside this
-  export. Identity attributes stay on an object when field values are withheld, because the
-  object record requires its blocking key.
-- Package import, the exchange file journal, sync decisions, and live counterpart calls remain
-  in the [forward plan](../plan.md#versioned-exchange-and-synchronization----data-interchange).
-  Schema diffs read fixture snapshots. The registered ledger stores authored sync state. Version
+  export until [`interchange-observation-export`](../plan.md#interchange-observation-export)
+  (finding DIA-14). Identity attributes stay on an object when field values are withheld, because
+  the object record requires its blocking key.
+- Schema diffs read fixture snapshots. The registered ledger stores authored sync state. Version
   agreement is a replay rule, and PostgreSQL keeps the authored columns.
+- A receipt has no counterpart scale, so a write the counterpart rounded reads back as
+  `read_back_differs`. The next observation with the declared scale treats it as an echo. Storing
+  the scale on the journal intent would change its format. Reopen when an adapter profile needs
+  rounding-aware receipts (finding DIA-17).
+- `bindings.resource` holds the interchange class, and the counterpart resource is only text in
+  the key. One KN ID can therefore have one active binding per counterpart and class, until
+  [`exchange-binding-resources`](../plan.md#exchange-binding-resources) (finding DIA-13).
+- A field stated by an older package that arrives after a newer one stays engine history, as the
+  [object identity](object-identity.md#known-limitations) limit for late versions describes. The
+  current facts agree with an in-order import, and a rebuild replays packages in fetch order.
+  Reopen when the engine claims late versions (finding DIA-08).
+- `kn interchange diff` classifies a field newly allowed on another class as breaking, because a
+  reader at the older version refuses that field on that class. Reopen when readers keep a known
+  field on a new class as extension data (finding DIA-15).
+- Export to an older version is the library function `export_version`. The CLI and
+  `kn interchange validate` use the current version only, the only committed one. Reopen when a
+  second version is committed (finding DIA-16).
+- Import evidence is secondary. A field that requires primary evidence stays a claim and is not
+  a canonical fact. A high-impact field, other than an accumulate field, stays unresolved with
+  reason `review_pending` until primary evidence or a review decision.
+- A counterpart claim is a journal event. Package import writes `evidence.claims`. A later
+  adapter writes claims of its own.
+- The session calls a `Counterpart` with `write` and `read`. A counterpart adapter remains
+  later work.
