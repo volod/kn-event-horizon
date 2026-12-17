@@ -113,8 +113,9 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0096 | `adhoc` InvenTree development instance | [0096-adhoc-inventree-dev-instance.md](0096-adhoc-inventree-dev-instance.md) |
 | 0097 | `adhoc` Test tiers and the test garbage guard | [0097-adhoc-test-tiers-and-garbage-guard.md](0097-adhoc-test-tiers-and-garbage-guard.md) |
 | 0098 | `inventree-exchange` InvenTree test service | [0098-inventree-exchange-inventree-test-service.md](0098-inventree-exchange-inventree-test-service.md) |
+| 0099 | `parallel-integration-tests` | [Parallel integration tests](0099-parallel-db-tests-parallel-integration-tests.md) |
 
-Next unused sequence is `0099`.
+Next unused sequence is `0100`.
 
 [retention-record]: 0073-ingestion-engine-capture-retention-enforcement.md
 [rebuild-record]: 0074-ingestion-engine-rebuild-from-raw.md

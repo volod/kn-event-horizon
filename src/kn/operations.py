@@ -4,6 +4,8 @@ import hashlib
 from datetime import datetime
 from pathlib import Path
 
+from sqlalchemy.engine import Engine
+
 from kn.archive import Archive
 from kn.archive.model import ArchiveError
 from kn.contracts import load_contract
@@ -63,13 +65,14 @@ def _summary(contract: Contract) -> dict[str, object]:
     }
 
 
-def database_operation(action: str) -> dict[str, object]:
+def database_operation(action: str, engine: Engine | None = None) -> dict[str, object]:
+    """Run a governance action on `engine`, by default the configured database; dispose it after."""
     if action == "rebuild":
         require_development()
     # An invalid registry, such as a contract outside the KN schemas, fails before any connection.
     contracts = registered_contracts()
     directory = rebuild_data_dir() if action == "rebuild" else None
-    engine = engine_from_env()
+    engine = engine or engine_from_env()
     report: ReplayReport = ()
     try:
         with engine.begin() as connection:

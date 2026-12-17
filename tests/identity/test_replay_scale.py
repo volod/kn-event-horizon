@@ -110,6 +110,7 @@ def _seconds(events: tuple[Event, ...]) -> float:
 
 
 @pytest.mark.heavy
+@pytest.mark.serial
 def test_replay_and_projection_cost_grows_linearly_with_history() -> None:
     small = _history(SMALL_RECORDS)
     large = _history(SMALL_RECORDS * GROWTH)

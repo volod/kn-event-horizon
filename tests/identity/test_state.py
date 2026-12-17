@@ -165,6 +165,22 @@ def test_match_link_context_and_complete_lifecycle_decision_references() -> None
         append(events, Merge(kn_id=A, survivor=B), decision_ref=None)
 
 
+def test_events_that_cite_a_decision_are_indexed_in_journal_order() -> None:
+    events = append(history()[:5], Link(record=KEY, kn_id=A, method="minted"), decision_ref=None)
+    identifier = Identifier(
+        kn_id=A,
+        namespace="lei",
+        value="fixture-lei",
+        issuer="lei:fixture",
+        authority="authoritative",
+        valid_from=NOW,
+    )
+    events = append(events, identifier, decision_ref="queue-review:fixture")
+    state = replay(events)
+    assert state.decided == [item for item in events if item.decision_ref is not None]
+    assert events[5] not in state.decided
+
+
 def test_envelope_rejects_digest_version_predecessor_and_reordering() -> None:
     events = history()
     for update in ({"reason": "tampered"}, {"schema_version": 2}, {"sequence": True}):

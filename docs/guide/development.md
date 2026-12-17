@@ -60,7 +60,18 @@ Tests run in three tiers. See
   close a plan gate: a gate that names CI for a test that needs a service, large memory, or a long
   run time is met by `make ci-local`. `make test-heavy` runs only the `heavy` tests.
 
-Mark a test `heavy` when one run takes about 10 seconds or more or needs large memory.
+Mark a test `heavy` when one run takes about 10 seconds or more or needs large memory. Judge the
+time in one process (`PYTEST_WORKERS=0`): parallel workers stretch each other's calls, so the
+report of slow tests without the marker appears only in single-process runs. Mark a test `serial`
+when it measures time or scale; it then runs alone, after the other tests.
+
+Every tier runs in parallel processes (pytest-xdist). The worker count follows the computer at
+hand: the CPUs, the available memory (or the room under a cgroup memory limit), and for database
+runs the free connections and lock table entries of the server; the run prints the count and the
+resource that limited it. `PYTEST_WORKERS=<n>` overrides the count and `PYTEST_WORKERS=0` runs one
+process, with the same results. Each database worker works on a clone of its own, and the local
+targets record each run under `$DATA_DIR/test-runs/<run-id>/run.json`. See
+[where tests run](../impl/current/runtime-platform.md#where-tests-run).
 
 `make test-inventree` runs the tests marked `inventree` against the seeded InvenTree test stack,
 which it starts and stops like the database

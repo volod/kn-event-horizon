@@ -17,6 +17,9 @@ PAYLOAD = ROOT / "tests/fixtures/fixture/snapshot.json"
 PROFILE = ROOT / "domains/fixture/snapshot.yaml"
 EVIDENCE = '<testsuite tests="1"><testcase name="test_fixture_profile"/></testsuite>'
 REGISTRY = Path(__file__).parent / "fixtures/lifecycle/space.yaml"
+# Checkout directories that commands read from the project root, such as the interchange contract
+# that a rebuild replays the exchange ledger with.
+PROJECT_DIRECTORIES = ("contracts",)
 
 
 def stage_registry(root: Path, patch: pytest.MonkeyPatch) -> Path:
@@ -35,9 +38,17 @@ def stage_registry(root: Path, patch: pytest.MonkeyPatch) -> Path:
     return manifest
 
 
-def stage_profile(root: Path) -> Path:
+def stage_project_root(root: Path) -> None:
+    """Make `root` a project root: the markers and links to the checkout's reviewed contracts."""
     for marker in ROOT_MARKERS:
         (root / marker).touch()
+    for name in PROJECT_DIRECTORIES:
+        if not (root / name).exists():
+            (root / name).symlink_to(ROOT / name, target_is_directory=True)
+
+
+def stage_profile(root: Path) -> Path:
+    stage_project_root(root)
     shutil.copy(PAYLOAD, root)
     (root / "suite.xml").write_text(EVIDENCE, encoding="ascii")
     return Path(shutil.copy(PROFILE, root))

@@ -24,11 +24,18 @@ from tests.integration.harness import (
     IntegrationDatabase,
     ScratchSchemas,
 )
+from tests.integration.worker_databases import WorkerDatabase
 
 # The shared book-rights fixture, `book_rights_cases`, for every export suite, the guard that keeps
-# temporary files of a test session off the system (tests/garbage_guard.py), and the report of slow
-# tests without the heavy marker (tests/tier_report.py).
-pytest_plugins = ("tests.books.export_rights", "tests.garbage_guard", "tests.tier_report")
+# temporary files of a test session off the system (tests/garbage_guard.py), the report of slow
+# tests without the heavy marker (tests/tier_report.py), and the parallel runs.
+# Parallel runs with a database per process (tests/parallel_runs.py).
+pytest_plugins = (
+    "tests.books.export_rights",
+    "tests.garbage_guard",
+    "tests.parallel_runs",
+    "tests.tier_report",
+)
 
 INTEGRATION_MARKER = "integration"
 HEAVY_MARKER = "heavy"
@@ -82,22 +89,31 @@ def isolate_integration_archive(
 
 
 @pytest.fixture(scope="session")
-def integration_database() -> IntegrationDatabase:
-    """The configured database, checked once per session. Skips when none is configured.
+def integration_database() -> Iterator[IntegrationDatabase]:
+    """This process's database, checked once per session. Skips when none is configured.
 
-    A configured database that cannot be used stops the whole run with one message: every later
+    In a test session (tests/parallel_runs.py) it is a clone of the governed template, private to
+    this process and dropped at its end; otherwise it is the configured database itself. A
+    configured database that cannot be used stops the whole run with one message: every later
     integration test would fail at setup with the same error.
     """
+    worker = None
     try:
         database = IntegrationDatabase.from_environment(os.environ)
         if database is not None:
             database.check()
+            worker = WorkerDatabase.open(database, os.environ)
     except HarnessError as error:
         problem = str(error)
     else:
         if database is None:
             pytest.skip(NOT_CONFIGURED)
-        return database
+        if worker is None:
+            yield database
+            return
+        with worker as clone:
+            yield clone
+        return
     # Outside the handler, so pytest prints no chained exception.
     pytest.exit(f"ERROR: {problem}", returncode=pytest.ExitCode.TESTS_FAILED)
 

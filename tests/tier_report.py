@@ -3,6 +3,9 @@
 The development tier (make ci-dev) leaves out heavy tests, so a slow test without the marker makes
 that tier slower for everyone. Timings depend on the host, so the report never fails a session; it
 lists the tests and their call time at the end of the run.
+
+Parallel workers share the CPUs and the database server, which stretches every call, so only a
+run in one process reports: check the tiers with PYTEST_WORKERS=0.
 """
 
 from dataclasses import dataclass, field
@@ -53,7 +56,12 @@ class TierReport:
         )
 
 
+def single_process(numprocesses: object) -> bool:
+    """Whether the run has no pytest-xdist workers (no -n, -n 0, or xdist disabled)."""
+    return not numprocesses
+
+
 def pytest_configure(config: pytest.Config) -> None:
-    # pytest-xdist workers send their reports to the controller, which prints the summary.
-    if not hasattr(config, "workerinput"):
+    # pytest-xdist resolves -n auto before pytest_configure; workers never report.
+    if single_process(getattr(config.option, "numprocesses", None)):
         config.pluginmanager.register(TierReport(), "kn-tier-report")

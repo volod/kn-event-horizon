@@ -18,14 +18,20 @@ PYTEST_CACHE := -o "cache_dir=$(DATA_ROOT)/cache/pytest"
 UNIT_TESTS := not integration and not heavy
 DEV_TESTS := integration and not heavy
 LOCAL_TESTS := integration or heavy
-# The unit tests run in parallel processes (pytest-xdist); PYTEST_WORKERS=0 runs them in one process.
+# Tests run in parallel processes (pytest-xdist). With auto, tests/worker_sizing.py sizes the count
+# from the CPUs, the available memory and, for database runs, the server's free connections and
+# lock table; a number overrides it, and PYTEST_WORKERS=0 runs one process.
 PYTEST_WORKERS ?= auto
 PARALLEL := -n $(PYTEST_WORKERS)
-# pytest against the integration database. A database that is not running is started for the run
-# and stopped when it ends; one that is already running (make db-up) stays up.
+# pytest against the integration database, each worker on a clone of its own. A database that is
+# not running is started for the run and stopped when it ends; one that is already running
+# (make db-up) stays up. Each run records its workers, resources and duration under test-runs/.
+# --run-evidence=DIR stays one argument: pytest reads the command line before it loads the plugin
+# that defines the option, and would take a separate value for a test path.
 LOCAL_PYTEST = test -x "$(PY)" || { echo "ERROR: run 'make bootstrap' first"; exit 1; }; \
 	source "$(PROJECT_ROOT)/scripts/shared/common.sh"; kn_load_env; \
-	kn_with_test_database "$(PY)" -m pytest $(PYTEST_CACHE)
+	kn_with_test_database "$(PY)" -m pytest $(PYTEST_CACHE) $(PARALLEL) \
+	--run-evidence="$(DATA_ROOT)/test-runs"
 BILINGUAL_PYTEST = mkdir -p "$(DATA_ROOT)/e2e"; \
 	artifact_dir=$$(mktemp -d "$(DATA_ROOT)/e2e/bilingual-XXXXXXXX") || exit 1; \
 	"$(PY)" -m pytest $(PYTEST_CACHE) tests/e2e tests/i18n --e2e-artifacts "$$artifact_dir"
@@ -87,7 +93,7 @@ test: ## Run the lightweight unit tests in parallel, the set that GitHub Actions
 coverage: ## Run the lightweight unit tests and enforce the coverage floor
 	@"$(PY)" -m pytest $(PYTEST_CACHE) $(PARALLEL) -m "$(UNIT_TESTS)" --cov=kn --cov-report=term-missing
 
-test-integration: ## Run the database integration tests that are not heavy (starts the database if needed)
+test-integration: ## Run the database integration tests that are not heavy, in parallel (starts the database if needed)
 	@$(LOCAL_PYTEST) -m "$(DEV_TESTS)"
 
 test-heavy: ## Run the heavy tests: long runs, scale, and large memory (starts the database if needed)

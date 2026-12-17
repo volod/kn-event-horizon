@@ -8,6 +8,7 @@ import pytest
 import yaml
 
 from kn.db.platform import SCHEMAS
+from tests.worker_sizing import CONNECTION_RESERVE, CONNECTIONS_PER_WORKER, LOCKS_PER_WORKER
 
 ROOT = Path(__file__).resolve().parents[2]
 DEPLOY = ROOT / "deploy"
@@ -22,6 +23,8 @@ DATABASE_PORT = {
     "protocol": "tcp",
 }
 BRIDGE = "com.docker.network.bridge."
+# The server keeps PostgreSQL's default connection limit.
+DEFAULT_MAX_CONNECTIONS = 100
 CORE_SCHEMAS = {
     "system",
     "semantic",
@@ -167,3 +170,15 @@ def test_initialization_disables_vendor_sql_and_governance_owns_ddl() -> None:
     scripts = sorted(path.name for path in (DEPLOY / "postgres" / "initdb").iterdir())
     assert scripts == [".gitkeep"]
     assert not list(DEPLOY.rglob("*.sql"))
+
+
+def test_the_lock_table_fits_a_rebuild_per_parallel_test_worker() -> None:
+    # Every parallel test worker may hold a development rebuild, which locks every KN table in one
+    # transaction; the default of 64 locks per connection fits one rebuild in the whole server.
+    command = SERVICES["postgres"]["command"]
+    assert command[0] == "postgres"
+    settings = dict(item.split("=", 1) for item in command[2::2])
+    assert command[1::2] == ["-c"] * len(settings)
+    locks = int(settings["max_locks_per_transaction"])
+    workers = (DEFAULT_MAX_CONNECTIONS - CONNECTION_RESERVE) // CONNECTIONS_PER_WORKER
+    assert locks * DEFAULT_MAX_CONNECTIONS >= workers * LOCKS_PER_WORKER

@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass, field
 
+from tests import tier_report
 from tests.conftest import HEAVY_MARKER as CONFTEST_HEAVY_MARKER
 from tests.tier_report import HEAVY_MARKER, HEAVY_SECONDS, TierReport
 
@@ -30,3 +31,9 @@ def test_only_slow_calls_without_the_marker_are_listed() -> None:
 
 def test_the_report_and_the_selection_use_the_same_marker() -> None:
     assert HEAVY_MARKER == CONFTEST_HEAVY_MARKER
+
+
+def test_only_a_single_process_run_reports_timings() -> None:
+    # Parallel workers stretch each other's calls past the threshold.
+    assert tier_report.single_process(None) and tier_report.single_process(0)
+    assert not tier_report.single_process(4)

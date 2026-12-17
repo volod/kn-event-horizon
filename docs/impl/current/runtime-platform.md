@@ -142,7 +142,7 @@ Selection, skips, and failures:
 
 | Fixture | Scope | Provides |
 | --- | --- | --- |
-| `integration_database` | session | The checked configuration. `connect(**overrides)` opens a psycopg 3 connection with a 10 s connect timeout and `application_name` `kn-integration-tests`; keyword arguments override libpq parameters |
+| `integration_database` | session | This process's database: in a test session a clone private to the process (see [Parallel runs](#parallel-runs)), otherwise the configured database, checked once. `connect(**overrides)` opens a psycopg 3 connection with a 10 s connect timeout and `application_name` `kn-integration-tests`; keyword arguments override libpq parameters |
 | `scratch_schemas` | session | `schema(name)` creates `kn_test_<token>_<name>` unless it exists and returns the name. Every schema of the session is dropped with `CASCADE` when the session ends |
 | `db_connection` | test | A new connection outside autocommit. It is closed after the test, so work the test does not commit is rolled back |
 
@@ -206,9 +206,9 @@ the `Makefile` as `UNIT_TESTS`, `DEV_TESTS`, and `LOCAL_TESTS`. `tests/deploy/te
 reads the targets with `make -n` and checks that they agree, that `make ci-github` runs only the
 unit selection, and that the workflow runs only `uv sync` and `make ci-github`.
 
-The unit tests run in parallel processes through pytest-xdist; `make test PYTEST_WORKERS=0` runs
-them in one process. Integration tests run in one process: they rebuild the same schemas of one
-database and create cluster-wide roles.
+Every tier runs in parallel processes through pytest-xdist, the integration tests each on a
+database of its own ([Parallel runs](#parallel-runs)). `PYTEST_WORKERS=<n>` sets the worker count
+and `PYTEST_WORKERS=0` runs one process with the same results.
 
 A plan gate that names CI for a test that needs a service, large memory, or a long run time is met
 by `make ci-local` on the development host.
@@ -221,6 +221,45 @@ up. The harness refuses a database whose schema `public` holds tables that no ex
 as the InvenTree database published on the same host: integration tests drop and rebuild schemas
 and run only against the KN database.
 
+### Parallel runs
+
+`tests/parallel_runs.py` is a pytest plugin that the local targets use through `-n auto`:
+
+- Worker count: `tests/worker_sizing.py` takes the smallest of the CPUs this process may use (its
+  affinity and a cgroup `cpu.max` quota), the usable memory divided by a per-worker budget, and,
+  when a database is configured, the server's free connections divided by
+  `CONNECTIONS_PER_WORKER` and its free lock table entries divided by `LOCKS_PER_WORKER`; never
+  fewer than one. Usable memory is `MemAvailable`, or the room left under the tightest cgroup
+  `memory.max` of the process when that is smaller, minus a 2 GiB reserve. A numeric
+  `PYTEST_WORKERS` replaces the rule. The run prints, for example,
+  `test workers: 15 workers, limited by connections (cpus 20, usable memory 37.4 GiB, free database
+  connections 99, free locks 102391)`.
+- Databases: the controller draws a random 31-bit token and holds the session-level advisory lock
+  `(0x4B4E5444, token)`. The first process that needs a database builds
+  `kn_test_<token>_template` with the deployment upgrade (`kn db upgrade`) under the lock
+  `(0x4B4E5442, token)` and closes it to connections. Every process clones it as
+  `kn_test_<token>_w<pid>` with `CREATE DATABASE ... TEMPLATE`, converges the platform policy on
+  the clone (database privileges are not copied), and points `KN_TEST_DATABASE_URL` at it, also
+  for the programs that tests start. A process drops its clone when it ends, and the session drops
+  every database of its token. A starting session drops the databases of every token whose lock
+  is free, the leftovers of a killed run. All these advisory locks live in the maintenance
+  database `postgres`, so a nested test session configured with a clone still sees them.
+- Roles: the platform policy writes a role only when it is missing or its attributes differ.
+  Roles are shared by every database of the cluster; an `ALTER ROLE` in a rebuild transaction
+  that is rolled back at the end of a test blocked every other worker's rebuild until then, and
+  failed it with `tuple concurrently updated` when the first committed.
+- `serial` tests, which measure time or scale, run after the other tests. In a parallel run each
+  test holds the shared advisory lock `(0x4B4E5458, token)` and a `serial` test takes it
+  exclusively; PostgreSQL queues lock requests in order, so it is not starved.
+- `--run-evidence=DIR` writes `DIR/<run-id>/run.json`: worker count, sizing and host resources,
+  duration, outcome counts, and peak memory of the controller, of each worker, and of the run's
+  cgroup. The local targets write to `$DATA_DIR/test-runs/`. pytest-xdist does not report
+  deselected tests to the controller, so a parallel record counts them as 0.
+- The local database runs with `max_locks_per_transaction=1024` (`deploy/compose.yaml`): a
+  development rebuild holds about 4,400 locks in one transaction, and the default of 64 per
+  connection gives the whole server 6,400. `tests/deploy/test_compose.py` checks that the setting
+  fits a rebuild for every worker that the connection limit allows.
+
 ## Verification
 
 | Check | Command | Expected result |
@@ -232,6 +271,7 @@ and run only against the KN database.
 | GitHub runs unit tests only | `make test` | `tests/deploy/test_ci_workflow.py` passes: no job starts a service or a job container, the workflow runs only `uv sync` and `make ci-github`, and `make -n` shows the unit selection for `ci-github`, the added development selection for `ci-dev`, and the added local-only selection for `ci-local` |
 | Integration tests | `make test-integration` | `49 passed`; afterwards no `kn_test_*` schema and no advisory lock remain |
 | Every test | `make db-up`, then `make ci-local` | the `make ci` checks pass, then `49 passed` for the local-only tests |
+| Parallel runs | `make test`; `make ci-local` and `make ci-local PYTEST_WORKERS=0` | `tests/test_worker_sizing.py`, `tests/test_run_evidence.py`, and `tests/integration/test_worker_databases.py` pass (two workers rebuild at once in isolation, a killed session's databases are dropped at the next start, a passing parallel session leaves none); both runs give the same passed and skipped counts, and afterwards no `kn_test_*` database remains |
 | GitHub gate from a fresh copy | In a copy of the tracked and untracked, not ignored files, for 3.12 and 3.13: `uv sync --locked --extra dev --python <version>`, then `make ci-github PYTHON_VERSION=<version>` | both exit 0 without Docker or a database |
 | Healthy from empty | `make db-reset` | exits 0 with the container `Healthy` |
 | Roles and privileges | `make db-verify` | the `kn roles verified` notice |
@@ -250,7 +290,9 @@ The acceptance run, its planted faults, and its evidence are in
 [record 0006](../records/0006-runtime-platform-compose-database-service.md). The loopback port and
 its parallel-run checks are in [record 0007](../records/0007-adhoc-database-loopback-port.md). The
 integration harness and its mutation checks are in
-[record 0008](../records/0008-runtime-platform-database-integration-harness.md). The split
+[record 0008](../records/0008-runtime-platform-database-integration-harness.md). Parallel runs,
+their measurements, and the mutation check of the role policy are in
+[record 0099](../records/0099-parallel-db-tests-parallel-integration-tests.md). The split
 between the GitHub unit gate and the local-only tests is in
 [record 0009](../records/0009-adhoc-local-only-service-tests.md). The implementation audit, its
 findings, and its measurements are in
@@ -320,6 +362,27 @@ the image reference in `deploy/compose.yaml` together; `make test` checks that t
   U+0406, and U+0407 (Ghe with upturn, Ie, I, and Yi) sort outside the alphabet. Display order
   uses `COLLATE "uk-UA-x-icu"`, which is available in the image. The builtin collation never
   changes with the C library of a new image digest.
+- Advisory locks belong to one database. A test session whose configuration named a worker
+  clone did not see the controller's lock in `kn` and took live worker databases for leftovers
+  (`cannot drop the currently open database`); the test locks therefore live in `postgres`.
+- A development rebuild holds about 4,400 locks in one transaction (measured with `pg_locks`), and
+  the server-wide lock table holds `max_locks_per_transaction x (max_connections +
+  max_prepared_transactions)` entries, 6,400 by default: a second concurrent rebuild failed with
+  `out of shared memory` and the hint to raise `max_locks_per_transaction`.
+- `ALTER ROLE` writes the shared `pg_authid` row even when nothing changes. Another database's
+  `ALTER ROLE` of the same role waits until that transaction ends and then fails if it committed.
+  A concurrent-rebuild test with the old policy broke its barrier after the timeout.
+- `CREATE DATABASE ... TEMPLATE` does not copy the database ACL: the `CONNECT` grants of the KN
+  roles are missing on a clone until the platform policy runs on it.
+- Alembic keeps its migration context in a module global, so two rebuilds on threads of one
+  process interfere (`permission denied to change default privileges`). Parallel rebuilds need
+  processes, as pytest-xdist runs them.
+- pytest-xdist resolves `-n auto` through `pytest_xdist_auto_num_workers` before
+  `pytest_configure` runs, and the project's `-q` hides the report header, so the plugin prints
+  its choice at session start.
+- pytest reads the command line before it loads the plugin that defines an option: with
+  `--run-evidence DIR` as two arguments it took an existing `DIR` for a test path and its
+  rootdir. The Makefile writes `--run-evidence=DIR`.
 
 ## Known limitations
 
@@ -352,6 +415,15 @@ the image reference in `deploy/compose.yaml` together; `make test` checks that t
   it does not audit the complete role membership graph.
 - Adding a schema to the bootstrap reaches an existing volume on the next `make db-up`. Removing
   one needs `make db-reset`.
+- Tests that create a database of their own (the `engine` fixture of `tests/engine/`, the book
+  export, identity, lineage and rebuild CLI tests) drop it in their teardown; a killed run leaves
+  it behind, because only `kn_test_<token>_*` databases are swept at the next start.
+- A `serial` test waits until the running tests finish, and the other workers wait while it runs.
+  Only the two `heavy` scale tests carry the marker, so the development tier never waits.
+- The memory budget per worker was measured on the 20-CPU development host. The 15 GB run limited
+  pytest with a systemd scope; the database container, whose memory grows by about 87 MB per
+  worker, ran outside it. A run on the 15 GB computer itself remains for the
+  `parallel-db-tests-implementation-audit`.
 
 The Python governance replacement, development baseline and initial space dataset are documented
 in [data contracts](data-contracts.md) and

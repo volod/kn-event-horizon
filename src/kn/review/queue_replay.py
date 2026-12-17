@@ -135,7 +135,7 @@ def _restore_effects(connection: Connection, identity: IdentityJournal, event: D
 
 def restore_identity_reviews(connection: Connection, locked: LockedJournal) -> None:
     referenced: dict[str, list[Event]] = {}
-    for event in locked.state.events:
+    for event in locked.state.decided:
         if event.decision_ref and event.decision_ref.startswith(REVIEW_REF):
             referenced.setdefault(event.decision_ref.removeprefix(REVIEW_REF), []).append(event)
     if not referenced:

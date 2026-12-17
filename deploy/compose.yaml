@@ -14,6 +14,11 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     shm_size: 256m
+    # A development rebuild locks every KN table in one transaction, about 4,400 locks. The
+    # server-wide lock table holds max_locks_per_transaction x max_connections entries, so the
+    # default of 64 fits one rebuild at a time; parallel test workers each run their own
+    # (tests/worker_sizing.py). 1024 costs about 40 MB of shared memory.
+    command: ["postgres", "-c", "max_locks_per_transaction=1024"]
     stop_grace_period: 1m
     environment:
       POSTGRES_DB: kn

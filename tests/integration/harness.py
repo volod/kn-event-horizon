@@ -166,7 +166,7 @@ class ScratchSchemas:
         connection = database.connect(autocommit=True)
         try:
             connection.execute("SELECT set_config('lock_timeout', %s, false)", [LOCK_TIMEOUT])
-            scratch = cls(connection, _lock_new_token(connection))
+            scratch = cls(connection, lock_new_token(connection, SCRATCH_LOCK_CLASS))
             scratch._drop_orphans()
         except BaseException:
             connection.close()
@@ -209,13 +209,11 @@ class ScratchSchemas:
             if token == self._token:
                 # This session holds the lock, so these are leftovers of an earlier, killed run.
                 self._drop(names)
-            elif _try_lock(self._connection, token):
+            elif try_lock(self._connection, SCRATCH_LOCK_CLASS, token):
                 try:
                     self._drop(names)
                 finally:
-                    self._connection.execute(
-                        "SELECT pg_advisory_unlock(%s::int4, %s::int4)", [SCRATCH_LOCK_CLASS, token]
-                    )
+                    unlock(self._connection, SCRATCH_LOCK_CLASS, token)
 
     def _drop(self, names: Iterable[str]) -> None:
         for name in names:
@@ -223,16 +221,22 @@ class ScratchSchemas:
             self._connection.execute(statement)
 
 
-def _try_lock(connection: Connection, token: int) -> bool:
+def try_lock(connection: Connection, lock_class: int, token: int) -> bool:
+    """Take the session-level advisory lock (lock_class, token) unless another session holds it."""
     row = connection.execute(
-        "SELECT pg_try_advisory_lock(%s::int4, %s::int4)", [SCRATCH_LOCK_CLASS, token]
+        "SELECT pg_try_advisory_lock(%s::int4, %s::int4)", [lock_class, token]
     ).fetchone()
     return bool(row and row[0])
 
 
-def _lock_new_token(connection: Connection) -> int:
+def unlock(connection: Connection, lock_class: int, token: int) -> None:
+    connection.execute("SELECT pg_advisory_unlock(%s::int4, %s::int4)", [lock_class, token])
+
+
+def lock_new_token(connection: Connection, lock_class: int) -> int:
+    """Draw a random token and lock it, so that it marks a live session."""
     for _ in range(TOKEN_ATTEMPTS):
         token = secrets.randbelow(TOKEN_LIMIT)
-        if _try_lock(connection, token):
+        if try_lock(connection, lock_class, token):
             return token
-    raise HarnessError(f"no free scratch token after {TOKEN_ATTEMPTS} attempts")
+    raise HarnessError(f"no free session token after {TOKEN_ATTEMPTS} attempts")
