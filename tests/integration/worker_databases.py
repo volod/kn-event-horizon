@@ -9,6 +9,8 @@ database while it runs (`TestSession`, in the controller process). Its databases
   (`kn db upgrade`), under a second advisory lock, and closes it to connections;
 - every process clones it (`CREATE DATABASE ... TEMPLATE`), converges the platform policy on the
   clone (database privileges are not copied), and points `KN_TEST_DATABASE_URL` at it;
+- a test that needs an empty database of its own uses `scratch_database`, named
+  `kn_test_<token>_<label>_<suffix>` and dropped after the test;
 - a process drops its clone when it ends, and the session drops every database of its token;
 - a starting session drops the databases of every token whose lock is free: those of a run that
   was killed before its teardown.
@@ -20,8 +22,10 @@ worker clone, such as a nested test session, still sees the locks of the session
 
 import os
 import re
+import secrets
 import time
-from collections.abc import Iterable, MutableMapping
+from collections.abc import Iterable, Iterator, Mapping, MutableMapping
+from contextlib import contextmanager
 from types import TracebackType
 
 import sqlalchemy as sa
@@ -42,11 +46,18 @@ from tests.integration.harness import (
 )
 
 TOKEN_VARIABLE = "KN_TEST_SESSION_TOKEN"
+# pytest-xdist sets this in each worker process.
+XDIST_WORKER_VARIABLE = "PYTEST_XDIST_WORKER"
+NO_SESSION = (
+    "parallel test workers need a test session, which the controller could not open; check that "
+    "the server has the maintenance database postgres, or run in one process with "
+    "PYTEST_WORKERS=0"
+)
 DATABASE_PREFIX = "kn_test_"
 TEMPLATE_SUFFIX = "template"
-DATABASE_NAME = re.compile(
-    rf"^{DATABASE_PREFIX}([0-7][0-9a-f]{{{TOKEN_DIGITS - 1}}})_({TEMPLATE_SUFFIX}|w[0-9]+)$"
-)
+DATABASE_NAME = re.compile(rf"^{DATABASE_PREFIX}([0-7][0-9a-f]{{{TOKEN_DIGITS - 1}}})_[a-z0-9_]+$")
+SCRATCH_LABEL = re.compile(r"^[a-z][a-z0-9_]{0,29}$")
+SCRATCH_SUFFIX_BYTES = 4
 # Lock classes: "KNTD" marks a live session, "KNTB" serializes the template build.
 SESSION_LOCK_CLASS = 0x4B4E5444
 BUILD_LOCK_CLASS = 0x4B4E5442
@@ -84,6 +95,29 @@ def drop_databases(connection: Connection, names: Iterable[str]) -> None:
     for name in names:
         statement = sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(name))
         connection.execute(statement)
+
+
+@contextmanager
+def scratch_database(
+    database: IntegrationDatabase, label: str, environ: Mapping[str, str] = os.environ
+) -> Iterator[str]:
+    """Create an empty database for one test and drop it afterwards; yield its name.
+
+    In a test session it is named under the session token, so the next session drops it when a
+    killed run never reached the drop.
+    """
+    if not SCRATCH_LABEL.fullmatch(label):
+        raise ValueError(f"a test database label must match {SCRATCH_LABEL.pattern}, got {label!r}")
+    token = environ.get(TOKEN_VARIABLE, "")
+    session = f"{int(token, 16):0{TOKEN_DIGITS}x}_" if token else ""
+    name = f"{DATABASE_PREFIX}{session}{label}_{secrets.token_hex(SCRATCH_SUFFIX_BYTES)}"
+    with database.connect(autocommit=True) as admin:
+        admin.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
+    try:
+        yield name
+    finally:
+        with database.connect(autocommit=True) as admin:
+            drop_databases(admin, [name])
 
 
 class TestSession:
@@ -152,6 +186,9 @@ class WorkerDatabase:
         """Clone the session template for this process, or None outside a test session."""
         value = environ.get(TOKEN_VARIABLE, "")
         if not value:
+            # Workers that shared the configured database would rebuild each other's schemas.
+            if environ.get(XDIST_WORKER_VARIABLE):
+                raise HarnessError(NO_SESSION)
             return None
         try:
             token = int(value, 16)

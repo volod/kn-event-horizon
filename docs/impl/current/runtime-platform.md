@@ -230,7 +230,8 @@ and run only against the KN database.
   when a database is configured, the server's free connections divided by
   `CONNECTIONS_PER_WORKER` and its free lock table entries divided by `LOCKS_PER_WORKER`; never
   fewer than one. Usable memory is `MemAvailable`, or the room left under the tightest cgroup
-  `memory.max` of the process when that is smaller, minus a 2 GiB reserve. A numeric
+  `memory.max` of the process when that is smaller, minus a 2 GiB reserve; where the system
+  reports neither (no `/proc/meminfo`), memory sets no limit. A numeric
   `PYTEST_WORKERS` replaces the rule. The run prints, for example,
   `test workers: 15 workers, limited by connections (cpus 20, usable memory 37.4 GiB, free database
   connections 99, free locks 102391)`.
@@ -243,7 +244,14 @@ and run only against the KN database.
   for the programs that tests start. A process drops its clone when it ends, and the session drops
   every database of its token. A starting session drops the databases of every token whose lock
   is free, the leftovers of a killed run. All these advisory locks live in the maintenance
-  database `postgres`, so a nested test session configured with a clone still sees them.
+  database `postgres`, so a nested test session configured with a clone still sees them. When the
+  controller cannot open a session (for example, a server without `postgres`), a pytest-xdist
+  worker stops at its first integration test with that reason instead of sharing the configured
+  database; in one process the tests use the configured database as before.
+- A test that needs an empty database of its own uses `scratch_database(database, label)` from
+  `tests/integration/worker_databases.py`: it creates `kn_test_<token>_<label>_<suffix>`, yields
+  the name, and drops the database afterwards. Under the session token, a database that a killed
+  run never dropped is swept by the next session like the clones.
 - Roles: the platform policy writes a role only when it is missing or its attributes differ.
   Roles are shared by every database of the cluster; an `ALTER ROLE` in a rebuild transaction
   that is rolled back at the end of a test blocked every other worker's rebuild until then, and
@@ -253,8 +261,9 @@ and run only against the KN database.
   exclusively; PostgreSQL queues lock requests in order, so it is not starved.
 - `--run-evidence=DIR` writes `DIR/<run-id>/run.json`: worker count, sizing and host resources,
   duration, outcome counts, and peak memory of the controller, of each worker, and of the run's
-  cgroup. The local targets write to `$DATA_DIR/test-runs/`. pytest-xdist does not report
-  deselected tests to the controller, so a parallel record counts them as 0.
+  cgroup. The local targets write to `$DATA_DIR/test-runs/`. pytest-xdist workers deselect on
+  their own; each reports its count, which is the same in every worker because each collects the
+  whole suite, so serial and parallel records compare the same counts.
 - The local database runs with `max_locks_per_transaction=1024` (`deploy/compose.yaml`): a
   development rebuild holds about 4,400 locks in one transaction, and the default of 64 per
   connection gives the whole server 6,400. `tests/deploy/test_compose.py` checks that the setting
@@ -383,6 +392,9 @@ the image reference in `deploy/compose.yaml` together; `make test` checks that t
 - pytest reads the command line before it loads the plugin that defines an option: with
   `--run-evidence DIR` as two arguments it took an existing `DIR` for a test path and its
   rootdir. The Makefile writes `--run-evidence=DIR`.
+- The user systemd instance on the development host delegates only the `cpu`, `memory`, and
+  `pids` controllers, so `systemd-run --user -p AllowedCPUs=...` is ignored without a message and
+  the process keeps every CPU. `taskset` limits the affinity that the sizing rule reads.
 
 ## Known limitations
 
@@ -415,15 +427,19 @@ the image reference in `deploy/compose.yaml` together; `make test` checks that t
   it does not audit the complete role membership graph.
 - Adding a schema to the bootstrap reaches an existing volume on the next `make db-up`. Removing
   one needs `make db-reset`.
-- Tests that create a database of their own (the `engine` fixture of `tests/engine/`, the book
-  export, identity, lineage and rebuild CLI tests) drop it in their teardown; a killed run leaves
-  it behind, because only `kn_test_<token>_*` databases are swept at the next start.
 - A `serial` test waits until the running tests finish, and the other workers wait while it runs.
   Only the two `heavy` scale tests carry the marker, so the development tier never waits.
-- The memory budget per worker was measured on the 20-CPU development host. The 15 GB run limited
-  pytest with a systemd scope; the database container, whose memory grows by about 87 MB per
-  worker, ran outside it. A run on the 15 GB computer itself remains for the
-  `parallel-db-tests-implementation-audit`.
+- The memory budget per worker was measured on the 20-CPU development host. The small computer
+  was simulated there (record 0100): `taskset -c 0-7 systemd-run --user --scope -p MemoryMax=15G
+  -p MemorySwapMax=0 make ci-local` chose 8 workers and peaked at 4.5 GB in the scope. The
+  database container, whose memory grows by about 87 MB per worker, ran outside the scope, and the
+  simulation shares the development host's disk and CPU speed. A run on the 15 GB computer itself
+  would confirm the budget there; a memory kill or swapping on that computer reopens the budget.
+- Two tests take about 10 s in one process without the `heavy` marker
+  (`test_cli_merge_split_rebuild_and_reclassify`, 10.5 s, and
+  `test_rebuild_from_the_fixture_archive_with_and_without_the_ledger`, 10.4 s). They stay in the
+  development tier, which runs in parallel in about 95 s; the tier report lists them in serial
+  runs. A test that grows well past the threshold is marked.
 
 The Python governance replacement, development baseline and initial space dataset are documented
 in [data contracts](data-contracts.md) and

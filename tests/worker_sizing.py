@@ -4,7 +4,8 @@ The count is the smallest of four limits, and never less than one:
 
 - the CPUs this process may use (its affinity, and a cgroup CPU quota when one applies);
 - the memory available, `MemAvailable` or the room left under a cgroup memory limit, whichever is
-  smaller, after a reserve for the controller and the system, divided by a per-worker budget;
+  smaller, after a reserve for the controller and the system, divided by a per-worker budget (no
+  limit where the system reports neither);
 - for integration runs, the free connections of the database server divided by the connections a
   worker opens at most, and the free entries of its lock table divided by the locks a worker
   holds at most (a development rebuild locks every KN table in one transaction);
@@ -46,7 +47,8 @@ class Resources:
     """What the computer offers this run. Byte counts; None where a limit does not apply."""
 
     cpus: int
-    memory_available: int
+    # MemAvailable; None where the system does not report it (no /proc/meminfo).
+    memory_available: int | None
     cgroup_memory_room: int | None = None
     free_connections: int | None = None
     free_locks: int | None = None
@@ -60,11 +62,12 @@ class Sizing:
     resources: Resources
 
     def describe(self) -> str:
-        memory = usable_memory(self.resources) / GIB
+        usable = usable_memory(self.resources)
+        memory = "unknown" if usable is None else f"{usable / GIB:.1f} GiB"
         connections, locks = self.resources.free_connections, self.resources.free_locks
         return (
             f"{self.workers} workers, limited by {self.limited_by} "
-            f"(cpus {self.resources.cpus}, usable memory {memory:.1f} GiB, "
+            f"(cpus {self.resources.cpus}, usable memory {memory}, "
             f"free database connections {_shown(connections)}, free locks {_shown(locks)})"
         )
 
@@ -73,12 +76,16 @@ def _shown(value: int | None) -> str:
     return "n/a" if value is None else str(value)
 
 
-def usable_memory(resources: Resources) -> int:
-    room = resources.cgroup_memory_room
-    available = (
-        resources.memory_available if room is None else min(room, resources.memory_available)
-    )
-    return max(available - MEMORY_RESERVE_BYTES, 0)
+def usable_memory(resources: Resources) -> int | None:
+    """Memory left for workers after the reserve, or None when the system reports none."""
+    known = [
+        value
+        for value in (resources.memory_available, resources.cgroup_memory_room)
+        if value is not None
+    ]
+    if not known:
+        return None
+    return max(min(known) - MEMORY_RESERVE_BYTES, 0)
 
 
 def size_workers(resources: Resources, *, integration: bool, override: str | None = None) -> Sizing:
@@ -86,7 +93,10 @@ def size_workers(resources: Resources, *, integration: bool, override: str | Non
     if override is not None and override.strip().isdigit():
         return Sizing(int(override), "override", resources)
     budget = INTEGRATION_WORKER_BYTES if integration else UNIT_WORKER_BYTES
-    limits = {"cpu": resources.cpus, "memory": usable_memory(resources) // budget}
+    limits = {"cpu": resources.cpus}
+    usable = usable_memory(resources)
+    if usable is not None:
+        limits["memory"] = usable // budget
     if integration and resources.free_connections is not None:
         free = resources.free_connections - CONNECTION_RESERVE
         limits["connections"] = free // CONNECTIONS_PER_WORKER
@@ -159,7 +169,7 @@ def host_resources(
     meminfo = _read(proc / "meminfo")
     return Resources(
         cpus=min(cpus or 1, quota or cpus or 1),
-        memory_available=meminfo_available(meminfo) if meminfo else UNIT_WORKER_BYTES,
+        memory_available=meminfo_available(meminfo) if meminfo else None,
         cgroup_memory_room=cgroup_memory_room(directory, cgroup_root),
         free_connections=free_connections,
         free_locks=free_locks,

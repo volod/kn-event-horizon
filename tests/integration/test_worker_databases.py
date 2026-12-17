@@ -1,5 +1,6 @@
 """Parallel test processes: isolated worker databases, and their cleanup after a run or a kill."""
 
+import json
 import multiprocessing
 import os
 import re
@@ -28,6 +29,8 @@ from tests.integration.worker_databases import (
     TOKEN_VARIABLE,
     TestSession,
     WorkerDatabase,
+    coordination,
+    scratch_database,
     session_databases,
 )
 
@@ -35,16 +38,23 @@ ROOT = Path(__file__).resolve().parents[2]
 BARRIER_SECONDS = 120
 EXIT_SECONDS = 30
 NESTED_TESTS = ("tests/integration/test_harness_guard.py", "tests/integration/test_roles.py")
+DESELECTED_TEST = "test_no_kn_role_can_log_in"
 SESSION_LINE = re.compile(r"test databases: session ([0-9a-f]{8})")
-# Opens a session and a worker clone, reports the token, and waits to be killed.
+# Opens a session, a worker clone and a test's own database, reports the token, and waits to be
+# killed.
 KILLED_SESSION = """
 import os, sys, time
 from tests.integration.harness import IntegrationDatabase
-from tests.integration.worker_databases import TOKEN_VARIABLE, TestSession, WorkerDatabase
+from tests.integration.worker_databases import (
+    TOKEN_VARIABLE, TestSession, WorkerDatabase, scratch_database
+)
 
 base = IntegrationDatabase.from_environment(os.environ)
 session = TestSession.open(base)
-WorkerDatabase.open(base, {TOKEN_VARIABLE: f"{session.token:x}"})
+environ = {TOKEN_VARIABLE: f"{session.token:x}"}
+WorkerDatabase.open(base, environ)
+probe = scratch_database(base, "probe", environ)
+probe.__enter__()
 print(f"{session.token:x}", flush=True)
 time.sleep(600)
 """
@@ -151,9 +161,9 @@ def test_the_databases_of_a_killed_session_are_dropped_at_the_next_start(
         child.wait(EXIT_SECONDS)
         child.stdout.close()
     left = _names(integration_database, token)
-    assert len(left) == 2
+    assert len(left) == 3
     # The server ends the killed client's backend, and with it the session lock, shortly after.
-    with integration_database.connect(autocommit=True) as connection:
+    with coordination(integration_database).connect(autocommit=True) as connection:
         deadline = time.monotonic() + EXIT_SECONDS
         while not try_lock(connection, SESSION_LOCK_CLASS, token):
             assert time.monotonic() < deadline, "the killed session still holds its lock"
@@ -168,11 +178,12 @@ def test_the_databases_of_a_killed_session_are_dropped_at_the_next_start(
 
 
 def test_a_passing_parallel_session_leaves_no_database(
-    integration_database: IntegrationDatabase,
+    integration_database: IntegrationDatabase, tmp_path: Path
 ) -> None:
+    arguments = ["-n", "2", "-k", f"not {DESELECTED_TEST}", f"--run-evidence={tmp_path}"]
     with nested_session_environment() as nested_tmp:
         result = subprocess.run(
-            [sys.executable, "-m", "pytest", "-p", "no:cacheprovider", "-n", "2", *NESTED_TESTS],
+            [sys.executable, "-m", "pytest", "-p", "no:cacheprovider", *arguments, *NESTED_TESTS],
             env={**_environment(integration_database), **nested_tmp},
             cwd=ROOT,
             stdin=subprocess.DEVNULL,
@@ -186,3 +197,18 @@ def test_a_passing_parallel_session_leaves_no_database(
     assert match, result.stdout
     assert " passed" in result.stdout
     assert _names(integration_database, int(match[1], 16)) == []
+    (record,) = tmp_path.glob("*/run.json")
+    outcomes = json.loads(record.read_text(encoding="ascii"))["outcomes"]
+    assert outcomes["deselected"] == 1 and outcomes["failed"] == 0
+
+
+def test_a_test_database_is_named_under_the_session_and_dropped_after_the_test(
+    integration_database: IntegrationDatabase, test_session: TestSession
+) -> None:
+    environ = {TOKEN_VARIABLE: f"{test_session.token:x}"}
+    with scratch_database(integration_database, "probe", environ) as name:
+        assert name.startswith(f"kn_test_{test_session.token:08x}_probe_")
+        assert _names(integration_database, test_session.token) == [name]
+        with integration_database.connect(dbname=name) as connection:
+            assert connection.execute("SELECT current_database()").fetchone() == (name,)
+    assert _names(integration_database, test_session.token) == []

@@ -34,32 +34,6 @@ archive.
 
 ## Implementation Tasks
 
-### Fast parallel database tests -- `parallel-db-tests`
-
-#### parallel-db-tests-implementation-audit
-
-Parallel test runs touch shared server state, so isolation, cleanup, and resource limits must hold
-before the faster tiers are trusted.
-
-- Serves: `runtime-platform` -- [Runtime platform](../design/spec.md#runtime-platform)
-- Agent status: CLEAR
-- Execution stage: DELIVERY
-- Dependencies: The accepted [task record](records/0099-parallel-db-tests-parallel-integration-tests.md)
-  of the group, the current [parallel runs](current/runtime-platform.md#parallel-runs), and the
-  [implementation audit](../guide/planning-workflow.md#implementation-audits) checks. The 15 GB run
-  of the record limited pytest with a cgroup scope while the database container ran outside it;
-  a run on the 15 GB computer itself confirms the sizing there.
-- User-visible outcome: The audit record gives every check a result and every finding a
-  disposition, and the current-state page lists known limitations.
-- Scope boundary: Focus: isolation between workers, role and grant races, cleanup after a killed
-  run, the sizing rule on a small host, and identical results between serial and parallel runs.
-  Fixes only; new behavior becomes plan tasks.
-- Data and artifact paths: The task record and `$DATA_DIR/test-runs/`.
-- Execution path: Reproduce the member gates from the record, including one parallel and one serial
-  `make ci-local` and the 15 GB run.
-- Acceptance gates: The six audit checks have results, and no blocker remains open.
-- Documentation target: [Runtime platform](current/runtime-platform.md#where-tests-run).
-
 ### InvenTree adapter and upgrade -- `inventree-exchange`
 
 #### provide-inventree-instance-access

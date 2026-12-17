@@ -2,12 +2,10 @@
 
 import json
 import logging
-import secrets
 from pathlib import Path
 
 import pytest
 import sqlalchemy as sa
-from psycopg import sql
 
 from kn import cli, operations
 from kn.db.rebuild import rebuild
@@ -16,6 +14,7 @@ from kn.evidence.store import evidence_tables, record
 from tests.e2e.test_lineage_cli import GOLDENS, rendered
 from tests.identity.lineage_fixtures import CASES, build
 from tests.integration.harness import IntegrationDatabase
+from tests.integration.worker_databases import scratch_database
 
 
 def test_the_cli_reads_identity_and_evidence(
@@ -28,7 +27,6 @@ def test_the_cli_reads_identity_and_evidence(
     fixture = build(data_dir)
     expected = json.loads(GOLDENS.read_text("ascii"))
     machine = rendered(tmp_path / "memory")
-    name = f"kn_lineage_{secrets.token_hex(8)}"
     monkeypatch.setenv("KN_ENVIRONMENT", "development")
     monkeypatch.setenv("DATA_DIR", str(data_dir))
     engine = sa.create_engine(
@@ -44,8 +42,7 @@ def test_the_cli_reads_identity_and_evidence(
 
     monkeypatch.setattr(operations, "SqlEvidenceRows", Recorded)
     caplog.set_level(logging.INFO, logger="kn.operator")
-    with integration_database.connect(autocommit=True) as admin:
-        admin.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
+    with scratch_database(integration_database, "lineage") as name:
         try:
             with engine.begin() as connection:
                 rebuild(connection, data_dir=data_dir)
@@ -64,4 +61,3 @@ def test_the_cli_reads_identity_and_evidence(
             assert modes and set(modes) == {"on"}
         finally:
             engine.dispose()
-            admin.execute(sql.SQL("DROP DATABASE {} WITH (FORCE)").format(sql.Identifier(name)))

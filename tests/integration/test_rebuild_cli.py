@@ -1,12 +1,10 @@
 """Run the normal rebuild command through committed transactions in a temporary database."""
 
 import json
-import secrets
 from pathlib import Path
 
 import pytest
 import sqlalchemy as sa
-from psycopg import sql
 from sqlalchemy.engine import Engine
 
 from kn import cli, operations
@@ -18,6 +16,7 @@ from kn.review.targets import ContractResolver
 from tests.integration.harness import IntegrationDatabase
 from tests.integration.review_fixtures import SATCOM, TERMINAL, approve, assert_stamps, first
 from tests.integration.test_rebuild import catalog
+from tests.integration.worker_databases import scratch_database
 
 
 @pytest.mark.heavy
@@ -28,12 +27,10 @@ def test_cli_rebuild_commits_repeatably_and_released_guard_preserves_data(
     source_package: Path,
     tmp_path: Path,
 ) -> None:
-    name = f"kn_rebuild_test_{secrets.token_hex(8)}"
     engine = sa.create_engine(
         "postgresql+psycopg://", creator=lambda: integration_database.connect(dbname=name)
     )
-    with integration_database.connect(autocommit=True) as admin:
-        admin.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
+    with scratch_database(integration_database, "rebuild_test") as name:
         try:
             monkeypatch.setattr(operations, "engine_from_env", lambda: engine)
             monkeypatch.setattr(satcom_operations, "engine_from_env", lambda: engine)
@@ -55,7 +52,6 @@ def test_cli_rebuild_commits_repeatably_and_released_guard_preserves_data(
             assert '"code": "E_INPUT"' in caplog.text
         finally:
             engine.dispose()
-            admin.execute(sql.SQL("DROP DATABASE {} WITH (FORCE)").format(sql.Identifier(name)))
 
 
 def _assert_satcom_review_replay(

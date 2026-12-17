@@ -15,6 +15,11 @@ from tests.integration.harness import (
     HarnessError,
     IntegrationDatabase,
 )
+from tests.integration.worker_databases import (
+    TOKEN_VARIABLE,
+    XDIST_WORKER_VARIABLE,
+    WorkerDatabase,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 SECRET = "s3cret-sentinel"
@@ -196,3 +201,16 @@ def test_unit_runs_deselect_a_heavy_test(tmp_path: Path) -> None:
 
     assert result.returncode == 0, result.stdout + result.stderr
     assert "1 passed, 1 deselected" in result.stdout
+
+
+def test_a_parallel_worker_without_a_test_session_stops_instead_of_sharing_a_database() -> None:
+    database = IntegrationDatabase("dbname=kn")
+
+    with pytest.raises(HarnessError, match="parallel test workers need a test session"):
+        WorkerDatabase.open(database, {XDIST_WORKER_VARIABLE: "gw0"})
+    assert WorkerDatabase.open(database, {}) is None
+
+
+def test_a_malformed_session_token_is_refused_before_connecting() -> None:
+    with pytest.raises(HarnessError, match="not a session token"):
+        WorkerDatabase.open(IntegrationDatabase("dbname=kn"), {TOKEN_VARIABLE: "not-hex"})

@@ -1,7 +1,6 @@
 """A rebuild that is killed midway leaves the previous committed schemas in use."""
 
 import os
-import secrets
 import signal
 import subprocess
 import sys
@@ -10,7 +9,6 @@ from pathlib import Path
 
 import pytest
 import sqlalchemy as sa
-from psycopg import sql
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import OperationalError
 
@@ -18,6 +16,7 @@ from kn import cli, operations
 from kn.db.governance import verify
 from tests.integration.harness import IntegrationDatabase
 from tests.integration.test_rebuild import catalog
+from tests.integration.worker_databases import scratch_database
 
 ROOT = Path(__file__).resolve().parents[2]
 PROBE = "kn_rebuild_interrupt_probe"
@@ -78,12 +77,10 @@ def _wait_for_exit(engine: Engine, pid: int) -> None:
 def test_a_killed_rebuild_leaves_the_previous_schemas_in_use(
     integration_database: IntegrationDatabase, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    name = f"kn_rebuild_kill_{secrets.token_hex(8)}"
     engine = sa.create_engine(
         "postgresql+psycopg://", creator=lambda: integration_database.connect(dbname=name)
     )
-    with integration_database.connect(autocommit=True) as admin:
-        admin.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
+    with scratch_database(integration_database, "rebuild_kill") as name:
         try:
             monkeypatch.setattr(operations, "engine_from_env", lambda: engine)
             monkeypatch.setenv("KN_ENVIRONMENT", "development")
@@ -120,4 +117,3 @@ def test_a_killed_rebuild_leaves_the_previous_schemas_in_use(
                 assert connection.scalar(sa.text(kept)) == 0
         finally:
             engine.dispose()
-            admin.execute(sql.SQL("DROP DATABASE {} WITH (FORCE)").format(sql.Identifier(name)))

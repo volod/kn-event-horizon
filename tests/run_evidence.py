@@ -29,6 +29,9 @@ class RunFacts:
     duration_seconds: float
     worker_peaks: Sequence[int]
     sizing: Sizing | None
+    # pytest-xdist workers deselect on their own and do not report it; each collects the whole
+    # suite, so each reports the same count.
+    worker_deselected: Sequence[int] = ()
 
 
 def peak_rss(who: int = resource.RUSAGE_SELF) -> int:
@@ -51,10 +54,13 @@ def cgroup_peak(proc_cgroup: Path = Path("/proc/self/cgroup")) -> dict[str, obje
     return {"cgroup": f"/{directory.relative_to(CGROUP_ROOT)}", "memory_peak_bytes": peak}
 
 
-def outcome_counts(config: pytest.Config) -> dict[str, int]:
+def outcome_counts(config: pytest.Config, worker_deselected: Sequence[int] = ()) -> dict[str, int]:
     reporter = config.pluginmanager.get_plugin("terminalreporter")
     stats = getattr(reporter, "stats", {})
-    return {outcome: len(stats.get(outcome, ())) for outcome in OUTCOMES}
+    counts = {outcome: len(stats.get(outcome, ())) for outcome in OUTCOMES}
+    if worker_deselected:
+        counts["deselected"] = max(worker_deselected)
+    return counts
 
 
 def write_evidence(config: pytest.Config, directory: Path, facts: RunFacts) -> Path:
@@ -65,7 +71,7 @@ def write_evidence(config: pytest.Config, directory: Path, facts: RunFacts) -> P
         "markexpr": config.option.markexpr,
         "workers": getattr(config.option, "numprocesses", None) or 0,
         "duration_seconds": round(facts.duration_seconds, 1),
-        "outcomes": outcome_counts(config),
+        "outcomes": outcome_counts(config, facts.worker_deselected),
         "host": vars(host_resources()),
         "peak_memory": {
             "controller_rss_bytes": peak_rss(),

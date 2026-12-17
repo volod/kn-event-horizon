@@ -23,7 +23,9 @@ def test_the_record_holds_workers_outcomes_peaks_and_sizing(tmp_path: Path) -> N
     sizing = Sizing(4, "memory", Resources(cpus=8, memory_available=10 * GIB))
     config = _config({"passed": [object()] * 3, "skipped": [object()]})
 
-    path = write_evidence(config, tmp_path, RunFacts(12.34, [GIB, 2 * GIB], sizing))
+    path = write_evidence(
+        config, tmp_path, RunFacts(12.34, [GIB, 2 * GIB], sizing, worker_deselected=[7, 7])
+    )
 
     record: dict[str, Any] = json.loads(path.read_text(encoding="ascii"))
     assert path.parent.parent == tmp_path and path.name == "run.json"
@@ -33,6 +35,8 @@ def test_the_record_holds_workers_outcomes_peaks_and_sizing(tmp_path: Path) -> N
     assert record["peak_memory"]["largest_worker_rss_bytes"] == 2 * GIB
     assert record["peak_memory"]["worker_rss_bytes_total"] == 3 * GIB
     assert record["sizing"]["limited_by"] == "memory"
+    # Workers deselect on their own; each collects the whole suite, so each reports the same count.
+    assert record["outcomes"]["deselected"] == 7
     assert record["markexpr"] == "integration and not heavy"
 
 

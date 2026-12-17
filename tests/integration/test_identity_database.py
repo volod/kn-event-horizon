@@ -1,12 +1,10 @@
 """Committed CLI rebuilds after database loss and concurrent SQL-backed minting."""
 
-import secrets
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
 import sqlalchemy as sa
-from psycopg import sql
 from sqlalchemy.exc import DBAPIError
 
 from kn import cli, operations
@@ -18,6 +16,7 @@ from tests.identity.test_journal import mint
 from tests.integration.harness import IntegrationDatabase
 from tests.integration.identity_fixtures import seed_identity_fixture
 from tests.integration.test_model_baseline import _snapshot
+from tests.integration.worker_databases import scratch_database
 
 
 @pytest.mark.heavy
@@ -26,14 +25,12 @@ def test_cli_after_database_drop_preserves_complete_identity_projection(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    name = f"kn_identity_drop_{secrets.token_hex(8)}"
     journal = Journal(tmp_path)
     monkeypatch.setenv("KN_ENVIRONMENT", "development")
     monkeypatch.setenv("DATA_DIR", str(tmp_path))
     snapshots = []
-    with integration_database.connect(autocommit=True) as admin:
-        for run in range(3):
-            admin.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
+    for run in range(3):
+        with scratch_database(integration_database, "identity_drop") as name:
             engine = sa.create_engine(
                 "postgresql+psycopg://", creator=lambda: integration_database.connect(dbname=name)
             )
@@ -63,7 +60,6 @@ def test_cli_after_database_drop_preserves_complete_identity_projection(
                     snapshots.append(_snapshot(connection, [store.contract()]))
             finally:
                 engine.dispose()
-                admin.execute(sql.SQL("DROP DATABASE {} WITH (FORCE)").format(sql.Identifier(name)))
     assert snapshots[0] == snapshots[1] == snapshots[2]
     assert len(journal.read()) == 20
 
@@ -73,14 +69,12 @@ def test_concurrent_sql_writers_mint_once_and_reject_unsupported_isolation(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    name = f"kn_identity_concurrency_{secrets.token_hex(8)}"
     journal = Journal(tmp_path)
     monkeypatch.setenv("KN_ENVIRONMENT", "development")
     engine = sa.create_engine(
         "postgresql+psycopg://", creator=lambda: integration_database.connect(dbname=name)
     )
-    with integration_database.connect(autocommit=True) as admin:
-        admin.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
+    with scratch_database(integration_database, "identity_concurrency") as name:
         try:
             with engine.begin() as connection:
                 rebuild(connection, data_dir=tmp_path)
@@ -115,7 +109,6 @@ def test_concurrent_sql_writers_mint_once_and_reject_unsupported_isolation(
                 store.replay(connection, journal)
         finally:
             engine.dispose()
-            admin.execute(sql.SQL("DROP DATABASE {} WITH (FORCE)").format(sql.Identifier(name)))
 
 
 def test_caught_sql_failure_restores_projection_and_pending_mint_replays(

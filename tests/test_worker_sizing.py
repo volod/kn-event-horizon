@@ -121,3 +121,12 @@ def test_cgroup_helpers_without_limits() -> None:
     assert cgroup_cpu_quota(missing / "a", missing) is None
     with pytest.raises(ValueError, match="MemAvailable"):
         meminfo_available("MemTotal: 1 kB\n")
+
+
+def test_unknown_memory_does_not_limit_the_count(tmp_path: Path) -> None:
+    # Without /proc (not Linux), memory is unknown rather than zero.
+    resources = host_resources(proc=tmp_path / "no-proc", cgroup_root=tmp_path / "no-cgroup")
+    assert resources.memory_available is None
+    sizing = size_workers(Resources(cpus=6, memory_available=None), integration=False)
+    assert (sizing.workers, sizing.limited_by) == (6, "cpu")
+    assert "usable memory unknown" in sizing.describe()

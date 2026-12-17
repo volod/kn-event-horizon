@@ -12,14 +12,12 @@ import shutil
 import zipfile
 from collections.abc import Callable, Iterator
 from pathlib import Path
-from secrets import token_hex
 from typing import Any
 
 import pytest
 import sqlalchemy as sa
 import yaml
 from book_ocr.testing.knowledge_package import write_fixture_package
-from psycopg import sql
 from sqlalchemy.engine import RowMapping
 
 from kn import operations
@@ -32,6 +30,7 @@ from kn.review import operator as review_operator
 from kn.review.store import decision_table
 from kn.sources.config import evidence as config_evidence
 from tests.integration.harness import IntegrationDatabase
+from tests.integration.worker_databases import scratch_database
 from tests.sources.lifecycle_support import stage_profile, stage_registry
 
 TEMPLATE = Path(__file__).parents[2] / "docs/guide/templates/book-source.yaml"
@@ -178,7 +177,6 @@ def database(
             }
         )
     registry.write_text(yaml.safe_dump(config), encoding="ascii")
-    name = f"kn_book_{token_hex(8)}"
     engine = sa.create_engine(
         "postgresql+psycopg://", creator=lambda: integration_database.connect(dbname=name)
     )
@@ -189,14 +187,12 @@ def database(
     monkeypatch.setenv("DATA_DIR", str(tmp_path))
     monkeypatch.setenv("KN_RAW_ARCHIVE_DIR", str(tmp_path / "archive"))
     monkeypatch.setenv("KN_RAW_INDEX_DIR", "")
-    with integration_database.connect(autocommit=True) as admin:
-        admin.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
+    with scratch_database(integration_database, "book") as name:
         try:
             invoke(caplog, "db", "rebuild")
             yield engine, source
         finally:
             engine.dispose()
-            admin.execute(sql.SQL("DROP DATABASE {} WITH (FORCE)").format(sql.Identifier(name)))
 
 
 def invoke(caplog: pytest.LogCaptureFixture, *args: str, code: int = 0) -> dict[str, Any]:

@@ -43,6 +43,8 @@ _SESSION = pytest.StashKey[TestSession]()
 _SIZING = pytest.StashKey[Sizing]()
 _STARTED = pytest.StashKey[float]()
 _WORKER_PEAKS = pytest.StashKey[list[int]]()
+_WORKER_DESELECTED = pytest.StashKey[list[int]]()
+_DESELECTED = pytest.StashKey[int]()
 _LOCK = pytest.StashKey[Connection]()
 
 
@@ -69,6 +71,8 @@ def pytest_configure(config: pytest.Config) -> None:
     )
     config.stash[_STARTED] = time.monotonic()
     config.stash[_WORKER_PEAKS] = []
+    config.stash[_WORKER_DESELECTED] = []
+    config.stash[_DESELECTED] = 0
     # Read before a worker points KN_TEST_DATABASE_URL at its clone.
     base = config.stash[_BASE] = _base_database()
     if base is None or is_worker(config) or os.environ.get(TOKEN_VARIABLE):
@@ -96,6 +100,7 @@ def pytest_unconfigure(config: pytest.Config) -> None:
             time.monotonic() - config.stash[_STARTED],
             config.stash.get(_WORKER_PEAKS, []),
             config.stash.get(_SIZING, None),
+            config.stash.get(_WORKER_DESELECTED, []),
         )
         write_evidence(config, Path(directory), facts)
 
@@ -186,10 +191,20 @@ def pytest_sessionfinish(session: pytest.Session) -> None:
     workeroutput = getattr(session.config, "workeroutput", None)
     if workeroutput is not None:
         workeroutput["peak_rss_bytes"] = peak_rss()
+        workeroutput["deselected"] = session.config.stash.get(_DESELECTED, 0)
 
 
 @pytest.hookimpl(optionalhook=True)
 def pytest_testnodedown(node: Any, error: object) -> None:
-    peak = getattr(node, "workeroutput", {}).get("peak_rss_bytes")
+    output = getattr(node, "workeroutput", {})
+    peak, deselected = output.get("peak_rss_bytes"), output.get("deselected")
     if isinstance(peak, int):
         node.config.stash[_WORKER_PEAKS].append(peak)
+    if isinstance(deselected, int):
+        node.config.stash[_WORKER_DESELECTED].append(deselected)
+
+
+def pytest_deselected(items: list[pytest.Item]) -> None:
+    if items:
+        config = items[0].config
+        config.stash[_DESELECTED] = config.stash.get(_DESELECTED, 0) + len(items)

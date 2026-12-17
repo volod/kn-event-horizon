@@ -2,12 +2,10 @@
 
 import json
 import logging
-import secrets
 from pathlib import Path
 
 import pytest
 import sqlalchemy as sa
-from psycopg import sql
 from sqlalchemy.engine import Connection
 from sqlalchemy.exc import DBAPIError
 
@@ -23,6 +21,7 @@ from kn.review.protocol import Reviewer
 from tests.identity.fixtures import KEY, NOW, OTHER, A, B, C, D, E, history
 from tests.integration.harness import IntegrationDatabase
 from tests.integration.test_model_baseline import _snapshot
+from tests.integration.worker_databases import scratch_database
 
 REVIEWER = Reviewer("local:fixture-reviewer", "human", True, frozenset({"workflow"}))
 
@@ -78,7 +77,6 @@ def test_cli_merge_split_rebuild_and_reclassify(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     journal = _journal(tmp_path)
-    name = f"kn_lifecycle_{secrets.token_hex(8)}"
     monkeypatch.setenv("KN_ENVIRONMENT", "development")
     monkeypatch.setenv("DATA_DIR", str(tmp_path))
     monkeypatch.setattr(operator, "local_reviewer", lambda *args: REVIEWER)
@@ -86,8 +84,7 @@ def test_cli_merge_split_rebuild_and_reclassify(
         "postgresql+psycopg://", creator=lambda: integration_database.connect(dbname=name)
     )
     monkeypatch.setattr(operator, "engine_from_env", lambda: engine)
-    with integration_database.connect(autocommit=True) as admin:
-        admin.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
+    with scratch_database(integration_database, "lifecycle") as name:
         try:
             with engine.begin() as connection:
                 rebuild(connection, data_dir=tmp_path)
@@ -107,7 +104,6 @@ def test_cli_merge_split_rebuild_and_reclassify(
                     assert _decision_ids(connection) == ids
         finally:
             engine.dispose()
-            admin.execute(sql.SQL("DROP DATABASE {} WITH (FORCE)").format(sql.Identifier(name)))
 
 
 def _merge_and_split(journal: Journal, caplog: pytest.LogCaptureFixture) -> tuple[dict, ...]:
