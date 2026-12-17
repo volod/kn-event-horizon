@@ -16,6 +16,7 @@ from kn.books.locators import parse_locator
 from tests.books.conftest import PACKAGE_ENV, copy_package, invoke, projection, zip_of
 
 
+@pytest.mark.heavy
 def test_book_run_replays_offline_and_rebuilds(
     database: tuple[sa.Engine, Path],
     package_dir: Path,

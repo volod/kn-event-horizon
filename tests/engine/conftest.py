@@ -7,14 +7,12 @@ from contextlib import suppress
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from secrets import token_hex
 from threading import Thread
 from typing import Any
 
 import pytest
 import sqlalchemy as sa
 import yaml
-from psycopg import sql
 
 import kn.domains.space
 from kn.contracts.document import read_document
@@ -22,6 +20,7 @@ from kn.db.rebuild import rebuild
 from kn.engine import runner
 from kn.engine.http import network
 from tests.integration.harness import ROOT, IntegrationDatabase
+from tests.integration.worker_databases import scratch_database
 from tests.sources.lifecycle_support import PAYLOAD, stage_profile, stage_registry
 from tests.sources.lifecycle_support import SOURCE as SOURCE
 
@@ -165,19 +164,16 @@ def engine(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> Iterator[sa.Engine]:
-    name = f"kn_engine_{token_hex(8)}"
-    database = sa.create_engine(
-        "postgresql+psycopg://",
-        creator=lambda: integration_database.connect(dbname=name),
-    )
     monkeypatch.setenv("KN_ENVIRONMENT", "development")
     monkeypatch.setenv("DATA_DIR", str(tmp_path))
-    monkeypatch.setattr(runner, "engine_from_env", lambda: database)
-    with integration_database.connect(autocommit=True) as admin:
-        admin.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
+    with scratch_database(integration_database, "engine") as name:
+        database = sa.create_engine(
+            "postgresql+psycopg://",
+            creator=lambda: integration_database.connect(dbname=name),
+        )
+        monkeypatch.setattr(runner, "engine_from_env", lambda: database)
         try:
             build_database(database, tmp_path)
             yield database
         finally:
             database.dispose()
-            admin.execute(sql.SQL("DROP DATABASE {} WITH (FORCE)").format(sql.Identifier(name)))

@@ -17,9 +17,11 @@ def connection() -> MagicMock:
 
 def test_python_platform_generates_safe_policy_and_owns_default_grants() -> None:
     conn = connection()
-    conn.scalar.side_effect = ["kn", *([False] * 36)]
+    # None: no such role yet.
+    conn.scalar.side_effect = ["kn", *([None] * 36)]
     platform.apply_platform(conn)
     statements = [str(call.args[0]) for call in conn.execute.call_args_list]
+    assert sum(statement.startswith("ALTER ROLE ") for statement in statements) == 36
     assert "pg_advisory_xact_lock" in statements[0]
     assert statements.count("CREATE EXTENSION IF NOT EXISTS postgis WITH SCHEMA public") == 1
     assert "REVOKE ALL ON DATABASE kn FROM PUBLIC" in statements
@@ -36,6 +38,22 @@ def test_python_platform_generates_safe_policy_and_owns_default_grants() -> None
         "GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA space TO kn_space_loader"
         in statements
     )
+
+
+def test_converged_roles_are_not_written_and_drifted_roles_are_altered() -> None:
+    # Roles are shared by every database of the cluster; rewriting an unchanged one would block
+    # or fail a concurrent deployment in another database.
+    conn = connection()
+    conn.scalar.side_effect = ["kn", False, *([True] * 35)]
+    platform.apply_platform(conn)
+    statements = [str(call.args[0]) for call in conn.execute.call_args_list]
+    roles = [item for item in statements if item.startswith(("CREATE ROLE ", "ALTER ROLE "))]
+    assert roles == [
+        "ALTER ROLE kn_system_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION "
+        "NOBYPASSRLS INHERIT"
+    ]
+    query = str(conn.scalar.call_args_list[1].args[0].compile(dialect=postgresql.dialect()))
+    assert "rolinherit" in query and "NOT pg_catalog.pg_roles.rolsuper" in query
 
 
 def test_upgrade_is_alembic_upgrade_head_in_the_caller_transaction(

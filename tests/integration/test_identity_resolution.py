@@ -69,6 +69,7 @@ def _merge_then_split(connection: Connection, journal: Journal, config: Profile)
     return receipts
 
 
+@pytest.mark.heavy
 def test_merge_split_and_name_only_match_reproduce_across_rebuilds(
     rebuild_connection: Connection, tmp_path: Path
 ) -> None:

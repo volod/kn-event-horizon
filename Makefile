@@ -10,15 +10,28 @@ DATA_ROOT := $(shell source "$(PROJECT_ROOT)/scripts/shared/common.sh" && kn_loa
 	printf '%s' "$$DATA_DIR")
 $(if $(DATA_ROOT),,$(error cannot resolve DATA_DIR with scripts/shared/common.sh))
 PYTEST_CACHE := -o "cache_dir=$(DATA_ROOT)/cache/pytest"
-# GitHub Actions runs only the lightweight unit tests. Tests that need a service endpoint
-# (integration) or large memory or a long run time (heavy) run only locally. tests/conftest.py
-# defines the same expressions, and tests/deploy/test_ci_workflow.py checks that they agree.
+# Three test tiers. GitHub Actions runs only the lightweight unit tests (make ci). Development adds
+# the database integration tests that are not heavy (make ci-dev). The full suite adds the tests
+# that need large memory or a long run time (heavy) and the Jena check (make ci-local).
+# tests/conftest.py defines the same expressions, and tests/deploy/test_ci_workflow.py checks that
+# they agree.
 UNIT_TESTS := not integration and not heavy
+DEV_TESTS := integration and not heavy
 LOCAL_TESTS := integration or heavy
-# pytest with the integration database of make db-up configured.
+# Tests run in parallel processes (pytest-xdist). With auto, tests/worker_sizing.py sizes the count
+# from the CPUs, the available memory and, for database runs, the server's free connections and
+# lock table; a number overrides it, and PYTEST_WORKERS=0 runs one process.
+PYTEST_WORKERS ?= auto
+PARALLEL := -n $(PYTEST_WORKERS)
+# pytest against the integration database, each worker on a clone of its own. A database that is
+# not running is started for the run and stopped when it ends; one that is already running
+# (make db-up) stays up. Each run records its workers, resources and duration under test-runs/.
+# --run-evidence=DIR stays one argument: pytest reads the command line before it loads the plugin
+# that defines the option, and would take a separate value for a test path.
 LOCAL_PYTEST = test -x "$(PY)" || { echo "ERROR: run 'make bootstrap' first"; exit 1; }; \
-	source "$(PROJECT_ROOT)/scripts/shared/common.sh"; kn_load_env; kn_db_test_env || exit 1; \
-	"$(PY)" -m pytest $(PYTEST_CACHE)
+	source "$(PROJECT_ROOT)/scripts/shared/common.sh"; kn_load_env; \
+	kn_with_test_database "$(PY)" -m pytest $(PYTEST_CACHE) $(PARALLEL) \
+	--run-evidence="$(DATA_ROOT)/test-runs"
 BILINGUAL_PYTEST = mkdir -p "$(DATA_ROOT)/e2e"; \
 	artifact_dir=$$(mktemp -d "$(DATA_ROOT)/e2e/bilingual-XXXXXXXX") || exit 1; \
 	"$(PY)" -m pytest $(PYTEST_CACHE) tests/e2e tests/i18n --e2e-artifacts "$$artifact_dir"
@@ -29,7 +42,7 @@ export MYPY_CACHE_DIR := $(DATA_ROOT)/cache/mypy
 .DEFAULT_GOAL := help
 
 .PHONY: help bootstrap venv lock run doctor format format-check lint typecheck test coverage \
-	test-integration ci-local skos-reference-tools skos-reference-check \
+	test-integration test-heavy ci-dev ci-local skos-reference-tools skos-reference-check \
 	complexity-gate shell-lint-gate fixture-check lint-md lint-doc-links lint-spec-plan plan-status \
 	ci-checks ci ci-github build quality code-quality quality-report \
 	db-up db-down db-reset db-verify
@@ -74,14 +87,17 @@ lint: ## Run Ruff lint checks
 typecheck: ## Run mypy over production code
 	@"$(VENV)/bin/mypy" --python-version "$(PYTHON_VERSION)"
 
-test: ## Run the lightweight unit tests, the set that GitHub Actions runs
-	@"$(PY)" -m pytest $(PYTEST_CACHE) -m "$(UNIT_TESTS)"
+test: ## Run the lightweight unit tests in parallel, the set that GitHub Actions runs
+	@"$(PY)" -m pytest $(PYTEST_CACHE) $(PARALLEL) -m "$(UNIT_TESTS)"
 
 coverage: ## Run the lightweight unit tests and enforce the coverage floor
-	@"$(PY)" -m pytest $(PYTEST_CACHE) -m "$(UNIT_TESTS)" --cov=kn --cov-report=term-missing
+	@"$(PY)" -m pytest $(PYTEST_CACHE) $(PARALLEL) -m "$(UNIT_TESTS)" --cov=kn --cov-report=term-missing
 
-test-integration: ## Run the database integration tests locally against make db-up
-	@$(LOCAL_PYTEST) -m integration
+test-integration: ## Run the database integration tests that are not heavy, in parallel (starts the database if needed)
+	@$(LOCAL_PYTEST) -m "$(DEV_TESTS)"
+
+test-heavy: ## Run the heavy tests: long runs, scale, and large memory (starts the database if needed)
+	@$(LOCAL_PYTEST) -m heavy
 
 .PHONY: model-baseline
 model-baseline: ## Check registered-model fixture rebuilds and retain evidence (make db-up first)
@@ -128,7 +144,10 @@ ci: ci-checks test ## Run the required gate: checks and lightweight unit tests
 
 ci-github: ci ## GitHub Actions entrypoint, the same gate as make ci
 
-ci-local: ci ## Run make ci, every local-only test (make db-up first) and the Jena SKOS check
+ci-dev: ci ## Development gate: make ci and the integration tests that are not heavy (make db-up first)
+	@$(LOCAL_PYTEST) -m "$(DEV_TESTS)"
+
+ci-local: ci ## Full suite: make ci, every local-only test and the Jena SKOS check (make db-up first)
 	@$(LOCAL_PYTEST) -m "$(LOCAL_TESTS)"
 	@$(MAKE) --no-print-directory skos-reference-check
 
@@ -160,6 +179,69 @@ db-reset: ## Delete the local database volume and start the database from empty
 
 db-verify: ## Probe schemas, roles, and privileges in the running database (rolled back)
 	@source "$(PROJECT_ROOT)/scripts/shared/common.sh"; kn_load_env; kn_db_verify
+
+# InvenTree stacks (docs/guide/inventree-instance.md). VL_ITREE_DIR is the vl-itree git checkout;
+# RELEASE is the candidate's tag, branch or commit there.
+INVENTREE_SHELL = source "$(PROJECT_ROOT)/scripts/shared/common.sh"; kn_load_env; \
+	source "$(PROJECT_ROOT)/scripts/shared/inventree.sh"; \
+	source "$(PROJECT_ROOT)/scripts/shared/inventree-local.sh"; \
+	source "$(PROJECT_ROOT)/scripts/shared/inventree-stacks.sh"; \
+	source "$(PROJECT_ROOT)/scripts/shared/inventree-testing.sh"
+RELEASE ?=
+
+.PHONY: inventree-dev-prepare inventree-dev-access inventree-check inventree-test-prepare \
+	inventree-test-up inventree-test-access inventree-test-check inventree-test-seed \
+	inventree-test-down inventree-candidate-prepare inventree-candidate-up \
+	inventree-candidate-access inventree-candidate-check inventree-candidate-seed \
+	inventree-candidate-down test-inventree
+inventree-dev-prepare: ## Configure a local vl-itree checkout (VL_ITREE_DIR=/abs/path) for development
+	@$(INVENTREE_SHELL); kn_inventree_dev_prepare "$(VL_ITREE_DIR)"
+
+inventree-dev-access: ## After make up there: export the CA, create kn-exchange and its token, check
+	@$(INVENTREE_SHELL); kn_inventree_dev_access "$(VL_ITREE_DIR)"
+
+inventree-check: ## Check KN_INVENTREE_URL over verified TLS with the token: versions, view-only roles
+	@$(INVENTREE_SHELL); kn_inventree_check
+
+inventree-test-prepare: ## Extract the pinned vl-itree release from VL_ITREE_DIR into the test stack
+	@$(INVENTREE_SHELL); kn_inventree_stack_prepare TEST "$(VL_ITREE_DIR)"
+
+inventree-test-up: ## Start the InvenTree test stack (instance kn-inventree-test)
+	@$(INVENTREE_SHELL); kn_inventree_stack_run TEST up
+
+inventree-test-access: ## Give KN view-only access to the test stack and check it
+	@$(INVENTREE_SHELL); kn_inventree_stack_access TEST
+
+inventree-test-check: ## Check the test stack over verified TLS with its token
+	@$(INVENTREE_SHELL); kn_inventree_stack_check TEST
+
+inventree-test-seed: ## Load the synthetic catalogue into the running test stack and check the counts
+	@$(INVENTREE_SHELL); kn_inventree_seed TEST
+
+inventree-test-down: ## Stop and remove the test stack containers; its data is kept
+	@$(INVENTREE_SHELL); kn_inventree_stack_run TEST down
+
+inventree-candidate-prepare: ## Extract RELEASE of VL_ITREE_DIR as the candidate stack (upgrade check)
+	@$(INVENTREE_SHELL); kn_inventree_stack_prepare CANDIDATE "$(VL_ITREE_DIR)" "$(RELEASE)"
+
+inventree-candidate-up: ## Start the candidate stack (instance kn-inventree-candidate)
+	@$(INVENTREE_SHELL); kn_inventree_stack_run CANDIDATE up
+
+inventree-candidate-access: ## Give KN view-only access to the candidate stack and check it
+	@$(INVENTREE_SHELL); kn_inventree_stack_access CANDIDATE
+
+inventree-candidate-check: ## Check the candidate stack over verified TLS with its token
+	@$(INVENTREE_SHELL); kn_inventree_stack_check CANDIDATE
+
+inventree-candidate-seed: ## Load the synthetic catalogue into the running candidate stack
+	@$(INVENTREE_SHELL); kn_inventree_seed CANDIDATE
+
+inventree-candidate-down: ## Stop and remove the candidate stack containers; its data is kept
+	@$(INVENTREE_SHELL); kn_inventree_stack_run CANDIDATE down
+
+test-inventree: ## Run the inventree tests on the seeded test stack; starts and stops it when needed
+	@test -x "$(PY)" || { echo "ERROR: run 'make bootstrap' first"; exit 1; }; \
+		$(INVENTREE_SHELL); kn_with_inventree_test_stack "$(PY)" -m pytest $(PYTEST_CACHE) -m inventree
 
 quality-report: ## Report Python/shell files over the 250-line soft limit
 	@find src tests scripts -type f \( -name '*.py' -o -name '*.sh' \) -print0 | \

@@ -10,7 +10,7 @@ import pytest
 import yaml
 
 from kn import cli
-from kn.contracts import load_contract, schemas
+from kn.contracts import lint, load_contract, schemas
 from kn.contracts.diagnostics import ContractError
 from kn.contracts.lint import lint_contract
 from kn.domains.space.satcom import SATCOM_CONTRACT
@@ -116,6 +116,41 @@ def test_update_policy_accepts_the_specified_accumulate_mode(tmp_path: Path) -> 
         {"property": "kn.updatePolicy", "value": policy}
     ]
     assert lint_contract(write_contract(tmp_path, data)) == data
+
+
+def test_an_accepted_document_is_validated_once_and_a_change_is_validated_again(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    checked: list[str] = []
+    check = lint._check
+
+    def counting(data: dict[str, object], validators: schemas.PinnedValidators) -> None:
+        checked.append(str(data["version"]))
+        check(data, validators)
+
+    monkeypatch.setattr(lint, "_check", counting)
+    monkeypatch.setattr(lint, "_accepted", set())
+    data = lint_contract(FIXTURES / "valid.yaml")
+    data["version"] = "9.8.7"
+    path = write_contract(tmp_path, data)
+    assert lint_contract(path) == lint_contract(path) == data
+    assert checked == [checked[0], "9.8.7"]
+
+    data["version"] = "not-semver"
+    path.write_text(json.dumps(data))
+    for _ in range(2):
+        with pytest.raises(ContractError, match=r"major\.minor\.patch"):
+            lint_contract(path)
+    assert checked[2:] == ["not-semver", "not-semver"]
+
+
+def test_returned_documents_and_schemas_are_private_copies() -> None:
+    first = lint_contract(FIXTURES / "valid.yaml")
+    first["schema"].clear()
+    assert lint_contract(FIXTURES / "valid.yaml")["schema"]
+    _, registry = schemas.pinned_schemas()
+    registry["properties"].clear()
+    assert schemas.pinned_schemas()[1]["properties"]
 
 
 @pytest.mark.parametrize("name", schemas.SCHEMA_FILES)

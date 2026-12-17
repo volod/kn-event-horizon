@@ -109,7 +109,9 @@ def _exit_before_publish(root: Path) -> None:
 def test_process_exit_leaves_only_previous_commits(tmp_path: Path) -> None:
     archive = Archive(tmp_path)
     archive.commit(batch(), [capture()], limits=LIMITS)
-    process = get_context("fork").Process(target=_exit_before_publish, args=(tmp_path,))
+    # spawn, not fork: a pytest-xdist worker runs threads, and forking a threaded process can
+    # deadlock the child.
+    process = get_context("spawn").Process(target=_exit_before_publish, args=(tmp_path,))
     process.start()
     process.join(timeout=15)
     if process.is_alive():

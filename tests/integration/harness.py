@@ -47,6 +47,21 @@ LOCK_TIMEOUT = "10s"
 Connection = psycopg.Connection[tuple[Any, ...]]
 
 
+# KN keeps only extension objects in schema public (PostGIS: spatial_ref_sys). Another application,
+# such as InvenTree (Django), keeps its tables there.
+FOREIGN_SCHEMA = "public"
+FOREIGN_TABLES_SHOWN = 5
+FOREIGN_TABLES_QUERY = f"""
+SELECT c.relname FROM pg_class AS c JOIN pg_namespace AS n ON n.oid = c.relnamespace
+WHERE n.nspname = '{FOREIGN_SCHEMA}' AND c.relkind IN ('r', 'p', 'v', 'm', 'f')
+  AND NOT EXISTS (
+    SELECT 1 FROM pg_depend AS d
+    WHERE d.classid = 'pg_class'::regclass AND d.objid = c.oid AND d.deptype = 'e'
+  )
+ORDER BY c.relname LIMIT {FOREIGN_TABLES_SHOWN}
+"""
+
+
 class HarnessError(RuntimeError):
     """The integration database is configured but cannot be used."""
 
@@ -113,16 +128,24 @@ class IntegrationDatabase:
         return psycopg.connect(self.conninfo, **options)
 
     def check(self) -> None:
-        """Fail with a hint when the database does not answer a query."""
+        """Fail with a hint when the database does not answer a query or belongs to another
+        application: integration tests drop and rebuild schemas, so they must never reach, for
+        example, the InvenTree database published on the same host."""
         try:
             with self.connect() as connection:
-                connection.execute("SELECT 1")
+                foreign = [row[0] for row in connection.execute(FOREIGN_TABLES_QUERY)]
         except psycopg.Error as error:
             detail = " ".join(str(error).split())
             raise HarnessError(
                 f"cannot connect to the integration database {self.describe()} ({detail}). "
                 f"{START_HINT}"
             ) from None
+        if foreign:
+            raise HarnessError(
+                f"the integration database {self.describe()} holds tables of another application "
+                f"in schema {FOREIGN_SCHEMA} ({', '.join(foreign)}); integration tests rebuild "
+                f"schemas and run only against the KN database. Check {DATABASE_URL_VARIABLE}."
+            )
 
 
 class ScratchSchemas:
@@ -143,7 +166,7 @@ class ScratchSchemas:
         connection = database.connect(autocommit=True)
         try:
             connection.execute("SELECT set_config('lock_timeout', %s, false)", [LOCK_TIMEOUT])
-            scratch = cls(connection, _lock_new_token(connection))
+            scratch = cls(connection, lock_new_token(connection, SCRATCH_LOCK_CLASS))
             scratch._drop_orphans()
         except BaseException:
             connection.close()
@@ -186,13 +209,11 @@ class ScratchSchemas:
             if token == self._token:
                 # This session holds the lock, so these are leftovers of an earlier, killed run.
                 self._drop(names)
-            elif _try_lock(self._connection, token):
+            elif try_lock(self._connection, SCRATCH_LOCK_CLASS, token):
                 try:
                     self._drop(names)
                 finally:
-                    self._connection.execute(
-                        "SELECT pg_advisory_unlock(%s::int4, %s::int4)", [SCRATCH_LOCK_CLASS, token]
-                    )
+                    unlock(self._connection, SCRATCH_LOCK_CLASS, token)
 
     def _drop(self, names: Iterable[str]) -> None:
         for name in names:
@@ -200,16 +221,22 @@ class ScratchSchemas:
             self._connection.execute(statement)
 
 
-def _try_lock(connection: Connection, token: int) -> bool:
+def try_lock(connection: Connection, lock_class: int, token: int) -> bool:
+    """Take the session-level advisory lock (lock_class, token) unless another session holds it."""
     row = connection.execute(
-        "SELECT pg_try_advisory_lock(%s::int4, %s::int4)", [SCRATCH_LOCK_CLASS, token]
+        "SELECT pg_try_advisory_lock(%s::int4, %s::int4)", [lock_class, token]
     ).fetchone()
     return bool(row and row[0])
 
 
-def _lock_new_token(connection: Connection) -> int:
+def unlock(connection: Connection, lock_class: int, token: int) -> None:
+    connection.execute("SELECT pg_advisory_unlock(%s::int4, %s::int4)", [lock_class, token])
+
+
+def lock_new_token(connection: Connection, lock_class: int) -> int:
+    """Draw a random token and lock it, so that it marks a live session."""
     for _ in range(TOKEN_ATTEMPTS):
         token = secrets.randbelow(TOKEN_LIMIT)
-        if _try_lock(connection, token):
+        if try_lock(connection, lock_class, token):
             return token
-    raise HarnessError(f"no free scratch token after {TOKEN_ATTEMPTS} attempts")
+    raise HarnessError(f"no free session token after {TOKEN_ATTEMPTS} attempts")

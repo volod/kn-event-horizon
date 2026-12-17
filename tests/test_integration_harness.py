@@ -8,11 +8,17 @@ from pathlib import Path
 import pytest
 
 from tests.conftest import UNIT_SELECTION
+from tests.garbage_guard import nested_session_environment
 from tests.integration.harness import (
     DATABASE_URL_VARIABLE,
     PASSWORD_FILE_VARIABLE,
     HarnessError,
     IntegrationDatabase,
+)
+from tests.integration.worker_databases import (
+    TOKEN_VARIABLE,
+    XDIST_WORKER_VARIABLE,
+    WorkerDatabase,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -27,15 +33,21 @@ def _missing_socket(tmp_path: Path) -> str:
 
 
 def _pytest(*arguments: str, **env: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        [sys.executable, "-m", "pytest", "-p", "no:cacheprovider", *arguments],
-        env={"PATH": os.environ["PATH"], "PYTHONDONTWRITEBYTECODE": "1", **env},
-        cwd=ROOT,
-        stdin=subprocess.DEVNULL,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    with nested_session_environment() as nested_tmp:
+        return subprocess.run(
+            [sys.executable, "-m", "pytest", "-p", "no:cacheprovider", *arguments],
+            env={
+                "PATH": os.environ["PATH"],
+                "PYTHONDONTWRITEBYTECODE": "1",
+                **nested_tmp,
+                **env,
+            },
+            cwd=ROOT,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
 
 
 @pytest.mark.parametrize("value", [None, "", "   "])
@@ -189,3 +201,16 @@ def test_unit_runs_deselect_a_heavy_test(tmp_path: Path) -> None:
 
     assert result.returncode == 0, result.stdout + result.stderr
     assert "1 passed, 1 deselected" in result.stdout
+
+
+def test_a_parallel_worker_without_a_test_session_stops_instead_of_sharing_a_database() -> None:
+    database = IntegrationDatabase("dbname=kn")
+
+    with pytest.raises(HarnessError, match="parallel test workers need a test session"):
+        WorkerDatabase.open(database, {XDIST_WORKER_VARIABLE: "gw0"})
+    assert WorkerDatabase.open(database, {}) is None
+
+
+def test_a_malformed_session_token_is_refused_before_connecting() -> None:
+    with pytest.raises(HarnessError, match="not a session token"):
+        WorkerDatabase.open(IntegrationDatabase("dbname=kn"), {TOKEN_VARIABLE: "not-hex"})

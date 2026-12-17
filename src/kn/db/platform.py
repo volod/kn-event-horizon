@@ -4,7 +4,7 @@ import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 
 from kn.contracts.schemas import platform_policy
-from kn.db.catalog import PG_ROLES
+from kn.db.catalog import PG_ROLES, UNSAFE_ROLE_ATTRIBUTES
 from kn.db.statements import (
     PUBLIC,
     AlterRole,
@@ -59,12 +59,20 @@ def apply_platform(connection: Connection) -> None:
 def _roles(connection: Connection, schema: str, database: str) -> None:
     for kind in ROLE_KINDS:
         role = role_name(schema, kind)
-        exists = connection.scalar(
-            sa.select(sa.literal(1)).select_from(PG_ROLES).where(PG_ROLES.c.rolname == role)
+        # Roles are cluster-wide. A role that already has its attributes is left untouched, so
+        # converging one database never writes a catalog row that other databases share: such a
+        # write blocks or fails concurrent deployments until its transaction ends.
+        converged = connection.scalar(
+            sa.select(
+                sa.and_(PG_ROLES.c.rolinherit, *(~column for column in UNSAFE_ROLE_ATTRIBUTES))
+            )
+            .select_from(PG_ROLES)
+            .where(PG_ROLES.c.rolname == role)
         )
-        if not exists:
+        if converged is None:
             connection.execute(CreateRole(role))
-        connection.execute(AlterRole(role, ROLE_ATTRIBUTES))
+        if not converged:
+            connection.execute(AlterRole(role, ROLE_ATTRIBUTES))
         connection.execute(Privileges("GRANT", ("CONNECT",), "DATABASE", database, (role,)))
     connection.execute(sa.schema.CreateSchema(schema, if_not_exists=True))
     connection.execute(AlterSchemaOwner(schema, role_name(schema, "owner")))

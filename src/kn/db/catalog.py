@@ -12,6 +12,7 @@ PG_ROLES = sa.table(
     sa.column("rolcreaterole"),
     sa.column("rolreplication"),
     sa.column("rolbypassrls"),
+    sa.column("rolinherit"),
     schema=CATALOG_SCHEMA,
 )
 PG_NAMESPACE = sa.table(

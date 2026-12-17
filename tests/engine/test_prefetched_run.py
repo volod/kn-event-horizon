@@ -7,14 +7,12 @@ import sys
 from collections.abc import Iterator
 from io import BytesIO
 from pathlib import Path
-from secrets import token_hex
 from types import SimpleNamespace
 from zipfile import ZipFile
 
 import pytest
 import sqlalchemy as sa
 import yaml
-from psycopg import sql
 
 from kn import operations
 from kn.archive import Archive
@@ -30,6 +28,7 @@ from kn.sources.config import evidence as config_evidence
 from tests.books.test_archive_load import invoke
 from tests.engine.test_package_layout import FIXTURE, PACKAGE
 from tests.integration.harness import IntegrationDatabase
+from tests.integration.worker_databases import scratch_database
 from tests.sources.lifecycle_support import ROOT, stage_profile, stage_registry
 
 SATCOM = "space:satcom"
@@ -58,7 +57,6 @@ def database(
             adapter=relational.csv_adapter(gauge_contract.contract_id, lambda: "fixture")
         ),
     )
-    name = f"kn_packages_{token_hex(8)}"
     engine = sa.create_engine(
         "postgresql+psycopg://", creator=lambda: integration_database.connect(dbname=name)
     )
@@ -69,15 +67,13 @@ def database(
     monkeypatch.setenv("KN_RAW_ARCHIVE_DIR", str(tmp_path / "archive"))
     monkeypatch.setenv("KN_RAW_INDEX_DIR", "")
     monkeypatch.setattr(operations, "registered_contracts", lambda: contracts)
-    with integration_database.connect(autocommit=True) as admin:
-        admin.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
+    with scratch_database(integration_database, "packages") as name:
         try:
             with engine.begin() as connection:
                 rebuild(connection, contracts, data_dir=tmp_path)
             yield engine, profiles
         finally:
             engine.dispose()
-            admin.execute(sql.SQL("DROP DATABASE {} WITH (FORCE)").format(sql.Identifier(name)))
 
 
 def _profiles(registry: Path, root: Path) -> dict[str, Path]:
@@ -136,6 +132,7 @@ def _forbid_network(*args: object, **kwargs: object) -> None:
     raise AssertionError("prefetched source attempted network acquisition")
 
 
+@pytest.mark.heavy
 def test_packages_roundtrip_from_committed_blobs(
     database: tuple[sa.Engine, dict[str, Path]],
     source_package: Path,

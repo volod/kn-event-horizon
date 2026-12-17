@@ -38,7 +38,7 @@ from tests.engine.test_snapshot import forbid_network, invoke, rows
 from tests.integration.ingestion_fixtures import fixture_dataset_blob
 from tests.integration.review_fixtures import SATCOM, approve
 from tests.integration.test_review_queue import ACTOR, request
-from tests.sources.lifecycle_support import SOURCE
+from tests.sources.lifecycle_support import SOURCE, stage_project_root
 
 
 @pytest.fixture
@@ -135,8 +135,7 @@ def _run_curated(
     patch: pytest.MonkeyPatch,
 ) -> Decision:
     patch.chdir(root)
-    for name in ("pyproject.toml", "AGENTS.md"):
-        (root / name).touch()
+    stage_project_root(root)
     profile = configure_curated(
         ProfileFile(root / "curated.yaml", deepcopy(http_profile.config)), root
     )

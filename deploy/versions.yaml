@@ -14,6 +14,10 @@ images:
     tag: "18-3.7"
     digest: sha256:fe440a27c6567aefa932e988962e5827bb2c29e4b97dac2ca5268f5eafe10262
     platforms: [linux/amd64]
+    # Every VOLUME the image declares. deploy/compose.yaml must mount each path exactly; otherwise
+    # every container start leaves an anonymous volume that nothing removes. tests/deploy checks
+    # the mounts, and tests/deploy/test_image_volumes.py checks this list against the image.
+    volumes: [/var/lib/postgresql]
     components:
       postgresql: "18.7"
       postgis: "3.7.0"
@@ -22,6 +26,35 @@ images:
     selection: >-
       Newest PostgreSQL major with a stable official PostGIS image at pin time. PostgreSQL 19 had
       only release-candidate images (19rc2-3.7). PostGIS 3.7 is the newest stable minor.
+
+# The InvenTree counterpart (docs/design/integrations/inventree.md#target-release). KN deploys no
+# InvenTree itself: the test stack runs the vl-itree release below, extracted from its tag, and
+# make inventree-test-prepare refuses a release whose docker/versions.env differs from these pins.
+inventree:
+  vl_itree:
+    repository: https://github.com/volod/vl-itree
+    release: v2.0.0
+    commit: 5cbbd3fa2f601760d6e514e1d7375fa7f4903e26
+  target:
+    version: "1.7.6"
+    api_version: 570
+  images:
+    INVENTREE:
+      image: inventree/inventree
+      tag: "1.7.6"
+      digest: sha256:f41bf1b301a50533a07a9d83450284b19cdde0a3e586e5f8048d0122e5d7521a
+    POSTGRES:
+      image: postgres
+      tag: "17.12"
+      digest: sha256:b60e90042aa6b8dbecd58e224b3e36114dbf8ad754465264c2476ad58a86e45c
+    REDIS:
+      image: redis
+      tag: 7.4.12-alpine
+      digest: sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    CADDY:
+      image: caddy
+      tag: 2.11.9-alpine
+      digest: sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
 
 schema_governance:
   standard: ODCS-3.1.0

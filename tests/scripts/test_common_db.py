@@ -8,6 +8,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.garbage_guard import tmp_environment
+
 ROOT = Path(__file__).resolve().parents[2]
 COMMON = ROOT / "scripts" / "shared" / "common.sh"
 COMPOSE_FILE = ROOT / "deploy" / "compose.yaml"
@@ -38,6 +40,7 @@ def _run(tmp_path: Path, script: str, **env: str) -> subprocess.CompletedProcess
     calls.touch()
     environment = {
         "PATH": os.environ["PATH"],
+        **tmp_environment(),
         "DATA_DIR": str(tmp_path / "data"),
         "KN_TEST_CALLS": str(calls),
         **env,
@@ -244,3 +247,54 @@ def test_reset_refuses_a_released_environment_before_docker(tmp_path: Path) -> N
     assert result.returncode == 1
     assert "released environment" in result.stderr
     assert _calls(tmp_path) == []
+
+
+# The database lifecycle around a command, with kn_db_up and kn_db_down replaced by recorders.
+LIFECYCLE_STUBS = """
+kn_db_up() { echo up >>"$KN_TEST_CALLS"; return "${KN_TEST_UP_STATUS:-0}"; }
+kn_db_down() { echo down >>"$KN_TEST_CALLS"; }
+kn_db_running() { [ "${KN_TEST_RUNNING:-0}" = 1 ]; }
+run_tests() { echo "tests $KN_TEST_DATABASE_URL" >>"$KN_TEST_CALLS"; return "${KN_TEST_STATUS:-0}"; }
+"""
+WITH_DATABASE = f"{LIFECYCLE_STUBS}\nkn_with_test_database run_tests"
+TESTS_CALL = f"tests postgresql://postgres@127.0.0.1:{DEFAULT_HOST_PORT}/kn"
+
+
+@pytest.mark.parametrize("status", ["0", "1"])
+def test_a_stopped_database_is_started_for_the_run_and_stopped_after_it(
+    tmp_path: Path, status: str
+) -> None:
+    result = _run(tmp_path, WITH_DATABASE, KN_TEST_STATUS=status)
+
+    assert result.returncode == int(status), result.stderr
+    assert _calls(tmp_path) == ["up", TESTS_CALL, "down"]
+    assert "Stopped the database that this run started." in result.stdout
+
+
+def test_a_running_database_is_used_and_left_running(tmp_path: Path) -> None:
+    result = _run(tmp_path, WITH_DATABASE, KN_TEST_RUNNING="1", KN_TEST_STATUS="1")
+
+    assert result.returncode == 1
+    assert _calls(tmp_path) == [TESTS_CALL]
+
+
+def test_a_database_that_fails_to_start_is_stopped_and_no_test_runs(tmp_path: Path) -> None:
+    result = _run(tmp_path, WITH_DATABASE, KN_TEST_UP_STATUS="1")
+
+    assert result.returncode == 1
+    assert _calls(tmp_path) == ["up", "down"]
+
+
+def test_an_interrupted_run_stops_the_database_it_started(tmp_path: Path) -> None:
+    script = f"{LIFECYCLE_STUBS}\nrun_tests() {{ kill -INT $$; sleep 1; }}\nkn_with_test_database run_tests"
+    result = _run(tmp_path, script)
+
+    assert result.returncode == 130
+    assert _calls(tmp_path) == ["up", "down"]
+
+
+def test_running_state_comes_from_the_compose_service(tmp_path: Path) -> None:
+    result = _run(tmp_path, "kn_db_running")
+
+    assert result.returncode == 1
+    assert _calls(tmp_path)[-1].endswith("ps --status running --quiet postgres")

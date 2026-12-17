@@ -8,6 +8,7 @@ import pytest
 import yaml
 
 from kn.db.platform import SCHEMAS
+from tests.worker_sizing import CONNECTION_RESERVE, CONNECTIONS_PER_WORKER, LOCKS_PER_WORKER
 
 ROOT = Path(__file__).resolve().parents[2]
 DEPLOY = ROOT / "deploy"
@@ -22,6 +23,8 @@ DATABASE_PORT = {
     "protocol": "tcp",
 }
 BRIDGE = "com.docker.network.bridge."
+# The server keeps PostgreSQL's default connection limit.
+DEFAULT_MAX_CONNECTIONS = 100
 CORE_SCHEMAS = {
     "system",
     "semantic",
@@ -52,6 +55,22 @@ def test_every_manifest_image_is_the_pinned_image_of_its_service() -> None:
         assert entry["tag"] not in FLOATING_TAGS, name
         expected = f"{entry['image']}:{entry['tag']}@{entry['digest']}"
         assert SERVICES[entry["service"]]["image"] == expected, name
+
+
+def _mount_targets(service: dict[str, Any]) -> set[str]:
+    targets = {
+        (mount["target"] if isinstance(mount, dict) else mount.split(":")[1]).rstrip("/")
+        for mount in service.get("volumes", [])
+    }
+    return targets | {entry.split(":")[0].rstrip("/") for entry in service.get("tmpfs", [])}
+
+
+def test_every_declared_image_volume_is_mounted_exactly() -> None:
+    # A VOLUME path without a mount of its own gets an anonymous volume on every container start,
+    # and nothing removes it; a mount of a parent or child path does not prevent that.
+    for name, entry in MANIFEST["images"].items():
+        declared = {path.rstrip("/") for path in entry["volumes"]}
+        assert declared <= _mount_targets(SERVICES[entry["service"]]), name
 
 
 def test_every_service_image_comes_from_the_manifest() -> None:
@@ -151,3 +170,15 @@ def test_initialization_disables_vendor_sql_and_governance_owns_ddl() -> None:
     scripts = sorted(path.name for path in (DEPLOY / "postgres" / "initdb").iterdir())
     assert scripts == [".gitkeep"]
     assert not list(DEPLOY.rglob("*.sql"))
+
+
+def test_the_lock_table_fits_a_rebuild_per_parallel_test_worker() -> None:
+    # Every parallel test worker may hold a development rebuild, which locks every KN table in one
+    # transaction; the default of 64 locks per connection fits one rebuild in the whole server.
+    command = SERVICES["postgres"]["command"]
+    assert command[0] == "postgres"
+    settings = dict(item.split("=", 1) for item in command[2::2])
+    assert command[1::2] == ["-c"] * len(settings)
+    locks = int(settings["max_locks_per_transaction"])
+    workers = (DEFAULT_MAX_CONNECTIONS - CONNECTION_RESERVE) // CONNECTIONS_PER_WORKER
+    assert locks * DEFAULT_MAX_CONNECTIONS >= workers * LOCKS_PER_WORKER

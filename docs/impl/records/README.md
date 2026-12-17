@@ -109,8 +109,14 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0092 | `exchange-binding-ledger` | [Exchange binding ledger](0092-data-interchange-exchange-binding-ledger.md) |
 | 0093 | `interchange-package-import` | [Interchange package import](0093-data-interchange-interchange-package-import.md) |
 | 0094 | `data-interchange-implementation-audit` | [Data interchange audit](0094-data-interchange-data-interchange-implementation-audit.md) |
+| 0095 | `adhoc` InvenTree target 1.7.6 | [0095-adhoc-inventree-target-1-7-6.md](0095-adhoc-inventree-target-1-7-6.md) |
+| 0096 | `adhoc` InvenTree development instance | [0096-adhoc-inventree-dev-instance.md](0096-adhoc-inventree-dev-instance.md) |
+| 0097 | `adhoc` Test tiers and the test garbage guard | [0097-adhoc-test-tiers-and-garbage-guard.md](0097-adhoc-test-tiers-and-garbage-guard.md) |
+| 0098 | `inventree-exchange` InvenTree test service | [0098-inventree-exchange-inventree-test-service.md](0098-inventree-exchange-inventree-test-service.md) |
+| 0099 | `parallel-integration-tests` | [Parallel integration tests](0099-parallel-db-tests-parallel-integration-tests.md) |
+| 0100 | `parallel-db-tests-implementation-audit` | [Parallel database tests audit](0100-parallel-db-tests-parallel-db-tests-implementation-audit.md) |
 
-Next unused sequence is `0095`.
+Next unused sequence is `0101`.
 
 [retention-record]: 0073-ingestion-engine-capture-retention-enforcement.md
 [rebuild-record]: 0074-ingestion-engine-rebuild-from-raw.md

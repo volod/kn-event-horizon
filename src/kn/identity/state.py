@@ -90,6 +90,8 @@ class State:
     requests: dict[str, Event] = field(default_factory=dict)
     last_traced: Event | None = None
     reviewed: list[Event] = field(default_factory=list)
+    # Every event that cites a decision, so restoring reviews does not scan the whole history.
+    decided: list[Event] = field(default_factory=list)
     owner_keys: dict[str, dict[str, None]] = field(default_factory=dict)
     redirect_sources: dict[str, set[str]] = field(default_factory=dict)
     attributes: AttributeIndex = field(default_factory=AttributeIndex)
@@ -232,8 +234,10 @@ class State:
         else:
             self._other(event)
         self.events.append(event)
-        if event.decision_ref is not None and event.decision_ref.startswith(REVIEW_REF):
-            self.reviewed.append(event)
+        if event.decision_ref is not None:
+            self.decided.append(event)
+            if event.decision_ref.startswith(REVIEW_REF):
+                self.reviewed.append(event)
 
     def _other(self, event: Event) -> None:
         payload = event.payload

@@ -24,6 +24,7 @@ MAX_RATIO = 2
 
 
 @pytest.mark.heavy
+@pytest.mark.serial
 def test_postgresql_submit_cost_stays_flat(rebuild_connection: Connection, tmp_path: Path) -> None:
     connection = rebuild_connection
     config = profile()

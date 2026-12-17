@@ -1,0 +1,66 @@
+{
+  "description": "Synthetic catalogue for InvenTree test stacks. Every name is invented; links use example.com.",
+  "categories": [
+    {"key": "root", "name": "KN Seed", "parent": null, "description": "Synthetic catalogue root"},
+    {"key": "passives", "name": "Passives", "parent": "root", "description": "Resistors and capacitors"},
+    {"key": "resistors", "name": "Resistors", "parent": "passives", "description": "Fixed resistors"},
+    {"key": "capacitors", "name": "Capacitors", "parent": "passives", "description": "Ceramic capacitors"},
+    {"key": "semiconductors", "name": "Semiconductors", "parent": "root", "description": "Integrated circuits"}
+  ],
+  "companies": [
+    {"key": "maker-a", "name": "Seed Maker Alpha", "description": "Synthetic manufacturer", "is_manufacturer": true, "is_supplier": false, "currency": "USD"},
+    {"key": "maker-b", "name": "Seed Maker Beta", "description": "Synthetic manufacturer", "is_manufacturer": true, "is_supplier": false, "currency": "EUR"},
+    {"key": "seller-x", "name": "Seed Seller Xenon", "description": "Synthetic distributor", "is_manufacturer": false, "is_supplier": true, "currency": "USD"},
+    {"key": "seller-y", "name": "Seed Seller Yttrium", "description": "Synthetic distributor", "is_manufacturer": false, "is_supplier": true, "currency": "EUR"}
+  ],
+  "parts": [
+    {"key": "r10k", "name": "Seed resistor 10k 0603", "IPN": "KN-SEED-0001", "category": "resistors", "description": "Thick film resistor, 10 kOhm, 1 %"},
+    {"key": "c100n", "name": "Seed capacitor 100n 0402", "IPN": "KN-SEED-0002", "category": "capacitors", "description": "Ceramic capacitor, 100 nF, X7R"},
+    {"key": "mcu", "name": "Seed microcontroller M0", "IPN": "KN-SEED-0003", "category": "semiconductors", "description": "32-bit microcontroller, 64 KiB flash"},
+    {"key": "ldo", "name": "Seed regulator 3V3", "IPN": "KN-SEED-0004", "category": "semiconductors", "description": "Low dropout regulator, 3.3 V, 300 mA"}
+  ],
+  "parameter_templates": [
+    {"key": "resistance", "name": "KN Seed Resistance", "units": "ohm", "description": "Nominal resistance"},
+    {"key": "capacitance", "name": "KN Seed Capacitance", "units": "F", "description": "Nominal capacitance"},
+    {"key": "package", "name": "KN Seed Package", "units": "", "description": "Package code"}
+  ],
+  "manufacturer_parts": [
+    {"key": "mp-r10k", "part": "r10k", "manufacturer": "maker-a", "MPN": "SMA-R0603-10K", "description": "Alpha 10k resistor"},
+    {"key": "mp-c100n", "part": "c100n", "manufacturer": "maker-a", "MPN": "SMA-C0402-100N", "description": "Alpha 100n capacitor"},
+    {"key": "mp-mcu", "part": "mcu", "manufacturer": "maker-b", "MPN": "SMB-M0-64", "description": "Beta microcontroller"},
+    {"key": "mp-ldo", "part": "ldo", "manufacturer": "maker-b", "MPN": "SMB-LDO-33", "description": "Beta regulator"}
+  ],
+  "supplier_parts": [
+    {"key": "x-r10k", "part": "r10k", "supplier": "seller-x", "manufacturer_part": "mp-r10k", "SKU": "SSX-0001", "packaging": "Cut tape"},
+    {"key": "y-r10k", "part": "r10k", "supplier": "seller-y", "manufacturer_part": "mp-r10k", "SKU": "SSY-0001", "packaging": "Reel"},
+    {"key": "x-c100n", "part": "c100n", "supplier": "seller-x", "manufacturer_part": "mp-c100n", "SKU": "SSX-0002", "packaging": "Cut tape"},
+    {"key": "x-mcu", "part": "mcu", "supplier": "seller-x", "manufacturer_part": "mp-mcu", "SKU": "SSX-0003", "packaging": "Tray"},
+    {"key": "y-mcu", "part": "mcu", "supplier": "seller-y", "manufacturer_part": "mp-mcu", "SKU": "SSY-0003", "packaging": "Tray"},
+    {"key": "y-ldo", "part": "ldo", "supplier": "seller-y", "manufacturer_part": "mp-ldo", "SKU": "SSY-0004", "packaging": "Cut tape"}
+  ],
+  "price_breaks": [
+    {"supplier_part": "x-r10k", "quantity": 1, "price": "0.10", "currency": "USD"},
+    {"supplier_part": "x-r10k", "quantity": 100, "price": "0.02", "currency": "USD"},
+    {"supplier_part": "y-r10k", "quantity": 5000, "price": "0.004", "currency": "EUR"},
+    {"supplier_part": "x-c100n", "quantity": 1, "price": "0.08", "currency": "USD"},
+    {"supplier_part": "x-c100n", "quantity": 1000, "price": "0.01", "currency": "USD"},
+    {"supplier_part": "x-mcu", "quantity": 1, "price": "2.50", "currency": "USD"},
+    {"supplier_part": "x-mcu", "quantity": 100, "price": "1.90", "currency": "USD"},
+    {"supplier_part": "y-mcu", "quantity": 250, "price": "1.70", "currency": "EUR"},
+    {"supplier_part": "y-ldo", "quantity": 1, "price": "0.40", "currency": "EUR"},
+    {"supplier_part": "y-ldo", "quantity": 500, "price": "0.18", "currency": "EUR"}
+  ],
+  "parameters": [
+    {"part": "r10k", "template": "resistance", "data": "10000"},
+    {"part": "r10k", "template": "package", "data": "0603"},
+    {"part": "c100n", "template": "capacitance", "data": "100 nF"},
+    {"part": "c100n", "template": "package", "data": "0402"},
+    {"part": "mcu", "template": "package", "data": "QFN-32"},
+    {"part": "ldo", "template": "package", "data": "SOT-23-5"}
+  ],
+  "attachments": [
+    {"part": "r10k", "link": "https://example.com/kn-seed/r10k-datasheet.pdf", "comment": "Synthetic datasheet link"},
+    {"part": "mcu", "link": "https://example.com/kn-seed/mcu-datasheet.pdf", "comment": "Synthetic datasheet link"},
+    {"part": "mcu", "link": "https://example.com/kn-seed/mcu-errata.pdf", "comment": "Synthetic errata link"}
+  ]
+}
