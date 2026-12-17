@@ -148,22 +148,24 @@ and from the 1.7.3 source (API version 570), which 1.7.6 keeps. The facts that a
 
 ## Resource mapping
 
-Endpoints are those of the latest documentation. The target-release profile records the confirmed
-paths.
+The target-release profile, `interchange/inventree/profiles/api-570.yaml`, records the confirmed
+endpoints and maps every field that KN reads to an interchange field ID, or gives the reason why not
+([adapter profile](../../impl/current/inventree-exchange.md#adapter-profile)). A field without an
+interchange field ID stays with the counterpart.
 
 | InvenTree resource | Endpoint | KN class and fields | Default owner | Notes |
 | --- | --- | --- | --- | --- |
-| Company | `/api/company/` | Organization with roles from `is_manufacturer`, `is_supplier`, and `is_customer`; name, description, website, currency, `tax_id` | `kn` for manufacturer and supplier facts; `counterpart` for `is_customer` and `is_internal` | Customer companies are read only as roles, and they are never exported |
+| Company | `/api/company/` | Organization with roles from `is_manufacturer`, `is_supplier`, and `is_customer`; name, website, `tax_id` | `kn` for manufacturer and supplier facts; `counterpart` for `is_customer`, `is_internal`, currency, description, and link, which have no interchange field | Customer companies are read only as roles, and they are never exported. KN sets the currency once, because a create call needs it |
 | Contact, Address | `/api/company/contact/`, `/api/company/address/` | Not exchanged, apart from a company's country | - | Personal data is excluded |
-| ManufacturerPart | `/api/company/part/manufacturer/` | Manufacturer part: legal manufacturer and `MPN`, description, link | `kn` | Identity key; `barcode_hash` is read-only |
-| SupplierPart | `/api/company/part/` | Supplier offer: supplier, `SKU`, packaging, `pack_quantity`, availability, `primary`, link | `kn`, except `primary` (`counterpart`) | `primary` marks the owner's preferred supplier |
-| SupplierPriceBreak | `/api/company/price-break/` | Price observation: quantity, price, currency, observed time | `kn` | Allowlisted as `supplier_price_break`; exported only when the source licence permits redistribution; needs the `purchase_order` role, not `pricing` |
-| ParameterTemplate, Parameter | Generic parameter resources | Attribute-dictionary field ID, unit, value, and qualifier, for parts, manufacturer parts, supplier parts, and companies | `kn` for templates KN creates; `counterpart` otherwise | Units must match the attribute dictionary or the value is reported |
+| ManufacturerPart | `/api/company/part/manufacturer/` | Manufacturer part: legal manufacturer and `MPN`, description; link as a document reference | `kn`, except the link (`counterpart`) | Identity key; `barcode_hash` is read-only. KN adds its documents as attachments. Single-valued compliance, lifecycle, physical, and trade fields go to parameters |
+| SupplierPart | `/api/company/part/` | Supplier offer: supplier, `SKU`, packaging, `pack_quantity`, availability, `primary`, link | `kn`, except `primary` and availability (`counterpart`) | `primary` marks the owner's preferred supplier. Availability is an observation that becomes stale, so KN reads it and does not write it. InvenTree has no orderable variant: the offer names the manufacturer part of its variant |
+| SupplierPriceBreak | `/api/company/price-break/` | Price observation: quantity, price, currency, observed time | `kn`, except the observed time, which the server sets | Read with customer class `account`, because it is the price that the owner gets. Allowlisted as `supplier_price_break`; exported only when the source licence permits redistribution; needs the `purchase_order` role, not `pricing` |
+| ParameterTemplate, Parameter | Generic parameter resources | Attribute-dictionary field ID, unit, value, and qualifier, for parts, manufacturer parts, supplier parts, and companies | `kn` for templates KN creates; `counterpart` otherwise | Units must match the attribute dictionary or the value is reported. The qualifier, conditions, and limits go to the parameter's metadata |
 | PartCategory | `/api/part/category/` | Concept in a KN classification scheme through an analyst crosswalk | `counterpart` | Category creation is off by default |
 | Part | `/api/part/` | The owner's internal part, bound to a product model or manufacturer part; `IPN`, name, units, revision, `active`, `consumable` | `counterpart` | Part creation is off by default |
-| Attachment | `/api/attachment/` | Document reference by link and hash | `kn` for links KN adds | Files are uploaded only when the licence permits |
+| Attachment | `/api/attachment/` | Document reference by link and hash | `kn` for links KN adds | The hash and the other document facts go to the attachment's metadata. Files are uploaded only when the licence permits |
 | Tag | `/api/tag/` and `tags` fields | Tag concept | `counterpart` | List filter `tag_name` |
-| StockItem, StockLocation | `/api/stock/`, `/api/stock/location/` | Optional read-only aggregate availability per part | `counterpart` | Never written; serials, owners, and customers are excluded |
+| StockItem, StockLocation | `/api/stock/`, `/api/stock/location/` | Optional read-only aggregate availability per part; not mapped in `api-570` | `counterpart` | The interchange contract observes only the stock of supplier offers. Never written; serials, owners, and customers are excluded |
 | Orders, builds, users, notes | Various | Not exchanged | - | Outside the boundary |
 
 The binding location is the model's plugin metadata under a `kn` key when the target release
@@ -206,6 +208,7 @@ test-inventree` repeats the checks of the version, image, digest, metadata, and 
 | Schema download | `GET /api/schema/` answers 200 with and without a token, and 401 with an invalid token. The test stack and `vl-itree` give the same normalized digest |
 | Metadata | `GET /api/metadata/{model}/{id}/` answers 200 for `company`, `manufacturerpart`, `supplierpart`, `parametertemplate`, `parameter`, `partcategory`, `part`, and `attachment`. `supplierpricebreak` answers 500 because the model has no metadata, so its binding is only in the ledger. `tag` is not checked: the seed has no tag |
 | `updated` | Supplier parts, price breaks, parameters, and stock items have the field. See [the API facts](#api-facts-the-adapter-relies-on) for filters and ordering |
+| Update cursors | The server orders supplier parts and parameters by `updated`, newest first |
 | Undeclared fields | A supplier part list returns `available`, `availability_updated`, and `on_order`. The schema declares them only for an update, where `available` is writable |
 | Tags | `tags` is in no list by default. The part and supplier part lists return it with `tags=true`, and the schema declares that parameter only for parts |
 | Read roles | The three view roles read the ten resources of the `vl-itree` profile. Stock and stock locations answer 403. The schema names the roles of each call as OAuth2 scopes |

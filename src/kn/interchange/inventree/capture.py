@@ -13,6 +13,7 @@ from kn.interchange.evolution.facts_model import SchemaSnapshot
 from kn.interchange.inventree.instance import Instance
 from kn.interchange.inventree.session import Probe, Reply, probe
 from kn.interchange.inventree.snapshots import (
+    DRIFTED,
     SNAPSHOT_NAME,
     Comparison,
     compare,
@@ -63,7 +64,7 @@ def capture(
     status = "captured"
     if stored is not None:
         # Without a profile nothing says that the difference is harmless.
-        status = "schema_drift" if comparison is None else comparison.status
+        status = DRIFTED if comparison is None else comparison.status
     return Captured(run_id, found, snapshot, path, status, comparison)
 
 

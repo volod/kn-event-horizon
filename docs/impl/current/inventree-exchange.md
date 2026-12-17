@@ -2,8 +2,9 @@
 
 The [InvenTree exchange](../../design/spec.md#inventree-exchange) capability is planned. What
 exists is the [API schema registry](#api-schema-registry), which tells which InvenTree API an
-instance has and whether it still matches the reviewed target, access to InvenTree instances, and a
-test service: a local development stack from a
+instance has and whether it still matches the reviewed target, the
+[adapter profile](#adapter-profile) that maps that API to the interchange contract, access to
+InvenTree instances, and a test service: a local development stack from a
 vl-itree checkout, a test stack that runs the pinned vl-itree release beside it, a candidate stack
 for the upgrade check, a seed with a synthetic catalogue, one view-only check for any of them or a
 separate node, and the profile template that records what an instance allows. The owner's
@@ -11,8 +12,9 @@ separate node, and the profile template that records what an instance allows. Th
 [InvenTree instance setup guide](../../guide/inventree-instance.md) has the steps and variables.
 Records [0096](../records/0096-adhoc-inventree-dev-instance.md),
 [0098](../records/0098-inventree-exchange-inventree-test-service.md),
-[0101](../records/0101-inventree-exchange-provide-inventree-instance-access.md), and
-[0103](../records/0103-inventree-exchange-inventree-schema-registry.md) hold the evidence.
+[0101](../records/0101-inventree-exchange-provide-inventree-instance-access.md),
+[0103](../records/0103-inventree-exchange-inventree-schema-registry.md), and
+[0105](../records/0105-inventree-exchange-inventree-adapter-profiles.md) hold the evidence.
 
 ## Pinned counterpart
 
@@ -26,9 +28,10 @@ commit, the target InvenTree `1.7.6` with API version 570, and the four image ta
 
 | Command | Effect |
 | --- | --- |
-| `kn inventree probe --instance <id>` | Reads `GET /api/` and the OpenAPI schema. Reports the software version, API version, schema digest, selected profile, target release, and status. Stores nothing |
+| `kn inventree probe --instance <id>` | Reads `GET /api/` and the OpenAPI schema. Reports the software version, API version, schema digest, selected profile, target release, status, and what the schema allows. Stores nothing |
 | `kn inventree schema capture --instance <id>` | Archives both responses in one WARC batch `inventree-schema` of the instance's source, and stores the normalized snapshot with its digest |
 | `kn inventree schema diff BEFORE AFTER [--profile FILE]` | Classifies the mapped changes between two snapshots. Each is an API version, such as `570`, or a file |
+| `kn inventree profile [ID]` | Checks an [adapter profile](#adapter-profile), by default that of the target release, and reports what InvenTree cannot hold. Sends no request |
 
 The instance ID names a [profile](../../guide/inventree-instance.md#instance-profile). The host's
 `KN_INVENTREE_*` variables give the CA file, its optional fingerprint, and the token file. A URL or
@@ -46,19 +49,20 @@ every other endpoint, so a plugin or an order module is not drift. Field IDs are
 a rename shows as a removal. An endpoint that moved is found again by its component name. A
 snapshot whose content does not match its digest is refused.
 
-**Profile.** `interchange/inventree/profiles/api-570.yaml` names the operations, fields, and filters
-that KN maps on the target, and the digest it was reviewed against. A snapshot counts as reviewed
-only when a profile covers its API version and digest. Interchange field IDs, owners, cursors, and
-the loss report belong to [`inventree-adapter-profiles`](../plan.md#inventree-adapter-profiles).
+**Review.** An [adapter profile](#adapter-profile) names the operations, fields, and filters that KN
+maps, and the digest it was reviewed against. A snapshot counts as reviewed only when a profile
+covers its API version and digest.
 
-| Status | Meaning | Exit |
-| --- | --- | --- |
-| `matched` (probe) | A profile covers this API version and digest. `profile` names it | 0 |
-| `compatible` | The schema differs, and the mapped subset is compatible | 0 |
-| `schema_drift` | The mapped subset needs review or is broken. The changes are listed | 1 |
-| `unreviewed` (probe) | No reviewed snapshot exists to compare with | 0 |
-| `captured` (capture) | First snapshot of this API version, written to the tracked directory. Its comparison with the target is in the output | 0 |
-| `unchanged` (capture) | The tracked snapshot has the same digest | 0 |
+| Status | Meaning | Schema allows | Exit |
+| --- | --- | --- | --- |
+| `matched` (probe) | A profile covers this API version and digest. `profile` names it | read, write | 0 |
+| `compatible` | The schema differs, and the mapped subset is compatible | read | 0 |
+| `schema_drift` | The mapped subset needs review or is broken. The changes are listed | nothing | 1 |
+| `unreviewed` (probe) | No reviewed snapshot exists to compare with | nothing | 0 |
+| `captured` (capture) | First snapshot of this API version, written to the tracked directory. Its comparison with the target is in the output | | 0 |
+| `unchanged` (capture) | The tracked snapshot has the same digest | | 0 |
+
+The [drift policy](#drift-policy) makes this decision for an import and an export too.
 
 A capture never replaces a tracked snapshot. A different digest is written to
 `$DATA_DIR/inventree-schema/<run-id>/snapshot.json` and compared. To review a new one, delete the
@@ -79,7 +83,7 @@ The others are ingestion error codes:
 
 The code is in `src/kn/interchange/inventree/`: `instance.py` (profile and host variables),
 `session.py` (the two requests), `openapi.py` (normalization), `snapshots.py` and `profiles.py`
-(storage, digests, comparison), `capture.py`, and `command.py`. The classifier is the
+(storage, digests, comparison), `policy.py`, `capture.py`, and `command.py`. The classifier is the
 [counterpart schema diff](data-interchange.md#counterpart-schema-facts).
 `tests/fixtures/inventree/schema-changes.json` holds the documented InvenTree API changes and the
 planted changes of the target. `openapi-570.json` there is the exchanged part of the recorded
@@ -92,6 +96,73 @@ uv run kn inventree schema capture --instance vl-itree
 uv run kn inventree schema diff 570 "$DATA_DIR/inventree-schema/<run-id>/snapshot.json"
 uv run pytest tests/interchange/inventree tests/interchange/test_evolution_external_names.py
 make test-inventree
+```
+
+## Adapter profile
+
+`interchange/inventree/profiles/api-570.yaml` is the reviewed mapping of InvenTree 1.7.6. Its schema
+is `kn.interchange.inventree.mapping`.
+
+| Part | Content |
+| --- | --- |
+| `operations` | The calls, fields, and filters that limit a schema comparison. A create or update call carries the fields that KN owns, and no other |
+| `resources` | Ten resources under the names that the [exchange ledger](data-interchange.md#exchange-ledger) uses: endpoint, interchange class, binding location, cursor, capabilities, and fields |
+| `excluded` | `stock_item` and `stock_location`, with the reason |
+| `losses` | The supply fields that InvenTree cannot hold, with the reason |
+
+**Fields.** Every field in a list operation has an interchange field ID and an owner, or a reason
+in `unmapped`. `reference` says that the value is the key of another mapped object. `values` gives
+the enum values that a flag stands for. `scale` is the number of decimal places that the API stores,
+which echo suppression needs: 6 for a price. `constants` are values that an import adds, such as the
+customer class `account` of a price break. `declared: false` marks `available` and
+`availability_updated`, which a supplier part list returns and its schema does not declare.
+
+**Owners.** `InventreeProfile.field_owners` gives the default owner rows for `Session.own`. KN owns
+a field only on the class that the resource is bound to. Records that an object also yields, which
+are the availability of an offer and the link of a manufacturer part, are read only. `scope` limits
+writes to templates and attachments that KN created, and to parameters of templates that KN created.
+The internal part, categories, and tags have no interchange field, so KN owns nothing there.
+
+**Cursors.** Supplier parts and parameters are listed newest first by `updated`. Everything else is
+listed in full. An update cursor never shows that an object is gone, so finding deleted objects
+needs a full listing of the keys.
+
+**Binding location.** The ledger always holds the binding. Every bound resource except the price
+break also has metadata for the KN ID.
+
+**Loss report.** `kn inventree profile` derives it from the mapping, for every field of the
+interchange catalog:
+
+| Classification | Fields | Where |
+| --- | --- | --- |
+| `native` | 26 | A field of the resource. KN only reads three of them: the observed time of a price, and the quantity and time of an availability. `organization.role` has no place for `brand_owner` and `contract_manufacturer` |
+| `parameter` | 38 | A parameter of the company, manufacturer part, or supplier part. Only single-valued fields |
+| `metadata` | 20 | The metadata of the manufacturer part, parameter, or attachment |
+| `not_representable` | 37 | Nowhere. The report gives the reason |
+
+With `--json` the report has one entry for each field with its carriers, whether KN writes it, the
+enum values that are lost, and the reason.
+
+**Checks.** `profile_checks.check_profile` resolves every name in the snapshot and in the interchange
+contract, and raises all problems together. The command prints the first one. It refuses, for
+example, a field that the snapshot does not have, a listed field without a mapping or a reason, a
+write of a field that KN does not own, a create call without a required field, a cursor that the
+server cannot order by, and a supply field without a carrier or a stated loss. A new interchange
+field therefore fails the check until the profile places it.
+
+### Drift policy
+
+`policy.authorize(comparison, direction)` returns the profile to use, or raises `DriftError` with the
+code `schema_drift` and the comparison that explains it. A reviewed schema allows reads and writes.
+Another schema allows reads with the nearest reviewed profile when the mapped subset is
+`compatible`. `compatible_with_review`, `breaking`, and a schema without a reviewed neighbour allow
+nothing. Writes also need the owner's approval, which is not part of this policy.
+
+```bash
+source scripts/shared/common.sh && kn_load_env
+uv run kn inventree profile
+uv run pytest tests/interchange/inventree/test_adapter_profile.py \
+  tests/interchange/inventree/test_adapter_policy.py
 ```
 
 ## Instance access
@@ -168,7 +239,20 @@ make test-inventree
 
 - A schema diff sees only what the OpenAPI schema declares. On 1.7.6 a supplier part list also
   returns `available`, `availability_updated`, and `on_order`, which the schema declares only for an
-  update. `make test-inventree` checks that this list has not changed.
+  update. `make test-inventree` checks that this list has not changed. On a schema that is only
+  `compatible`, a reader must treat a missing undeclared field as not stated.
+- Nothing reads or writes through the adapter profile yet. The
+  [read import](../plan.md#inventree-read-import) and the
+  [write export](../plan.md#inventree-write-export) do.
+- The ledger binds one price break for each offer and one parameter for each object, and a receipt
+  does not know the 6 decimal places of a price.
+  [`exchange-observation-bindings`](../plan.md#exchange-observation-bindings) removes both limits
+  before the first write.
+- Stock items and locations are not mapped, also when an instance profile allows `stock`: the
+  interchange contract observes only the stock of supplier offers. Reopen when the contract has a
+  class for the stock of a part.
+- KN does not write the availability of a supplier part. It is an observation that becomes stale in
+  the counterpart. Reopen when an owner asks for it.
 - The schema does not say which models have metadata. The
   [verified facts](../../design/integrations/inventree.md#verified-on-the-target-release) list
   them.

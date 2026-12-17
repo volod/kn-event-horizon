@@ -15,9 +15,11 @@ from kn.archive import Archive
 from kn.interchange.inventree.capture import capture
 from kn.interchange.inventree.client import Client, ClientError, Endpoint
 from kn.interchange.inventree.instance import Instance
+from kn.interchange.inventree.profile_checks import ORDERING
+from kn.interchange.inventree.profiles import InventreeProfile
 from kn.interchange.inventree.release import load_release
 from kn.interchange.inventree.seed import load_catalogue, verify
-from kn.interchange.inventree.snapshots import compare, load_stored
+from kn.interchange.inventree.snapshots import compare, load_stored, mapped
 
 pytestmark = pytest.mark.inventree
 
@@ -166,3 +168,41 @@ def test_a_supplier_part_list_returns_fields_its_schema_omits(stack: dict[str, s
         live = next(client.items("/api/company/part/")).keys()
     declared = {field.name for field in listed.fields}
     assert live - declared == {"available", "availability_updated", "on_order"}
+
+
+def _profile() -> InventreeProfile:
+    reviewed = load_stored(PROJECT_ROOT, str(load_release(PROJECT_ROOT).api_version))
+    assert reviewed is not None
+    return mapped(PROJECT_ROOT, reviewed)
+
+
+def test_a_list_returns_every_field_that_the_profile_reads(stack: dict[str, str]) -> None:
+    """Also the fields that the schema does not declare."""
+    profile, empty = _profile(), set()
+    with Client(_endpoint(stack, "TOKEN_FILE")) as client:
+        for resource in profile.resources:
+            listed = profile.operation(resource.resource, "list")
+            assert listed is not None
+            item = next(client.items(resource.endpoint), None)
+            if item is None:
+                empty.add(resource.resource)
+                continue
+            read = {*listed.fields, *(field.native for field in resource.mappings)}
+            assert read <= item.keys(), resource.resource
+    # The seed has no tag.
+    assert empty == {"tag"}
+
+
+def test_the_server_sorts_by_each_update_cursor(stack: dict[str, str]) -> None:
+    cursors = {item.endpoint: item.cursor.field for item in _profile().resources}
+    with Client(_endpoint(stack, "TOKEN_FILE")) as client:
+        for endpoint, field in cursors.items():
+            if field is None:
+                continue
+            newest, oldest = (
+                [item[field] for item in client.items(endpoint, **{ORDERING: order})]
+                for order in (f"-{field}", field)
+            )
+            assert len(newest) > 1 and None not in newest
+            assert newest == sorted(newest, reverse=True)
+            assert oldest == sorted(oldest)

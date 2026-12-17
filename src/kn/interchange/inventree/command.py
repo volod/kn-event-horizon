@@ -1,4 +1,4 @@
-"""Operator entry for `kn inventree probe` and `kn inventree schema`."""
+"""Operator entry for `kn inventree probe`, `schema` and `profile`."""
 
 import argparse
 import os
@@ -16,7 +16,10 @@ from kn.interchange.evolution.facts_model import SchemaSnapshot
 from kn.interchange.inventree.access import AccessError
 from kn.interchange.inventree.capture import capture
 from kn.interchange.inventree.instance import resolve_instance
-from kn.interchange.inventree.profiles import load_profile
+from kn.interchange.inventree.losses import counts, loss_report
+from kn.interchange.inventree.policy import allowed
+from kn.interchange.inventree.profile_checks import check_profile
+from kn.interchange.inventree.profiles import PROFILES, load_profile
 from kn.interchange.inventree.release import ReleaseError, load_release
 from kn.interchange.inventree.session import InstanceError, probe
 from kn.interchange.inventree.snapshots import (
@@ -26,6 +29,7 @@ from kn.interchange.inventree.snapshots import (
     mapped,
     read_sealed,
 )
+from kn.interchange.load import load
 from kn.quality.project_root import discover_project_root
 
 CONFIGURATION = "configuration"
@@ -77,6 +81,10 @@ def add_parser(
     diff.add_argument("before", help=translator.text("cli.inventree_before_help"))
     diff.add_argument("after", help=translator.text("cli.inventree_after_help"))
     diff.add_argument("--profile", type=Path, help=translator.text("cli.inventree_profile_help"))
+    profile = actions.add_parser("profile", help=translator.text("cli.inventree_mapping_help"))
+    profile.add_argument(
+        "profile_id", nargs="?", metavar="ID", help=translator.text("cli.inventree_mapping_id_help")
+    )
 
 
 def inventree_operation(args: argparse.Namespace) -> dict[str, object]:
@@ -85,6 +93,8 @@ def inventree_operation(args: argparse.Namespace) -> dict[str, object]:
     with _declared_errors():
         if args.action == "schema" and args.schema_action == "diff":
             return _diff(root, args.before, args.after, args.profile)
+        if args.action == "profile":
+            return _profile(root, args.profile_id)
         data_dir = root / (args.data_dir or os.environ.get("DATA_DIR") or ".data")
         if args.action == "probe":
             return _probe(root, data_dir, args.instance)
@@ -118,6 +128,7 @@ def _probe(root: Path, data_dir: Path, instance_id: str) -> dict[str, object]:
         "profile": None if profile is None else profile.profile_id,
         "target_version": release.version,
         "target_api_version": str(release.api_version),
+        "schema_allows": list(allowed(comparison)),
         "status": "unreviewed" if comparison is None else comparison.status,
         **_report(comparison),
     }
@@ -152,6 +163,33 @@ def _diff(root: Path, before: str, after: str, profile: Path | None) -> dict[str
         "changes": change_rows(report.changes),
         "status": "classified",
     }
+
+
+def _profile(root: Path, profile_id: str | None) -> dict[str, object]:
+    """Check one profile, by default that of the target release, and derive its loss report."""
+    if profile_id is None:
+        profile = mapped(root, _snapshot(root, str(load_release(root).api_version)))
+    else:
+        profile = load_profile(_profile_path(root, profile_id))
+    contract = load(root)
+    check_profile(profile, _snapshot(root, profile.api_version), contract)
+    report = loss_report(profile, contract)
+    return {
+        "profile": profile.profile_id,
+        "api_version": profile.api_version,
+        "contract_version": contract.version,
+        "counts": counts(report),
+        "fields": [item.row() for item in report],
+        "undeclared": list(profile.undeclared),
+        "status": "valid",
+    }
+
+
+def _profile_path(root: Path, profile_id: str) -> Path:
+    path = root / PROFILES / f"{profile_id}.yaml"
+    if path.parent != root / PROFILES or not path.is_file():
+        raise InventreeError(CONFIGURATION, f"no adapter profile of that ID in {PROFILES}")
+    return path
 
 
 def _snapshot(root: Path, reference: str) -> SchemaSnapshot:

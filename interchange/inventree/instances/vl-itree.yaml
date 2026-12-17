@@ -58,7 +58,8 @@ schedule:
   freshness_seconds: 1209600
 
 cursor:
-  # A full listing compared by record hash, until the adapter profile declares updated cursors.
+  # A full listing compared by record hash. The adapter profile names the resources that have an
+  # update cursor.
   strategy: snapshot_hash
   backfill_namespace: history
 
@@ -69,7 +70,7 @@ raw:
   redistribution: forbidden
 
 parse:
-  # Placeholders until the adapter profile and the reviewed schema snapshot exist.
+  # Placeholders until the read import exists.
   entry_point: kn.domains.microelectronics.inventree:parse
   native_schema: inventree-api/570
   schema_fingerprint: "0000000000000000000000000000000000000000000000000000000000000000"

@@ -1,15 +1,16 @@
-# The InvenTree operations, fields and filters that KN maps on the target release 1.7.6 (API 570).
+# What KN maps of InvenTree 1.7.6 (API 570).
 #
-# The file limits a schema comparison to what the adapter uses, and its digest says which snapshot
-# in interchange/inventree/schemas/570/ it was reviewed against. The mapping follows
-# docs/design/integrations/inventree.md#resource-mapping. Creating parts, categories and tags is
-# off by default, so those resources are read only. Stock is in the snapshot and is not mapped.
-#
-# The server returns available, availability_updated and on_order when it lists supplier parts, and
-# the schema declares them only for an update. They are mapped where the schema declares them.
+# `operations` limits a schema comparison to what the adapter uses, and the digest says which
+# snapshot in interchange/inventree/schemas/570/ it was reviewed against. `resources` maps each
+# field that KN reads to an interchange field ID, or gives the reason why not. `excluded` and
+# `losses` name what is not exchanged. `kn inventree profile` checks that all of them agree, and
+# derives the loss report. docs/design/integrations/inventree.md#resource-mapping has the rules, and
+# kn.interchange.inventree.mapping describes every key.
 profile_id: api-570
 api_version: "570"
 schema_digest: ca276b5dae77e2db4438d448430aa5389532a61122c8a01da13dc8f9122c082d
+
+# A create or update call carries the fields that KN owns, and no other.
 operations:
   - resource: company
     operation: list
@@ -17,10 +18,10 @@ operations:
     filters: [name, is_manufacturer, is_supplier, tag_name]
   - resource: company
     operation: create
-    fields: [pk, name, description, website, link, currency, tax_id, active, is_manufacturer, is_supplier]
+    fields: [pk, name, website, currency, tax_id, is_manufacturer, is_supplier]
   - resource: company
     operation: update
-    fields: [pk, name, description, website, link, currency, tax_id, active, is_manufacturer, is_supplier]
+    fields: [pk, name, website, tax_id, is_manufacturer, is_supplier]
 
   - resource: manufacturer_part
     operation: list
@@ -28,10 +29,10 @@ operations:
     filters: [MPN, manufacturer, part, tag_name]
   - resource: manufacturer_part
     operation: create
-    fields: [pk, part, manufacturer, MPN, description, link]
+    fields: [pk, part, manufacturer, MPN, description]
   - resource: manufacturer_part
     operation: update
-    fields: [pk, part, manufacturer, MPN, description, link]
+    fields: [pk, manufacturer, MPN, description]
 
   - resource: supplier_part
     operation: list
@@ -39,10 +40,12 @@ operations:
     filters: [SKU, supplier, manufacturer_part, part, tag_name, ordering]
   - resource: supplier_part
     operation: create
-    fields: [pk, part, supplier, SKU, manufacturer_part, description, link, packaging, pack_quantity, active]
+    fields: [pk, part, supplier, SKU, manufacturer_part, link, packaging, pack_quantity]
+  # KN does not write available and availability_updated. The schema declares them only here, so
+  # this is the one place where a comparison can see that they changed.
   - resource: supplier_part
     operation: update
-    fields: [pk, part, supplier, SKU, manufacturer_part, description, link, packaging, pack_quantity, active, available, availability_updated]
+    fields: [pk, supplier, SKU, manufacturer_part, link, packaging, pack_quantity, available, availability_updated]
 
   - resource: supplier_price_break
     operation: list
@@ -53,7 +56,7 @@ operations:
     fields: [pk, part, quantity, price, price_currency]
   - resource: supplier_price_break
     operation: update
-    fields: [pk, part, quantity, price, price_currency]
+    fields: [pk, quantity, price, price_currency]
 
   - resource: parameter_template
     operation: list
@@ -61,10 +64,10 @@ operations:
     filters: [name, units, model_type, enabled]
   - resource: parameter_template
     operation: create
-    fields: [pk, name, units, description, model_type, checkbox, choices, enabled, unique]
+    fields: [pk, name, units, description, model_type, checkbox, choices]
   - resource: parameter_template
     operation: update
-    fields: [pk, name, units, description, model_type, checkbox, choices, enabled, unique]
+    fields: [pk, name, units]
 
   - resource: parameter
     operation: list
@@ -72,10 +75,10 @@ operations:
     filters: [template, model_type, model_id, ordering]
   - resource: parameter
     operation: create
-    fields: [pk, template, model_type, model_id, data, note]
+    fields: [pk, template, model_type, model_id, data]
   - resource: parameter
     operation: update
-    fields: [pk, template, model_type, model_id, data, note]
+    fields: [pk, template, data]
 
   - resource: attachment
     operation: list
@@ -86,7 +89,7 @@ operations:
     fields: [pk, model_type, model_id, link, comment]
   - resource: attachment
     operation: update
-    fields: [pk, model_type, model_id, link, comment]
+    fields: [pk, link, comment]
 
   - resource: part
     operation: list
@@ -108,3 +111,253 @@ operations:
     operation: retrieve
   - resource: metadata
     operation: update
+
+resources:
+  - resource: company
+    endpoint: /api/company/
+    classes: [core.organization]
+    binding: metadata
+    model: company
+    cursor: {strategy: full_listing}
+    capabilities: {create: true, update: true}
+    fields:
+      - {native: name, field_id: organization.name, owner: kn}
+      - {native: website, field_id: organization.website, owner: kn}
+      - {native: tax_id, field_id: organization.tax_id, owner: kn}
+      - {native: is_manufacturer, field_id: organization.role, owner: kn, values: [manufacturer]}
+      - {native: is_supplier, field_id: organization.role, owner: kn, values: [distributor, authorized_reseller]}
+    parameters: [organization.country, organization.lei]
+    unmapped:
+      - {native: [currency], on_create: true, reason: "Trading currency that the owner chose; a create call needs one"}
+      - {native: [is_customer, is_internal, active], reason: "Commercial relations of the owner"}
+      - {native: [description, link], reason: "Notes of the owner; the supply model has no such organization field"}
+
+  - resource: manufacturer_part
+    endpoint: /api/company/part/manufacturer/
+    classes: [core.manufacturer_part]
+    binding: metadata
+    model: manufacturerpart
+    cursor: {strategy: full_listing}
+    capabilities: {create: true, update: true}
+    fields:
+      - {native: manufacturer, field_id: part.manufacturer, owner: kn, reference: company}
+      - {native: MPN, field_id: part.mpn, owner: kn}
+      - {native: description, field_id: part.description_short, owner: kn}
+    parameters:
+      - compliance.conflict_minerals_report
+      - compliance.halogen_free
+      - compliance.lead_free
+      - compliance.material_declaration
+      - compliance.reach_svhc
+      - compliance.rohs_directive
+      - compliance.rohs_status
+      - lifecycle.effective_date
+      - lifecycle.last_ship_date
+      - lifecycle.last_time_buy_date
+      - lifecycle.longevity_end_date
+      - lifecycle.status
+      - part.description_language
+      - part.gtin
+      - part.package_code
+      - part.packaging_suffix
+      - part.revision
+      - part.series
+      - part.vendor_updated_at
+      - physical.height
+      - physical.length
+      - physical.msl
+      - physical.package_type
+      - physical.peak_reflow_temp
+      - physical.peak_reflow_time
+      - physical.pin_count
+      - physical.weight
+      - physical.width
+      - trade.export_classification
+      - trade.jurisdiction
+      - trade.tariff_code
+    # Longer than the 500 characters of a parameter.
+    metadata: [part.description_long]
+    derived:
+      - class_id: core.document_reference
+        fields:
+          - {native: link, field_id: document.uri, owner: counterpart}
+        constants: {document.kind: product_page}
+    unmapped:
+      - {native: [part], on_create: true, reason: "The owner's internal part that the manufacturer part belongs to; a binding, never a merge"}
+      - {native: [barcode_hash], reason: "Derived barcode digest"}
+
+  - resource: supplier_part
+    endpoint: /api/company/part/
+    classes: [core.supplier_offer]
+    binding: metadata
+    model: supplierpart
+    cursor: {strategy: updated_descending, field: updated}
+    capabilities: {create: true, update: true}
+    fields:
+      - {native: supplier, field_id: offer.supplier, owner: kn, reference: company}
+      - {native: SKU, field_id: offer.sku, owner: kn}
+      # InvenTree has no orderable variant. The offer names the manufacturer part of its variant.
+      - {native: manufacturer_part, field_id: offer.variant, owner: kn, reference: manufacturer_part, via: variant.part}
+      - {native: packaging, field_id: offer.packaging, owner: kn}
+      - {native: pack_quantity, field_id: offer.pack_quantity, owner: kn}
+      - {native: link, field_id: offer.product_uri, owner: kn}
+    parameters:
+      - offer.authorized
+      - offer.maximum_order_quantity
+      - offer.minimum_order_quantity
+      - offer.order_multiple
+      - offer.ship_from_region
+    derived:
+      # The list response has both fields, and its schema declares neither.
+      - class_id: core.stock_observation
+        fields:
+          - {native: available, field_id: stock.quantity, owner: counterpart, declared: false}
+          - {native: availability_updated, field_id: stock.observed_at, owner: counterpart, declared: false}
+        constants: {stock.kind: on_hand}
+    unmapped:
+      - {native: [part], on_create: true, reason: "The owner's internal part that the offer belongs to; a binding, never a merge"}
+      - {native: [primary, active], reason: "Preferences of the owner"}
+      - {native: [description], reason: "The supplier's wording for the part; the supply model describes the manufacturer part"}
+      - {native: [MPN, pack_quantity_native], reason: "Derived from the manufacturer part and from pack_quantity"}
+      - {native: [updated], reason: "Change cursor"}
+
+  - resource: supplier_price_break
+    endpoint: /api/company/price-break/
+    classes: [core.price_observation]
+    # Reading the metadata of a price break answers HTTP 500, so its binding is only in the ledger.
+    binding: ledger
+    # The server can neither filter nor order price breaks by `updated`.
+    cursor: {strategy: full_listing}
+    capabilities: {create: true, update: true}
+    subject: {native: part, resource: supplier_part}
+    fields:
+      - {native: quantity, field_id: price.quantity, owner: kn}
+      - {native: price, field_id: price.unit_price, owner: kn, scale: 6}
+      - {native: price_currency, field_id: price.currency, owner: kn}
+      - {native: updated, field_id: price.observed_at, owner: counterpart}
+    # A price in the owner's instance is the price that the owner gets, never a public list price.
+    constants: {price.customer_class: account}
+    unmapped:
+      - {native: [supplier], reason: "Derived from the supplier part"}
+
+  - resource: parameter_template
+    endpoint: /api/parameter/template/
+    classes: [core.parameter_observation]
+    binding: metadata
+    model: parametertemplate
+    cursor: {strategy: full_listing}
+    # Only staff may create or change a template.
+    capabilities: {create: true, update: true, scope: created_by_kn}
+    fields:
+      - {native: name, field_id: parameter.native_name, owner: kn}
+      - {native: units, field_id: parameter.unit, owner: kn}
+    unmapped:
+      - {native: [description, model_type, checkbox, choices], on_create: true, reason: "Value domain, compared with the attribute dictionary"}
+      - {native: [selectionlist, enabled, unique], reason: "Settings of the owner"}
+
+  - resource: parameter
+    endpoint: /api/parameter/
+    classes: [core.parameter_observation]
+    binding: metadata
+    model: parameter
+    cursor: {strategy: updated_descending, field: updated}
+    capabilities: {create: true, update: true, scope: template_created_by_kn}
+    subject:
+      native: model_id
+      type_native: model_type
+      types:
+        company: company.company
+        manufacturer_part: company.manufacturerpart
+        supplier_part: company.supplierpart
+        part: part.part
+    fields:
+      - {native: template, field_id: parameter.field_id, owner: kn, reference: parameter_template}
+      - {native: data, field_id: parameter.raw_value, owner: kn}
+    metadata:
+      - parameter.conditions
+      - parameter.conversion_rule
+      - parameter.max
+      - parameter.min
+      - parameter.native_code
+      - parameter.normalized_unit
+      - parameter.qualifier
+      - parameter.typ
+      - parameter.value_text
+    unmapped:
+      - {native: [data_numeric], reason: "The server's conversion of data; KN converts data itself"}
+      - {native: [note], reason: "Note of the owner"}
+      - {native: [updated], reason: "Change cursor"}
+
+  - resource: attachment
+    endpoint: /api/attachment/
+    classes: [core.document_reference]
+    binding: metadata
+    model: attachment
+    cursor: {strategy: full_listing}
+    capabilities: {create: true, update: true, scope: created_by_kn}
+    subject:
+      native: model_id
+      type_native: model_type
+      types: {company: company, manufacturer_part: manufacturerpart, supplier_part: supplierpart, part: part}
+    fields:
+      - {native: link, field_id: document.uri, owner: kn}
+      - {native: comment, field_id: document.title, owner: kn}
+    metadata:
+      - document.kind
+      - document.number
+      - document.published_on
+      - document.revision
+      - document.rights
+      - document.sha256
+      - notice.effective_on
+      - notice.id
+      - notice.kind
+      - notice.published_on
+    unmapped:
+      - {native: [attachment], reason: "Uploaded file; bytes are exchanged only where the licence permits"}
+      - {native: [filename, is_image, upload_date], reason: "Facts about the uploaded file"}
+
+  # The owner's internal part. It binds to the product model or the manufacturer part it stands for.
+  - resource: part
+    endpoint: /api/part/
+    classes: [core.manufacturer_part, core.product_model]
+    binding: metadata
+    model: part
+    cursor: {strategy: full_listing}
+    unmapped:
+      - {native: [IPN, name, description, revision, revision_of, variant_of, units, link, active, consumable, is_template, category], reason: "The owner's internal part; its names and revisions are not those of the manufacturer"}
+
+  - resource: part_category
+    endpoint: /api/part/category/
+    binding: none
+    cursor: {strategy: full_listing}
+    unmapped:
+      - {native: [name, description, parent, level, pathstring, structural], reason: "An analyst crosswalk maps categories to concepts of a KN scheme"}
+
+  - resource: tag
+    endpoint: /api/tag/
+    binding: none
+    cursor: {strategy: full_listing}
+    unmapped:
+      - {native: [name, slug], reason: "Tags map to tag concepts, not to supply fields"}
+
+excluded:
+  - {resource: stock_item, reason: "Stock of the owner's parts; the contract observes only the stock of supplier offers"}
+  - {resource: stock_location, reason: "Places of the owner's stock"}
+
+# What InvenTree cannot hold. Every other supply field has a carrier above.
+losses:
+  - {fields: [family.manufacturer, family.name], reason: "InvenTree has no product family"}
+  - {fields: [leadtime.factory_days, leadtime.observed_at], reason: "A supplier part has no lead time"}
+  - {fields: [media.credit, media.kind, media.sha256, media.uri], reason: "Images are uploaded files, and KN adds only links to documents"}
+  - {fields: [model.family, model.manufacturer, model.name], reason: "A model is bound to the owner's internal part, which KN never writes"}
+  - {fields: [organization.alias, organization.brand, part.alias, part.keywords], reason: "Sets of values; a parameter holds one value for each object"}
+  - {fields: [organization.domain], reason: "KN derives it from the website"}
+  - {fields: [part.mpn_normalized], reason: "KN derives it from the MPN"}
+  - {fields: [organization.parent], reason: "A company has no parent company"}
+  - {fields: [part.model], reason: "The internal part of a manufacturer part is the owner's choice"}
+  - {fields: [part.vendor_category, part.vendor_category_code], reason: "Sets of vendor codes; InvenTree categories belong to the owner"}
+  - {fields: [price.customer_class, price.tax_basis], reason: "A price break has no customer class or tax basis; an import reads the class as account"}
+  - {fields: [stock.expected_on, stock.kind], reason: "A supplier part has one available quantity; an import reads it as on_hand"}
+  - {fields: [substitute.declared_by, substitute.kind, substitute.source_part, substitute.target_part], reason: "InvenTree relates internal parts, not manufacturer parts"}
+  - {fields: [trade.country_of_origin, variant.gtin, variant.manufacturer_code, variant.minimum_order_quantity, variant.order_multiple, variant.ordering_suffix, variant.packaging, variant.standard_pack_quantity], reason: "InvenTree has no orderable variant"}

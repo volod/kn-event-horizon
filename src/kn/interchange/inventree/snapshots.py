@@ -14,23 +14,31 @@ from kn.review.model import digest
 
 SCHEMAS = Path("interchange") / "inventree" / "schemas"
 SNAPSHOT_NAME = "snapshot.json"
+MATCHED = "matched"
+COMPATIBLE = "compatible"
+DRIFTED = "schema_drift"
 
 
 @dataclass(frozen=True)
 class Comparison:
     """How a captured schema relates to the reviewed profiles."""
 
-    # The profile that covers exactly this API version and digest, when there is one.
-    profile: InventreeProfile | None
-    # Otherwise the mapped changes since the nearest reviewed snapshot.
+    # The profile of this schema, or of the nearest reviewed snapshot.
+    nearest: InventreeProfile
+    # The mapped changes since that snapshot. None when the profile covers this schema.
     report: ExternalReport | None
 
     @property
+    def profile(self) -> InventreeProfile | None:
+        """The profile that covers exactly this API version and digest, when there is one."""
+        return self.nearest if self.report is None else None
+
+    @property
     def status(self) -> str:
-        """Writes need `matched`. Reads can also continue on `compatible`."""
+        """What `kn.interchange.inventree.policy` decides on."""
         if self.report is None:
-            return "matched"
-        return "compatible" if self.report.classification == "compatible" else "schema_drift"
+            return MATCHED
+        return COMPATIBLE if self.report.classification == COMPATIBLE else DRIFTED
 
 
 def document(snapshot: SchemaSnapshot) -> dict[str, Any]:
@@ -100,7 +108,7 @@ def compare(root: Path, captured: SchemaSnapshot, target_api: str) -> Comparison
     for api_version in (captured.api_version, target_api):
         snapshot = load_stored(root, api_version)
         if snapshot is not None and (profile := _covering(profiles, snapshot)):
-            return Comparison(None, diff_schemas(snapshot, captured, profile))
+            return Comparison(profile, diff_schemas(snapshot, captured, profile))
     return None
 
 

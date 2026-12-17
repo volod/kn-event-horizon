@@ -617,8 +617,11 @@ uv run pytest tests/integration/test_exchange_sync.py
   agreement is a replay rule, and PostgreSQL keeps the authored columns.
 - A receipt has no counterpart scale, so a write the counterpart rounded reads back as
   `read_back_differs`. The next observation with the declared scale treats it as an echo. Storing
-  the scale on the journal intent would change its format. Reopen when an adapter profile needs
-  rounding-aware receipts (finding DIA-17).
+  the scale on the journal intent would change its format. The InvenTree profile declares 6 decimal
+  places for a price, so [`exchange-observation-bindings`](../plan.md#exchange-observation-bindings)
+  adds it (finding DIA-17).
+- A KN ID has one active binding for each counterpart resource, so two price breaks of one offer or
+  two parameters of one part cannot both be bound. The same task removes this limit.
 - A field stated by an older package that arrives after a newer one stays engine history, as the
   [object identity](object-identity.md#known-limitations) limit for late versions describes. The
   current facts agree with an in-order import, and a rebuild replays packages in fetch order.
