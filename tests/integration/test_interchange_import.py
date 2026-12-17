@@ -42,6 +42,7 @@ _LEI = "5493001KJTIIGC8Y1R12"
 _LATER = "2026-02-15T12:00:00Z"
 
 
+@pytest.mark.heavy
 def test_supply_package_round_trip_is_idempotent_and_replays(
     rebuild_connection: Connection, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

@@ -20,6 +20,7 @@ from tests.integration.review_fixtures import SATCOM, TERMINAL, approve, assert_
 from tests.integration.test_rebuild import catalog
 
 
+@pytest.mark.heavy
 def test_cli_rebuild_commits_repeatably_and_released_guard_preserves_data(
     integration_database: IntegrationDatabase,
     monkeypatch: pytest.MonkeyPatch,

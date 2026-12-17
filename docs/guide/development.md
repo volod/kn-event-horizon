@@ -47,14 +47,31 @@ Python 3.12 and 3.13 after `uv sync --locked --extra dev`. It checks formatting,
 complexity, shell scripts, fixture sanitization, documentation links, specification and plan
 integrity, message catalogs, and tests. `make catalog-check` checks interface key coverage and
 CLI literals. See the [localization verification](../impl/current/localization.md#verification).
-GitHub Actions runs only lightweight unit tests: no test there needs a service endpoint, large
-memory, or a long run time. Tests that do carry the `integration` or `heavy` marker and run only on
-the development host, through `make test-integration` or `make ci-local`, which runs `make ci` and
-then every local-only test against the database from `make db-up`. Run `make db-up` first. If the
-configured database has no password file or does not answer, the run stops at the first
-integration test with one message that names the fix. A plan gate that names CI for such a test
-is met by `make ci-local`. See
+Tests run in three tiers. See
 [where tests run](../impl/current/runtime-platform.md#where-tests-run).
+
+- `make ci`, the minimal tier and the GitHub Actions gate: the checks and the lightweight unit
+  tests, in parallel processes. Run it on every change.
+- `make ci-dev`, regular development: `make ci` and the database integration tests that are not
+  `heavy`, against the database from `make db-up`. Run it before pushing a change that touches the
+  database, ingestion, or rebuild. `make test-integration` runs only those integration tests.
+- `make ci-local`, the full suite: `make ci`, every `integration` and `heavy` test, and the Jena
+  SKOS check. Run it before a release, after a change to rebuild or the database layer, and to
+  close a plan gate: a gate that names CI for a test that needs a service, large memory, or a long
+  run time is met by `make ci-local`. `make test-heavy` runs only the `heavy` tests.
+
+Mark a test `heavy` when one run takes about 10 seconds or more or needs large memory.
+
+`make test-inventree` runs the tests marked `inventree` against the seeded InvenTree test stack,
+which it starts and stops like the database
+([InvenTree instance setup](inventree-instance.md#test-runs)). Those tests are also `integration`
+and `heavy`, and they skip in the other tiers.
+
+The local tiers leave the services as they found them: a database that is not running is started
+for the run and stopped when it ends, also after a failure or Ctrl-C; one started with
+`make db-up` stays up. If the configured database has no password file, does not answer, or holds
+another application's tables (such as InvenTree's), the run stops at the first integration test
+with one message that names the fix.
 
 `make fixture-check` scans fixture directories under `tests/` for credentials and personal data.
 See the [fixture procedure](source-onboarding.md#4-build-and-sanitize-fixtures) for supported
@@ -89,6 +106,31 @@ so Ruff, mypy, pytest, and complexipy caches stay below the same root as the dat
 when the path contains spaces. `.gitignore` excludes runtime
 artifacts, local environments, secrets, caches, and root build outputs without hiding same-named
 source subpackages.
+
+### Test garbage guard
+
+Tests leave nothing on the system. The `tests/garbage_guard.py` pytest plugin gives each session a
+private directory, `<system temp>/kn-tests-<uid>/session-<pid>-<suffix>/`, outside the checkout:
+
+- `tmp/` becomes `TMPDIR` for the tests and the programs they start. Anything left in it fails
+  the session with `ERROR: temporary files left behind by the tests`, and is then removed. Fix the
+  test or code that created it. A test that starts a subprocess with a scrubbed environment passes
+  `**tmp_environment()` on; a test that starts a nested pytest session runs it inside
+  `nested_session_environment()`, which also removes what a failed nested session keeps.
+- `basetemp/` holds the `tmp_path` directories. A passed session removes its whole directory. A
+  failed one keeps `basetemp/` for inspection until the next session starts, which removes the
+  directories of sessions that no longer run. pytest's `/tmp/pytest-of-<user>` is never used.
+
+With pytest-xdist the controller owns the session directory; workers inherit its `TMPDIR` and keep
+their `tmp_path` directories below its `basetemp/`.
+
+At the end of a run, `tests/tier_report.py` lists every test whose call took 10 seconds or more
+without the `heavy` marker. It never fails the run, because timings depend on the host; mark such a
+test `heavy` or make it faster, so that `make ci-dev` stays quick.
+
+Containers must not leave anonymous volumes. `deploy/versions.yaml` records every `VOLUME` of each
+pinned image, `tests/deploy/test_compose.py` checks that the service mounts each path exactly, and
+the local `tests/deploy/test_image_volumes.py` checks the record against the pulled image.
 
 The shared raw archive uses `KN_RAW_ARCHIVE_DIR` for captures and tombstones and
 `KN_RAW_INDEX_DIR` for the rebuildable index. Configure both roots explicitly for

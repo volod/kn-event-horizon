@@ -5,6 +5,8 @@ import os
 import re
 import subprocess
 import sys
+from collections.abc import Sequence
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -36,6 +38,17 @@ def run_cli(arguments: list[str], **environment: str) -> dict[str, object]:
         check=False,
     )
     return {"exit_code": result.returncode, "stdout": result.stdout, "stderr": result.stderr}
+
+
+def run_cli_concurrently(runs: Sequence[list[str]], **environment: str) -> list[dict[str, object]]:
+    """Run independent CLI invocations at once; results keep the order of `runs`.
+
+    Each run is still its own process, so the process boundary is tested as before. Only runs that
+    share no state may be combined (help, validation, and refusal paths).
+    """
+    workers = min(len(runs), os.cpu_count() or 1) or 1
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        return list(pool.map(lambda arguments: run_cli(arguments, **environment), runs))
 
 
 def normalize_usage(output: str, prefix: str = "usage: ") -> str:

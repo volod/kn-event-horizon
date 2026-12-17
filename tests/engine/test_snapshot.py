@@ -92,6 +92,7 @@ def test_disabled_profiles_and_catalogue_rows_issue_no_requests(
 
 
 @pytest.mark.parametrize("state", ("paused", "retired"))
+@pytest.mark.heavy
 def test_inactive_source_rebuild_restores_claims_and_blocks_acquisition(
     engine: sa.Engine,
     engine_registry: Path,

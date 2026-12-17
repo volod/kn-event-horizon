@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from tests.conftest import UNIT_SELECTION
+from tests.garbage_guard import nested_session_environment
 from tests.integration.harness import (
     DATABASE_URL_VARIABLE,
     PASSWORD_FILE_VARIABLE,
@@ -27,15 +28,21 @@ def _missing_socket(tmp_path: Path) -> str:
 
 
 def _pytest(*arguments: str, **env: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        [sys.executable, "-m", "pytest", "-p", "no:cacheprovider", *arguments],
-        env={"PATH": os.environ["PATH"], "PYTHONDONTWRITEBYTECODE": "1", **env},
-        cwd=ROOT,
-        stdin=subprocess.DEVNULL,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    with nested_session_environment() as nested_tmp:
+        return subprocess.run(
+            [sys.executable, "-m", "pytest", "-p", "no:cacheprovider", *arguments],
+            env={
+                "PATH": os.environ["PATH"],
+                "PYTHONDONTWRITEBYTECODE": "1",
+                **nested_tmp,
+                **env,
+            },
+            cwd=ROOT,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
 
 
 @pytest.mark.parametrize("value", [None, "", "   "])

@@ -11,7 +11,7 @@ from kn.domains.space.satcom import SATCOM_CONTRACT
 from kn.domains.space.satcom.package import read_package
 from kn.i18n import Translator
 from kn.metadata import project_info
-from tests.e2e.support import FIXTURES, normalize_usage, run_cli, write_json
+from tests.e2e.support import FIXTURES, normalize_usage, run_cli, run_cli_concurrently, write_json
 
 
 def _golden_output(
@@ -57,8 +57,8 @@ def test_cli_golden_paths(e2e_artifacts: Path) -> None:
     goldens = json.loads((FIXTURES / "cli.json").read_text("ascii"))
     version = project_info().version
     usage_prefix = Translator().text("cli.usage")
-    for case in goldens:
-        actual = run_cli(case["arguments"])
+    results = run_cli_concurrently([case["arguments"] for case in goldens])
+    for case, actual in zip(goldens, results, strict=True):
         write_json(e2e_artifacts / "cli" / f"{case['id']}.json", actual)
         assert _golden_output(actual, version=version, usage_prefix=usage_prefix) == _golden_output(
             case["expected"], version=version, usage_prefix=usage_prefix

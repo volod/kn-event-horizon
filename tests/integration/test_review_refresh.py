@@ -3,6 +3,7 @@
 from datetime import timedelta
 from pathlib import Path
 
+import pytest
 import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 
@@ -133,6 +134,7 @@ def _projected(connection, tables) -> dict[str, list[tuple[object, ...]]]:
     return result
 
 
+@pytest.mark.heavy
 def test_review_decisions_reproduce_canonical_facts_after_two_rebuilds(
     rebuild_connection, tmp_path
 ):

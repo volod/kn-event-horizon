@@ -1,12 +1,14 @@
 """Shared pytest configuration: the local-only markers and the database fixtures.
 
-GitHub Actions runs only the lightweight unit tests, UNIT_SELECTION, through make ci-github. Tests
-that need a service endpoint carry the integration marker, and tests that need large memory or a
-long run time carry the heavy marker; both run only locally, through make ci-local.
+Three tiers: GitHub Actions runs only the lightweight unit tests, UNIT_SELECTION, through make
+ci-github. Tests that need a service endpoint carry the integration marker; make ci-dev adds those
+that are not heavy, DEV_SELECTION, for regular development. Tests that need large memory or a long
+run time carry the heavy marker and run only in the full suite, make ci-local, LOCAL_SELECTION.
 
 Tests under tests/integration/, and tests that use the integration_database fixture directly or
-through another fixture, are marked integration. `make test-integration` selects them, and they
-skip with a reason when no database is configured.
+through another fixture, are marked integration. They skip with a reason when no database is
+configured. Tests with the inventree marker need the seeded InvenTree test stack; they are also
+integration and heavy, run through make test-inventree, and skip elsewhere.
 """
 
 import os
@@ -23,13 +25,17 @@ from tests.integration.harness import (
     ScratchSchemas,
 )
 
-# The shared book-rights fixture, `book_rights_cases`, for every export suite.
-pytest_plugins = ("tests.books.export_rights",)
+# The shared book-rights fixture, `book_rights_cases`, for every export suite, the guard that keeps
+# temporary files of a test session off the system (tests/garbage_guard.py), and the report of slow
+# tests without the heavy marker (tests/tier_report.py).
+pytest_plugins = ("tests.books.export_rights", "tests.garbage_guard", "tests.tier_report")
 
 INTEGRATION_MARKER = "integration"
 HEAVY_MARKER = "heavy"
+INVENTREE_MARKER = "inventree"
 # The -m expressions of the Makefile; tests/deploy/test_ci_workflow.py checks that they agree.
 UNIT_SELECTION = f"not {INTEGRATION_MARKER} and not {HEAVY_MARKER}"
+DEV_SELECTION = f"{INTEGRATION_MARKER} and not {HEAVY_MARKER}"
 LOCAL_SELECTION = f"{INTEGRATION_MARKER} or {HEAVY_MARKER}"
 INTEGRATION_FIXTURE = "integration_database"
 INTEGRATION_DIRECTORY = Path(__file__).resolve().parent / "integration"
@@ -39,11 +45,17 @@ def pytest_configure(config: pytest.Config) -> None:
     config.addinivalue_line(
         "markers",
         f"{INTEGRATION_MARKER}: needs the integration database; runs only locally "
-        "(make test-integration, make ci-local)",
+        "(make test-integration, make ci-dev, make ci-local)",
     )
     config.addinivalue_line(
         "markers",
-        f"{HEAVY_MARKER}: needs large memory or a long run time; runs only locally (make ci-local)",
+        f"{HEAVY_MARKER}: needs large memory or a long run time (about 10 seconds or more); runs "
+        "only in the full suite (make test-heavy, make ci-local)",
+    )
+    config.addinivalue_line(
+        "markers",
+        f"{INVENTREE_MARKER}: needs the seeded InvenTree test stack; runs through make "
+        "test-inventree, which starts and stops it",
     )
 
 
@@ -54,6 +66,9 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
         in_directory = item.path.is_relative_to(INTEGRATION_DIRECTORY)
         if in_directory or INTEGRATION_FIXTURE in getattr(item, "fixturenames", ()):
             item.add_marker(INTEGRATION_MARKER)
+        if item.get_closest_marker(INVENTREE_MARKER) is not None:
+            item.add_marker(INTEGRATION_MARKER)
+            item.add_marker(HEAVY_MARKER)
 
 
 @pytest.fixture(autouse=True)

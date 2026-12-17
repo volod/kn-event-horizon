@@ -25,6 +25,7 @@ from tests.interchange.supply_package import LATER, PRODUCER, part_delta, supply
 Outcome = tuple[tuple[str, ...], ...]
 
 
+@pytest.mark.heavy
 def test_a_delta_imported_before_its_full_package_gives_the_same_facts(
     rebuild_connection: Connection, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

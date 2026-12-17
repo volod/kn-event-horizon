@@ -47,6 +47,21 @@ LOCK_TIMEOUT = "10s"
 Connection = psycopg.Connection[tuple[Any, ...]]
 
 
+# KN keeps only extension objects in schema public (PostGIS: spatial_ref_sys). Another application,
+# such as InvenTree (Django), keeps its tables there.
+FOREIGN_SCHEMA = "public"
+FOREIGN_TABLES_SHOWN = 5
+FOREIGN_TABLES_QUERY = f"""
+SELECT c.relname FROM pg_class AS c JOIN pg_namespace AS n ON n.oid = c.relnamespace
+WHERE n.nspname = '{FOREIGN_SCHEMA}' AND c.relkind IN ('r', 'p', 'v', 'm', 'f')
+  AND NOT EXISTS (
+    SELECT 1 FROM pg_depend AS d
+    WHERE d.classid = 'pg_class'::regclass AND d.objid = c.oid AND d.deptype = 'e'
+  )
+ORDER BY c.relname LIMIT {FOREIGN_TABLES_SHOWN}
+"""
+
+
 class HarnessError(RuntimeError):
     """The integration database is configured but cannot be used."""
 
@@ -113,16 +128,24 @@ class IntegrationDatabase:
         return psycopg.connect(self.conninfo, **options)
 
     def check(self) -> None:
-        """Fail with a hint when the database does not answer a query."""
+        """Fail with a hint when the database does not answer a query or belongs to another
+        application: integration tests drop and rebuild schemas, so they must never reach, for
+        example, the InvenTree database published on the same host."""
         try:
             with self.connect() as connection:
-                connection.execute("SELECT 1")
+                foreign = [row[0] for row in connection.execute(FOREIGN_TABLES_QUERY)]
         except psycopg.Error as error:
             detail = " ".join(str(error).split())
             raise HarnessError(
                 f"cannot connect to the integration database {self.describe()} ({detail}). "
                 f"{START_HINT}"
             ) from None
+        if foreign:
+            raise HarnessError(
+                f"the integration database {self.describe()} holds tables of another application "
+                f"in schema {FOREIGN_SCHEMA} ({', '.join(foreign)}); integration tests rebuild "
+                f"schemas and run only against the KN database. Check {DATABASE_URL_VARIABLE}."
+            )
 
 
 class ScratchSchemas:

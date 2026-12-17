@@ -74,6 +74,7 @@ def _wait_for_exit(engine: Engine, pid: int) -> None:
             time.sleep(POLL_SECONDS)
 
 
+@pytest.mark.heavy
 def test_a_killed_rebuild_leaves_the_previous_schemas_in_use(
     integration_database: IntegrationDatabase, monkeypatch: pytest.MonkeyPatch
 ) -> None:

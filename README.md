@@ -38,12 +38,15 @@ make plan-status
 | `make help` | List supported workflows |
 | `make bootstrap` | Create or update the locked development environment |
 | `make run` | Run `kn info` |
-| `make test` | Run the lightweight unit tests, the set that GitHub Actions runs |
-| `make test-integration` | Run the database integration tests locally against the database from `make db-up` |
+| `make test` | Run the lightweight unit tests in parallel, the set that GitHub Actions runs |
+| `make test-integration` | Run the database integration tests that are not heavy; a database the run starts is stopped when it ends |
+| `make test-heavy` | Run the heavy tests (long runs, scale, large memory) |
+| `make test-inventree` | Run the InvenTree tests on the seeded test stack; a stack the run starts is stopped when it ends ([setup](docs/guide/inventree-instance.md#test-runs)) |
 | `make coverage` | Run tests with the coverage gate |
 | `make format` | Apply Ruff formatting |
-| `make ci` | Run required local and CI checks |
-| `make ci-local` | Run `make ci`, every local-only test (database and heavy tests), and `make skos-reference-check`; start `make db-up` first |
+| `make ci` | Minimal tier: run the required checks and unit tests, the GitHub Actions gate |
+| `make ci-dev` | Development tier: run `make ci` and the integration tests that are not heavy |
+| `make ci-local` | Full tier: run `make ci`, every local-only test (database and heavy tests), and `make skos-reference-check` |
 | `make skos-reference-tools` | Install the pinned Java 21 runtime and Apache Jena that `make skos-reference-check` runs |
 | `make skos-reference-check` | Validate every SKOS export with the pinned Apache Jena RIOT |
 | `make quality` | Run CI checks, coverage, Markdown lint, and package build |

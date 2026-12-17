@@ -136,6 +136,7 @@ def _forbid_network(*args: object, **kwargs: object) -> None:
     raise AssertionError("prefetched source attempted network acquisition")
 
 
+@pytest.mark.heavy
 def test_packages_roundtrip_from_committed_blobs(
     database: tuple[sa.Engine, dict[str, Path]],
     source_package: Path,

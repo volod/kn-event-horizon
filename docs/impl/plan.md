@@ -34,6 +34,88 @@ archive.
 
 ## Implementation Tasks
 
+### Fast parallel database tests -- `parallel-db-tests`
+
+#### parallel-integration-tests
+
+The database integration tests run one at a time. Every test rebuilds the same schemas in one
+database and the roles it creates are cluster-wide, so they cannot run side by side. The
+development tier (`make ci-dev`) spends about 9 minutes on 240 integration tests, and the full
+local-only selection about 13 minutes, on a 20-CPU, 62 GB host. Development also continues on a
+computer with 15 GB of RAM, where a fixed degree of parallelism could exhaust memory, so the number
+of parallel workers must follow the resources of the computer at hand.
+
+- Serves: `runtime-platform` -- [Runtime platform](../design/spec.md#runtime-platform)
+- Agent status: RUN NEEDED
+- Execution stage: DELIVERY
+- Dependencies: The local database from `make db-up`. The serial baseline must pass: the
+  `rebuild` replay of the interchange contract finds its contract with `discover_project_root()`
+  from the working directory, so `tests/engine/test_rebuild_raw.py`,
+  `tests/engine/test_curated_run.py`, and `tests/engine/test_retention.py` fail or error when a
+  test works in a staged project directory (1 failure, 7 errors), and
+  `test_postgresql_submit_cost_stays_flat` measures a 2.6 submit ratio against its limit of 2.0.
+  Both are fixed first, here or in their own task. The measured run on a 15 GB host needs that
+  computer, or a memory limit of 15 GB on the development host (for example a cgroup scope).
+- User-visible outcome: `make ci-dev` and `make ci-local` run the integration tests in parallel,
+  each worker on a database of its own, with as many workers as the CPUs, available memory, and
+  the database's connection limit allow. On the development host the development tier finishes in
+  about 2 minutes. On a 15 GB computer the run finishes without memory pressure, with fewer
+  workers. The serial path stays available and gives the same results.
+- Scope boundary: In scope: one rule that sizes the worker count for unit and integration runs from
+  the CPU count, `MemAvailable`, the cgroup memory limit when one applies, and a measured
+  per-worker memory budget, with an explicit override (`PYTEST_WORKERS`) and a floor of one
+  worker; a database per worker, cloned from a template built once per session, so that each
+  rebuild starts from a migrated, governed state; role creation and grants that do not race
+  across workers (serialized by a lock that spans databases, or roles named per worker), with
+  production role names unchanged; tests that measure time or scale run alone (an xdist group or
+  a `serial` marker); worker databases dropped at the end of the session, and those of a session
+  that no longer runs dropped at the next start, as the garbage guard does for temporary files;
+  `make` targets and docs. Out of scope: changing what any test asserts, GitHub Actions (no
+  database there), and a second database server.
+- Data and artifact paths: `tests/integration/harness.py`, `tests/conftest.py`, a worker-sizing
+  module under `tests/`, `Makefile`, `src/kn/db/` (role bootstrap only, if needed), and the run
+  evidence under `$DATA_DIR/test-runs/<run-id>/` (worker count, host resources, durations, peak
+  memory).
+- Execution path: Build the template database once per session from the rebuild path, clone it per
+  xdist worker with `CREATE DATABASE ... TEMPLATE`, and point each worker's
+  `KN_TEST_DATABASE_URL` at its clone. Size the workers before the session starts and print the
+  chosen count and the resources that limited it. Measure the per-worker memory budget on the
+  development host and record it as a named constant with its evidence.
+- Acceptance gates: Unit tests of the sizing rule over fixture resource profiles (20 CPUs and
+  62 GB, 8 CPUs and 15 GB, a cgroup limit below `MemAvailable`, a low `max_connections`, an
+  override, one CPU). A test that two workers rebuilding at once neither fail nor see each
+  other's rows. A test that worker databases of a killed session are dropped at the next start
+  and that a passing session leaves no worker database. `make ci-local` passes serially
+  (`PYTEST_WORKERS=0`) and in parallel with the same pass, skip, and deselect counts. The
+  measured runs: on the development host the integration part of `make ci-dev` takes at most a
+  third of the serial time; under a 15 GB memory limit `make ci-local` passes without swapping or
+  an out-of-memory kill and records its worker count and peak memory. If parallel runs cannot be
+  made deterministic, the task records the evidence and keeps the serial path as the default.
+- Documentation target: [Runtime platform](current/runtime-platform.md#where-tests-run) and the
+  [development guide](../guide/development.md#quality-workflows).
+
+#### parallel-db-tests-implementation-audit
+
+Parallel test runs touch shared server state, so isolation, cleanup, and resource limits must hold
+before the faster tiers are trusted.
+
+- Serves: `runtime-platform` -- [Runtime platform](../design/spec.md#runtime-platform)
+- Agent status: CLEAR
+- Execution stage: DELIVERY
+- Requires: `parallel-integration-tests`
+- Dependencies: The accepted task record of the group and the [implementation
+  audit](../guide/planning-workflow.md#implementation-audits) checks.
+- User-visible outcome: The audit record gives every check a result and every finding a
+  disposition, and the current-state page lists known limitations.
+- Scope boundary: Focus: isolation between workers, role and grant races, cleanup after a killed
+  run, the sizing rule on a small host, and identical results between serial and parallel runs.
+  Fixes only; new behavior becomes plan tasks.
+- Data and artifact paths: The task record and `$DATA_DIR/test-runs/`.
+- Execution path: Reproduce the member gates from the record, including one parallel and one serial
+  `make ci-local` and the 15 GB run.
+- Acceptance gates: The six audit checks have results, and no blocker remains open.
+- Documentation target: [Runtime platform](current/runtime-platform.md#where-tests-run).
+
 ### InvenTree adapter and upgrade -- `inventree-exchange`
 
 #### provide-inventree-instance-access
@@ -44,8 +126,12 @@ sets.
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Lane: HUMAN
 - Agent status: BLOCKED BY HUMAN
-- Dependencies: The owner provides the instance's HTTPS site URL and, when the proxy uses its
-  internal CA, the exported root certificate and its SHA-256 fingerprint for the instance profile.
+- Dependencies: This task is for the production instance, a separate vl-itree node with its own
+  endpoint. The development instance on the KN host is already set up by
+  `make inventree-dev-prepare` and `make inventree-dev-access`
+  ([InvenTree instance setup](../guide/inventree-instance.md)). The owner provides the instance's
+  HTTPS site URL and, when the proxy uses its internal CA, the exported root certificate and its
+  SHA-256 fingerprint for the instance profile.
   The owner also provides a dedicated `kn-exchange` InvenTree user with view-only roles
   `part_category`, `part`, and `purchase_order`, its token in the local environment, and the list
   of allowed resources. An agent prepares the access checklist and the instance profile template
@@ -56,42 +142,12 @@ sets.
 - Scope boundary: Access and facts only. Credentials stay out of Git. Write access is a separate
   decision in `approve-inventree-write-exchange`.
 - Data and artifact paths: `interchange/inventree/instances/vl-itree.yaml`, and the task record.
-- Execution path: The owner supplies access. The agent records the non-secret profile and checks
-  the token with a read-only `GET /api/`.
+- Execution path: The owner supplies access. The agent sets `KN_INVENTREE_URL`,
+  `KN_INVENTREE_CA_FILE`, `KN_INVENTREE_CA_SHA256`, and `KN_INVENTREE_TOKEN_FILE`, records the
+  non-secret profile, and checks the token with `make inventree-check`.
 - Acceptance gates: The instance answers with its software and API versions using the provided
   token, and the profile records the allowed resources.
 - Documentation target: `current/inventree-exchange.md` listed in the
-  [areas index](current.md#areas).
-
-#### inventree-test-service
-
-Compatibility claims need the target InvenTree release to test against, isolated from the owner's
-instance.
-
-- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
-- Agent status: CLEAR
-- Dependencies: Docker Engine with Compose v2. The joint target release is InvenTree `1.7.6` (API
-  version 570), pinned by the `vl-itree` release `v1.0.0`. Its
-  [target release](../design/integrations/inventree.md#target-release) table gives the InvenTree,
-  PostgreSQL, Redis, and Caddy image tags and digests.
-- User-visible outcome: `make inventree-up` and `make inventree-down` run the target release in
-  the Compose `inventree` profile with its own database. `INVENTREE_RELEASE=<tag>` starts a
-  candidate release beside it for the upgrade check. A seed command loads one synthetic catalogue:
-  companies, manufacturer parts, supplier parts, price breaks, parameter templates, parameters,
-  categories, parts, and attachment links.
-- Scope boundary: Test-only services on an internal network with loopback access for tests, a
-  TLS proxy with a generated test CA so that certificate verification is exercised, generated
-  non-secret credentials, the seed script, and the four image tags and digests plus the
-  `vl-itree` release tag in `deploy/versions.yaml`. No connection to an owner instance.
-- Data and artifact paths: `deploy/compose.yaml`, `deploy/inventree/`, `deploy/versions.yaml`,
-  `tests/fixtures/inventree/seed/`, `Makefile`.
-- Execution path: Pin the four images by the tags and digests of `vl-itree` `v1.0.0`, start them
-  from empty volumes, and seed the service through the API.
-- Acceptance gates: The target release reaches healthy from empty volumes, and `GET /api/` reports
-  version `1.7.6` and API version 570. The seed loads the
-  catalogue, and the API reports the expected counts. No port is published beyond loopback.
-  `make ci` stays green without Docker.
-- Documentation target: A new `current/inventree-exchange.md` page listed in the
   [areas index](current.md#areas).
 
 #### align-vl-itree-release
@@ -102,20 +158,22 @@ with changed passwords, because it can run on another machine.
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Lane: HUMAN
 - Agent status: HUMAN-GATED
-- Requires: `inventree-test-service`
-- Dependencies: The `vl-itree` release `v1.0.0` pins InvenTree `1.7.6` and meets the
+- Dependencies: The `vl-itree` release `v2.0.0` pins InvenTree `1.7.6` and meets the
   [vl-itree requirements](../design/integrations/inventree.md#vl-itree-requirements) in the
-  repository. The instance holds no data, so the owner deploys it from empty volumes: a strong
-  database password in `.env.local`, TLS settings, and start. The owner then reports the HTTPS
+  repository, and the KN test stack runs it
+  ([record 0098](records/0098-inventree-exchange-inventree-test-service.md)). The instance holds
+  no data, so the owner deploys it from empty volumes: `make init` for a strong database password
+  in `.env`, TLS settings, and `make up`. The owner then reports the HTTPS
   site URL, the certificate mode, and, in `internal` mode, the root certificate fingerprint. A
   later target passes `inventree-upgrade-check` and gets a new `vl-itree` release tag.
 - User-visible outcome: `vl-itree` runs the target release from pinned images, serves HTTPS to
-  other machines, and refuses to start with unchanged passwords. `deploy/versions.yaml` records
-  InvenTree `1.7.6`, its image digest, and the `vl-itree` release tag `v1.0.0`.
+  other machines, and refuses to start with unchanged passwords. The owner instance runs the
+  release that `deploy/versions.yaml` records: InvenTree `1.7.6`, its image digest, and the
+  `vl-itree` release tag `v2.0.0`.
 - Scope boundary: The
   [vl-itree requirements](../design/integrations/inventree.md#vl-itree-requirements) and their
   deployment, in the `vl-itree` repository. KN never deploys `vl-itree`.
-- Data and artifact paths: The `vl-itree` release tag `v1.0.0`, `deploy/versions.yaml`, and the
+- Data and artifact paths: The `vl-itree` release tag `v2.0.0`, `deploy/versions.yaml`, and the
   task record.
 - Execution path: The owner deploys the release. The agent records the versions that
   the instance reports over HTTPS.
@@ -132,8 +190,9 @@ matching the reviewed target.
 
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: CLEAR
-- Requires: `inventree-test-service`
-- Dependencies: The pinned test service.
+- Dependencies: The pinned test service: `make test-inventree` starts, seeds, and stops the test
+  stack, and `kn.interchange.inventree.client` reaches it over verified loopback TLS
+  ([record 0098](records/0098-inventree-exchange-inventree-test-service.md)).
 - User-visible outcome: `kn inventree probe --instance <id>` reports the software version, API
   version, schema digest, and selected profile. `kn inventree schema capture` archives the API
   root and the OpenAPI schema to WARC and writes a normalized snapshot with its digest to
@@ -307,7 +366,10 @@ or the joint target moves to it.
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: CLEAR
 - Requires: `inventree-write-export`
-- Dependencies: The candidate release image, pulled by tag and digest.
+- Dependencies: The candidate release image, pulled by tag and digest. The candidate stack exists:
+  `make inventree-candidate-prepare RELEASE=<ref>` and its `up`, `access`, `seed`, `check`, and
+  `down` targets run a vl-itree release as instance `kn-inventree-candidate` beside the test stack
+  ([InvenTree instance setup](../guide/inventree-instance.md#candidate-stack)).
 - User-visible outcome: `kn inventree upgrade-check --release <tag>` starts the candidate beside
   the target, seeds it, captures and diffs its schema, runs the import and export suite against
   it, and writes a compatibility report. The report lists the profile changes needed before
@@ -333,8 +395,8 @@ hold before the owner's inventory depends on the adapter.
 
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: CLEAR
-- Requires: `inventree-test-service`, `inventree-schema-registry`, `inventree-adapter-profiles`,
-  `inventree-read-import`, `inventree-write-export`, `inventree-upgrade-check`
+- Requires: `inventree-schema-registry`, `inventree-adapter-profiles`, `inventree-read-import`,
+  `inventree-write-export`, `inventree-upgrade-check`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks. The checks run against the
   test service on the target release. `vl-itree-read-acceptance` and `vl-itree-write-acceptance`

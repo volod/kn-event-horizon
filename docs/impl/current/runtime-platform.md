@@ -19,8 +19,8 @@ helper. The targets refuse to run as root and need Docker Engine with the Compos
 | `make db-upgrade` | Runs `alembic upgrade head`, whose environment converges the Python platform policy, then verifies the installed contract. |
 | `make db-rebuild` | Recreates all disposable KN schemas from compiled DDL when `KN_ENVIRONMENT=development`; runs reviewed seed hooks and verifies the catalog. See [rebuild](data-contracts/rebuild.md). |
 | `make db-verify` | Runs the Python role, contract and structure probes against the running database. It prints `kn roles verified: 12 schemas, 36 roles, postgis 3.7.0`, or fails with an error that names the first failed check. |
-| `make test-integration` | Runs the tests marked `integration` against the running database. It does not start or stop the database. See [Integration tests](#integration-tests). |
-| `make ci-local` | Runs `make ci`, then every local-only test (`integration` or `heavy`) against the running database. See [Where tests run](#where-tests-run). |
+| `make test-integration` | Runs the tests marked `integration` and not `heavy` against the database. A database that is not running is started for the run and stopped after it. See [Integration tests](#integration-tests). |
+| `make ci-local` | Runs `make ci`, then every local-only test (`integration` or `heavy`) against the database, started and stopped as for `make test-integration`. See [Where tests run](#where-tests-run). |
 
 Host tools connect to `127.0.0.1:15432` as `postgres` with the password from the password file.
 With a host `psql`, the helpers give the configured port and file:
@@ -180,25 +180,46 @@ image's default version and the manifest. The tests change nothing on a database
 
 ## Where tests run
 
+Tests run in three tiers:
+
+| Tier | Command | Runs | Typical time |
+| --- | --- | --- | --- |
+| Minimal, GitHub Actions | `make ci` (`make ci-github`) | Static checks and the unit tests, in parallel processes | under a minute |
+| Regular development | `make ci-dev` | `make ci` and the integration tests that are not `heavy` | minutes |
+| Full | `make ci-local` | `make ci`, every `integration` and `heavy` test, and the Jena SKOS check | longest; before a release, after a change to rebuild or the database layer, or to close a plan gate |
+
 GitHub Actions runs only lightweight unit tests: no test there needs a service endpoint, large
 memory, or a long run time. Its workflow has the `quality` job alone, which runs `make ci-github`
 on Python 3.12 and 3.13, and no job starts a service or a job container.
 
 | Marker | Meaning | Runs in |
 | --- | --- | --- |
-| none | A lightweight unit test | `make test`, `make coverage`, `make ci`, `make ci-github` (GitHub Actions), `make ci-local` |
-| `integration` | Needs the integration database. Set by directory and by fixture use | `make test-integration`, `make ci-local` |
-| `heavy` | Needs large memory or a long run time. Set by `@pytest.mark.heavy` | `make ci-local` |
+| none | A lightweight unit test | `make test`, `make coverage`, `make ci`, `make ci-github` (GitHub Actions), `make ci-dev`, `make ci-local` |
+| `integration` | Needs the integration database. Set by directory and by fixture use | `make test-integration` and `make ci-dev` (unless also `heavy`), `make ci-local` |
+| `heavy` | Needs large memory or a long run time, about 10 seconds or more for one test. Set by `@pytest.mark.heavy` | `make test-heavy`, `make ci-local` |
+| `inventree` | Needs the seeded InvenTree test stack. Set by `@pytest.mark.inventree`, which also adds `integration` and `heavy`; skips without the stack's variables | `make test-inventree`, which starts and stops the stack ([InvenTree exchange](inventree-exchange.md#test-service)) |
 
-The unit selection is `-m "not integration and not heavy"` and the local-only selection is
-`-m "integration or heavy"`. `tests/conftest.py` defines both as `UNIT_SELECTION` and
-`LOCAL_SELECTION`, and the `Makefile` as `UNIT_TESTS` and `LOCAL_TESTS`.
-`tests/deploy/test_ci_workflow.py` reads the targets with `make -n` and checks that the two
-agree, that `make ci-github` runs only the unit selection, and that the workflow runs only
-`uv sync` and `make ci-github`. No test is marked `heavy` yet.
+The unit selection is `-m "not integration and not heavy"`, the development selection
+`-m "integration and not heavy"`, and the local-only selection `-m "integration or heavy"`.
+`tests/conftest.py` defines them as `UNIT_SELECTION`, `DEV_SELECTION`, and `LOCAL_SELECTION`, and
+the `Makefile` as `UNIT_TESTS`, `DEV_TESTS`, and `LOCAL_TESTS`. `tests/deploy/test_ci_workflow.py`
+reads the targets with `make -n` and checks that they agree, that `make ci-github` runs only the
+unit selection, and that the workflow runs only `uv sync` and `make ci-github`.
+
+The unit tests run in parallel processes through pytest-xdist; `make test PYTEST_WORKERS=0` runs
+them in one process. Integration tests run in one process: they rebuild the same schemas of one
+database and create cluster-wide roles.
 
 A plan gate that names CI for a test that needs a service, large memory, or a long run time is met
 by `make ci-local` on the development host.
+
+The local test targets (`make test-integration`, `make test-heavy`, `make ci-dev`, `make ci-local`)
+leave the services as they found them. When the database is not running, the run starts it with
+`make db-up` and stops it with `make db-down` when it ends, also after a failure or Ctrl-C
+(`kn_with_test_database` in `scripts/shared/common.sh`). A database that was already running stays
+up. The harness refuses a database whose schema `public` holds tables that no extension owns, such
+as the InvenTree database published on the same host: integration tests drop and rebuild schemas
+and run only against the KN database.
 
 ## Verification
 
@@ -208,8 +229,8 @@ by `make ci-local` on the development host.
 | `DATA_DIR` in make | `make test` | `tests/deploy/test_make_data_dir.py` passes: in a copy of the project, `make -n` gives the pytest cache below the `DATA_DIR` of `.env` or the environment, as one argument when the path contains a space |
 | Shell helpers | `make test` | `tests/scripts/test_common_db.py` passes against a stubbed `docker`, including the default and configured host port, the refused port values, and the test connection |
 | Harness without a database | `make test` | `tests/test_integration_harness.py` passes: configuration, deselection of `integration` and `heavy` tests, the skip reason, the failure for an unreachable database without the password, and marking by fixture use |
-| GitHub runs unit tests only | `make test` | `tests/deploy/test_ci_workflow.py` passes: no job starts a service or a job container, the workflow runs only `uv sync` and `make ci-github`, and `make -n` shows the unit selection for `ci-github` and the added local-only selection for `ci-local` |
-| Integration tests | `make db-up`, then `make test-integration` | `49 passed`; afterwards no `kn_test_*` schema and no advisory lock remain |
+| GitHub runs unit tests only | `make test` | `tests/deploy/test_ci_workflow.py` passes: no job starts a service or a job container, the workflow runs only `uv sync` and `make ci-github`, and `make -n` shows the unit selection for `ci-github`, the added development selection for `ci-dev`, and the added local-only selection for `ci-local` |
+| Integration tests | `make test-integration` | `49 passed`; afterwards no `kn_test_*` schema and no advisory lock remain |
 | Every test | `make db-up`, then `make ci-local` | the `make ci` checks pass, then `49 passed` for the local-only tests |
 | GitHub gate from a fresh copy | In a copy of the tracked and untracked, not ignored files, for 3.12 and 3.13: `uv sync --locked --extra dev --python <version>`, then `make ci-github PYTHON_VERSION=<version>` | both exit 0 without Docker or a database |
 | Healthy from empty | `make db-reset` | exits 0 with the container `Healthy` |

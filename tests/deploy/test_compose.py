@@ -54,6 +54,22 @@ def test_every_manifest_image_is_the_pinned_image_of_its_service() -> None:
         assert SERVICES[entry["service"]]["image"] == expected, name
 
 
+def _mount_targets(service: dict[str, Any]) -> set[str]:
+    targets = {
+        (mount["target"] if isinstance(mount, dict) else mount.split(":")[1]).rstrip("/")
+        for mount in service.get("volumes", [])
+    }
+    return targets | {entry.split(":")[0].rstrip("/") for entry in service.get("tmpfs", [])}
+
+
+def test_every_declared_image_volume_is_mounted_exactly() -> None:
+    # A VOLUME path without a mount of its own gets an anonymous volume on every container start,
+    # and nothing removes it; a mount of a parent or child path does not prevent that.
+    for name, entry in MANIFEST["images"].items():
+        declared = {path.rstrip("/") for path in entry["volumes"]}
+        assert declared <= _mount_targets(SERVICES[entry["service"]]), name
+
+
 def test_every_service_image_comes_from_the_manifest() -> None:
     pinned = {entry["service"] for entry in MANIFEST["images"].values()}
     assert set(SERVICES) == pinned

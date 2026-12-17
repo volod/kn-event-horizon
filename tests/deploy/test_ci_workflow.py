@@ -5,7 +5,7 @@ from typing import Any
 
 import yaml
 
-from tests.conftest import LOCAL_SELECTION, UNIT_SELECTION
+from tests.conftest import DEV_SELECTION, LOCAL_SELECTION, UNIT_SELECTION
 from tests.deploy.make_dry_run import ROOT, pytest_commands
 
 WORKFLOW = yaml.safe_load((ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
@@ -44,6 +44,12 @@ def test_github_jobs_run_only_the_locked_install_and_the_github_gate() -> None:
 
 def test_the_github_gate_runs_only_the_lightweight_unit_tests() -> None:
     assert _pytest_selections(GITHUB_TARGET) == [UNIT_SELECTION]
+
+
+def test_the_development_gate_adds_the_integration_tests_that_are_not_heavy() -> None:
+    assert _pytest_selections("ci-dev") == [UNIT_SELECTION, DEV_SELECTION]
+    assert _pytest_selections("test-integration") == [DEV_SELECTION]
+    assert _pytest_selections("test-heavy") == ["heavy"]
 
 
 def test_the_local_gate_adds_the_local_only_tests() -> None:

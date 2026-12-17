@@ -11,6 +11,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
 
+import pytest
 import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 
@@ -237,6 +238,7 @@ def _assert_edited_delivery(
     assert_stamps(connection, resolver, (decision,))
 
 
+@pytest.mark.heavy
 def test_registered_model_fixture_rebuild_is_lossless_and_repeatable(
     rebuild_connection: Connection, source_package: Path, tmp_path: Path
 ) -> None:

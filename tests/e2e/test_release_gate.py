@@ -1,6 +1,7 @@
 """Passing the available subset cannot clear unimplemented release operator paths."""
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -8,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from tests.e2e.support import ROOT, TIMEOUT_SECONDS
+from tests.garbage_guard import nested_session_environment
 
 
 @pytest.mark.parametrize("write_artifacts", [False, True])
@@ -26,9 +28,16 @@ def test_release_gate_rejects_a_passing_subset(tmp_path: Path, write_artifacts: 
     ]
     if write_artifacts:
         arguments.extend(["--e2e-artifacts", str(tmp_path)])
-    result = subprocess.run(
-        arguments, cwd=ROOT, capture_output=True, text=True, timeout=TIMEOUT_SECONDS, check=False
-    )
+    with nested_session_environment() as nested_tmp:
+        result = subprocess.run(
+            arguments,
+            cwd=ROOT,
+            env={**os.environ, **nested_tmp},
+            capture_output=True,
+            text=True,
+            timeout=TIMEOUT_SECONDS,
+            check=False,
+        )
     assert result.returncode == 1, result.stdout + result.stderr
     assert "2 passed" in result.stdout
     if write_artifacts:

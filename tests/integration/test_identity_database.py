@@ -20,6 +20,7 @@ from tests.integration.identity_fixtures import seed_identity_fixture
 from tests.integration.test_model_baseline import _snapshot
 
 
+@pytest.mark.heavy
 def test_cli_after_database_drop_preserves_complete_identity_projection(
     integration_database: IntegrationDatabase,
     tmp_path: Path,
