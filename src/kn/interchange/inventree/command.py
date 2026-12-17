@@ -1,0 +1,173 @@
+"""Operator entry for `kn inventree probe` and `kn inventree schema`."""
+
+import argparse
+import os
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
+
+from kn.archive import Archive
+from kn.contracts.diagnostics import ContractError
+from kn.i18n import Translator
+from kn.i18n.parser import OperatorParser
+from kn.interchange.evolution.command import change_rows
+from kn.interchange.evolution.facts import diff_schemas
+from kn.interchange.evolution.facts_model import SchemaSnapshot
+from kn.interchange.inventree.access import AccessError
+from kn.interchange.inventree.capture import capture
+from kn.interchange.inventree.instance import resolve_instance
+from kn.interchange.inventree.profiles import load_profile
+from kn.interchange.inventree.release import ReleaseError, load_release
+from kn.interchange.inventree.session import InstanceError, probe
+from kn.interchange.inventree.snapshots import (
+    Comparison,
+    compare,
+    load_stored,
+    mapped,
+    read_sealed,
+)
+from kn.quality.project_root import discover_project_root
+
+CONFIGURATION = "configuration"
+
+
+class InventreeError(RuntimeError):
+    """A declared ingestion error code, or `configuration` before any request."""
+
+    def __init__(self, reason: str, hint: str) -> None:
+        super().__init__(f"{reason}: {hint}")
+        self.reason = reason
+        self.hint = hint
+
+    def diagnostic(self) -> dict[str, str]:
+        return {"reason": self.reason, "hint": self.hint}
+
+
+def add_parser(
+    subcommands: "argparse._SubParsersAction[OperatorParser]",
+    parser_class: type[OperatorParser],
+    translator: Translator,
+) -> None:
+    """Register `kn inventree`."""
+    command = subcommands.add_parser("inventree", help=translator.text("cli.inventree_help"))
+    actions = command.add_subparsers(
+        dest="action",
+        required=True,
+        title=translator.text("cli.commands"),
+        parser_class=parser_class,
+    )
+    probing = actions.add_parser("probe", help=translator.text("cli.inventree_probe_help"))
+    schema = actions.add_parser("schema", help=translator.text("cli.inventree_schema_help"))
+    schemas = schema.add_subparsers(
+        dest="schema_action",
+        required=True,
+        title=translator.text("cli.commands"),
+        parser_class=parser_class,
+    )
+    capturing = schemas.add_parser("capture", help=translator.text("cli.inventree_capture_help"))
+    for action in (probing, capturing):
+        action.add_argument(
+            "--instance",
+            required=True,
+            metavar="ID",
+            help=translator.text("cli.inventree_instance_help"),
+        )
+        action.add_argument("--data-dir", type=Path, help=translator.text("cli.data_dir_help"))
+    diff = schemas.add_parser("diff", help=translator.text("cli.inventree_diff_help"))
+    diff.add_argument("before", help=translator.text("cli.inventree_before_help"))
+    diff.add_argument("after", help=translator.text("cli.inventree_after_help"))
+    diff.add_argument("--profile", type=Path, help=translator.text("cli.inventree_profile_help"))
+
+
+def inventree_operation(args: argparse.Namespace) -> dict[str, object]:
+    """Run one `kn inventree` action."""
+    root = discover_project_root()
+    with _declared_errors():
+        if args.action == "schema" and args.schema_action == "diff":
+            return _diff(root, args.before, args.after, args.profile)
+        data_dir = root / (args.data_dir or os.environ.get("DATA_DIR") or ".data")
+        if args.action == "probe":
+            return _probe(root, data_dir, args.instance)
+        return _capture(root, data_dir, args.instance)
+
+
+@contextmanager
+def _declared_errors() -> Iterator[None]:
+    try:
+        yield
+    except InstanceError as error:
+        raise InventreeError(error.code, error.hint) from error
+    except (AccessError, ReleaseError) as error:
+        raise InventreeError(CONFIGURATION, str(error)) from error
+
+
+def _probe(root: Path, data_dir: Path, instance_id: str) -> dict[str, object]:
+    """Report the versions and the schema's relation to the reviewed snapshot. Stores nothing."""
+    release = load_release(root)
+    instance = resolve_instance(root, data_dir, instance_id)
+    found = probe(instance)
+    snapshot = found.snapshot()
+    comparison = compare(root, snapshot, str(release.api_version))
+    profile = None if comparison is None else comparison.profile
+    return {
+        "instance": instance_id,
+        "url": instance.url,
+        "version": found.version,
+        "api_version": found.api_version,
+        "digest": snapshot.digest,
+        "profile": None if profile is None else profile.profile_id,
+        "target_version": release.version,
+        "target_api_version": str(release.api_version),
+        "status": "unreviewed" if comparison is None else comparison.status,
+        **_report(comparison),
+    }
+
+
+def _capture(root: Path, data_dir: Path, instance_id: str) -> dict[str, object]:
+    release = load_release(root)
+    instance = resolve_instance(root, data_dir, instance_id)
+    archive = Archive.configured(root, use_index=False)
+    result = capture(root, data_dir, archive, instance, str(release.api_version))
+    inside = result.path.is_relative_to(root)
+    return {
+        "instance": instance_id,
+        "version": result.probe.version,
+        "api_version": result.probe.api_version,
+        "digest": result.snapshot.digest,
+        "run_id": result.run_id,
+        "path": str(result.path.relative_to(root) if inside else result.path),
+        "status": result.status,
+        **_report(result.comparison),
+    }
+
+
+def _diff(root: Path, before: str, after: str, profile: Path | None) -> dict[str, object]:
+    earlier, later = _snapshot(root, before), _snapshot(root, after)
+    subset = load_profile(profile) if profile else mapped(root, earlier)
+    report = diff_schemas(earlier, later, subset)
+    return {
+        "from_version": report.from_version,
+        "to_version": report.to_version,
+        "classification": report.classification,
+        "changes": change_rows(report.changes),
+        "status": "classified",
+    }
+
+
+def _snapshot(root: Path, reference: str) -> SchemaSnapshot:
+    """The tracked snapshot of an API version, or any stored snapshot by path."""
+    if not reference.isdecimal():
+        return read_sealed(Path(reference))
+    stored = load_stored(root, reference)
+    if stored is None:
+        raise ContractError((), "snapshot", "capture this API version first")
+    return stored
+
+
+def _report(comparison: Comparison | None) -> dict[str, object]:
+    report = None if comparison is None else comparison.report
+    return {
+        "classification": None if report is None else report.classification,
+        "compared_with": None if report is None else report.from_version,
+        "changes": [] if report is None else change_rows(report.changes),
+    }

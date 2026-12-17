@@ -286,3 +286,14 @@ make inventree-check INSTANCE=<id>
 ```
 
 The profile stays a `candidate`, so it records access and enables no import.
+
+Check that the instance still has the reviewed API:
+
+```bash
+source scripts/shared/common.sh && kn_load_env
+uv run kn inventree probe --instance <id>
+```
+
+`matched` means that the schema is the reviewed one. `schema_drift` lists what changed and exits
+with 1. [API schema registry](../impl/current/inventree-exchange.md#api-schema-registry) has every
+status and error.

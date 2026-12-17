@@ -76,7 +76,7 @@ def _contract_payload(report: ContractReport, status: str) -> dict[str, object]:
     return {
         "actual_bump": report.actual_bump,
         "bump_ok": report.bump_ok,
-        "changes": _changes(report.changes),
+        "changes": change_rows(report.changes),
         "classification": report.classification,
         "from_version": report.from_version,
         "required_bump": report.required_bump,
@@ -87,7 +87,7 @@ def _contract_payload(report: ContractReport, status: str) -> dict[str, object]:
 
 def _external_payload(report: ExternalReport) -> dict[str, object]:
     return {
-        "changes": _changes(report.changes),
+        "changes": change_rows(report.changes),
         "classification": report.classification,
         "from_version": report.from_version,
         "status": "classified",
@@ -95,7 +95,8 @@ def _external_payload(report: ExternalReport) -> dict[str, object]:
     }
 
 
-def _changes(changes: tuple[Change, ...]) -> list[dict[str, str]]:
+def change_rows(changes: tuple[Change, ...]) -> list[dict[str, str]]:
+    """One output row for each change."""
     return [
         {"change": item.change, "classification": item.classification, "key": item.key}
         for item in changes

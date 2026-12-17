@@ -1,0 +1,110 @@
+# The InvenTree operations, fields and filters that KN maps on the target release 1.7.6 (API 570).
+#
+# The file limits a schema comparison to what the adapter uses, and its digest says which snapshot
+# in interchange/inventree/schemas/570/ it was reviewed against. The mapping follows
+# docs/design/integrations/inventree.md#resource-mapping. Creating parts, categories and tags is
+# off by default, so those resources are read only. Stock is in the snapshot and is not mapped.
+#
+# The server returns available, availability_updated and on_order when it lists supplier parts, and
+# the schema declares them only for an update. They are mapped where the schema declares them.
+profile_id: api-570
+api_version: "570"
+schema_digest: ca276b5dae77e2db4438d448430aa5389532a61122c8a01da13dc8f9122c082d
+operations:
+  - resource: company
+    operation: list
+    fields: [pk, name, description, website, link, currency, tax_id, active, is_manufacturer, is_supplier, is_customer, is_internal]
+    filters: [name, is_manufacturer, is_supplier, tag_name]
+  - resource: company
+    operation: create
+    fields: [pk, name, description, website, link, currency, tax_id, active, is_manufacturer, is_supplier]
+  - resource: company
+    operation: update
+    fields: [pk, name, description, website, link, currency, tax_id, active, is_manufacturer, is_supplier]
+
+  - resource: manufacturer_part
+    operation: list
+    fields: [pk, part, manufacturer, MPN, description, link, barcode_hash]
+    filters: [MPN, manufacturer, part, tag_name]
+  - resource: manufacturer_part
+    operation: create
+    fields: [pk, part, manufacturer, MPN, description, link]
+  - resource: manufacturer_part
+    operation: update
+    fields: [pk, part, manufacturer, MPN, description, link]
+
+  - resource: supplier_part
+    operation: list
+    fields: [pk, part, supplier, SKU, manufacturer_part, MPN, description, link, packaging, pack_quantity, pack_quantity_native, active, primary, updated]
+    filters: [SKU, supplier, manufacturer_part, part, tag_name, ordering]
+  - resource: supplier_part
+    operation: create
+    fields: [pk, part, supplier, SKU, manufacturer_part, description, link, packaging, pack_quantity, active]
+  - resource: supplier_part
+    operation: update
+    fields: [pk, part, supplier, SKU, manufacturer_part, description, link, packaging, pack_quantity, active, available, availability_updated]
+
+  - resource: supplier_price_break
+    operation: list
+    fields: [pk, part, supplier, quantity, price, price_currency, updated]
+    filters: [part, supplier, quantity]
+  - resource: supplier_price_break
+    operation: create
+    fields: [pk, part, quantity, price, price_currency]
+  - resource: supplier_price_break
+    operation: update
+    fields: [pk, part, quantity, price, price_currency]
+
+  - resource: parameter_template
+    operation: list
+    fields: [pk, name, units, description, model_type, checkbox, choices, selectionlist, enabled, unique]
+    filters: [name, units, model_type, enabled]
+  - resource: parameter_template
+    operation: create
+    fields: [pk, name, units, description, model_type, checkbox, choices, enabled, unique]
+  - resource: parameter_template
+    operation: update
+    fields: [pk, name, units, description, model_type, checkbox, choices, enabled, unique]
+
+  - resource: parameter
+    operation: list
+    fields: [pk, template, model_type, model_id, data, data_numeric, note, updated]
+    filters: [template, model_type, model_id, ordering]
+  - resource: parameter
+    operation: create
+    fields: [pk, template, model_type, model_id, data, note]
+  - resource: parameter
+    operation: update
+    fields: [pk, template, model_type, model_id, data, note]
+
+  - resource: attachment
+    operation: list
+    fields: [pk, model_type, model_id, link, attachment, filename, comment, is_image, upload_date]
+    filters: [model_type, model_id, is_link]
+  - resource: attachment
+    operation: create
+    fields: [pk, model_type, model_id, link, comment]
+  - resource: attachment
+    operation: update
+    fields: [pk, model_type, model_id, link, comment]
+
+  - resource: part
+    operation: list
+    fields: [pk, IPN, name, description, category, revision, revision_of, units, link, active, consumable, is_template, variant_of]
+    filters: [IPN, category, active, tag_name, created_after, ordering]
+
+  - resource: part_category
+    operation: list
+    fields: [pk, name, description, parent, level, pathstring, structural]
+    filters: [parent, ordering]
+
+  - resource: tag
+    operation: list
+    fields: [pk, name, slug]
+    filters: [model_type]
+
+  # The KN binding. The schema declares the path and no body.
+  - resource: metadata
+    operation: retrieve
+  - resource: metadata
+    operation: update

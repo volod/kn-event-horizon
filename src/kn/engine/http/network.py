@@ -76,7 +76,7 @@ async def address_for(host: str, port: int, retry: int = 0) -> str:
     return addresses[retry % len(addresses)]
 
 
-def _tls_refused(error: BaseException | None) -> bool:
+def tls_refused(error: BaseException | None) -> bool:
     while error is not None:
         if isinstance(error, ssl.SSLError):
             return True
@@ -113,7 +113,7 @@ async def exchange(
             finally:
                 await response.aclose()
     except httpx.TransportError as error:
-        if _tls_refused(error):
+        if tls_refused(error):
             raise RunFailure("permission_denied", "blocked") from None
         raise RunFailure("transient_network") from None
     finally:

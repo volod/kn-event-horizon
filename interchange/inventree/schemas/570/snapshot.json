@@ -1,0 +1,6368 @@
+{
+  "api_version": "570",
+  "digest": "ca276b5dae77e2db4438d448430aa5389532a61122c8a01da13dc8f9122c082d",
+  "resources": [
+    {
+      "operations": [
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(g:read) | tokenAuth",
+          "fields": [
+            {
+              "format": "uri",
+              "name": "attachment",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "comment",
+              "type": "string"
+            },
+            {
+              "name": "file_size",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "name": "filename",
+              "type": "string"
+            },
+            {
+              "name": "is_image",
+              "required": true,
+              "type": "boolean"
+            },
+            {
+              "format": "uri",
+              "name": "link",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "model_id",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "enum": [
+                "build",
+                "company",
+                "manufacturerpart",
+                "part",
+                "purchaseorder",
+                "returnorder",
+                "salesorder",
+                "salesordershipment",
+                "stockitem",
+                "supplierpart",
+                "transferorder"
+              ],
+              "name": "model_type",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "pk",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "format": "uri",
+              "name": "thumbnail",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "format": "date",
+              "name": "upload_date",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "upload_user",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "user_detail",
+              "required": true,
+              "type": "object"
+            }
+          ],
+          "filters": [
+            {
+              "name": "filename"
+            },
+            {
+              "name": "has_thumbnail",
+              "type": "boolean"
+            },
+            {
+              "name": "is_file",
+              "type": "boolean"
+            },
+            {
+              "name": "is_image",
+              "type": "boolean"
+            },
+            {
+              "name": "is_link",
+              "type": "boolean"
+            },
+            {
+              "name": "model_id",
+              "type": "integer"
+            },
+            {
+              "name": "model_type"
+            },
+            {
+              "enum": [
+                "-file_size",
+                "-model_id",
+                "-model_type",
+                "-upload_date",
+                "file_size",
+                "model_id",
+                "model_type",
+                "upload_date"
+              ],
+              "name": "ordering"
+            },
+            {
+              "name": "search"
+            },
+            {
+              "name": "tag_name"
+            },
+            {
+              "name": "upload_user",
+              "type": "integer"
+            }
+          ],
+          "method": "GET",
+          "operation": "list",
+          "pagination": "limit_offset_required",
+          "path": "/api/attachment/"
+        },
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(g:read) | tokenAuth",
+          "fields": [
+            {
+              "format": "uri",
+              "name": "attachment",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "comment",
+              "type": "string"
+            },
+            {
+              "name": "file_size",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "name": "filename",
+              "type": "string"
+            },
+            {
+              "name": "is_image",
+              "required": true,
+              "type": "boolean"
+            },
+            {
+              "format": "uri",
+              "name": "link",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "model_id",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "enum": [
+                "build",
+                "company",
+                "manufacturerpart",
+                "part",
+                "purchaseorder",
+                "returnorder",
+                "salesorder",
+                "salesordershipment",
+                "stockitem",
+                "supplierpart",
+                "transferorder"
+              ],
+              "name": "model_type",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "pk",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "format": "uri",
+              "name": "thumbnail",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "format": "date",
+              "name": "upload_date",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "upload_user",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "user_detail",
+              "required": true,
+              "type": "object"
+            }
+          ],
+          "method": "GET",
+          "operation": "retrieve",
+          "path": "/api/attachment/{id}/"
+        },
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(g:write) | tokenAuth",
+          "fields": [
+            {
+              "format": "uri",
+              "name": "attachment",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "comment",
+              "type": "string"
+            },
+            {
+              "name": "file_size",
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "filename",
+              "type": "string"
+            },
+            {
+              "name": "is_image",
+              "read_only": true,
+              "type": "boolean"
+            },
+            {
+              "format": "uri",
+              "name": "link",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "model_id",
+              "required": true,
+              "required_on_create": true,
+              "type": "integer"
+            },
+            {
+              "enum": [
+                "build",
+                "company",
+                "manufacturerpart",
+                "part",
+                "purchaseorder",
+                "returnorder",
+                "salesorder",
+                "salesordershipment",
+                "stockitem",
+                "supplierpart",
+                "transferorder"
+              ],
+              "name": "model_type",
+              "required": true,
+              "required_on_create": true,
+              "type": "string"
+            },
+            {
+              "name": "pk",
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "format": "uri",
+              "name": "thumbnail",
+              "nullable": true,
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "format": "date",
+              "name": "upload_date",
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "name": "upload_user",
+              "nullable": true,
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "user_detail",
+              "read_only": true,
+              "type": "object"
+            }
+          ],
+          "method": "POST",
+          "operation": "create",
+          "path": "/api/attachment/"
+        },
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(g:write) | tokenAuth",
+          "fields": [
+            {
+              "format": "binary",
+              "name": "attachment",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "comment",
+              "type": "string"
+            },
+            {
+              "name": "file_size",
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "filename",
+              "type": "string"
+            },
+            {
+              "name": "is_image",
+              "read_only": true,
+              "type": "boolean"
+            },
+            {
+              "format": "uri",
+              "name": "link",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "model_id",
+              "type": "integer"
+            },
+            {
+              "enum": [
+                "build",
+                "company",
+                "manufacturerpart",
+                "part",
+                "purchaseorder",
+                "returnorder",
+                "salesorder",
+                "salesordershipment",
+                "stockitem",
+                "supplierpart",
+                "transferorder"
+              ],
+              "name": "model_type",
+              "type": "string"
+            },
+            {
+              "name": "pk",
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "format": "string",
+              "name": "tags",
+              "type": "array"
+            },
+            {
+              "format": "binary",
+              "name": "thumbnail",
+              "nullable": true,
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "format": "date",
+              "name": "upload_date",
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "name": "upload_user",
+              "nullable": true,
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "user_detail",
+              "read_only": true,
+              "type": "object"
+            }
+          ],
+          "method": "PATCH",
+          "operation": "update",
+          "path": "/api/attachment/{id}/"
+        }
+      ],
+      "resource": "attachment"
+    },
+    {
+      "operations": [
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(r:view:purchase_order r:view:return_order r:view:sales_order) | tokenAuth",
+          "fields": [
+            {
+              "name": "active",
+              "type": "boolean"
+            },
+            {
+              "name": "contact",
+              "type": "string"
+            },
+            {
+              "name": "currency",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "description",
+              "type": "string"
+            },
+            {
+              "format": "email",
+              "name": "email",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "format": "uri",
+              "name": "image",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "is_customer",
+              "type": "boolean"
+            },
+            {
+              "name": "is_internal",
+              "type": "boolean"
+            },
+            {
+              "name": "is_manufacturer",
+              "type": "boolean"
+            },
+            {
+              "name": "is_supplier",
+              "type": "boolean"
+            },
+            {
+              "format": "uri",
+              "name": "link",
+              "type": "string"
+            },
+            {
+              "name": "name",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "parts_manufactured",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "name": "parts_supplied",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "name": "phone",
+              "type": "string"
+            },
+            {
+              "name": "pk",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "name": "tax_id",
+              "type": "string"
+            },
+            {
+              "format": "uri",
+              "name": "website",
+              "type": "string"
+            }
+          ],
+          "filters": [
+            {
+              "name": "active",
+              "type": "boolean"
+            },
+            {
+              "name": "is_customer",
+              "type": "boolean"
+            },
+            {
+              "name": "is_internal",
+              "type": "boolean"
+            },
+            {
+              "name": "is_manufacturer",
+              "type": "boolean"
+            },
+            {
+              "name": "is_supplier",
+              "type": "boolean"
+            },
+            {
+              "name": "name"
+            },
+            {
+              "enum": [
+                "-active",
+                "-name",
+                "-parts_manufactured",
+                "-parts_supplied",
+                "active",
+                "name",
+                "parts_manufactured",
+                "parts_supplied"
+              ],
+              "name": "ordering"
+            },
+            {
+              "name": "search"
+            },
+            {
+              "name": "tag_name"
+            }
+          ],
+          "method": "GET",
+          "operation": "list",
+          "pagination": "limit_offset_required",
+          "path": "/api/company/"
+        },
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(r:view:purchase_order r:view:return_order r:view:sales_order) | tokenAuth",
+          "fields": [
+            {
+              "name": "active",
+              "type": "boolean"
+            },
+            {
+              "name": "contact",
+              "type": "string"
+            },
+            {
+              "name": "currency",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "description",
+              "type": "string"
+            },
+            {
+              "format": "email",
+              "name": "email",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "format": "uri",
+              "name": "image",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "is_customer",
+              "type": "boolean"
+            },
+            {
+              "name": "is_internal",
+              "type": "boolean"
+            },
+            {
+              "name": "is_manufacturer",
+              "type": "boolean"
+            },
+            {
+              "name": "is_supplier",
+              "type": "boolean"
+            },
+            {
+              "format": "uri",
+              "name": "link",
+              "type": "string"
+            },
+            {
+              "name": "name",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "parts_manufactured",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "name": "parts_supplied",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "name": "phone",
+              "type": "string"
+            },
+            {
+              "name": "pk",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "name": "tax_id",
+              "type": "string"
+            },
+            {
+              "format": "uri",
+              "name": "website",
+              "type": "string"
+            }
+          ],
+          "method": "GET",
+          "operation": "retrieve",
+          "path": "/api/company/{id}/"
+        },
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(r:add:purchase_order r:add:return_order r:add:sales_order) | tokenAuth",
+          "fields": [
+            {
+              "name": "active",
+              "type": "boolean"
+            },
+            {
+              "name": "contact",
+              "type": "string"
+            },
+            {
+              "name": "currency",
+              "required": true,
+              "required_on_create": true,
+              "type": "string"
+            },
+            {
+              "name": "description",
+              "type": "string"
+            },
+            {
+              "name": "duplicate",
+              "type": "object"
+            },
+            {
+              "format": "email",
+              "name": "email",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "format": "uri",
+              "name": "image",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "is_customer",
+              "type": "boolean"
+            },
+            {
+              "name": "is_internal",
+              "type": "boolean"
+            },
+            {
+              "name": "is_manufacturer",
+              "type": "boolean"
+            },
+            {
+              "name": "is_supplier",
+              "type": "boolean"
+            },
+            {
+              "format": "uri",
+              "name": "link",
+              "type": "string"
+            },
+            {
+              "name": "name",
+              "required": true,
+              "required_on_create": true,
+              "type": "string"
+            },
+            {
+              "name": "parts_manufactured",
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "parts_supplied",
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "phone",
+              "type": "string"
+            },
+            {
+              "name": "pk",
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "tax_id",
+              "type": "string"
+            },
+            {
+              "format": "uri",
+              "name": "website",
+              "type": "string"
+            }
+          ],
+          "method": "POST",
+          "operation": "create",
+          "path": "/api/company/"
+        },
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(r:change:purchase_order r:change:return_order r:change:sales_order) | tokenAuth",
+          "fields": [
+            {
+              "name": "active",
+              "type": "boolean"
+            },
+            {
+              "name": "contact",
+              "type": "string"
+            },
+            {
+              "name": "currency",
+              "type": "string"
+            },
+            {
+              "name": "description",
+              "type": "string"
+            },
+            {
+              "name": "duplicate",
+              "type": "object"
+            },
+            {
+              "format": "email",
+              "name": "email",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "format": "binary",
+              "name": "image",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "is_customer",
+              "type": "boolean"
+            },
+            {
+              "name": "is_internal",
+              "type": "boolean"
+            },
+            {
+              "name": "is_manufacturer",
+              "type": "boolean"
+            },
+            {
+              "name": "is_supplier",
+              "type": "boolean"
+            },
+            {
+              "format": "uri",
+              "name": "link",
+              "type": "string"
+            },
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "format": "object",
+              "name": "parameters",
+              "nullable": true,
+              "read_only": true,
+              "type": "array"
+            },
+            {
+              "name": "parts_manufactured",
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "parts_supplied",
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "phone",
+              "type": "string"
+            },
+            {
+              "name": "pk",
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "primary_address",
+              "nullable": true,
+              "read_only": true,
+              "type": "object"
+            },
+            {
+              "format": "string",
+              "name": "tags",
+              "type": "array"
+            },
+            {
+              "name": "tax_id",
+              "type": "string"
+            },
+            {
+              "format": "uri",
+              "name": "website",
+              "type": "string"
+            }
+          ],
+          "method": "PATCH",
+          "operation": "update",
+          "path": "/api/company/{id}/"
+        }
+      ],
+      "resource": "company"
+    },
+    {
+      "operations": [
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(r:view:part r:view:purchase_order) | tokenAuth",
+          "fields": [
+            {
+              "name": "MPN",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "barcode_hash",
+              "type": "string"
+            },
+            {
+              "name": "description",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "format": "uri",
+              "name": "link",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "manufacturer",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "name": "manufacturer_detail",
+              "nullable": true,
+              "type": "object"
+            },
+            {
+              "name": "part",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "name": "pk",
+              "required": true,
+              "type": "integer"
+            }
+          ],
+          "filters": [
+            {
+              "name": "MPN"
+            },
+            {
+              "name": "manufacturer",
+              "type": "integer"
+            },
+            {
+              "name": "manufacturer_active",
+              "type": "boolean"
+            },
+            {
+              "name": "manufacturer_detail",
+              "type": "boolean"
+            },
+            {
+              "enum": [
+                "-IPN",
+                "-MPN",
+                "-manufacturer",
+                "-part",
+                "IPN",
+                "MPN",
+                "manufacturer",
+                "part"
+              ],
+              "name": "ordering"
+            },
+            {
+              "name": "part",
+              "type": "integer"
+            },
+            {
+              "name": "part_active",
+              "type": "boolean"
+            },
+            {
+              "name": "part_detail",
+              "type": "boolean"
+            },
+            {
+              "name": "pretty",
+              "type": "boolean"
+            },
+            {
+              "name": "search"
+            },
+            {
+              "name": "tag_name"
+            },
+            {
+              "name": "tags__name"
+            },
+            {
+              "name": "tags__slug"
+            }
+          ],
+          "method": "GET",
+          "operation": "list",
+          "pagination": "limit_offset_required",
+          "path": "/api/company/part/manufacturer/"
+        },
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(r:view:part r:view:purchase_order) | tokenAuth",
+          "fields": [
+            {
+              "name": "MPN",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "barcode_hash",
+              "type": "string"
+            },
+            {
+              "name": "description",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "format": "uri",
+              "name": "link",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "manufacturer",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "name": "manufacturer_detail",
+              "nullable": true,
+              "type": "object"
+            },
+            {
+              "name": "part",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "name": "pk",
+              "required": true,
+              "type": "integer"
+            }
+          ],
+          "method": "GET",
+          "operation": "retrieve",
+          "path": "/api/company/part/manufacturer/{id}/"
+        },
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(r:add:part r:add:purchase_order) | tokenAuth",
+          "fields": [
+            {
+              "name": "MPN",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "barcode_hash",
+              "type": "string"
+            },
+            {
+              "name": "description",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "duplicate",
+              "type": "object"
+            },
+            {
+              "format": "uri",
+              "name": "link",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "manufacturer",
+              "required": true,
+              "required_on_create": true,
+              "type": "integer"
+            },
+            {
+              "name": "manufacturer_detail",
+              "nullable": true,
+              "read_only": true,
+              "type": "object"
+            },
+            {
+              "name": "part",
+              "required": true,
+              "required_on_create": true,
+              "type": "integer"
+            },
+            {
+              "name": "pk",
+              "read_only": true,
+              "type": "integer"
+            }
+          ],
+          "method": "POST",
+          "operation": "create",
+          "path": "/api/company/part/manufacturer/"
+        },
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(r:change:part r:change:purchase_order) | tokenAuth",
+          "fields": [
+            {
+              "name": "MPN",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "barcode_hash",
+              "type": "string"
+            },
+            {
+              "name": "description",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "duplicate",
+              "type": "object"
+            },
+            {
+              "format": "uri",
+              "name": "link",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "manufacturer",
+              "type": "integer"
+            },
+            {
+              "name": "manufacturer_detail",
+              "nullable": true,
+              "read_only": true,
+              "type": "object"
+            },
+            {
+              "format": "object",
+              "name": "parameters",
+              "nullable": true,
+              "read_only": true,
+              "type": "array"
+            },
+            {
+              "name": "part",
+              "type": "integer"
+            },
+            {
+              "name": "part_detail",
+              "nullable": true,
+              "read_only": true,
+              "type": "object"
+            },
+            {
+              "name": "pk",
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "pretty_name",
+              "nullable": true,
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "format": "string",
+              "name": "tags",
+              "type": "array"
+            }
+          ],
+          "method": "PATCH",
+          "operation": "update",
+          "path": "/api/company/part/manufacturer/{id}/"
+        }
+      ],
+      "resource": "manufacturer_part"
+    },
+    {
+      "operations": [
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(r:view:admin r:view:bom r:view:build r:view:part r:view:part_category r:view:pricing r:view:purchase_order r:view:return_order r:view:sales_order r:view:stock r:view:stock_location r:view:transfer_order) | tokenAuth",
+          "method": "GET",
+          "operation": "retrieve",
+          "path": "/api/metadata/{model}/{id}/"
+        },
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(r:change:admin r:change:bom r:change:build r:change:part r:change:part_category r:change:pricing r:change:purchase_order r:change:return_order r:change:sales_order r:change:stock r:change:stock_location r:change:transfer_order) | tokenAuth",
+          "method": "PATCH",
+          "operation": "update",
+          "path": "/api/metadata/{model}/{id}/"
+        }
+      ],
+      "resource": "metadata"
+    },
+    {
+      "operations": [
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(g:read) | tokenAuth",
+          "fields": [
+            {
+              "name": "data",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "format": "double",
+              "name": "data_numeric",
+              "nullable": true,
+              "type": "number"
+            },
+            {
+              "name": "model_id",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "enum": [
+                "build.build",
+                "company.company",
+                "company.manufacturerpart",
+                "company.supplierpart",
+                "order.purchaseorder",
+                "order.returnorder",
+                "order.salesorder",
+                "order.salesordershipment",
+                "order.transferorder",
+                "part.part",
+                "part.partcategory",
+                "stock.stocklocation"
+              ],
+              "name": "model_type",
+              "type": "string"
+            },
+            {
+              "name": "note",
+              "type": "string"
+            },
+            {
+              "name": "pk",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "name": "template",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "name": "template_detail",
+              "required": true,
+              "type": "object"
+            },
+            {
+              "format": "date-time",
+              "name": "updated",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "updated_by",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "updated_by_detail",
+              "nullable": true,
+              "type": "object"
+            }
+          ],
+          "filters": [
+            {
+              "name": "enabled",
+              "type": "boolean"
+            },
+            {
+              "name": "model_id",
+              "type": "integer"
+            },
+            {
+              "name": "model_type"
+            },
+            {
+              "enum": [
+                "-data",
+                "-name",
+                "-template",
+                "-units",
+                "-updated",
+                "-updated_by",
+                "data",
+                "name",
+                "template",
+                "units",
+                "updated",
+                "updated_by"
+              ],
+              "name": "ordering"
+            },
+            {
+              "name": "search"
+            },
+            {
+              "name": "template",
+              "type": "integer"
+            },
+            {
+              "name": "updated_by",
+              "type": "integer"
+            }
+          ],
+          "method": "GET",
+          "operation": "list",
+          "pagination": "limit_offset_required",
+          "path": "/api/parameter/"
+        },
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(g:read) | tokenAuth",
+          "fields": [
+            {
+              "name": "data",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "format": "double",
+              "name": "data_numeric",
+              "nullable": true,
+              "type": "number"
+            },
+            {
+              "name": "model_id",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "enum": [
+                "build.build",
+                "company.company",
+                "company.manufacturerpart",
+                "company.supplierpart",
+                "order.purchaseorder",
+                "order.returnorder",
+                "order.salesorder",
+                "order.salesordershipment",
+                "order.transferorder",
+                "part.part",
+                "part.partcategory",
+                "stock.stocklocation"
+              ],
+              "name": "model_type",
+              "type": "string"
+            },
+            {
+              "name": "note",
+              "type": "string"
+            },
+            {
+              "name": "pk",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "name": "template",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "name": "template_detail",
+              "required": true,
+              "type": "object"
+            },
+            {
+              "format": "date-time",
+              "name": "updated",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "updated_by",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "updated_by_detail",
+              "nullable": true,
+              "type": "object"
+            }
+          ],
+          "method": "GET",
+          "operation": "retrieve",
+          "path": "/api/parameter/{id}/"
+        },
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(g:write) | tokenAuth",
+          "fields": [
+            {
+              "name": "data",
+              "required": true,
+              "required_on_create": true,
+              "type": "string"
+            },
+            {
+              "format": "double",
+              "name": "data_numeric",
+              "nullable": true,
+              "type": "number"
+            },
+            {
+              "name": "model_id",
+              "required": true,
+              "required_on_create": true,
+              "type": "integer"
+            },
+            {
+              "enum": [
+                "build.build",
+                "company.company",
+                "company.manufacturerpart",
+                "company.supplierpart",
+                "order.purchaseorder",
+                "order.returnorder",
+                "order.salesorder",
+                "order.salesordershipment",
+                "order.transferorder",
+                "part.part",
+                "part.partcategory",
+                "stock.stocklocation"
+              ],
+              "name": "model_type",
+              "type": "string"
+            },
+            {
+              "name": "note",
+              "type": "string"
+            },
+            {
+              "name": "pk",
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "template",
+              "required": true,
+              "required_on_create": true,
+              "type": "integer"
+            },
+            {
+              "name": "template_detail",
+              "read_only": true,
+              "type": "object"
+            },
+            {
+              "format": "date-time",
+              "name": "updated",
+              "nullable": true,
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "name": "updated_by",
+              "nullable": true,
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "updated_by_detail",
+              "nullable": true,
+              "read_only": true,
+              "type": "object"
+            }
+          ],
+          "method": "POST",
+          "operation": "create",
+          "path": "/api/parameter/"
+        },
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(g:write) | tokenAuth",
+          "fields": [
+            {
+              "name": "data",
+              "type": "string"
+            },
+            {
+              "format": "double",
+              "name": "data_numeric",
+              "nullable": true,
+              "type": "number"
+            },
+            {
+              "name": "model_id",
+              "type": "integer"
+            },
+            {
+              "enum": [
+                "build.build",
+                "company.company",
+                "company.manufacturerpart",
+                "company.supplierpart",
+                "order.purchaseorder",
+                "order.returnorder",
+                "order.salesorder",
+                "order.salesordershipment",
+                "order.transferorder",
+                "part.part",
+                "part.partcategory",
+                "stock.stocklocation"
+              ],
+              "name": "model_type",
+              "type": "string"
+            },
+            {
+              "name": "note",
+              "type": "string"
+            },
+            {
+              "name": "pk",
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "template",
+              "type": "integer"
+            },
+            {
+              "name": "template_detail",
+              "read_only": true,
+              "type": "object"
+            },
+            {
+              "format": "date-time",
+              "name": "updated",
+              "nullable": true,
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "name": "updated_by",
+              "nullable": true,
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "updated_by_detail",
+              "nullable": true,
+              "read_only": true,
+              "type": "object"
+            }
+          ],
+          "method": "PATCH",
+          "operation": "update",
+          "path": "/api/parameter/{id}/"
+        }
+      ],
+      "resource": "parameter"
+    },
+    {
+      "operations": [
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(g:read) | tokenAuth",
+          "fields": [
+            {
+              "name": "checkbox",
+              "type": "boolean"
+            },
+            {
+              "name": "choices",
+              "type": "string"
+            },
+            {
+              "name": "description",
+              "type": "string"
+            },
+            {
+              "name": "enabled",
+              "type": "boolean"
+            },
+            {
+              "enum": [
+                "",
+                "build.build",
+                "company.company",
+                "company.manufacturerpart",
+                "company.supplierpart",
+                "order.purchaseorder",
+                "order.returnorder",
+                "order.salesorder",
+                "order.salesordershipment",
+                "order.transferorder",
+                "part.part",
+                "part.partcategory",
+                "stock.stocklocation"
+              ],
+              "name": "model_type",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "name",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "pk",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "name": "selectionlist",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "enum": [
+                "0",
+                "1",
+                "2"
+              ],
+              "name": "unique",
+              "type": "integer"
+            },
+            {
+              "name": "units",
+              "type": "string"
+            }
+          ],
+          "filters": [
+            {
+              "name": "checkbox",
+              "type": "boolean"
+            },
+            {
+              "name": "enabled",
+              "type": "boolean"
+            },
+            {
+              "name": "exists_for_model"
+            },
+            {
+              "name": "exists_for_model_id",
+              "type": "number"
+            },
+            {
+              "name": "exists_for_related_model"
+            },
+            {
+              "name": "exists_for_related_model_id",
+              "type": "number"
+            },
+            {
+              "name": "for_model"
+            },
+            {
+              "name": "has_choices",
+              "type": "boolean"
+            },
+            {
+              "name": "has_units",
+              "type": "boolean"
+            },
+            {
+              "name": "model_type"
+            },
+            {
+              "name": "name"
+            },
+            {
+              "enum": [
+                "-checkbox",
+                "-name",
+                "-units",
+                "checkbox",
+                "name",
+                "units"
+              ],
+              "name": "ordering"
+            },
+            {
+              "name": "search"
+            },
+            {
+              "enum": [
+                "0",
+                "1",
+                "2"
+              ],
+              "name": "unique",
+              "type": "integer"
+            },
+            {
+              "name": "units"
+            }
+          ],
+          "method": "GET",
+          "operation": "list",
+          "pagination": "limit_offset_required",
+          "path": "/api/parameter/template/"
+        },
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(g:read) | tokenAuth",
+          "fields": [
+            {
+              "name": "checkbox",
+              "type": "boolean"
+            },
+            {
+              "name": "choices",
+              "type": "string"
+            },
+            {
+              "name": "description",
+              "type": "string"
+            },
+            {
+              "name": "enabled",
+              "type": "boolean"
+            },
+            {
+              "enum": [
+                "",
+                "build.build",
+                "company.company",
+                "company.manufacturerpart",
+                "company.supplierpart",
+                "order.purchaseorder",
+                "order.returnorder",
+                "order.salesorder",
+                "order.salesordershipment",
+                "order.transferorder",
+                "part.part",
+                "part.partcategory",
+                "stock.stocklocation"
+              ],
+              "name": "model_type",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "name",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "pk",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "name": "selectionlist",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "enum": [
+                "0",
+                "1",
+                "2"
+              ],
+              "name": "unique",
+              "type": "integer"
+            },
+            {
+              "name": "units",
+              "type": "string"
+            }
+          ],
+          "method": "GET",
+          "operation": "retrieve",
+          "path": "/api/parameter/template/{id}/"
+        },
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(a:staff) | tokenAuth",
+          "fields": [
+            {
+              "name": "checkbox",
+              "type": "boolean"
+            },
+            {
+              "name": "choices",
+              "type": "string"
+            },
+            {
+              "name": "description",
+              "type": "string"
+            },
+            {
+              "name": "enabled",
+              "type": "boolean"
+            },
+            {
+              "enum": [
+                "",
+                "build.build",
+                "company.company",
+                "company.manufacturerpart",
+                "company.supplierpart",
+                "order.purchaseorder",
+                "order.returnorder",
+                "order.salesorder",
+                "order.salesordershipment",
+                "order.transferorder",
+                "part.part",
+                "part.partcategory",
+                "stock.stocklocation"
+              ],
+              "name": "model_type",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "name",
+              "required": true,
+              "required_on_create": true,
+              "type": "string"
+            },
+            {
+              "name": "pk",
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "selectionlist",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "enum": [
+                "0",
+                "1",
+                "2"
+              ],
+              "name": "unique",
+              "type": "integer"
+            },
+            {
+              "name": "units",
+              "type": "string"
+            }
+          ],
+          "method": "POST",
+          "operation": "create",
+          "path": "/api/parameter/template/"
+        },
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(a:staff) | tokenAuth",
+          "fields": [
+            {
+              "name": "checkbox",
+              "type": "boolean"
+            },
+            {
+              "name": "choices",
+              "type": "string"
+            },
+            {
+              "name": "description",
+              "type": "string"
+            },
+            {
+              "name": "enabled",
+              "type": "boolean"
+            },
+            {
+              "enum": [
+                "",
+                "build.build",
+                "company.company",
+                "company.manufacturerpart",
+                "company.supplierpart",
+                "order.purchaseorder",
+                "order.returnorder",
+                "order.salesorder",
+                "order.salesordershipment",
+                "order.transferorder",
+                "part.part",
+                "part.partcategory",
+                "stock.stocklocation"
+              ],
+              "name": "model_type",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "pk",
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "selectionlist",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "enum": [
+                "0",
+                "1",
+                "2"
+              ],
+              "name": "unique",
+              "type": "integer"
+            },
+            {
+              "name": "units",
+              "type": "string"
+            }
+          ],
+          "method": "PATCH",
+          "operation": "update",
+          "path": "/api/parameter/template/{id}/"
+        }
+      ],
+      "resource": "parameter_template"
+    },
+    {
+      "operations": [
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(r:view:build r:view:part) | tokenAuth",
+          "fields": [
+            {
+              "name": "IPN",
+              "type": "string"
+            },
+            {
+              "name": "active",
+              "type": "boolean"
+            },
+            {
+              "format": "double",
+              "name": "allocated_to_build_orders",
+              "nullable": true,
+              "type": "number"
+            },
+            {
+              "format": "double",
+              "name": "allocated_to_sales_orders",
+              "nullable": true,
+              "type": "number"
+            },
+            {
+              "name": "assembly",
+              "type": "boolean"
+            },
+            {
+              "name": "barcode_hash",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "format": "double",
+              "name": "building",
+              "nullable": true,
+              "type": "number"
+            },
+            {
+              "name": "category",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "category_default_location",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "category_name",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "component",
+              "type": "boolean"
+            },
+            {
+              "name": "consumable",
+              "type": "boolean"
+            },
+            {
+              "format": "date",
+              "name": "creation_date",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "creation_user",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "default_expiry",
+              "type": "integer"
+            },
+            {
+              "name": "default_location",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "description",
+              "type": "string"
+            },
+            {
+              "format": "double",
+              "name": "external_stock",
+              "nullable": true,
+              "type": "number"
+            },
+            {
+              "name": "full_name",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "format": "uri",
+              "name": "image",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "format": "double",
+              "name": "in_stock",
+              "nullable": true,
+              "type": "number"
+            },
+            {
+              "name": "is_template",
+              "type": "boolean"
+            },
+            {
+              "name": "keywords",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "format": "uri",
+              "name": "link",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "locked",
+              "type": "boolean"
+            },
+            {
+              "format": "double",
+              "name": "maximum_stock",
+              "type": "number"
+            },
+            {
+              "format": "double",
+              "name": "minimum_stock",
+              "type": "number"
+            },
+            {
+              "name": "name",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "format": "double",
+              "name": "ordering",
+              "nullable": true,
+              "type": "number"
+            },
+            {
+              "name": "pk",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "name": "purchaseable",
+              "type": "boolean"
+            },
+            {
+              "name": "required_for_build_orders",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "required_for_sales_orders",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "responsible",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "revision",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "revision_count",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "revision_of",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "salable",
+              "type": "boolean"
+            },
+            {
+              "format": "double",
+              "name": "scheduled_to_build",
+              "nullable": true,
+              "type": "number"
+            },
+            {
+              "name": "starred",
+              "required": true,
+              "type": "boolean"
+            },
+            {
+              "name": "stock_item_count",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "testable",
+              "type": "boolean"
+            },
+            {
+              "name": "thumbnail",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "format": "double",
+              "name": "total_in_stock",
+              "nullable": true,
+              "type": "number"
+            },
+            {
+              "name": "trackable",
+              "type": "boolean"
+            },
+            {
+              "format": "double",
+              "name": "unallocated_stock",
+              "nullable": true,
+              "type": "number"
+            },
+            {
+              "name": "units",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "variant_of",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "format": "double",
+              "name": "variant_stock",
+              "nullable": true,
+              "type": "number"
+            },
+            {
+              "name": "virtual",
+              "type": "boolean"
+            }
+          ],
+          "filters": [
+            {
+              "name": "IPN"
+            },
+            {
+              "name": "IPN_regex"
+            },
+            {
+              "name": "active",
+              "type": "boolean"
+            },
+            {
+              "name": "ancestor",
+              "type": "integer"
+            },
+            {
+              "name": "assembly",
+              "type": "boolean"
+            },
+            {
+              "name": "bom_valid",
+              "type": "boolean"
+            },
+            {
+              "name": "cascade",
+              "type": "boolean"
+            },
+            {
+              "name": "category",
+              "type": "integer"
+            },
+            {
+              "name": "category_detail",
+              "type": "boolean"
+            },
+            {
+              "name": "component",
+              "type": "boolean"
+            },
+            {
+              "name": "consumable",
+              "type": "boolean"
+            },
+            {
+              "name": "convert_from",
+              "type": "integer"
+            },
+            {
+              "name": "created_after"
+            },
+            {
+              "name": "created_before"
+            },
+            {
+              "name": "default_location",
+              "type": "integer"
+            },
+            {
+              "name": "depleted_stock",
+              "type": "boolean"
+            },
+            {
+              "name": "exclude_id",
+              "type": "array"
+            },
+            {
+              "name": "exclude_related",
+              "type": "number"
+            },
+            {
+              "name": "exclude_tree",
+              "type": "integer"
+            },
+            {
+              "name": "has_ipn",
+              "type": "boolean"
+            },
+            {
+              "name": "has_pricing",
+              "type": "boolean"
+            },
+            {
+              "name": "has_revisions",
+              "type": "boolean"
+            },
+            {
+              "name": "has_stock",
+              "type": "boolean"
+            },
+            {
+              "name": "has_units",
+              "type": "boolean"
+            },
+            {
+              "name": "high_stock",
+              "type": "boolean"
+            },
+            {
+              "name": "in_bom_for",
+              "type": "integer"
+            },
+            {
+              "name": "is_revision",
+              "type": "boolean"
+            },
+            {
+              "name": "is_template",
+              "type": "boolean"
+            },
+            {
+              "name": "is_variant",
+              "type": "boolean"
+            },
+            {
+              "name": "location_detail",
+              "type": "boolean"
+            },
+            {
+              "name": "locked",
+              "type": "boolean"
+            },
+            {
+              "name": "low_stock",
+              "type": "boolean"
+            },
+            {
+              "name": "name_regex"
+            },
+            {
+              "name": "on_order",
+              "type": "boolean"
+            },
+            {
+              "enum": [
+                "-IPN",
+                "-category",
+                "-creation_date",
+                "-default_location",
+                "-id",
+                "-in_stock",
+                "-name",
+                "-ordering",
+                "-pricing_max",
+                "-pricing_min",
+                "-pricing_updated",
+                "-revision",
+                "-revision_count",
+                "-total_in_stock",
+                "-unallocated_stock",
+                "-units",
+                "IPN",
+                "category",
+                "creation_date",
+                "default_location",
+                "id",
+                "in_stock",
+                "name",
+                "ordering",
+                "pricing_max",
+                "pricing_min",
+                "pricing_updated",
+                "revision",
+                "revision_count",
+                "total_in_stock",
+                "unallocated_stock",
+                "units"
+              ],
+              "name": "ordering"
+            },
+            {
+              "name": "parameters",
+              "type": "boolean"
+            },
+            {
+              "name": "path_detail",
+              "type": "boolean"
+            },
+            {
+              "name": "price_breaks",
+              "type": "boolean"
+            },
+            {
+              "name": "purchaseable",
+              "type": "boolean"
+            },
+            {
+              "name": "related",
+              "type": "number"
+            },
+            {
+              "name": "revision_of",
+              "type": "integer"
+            },
+            {
+              "name": "salable",
+              "type": "boolean"
+            },
+            {
+              "name": "search"
+            },
+            {
+              "name": "starred",
+              "type": "boolean"
+            },
+            {
+              "name": "stock_to_build",
+              "type": "boolean"
+            },
+            {
+              "name": "tag_name"
+            },
+            {
+              "name": "tags",
+              "type": "boolean"
+            },
+            {
+              "name": "testable",
+              "type": "boolean"
+            },
+            {
+              "name": "trackable",
+              "type": "boolean"
+            },
+            {
+              "name": "unallocated_stock",
+              "type": "boolean"
+            },
+            {
+              "name": "variant_of",
+              "type": "integer"
+            },
+            {
+              "name": "virtual",
+              "type": "boolean"
+            }
+          ],
+          "method": "GET",
+          "operation": "list",
+          "pagination": "limit_offset_required",
+          "path": "/api/part/"
+        },
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(r:view:build r:view:part) | tokenAuth",
+          "fields": [
+            {
+              "name": "IPN",
+              "type": "string"
+            },
+            {
+              "name": "active",
+              "type": "boolean"
+            },
+            {
+              "format": "double",
+              "name": "allocated_to_build_orders",
+              "nullable": true,
+              "type": "number"
+            },
+            {
+              "format": "double",
+              "name": "allocated_to_sales_orders",
+              "nullable": true,
+              "type": "number"
+            },
+            {
+              "name": "assembly",
+              "type": "boolean"
+            },
+            {
+              "name": "barcode_hash",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "format": "double",
+              "name": "building",
+              "nullable": true,
+              "type": "number"
+            },
+            {
+              "name": "category",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "category_default_location",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "category_name",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "component",
+              "type": "boolean"
+            },
+            {
+              "name": "consumable",
+              "type": "boolean"
+            },
+            {
+              "format": "date",
+              "name": "creation_date",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "creation_user",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "default_expiry",
+              "type": "integer"
+            },
+            {
+              "name": "default_location",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "description",
+              "type": "string"
+            },
+            {
+              "format": "double",
+              "name": "external_stock",
+              "nullable": true,
+              "type": "number"
+            },
+            {
+              "name": "full_name",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "format": "uri",
+              "name": "image",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "format": "double",
+              "name": "in_stock",
+              "nullable": true,
+              "type": "number"
+            },
+            {
+              "name": "is_template",
+              "type": "boolean"
+            },
+            {
+              "name": "keywords",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "format": "uri",
+              "name": "link",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "locked",
+              "type": "boolean"
+            },
+            {
+              "format": "double",
+              "name": "maximum_stock",
+              "type": "number"
+            },
+            {
+              "format": "double",
+              "name": "minimum_stock",
+              "type": "number"
+            },
+            {
+              "name": "name",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "format": "double",
+              "name": "ordering",
+              "nullable": true,
+              "type": "number"
+            },
+            {
+              "name": "pk",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "name": "purchaseable",
+              "type": "boolean"
+            },
+            {
+              "name": "required_for_build_orders",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "required_for_sales_orders",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "responsible",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "revision",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "revision_count",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "revision_of",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "salable",
+              "type": "boolean"
+            },
+            {
+              "format": "double",
+              "name": "scheduled_to_build",
+              "nullable": true,
+              "type": "number"
+            },
+            {
+              "name": "starred",
+              "required": true,
+              "type": "boolean"
+            },
+            {
+              "name": "stock_item_count",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "testable",
+              "type": "boolean"
+            },
+            {
+              "name": "thumbnail",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "format": "double",
+              "name": "total_in_stock",
+              "nullable": true,
+              "type": "number"
+            },
+            {
+              "name": "trackable",
+              "type": "boolean"
+            },
+            {
+              "format": "double",
+              "name": "unallocated_stock",
+              "nullable": true,
+              "type": "number"
+            },
+            {
+              "name": "units",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "variant_of",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "format": "double",
+              "name": "variant_stock",
+              "nullable": true,
+              "type": "number"
+            },
+            {
+              "name": "virtual",
+              "type": "boolean"
+            }
+          ],
+          "filters": [
+            {
+              "name": "category_detail",
+              "type": "boolean"
+            },
+            {
+              "name": "location_detail",
+              "type": "boolean"
+            },
+            {
+              "name": "parameters",
+              "type": "boolean"
+            },
+            {
+              "name": "path_detail",
+              "type": "boolean"
+            },
+            {
+              "name": "price_breaks",
+              "type": "boolean"
+            },
+            {
+              "name": "tags",
+              "type": "boolean"
+            }
+          ],
+          "method": "GET",
+          "operation": "retrieve",
+          "path": "/api/part/{id}/"
+        },
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(r:add:build r:add:part) | tokenAuth",
+          "fields": [
+            {
+              "name": "IPN",
+              "type": "string"
+            },
+            {
+              "name": "active",
+              "type": "boolean"
+            },
+            {
+              "format": "double",
+              "name": "allocated_to_build_orders",
+              "nullable": true,
+              "read_only": true,
+              "type": "number"
+            },
+            {
+              "format": "double",
+              "name": "allocated_to_sales_orders",
+              "nullable": true,
+              "read_only": true,
+              "type": "number"
+            },
+            {
+              "name": "assembly",
+              "type": "boolean"
+            },
+            {
+              "name": "barcode_hash",
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "format": "double",
+              "name": "building",
+              "nullable": true,
+              "read_only": true,
+              "type": "number"
+            },
+            {
+              "name": "category",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "category_default_location",
+              "nullable": true,
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "category_name",
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "name": "component",
+              "type": "boolean"
+            },
+            {
+              "name": "consumable",
+              "type": "boolean"
+            },
+            {
+              "name": "copy_category_parameters",
+              "type": "boolean"
+            },
+            {
+              "format": "date",
+              "name": "creation_date",
+              "nullable": true,
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "name": "creation_user",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "default_expiry",
+              "type": "integer"
+            },
+            {
+              "name": "default_location",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "description",
+              "type": "string"
+            },
+            {
+              "name": "duplicate",
+              "type": "object"
+            },
+            {
+              "name": "existing_image",
+              "type": "string"
+            },
+            {
+              "format": "double",
+              "name": "external_stock",
+              "nullable": true,
+              "read_only": true,
+              "type": "number"
+            },
+            {
+              "name": "full_name",
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "format": "uri",
+              "name": "image",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "format": "double",
+              "name": "in_stock",
+              "nullable": true,
+              "read_only": true,
+              "type": "number"
+            },
+            {
+              "name": "initial_stock",
+              "type": "object"
+            },
+            {
+              "name": "initial_supplier",
+              "type": "object"
+            },
+            {
+              "name": "is_template",
+              "type": "boolean"
+            },
+            {
+              "name": "keywords",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "format": "uri",
+              "name": "link",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "locked",
+              "type": "boolean"
+            },
+            {
+              "format": "double",
+              "name": "maximum_stock",
+              "type": "number"
+            },
+            {
+              "format": "double",
+              "name": "minimum_stock",
+              "type": "number"
+            },
+            {
+              "name": "name",
+              "required": true,
+              "required_on_create": true,
+              "type": "string"
+            },
+            {
+              "format": "double",
+              "name": "ordering",
+              "nullable": true,
+              "read_only": true,
+              "type": "number"
+            },
+            {
+              "name": "pk",
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "purchaseable",
+              "type": "boolean"
+            },
+            {
+              "name": "required_for_build_orders",
+              "nullable": true,
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "required_for_sales_orders",
+              "nullable": true,
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "responsible",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "revision",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "revision_count",
+              "nullable": true,
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "revision_of",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "salable",
+              "type": "boolean"
+            },
+            {
+              "format": "double",
+              "name": "scheduled_to_build",
+              "nullable": true,
+              "read_only": true,
+              "type": "number"
+            },
+            {
+              "name": "starred",
+              "read_only": true,
+              "type": "boolean"
+            },
+            {
+              "name": "stock_item_count",
+              "nullable": true,
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "testable",
+              "type": "boolean"
+            },
+            {
+              "name": "thumbnail",
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "format": "double",
+              "name": "total_in_stock",
+              "nullable": true,
+              "read_only": true,
+              "type": "number"
+            },
+            {
+              "name": "trackable",
+              "type": "boolean"
+            },
+            {
+              "format": "double",
+              "name": "unallocated_stock",
+              "nullable": true,
+              "read_only": true,
+              "type": "number"
+            },
+            {
+              "name": "units",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "variant_of",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "format": "double",
+              "name": "variant_stock",
+              "nullable": true,
+              "read_only": true,
+              "type": "number"
+            },
+            {
+              "name": "virtual",
+              "type": "boolean"
+            }
+          ],
+          "method": "POST",
+          "operation": "create",
+          "path": "/api/part/"
+        },
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(r:change:build r:change:part) | tokenAuth",
+          "fields": [
+            {
+              "name": "IPN",
+              "type": "string"
+            },
+            {
+              "name": "active",
+              "type": "boolean"
+            },
+            {
+              "format": "double",
+              "name": "allocated_to_build_orders",
+              "nullable": true,
+              "read_only": true,
+              "type": "number"
+            },
+            {
+              "format": "double",
+              "name": "allocated_to_sales_orders",
+              "nullable": true,
+              "read_only": true,
+              "type": "number"
+            },
+            {
+              "name": "assembly",
+              "type": "boolean"
+            },
+            {
+              "name": "barcode_hash",
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "format": "double",
+              "name": "building",
+              "nullable": true,
+              "read_only": true,
+              "type": "number"
+            },
+            {
+              "name": "category",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "category_default_location",
+              "nullable": true,
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "category_detail",
+              "nullable": true,
+              "read_only": true,
+              "type": "object"
+            },
+            {
+              "name": "category_name",
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "format": "object",
+              "name": "category_path",
+              "nullable": true,
+              "read_only": true,
+              "type": "array"
+            },
+            {
+              "name": "component",
+              "type": "boolean"
+            },
+            {
+              "name": "consumable",
+              "type": "boolean"
+            },
+            {
+              "name": "copy_category_parameters",
+              "type": "boolean"
+            },
+            {
+              "format": "date",
+              "name": "creation_date",
+              "nullable": true,
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "name": "creation_user",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "default_expiry",
+              "type": "integer"
+            },
+            {
+              "name": "default_location",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "description",
+              "type": "string"
+            },
+            {
+              "name": "duplicate",
+              "type": "object"
+            },
+            {
+              "name": "existing_image",
+              "type": "string"
+            },
+            {
+              "format": "double",
+              "name": "external_stock",
+              "nullable": true,
+              "read_only": true,
+              "type": "number"
+            },
+            {
+              "name": "full_name",
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "format": "binary",
+              "name": "image",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "format": "double",
+              "name": "in_stock",
+              "nullable": true,
+              "read_only": true,
+              "type": "number"
+            },
+            {
+              "name": "initial_stock",
+              "type": "object"
+            },
+            {
+              "name": "initial_supplier",
+              "type": "object"
+            },
+            {
+              "name": "is_template",
+              "type": "boolean"
+            },
+            {
+              "name": "keywords",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "format": "uri",
+              "name": "link",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "locked",
+              "type": "boolean"
+            },
+            {
+              "format": "double",
+              "name": "maximum_stock",
+              "type": "number"
+            },
+            {
+              "format": "double",
+              "name": "minimum_stock",
+              "type": "number"
+            },
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "format": "double",
+              "name": "ordering",
+              "nullable": true,
+              "read_only": true,
+              "type": "number"
+            },
+            {
+              "format": "object",
+              "name": "parameters",
+              "nullable": true,
+              "read_only": true,
+              "type": "array"
+            },
+            {
+              "name": "pk",
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "purchaseable",
+              "type": "boolean"
+            },
+            {
+              "name": "required_for_build_orders",
+              "nullable": true,
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "required_for_sales_orders",
+              "nullable": true,
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "responsible",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "revision",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "revision_count",
+              "nullable": true,
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "revision_of",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "salable",
+              "type": "boolean"
+            },
+            {
+              "format": "double",
+              "name": "scheduled_to_build",
+              "nullable": true,
+              "read_only": true,
+              "type": "number"
+            },
+            {
+              "name": "starred",
+              "read_only": true,
+              "type": "boolean"
+            },
+            {
+              "name": "stock_item_count",
+              "nullable": true,
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "format": "string",
+              "name": "tags",
+              "type": "array"
+            },
+            {
+              "name": "testable",
+              "type": "boolean"
+            },
+            {
+              "name": "thumbnail",
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "format": "double",
+              "name": "total_in_stock",
+              "nullable": true,
+              "read_only": true,
+              "type": "number"
+            },
+            {
+              "name": "trackable",
+              "type": "boolean"
+            },
+            {
+              "format": "double",
+              "name": "unallocated_stock",
+              "nullable": true,
+              "read_only": true,
+              "type": "number"
+            },
+            {
+              "name": "units",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "variant_of",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "format": "double",
+              "name": "variant_stock",
+              "nullable": true,
+              "read_only": true,
+              "type": "number"
+            },
+            {
+              "name": "virtual",
+              "type": "boolean"
+            }
+          ],
+          "method": "PATCH",
+          "operation": "update",
+          "path": "/api/part/{id}/"
+        }
+      ],
+      "resource": "part"
+    },
+    {
+      "operations": [
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(r:view:build r:view:part_category) | tokenAuth",
+          "fields": [
+            {
+              "name": "default_keywords",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "default_location",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "description",
+              "type": "string"
+            },
+            {
+              "name": "icon",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "level",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "name": "name",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "parent",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "parent_default_location",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "part_count",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "pathstring",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "pk",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "name": "starred",
+              "required": true,
+              "type": "boolean"
+            },
+            {
+              "name": "structural",
+              "type": "boolean"
+            },
+            {
+              "name": "subcategories",
+              "nullable": true,
+              "type": "integer"
+            }
+          ],
+          "filters": [
+            {
+              "name": "cascade",
+              "type": "boolean"
+            },
+            {
+              "name": "depth",
+              "type": "number"
+            },
+            {
+              "name": "exclude_tree",
+              "type": "integer"
+            },
+            {
+              "name": "name"
+            },
+            {
+              "enum": [
+                "-level",
+                "-lft",
+                "-name",
+                "-part_count",
+                "-pathstring",
+                "-tree_id",
+                "level",
+                "lft",
+                "name",
+                "part_count",
+                "pathstring",
+                "tree_id"
+              ],
+              "name": "ordering"
+            },
+            {
+              "name": "parent",
+              "type": "integer"
+            },
+            {
+              "name": "path_detail",
+              "type": "boolean"
+            },
+            {
+              "name": "search"
+            },
+            {
+              "name": "starred",
+              "type": "boolean"
+            },
+            {
+              "name": "structural",
+              "type": "boolean"
+            },
+            {
+              "name": "top_level",
+              "type": "boolean"
+            }
+          ],
+          "method": "GET",
+          "operation": "list",
+          "pagination": "limit_offset_required",
+          "path": "/api/part/category/"
+        },
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(r:view:build r:view:part_category) | tokenAuth",
+          "fields": [
+            {
+              "name": "default_keywords",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "default_location",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "description",
+              "type": "string"
+            },
+            {
+              "name": "icon",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "level",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "name": "name",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "parent",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "parent_default_location",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "part_count",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "pathstring",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "pk",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "name": "starred",
+              "required": true,
+              "type": "boolean"
+            },
+            {
+              "name": "structural",
+              "type": "boolean"
+            },
+            {
+              "name": "subcategories",
+              "nullable": true,
+              "type": "integer"
+            }
+          ],
+          "filters": [
+            {
+              "name": "path_detail",
+              "type": "boolean"
+            }
+          ],
+          "method": "GET",
+          "operation": "retrieve",
+          "path": "/api/part/category/{id}/"
+        },
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(r:add:build r:add:part_category) | tokenAuth",
+          "fields": [
+            {
+              "name": "default_keywords",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "default_location",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "description",
+              "type": "string"
+            },
+            {
+              "name": "icon",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "level",
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "name",
+              "required": true,
+              "required_on_create": true,
+              "type": "string"
+            },
+            {
+              "name": "parent",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "parent_default_location",
+              "nullable": true,
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "part_count",
+              "nullable": true,
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "pathstring",
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "name": "pk",
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "starred",
+              "read_only": true,
+              "type": "boolean"
+            },
+            {
+              "name": "structural",
+              "type": "boolean"
+            },
+            {
+              "name": "subcategories",
+              "nullable": true,
+              "read_only": true,
+              "type": "integer"
+            }
+          ],
+          "method": "POST",
+          "operation": "create",
+          "path": "/api/part/category/"
+        },
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(r:change:build r:change:part_category) | tokenAuth",
+          "fields": [
+            {
+              "name": "default_keywords",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "default_location",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "description",
+              "type": "string"
+            },
+            {
+              "name": "icon",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "level",
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "format": "object",
+              "name": "parameters",
+              "nullable": true,
+              "read_only": true,
+              "type": "array"
+            },
+            {
+              "name": "parent",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "parent_default_location",
+              "nullable": true,
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "part_count",
+              "nullable": true,
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "format": "object",
+              "name": "path",
+              "nullable": true,
+              "read_only": true,
+              "type": "array"
+            },
+            {
+              "name": "pathstring",
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "name": "pk",
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "starred",
+              "read_only": true,
+              "type": "boolean"
+            },
+            {
+              "name": "structural",
+              "type": "boolean"
+            },
+            {
+              "name": "subcategories",
+              "nullable": true,
+              "read_only": true,
+              "type": "integer"
+            }
+          ],
+          "method": "PATCH",
+          "operation": "update",
+          "path": "/api/part/category/{id}/"
+        }
+      ],
+      "resource": "part_category"
+    },
+    {
+      "operations": [
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(r:view:build r:view:stock) | tokenAuth",
+          "fields": [
+            {
+              "name": "MPN",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "SKU",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "format": "double",
+              "name": "allocated",
+              "nullable": true,
+              "type": "number"
+            },
+            {
+              "name": "barcode_hash",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "batch",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "belongs_to",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "build",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "child_items",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "consumed_by",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "format": "date-time",
+              "name": "creation_date",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "customer",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "delete_on_deplete",
+              "type": "boolean"
+            },
+            {
+              "name": "expired",
+              "nullable": true,
+              "type": "boolean"
+            },
+            {
+              "format": "date",
+              "name": "expiry_date",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "in_stock",
+              "required": true,
+              "type": "boolean"
+            },
+            {
+              "name": "installed_items",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "is_building",
+              "type": "boolean"
+            },
+            {
+              "format": "uri",
+              "name": "link",
+              "type": "string"
+            },
+            {
+              "name": "location",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "owner",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "packaging",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "parent",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "part",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "name": "part_detail",
+              "nullable": true,
+              "type": "object"
+            },
+            {
+              "name": "pk",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "name": "purchase_order",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "purchase_order_reference",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "format": "decimal",
+              "name": "purchase_price",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "purchase_price_currency",
+              "type": "string"
+            },
+            {
+              "format": "double",
+              "name": "quantity",
+              "required": true,
+              "type": "number"
+            },
+            {
+              "name": "sales_order",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "sales_order_reference",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "serial",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "stale",
+              "nullable": true,
+              "type": "boolean"
+            },
+            {
+              "enum": [
+                "10",
+                "50",
+                "55",
+                "60",
+                "65",
+                "70",
+                "75",
+                "85"
+              ],
+              "name": "status",
+              "type": "integer"
+            },
+            {
+              "name": "status_custom_key",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "status_text",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "format": "date",
+              "name": "stocktake_date",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "supplier_part",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "format": "date-time",
+              "name": "updated",
+              "nullable": true,
+              "type": "string"
+            }
+          ],
+          "filters": [
+            {
+              "name": "IPN"
+            },
+            {
+              "name": "IPN_contains"
+            },
+            {
+              "name": "IPN_regex"
+            },
+            {
+              "name": "active",
+              "type": "boolean"
+            },
+            {
+              "name": "allocated",
+              "type": "boolean"
+            },
+            {
+              "name": "assembly",
+              "type": "boolean"
+            },
+            {
+              "name": "available",
+              "type": "boolean"
+            },
+            {
+              "name": "batch"
+            },
+            {
+              "name": "batch_regex"
+            },
+            {
+              "name": "belongs_to",
+              "type": "integer"
+            },
+            {
+              "name": "bom_item",
+              "type": "integer"
+            },
+            {
+              "name": "build",
+              "type": "integer"
+            },
+            {
+              "name": "cascade",
+              "type": "boolean"
+            },
+            {
+              "name": "category",
+              "type": "integer"
+            },
+            {
+              "name": "company",
+              "type": "integer"
+            },
+            {
+              "name": "consumed",
+              "type": "boolean"
+            },
+            {
+              "name": "consumed_by",
+              "type": "integer"
+            },
+            {
+              "name": "created_after"
+            },
+            {
+              "name": "created_before"
+            },
+            {
+              "name": "customer",
+              "type": "integer"
+            },
+            {
+              "name": "depleted",
+              "type": "boolean"
+            },
+            {
+              "name": "expired",
+              "type": "boolean"
+            },
+            {
+              "name": "expiry_after"
+            },
+            {
+              "name": "expiry_before"
+            },
+            {
+              "name": "external",
+              "type": "boolean"
+            },
+            {
+              "name": "has_batch",
+              "type": "boolean"
+            },
+            {
+              "name": "has_child_items",
+              "type": "boolean"
+            },
+            {
+              "name": "has_installed_items",
+              "type": "boolean"
+            },
+            {
+              "name": "has_purchase_price",
+              "type": "boolean"
+            },
+            {
+              "name": "has_stocktake",
+              "type": "boolean"
+            },
+            {
+              "name": "in_stock",
+              "type": "boolean"
+            },
+            {
+              "name": "include_variants",
+              "type": "boolean"
+            },
+            {
+              "name": "installed",
+              "type": "boolean"
+            },
+            {
+              "name": "is_building",
+              "type": "boolean"
+            },
+            {
+              "name": "location",
+              "type": "integer"
+            },
+            {
+              "name": "location_detail",
+              "type": "boolean"
+            },
+            {
+              "name": "manufacturer",
+              "type": "integer"
+            },
+            {
+              "name": "manufacturer_part",
+              "type": "integer"
+            },
+            {
+              "name": "max_stock",
+              "type": "number"
+            },
+            {
+              "name": "min_stock",
+              "type": "number"
+            },
+            {
+              "name": "name"
+            },
+            {
+              "name": "name_contains"
+            },
+            {
+              "name": "name_regex"
+            },
+            {
+              "enum": [
+                "-IPN",
+                "-MPN",
+                "-SKU",
+                "-batch",
+                "-creation_date",
+                "-expiry_date",
+                "-location",
+                "-packaging",
+                "-part",
+                "-part__IPN",
+                "-part__name",
+                "-purchase_price",
+                "-quantity",
+                "-status",
+                "-stock",
+                "-stocktake_date",
+                "-updated",
+                "IPN",
+                "MPN",
+                "SKU",
+                "batch",
+                "creation_date",
+                "expiry_date",
+                "location",
+                "packaging",
+                "part",
+                "part__IPN",
+                "part__name",
+                "purchase_price",
+                "quantity",
+                "status",
+                "stock",
+                "stocktake_date",
+                "updated"
+              ],
+              "name": "ordering"
+            },
+            {
+              "name": "parent",
+              "type": "integer"
+            },
+            {
+              "name": "part",
+              "type": "integer"
+            },
+            {
+              "name": "part_detail",
+              "type": "boolean"
+            },
+            {
+              "name": "part_tree",
+              "type": "integer"
+            },
+            {
+              "name": "path_detail",
+              "type": "boolean"
+            },
+            {
+              "name": "purchase_order",
+              "type": "integer"
+            },
+            {
+              "name": "salable",
+              "type": "boolean"
+            },
+            {
+              "name": "sales_order",
+              "type": "integer"
+            },
+            {
+              "name": "search"
+            },
+            {
+              "name": "sent_to_customer",
+              "type": "boolean"
+            },
+            {
+              "name": "serial"
+            },
+            {
+              "name": "serial_gte",
+              "type": "integer"
+            },
+            {
+              "name": "serial_lte",
+              "type": "integer"
+            },
+            {
+              "name": "serialized",
+              "type": "boolean"
+            },
+            {
+              "name": "stale",
+              "type": "boolean"
+            },
+            {
+              "name": "status",
+              "type": "integer"
+            },
+            {
+              "name": "stocktake_after"
+            },
+            {
+              "name": "stocktake_before"
+            },
+            {
+              "name": "supplier",
+              "type": "integer"
+            },
+            {
+              "name": "supplier_part",
+              "type": "integer"
+            },
+            {
+              "name": "supplier_part_detail",
+              "type": "boolean"
+            },
+            {
+              "name": "tag_name"
+            },
+            {
+              "name": "tags__name"
+            },
+            {
+              "name": "tags__slug"
+            },
+            {
+              "name": "tests",
+              "type": "boolean"
+            },
+            {
+              "name": "tracked",
+              "type": "boolean"
+            },
+            {
+              "name": "updated_after"
+            },
+            {
+              "name": "updated_before"
+            }
+          ],
+          "method": "GET",
+          "operation": "list",
+          "pagination": "limit_offset_required",
+          "path": "/api/stock/"
+        },
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(r:view:build r:view:stock) | tokenAuth",
+          "fields": [
+            {
+              "name": "MPN",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "SKU",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "format": "double",
+              "name": "allocated",
+              "nullable": true,
+              "type": "number"
+            },
+            {
+              "name": "barcode_hash",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "batch",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "belongs_to",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "build",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "child_items",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "consumed_by",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "format": "date-time",
+              "name": "creation_date",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "customer",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "delete_on_deplete",
+              "type": "boolean"
+            },
+            {
+              "name": "expired",
+              "nullable": true,
+              "type": "boolean"
+            },
+            {
+              "format": "date",
+              "name": "expiry_date",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "in_stock",
+              "required": true,
+              "type": "boolean"
+            },
+            {
+              "name": "installed_items",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "is_building",
+              "type": "boolean"
+            },
+            {
+              "format": "uri",
+              "name": "link",
+              "type": "string"
+            },
+            {
+              "name": "location",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "owner",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "packaging",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "parent",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "part",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "name": "part_detail",
+              "nullable": true,
+              "type": "object"
+            },
+            {
+              "name": "pk",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "name": "purchase_order",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "purchase_order_reference",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "format": "decimal",
+              "name": "purchase_price",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "purchase_price_currency",
+              "type": "string"
+            },
+            {
+              "format": "double",
+              "name": "quantity",
+              "required": true,
+              "type": "number"
+            },
+            {
+              "name": "sales_order",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "sales_order_reference",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "serial",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "stale",
+              "nullable": true,
+              "type": "boolean"
+            },
+            {
+              "enum": [
+                "10",
+                "50",
+                "55",
+                "60",
+                "65",
+                "70",
+                "75",
+                "85"
+              ],
+              "name": "status",
+              "type": "integer"
+            },
+            {
+              "name": "status_custom_key",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "status_text",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "format": "date",
+              "name": "stocktake_date",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "supplier_part",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "format": "date-time",
+              "name": "updated",
+              "nullable": true,
+              "type": "string"
+            }
+          ],
+          "filters": [
+            {
+              "name": "location_detail",
+              "type": "boolean"
+            },
+            {
+              "name": "part_detail",
+              "type": "boolean"
+            },
+            {
+              "name": "path_detail",
+              "type": "boolean"
+            },
+            {
+              "name": "supplier_part_detail",
+              "type": "boolean"
+            },
+            {
+              "name": "tests",
+              "type": "boolean"
+            }
+          ],
+          "method": "GET",
+          "operation": "retrieve",
+          "path": "/api/stock/{id}/"
+        },
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(r:add:build r:add:stock) | tokenAuth",
+          "fields": [
+            {
+              "name": "MPN",
+              "nullable": true,
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "name": "SKU",
+              "nullable": true,
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "format": "double",
+              "name": "allocated",
+              "nullable": true,
+              "read_only": true,
+              "type": "number"
+            },
+            {
+              "name": "barcode_hash",
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "name": "batch",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "belongs_to",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "build",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "child_items",
+              "nullable": true,
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "consumed_by",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "format": "date-time",
+              "name": "creation_date",
+              "nullable": true,
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "name": "customer",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "delete_on_deplete",
+              "type": "boolean"
+            },
+            {
+              "name": "duplicate",
+              "type": "object"
+            },
+            {
+              "name": "expired",
+              "nullable": true,
+              "read_only": true,
+              "type": "boolean"
+            },
+            {
+              "format": "date",
+              "name": "expiry_date",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "in_stock",
+              "read_only": true,
+              "type": "boolean"
+            },
+            {
+              "name": "installed_items",
+              "nullable": true,
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "is_building",
+              "type": "boolean"
+            },
+            {
+              "format": "uri",
+              "name": "link",
+              "type": "string"
+            },
+            {
+              "name": "location",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "owner",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "packaging",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "parent",
+              "nullable": true,
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "part",
+              "required": true,
+              "required_on_create": true,
+              "type": "integer"
+            },
+            {
+              "name": "part_detail",
+              "nullable": true,
+              "read_only": true,
+              "type": "object"
+            },
+            {
+              "name": "pk",
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "purchase_order",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "purchase_order_reference",
+              "nullable": true,
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "format": "decimal",
+              "name": "purchase_price",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "purchase_price_currency",
+              "type": "string"
+            },
+            {
+              "format": "double",
+              "name": "quantity",
+              "required": true,
+              "required_on_create": true,
+              "type": "number"
+            },
+            {
+              "name": "sales_order",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "sales_order_reference",
+              "nullable": true,
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "name": "serial",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "serial_numbers",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "stale",
+              "nullable": true,
+              "read_only": true,
+              "type": "boolean"
+            },
+            {
+              "enum": [
+                "10",
+                "50",
+                "55",
+                "60",
+                "65",
+                "70",
+                "75",
+                "85"
+              ],
+              "name": "status",
+              "type": "integer"
+            },
+            {
+              "name": "status_custom_key",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "status_text",
+              "nullable": true,
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "format": "date",
+              "name": "stocktake_date",
+              "nullable": true,
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "name": "supplier_part",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "format": "date-time",
+              "name": "updated",
+              "nullable": true,
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "name": "use_pack_size",
+              "nullable": true,
+              "type": "boolean"
+            }
+          ],
+          "method": "POST",
+          "operation": "create",
+          "path": "/api/stock/"
+        },
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(r:change:build r:change:stock) | tokenAuth",
+          "fields": [
+            {
+              "name": "MPN",
+              "nullable": true,
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "name": "SKU",
+              "nullable": true,
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "format": "double",
+              "name": "allocated",
+              "nullable": true,
+              "read_only": true,
+              "type": "number"
+            },
+            {
+              "name": "barcode_hash",
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "name": "batch",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "belongs_to",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "build",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "child_items",
+              "nullable": true,
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "consumed_by",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "format": "date-time",
+              "name": "creation_date",
+              "nullable": true,
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "name": "customer",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "delete_on_deplete",
+              "type": "boolean"
+            },
+            {
+              "name": "duplicate",
+              "type": "object"
+            },
+            {
+              "name": "expired",
+              "nullable": true,
+              "read_only": true,
+              "type": "boolean"
+            },
+            {
+              "format": "date",
+              "name": "expiry_date",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "in_stock",
+              "read_only": true,
+              "type": "boolean"
+            },
+            {
+              "name": "installed_items",
+              "nullable": true,
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "is_building",
+              "type": "boolean"
+            },
+            {
+              "format": "uri",
+              "name": "link",
+              "type": "string"
+            },
+            {
+              "name": "location",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "format": "object",
+              "name": "location_path",
+              "nullable": true,
+              "read_only": true,
+              "type": "array"
+            },
+            {
+              "name": "owner",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "packaging",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "parent",
+              "nullable": true,
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "part",
+              "type": "integer"
+            },
+            {
+              "name": "part_detail",
+              "nullable": true,
+              "read_only": true,
+              "type": "object"
+            },
+            {
+              "name": "pk",
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "purchase_order",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "purchase_order_reference",
+              "nullable": true,
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "format": "decimal",
+              "name": "purchase_price",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "purchase_price_currency",
+              "type": "string"
+            },
+            {
+              "format": "double",
+              "name": "quantity",
+              "type": "number"
+            },
+            {
+              "name": "sales_order",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "sales_order_reference",
+              "nullable": true,
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "name": "serial",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "serial_numbers",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "stale",
+              "nullable": true,
+              "read_only": true,
+              "type": "boolean"
+            },
+            {
+              "enum": [
+                "10",
+                "50",
+                "55",
+                "60",
+                "65",
+                "70",
+                "75",
+                "85"
+              ],
+              "name": "status",
+              "type": "integer"
+            },
+            {
+              "name": "status_custom_key",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "status_text",
+              "nullable": true,
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "format": "date",
+              "name": "stocktake_date",
+              "nullable": true,
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "name": "supplier_part",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "supplier_part_detail",
+              "nullable": true,
+              "read_only": true,
+              "type": "object"
+            },
+            {
+              "format": "string",
+              "name": "tags",
+              "type": "array"
+            },
+            {
+              "format": "date-time",
+              "name": "updated",
+              "nullable": true,
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "name": "use_pack_size",
+              "nullable": true,
+              "type": "boolean"
+            }
+          ],
+          "method": "PATCH",
+          "operation": "update",
+          "path": "/api/stock/{id}/"
+        }
+      ],
+      "resource": "stock_item"
+    },
+    {
+      "operations": [
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(r:view:build r:view:stock_location) | tokenAuth",
+          "fields": [
+            {
+              "name": "barcode_hash",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "custom_icon",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "description",
+              "type": "string"
+            },
+            {
+              "name": "external",
+              "type": "boolean"
+            },
+            {
+              "name": "icon",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "items",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "name": "level",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "name": "location_type",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "location_type_detail",
+              "nullable": true,
+              "type": "object"
+            },
+            {
+              "name": "name",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "owner",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "parent",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "pathstring",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "pk",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "name": "structural",
+              "type": "boolean"
+            },
+            {
+              "name": "sublocations",
+              "required": true,
+              "type": "integer"
+            }
+          ],
+          "filters": [
+            {
+              "name": "cascade",
+              "type": "boolean"
+            },
+            {
+              "name": "depth",
+              "type": "number"
+            },
+            {
+              "name": "external",
+              "type": "boolean"
+            },
+            {
+              "name": "has_location_type",
+              "type": "boolean"
+            },
+            {
+              "name": "location_type",
+              "type": "integer"
+            },
+            {
+              "name": "name"
+            },
+            {
+              "enum": [
+                "-items",
+                "-level",
+                "-lft",
+                "-name",
+                "-pathstring",
+                "-tree_id",
+                "items",
+                "level",
+                "lft",
+                "name",
+                "pathstring",
+                "tree_id"
+              ],
+              "name": "ordering"
+            },
+            {
+              "name": "parent",
+              "type": "integer"
+            },
+            {
+              "name": "path_detail",
+              "type": "boolean"
+            },
+            {
+              "name": "search"
+            },
+            {
+              "name": "structural",
+              "type": "boolean"
+            },
+            {
+              "name": "tag_name"
+            },
+            {
+              "name": "top_level",
+              "type": "boolean"
+            }
+          ],
+          "method": "GET",
+          "operation": "list",
+          "pagination": "limit_offset_required",
+          "path": "/api/stock/location/"
+        },
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(r:view:build r:view:stock_location) | tokenAuth",
+          "fields": [
+            {
+              "name": "barcode_hash",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "custom_icon",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "description",
+              "type": "string"
+            },
+            {
+              "name": "external",
+              "type": "boolean"
+            },
+            {
+              "name": "icon",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "items",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "name": "level",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "name": "location_type",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "location_type_detail",
+              "nullable": true,
+              "type": "object"
+            },
+            {
+              "name": "name",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "owner",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "parent",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "pathstring",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "pk",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "name": "structural",
+              "type": "boolean"
+            },
+            {
+              "name": "sublocations",
+              "required": true,
+              "type": "integer"
+            }
+          ],
+          "filters": [
+            {
+              "name": "path_detail",
+              "type": "boolean"
+            }
+          ],
+          "method": "GET",
+          "operation": "retrieve",
+          "path": "/api/stock/location/{id}/"
+        },
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(r:add:build r:add:stock_location) | tokenAuth",
+          "fields": [
+            {
+              "name": "barcode_hash",
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "name": "custom_icon",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "description",
+              "type": "string"
+            },
+            {
+              "name": "external",
+              "type": "boolean"
+            },
+            {
+              "name": "icon",
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "name": "items",
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "level",
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "location_type",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "location_type_detail",
+              "nullable": true,
+              "read_only": true,
+              "type": "object"
+            },
+            {
+              "name": "name",
+              "required": true,
+              "required_on_create": true,
+              "type": "string"
+            },
+            {
+              "name": "owner",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "parent",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "pathstring",
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "name": "pk",
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "structural",
+              "type": "boolean"
+            },
+            {
+              "name": "sublocations",
+              "read_only": true,
+              "type": "integer"
+            }
+          ],
+          "method": "POST",
+          "operation": "create",
+          "path": "/api/stock/location/"
+        },
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(r:change:build r:change:stock_location) | tokenAuth",
+          "fields": [
+            {
+              "name": "barcode_hash",
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "name": "custom_icon",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "description",
+              "type": "string"
+            },
+            {
+              "name": "external",
+              "type": "boolean"
+            },
+            {
+              "name": "icon",
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "name": "items",
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "level",
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "location_type",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "location_type_detail",
+              "nullable": true,
+              "read_only": true,
+              "type": "object"
+            },
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "owner",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "format": "object",
+              "name": "parameters",
+              "nullable": true,
+              "read_only": true,
+              "type": "array"
+            },
+            {
+              "name": "parent",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "format": "object",
+              "name": "path",
+              "nullable": true,
+              "read_only": true,
+              "type": "array"
+            },
+            {
+              "name": "pathstring",
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "name": "pk",
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "structural",
+              "type": "boolean"
+            },
+            {
+              "name": "sublocations",
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "format": "string",
+              "name": "tags",
+              "type": "array"
+            }
+          ],
+          "method": "PATCH",
+          "operation": "update",
+          "path": "/api/stock/location/{id}/"
+        }
+      ],
+      "resource": "stock_location"
+    },
+    {
+      "operations": [
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(r:view:part r:view:purchase_order) | tokenAuth",
+          "fields": [
+            {
+              "name": "MPN",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "SKU",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "active",
+              "type": "boolean"
+            },
+            {
+              "name": "barcode_hash",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "description",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "format": "double",
+              "name": "in_stock",
+              "nullable": true,
+              "type": "number"
+            },
+            {
+              "format": "uri",
+              "name": "link",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "manufacturer_part",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "note",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "pack_quantity",
+              "type": "string"
+            },
+            {
+              "format": "double",
+              "name": "pack_quantity_native",
+              "required": true,
+              "type": "number"
+            },
+            {
+              "name": "packaging",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "part",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "name": "pk",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "name": "primary",
+              "type": "boolean"
+            },
+            {
+              "name": "supplier",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "format": "date-time",
+              "name": "updated",
+              "nullable": true,
+              "type": "string"
+            }
+          ],
+          "filters": [
+            {
+              "name": "MPN"
+            },
+            {
+              "name": "SKU"
+            },
+            {
+              "name": "active",
+              "type": "boolean"
+            },
+            {
+              "name": "company",
+              "type": "integer"
+            },
+            {
+              "name": "has_stock",
+              "type": "boolean"
+            },
+            {
+              "name": "manufacturer",
+              "type": "integer"
+            },
+            {
+              "name": "manufacturer_detail",
+              "type": "boolean"
+            },
+            {
+              "name": "manufacturer_part",
+              "type": "integer"
+            },
+            {
+              "name": "manufacturer_part_detail",
+              "type": "boolean"
+            },
+            {
+              "name": "on_order",
+              "type": "boolean"
+            },
+            {
+              "enum": [
+                "-IPN",
+                "-MPN",
+                "-SKU",
+                "-active",
+                "-in_stock",
+                "-manufacturer",
+                "-on_order",
+                "-pack_quantity",
+                "-packaging",
+                "-part",
+                "-primary",
+                "-supplier",
+                "-updated",
+                "IPN",
+                "MPN",
+                "SKU",
+                "active",
+                "in_stock",
+                "manufacturer",
+                "on_order",
+                "pack_quantity",
+                "packaging",
+                "part",
+                "primary",
+                "supplier",
+                "updated"
+              ],
+              "name": "ordering"
+            },
+            {
+              "name": "part",
+              "type": "integer"
+            },
+            {
+              "name": "part_active",
+              "type": "boolean"
+            },
+            {
+              "name": "part_detail",
+              "type": "boolean"
+            },
+            {
+              "name": "pretty",
+              "type": "boolean"
+            },
+            {
+              "name": "primary",
+              "type": "boolean"
+            },
+            {
+              "name": "search"
+            },
+            {
+              "name": "supplier",
+              "type": "integer"
+            },
+            {
+              "name": "supplier_active",
+              "type": "boolean"
+            },
+            {
+              "name": "supplier_detail",
+              "type": "boolean"
+            },
+            {
+              "name": "tag_name"
+            },
+            {
+              "name": "tags__name"
+            },
+            {
+              "name": "tags__slug"
+            }
+          ],
+          "method": "GET",
+          "operation": "list",
+          "pagination": "limit_offset_required",
+          "path": "/api/company/part/"
+        },
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(r:view:part r:view:purchase_order) | tokenAuth",
+          "fields": [
+            {
+              "name": "MPN",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "SKU",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "active",
+              "type": "boolean"
+            },
+            {
+              "name": "barcode_hash",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "description",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "format": "double",
+              "name": "in_stock",
+              "nullable": true,
+              "type": "number"
+            },
+            {
+              "format": "uri",
+              "name": "link",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "manufacturer_part",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "note",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "pack_quantity",
+              "type": "string"
+            },
+            {
+              "format": "double",
+              "name": "pack_quantity_native",
+              "required": true,
+              "type": "number"
+            },
+            {
+              "name": "packaging",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "part",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "name": "pk",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "name": "primary",
+              "type": "boolean"
+            },
+            {
+              "name": "supplier",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "format": "date-time",
+              "name": "updated",
+              "nullable": true,
+              "type": "string"
+            }
+          ],
+          "filters": [
+            {
+              "name": "manufacturer_detail",
+              "type": "boolean"
+            },
+            {
+              "name": "manufacturer_part_detail",
+              "type": "boolean"
+            },
+            {
+              "name": "part_detail",
+              "type": "boolean"
+            },
+            {
+              "name": "pretty",
+              "type": "boolean"
+            },
+            {
+              "name": "supplier_detail",
+              "type": "boolean"
+            }
+          ],
+          "method": "GET",
+          "operation": "retrieve",
+          "path": "/api/company/part/{id}/"
+        },
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(r:add:part r:add:purchase_order) | tokenAuth",
+          "fields": [
+            {
+              "name": "MPN",
+              "nullable": true,
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "name": "SKU",
+              "required": true,
+              "required_on_create": true,
+              "type": "string"
+            },
+            {
+              "name": "active",
+              "type": "boolean"
+            },
+            {
+              "name": "barcode_hash",
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "name": "description",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "duplicate",
+              "type": "object"
+            },
+            {
+              "format": "double",
+              "name": "in_stock",
+              "nullable": true,
+              "read_only": true,
+              "type": "number"
+            },
+            {
+              "format": "uri",
+              "name": "link",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "manufacturer_part",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "note",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "pack_quantity",
+              "type": "string"
+            },
+            {
+              "format": "double",
+              "name": "pack_quantity_native",
+              "read_only": true,
+              "type": "number"
+            },
+            {
+              "name": "packaging",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "part",
+              "required": true,
+              "required_on_create": true,
+              "type": "integer"
+            },
+            {
+              "name": "pk",
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "primary",
+              "type": "boolean"
+            },
+            {
+              "name": "supplier",
+              "required": true,
+              "required_on_create": true,
+              "type": "integer"
+            },
+            {
+              "format": "date-time",
+              "name": "updated",
+              "nullable": true,
+              "read_only": true,
+              "type": "string"
+            }
+          ],
+          "method": "POST",
+          "operation": "create",
+          "path": "/api/company/part/"
+        },
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(r:change:part r:change:purchase_order) | tokenAuth",
+          "fields": [
+            {
+              "name": "MPN",
+              "nullable": true,
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "name": "SKU",
+              "type": "string"
+            },
+            {
+              "name": "active",
+              "type": "boolean"
+            },
+            {
+              "format": "date-time",
+              "name": "availability_updated",
+              "nullable": true,
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "format": "double",
+              "name": "available",
+              "type": "number"
+            },
+            {
+              "name": "barcode_hash",
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "name": "description",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "duplicate",
+              "type": "object"
+            },
+            {
+              "format": "double",
+              "name": "in_stock",
+              "nullable": true,
+              "read_only": true,
+              "type": "number"
+            },
+            {
+              "format": "uri",
+              "name": "link",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "manufacturer_detail",
+              "nullable": true,
+              "read_only": true,
+              "type": "object"
+            },
+            {
+              "name": "manufacturer_part",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "name": "manufacturer_part_detail",
+              "nullable": true,
+              "read_only": true,
+              "type": "object"
+            },
+            {
+              "name": "note",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "format": "double",
+              "name": "on_order",
+              "nullable": true,
+              "read_only": true,
+              "type": "number"
+            },
+            {
+              "name": "pack_quantity",
+              "type": "string"
+            },
+            {
+              "format": "double",
+              "name": "pack_quantity_native",
+              "read_only": true,
+              "type": "number"
+            },
+            {
+              "name": "packaging",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "format": "object",
+              "name": "parameters",
+              "nullable": true,
+              "read_only": true,
+              "type": "array"
+            },
+            {
+              "name": "part",
+              "type": "integer"
+            },
+            {
+              "name": "part_detail",
+              "nullable": true,
+              "read_only": true,
+              "type": "object"
+            },
+            {
+              "name": "pk",
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "pretty_name",
+              "nullable": true,
+              "read_only": true,
+              "type": "string"
+            },
+            {
+              "format": "object",
+              "name": "price_breaks",
+              "nullable": true,
+              "read_only": true,
+              "type": "array"
+            },
+            {
+              "name": "primary",
+              "type": "boolean"
+            },
+            {
+              "name": "supplier",
+              "type": "integer"
+            },
+            {
+              "name": "supplier_detail",
+              "nullable": true,
+              "read_only": true,
+              "type": "object"
+            },
+            {
+              "format": "string",
+              "name": "tags",
+              "type": "array"
+            },
+            {
+              "format": "date-time",
+              "name": "updated",
+              "nullable": true,
+              "read_only": true,
+              "type": "string"
+            }
+          ],
+          "method": "PATCH",
+          "operation": "update",
+          "path": "/api/company/part/{id}/"
+        }
+      ],
+      "resource": "supplier_part"
+    },
+    {
+      "operations": [
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(r:view:purchase_order) | tokenAuth",
+          "fields": [
+            {
+              "name": "part",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "name": "pk",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "format": "decimal",
+              "name": "price",
+              "nullable": true,
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "price_currency",
+              "type": "string"
+            },
+            {
+              "format": "double",
+              "name": "quantity",
+              "required": true,
+              "type": "number"
+            },
+            {
+              "name": "supplier",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "format": "date-time",
+              "name": "updated",
+              "nullable": true,
+              "type": "string"
+            }
+          ],
+          "filters": [
+            {
+              "name": "base_part",
+              "type": "integer"
+            },
+            {
+              "enum": [
+                "-SKU",
+                "-price",
+                "-quantity",
+                "-supplier",
+                "SKU",
+                "price",
+                "quantity",
+                "supplier"
+              ],
+              "name": "ordering"
+            },
+            {
+              "name": "part",
+              "type": "integer"
+            },
+            {
+              "name": "part_detail",
+              "type": "boolean"
+            },
+            {
+              "name": "quantity",
+              "type": "number"
+            },
+            {
+              "name": "search"
+            },
+            {
+              "name": "supplier",
+              "type": "integer"
+            },
+            {
+              "name": "supplier_detail",
+              "type": "boolean"
+            }
+          ],
+          "method": "GET",
+          "operation": "list",
+          "pagination": "limit_offset_required",
+          "path": "/api/company/price-break/"
+        },
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(r:view:purchase_order) | tokenAuth",
+          "fields": [
+            {
+              "name": "part",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "name": "pk",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "format": "decimal",
+              "name": "price",
+              "nullable": true,
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "price_currency",
+              "type": "string"
+            },
+            {
+              "format": "double",
+              "name": "quantity",
+              "required": true,
+              "type": "number"
+            },
+            {
+              "name": "supplier",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "format": "date-time",
+              "name": "updated",
+              "nullable": true,
+              "type": "string"
+            }
+          ],
+          "method": "GET",
+          "operation": "retrieve",
+          "path": "/api/company/price-break/{id}/"
+        },
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(r:add:purchase_order) | tokenAuth",
+          "fields": [
+            {
+              "name": "part",
+              "required": true,
+              "required_on_create": true,
+              "type": "integer"
+            },
+            {
+              "name": "pk",
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "format": "decimal",
+              "name": "price",
+              "nullable": true,
+              "required": true,
+              "required_on_create": true,
+              "type": "string"
+            },
+            {
+              "name": "price_currency",
+              "type": "string"
+            },
+            {
+              "format": "double",
+              "name": "quantity",
+              "required": true,
+              "required_on_create": true,
+              "type": "number"
+            },
+            {
+              "name": "supplier",
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "format": "date-time",
+              "name": "updated",
+              "nullable": true,
+              "read_only": true,
+              "type": "string"
+            }
+          ],
+          "method": "POST",
+          "operation": "create",
+          "path": "/api/company/price-break/"
+        },
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(r:change:purchase_order) | tokenAuth",
+          "fields": [
+            {
+              "name": "part",
+              "type": "integer"
+            },
+            {
+              "name": "part_detail",
+              "nullable": true,
+              "read_only": true,
+              "type": "object"
+            },
+            {
+              "name": "pk",
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "format": "decimal",
+              "name": "price",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "name": "price_currency",
+              "type": "string"
+            },
+            {
+              "format": "double",
+              "name": "quantity",
+              "type": "number"
+            },
+            {
+              "name": "supplier",
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "supplier_detail",
+              "nullable": true,
+              "read_only": true,
+              "type": "object"
+            },
+            {
+              "format": "date-time",
+              "name": "updated",
+              "nullable": true,
+              "read_only": true,
+              "type": "string"
+            }
+          ],
+          "method": "PATCH",
+          "operation": "update",
+          "path": "/api/company/price-break/{id}/"
+        }
+      ],
+      "resource": "supplier_price_break"
+    },
+    {
+      "operations": [
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(g:read) | tokenAuth",
+          "fields": [
+            {
+              "name": "name",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "pk",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "name": "slug",
+              "required": true,
+              "type": "string"
+            }
+          ],
+          "filters": [
+            {
+              "name": "model_type"
+            },
+            {
+              "enum": [
+                "-name",
+                "name"
+              ],
+              "name": "ordering"
+            },
+            {
+              "name": "search"
+            }
+          ],
+          "method": "GET",
+          "operation": "list",
+          "pagination": "limit_offset_required",
+          "path": "/api/tag/"
+        },
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(g:read) | tokenAuth",
+          "fields": [
+            {
+              "name": "name",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "pk",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "name": "slug",
+              "required": true,
+              "type": "string"
+            }
+          ],
+          "method": "GET",
+          "operation": "retrieve",
+          "path": "/api/tag/{id}/"
+        },
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(a:staff) | tokenAuth",
+          "fields": [
+            {
+              "name": "name",
+              "required": true,
+              "required_on_create": true,
+              "type": "string"
+            },
+            {
+              "name": "pk",
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "slug",
+              "read_only": true,
+              "type": "string"
+            }
+          ],
+          "method": "POST",
+          "operation": "create",
+          "path": "/api/tag/"
+        },
+        {
+          "authentication": "basicAuth | cookieAuth | oauth2(a:staff) | tokenAuth",
+          "fields": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "pk",
+              "read_only": true,
+              "type": "integer"
+            },
+            {
+              "name": "slug",
+              "read_only": true,
+              "type": "string"
+            }
+          ],
+          "method": "PATCH",
+          "operation": "update",
+          "path": "/api/tag/{id}/"
+        }
+      ],
+      "resource": "tag"
+    }
+  ]
+}

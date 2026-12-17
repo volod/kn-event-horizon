@@ -1637,7 +1637,9 @@ and the integer `apiVersion`. It then captures the instance's OpenAPI schema. Bo
 archived to WARC. The schema is normalized, and its digest is compared with the target release's
 reviewed snapshot. A mismatch means the instance changed outside the joint release. Reads continue
 only when the diff of the mapped subset is `compatible`, writes stop, and the compatibility report
-is raised to the operator. Earlier InvenTree API changes serve only as diff-classifier fixtures.
+is raised to the operator. A snapshot is reviewed when an adapter profile names its digest, and a
+capture never replaces it. The command `kn inventree probe` only reports and archives nothing.
+Earlier InvenTree API changes serve only as diff-classifier fixtures.
 
 **Upgrade check.** A new InvenTree release is adopted only after
 `kn inventree upgrade-check --release <tag>` passes. The check starts the candidate release in the

@@ -91,10 +91,14 @@ class Client:
             raise ClientError(f"{method} {path}: HTTP {response.status_code} {response.text[:500]}")
         return response.json()
 
+    def get(self, path: str) -> dict[str, Any]:
+        """GET one object."""
+        result: dict[str, Any] = self._call("GET", path)
+        return result
+
     def info(self) -> dict[str, Any]:
         """GET /api/: the server version and API version."""
-        result: dict[str, Any] = self._call("GET", "/api/")
-        return result
+        return self.get("/api/")
 
     def count(self, path: str, **filters: str | int) -> int:
         """The number of objects a list endpoint reports for the filters."""

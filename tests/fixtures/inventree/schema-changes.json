@@ -1,0 +1,133 @@
+{
+  "cases": [
+    {
+      "name": "release 1.2.0: part parameter models removed",
+      "before": [],
+      "after": [{"edit": "remove_resource", "resource": "parameter"}],
+      "maps": [{"resource": "parameter", "operation": "list", "fields": ["data"]}],
+      "classification": "breaking",
+      "changes": [["parameter.list", "endpoint_moved"]]
+    },
+    {
+      "name": "API 456: default_supplier removed from Part",
+      "before": [{"edit": "add_field", "resource": "part", "field": {"name": "default_supplier", "type": "integer"}}],
+      "after": [],
+      "maps": [{"resource": "part", "operation": "list", "fields": ["default_supplier"]}],
+      "classification": "breaking",
+      "changes": [["part.list.default_supplier", "field_removed"]]
+    },
+    {
+      "name": "API 456: primary added to SupplierPart",
+      "before": [{"edit": "remove_field", "resource": "supplier_part", "field": "primary"}],
+      "after": [],
+      "maps": [{"resource": "supplier_part", "operation": "list", "fields": ["SKU"]}],
+      "classification": "compatible",
+      "changes": []
+    },
+    {
+      "name": "API 534: list filter tags renamed tag_name",
+      "before": [{"edit": "rename_filter", "resource": "supplier_part", "filter": "tag_name", "to": "tags"}],
+      "after": [],
+      "maps": [{"resource": "supplier_part", "operation": "list", "filters": ["tags"]}],
+      "classification": "breaking",
+      "changes": [["supplier_part.list.filter.tags", "filter_removed"]]
+    },
+    {
+      "name": "API 556: is_internal added to Company",
+      "before": [{"edit": "remove_field", "resource": "company", "field": "is_internal"}],
+      "after": [],
+      "maps": [{"resource": "company", "operation": "list", "fields": ["name"]}],
+      "classification": "compatible",
+      "changes": []
+    },
+    {
+      "name": "API 562: pricing endpoints moved and need a role",
+      "before": [],
+      "after": [
+        {"edit": "move", "resource": "supplier_price_break", "from": "/api/company/price-break/", "to": "/api/pricing/supplier-price/"},
+        {"edit": "authentication", "resource": "supplier_price_break", "to": "oauth2(r:view:pricing) | tokenAuth"}
+      ],
+      "maps": [{"resource": "supplier_price_break", "operation": "list", "fields": ["price"]}],
+      "classification": "breaking",
+      "changes": [
+        ["supplier_price_break.list", "endpoint_moved"],
+        ["supplier_price_break.list.authentication", "authentication"]
+      ]
+    },
+    {
+      "name": "API 579: barcode_hash read-only, and the profile writes it",
+      "before": [],
+      "after": [{"edit": "read_only", "resource": "manufacturer_part", "field": "barcode_hash"}],
+      "maps": [{"resource": "manufacturer_part", "operation": "create", "fields": ["barcode_hash"]}],
+      "classification": "breaking",
+      "changes": [["manufacturer_part.create.barcode_hash", "field_read_only"]]
+    },
+    {
+      "name": "API 579: barcode_hash read-only, and the profile only reads it",
+      "before": [],
+      "after": [{"edit": "read_only", "resource": "manufacturer_part", "field": "barcode_hash"}],
+      "maps": [{"resource": "manufacturer_part", "operation": "list", "fields": ["barcode_hash"]}],
+      "classification": "compatible",
+      "changes": []
+    }
+  ],
+  "planted": [
+    {
+      "name": "a mapped field is removed",
+      "after": [{"edit": "remove_field", "resource": "manufacturer_part", "field": "MPN"}],
+      "classification": "breaking",
+      "changes": [
+        ["manufacturer_part.create.MPN", "field_removed"],
+        ["manufacturer_part.list.MPN", "field_removed"],
+        ["manufacturer_part.update.MPN", "field_removed"]
+      ]
+    },
+    {
+      "name": "a mapped field is renamed",
+      "after": [{"edit": "rename_field", "resource": "parameter", "field": "data", "to": "value"}],
+      "classification": "breaking",
+      "changes": [
+        ["parameter.create.data", "field_removed"],
+        ["parameter.create.value", "required_on_create"],
+        ["parameter.list.data", "field_removed"],
+        ["parameter.update.data", "field_removed"]
+      ]
+    },
+    {
+      "name": "a written field becomes read-only",
+      "after": [{"edit": "read_only", "resource": "supplier_price_break", "field": "price"}],
+      "classification": "breaking",
+      "changes": [
+        ["supplier_price_break.create.price", "field_read_only"],
+        ["supplier_price_break.update.price", "field_read_only"]
+      ]
+    },
+    {
+      "name": "a mapped filter is renamed",
+      "after": [{"edit": "rename_filter", "resource": "supplier_part", "filter": "SKU", "to": "sku"}],
+      "classification": "breaking",
+      "changes": [["supplier_part.list.filter.SKU", "filter_removed"]]
+    },
+    {
+      "name": "a mapped endpoint moves",
+      "after": [{"edit": "move", "resource": "tag", "from": "/api/tag/", "to": "/api/tags/"}],
+      "classification": "breaking",
+      "changes": [["tag.list", "endpoint_moved"]]
+    },
+    {
+      "name": "an optional field is added",
+      "after": [{"edit": "add_field", "resource": "company", "field": {"name": "lei", "type": "string", "nullable": true}}],
+      "classification": "compatible",
+      "changes": []
+    },
+    {
+      "name": "a field outside the mapped subset is removed",
+      "after": [
+        {"edit": "remove_field", "resource": "company", "field": "phone"},
+        {"edit": "remove_resource", "resource": "stock_item"}
+      ],
+      "classification": "compatible",
+      "changes": []
+    }
+  ]
+}

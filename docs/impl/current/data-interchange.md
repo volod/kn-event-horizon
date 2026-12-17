@@ -400,10 +400,14 @@ Each field carries type, format, required, required on create, read-only, nullab
 | --- | --- |
 | `compatible` | Documentation; a digest-only change; a removal the profile does not map |
 | `compatible_with_review` | New required-on-create field; new enum value; pagination, authentication, or nullable change |
-| `breaking` | Field removed, renamed, moved, retyped, or made read-only; filter renamed or removed; endpoint path or method changed |
+| `breaking` | Field removed, renamed, moved, retyped, made read-only, or with fewer enum values; filter renamed, removed, retyped, or with fewer enum values; endpoint path or method changed |
 
-A new required field on a mapped operation is `compatible_with_review` even when the profile does
-not name that field yet. Other unmapped fields on a mapped operation are ignored.
+A field that a mapped create call starts to require is `compatible_with_review`, also when the
+profile does not name it. Other unmapped fields on a mapped operation are ignored, and so is a new
+field that every response has. A field ID can be a wire name that several resources share: a field
+is `moved` only when it appears in an operation that did not have it before. A field or filter
+without an ID takes its name. The [InvenTree schema
+registry](inventree-exchange.md#api-schema-registry) uses this diff.
 
 ```bash
 uv run pytest tests/interchange/test_evolution_contract.py \

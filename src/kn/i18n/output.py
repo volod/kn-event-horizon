@@ -2,10 +2,19 @@
 
 from kn.i18n import Translator
 from kn.i18n.identity_output import identity_result
+from kn.i18n.inventree_output import inventree_result
 from kn.i18n.lineage_output import lineage_result
 
 
 def render_result(translator: Translator, command: str, result: dict[str, object]) -> str:
+    grouped = {
+        "interchange": _interchange_result,
+        "inventree": inventree_result,
+        "raw": _raw_result,
+        "source": _source_result,
+    }
+    if command in grouped:
+        return grouped[command](translator, result)
     if command == "review":
         from kn.i18n.review_output import review_result
 
@@ -26,14 +35,8 @@ def render_result(translator: Translator, command: str, result: dict[str, object
         return translator.text("cli.seed_ok", **result)
     if command == "book":
         return translator.text("cli.book_ok", **result)
-    if command == "interchange":
-        return _interchange_result(translator, result)
     if command == "db":
         return translator.text("cli.db_ok")
-    if command == "raw":
-        return _raw_result(translator, result)
-    if command == "source":
-        return _source_result(translator, result)
     return _artifact_result(translator, result)
 
 

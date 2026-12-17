@@ -46,8 +46,8 @@ class AccessError(RuntimeError):
     """The instance profile or the access that the instance reports is not usable."""
 
 
-def load_instance(root: Path, instance: str, url: str, ca_sha256: str) -> list[str]:
-    """The resources that the instance's profile allows, when it describes this URL and CA."""
+def load_config(root: Path, instance: str) -> dict[str, Any]:
+    """The instance's profile: an adapter_api source that names the instance."""
     if not INSTANCE_ID.fullmatch(instance):
         raise AccessError(f"{instance!r} is not an instance ID (a-z, 0-9 and hyphens)")
     path = INSTANCES / f"{instance}.yaml"
@@ -55,12 +55,18 @@ def load_instance(root: Path, instance: str, url: str, ca_sha256: str) -> list[s
         config = load_crawler_config(root / path)
     except CrawlerConfigError as error:
         raise AccessError(f"{path}: {error}") from error
-    access = config["access"]
-    if access["method"] != "adapter_api":
+    if config["access"]["method"] != "adapter_api":
         raise AccessError(f"{path}: an instance profile has the access method adapter_api")
     source_id = config["identity"]["source_id"]
     if source_id.split(":", 1)[1] != instance:
         raise AccessError(f"{path}: source_id {source_id} does not name the instance {instance}")
+    return config
+
+
+def load_instance(root: Path, instance: str, url: str, ca_sha256: str) -> list[str]:
+    """The resources that the instance's profile allows, when it describes this URL and CA."""
+    path = INSTANCES / f"{instance}.yaml"
+    access = load_config(root, instance)["access"]
     site = url.rstrip("/") + API_PATH
     if access["endpoints"] != [site]:
         raise AccessError(f"{path}: endpoints must be [{site}], the API of KN_INVENTREE_URL")

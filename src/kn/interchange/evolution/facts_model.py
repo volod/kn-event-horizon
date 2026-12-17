@@ -1,13 +1,20 @@
 """Counterpart schema-fact documents and the adapter profile that limits a diff."""
 
 from pathlib import Path
-from typing import Self
+from typing import Any
 
 from pydantic import ValidationError, model_validator
 
 from kn.contracts.diagnostics import ContractError
 from kn.contracts.document import read_document
 from kn.review.model import Frozen
+
+
+def _with_id(data: Any) -> Any:
+    """A field or filter without an ID takes its wire name."""
+    if isinstance(data, dict) and not data.get("id") and "name" in data:
+        return {**data, "id": data["name"]}
+    return data
 
 
 class ApiField(Frozen):
@@ -24,23 +31,22 @@ class ApiField(Frozen):
     enum: tuple[str, ...] = ()
     documentation: str = ""
 
-    @model_validator(mode="after")
-    def fill_id(self) -> Self:
-        if not self.id:
-            return self.model_copy(update={"id": self.name})
-        return self
+    @model_validator(mode="before")
+    @classmethod
+    def fill_id(cls, data: Any) -> Any:
+        return _with_id(data)
 
 
 class ApiFilter(Frozen):
     name: str
     type: str = "string"
     id: str = ""
+    enum: tuple[str, ...] = ()
 
-    @model_validator(mode="after")
-    def fill_id(self) -> Self:
-        if not self.id:
-            return self.model_copy(update={"id": self.name})
-        return self
+    @model_validator(mode="before")
+    @classmethod
+    def fill_id(cls, data: Any) -> Any:
+        return _with_id(data)
 
 
 class ApiOperation(Frozen):

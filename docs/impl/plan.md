@@ -36,37 +36,6 @@ archive.
 
 ### InvenTree adapter and upgrade -- `inventree-exchange`
 
-#### inventree-schema-registry
-
-The adapter must know which InvenTree API it is talking to, and must notice when an instance stops
-matching the reviewed target.
-
-- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
-- Agent status: CLEAR
-- Dependencies: The pinned test service: `make test-inventree` starts, seeds, and stops the test
-  stack, and `kn.interchange.inventree.client` reaches it over verified loopback TLS
-  ([record 0098](records/0098-inventree-exchange-inventree-test-service.md)).
-- User-visible outcome: `kn inventree probe --instance <id>` reports the software version, API
-  version, schema digest, and selected profile. `kn inventree schema capture` archives the API
-  root and the OpenAPI schema to WARC and writes a normalized snapshot with its digest to
-  `interchange/inventree/schemas/<api-version>/`. `kn inventree schema diff` reports the
-  compatibility of two snapshots for the mapped subset.
-- Scope boundary: The probe, capture, normalization into schema facts, and the reviewed snapshot
-  of the target release. Classifier fixtures for the
-  [documented change kinds](../design/integrations/inventree.md#diff-classifier-fixtures). The
-  design page's verification items, checked on the target release. No snapshots of earlier
-  releases.
-- Data and artifact paths: `src/kn/interchange/inventree/`, `interchange/inventree/schemas/`,
-  `tests/interchange/inventree/`, `tests/fixtures/inventree/`.
-- Execution path: Capture the target release twice, compare the digests, and run the classifier
-  over mutated copies of the snapshot.
-- Acceptance gates: Two captures give identical normalized digests. Planted removals, renames,
-  read-only changes, filter renames, and endpoint moves of mapped fields are `breaking`, and an
-  added optional field is `compatible`. An unreachable or non-InvenTree host fails with a declared
-  error code.
-- Documentation target: `current/inventree-exchange.md` listed in the
-  [areas index](current.md#areas).
-
 #### exchange-binding-resources
 
 One KN object can be bound to several resources of one counterpart, and the exchange ledger must
@@ -105,8 +74,14 @@ instances that drift from it.
 
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: CLEAR
-- Requires: `inventree-schema-registry`, `exchange-binding-resources`
-- Dependencies: The [resource mapping](../design/integrations/inventree.md#resource-mapping).
+- Requires: `exchange-binding-resources`
+- Dependencies: The [resource mapping](../design/integrations/inventree.md#resource-mapping), the
+  facts [verified on the target](../design/integrations/inventree.md#verified-on-the-target-release),
+  and the [schema registry](current/inventree-exchange.md#api-schema-registry). The registry has the
+  reviewed API 570 snapshot, and `interchange/inventree/profiles/api-570.yaml` already names the
+  mapped operations, fields and filters and is selected by digest. This task extends that file.
+  Supplier part availability is in the list response but not in its schema, so the profile must
+  mark fields that a schema diff cannot check.
 - User-visible outcome: The target profile in `interchange/inventree/profiles/` maps each resource
   in the design page to interchange field IDs. It records endpoints, filters, cursors, the binding
   location, capability flags, default field owners, and a loss report. The probed schema digest
@@ -131,7 +106,10 @@ the update policies.
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: CLEAR
 - Requires: `inventree-adapter-profiles`
-- Dependencies: The pinned test service. No owner instance is used here.
+- Dependencies: The pinned test service. No owner instance is used here. Each session starts with
+  `kn.interchange.inventree.capture`, which archives the API root and schema and compares the
+  digest. An instance profile needs a host name with a dot, and the test stack is `localhost`, so a
+  run through `kn source run` on it needs a site URL such as `inventree-test.localhost`.
 - User-visible outcome: An InvenTree instance profile runs as an `adapter_api` source through
   `kn source run` and `kn source replay`. Allowlisted resources are archived, mapped through the
   profile, change-tracked per record, and resolved to KN IDs. Identity resolves by binding, then
@@ -192,7 +170,10 @@ KN knowledge must reach InvenTree only through deterministic, approved, verifiab
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: CLEAR
 - Requires: `inventree-read-import`, `interchange-observation-export`
-- Dependencies: none.
+- Dependencies: InvenTree 1.7.6 creates a manufacturer part or a supplier part only for an existing
+  InvenTree part ([API facts](../design/integrations/inventree.md#api-facts-the-adapter-relies-on)).
+  While part creation is off, a plan reports such an object as not exportable when no bound part
+  exists. Supplier price breaks have no metadata, so their binding is only in the ledger.
 - User-visible outcome: `kn inventree plan` writes a dry-run plan with per-field changes, owners,
   conflicts, a loss report, and a request estimate. `kn inventree apply --plan <id>` applies an
   approved plan in dependency order, with idempotent writes, metadata bindings, read-back checks,
@@ -224,7 +205,9 @@ or the joint target moves to it.
 - Dependencies: The candidate release image, pulled by tag and digest. The candidate stack exists:
   `make inventree-candidate-prepare RELEASE=<ref>` and its `up`, `access`, `seed`, `check`, and
   `down` targets run a vl-itree release as instance `kn-inventree-candidate` beside the test stack
-  ([InvenTree instance setup](../guide/inventree-instance.md#candidate-stack)).
+  ([InvenTree instance setup](../guide/inventree-instance.md#candidate-stack)). The
+  [schema registry](current/inventree-exchange.md#api-schema-registry) captures and compares a
+  schema; the check also reports a change of the token format, which no schema describes.
 - User-visible outcome: `kn inventree upgrade-check --release <tag>` starts the candidate beside
   the target, seeds it, captures and diffs its schema, runs the import and export suite against
   it, and writes a compatibility report. The report lists the profile changes needed before
@@ -250,8 +233,8 @@ hold before the owner's inventory depends on the adapter.
 
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: CLEAR
-- Requires: `inventree-schema-registry`, `inventree-adapter-profiles`, `inventree-read-import`,
-  `inventree-write-export`, `inventree-upgrade-check`
+- Requires: `inventree-adapter-profiles`, `inventree-read-import`, `inventree-write-export`,
+  `inventree-upgrade-check`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks. The checks run against the
   test service on the target release. `vl-itree-read-acceptance` and `vl-itree-write-acceptance`
