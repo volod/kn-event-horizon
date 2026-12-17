@@ -1,7 +1,7 @@
 """Lookups shared by ledger checks. A missing row is a reference error, not a guess."""
 
 from kn.contracts.diagnostics import ContractError, Location
-from kn.interchange.ledger.checks import owner, problem
+from kn.interchange.ledger.checks import counterpart_resource, owner, problem
 from kn.interchange.ledger.model import (
     Approval,
     Binding,
@@ -23,18 +23,36 @@ OperationKey = tuple[str, str, str, str, str, str]
 ConflictKey = tuple[str, str, str, str, str, str]
 
 
-def class_ref(resource: str, catalog: InterchangeContract, path: Location) -> list[ContractError]:
-    if resource not in catalog.classes_by_id:
+def class_ref(class_id: str, catalog: InterchangeContract, path: Location) -> list[ContractError]:
+    if class_id not in catalog.classes_by_id:
         return [problem(path, "reference", "name an interchange class")]
     return []
 
 
-def field_ref(
-    resource: str, field_id: str, catalog: InterchangeContract, path: Location
+def mapped_ref(
+    resource: str, class_id: str, catalog: InterchangeContract, path: Location
 ) -> list[ContractError]:
-    found = class_ref(resource, catalog, path)
+    """A row names the counterpart resource and the interchange class it maps to."""
+    found = counterpart_resource(resource, (*path, "resource"))
+    found.extend(class_ref(class_id, catalog, (*path, "class_id")))
+    return found
+
+
+def bound_class(class_id: str, binding: Binding | None, path: Location) -> list[ContractError]:
+    """A row cites a binding in the batch and has its interchange class."""
+    if binding is None:
+        return [problem(path, "reference", "cite a binding in this batch")]
+    if binding.class_id != class_id:
+        return [problem((*path, "class_id"), "reference", "use the binding class")]
+    return []
+
+
+def field_ref(
+    class_id: str, field_id: str, catalog: InterchangeContract, path: Location
+) -> list[ContractError]:
+    found = class_ref(class_id, catalog, path)
     spec = catalog.fields_by_id.get(field_id)
-    if spec is None or resource not in spec.classes:
+    if spec is None or class_id not in spec.classes:
         found.append(problem(path, "reference", "name a field of this class"))
     return found
 

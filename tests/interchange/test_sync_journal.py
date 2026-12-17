@@ -13,7 +13,15 @@ from kn.interchange.sync.compare import snapshot
 from kn.interchange.sync.journal import Journal
 from kn.interchange.sync.model import Counterpart, Observation, Write
 from kn.interchange.sync.session import Session
-from tests.interchange.ledger_fixture import BOUND, COUNTERPART, RECORDED, RESOURCE, claim, kn
+from tests.interchange.ledger_fixture import (
+    BOUND,
+    CLASS_ID,
+    COUNTERPART,
+    RECORDED,
+    RESOURCE,
+    claim,
+    kn,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 FIELD = "part.mpn"
@@ -43,6 +51,7 @@ def _binding(key: str, suffix: str) -> Binding:
     return Binding(
         COUNTERPART,
         RESOURCE,
+        CLASS_ID,
         key,
         kn(suffix),
         "1",
@@ -61,7 +70,7 @@ def _session(tmp: Path) -> Session:
 
 
 def _own(session: Session, owner: str = "kn") -> None:
-    session.own(FieldOwner(COUNTERPART, RESOURCE, FIELD, owner, "permitted"))
+    session.own(FieldOwner(COUNTERPART, RESOURCE, CLASS_ID, FIELD, owner, "permitted"))
 
 
 def _observe(

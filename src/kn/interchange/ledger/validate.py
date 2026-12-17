@@ -6,6 +6,7 @@ from kn.interchange.ledger.checks import (
     binding_shape,
     complete,
     counterpart,
+    counterpart_resource,
     decision,
     digest,
     hashed,
@@ -38,11 +39,12 @@ from kn.interchange.ledger.refs import (
     approval_map,
     binding_key,
     binding_map,
-    class_ref,
+    bound_class,
     conflict_map,
     contract_ref,
     declared_owner,
     field_ref,
+    mapped_ref,
     operation_identity,
     operation_map,
     owner_map,
@@ -111,7 +113,7 @@ def _bindings(rows: tuple[Binding, ...], catalog: InterchangeContract) -> list[C
 
 def _binding(row: Binding, path: Location, catalog: InterchangeContract) -> list[ContractError]:
     found = counterpart(row.counterpart_id, (*path, "counterpart_id"))
-    found.extend(class_ref(row.resource, catalog, (*path, "resource")))
+    found.extend(mapped_ref(row.resource, row.class_id, catalog, path))
     found.extend(complete(row.counterpart_key, (*path, "counterpart_key")))
     found.extend(kn_id(row.kn_id, (*path, "kn_id")))
     found.extend(version(row.binding_version, (*path, "binding_version")))
@@ -150,7 +152,8 @@ def _owners(rows: tuple[FieldOwner, ...], catalog: InterchangeContract) -> list[
         path: Location = ("owners", index)
         identity = (row.counterpart_id, row.resource, row.field_id)
         found.extend(counterpart(row.counterpart_id, (*path, "counterpart_id")))
-        found.extend(field_ref(row.resource, row.field_id, catalog, (*path, "field_id")))
+        found.extend(counterpart_resource(row.resource, (*path, "resource")))
+        found.extend(field_ref(row.class_id, row.field_id, catalog, (*path, "field_id")))
         found.extend(owner(row.owner, (*path, "owner")))
         found.extend(rights(row.rights, (*path, "rights")))
         if identity in seen:
@@ -203,9 +206,8 @@ def _sync_row(
     bindings: dict[BindingKey, Binding],
     owners: dict[FieldKey, FieldOwner],
 ) -> list[ContractError]:
-    found = field_ref(row.resource, row.field_id, catalog, (*path, "field_id"))
-    if binding_key(row) not in bindings:
-        found.append(problem(path, "reference", "cite a binding in this batch"))
+    found = field_ref(row.class_id, row.field_id, catalog, (*path, "field_id"))
+    found.extend(bound_class(row.class_id, bindings.get(binding_key(row)), path))
     owned = owners.get((row.counterpart_id, row.resource, row.field_id))
     if owned is None:
         found.append(problem(path, "ownership", "declare the field owner"))
@@ -249,9 +251,8 @@ def _operation(
     found: list[ContractError] = []
     if (row.counterpart_id, row.plan_version) not in plans:
         found.append(problem(path, "reference", "cite a plan in this batch"))
-    if binding_key(row) not in bindings:
-        found.append(problem(path, "reference", "cite a binding in this batch"))
-    found.extend(field_ref(row.resource, row.field_id, catalog, (*path, "field_id")))
+    found.extend(bound_class(row.class_id, bindings.get(binding_key(row)), path))
+    found.extend(field_ref(row.class_id, row.field_id, catalog, (*path, "field_id")))
     found.extend(action(row.action, (*path, "action")))
     found.extend(
         declared_owner(row.owner, row.counterpart_id, row.resource, row.field_id, owners, path)

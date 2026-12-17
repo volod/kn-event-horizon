@@ -2,7 +2,7 @@
   "sources": [
     {
       "meta": {
-        "contract_digest": "7a7cd6ae9f22fa39c72e9365ec81de84619f09928d3c0c664c2b2f313413e24e",
+        "contract_digest": "655057e62974a0f4d1731df4597654fc33846282993b774d91e0b81950c27d13",
         "contract_id": "kn.core.interchange"
       },
       "name": "interchange",
@@ -182,11 +182,18 @@
               "name": "counterpart_id"
             },
             {
-              "description": "Interchange class id of the bound resource",
+              "description": "Counterpart resource name",
               "meta": {
                 "fieldId": "interchange.bindings.resource"
               },
               "name": "resource"
+            },
+            {
+              "description": "Interchange class id of the bound KN object",
+              "meta": {
+                "fieldId": "interchange.bindings.class_id"
+              },
+              "name": "class_id"
             },
             {
               "description": "Counterpart object key",
@@ -313,6 +320,7 @@
                 "interchange.bindings.binding_id",
                 "interchange.bindings.counterpart_id",
                 "interchange.bindings.resource",
+                "interchange.bindings.class_id",
                 "interchange.bindings.counterpart_key",
                 "interchange.bindings.kn_id",
                 "interchange.bindings.binding_version",
@@ -435,11 +443,18 @@
               "name": "counterpart_id"
             },
             {
-              "description": "Interchange class id",
+              "description": "Counterpart resource name",
               "meta": {
                 "fieldId": "interchange.conflicts.resource"
               },
               "name": "resource"
+            },
+            {
+              "description": "Interchange class id of the bound KN object",
+              "meta": {
+                "fieldId": "interchange.conflicts.class_id"
+              },
+              "name": "class_id"
             },
             {
               "description": "Counterpart object key",
@@ -549,6 +564,7 @@
                 "interchange.conflicts.kn_id",
                 "interchange.conflicts.counterpart_id",
                 "interchange.conflicts.resource",
+                "interchange.conflicts.class_id",
                 "interchange.conflicts.counterpart_key",
                 "interchange.conflicts.opened_at",
                 "interchange.conflicts.resolved_at",
@@ -592,11 +608,18 @@
               "name": "counterpart_id"
             },
             {
-              "description": "Interchange class id",
+              "description": "Counterpart resource name",
               "meta": {
                 "fieldId": "interchange.field_owners.resource"
               },
               "name": "resource"
+            },
+            {
+              "description": "Interchange class id of the field",
+              "meta": {
+                "fieldId": "interchange.field_owners.class_id"
+              },
+              "name": "class_id"
             },
             {
               "description": "Interchange field ID",
@@ -639,6 +662,7 @@
               "recordFields": [
                 "interchange.field_owners.counterpart_id",
                 "interchange.field_owners.resource",
+                "interchange.field_owners.class_id",
                 "interchange.field_owners.field_id",
                 "interchange.field_owners.owner",
                 "interchange.field_owners.rights"
@@ -1201,11 +1225,18 @@
               "name": "counterpart_id"
             },
             {
-              "description": "Interchange class id",
+              "description": "Counterpart resource name",
               "meta": {
                 "fieldId": "interchange.receipts.resource"
               },
               "name": "resource"
+            },
+            {
+              "description": "Interchange class id of the bound KN object",
+              "meta": {
+                "fieldId": "interchange.receipts.class_id"
+              },
+              "name": "class_id"
             },
             {
               "description": "Counterpart object key",
@@ -1512,6 +1543,7 @@
                 "interchange.receipts.kn_id",
                 "interchange.receipts.counterpart_id",
                 "interchange.receipts.resource",
+                "interchange.receipts.class_id",
                 "interchange.receipts.counterpart_key",
                 "interchange.receipts.field_id",
                 "interchange.receipts.owner",

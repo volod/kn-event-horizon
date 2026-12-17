@@ -22,6 +22,7 @@ CREATE TABLE interchange.bindings (
 	binding_id TEXT NOT NULL,
 	counterpart_id TEXT NOT NULL,
 	resource TEXT NOT NULL,
+	class_id TEXT NOT NULL,
 	counterpart_key TEXT NOT NULL,
 	kn_id TEXT NOT NULL,
 	binding_version TEXT NOT NULL,
@@ -51,6 +52,7 @@ CREATE TABLE interchange.conflicts (
 	kn_id TEXT NOT NULL,
 	counterpart_id TEXT NOT NULL,
 	resource TEXT NOT NULL,
+	class_id TEXT NOT NULL,
 	counterpart_key TEXT NOT NULL,
 	opened_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	resolved_at TIMESTAMP WITH TIME ZONE,
@@ -70,6 +72,7 @@ CREATE TABLE interchange.conflicts (
 CREATE TABLE interchange.field_owners (
 	counterpart_id TEXT NOT NULL,
 	resource TEXT NOT NULL,
+	class_id TEXT NOT NULL,
 	field_id TEXT NOT NULL,
 	owner TEXT NOT NULL,
 	rights TEXT NOT NULL,
@@ -146,6 +149,7 @@ CREATE TABLE interchange.receipts (
 	kn_id TEXT NOT NULL,
 	counterpart_id TEXT NOT NULL,
 	resource TEXT NOT NULL,
+	class_id TEXT NOT NULL,
 	counterpart_key TEXT NOT NULL,
 	field_id TEXT NOT NULL,
 	owner TEXT NOT NULL,
@@ -237,7 +241,9 @@ COMMENT ON COLUMN interchange.bindings.binding_id IS 'Deterministic binding id';
 
 COMMENT ON COLUMN interchange.bindings.counterpart_id IS 'Synthetic counterpart instance id';
 
-COMMENT ON COLUMN interchange.bindings.resource IS 'Interchange class id of the bound resource';
+COMMENT ON COLUMN interchange.bindings.resource IS 'Counterpart resource name';
+
+COMMENT ON COLUMN interchange.bindings.class_id IS 'Interchange class id of the bound KN object';
 
 COMMENT ON COLUMN interchange.bindings.counterpart_key IS 'Counterpart object key';
 
@@ -291,7 +297,9 @@ COMMENT ON COLUMN interchange.conflicts.kn_id IS 'KN ID named by the conflict';
 
 COMMENT ON COLUMN interchange.conflicts.counterpart_id IS 'Counterpart instance id';
 
-COMMENT ON COLUMN interchange.conflicts.resource IS 'Interchange class id';
+COMMENT ON COLUMN interchange.conflicts.resource IS 'Counterpart resource name';
+
+COMMENT ON COLUMN interchange.conflicts.class_id IS 'Interchange class id of the bound KN object';
 
 COMMENT ON COLUMN interchange.conflicts.counterpart_key IS 'Counterpart object key';
 
@@ -319,7 +327,9 @@ COMMENT ON TABLE interchange.field_owners IS 'One owner for each mapped intercha
 
 COMMENT ON COLUMN interchange.field_owners.counterpart_id IS 'Counterpart instance id';
 
-COMMENT ON COLUMN interchange.field_owners.resource IS 'Interchange class id';
+COMMENT ON COLUMN interchange.field_owners.resource IS 'Counterpart resource name';
+
+COMMENT ON COLUMN interchange.field_owners.class_id IS 'Interchange class id of the field';
 
 COMMENT ON COLUMN interchange.field_owners.field_id IS 'Interchange field ID';
 
@@ -451,7 +461,9 @@ COMMENT ON COLUMN interchange.receipts.kn_id IS 'KN ID at receipt time';
 
 COMMENT ON COLUMN interchange.receipts.counterpart_id IS 'Counterpart instance id';
 
-COMMENT ON COLUMN interchange.receipts.resource IS 'Interchange class id';
+COMMENT ON COLUMN interchange.receipts.resource IS 'Counterpart resource name';
+
+COMMENT ON COLUMN interchange.receipts.class_id IS 'Interchange class id of the bound KN object';
 
 COMMENT ON COLUMN interchange.receipts.counterpart_key IS 'Counterpart object key';
 

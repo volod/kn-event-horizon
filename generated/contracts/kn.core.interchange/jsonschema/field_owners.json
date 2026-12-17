@@ -2,6 +2,12 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "properties": {
+    "class_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "interchange.field_owners.class_id"
+      }
+    },
     "counterpart_id": {
       "type": "string",
       "x-kn": {
@@ -58,6 +64,7 @@
   "required": [
     "counterpart_id",
     "resource",
+    "class_id",
     "field_id",
     "owner",
     "rights"
@@ -70,6 +77,7 @@
       "recordFields": [
         "interchange.field_owners.counterpart_id",
         "interchange.field_owners.resource",
+        "interchange.field_owners.class_id",
         "interchange.field_owners.field_id",
         "interchange.field_owners.owner",
         "interchange.field_owners.rights"

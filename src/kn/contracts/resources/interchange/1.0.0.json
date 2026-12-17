@@ -55,7 +55,20 @@
               "value": "interchange.bindings.resource"
             }
           ],
-          "description": "Interchange class id of the bound resource"
+          "description": "Counterpart resource name"
+        },
+        {
+          "name": "class_id",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.bindings.class_id"
+            }
+          ],
+          "description": "Interchange class id of the bound KN object"
         },
         {
           "name": "counterpart_key",
@@ -276,6 +289,7 @@
               "interchange.bindings.binding_id",
               "interchange.bindings.counterpart_id",
               "interchange.bindings.resource",
+              "interchange.bindings.class_id",
               "interchange.bindings.counterpart_key",
               "interchange.bindings.kn_id",
               "interchange.bindings.binding_version",
@@ -354,7 +368,20 @@
               "value": "interchange.field_owners.resource"
             }
           ],
-          "description": "Interchange class id"
+          "description": "Counterpart resource name"
+        },
+        {
+          "name": "class_id",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.field_owners.class_id"
+            }
+          ],
+          "description": "Interchange class id of the field"
         },
         {
           "name": "field_id",
@@ -422,6 +449,7 @@
             "recordFields": [
               "interchange.field_owners.counterpart_id",
               "interchange.field_owners.resource",
+              "interchange.field_owners.class_id",
               "interchange.field_owners.field_id",
               "interchange.field_owners.owner",
               "interchange.field_owners.rights"
@@ -1562,7 +1590,20 @@
               "value": "interchange.conflicts.resource"
             }
           ],
-          "description": "Interchange class id"
+          "description": "Counterpart resource name"
+        },
+        {
+          "name": "class_id",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.conflicts.class_id"
+            }
+          ],
+          "description": "Interchange class id of the bound KN object"
         },
         {
           "name": "counterpart_key",
@@ -1745,6 +1786,7 @@
               "interchange.conflicts.kn_id",
               "interchange.conflicts.counterpart_id",
               "interchange.conflicts.resource",
+              "interchange.conflicts.class_id",
               "interchange.conflicts.counterpart_key",
               "interchange.conflicts.opened_at",
               "interchange.conflicts.resolved_at",
@@ -1962,7 +2004,20 @@
               "value": "interchange.receipts.resource"
             }
           ],
-          "description": "Interchange class id"
+          "description": "Counterpart resource name"
+        },
+        {
+          "name": "class_id",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.receipts.class_id"
+            }
+          ],
+          "description": "Interchange class id of the bound KN object"
         },
         {
           "name": "counterpart_key",
@@ -2504,6 +2559,7 @@
               "interchange.receipts.kn_id",
               "interchange.receipts.counterpart_id",
               "interchange.receipts.resource",
+              "interchange.receipts.class_id",
               "interchange.receipts.counterpart_key",
               "interchange.receipts.field_id",
               "interchange.receipts.owner",

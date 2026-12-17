@@ -36,10 +36,11 @@ from kn.interchange.ledger.refs import (
     PlanKey,
     SyncKey,
     binding_key,
-    class_ref,
+    bound_class,
     conflict_identity,
     contract_ref,
     field_ref,
+    mapped_ref,
     operation_identity,
     same_version,
 )
@@ -86,11 +87,11 @@ def _conflict(
 ) -> list[ContractError]:
     found = conflict_kind(row.kind, (*path, "kind"))
     found.extend(counterpart(row.counterpart_id, (*path, "counterpart_id")))
-    found.extend(class_ref(row.resource, catalog, (*path, "resource")))
+    found.extend(mapped_ref(row.resource, row.class_id, catalog, path))
     found.extend(complete(row.counterpart_key, (*path, "counterpart_key")))
     found.extend(object_field(row.kind, row.field_id, (*path, "field_id")))
     if row.field_id != OBJECT_FIELD:
-        found.extend(field_ref(row.resource, row.field_id, catalog, (*path, "field_id")))
+        found.extend(field_ref(row.class_id, row.field_id, catalog, (*path, "field_id")))
     found.extend(kn_id(row.kn_id, (*path, "kn_id")))
     found.extend(version(row.binding_version, (*path, "binding_version")))
     found.extend(_cited_binding(row, path, bindings))
@@ -110,11 +111,10 @@ def _cited_binding(
 ) -> list[ContractError]:
     key = (row.counterpart_id, row.resource, row.counterpart_key, row.binding_version)
     binding = bindings.get(key)
-    if binding is None:
-        return [problem(path, "reference", "cite a binding in this batch")]
-    if binding.kn_id != row.kn_id:
-        return [problem((*path, "kn_id"), "reference", "use the binding KN ID")]
-    return []
+    found = bound_class(row.class_id, binding, path)
+    if binding is not None and binding.kn_id != row.kn_id:
+        found.append(problem((*path, "kn_id"), "reference", "use the binding KN ID"))
+    return found
 
 
 def _other_binding(
@@ -136,7 +136,7 @@ def _other_binding(
         row.binding_version,
     ):
         return [problem(path, "reference", "cite a second binding in this batch")]
-    return []
+    return bound_class(row.class_id, bindings[key], path)
 
 
 def _plan_cite(
@@ -219,11 +219,13 @@ def _receipt_refs(
     found: list[ContractError] = []
     if binding is None or state is None or plan is None or operation is None:
         found.append(problem(path, "reference", "cite a binding, sync row, plan and operation"))
+    if binding is not None:
+        found.extend(bound_class(row.class_id, binding, path))
     if plan is not None and plan.status not in {"approved", "applied"}:
         found.append(problem(path, "approval", "record a receipt on an approved plan"))
     if plan is not None and (row.counterpart_id, row.plan_version) not in approvals:
         found.append(problem(path, "approval", "cite the plan approval"))
-    found.extend(field_ref(row.resource, row.field_id, catalog, (*path, "field_id")))
+    found.extend(field_ref(row.class_id, row.field_id, catalog, (*path, "field_id")))
     found.extend(outcome(row.outcome, (*path, "outcome")))
     found.extend(sync_state(row.sync_state, (*path, "sync_state")))
     found.extend(hashed(row.base, (*path, "base")))

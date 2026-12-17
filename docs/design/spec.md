@@ -1565,8 +1565,9 @@ compatibility report.
 input. It records bindings (KN ID to counterpart instance, resource, and key, with binding time
 and redirect state), per-field sync state, plans, and receipts. Sync state holds the last value KN
 wrote and its hash, the last counterpart value seen and its hash, and the field owner. Each mapped
-export field is owned by `kn` (KN may write it) or by the `counterpart` (KN only reads it). No
-field has two owners.
+export field is owned by `kn` (KN may write it) or by the `counterpart` (KN only reads it). One KN
+object can be bound to several resources of one counterpart, once to each. Ownership is declared
+per counterpart resource, and no field of a resource has two owners.
 
 **Echo suppression.** When an import reads a counterpart value equal to the last value KN wrote to
 that bound field, the value is an echo of KN's own data. It confirms the binding and creates no

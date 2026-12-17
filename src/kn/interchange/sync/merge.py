@@ -1,4 +1,8 @@
-"""Redirect one binding when two bound objects merge, and record the duplicate."""
+"""Redirect one binding when two bound objects merge, and record the duplicate.
+
+Both bindings are of one counterpart resource. Objects bound to several resources need one merge
+for each resource where both are bound.
+"""
 
 from dataclasses import replace
 from datetime import datetime
@@ -31,6 +35,7 @@ def merged(
         kind="duplicate_binding",
         counterpart_id=kept.counterpart_id,
         resource=kept.resource,
+        class_id=kept.class_id,
         counterpart_key=kept.counterpart_key,
         field_id=OBJECT_FIELD,
         kn_id=kept.kn_id,
@@ -51,6 +56,7 @@ def _pair(left: Binding, right: Binding, survivor: str) -> None:
     same_pair = (
         left.counterpart_id == right.counterpart_id
         and left.resource == right.resource
+        and left.class_id == right.class_id
         and left.counterpart_key != right.counterpart_key
         and left.kn_id != right.kn_id
     )

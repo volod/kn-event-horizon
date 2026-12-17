@@ -2,7 +2,7 @@
 
 Version: 1.0.0
 
-Digest: `7a7cd6ae9f22fa39c72e9365ec81de84619f09928d3c0c664c2b2f313413e24e`
+Digest: `655057e62974a0f4d1731df4597654fc33846282993b774d91e0b81950c27d13`
 
 Storage schema: `interchange`
 
@@ -34,7 +34,8 @@ Counterpart bindings. An active binding leaves ended_at null.
 | --- | --- | --- | --- | --- | --- |
 | binding_id | interchange.bindings.binding_id | string | True | True | Deterministic binding id |
 | counterpart_id | interchange.bindings.counterpart_id | string | True | False | Synthetic counterpart instance id |
-| resource | interchange.bindings.resource | string | True | False | Interchange class id of the bound resource |
+| resource | interchange.bindings.resource | string | True | False | Counterpart resource name |
+| class_id | interchange.bindings.class_id | string | True | False | Interchange class id of the bound KN object |
 | counterpart_key | interchange.bindings.counterpart_key | string | True | False | Counterpart object key |
 | kn_id | interchange.bindings.kn_id | string | True | False | KN ID bound to the counterpart object |
 | binding_version | interchange.bindings.binding_version | string | True | False | Binding generation |
@@ -63,7 +64,8 @@ Recorded conflicts. field_id is binding when the conflict names the whole bindin
 | field_id | interchange.conflicts.field_id | string | True | False | Interchange field ID, or binding |
 | kn_id | interchange.conflicts.kn_id | string | True | False | KN ID named by the conflict |
 | counterpart_id | interchange.conflicts.counterpart_id | string | True | False | Counterpart instance id |
-| resource | interchange.conflicts.resource | string | True | False | Interchange class id |
+| resource | interchange.conflicts.resource | string | True | False | Counterpart resource name |
+| class_id | interchange.conflicts.class_id | string | True | False | Interchange class id of the bound KN object |
 | counterpart_key | interchange.conflicts.counterpart_key | string | True | False | Counterpart object key |
 | opened_at | interchange.conflicts.opened_at | timestamp | True | False | UTC instant the conflict was recorded |
 | resolved_at | interchange.conflicts.resolved_at | timestamp | False | False | UTC instant the conflict closed |
@@ -83,7 +85,8 @@ One owner for each mapped interchange field of a counterpart resource.
 | Field | Stable ID | Type | Required | Primary key | Description |
 | --- | --- | --- | --- | --- | --- |
 | counterpart_id | interchange.field_owners.counterpart_id | string | True | True | Counterpart instance id |
-| resource | interchange.field_owners.resource | string | True | True | Interchange class id |
+| resource | interchange.field_owners.resource | string | True | True | Counterpart resource name |
+| class_id | interchange.field_owners.class_id | string | True | False | Interchange class id of the field |
 | field_id | interchange.field_owners.field_id | string | True | True | Interchange field ID |
 | owner | interchange.field_owners.owner | string | True | False | Field owner |
 | rights | interchange.field_owners.rights | string | True | False | Rights profile of the field |
@@ -162,7 +165,8 @@ Read-back receipts. Columns cover later apply, echo, conflict, loss and verifica
 | conflict_id | interchange.receipts.conflict_id | string | False | False | Conflict cited by a conflict outcome |
 | kn_id | interchange.receipts.kn_id | string | True | False | KN ID at receipt time |
 | counterpart_id | interchange.receipts.counterpart_id | string | True | False | Counterpart instance id |
-| resource | interchange.receipts.resource | string | True | False | Interchange class id |
+| resource | interchange.receipts.resource | string | True | False | Counterpart resource name |
+| class_id | interchange.receipts.class_id | string | True | False | Interchange class id of the bound KN object |
 | counterpart_key | interchange.receipts.counterpart_key | string | True | False | Counterpart object key |
 | field_id | interchange.receipts.field_id | string | True | False | Interchange field ID |
 | owner | interchange.receipts.owner | string | True | False | Field owner |

@@ -65,6 +65,7 @@ class StoredClaim:
 
     counterpart_id: str
     resource: str
+    class_id: str
     counterpart_key: str
     binding_version: str
     field_id: str
@@ -122,7 +123,10 @@ class Intent:
 
 
 class Counterpart(Protocol):
-    """A test double or a later adapter. `value` is canonical JSON text."""
+    """A test double or a later adapter. `value` is canonical JSON text.
+
+    `resource` is the counterpart's own resource name from the binding.
+    """
 
     def write(self, resource: str, key: str, field_id: str, value: str) -> None:
         """Send one field value."""

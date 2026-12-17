@@ -43,6 +43,13 @@ def test_compiled_model_keeps_versions_idempotency_and_active_indexes() -> None:
         assert "idempotency_key" in tables[name].c
     binding_indexes = {index.name for index in tables["bindings"].indexes}
     assert {"bindings_active_object_idx", "bindings_active_subject_idx"} <= binding_indexes
+    for name in ("bindings", "field_owners", "conflicts", "receipts"):
+        assert {"resource", "class_id"} <= set(tables[name].c.keys()), name
+    assert [column.name for column in tables["field_owners"].primary_key] == [
+        "counterpart_id",
+        "resource",
+        "field_id",
+    ]
     assert "receipts_key_idx" in {index.name for index in tables["receipts"].indexes}
     for table in document()["schema"]:
         properties = {item["property"]: item["value"] for item in table["customProperties"]}

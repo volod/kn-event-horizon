@@ -55,14 +55,17 @@ def test_projection_keeps_three_versions_and_idempotency_keys() -> None:
             assert sync[f"{prefix}_value"]
     for receipt in projected["receipts"]:
         sync = next(
-            row for row in projected["field_sync"] if row["field_id"] == receipt["field_id"]
+            row
+            for row in projected["field_sync"]
+            if (row["binding_id"], row["field_id"]) == (receipt["binding_id"], receipt["field_id"])
         )
         for prefix in VERSIONS:
             assert receipt[f"{prefix}_version"] == sync[f"{prefix}_version"]
             assert receipt[f"{prefix}_hash"] == sync[f"{prefix}_hash"]
             assert receipt[f"{prefix}_value"] == sync[f"{prefix}_value"]
-    stored = {row["field_id"]: row["idempotency_key"] for row in projected["plan_operations"]}
-    assert stored == {row.field_id: operation_key(row) for row in rows.operations}
+    stored = {row["idempotency_key"] for row in projected["plan_operations"]}
+    assert stored == {operation_key(row) for row in rows.operations}
+    assert len(stored) == len(rows.operations)
     assert {row["idempotency_key"] for row in projected["plans"]} == {
         plan_key(row) for row in rows.plans
     }

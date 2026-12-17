@@ -36,37 +36,6 @@ archive.
 
 ### InvenTree adapter and upgrade -- `inventree-exchange`
 
-#### exchange-binding-resources
-
-One KN object can be bound to several resources of one counterpart, and the exchange ledger must
-keep those bindings and their field owners apart.
-
-- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
-- Agent status: CLEAR
-- Dependencies: Finding DIA-13 of the
-  [data interchange audit](records/0094-data-interchange-data-interchange-implementation-audit.md),
-  the [exchange ledger](current/data-interchange.md#exchange-ledger), and the InvenTree
-  [resource mapping](../design/integrations/inventree.md#resource-mapping).
-- User-visible outcome: Bindings, field owners, sync rows, plan operations, conflicts and receipts
-  name the counterpart resource as well as the interchange class. A manufacturer part bound to an
-  InvenTree `ManufacturerPart` and to an InvenTree `Part` keeps both bindings active, each with its
-  own field owners. Today `bindings.resource` holds the interchange class, the counterpart resource
-  is only text inside the key, and the second binding is refused as `duplicate_binding`.
-- Scope boundary: The `kn.core.interchange` ledger contract and its registry copy, natural keys,
-  the active binding indexes, the journal codec, replay checks, the representative fixture and the
-  sync session. The wire contract `kn.interchange` does not change. No adapter.
-- Data and artifact paths: `contracts/core/interchange/`, `src/kn/contracts/resources/interchange/`,
-  `src/kn/interchange/ledger/`, `src/kn/interchange/sync/`, `tests/interchange/`,
-  `tests/integration/test_exchange_ledger.py`, `tests/integration/test_exchange_sync.py`.
-- Execution path: Write the failing two-resource fixture first, then change the contract, replay and
-  the session.
-- Acceptance gates: One KN ID binds to two resources of one counterpart, and a second active binding
-  for the same resource and KN ID is still refused. Field ownership is per counterpart resource and
-  field, and one field of one resource still has one owner. The journal replays to identical rows,
-  and a rebuild projects them once. `make ci` passes, and the exchange integration tests pass
-  locally.
-- Documentation target: [Data interchange](current/data-interchange.md).
-
 #### inventree-adapter-profiles
 
 The target release needs one reviewed mapping to the interchange contract, with a safe policy for
@@ -74,10 +43,12 @@ instances that drift from it.
 
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: CLEAR
-- Requires: `exchange-binding-resources`
 - Dependencies: The [resource mapping](../design/integrations/inventree.md#resource-mapping), the
   facts [verified on the target](../design/integrations/inventree.md#verified-on-the-target-release),
-  and the [schema registry](current/inventree-exchange.md#api-schema-registry). The registry has the
+  the [exchange ledger](current/data-interchange.md#exchange-ledger), and the
+  [schema registry](current/inventree-exchange.md#api-schema-registry). The ledger keys bindings
+  and field owners by counterpart resource, so the profile declares default owners per resource and
+  uses the same resource names, such as `manufacturer_part` and `part`. The registry has the
   reviewed API 570 snapshot, and `interchange/inventree/profiles/api-570.yaml` already names the
   mapped operations, fields and filters and is selected by digest. This task extends that file.
   Supplier part availability is in the list response but not in its schema, so the profile must

@@ -28,6 +28,12 @@
         "fieldId": "interchange.bindings.claim_key"
       }
     },
+    "class_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "interchange.bindings.class_id"
+      }
+    },
     "counterpart_id": {
       "type": "string",
       "x-kn": {
@@ -163,6 +169,7 @@
     "binding_id",
     "counterpart_id",
     "resource",
+    "class_id",
     "counterpart_key",
     "kn_id",
     "binding_version",
@@ -185,6 +192,7 @@
         "interchange.bindings.binding_id",
         "interchange.bindings.counterpart_id",
         "interchange.bindings.resource",
+        "interchange.bindings.class_id",
         "interchange.bindings.counterpart_key",
         "interchange.bindings.kn_id",
         "interchange.bindings.binding_version",

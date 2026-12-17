@@ -7,22 +7,33 @@ import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 
 from kn.db.rebuild import rebuild
-from kn.interchange.ledger.contract import ledger_tables
+from kn.interchange.ledger.contract import ledger_contract, ledger_tables
 from kn.interchange.ledger.model import Binding, FieldOwner
 from kn.interchange.load import load
 from kn.interchange.sync.model import Observation
 from kn.interchange.sync.session import Session
-from tests.interchange.ledger_fixture import BOUND, COUNTERPART, RECORDED, RESOURCE, claim, kn
+from tests.integration.test_model_baseline import _drain_references
+from tests.interchange.ledger_fixture import (
+    BOUND,
+    CLASS_ID,
+    COUNTERPART,
+    RECORDED,
+    RESOURCE,
+    SECOND_RESOURCE,
+    claim,
+    kn,
+)
 
 pytestmark = pytest.mark.integration
 ROOT = Path(__file__).resolve().parents[2]
 FIELD = "part.mpn"
 
 
-def _binding() -> Binding:
+def _binding(resource: str) -> Binding:
     return Binding(
         COUNTERPART,
-        RESOURCE,
+        resource,
+        CLASS_ID,
         "part:1001",
         kn("a1"),
         "1",
@@ -36,24 +47,44 @@ def _binding() -> Binding:
     )
 
 
-def test_rebuild_replays_the_exchange_journal(
+def _stored(connection: Connection) -> dict[str, list[dict[str, object]]]:
+    return {
+        name: [
+            dict(row)
+            for row in connection.execute(
+                sa.select(table).order_by(*table.primary_key.columns)
+            ).mappings()
+        ]
+        for name, table in ledger_tables().items()
+    }
+
+
+def test_rebuild_replays_both_resources_of_one_object_once(
     rebuild_connection: Connection, tmp_path: Path
 ) -> None:
     data = tmp_path / "exchange-data"
     session = Session(data, COUNTERPART, load(ROOT), claim("sync"))
-    binding = _binding()
-    session.bind(binding)
-    session.own(FieldOwner(COUNTERPART, RESOURCE, FIELD, "kn", "permitted"))
-    session.observe(
-        Observation(
-            binding, FIELD, "old", "new", "old", None, "third_party", "first_party", RECORDED
+    for resource, owner in ((RESOURCE, "kn"), (SECOND_RESOURCE, "counterpart")):
+        binding = _binding(resource)
+        session.bind(binding)
+        session.own(FieldOwner(COUNTERPART, resource, CLASS_ID, FIELD, owner, "permitted"))
+        session.observe(
+            Observation(
+                binding, FIELD, "old", "new", "old", None, "third_party", "first_party", RECORDED
+            )
         )
-    )
     rebuild(rebuild_connection, data_dir=data)
-    tables = ledger_tables()
-    stored = rebuild_connection.execute(sa.select(tables["bindings"])).mappings().one()
-    sync = rebuild_connection.execute(sa.select(tables["field_sync"])).mappings().one()
-    assert stored["kn_id"] == kn("a1")
-    assert stored["counterpart_key"] == "part:1001"
-    assert sync["sync_state"] == "kn_changed"
-    assert sync["owner"] == "kn"
+    first = _stored(rebuild_connection)
+    resources = {row["binding_id"]: row["resource"] for row in first["bindings"]}
+    assert sorted(resources.values()) == [RESOURCE, SECOND_RESOURCE]
+    assert {row["kn_id"] for row in first["bindings"]} == {kn("a1")}
+    assert {row["class_id"] for row in first["bindings"]} == {CLASS_ID}
+    assert {row["ended_at"] for row in first["bindings"]} == {None}
+    expected = {(RESOURCE, "kn"), (SECOND_RESOURCE, "counterpart")}
+    assert {(row["resource"], row["owner"]) for row in first["field_owners"]} == expected
+    assert {(resources[row["binding_id"]], row["owner"]) for row in first["field_sync"]} == expected
+    assert {row["sync_state"] for row in first["field_sync"]} == {"kn_changed"}
+    _drain_references(rebuild_connection, ledger_contract())
+    rebuild_connection.exec_driver_sql("DROP SCHEMA interchange CASCADE")
+    rebuild(rebuild_connection, data_dir=data)
+    assert _stored(rebuild_connection) == first
