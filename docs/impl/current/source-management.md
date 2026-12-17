@@ -194,9 +194,11 @@ secret parameter or a recognized credential field such as `api_key` fail validat
   describes the validation and archive rules.
 - `http_json` with `access.watches` declares bilingual query aliases, owner, purpose, lookback,
   split floor and result cap. These profiles require a window cursor.
-- `adapter_api` declares the reviewed `inventree` adapter, resource allowlist and `limit`
-  pagination. InvenTree raw data is private by default. An export policy that permits sharing
-  requires an owner export approval reference.
+- `adapter_api` declares the reviewed `inventree` adapter, resource allowlist, `limit` pagination
+  and, for a private CA, its SHA-256 fingerprint `ca_sha256`. The [instance profile
+  template](../../guide/templates/inventree-instance.yaml) shows the blocks. InvenTree raw data is
+  private by default. An export policy that permits sharing requires an owner export approval
+  reference.
 
 ### Sampling authorization
 

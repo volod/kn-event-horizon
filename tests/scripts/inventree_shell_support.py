@@ -20,6 +20,7 @@ HELPERS = (
     "common.sh",
     "inventree.sh",
     "inventree-local.sh",
+    "inventree-dev.sh",
     "inventree-stacks.sh",
     "inventree-testing.sh",
 )
@@ -56,6 +57,7 @@ kn_inventree_release_field() {
   case "$1" in
     tag) printf '%s\n' "$KN_TEST_PIN_TAG" ;;
     commit) printf '%s\n' "$KN_TEST_PIN_COMMIT" ;;
+    repository) printf '%s\n' "$KN_TEST_PIN_REPOSITORY" ;;
     version) printf '1.7.6\n' ;;
     api) printf '570\n' ;;
   esac
@@ -115,6 +117,11 @@ def head(repo: Path, ref: str) -> str:
 def run(
     tmp_path: Path, script: str, release_stubs: bool = True, **env: str
 ) -> subprocess.CompletedProcess[str]:
+    """Run SCRIPT with the helpers, the fakes and a DATA_DIR under tmp_path.
+
+    kn_load_env is not called: the checkout's .env wins over the environment, so its DATA_DIR and
+    KN_INVENTREE_* would point the fakes at the host's real stacks, CA and tokens.
+    """
     calls = tmp_path / "calls.log"
     calls.touch()
     environment = {
@@ -122,6 +129,8 @@ def run(
         "HOME": str(tmp_path),
         **tmp_environment(),
         "DATA_DIR": str(tmp_path / "data"),
+        # The default is a sibling of the checkout, which is the owner's instance on a real host.
+        "KN_VL_ITREE_DIR": str(tmp_path / "no-vl-itree"),
         "KN_TEST_CALLS": str(calls),
         "KN_TEST_TOKEN": TOKEN,
         "KN_TEST_PIN_TAG": RELEASE_TAG,
@@ -132,7 +141,7 @@ def run(
     sources = " ".join(f'source "{SHARED / name}";' for name in HELPERS)
     stubs = STUBS + (RELEASE_STUBS if release_stubs else "")
     return subprocess.run(
-        ["bash", "-c", f"{sources} kn_load_env\n{stubs}\n{script}"],
+        ["bash", "-c", f"{sources}\n{stubs}\n{script}"],
         env=environment,
         cwd=tmp_path,
         capture_output=True,

@@ -1,0 +1,106 @@
+# The owner's local vl-itree instance: its non-secret facts and what KN may read.
+#
+# It runs on the KN host from the vl-itree checkout and listens on loopback only
+# (docs/guide/inventree-instance.md#development-instance). The access decision is in
+# docs/impl/records/0101-inventree-exchange-provide-inventree-instance-access.md. Check with:
+#
+#   make inventree-check INSTANCE=vl-itree
+#
+# Every development host runs its own copy, with its own checkout path, data and CA. None of them
+# is in this file: they are KN_VL_ITREE_DIR and the KN_INVENTREE_* variables of that host's .env.
+version: 1
+
+identity:
+  source_id: microelectronics:vl-itree
+  labels: {en: Local vl-itree InvenTree, uk: Local vl-itree InvenTree}
+  owner: vl-itree-owner
+
+access:
+  method: adapter_api
+  # KN_INVENTREE_URL with /api/; names under localhost resolve to this host.
+  endpoints: ["https://inventree.localhost:18443/api/"]
+  allowed_hosts: [inventree.localhost]
+  redirect_policy: deny
+  # The variable that names the private token file. The token is never in this file or in .env.
+  auth_env: KN_INVENTREE_TOKEN_FILE
+  request_budget:
+    max_requests: 500
+    timeout_seconds: 30
+    max_response_bytes: 10485760
+    max_decoded_bytes: 52428800
+  rate_limit: {requests: 2, per_seconds: 1}
+  conditional_requests: {etag: false, last_modified: false}
+  content_types: [application/json]
+  pagination:
+    strategy: offset
+    parameter: offset
+    page_size_parameter: limit
+    page_size: 100
+  adapter:
+    name: inventree
+    review_reference: provide-inventree-instance-access-0101
+    # Stock is not allowed. Contacts, addresses, users, orders, builds and notes are never read.
+    resources:
+      - company
+      - part_category
+      - part
+      - manufacturer_part
+      - supplier_part
+      - supplier_price_break
+      - parameter_template
+      - parameter
+      - attachment
+      - tag
+
+schedule:
+  manual: true
+  timezone: UTC
+  freshness_seconds: 1209600
+
+cursor:
+  # A full listing compared by record hash, until the adapter profile declares updated cursors.
+  strategy: snapshot_hash
+  backfill_namespace: history
+
+raw:
+  format: warc
+  retention_days: 365
+  # Instance data is private to its owner.
+  redistribution: forbidden
+
+parse:
+  # Placeholders until the adapter profile and the reviewed schema snapshot exist.
+  entry_point: kn.domains.microelectronics.inventree:parse
+  native_schema: inventree-api/570
+  schema_fingerprint: "0000000000000000000000000000000000000000000000000000000000000000"
+
+mapping:
+  record_key: [pk]
+  fields: []
+
+quality:
+  required_fields: [pk]
+  ranges: []
+  expected_volume: {min: 0, max: 100000}
+  quarantine_limit: 0
+  batch_stop: [record_key_missing, schema_drift, integrity_lost]
+
+errors: []
+
+monitoring:
+  freshness_sla_seconds: 1209600
+  alert_thresholds: {consecutive_failures: 3}
+  expected_records: {min: 0, max: 100000}
+
+rights:
+  # granted, with the review fields, once the source is enabled. Until a review says otherwise,
+  # the export policy of an InvenTree instance is owner_private.
+  permission: pending
+
+approval:
+  state: candidate
+
+exchange:
+  # Reading only. Writing needs the owner's separate approval and its write_approval_reference.
+  direction: import
+  field_ownership: []

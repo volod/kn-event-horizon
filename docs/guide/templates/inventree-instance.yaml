@@ -1,0 +1,115 @@
+# InvenTree instance profile template: the non-secret facts of one instance and what KN may read.
+#
+# Copy to interchange/inventree/instances/<instance-id>.yaml and replace every example value with
+# what the instance's owner confirmed (docs/guide/inventree-instance.md#owner-checklist). Never put
+# a token, a password or a file from DATA_DIR here. Then check the file and the instance with:
+#
+#   kn --json source validate interchange/inventree/instances/<instance-id>.yaml
+#   make inventree-check INSTANCE=<instance-id>
+#
+# Version 1 of the crawler configuration (docs/impl/current/source-management.md) with the adapter
+# and exchange blocks. A candidate profile records access; it does not enable a source.
+version: 1
+
+identity:
+  # <domain>:<instance-id>. The instance ID is the file name without .yaml.
+  source_id: microelectronics:example-inventree
+  labels: {en: Example InvenTree instance, uk: Example InvenTree instance}
+  owner: instance-owner
+
+access:
+  method: adapter_api
+  # The HTTPS site URL of the instance, exactly as its certificate names it, with /api/. The host
+  # is a DNS name with a dot, not an IP address. KN_INVENTREE_URL is the same URL without /api/.
+  endpoints: ["https://inventree.example.com:8443/api/"]
+  allowed_hosts: [inventree.example.com]
+  redirect_policy: deny
+  # The variable that names the private token file. The token is never in this file or in .env.
+  auth_env: KN_INVENTREE_TOKEN_FILE
+  request_budget:
+    max_requests: 500
+    timeout_seconds: 30
+    max_response_bytes: 10485760
+    max_decoded_bytes: 52428800
+  rate_limit: {requests: 2, per_seconds: 1}
+  conditional_requests: {etag: false, last_modified: false}
+  content_types: [application/json]
+  pagination:
+    strategy: offset
+    parameter: offset
+    page_size_parameter: limit
+    page_size: 100
+  adapter:
+    name: inventree
+    # The task record that holds the owner's access decision.
+    review_reference: example-access-decision
+    # SHA-256 fingerprint of the CA that issued the server certificate, lowercase without colons.
+    # vl-itree's make export-ca prints it. Omit it for a certificate from a public CA.
+    ca_sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+    # The resources the owner allows KN to read. Remove what is not allowed. Add stock only when
+    # the owner allows the availability read; kn-exchange then needs the stock and stock_location
+    # view roles too. Contacts, addresses, users, orders, builds and notes are never read.
+    resources:
+      - company
+      - part_category
+      - part
+      - manufacturer_part
+      - supplier_part
+      - supplier_price_break
+      - parameter_template
+      - parameter
+      - attachment
+      - tag
+
+schedule:
+  manual: true
+  timezone: UTC
+  freshness_seconds: 1209600
+
+cursor:
+  # A full listing compared by record hash, until the adapter profile declares updated cursors.
+  strategy: snapshot_hash
+  backfill_namespace: history
+
+raw:
+  format: warc
+  retention_days: 365
+  # Instance data is private to its owner.
+  redistribution: forbidden
+
+parse:
+  # Placeholders until the adapter profile and the reviewed schema snapshot exist.
+  entry_point: kn.domains.microelectronics.inventree:parse
+  native_schema: inventree-api/570
+  schema_fingerprint: "0000000000000000000000000000000000000000000000000000000000000000"
+
+mapping:
+  record_key: [pk]
+  fields: []
+
+quality:
+  required_fields: [pk]
+  ranges: []
+  expected_volume: {min: 0, max: 100000}
+  quarantine_limit: 0
+  batch_stop: [record_key_missing, schema_drift, integrity_lost]
+
+errors: []
+
+monitoring:
+  freshness_sla_seconds: 1209600
+  alert_thresholds: {consecutive_failures: 3}
+  expected_records: {min: 0, max: 100000}
+
+rights:
+  # granted, with the review fields, once the source is enabled. Until a review says otherwise,
+  # the export policy of an InvenTree instance is owner_private.
+  permission: pending
+
+approval:
+  state: candidate
+
+exchange:
+  # Reading only. Writing needs the owner's separate approval and its write_approval_reference.
+  direction: import
+  field_ownership: []

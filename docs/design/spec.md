@@ -1612,7 +1612,8 @@ profile, or it stays blocked for that field with the report.
 
 KN exchanges part, supply, and parameter knowledge with [InvenTree](https://inventree.org/)
 instances. The first counterpart is the owner's `vl-itree` instance
-([repository](https://github.com/volod/vl-itree)). It is released together with KN on one pinned
+([repository](https://github.com/volod/vl-itree)), which runs on the KN host from a local checkout
+of that repository. It is released together with KN on one pinned
 InvenTree release, the newest stable release at release time, so no earlier InvenTree release is
 supported. InvenTree is still a third-party application. Its releases, API, and schema change
 outside KN's control, and any instance can be upgraded on its own. Each instance has a non-secret
@@ -1625,7 +1626,7 @@ mapping and the `vl-itree` deployment facts.
 exact image tag and digest, and the `vl-itree` release tag that pins it. The KN test service, the
 reviewed schema snapshot, the adapter profile, and the `vl-itree` image reference all name the
 same release, and `deploy/versions.yaml` records all three values. The current target is
-InvenTree `1.7.6` (API version 570), pinned by the `vl-itree` release `v1.0.0`. The
+InvenTree `1.7.6` (API version 570), pinned by the `vl-itree` release `v2.0.0`. The
 [target release](integrations/inventree.md#target-release) table lists its image digests. That
 release meets the [vl-itree requirements](integrations/inventree.md#vl-itree-requirements): exact
 image pins, TLS, and a password guard. A later target passes the upgrade check first, and the owner
@@ -1679,11 +1680,14 @@ then parameters. Each write is idempotent through bindings, read back, and compa
 is appended. Creating internal parts and categories is off by default. The owner can enable it per
 export profile.
 
-**Connectivity.** An instance can run on another machine. KN then reaches it only over HTTPS with
+**Connectivity.** The `vl-itree` instance listens on loopback and serves HTTPS as
+`https://inventree.localhost:18443`, with a certificate from a CA that is generated on the host and
+trusted there. Another instance can run on another machine. KN reaches either only over HTTPS with
 certificate verification. The instance profile may name a non-secret CA certificate file, such as
 the root of the instance proxy's internal CA, and verification is never disabled. KN connects by
 the host name of the instance's site URL, which is the name the certificate covers. Plain HTTP is
-allowed only over loopback or a private Docker network on the same host. A token never crosses a
+allowed only over loopback or a private Docker network on the same host, and `vl-itree` only
+redirects it to HTTPS. A token never crosses a
 network in plain HTTP.
 
 **Test service and fixtures.** The Compose `inventree` profile runs the target release, and the

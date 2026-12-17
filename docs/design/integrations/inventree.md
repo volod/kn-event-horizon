@@ -8,7 +8,7 @@ the [part and supply model](../spec.md#part-and-supply-model).
 
 | Instance ID | Description | Release policy |
 | --- | --- | --- |
-| `vl-itree` | The owner's InvenTree deployment, maintained in the [vl-itree repository](https://github.com/volod/vl-itree) | Released together with KN on one pinned target InvenTree release, the newest stable release at release time; currently `1.7.6` through the `vl-itree` release `v2.0.0` |
+| `vl-itree` | The owner's InvenTree deployment on the KN host, at `https://inventree.localhost:18443`, maintained in the [vl-itree repository](https://github.com/volod/vl-itree) | Released together with KN on one pinned target InvenTree release, the newest stable release at release time; currently `1.7.6` through the `vl-itree` release `v2.0.0` |
 
 Other instances use the same profile shape, need their own owner approval, and are probed on every
 session. Any instance can run a release other than the target.
@@ -16,7 +16,7 @@ session. Any instance can run a release other than the target.
 ## Target release
 
 The joint target is set by the `vl-itree` release tag
-[`v2.0.0`](https://github.com/volod/vl-itree/releases/tag/v2.0.0) (commit `5cbbd3f`). Its
+[`v2.0.0`](https://github.com/volod/vl-itree/releases/tag/v2.0.0) (commit `d94ec75`). Its
 `docker/versions.env` is the source of the pins below. The `inventree` section of
 `deploy/versions.yaml` in KN records the release tag, its commit, the target versions, and these
 pins, and `tests/interchange/inventree/test_release.py` checks that this table agrees with it.
@@ -33,7 +33,8 @@ The digests are multi-arch index digests. On 2026-12-16 the InvenTree `1.7.6` di
 floating `stable` tag. InvenTree `1.7.6` declares API version 570 in its `api_version.py`, as 1.7.3
 did, and the probe confirms the value the instance reports. Between 1.7.3 and 1.7.6 the official
 Compose recipe, `.env` template, `Caddyfile`, Django settings, and the company, part, and common
-serializers are unchanged, and no database migration was added. `v2.0.0` keeps the images of
+serializers are unchanged, and no database migration was added. The owner's
+instance runs the checkout of this tag. `v2.0.0` keeps the images of
 `v1.0.0` and changes the repository layout and commands.
 
 ## The vl-itree deployment
@@ -68,19 +69,22 @@ exchange:
 - The repository documents the upgrade (including the one-time move from 1.x), restore, and the
   `kn-exchange` user and token in `docs/`.
 - No API user exists by default. The owner creates the `kn-exchange` user and its token.
-- Development uses a vl-itree checkout on the KN host, on loopback with ports 18443 and 18080 and
-  the database on 15433, and `make inventree-dev-access` creates the account there. The test
-  stack extracts the pinned release tag from that checkout as instance `kn-inventree-test` with
-  its own containers, network, data and ports, and a candidate release runs the same way as
-  `kn-inventree-candidate` for the upgrade check, so all three run on one host. Production runs
-  vl-itree on a separate node with its own endpoint, where the owner creates the account. KN
-  reaches either through the same variables
-  ([InvenTree instance setup](../../guide/inventree-instance.md)).
+- The `vl-itree` instance is a vl-itree checkout on the KN host, on loopback with ports 18443 and
+  18080 and the database on 15433. Its site URL is `https://inventree.localhost:18443`, its
+  certificate comes from the internal CA, and the CA root is in the host's trust store. Names
+  under `localhost` resolve to the host itself, so it needs no DNS or `/etc/hosts` entry. `make
+  inventree-dev-access` creates the account there. The test stack extracts the pinned release tag
+  from that checkout as instance `kn-inventree-test` with its own containers, network, data and
+  ports, and a candidate release runs the same way as `kn-inventree-candidate` for the upgrade
+  check, so all three run on one host. An instance on a separate node is supported through the
+  same variables, and its owner creates the account ([InvenTree instance
+  setup](../../guide/inventree-instance.md)).
 - KN never reads the InvenTree database directly; it uses only the REST API.
 
 ## vl-itree requirements
 
-`vl-itree` can run on another machine, so KN exchange requires the following of it. The owner
+`vl-itree` runs on the KN host today and can move to another machine, so KN exchange requires the
+following of it. The owner
 applies these changes in the `vl-itree` repository. The last column shows how `v2.0.0` meets
 each one.
 
@@ -123,6 +127,10 @@ the target release's captured snapshot before a profile uses it.
   (`IsStaffOrReadOnlyScope`; confirmed on 1.7.6 by the test service seed). From 1.7.4, reading a
   model's metadata needs only its `view` permission, so a view-only user can read metadata
   bindings.
+- The three `kn-exchange` roles also cover data outside the boundary. On 1.7.6 a token with only
+  them reads contacts, addresses, users, purchase orders, and `/api/audit/`, and is refused stock,
+  stock locations, sales orders, and builds. The profile's resource allowlist, not the role, keeps
+  KN away from them.
 - List endpoints require the `limit` query parameter, with offset pagination.
 - `403` means permission denied and `409` means a locked object. API throttling maps to the
   `rate_limited` error code.
@@ -145,7 +153,7 @@ paths.
 | Contact, Address | `/api/company/contact/`, `/api/company/address/` | Not exchanged, apart from a company's country | - | Personal data is excluded |
 | ManufacturerPart | `/api/company/part/manufacturer/` | Manufacturer part: legal manufacturer and `MPN`, description, link | `kn` | Identity key; `barcode_hash` is read-only |
 | SupplierPart | `/api/company/part/` | Supplier offer: supplier, `SKU`, packaging, `pack_quantity`, availability, `primary`, link | `kn`, except `primary` (`counterpart`) | `primary` marks the owner's preferred supplier |
-| SupplierPriceBreak | `/api/company/price-break/` | Price observation: quantity, price, currency, observed time | `kn` | Exported only when the source licence permits redistribution; needs the `purchase_order` role, not `pricing` |
+| SupplierPriceBreak | `/api/company/price-break/` | Price observation: quantity, price, currency, observed time | `kn` | Allowlisted as `supplier_price_break`; exported only when the source licence permits redistribution; needs the `purchase_order` role, not `pricing` |
 | ParameterTemplate, Parameter | Generic parameter resources | Attribute-dictionary field ID, unit, value, and qualifier, for parts, manufacturer parts, supplier parts, and companies | `kn` for templates KN creates; `counterpart` otherwise | Units must match the attribute dictionary or the value is reported |
 | PartCategory | `/api/part/category/` | Concept in a KN classification scheme through an analyst crosswalk | `counterpart` | Category creation is off by default |
 | Part | `/api/part/` | The owner's internal part, bound to a product model or manufacturer part; `IPN`, name, units, revision, `active`, `consumable` | `counterpart` | Part creation is off by default |

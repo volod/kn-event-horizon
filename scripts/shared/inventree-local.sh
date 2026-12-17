@@ -5,29 +5,40 @@
 # Guide: docs/guide/inventree-instance.md.
 
 KN_INVENTREE_LOCAL_BIND="127.0.0.1"
+# The host name of the named test and candidate stacks; the default instance has its own.
+KN_INVENTREE_STACK_HOST="localhost"
 KN_INVENTREE_DB_PASSWORD_BYTES=32
 # The read-only API account and its group. A separate node's owner creates them by hand.
 KN_INVENTREE_USER="kn-exchange"
 KN_INVENTREE_GROUP="kn-read"
+# The roles the account may view: BASE_ROLES of kn.interchange.inventree.access.
+KN_INVENTREE_VIEW_ROLES="part_category part purchase_order"
 # Files a vl-itree checkout must have.
 KN_INVENTREE_CHECKOUT_FILES="scripts/itree.sh scripts/lib/config.sh docker/versions.env docker/defaults.env"
 # vl-itree's container name prefix of the default instance; a named instance replaces it.
 KN_INVENTREE_DEFAULT_PREFIX="inventree"
 
-# Print the path when it is an absolute path to a vl-itree checkout.
+# Where the vl-itree checkout is when nothing says otherwise: beside the KN checkout.
+KN_VL_ITREE_DIR_DEFAULT="../vl-itree"
+
+# kn_inventree_checkout [DIR]: print the absolute path of the vl-itree checkout on this host. DIR,
+# which must be absolute, wins over KN_VL_ITREE_DIR, which resolves from the project root.
 kn_inventree_checkout() {
   local dir="${1:-}" file
-  if [ -z "$dir" ] || [ "${dir#/}" = "$dir" ]; then
-    echo "ERROR: pass the absolute path of the vl-itree checkout: VL_ITREE_DIR=/path/to/vl-itree" >&2
+  if [ -z "$dir" ]; then
+    dir="$(kn_resolve_path "${KN_VL_ITREE_DIR:-$KN_VL_ITREE_DIR_DEFAULT}")"
+  elif [ "${dir#/}" = "$dir" ]; then
+    echo "ERROR: VL_ITREE_DIR must be an absolute path, got '$dir'" >&2
     return 1
   fi
   for file in $KN_INVENTREE_CHECKOUT_FILES; do
     if [ ! -f "$dir/$file" ]; then
-      echo "ERROR: $dir is not a vl-itree checkout (missing $file)" >&2
+      echo "ERROR: $dir is not a vl-itree checkout (missing $file). Set KN_VL_ITREE_DIR in .env," \
+        "or clone it there (docs/guide/inventree-instance.md)" >&2
       return 1
     fi
   done
-  printf '%s\n' "${dir%/}"
+  (cd "$dir" && pwd)
 }
 
 # True when the checkout's defaults know KEY (ITREE_INSTANCE, INVENTREE_DB_HOST_PORT, ...).
@@ -51,11 +62,13 @@ kn_inventree_server() {
 
 # kn_inventree_local_lines HTTPS HTTP DB INSTANCE: the .env settings of a local stack.
 kn_inventree_local_lines() {
+  local host="$KN_INVENTREE_DEV_HOST"
+  [ -z "$4" ] || host="$KN_INVENTREE_STACK_HOST"
   printf '%s\n' \
     "INVENTREE_BIND_ADDR=$KN_INVENTREE_LOCAL_BIND" \
     "INVENTREE_HTTP_PORT=$2" \
     "INVENTREE_HTTPS_PORT=$1" \
-    "INVENTREE_SITE_URL=https://$KN_INVENTREE_DEV_HOST:$1" \
+    "INVENTREE_SITE_URL=https://$host:$1" \
     "INVENTREE_TLS_MODE=internal"
   [ -z "$3" ] || printf 'INVENTREE_DB_HOST_PORT=%s\n' "$3"
   [ -z "$4" ] || printf 'ITREE_INSTANCE=%s\n' "$4"

@@ -3,13 +3,12 @@
 # the endpoint, its CA, the token file, and a view-only check. Source scripts/shared/common.sh and
 # run kn_load_env first. Guide: docs/guide/inventree-instance.md.
 
-# The InvenTree roles the KN account may view, from the exchange design.
-KN_INVENTREE_VIEW_ROLES="part_category part purchase_order"
 KN_INVENTREE_CURL_TIMEOUT_SECONDS=20
 
 # The default is the local development instance (scripts/shared/inventree-stacks.sh).
 KN_INVENTREE_DEV_HTTPS_PORT_DEFAULT=18443
-KN_INVENTREE_DEV_HOST="localhost"
+# A name under localhost always means this host (RFC 6761), and an instance profile needs a dot.
+KN_INVENTREE_DEV_HOST="inventree.localhost"
 
 # The Python of the project, for the manifest readers and the report.
 kn_inventree_python() {
@@ -18,7 +17,7 @@ kn_inventree_python() {
   printf '%s\n' "$python"
 }
 
-# kn_inventree_release_field tag|commit|version|api: the pinned counterpart release from
+# kn_inventree_release_field tag|commit|repository|version|api: the pinned counterpart release from
 # deploy/versions.yaml, the single source of the target (kn.interchange.inventree.release).
 kn_inventree_release_field() {
   PYTHONPATH="$PROJECT_ROOT/src" "$(kn_inventree_python)" -m kn.interchange.inventree.release \
@@ -59,9 +58,11 @@ kn_inventree_fingerprint() {
     tr '[:upper:]' '[:lower:]'
 }
 
-# Check a local or separate node over verified TLS with the token: versions and view-only roles.
+# kn_inventree_check [INSTANCE]: check a local or separate node over verified TLS with the token:
+# versions and view-only roles. With INSTANCE, its profile in interchange/inventree/instances/ must
+# name this URL and CA before the token is sent, and its resources decide the allowed roles.
 kn_inventree_check() {
-  local url ca_file token_file header expected actual info roles
+  local url ca_file token_file header expected actual info roles profile=()
   url="$(kn_inventree_url)"
   ca_file="$(kn_inventree_ca_file)"
   token_file="$(kn_inventree_token_file)"
@@ -83,6 +84,11 @@ kn_inventree_check() {
       return 1
     fi
   fi
+  if [ -n "${1:-}" ]; then
+    actual="$(kn_inventree_fingerprint "$ca_file")" || return 1
+    profile=(--instance "$1" --ca-sha256 "$actual")
+    kn_inventree_access --url "$url" "${profile[@]}" profile || return 1
+  fi
   header="$(umask 077 && mktemp)" || return 1
   # The token reaches curl through a private file, never on a command line.
   printf 'Authorization: Token %s\n' "$(head -n 1 "$token_file")" >"$header"
@@ -96,30 +102,11 @@ kn_inventree_check() {
     echo "ERROR: $url did not answer with verified TLS and the token (curl exit $status)" >&2
     return 1
   fi
-  kn_inventree_report "$url" "$info" "$roles"
+  kn_inventree_access --url "$url" "${profile[@]}" report --info "$info" --roles "$roles"
 }
 
-kn_inventree_report() {
-  local target api
-  target="$(kn_inventree_release_field version)" && api="$(kn_inventree_release_field api)" ||
-    return 1
-  KN_INFO="$2" KN_ROLES_JSON="$3" KN_ROLES="$KN_INVENTREE_VIEW_ROLES" \
-    KN_TARGET="$target" KN_TARGET_API="$api" \
-    "$(kn_inventree_python)" -I - "$1" <<'PY'
-import json, os, sys
-info = json.loads(os.environ["KN_INFO"])
-roles = json.loads(os.environ["KN_ROLES_JSON"])
-version, api = str(info.get("version")), str(info.get("apiVersion"))
-print(f"InvenTree {version} (API {api}) at {sys.argv[1]}, user {roles.get('username')}")
-if (version, api) != (os.environ["KN_TARGET"], os.environ["KN_TARGET_API"]):
-    print(f"WARNING: the target release is {os.environ['KN_TARGET']} (API {os.environ['KN_TARGET_API']})")
-granted = roles.get("roles") or {}
-problems = [name for name in os.environ["KN_ROLES"].split() if "view" not in (granted.get(name) or [])]
-problems += [name for name, rights in granted.items() if set(rights or []) - {"view"}]
-if roles.get("is_staff") or roles.get("is_superuser"):
-    problems.append("staff or superuser")
-if problems:
-    sys.exit("ERROR: the token must be view-only with the KN roles: " + ", ".join(sorted(set(problems))))
-print("Access is view-only: " + ", ".join(sorted(k for k, v in granted.items() if v)))
-PY
+# kn_inventree_access ACTION...: the access rules (kn.interchange.inventree.access).
+kn_inventree_access() {
+  PYTHONPATH="$PROJECT_ROOT/src" "$(kn_inventree_python)" -m kn.interchange.inventree.access \
+    --root "$PROJECT_ROOT" "$@"
 }

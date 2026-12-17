@@ -180,30 +180,48 @@ db-reset: ## Delete the local database volume and start the database from empty
 db-verify: ## Probe schemas, roles, and privileges in the running database (rolled back)
 	@source "$(PROJECT_ROOT)/scripts/shared/common.sh"; kn_load_env; kn_db_verify
 
-# InvenTree stacks (docs/guide/inventree-instance.md). VL_ITREE_DIR is the vl-itree git checkout;
-# RELEASE is the candidate's tag, branch or commit there.
+# InvenTree stacks (docs/guide/inventree-instance.md). The vl-itree git checkout of this host is
+# KN_VL_ITREE_DIR in .env, by default ../vl-itree; VL_ITREE_DIR=/abs/path overrides it for one call.
+# RELEASE is the candidate's tag, branch or commit there. INSTANCE names an instance profile in
+# interchange/inventree/instances/.
 INVENTREE_SHELL = source "$(PROJECT_ROOT)/scripts/shared/common.sh"; kn_load_env; \
 	source "$(PROJECT_ROOT)/scripts/shared/inventree.sh"; \
 	source "$(PROJECT_ROOT)/scripts/shared/inventree-local.sh"; \
 	source "$(PROJECT_ROOT)/scripts/shared/inventree-stacks.sh"; \
+	source "$(PROJECT_ROOT)/scripts/shared/inventree-dev.sh"; \
 	source "$(PROJECT_ROOT)/scripts/shared/inventree-testing.sh"
+VL_ITREE_DIR ?=
 RELEASE ?=
+INSTANCE ?=
 
-.PHONY: inventree-dev-prepare inventree-dev-access inventree-check inventree-test-prepare \
+.PHONY: inventree-dev-setup inventree-dev-link inventree-dev-prepare inventree-dev-up inventree-dev-down inventree-dev-access \
+	inventree-check inventree-test-prepare \
 	inventree-test-up inventree-test-access inventree-test-check inventree-test-seed \
 	inventree-test-down inventree-candidate-prepare inventree-candidate-up \
 	inventree-candidate-access inventree-candidate-check inventree-candidate-seed \
 	inventree-candidate-down test-inventree
-inventree-dev-prepare: ## Configure a local vl-itree checkout (VL_ITREE_DIR=/abs/path) for development
+inventree-dev-setup: ## On any host: link vl-itree (VL_ITREE_DIR=/abs/path), start it, and give KN access
+	@$(INVENTREE_SHELL); kn_inventree_dev_setup "$(VL_ITREE_DIR)"
+
+inventree-dev-link: ## Clone or update vl-itree at the pinned release and save VL_ITREE_DIR in .env
+	@$(INVENTREE_SHELL); kn_inventree_dev_link "$(VL_ITREE_DIR)"
+
+inventree-dev-prepare: ## Configure the local vl-itree checkout (KN_VL_ITREE_DIR) at the pinned release
 	@$(INVENTREE_SHELL); kn_inventree_dev_prepare "$(VL_ITREE_DIR)"
 
-inventree-dev-access: ## After make up there: export the CA, create kn-exchange and its token, check
+inventree-dev-up: ## Start or update the local vl-itree instance from its checkout
+	@$(INVENTREE_SHELL); kn_inventree_dev_up "$(VL_ITREE_DIR)"
+
+inventree-dev-down: ## Stop the local vl-itree instance and remove its containers; its data is kept
+	@$(INVENTREE_SHELL); kn_inventree_dev_down "$(VL_ITREE_DIR)"
+
+inventree-dev-access: ## After inventree-dev-up: export the CA, create kn-exchange and its token, check
 	@$(INVENTREE_SHELL); kn_inventree_dev_access "$(VL_ITREE_DIR)"
 
-inventree-check: ## Check KN_INVENTREE_URL over verified TLS with the token: versions, view-only roles
-	@$(INVENTREE_SHELL); kn_inventree_check
+inventree-check: ## Check KN_INVENTREE_URL and its token: versions, view-only roles (INSTANCE=<id>: its profile)
+	@$(INVENTREE_SHELL); kn_inventree_check "$(INSTANCE)"
 
-inventree-test-prepare: ## Extract the pinned vl-itree release from VL_ITREE_DIR into the test stack
+inventree-test-prepare: ## Extract the pinned vl-itree release from the checkout into the test stack
 	@$(INVENTREE_SHELL); kn_inventree_stack_prepare TEST "$(VL_ITREE_DIR)"
 
 inventree-test-up: ## Start the InvenTree test stack (instance kn-inventree-test)
@@ -221,7 +239,7 @@ inventree-test-seed: ## Load the synthetic catalogue into the running test stack
 inventree-test-down: ## Stop and remove the test stack containers; its data is kept
 	@$(INVENTREE_SHELL); kn_inventree_stack_run TEST down
 
-inventree-candidate-prepare: ## Extract RELEASE of VL_ITREE_DIR as the candidate stack (upgrade check)
+inventree-candidate-prepare: ## Extract RELEASE of the checkout as the candidate stack (upgrade check)
 	@$(INVENTREE_SHELL); kn_inventree_stack_prepare CANDIDATE "$(VL_ITREE_DIR)" "$(RELEASE)"
 
 inventree-candidate-up: ## Start the candidate stack (instance kn-inventree-candidate)

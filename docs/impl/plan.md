@@ -36,71 +36,6 @@ archive.
 
 ### InvenTree adapter and upgrade -- `inventree-exchange`
 
-#### provide-inventree-instance-access
-
-Reading the owner's InvenTree instance needs access the owner grants and data boundaries the owner
-sets.
-
-- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
-- Lane: HUMAN
-- Agent status: BLOCKED BY HUMAN
-- Dependencies: This task is for the production instance, a separate vl-itree node with its own
-  endpoint. The development instance on the KN host is already set up by
-  `make inventree-dev-prepare` and `make inventree-dev-access`
-  ([InvenTree instance setup](../guide/inventree-instance.md)). The owner provides the instance's
-  HTTPS site URL and, when the proxy uses its internal CA, the exported root certificate and its
-  SHA-256 fingerprint for the instance profile.
-  The owner also provides a dedicated `kn-exchange` InvenTree user with view-only roles
-  `part_category`, `part`, and `purchase_order`, its token in the local environment, and the list
-  of allowed resources. An agent prepares the access checklist and the instance profile template
-  from the [vl-itree deployment
-  facts](../design/integrations/inventree.md#the-vl-itree-deployment) and the `vl-itree` API user
-  guide.
-- User-visible outcome: A non-secret instance profile draft and a recorded access decision.
-- Scope boundary: Access and facts only. Credentials stay out of Git. Write access is a separate
-  decision in `approve-inventree-write-exchange`.
-- Data and artifact paths: `interchange/inventree/instances/vl-itree.yaml`, and the task record.
-- Execution path: The owner supplies access. The agent sets `KN_INVENTREE_URL`,
-  `KN_INVENTREE_CA_FILE`, `KN_INVENTREE_CA_SHA256`, and `KN_INVENTREE_TOKEN_FILE`, records the
-  non-secret profile, and checks the token with `make inventree-check`.
-- Acceptance gates: The instance answers with its software and API versions using the provided
-  token, and the profile records the allowed resources.
-- Documentation target: `current/inventree-exchange.md` listed in the
-  [areas index](current.md#areas).
-
-#### align-vl-itree-release
-
-`vl-itree` must run exactly the target InvenTree release that KN is tested against, over TLS, and
-with changed passwords, because it can run on another machine.
-
-- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
-- Lane: HUMAN
-- Agent status: HUMAN-GATED
-- Dependencies: The `vl-itree` release `v2.0.0` pins InvenTree `1.7.6` and meets the
-  [vl-itree requirements](../design/integrations/inventree.md#vl-itree-requirements) in the
-  repository, and the KN test stack runs it
-  ([record 0098](records/0098-inventree-exchange-inventree-test-service.md)). The instance holds
-  no data, so the owner deploys it from empty volumes: `make init` for a strong database password
-  in `.env`, TLS settings, and `make up`. The owner then reports the HTTPS
-  site URL, the certificate mode, and, in `internal` mode, the root certificate fingerprint. A
-  later target passes `inventree-upgrade-check` and gets a new `vl-itree` release tag.
-- User-visible outcome: `vl-itree` runs the target release from pinned images, serves HTTPS to
-  other machines, and refuses to start with unchanged passwords. The owner instance runs the
-  release that `deploy/versions.yaml` records: InvenTree `1.7.6`, its image digest, and the
-  `vl-itree` release tag `v2.0.0`.
-- Scope boundary: The
-  [vl-itree requirements](../design/integrations/inventree.md#vl-itree-requirements) and their
-  deployment, in the `vl-itree` repository. KN never deploys `vl-itree`.
-- Data and artifact paths: The `vl-itree` release tag `v2.0.0`, `deploy/versions.yaml`, and the
-  task record.
-- Execution path: The owner deploys the release. The agent records the versions that
-  the instance reports over HTTPS.
-- Acceptance gates: The instance reports version `1.7.6` and API version 570 over verified TLS
-  from another machine. Its image reference matches `deploy/versions.yaml`. The launcher refuses
-  a default password.
-- Documentation target: `current/inventree-exchange.md` listed in the
-  [areas index](current.md#areas).
-
 #### inventree-schema-registry
 
 The adapter must know which InvenTree API it is talking to, and must notice when an instance stops
@@ -206,7 +141,9 @@ the update policies.
   rights, the resource allowlist, `limit` pagination, `updated` cursors where declared and
   otherwise full listings compared by record hash, metadata binding reads, the
   `counterpart_missing` binding state, HTTPS with certificate verification and an optional CA
-  file for non-loopback instances, and the instance template. No writes.
+  file for non-loopback instances, and the [instance
+  template](../guide/templates/inventree-instance.yaml), whose parser, schema fingerprint and
+  mapping are placeholders and whose `auth_env` names a token file. No writes.
 - Data and artifact paths: `interchange/inventree/instances/`, `src/kn/interchange/inventree/`,
   `tests/interchange/inventree/`, `tests/fixtures/inventree/`.
 - Execution path: Work fixture-first against recorded WARC from the target release, then run live
@@ -350,11 +287,10 @@ The owner's instance must import correctly on the target release before any writ
 
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: RUN NEEDED
-- Requires: `inventree-exchange-implementation-audit`, `provide-inventree-instance-access`,
-  `align-vl-itree-release`
-- Human prerequisites: `align-vl-itree-release`, `provide-inventree-instance-access`
-- Dependencies: Read access to `vl-itree` on the target release over HTTPS, its CA certificate if
-  it uses the proxy's internal CA, and network access to it from the run host.
+- Requires: `inventree-exchange-implementation-audit`
+- Dependencies: The local `vl-itree` instance is up, and `make inventree-check INSTANCE=vl-itree`
+  passes ([InvenTree instance setup](../guide/inventree-instance.md#development-instance)). It holds
+  no data yet, so the owner enters or approves the records to import first.
 - User-visible outcome: An archived schema capture and a read-only import of `vl-itree`, with the
   reviewed instance profile, and a report of losses, unmapped resources, identity matches, and
   update-policy outcomes.
@@ -398,7 +334,6 @@ Match probabilities mean something only after they are measured on real records.
 - Agent status: RUN NEEDED
 - Research: yes
 - Requires: `vl-itree-read-acceptance`
-- Human prerequisites: `align-vl-itree-release`, `provide-inventree-instance-access`
 - Dependencies: Archived authorized samples that carry authoritative identifiers, starting with the
   `vl-itree` read import and the first vendor sources. Owner-labeled pairs are optional. The
   [match resolution](current/object-identity.md#match-resolution) gates, including the veto by a
@@ -425,8 +360,7 @@ The first write into the owner's inventory must apply exactly as approved and ve
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: RUN NEEDED
 - Requires: `approve-inventree-write-exchange`, `inventree-exchange-implementation-audit`
-- Human prerequisites: `align-vl-itree-release`, `approve-inventree-write-exchange`,
-  `provide-inventree-instance-access`
+- Human prerequisites: `approve-inventree-write-exchange`
 - Dependencies: The write approval, and a write-capable token for the `kn-exchange` user in the
   environment.
 - User-visible outcome: The approved first plan is applied to `vl-itree` with receipts and
@@ -446,8 +380,7 @@ Verify the owner instance exchange and calibration handoff against its specifica
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: RUN NEEDED
 - Requires: `vl-itree-read-acceptance`, `identity-match-calibration`, `vl-itree-write-acceptance`
-- Human prerequisites: `align-vl-itree-release`, `approve-inventree-write-exchange`,
-  `provide-inventree-instance-access`
+- Human prerequisites: `approve-inventree-write-exchange`
 - Dependencies: Group acceptance records and the
   [audit procedure](../guide/planning-workflow.md#implementation-audits).
 - User-visible outcome: The group has reproducible acceptance evidence and owned follow-up work.
@@ -3183,11 +3116,11 @@ After release approval, schema change must preserve data instead of rebuilding.
 - Agent status: CLEAR
 - Research: yes
 - Requires: `approve-release`
-- Human prerequisites: `align-vl-itree-release`, `approve-inventree-write-exchange`,
-  `approve-release`, `approve-space-source-enablement`, `authorize-distedge-sources`,
-  `authorize-gdelt-collection`, `authorize-microelectronics-sources`, `authorize-roboai-sources`,
-  `authorize-space-source-sampling`, `provide-inventree-instance-access`,
-  `provide-target-server-and-backup`, `review-space-dashboards`, `review-ukrainian-terminology`
+- Human prerequisites: `approve-inventree-write-exchange`, `approve-release`,
+  `approve-space-source-enablement`, `authorize-distedge-sources`, `authorize-gdelt-collection`,
+  `authorize-microelectronics-sources`, `authorize-roboai-sources`,
+  `authorize-space-source-sampling`, `provide-target-server-and-backup`, `review-space-dashboards`,
+  `review-ukrainian-terminology`
 - Dependencies: The release approval and its scope.
 - User-visible outcome: Contracts at `1.0.0` and versioned migrations generated from contract
   diffs. Destructive-change refusal, dataset versions, and the released-environment guard on
@@ -3210,11 +3143,11 @@ decision before the first versioned migration ships.
 - Serves: `release-readiness` -- [Release readiness](../design/spec.md#release-readiness)
 - Agent status: CLEAR
 - Requires: `release-migration-mode`
-- Human prerequisites: `align-vl-itree-release`, `approve-inventree-write-exchange`,
-  `approve-release`, `approve-space-source-enablement`, `authorize-distedge-sources`,
-  `authorize-gdelt-collection`, `authorize-microelectronics-sources`, `authorize-roboai-sources`,
-  `authorize-space-source-sampling`, `provide-inventree-instance-access`,
-  `provide-target-server-and-backup`, `review-space-dashboards`, `review-ukrainian-terminology`
+- Human prerequisites: `approve-inventree-write-exchange`, `approve-release`,
+  `approve-space-source-enablement`, `authorize-distedge-sources`, `authorize-gdelt-collection`,
+  `authorize-microelectronics-sources`, `authorize-roboai-sources`,
+  `authorize-space-source-sampling`, `provide-target-server-and-backup`, `review-space-dashboards`,
+  `review-ukrainian-terminology`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: The first release migrates without losing durable state. The audit record
@@ -3289,8 +3222,7 @@ Listing every resource is wasteful once the instance can report its own changes.
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: CLEAR
 - Requires: `counterpart-acceptance-implementation-audit`
-- Human prerequisites: `align-vl-itree-release`, `approve-inventree-write-exchange`,
-  `provide-inventree-instance-access`
+- Human prerequisites: `approve-inventree-write-exchange`
 - Dependencies: Access to `/api/audit/` for the exchange user on the target release.
 - User-visible outcome: Incremental imports read the InvenTree audit log as a change feed and fetch
   only the changed objects. A periodic full listing catches missed events.
@@ -3311,8 +3243,7 @@ Verify the incremental inventree updates handoff against its specification and t
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: CLEAR
 - Requires: `inventree-change-feed`
-- Human prerequisites: `align-vl-itree-release`, `approve-inventree-write-exchange`,
-  `provide-inventree-instance-access`
+- Human prerequisites: `approve-inventree-write-exchange`
 - Dependencies: Group acceptance records and the
   [audit procedure](../guide/planning-workflow.md#implementation-audits).
 - User-visible outcome: The group has reproducible acceptance evidence and owned follow-up work.
