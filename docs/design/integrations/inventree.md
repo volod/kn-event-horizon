@@ -8,7 +8,7 @@ the [part and supply model](../spec.md#part-and-supply-model).
 
 | Instance ID | Description | Release policy |
 | --- | --- | --- |
-| `vl-itree` | The owner's InvenTree deployment on the KN host, at `https://inventree.localhost:18443`, maintained in the [vl-itree repository](https://github.com/volod/vl-itree) | Released together with KN on one pinned target InvenTree release, the newest stable release at release time; currently `1.7.6` through the `vl-itree` release `v2.0.0` |
+| `vl-itree` | The owner's InvenTree deployment on the KN host, at `https://inventree.localhost:18443`, maintained in the [vl-itree repository](https://github.com/volod/vl-itree) | Released together with KN on one pinned target InvenTree release, the newest stable release at release time; currently `1.7.6` through the `vl-itree` release `v2.1.0` |
 
 Other instances use the same profile shape, need their own owner approval, and are probed on every
 session. Any instance can run a release other than the target.
@@ -16,7 +16,7 @@ session. Any instance can run a release other than the target.
 ## Target release
 
 The joint target is set by the `vl-itree` release tag
-[`v2.0.0`](https://github.com/volod/vl-itree/releases/tag/v2.0.0) (commit `d94ec75`). Its
+[`v2.1.0`](https://github.com/volod/vl-itree/releases/tag/v2.1.0) (commit `ae70590`). Its
 `docker/versions.env` is the source of the pins below. The `inventree` section of
 `deploy/versions.yaml` in KN records the release tag, its commit, the target versions, and these
 pins, and `tests/interchange/inventree/test_release.py` checks that this table agrees with it.
@@ -34,12 +34,14 @@ floating `stable` tag. InvenTree `1.7.6` declares API version 570 in its `api_ve
 did, and the probe confirms the value the instance reports. Between 1.7.3 and 1.7.6 the official
 Compose recipe, `.env` template, `Caddyfile`, Django settings, and the company, part, and common
 serializers are unchanged, and no database migration was added. The owner's
-instance runs the checkout of this tag. `v2.0.0` keeps the images of
-`v1.0.0` and changes the repository layout and commands.
+instance runs the checkout of this tag. `v2.0.0` kept the images of
+`v1.0.0` and changed the repository layout and commands. `v2.1.0` keeps the images of `v2.0.0`,
+collects the web UI's static files on `make up`, adds `make verify`, and runs every container as
+the user who runs `make`.
 
 ## The vl-itree deployment
 
-The release `v2.0.0` adapts the official InvenTree 1.7.6 Compose recipe. Facts that affect the
+The release `v2.1.0` adapts the official InvenTree 1.7.6 Compose recipe. Facts that affect the
 exchange:
 
 - `make` targets run `scripts/itree.sh`, which builds the runtime env
@@ -50,6 +52,14 @@ exchange:
 - Everything the stack writes is under the data directory, `ITREE_DATA_DIR` (default `.data/` in
   the checkout): the volume, the backups, the image cache, the runtime env, and the exported CA.
   Its bind mounts fail instead of creating a missing source directory.
+- Every container runs as `ITREE_UID:ITREE_GID`, by default the user who runs `make`, with
+  `no-new-privileges`, so the data volume belongs to that user. `make up` refuses a volume with
+  files of another owner, such as one written by `v2.0.0`, and changes nothing. A command run in
+  the server or worker by hand runs as that user (`docker exec -u`), or its files block the next
+  start.
+- `make up` waits until every container is healthy, then collects the static files of the web UI
+  (`invoke static --clear`). `make verify` checks over the site URL, without a token, that
+  `GET /api/` reports the pinned version and that the web UI bundle the page names loads.
 - HTTPS listens on `INVENTREE_BIND_ADDR` (default `127.0.0.1`, port 8443), and plain HTTP binds
   only to `127.0.0.1` (port 8080) and redirects to HTTPS. A non-loopback bind with an `http://`
   site URL is refused. Clients must use the host name of `INVENTREE_SITE_URL`, which the
@@ -85,10 +95,10 @@ exchange:
 
 `vl-itree` runs on the KN host today and can move to another machine, so KN exchange requires the
 following of it. The owner
-applies these changes in the `vl-itree` repository. The last column shows how `v2.0.0` meets
+applies these changes in the `vl-itree` repository. The last column shows how `v2.1.0` meets
 each one.
 
-| Requirement | Rule | In `v2.0.0` |
+| Requirement | Rule | In `v2.1.0` |
 | --- | --- | --- |
 | Pinned release | `inventree/inventree`, `postgres`, `redis`, and `caddy` are referenced by exact tag and digest. The InvenTree tag is the joint target release. The `Caddyfile` is vendored from the same InvenTree tag. | `docker/versions.env`; `docker/Caddyfile` from 1.7.6, checked against the upstream hash by the tests |
 | TLS | A non-loopback listener serves HTTPS only. Plain HTTP binds to `127.0.0.1` or only redirects. The certificate is owner-supplied or from the proxy's internal CA, whose root certificate is exported for KN. Clients never disable verification. | Modes `internal` and `owner`; `make export-ca`; HTTP on loopback only |

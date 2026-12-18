@@ -68,7 +68,7 @@ make inventree-check INSTANCE=vl-itree
 ```
 
 The checkout can be anywhere on the host. `inventree-dev-link` clones the
-[vl-itree release](https://github.com/volod/vl-itree/releases/tag/v2.0.0) that
+[vl-itree release](https://github.com/volod/vl-itree/releases/tag/v2.1.0) that
 `deploy/versions.yaml` pins into the directory, or updates a checkout that is already there, and
 saves the path as `KN_VL_ITREE_DIR` in KN's `.env`. Later commands need no path. Without
 `VL_ITREE_DIR` the commands use the saved path, or `../vl-itree` beside the KN checkout. A path is a
@@ -87,10 +87,15 @@ The vl-itree `README` and `docs/upgrade.md` describe the one-time move of a 1.x 
    stops on a different value, naming the line. It also runs vl-itree's `check`, which starts
    nothing. Like `inventree-dev-up`, it refuses a checkout that is at another commit than the
    pinned release or has changed release files. `inventree-dev-link` fixes the first.
-2. `inventree-dev-up` runs vl-itree's `up`, which pulls the pinned images by digest and starts the
-   stack. The first start creates an empty database under the checkout's `.data/`. The web UI is
-   at `https://inventree.localhost:18443`. `inventree-dev-down` stops it and keeps the data.
-3. `inventree-dev-access` exports the internal CA root to `KN_INVENTREE_CA_FILE`, creates the
+2. `inventree-dev-up` runs vl-itree's `up`, which pulls the pinned images by digest, starts the
+   stack, waits until every container is healthy, and collects the static files of the web UI.
+   The first start creates an empty database under the checkout's `.data/`. Every container runs
+   as the user who runs `make`, so the data belongs to that user; `up` refuses a volume with files
+   of another owner ([From vl-itree 2.0.0](#from-vl-itree-200)). The web UI is at
+   `https://inventree.localhost:18443`. `inventree-dev-down` stops it and keeps the data.
+3. `inventree-dev-access` exports the internal CA root to `KN_INVENTREE_CA_FILE` and runs
+   vl-itree's `verify` with it, which fails unless `GET /api/` reports the pinned version and the
+   web UI bundle loads over that CA. It then creates, as the data owner, the
    `kn-read` group with view-only `part_category`, `part`, and `purchase_order` roles, and the
    `kn-exchange` user in that group only. The user has no password, so only its token works. When
    `KN_INVENTREE_TOKEN_FILE` is missing, or holds a token the instance refuses, it revokes earlier
@@ -108,9 +113,33 @@ The development stack is vl-itree's default instance: Compose project `docker`, 
 `inventree-db`, `inventree-server`, and so on. No KN test command acts on it.
 
 Tasks: to issue a new token, delete the token file and rerun `inventree-dev-access`. For an admin
-account in the web UI, follow the vl-itree `docs/kn-api-user.md`, "Admin access". Starting over
-deletes the instance data; follow the vl-itree documentation. A new volume has a new CA, so rerun
-`inventree-dev-access` afterwards, then replace the trusted root.
+account in the web UI, follow the vl-itree `docs/kn-api-user.md`, "Admin access"; run every manual
+command in the server as the data owner, `docker exec -it -u "$(id -u):$(id -g)" inventree-server
+...`, because a root `docker exec` that writes files makes the next `make up` refuse the volume.
+Starting over deletes the instance data; follow the vl-itree documentation. A new volume has a new
+CA, so rerun `inventree-dev-access` afterwards, then replace the trusted root.
+
+### From vl-itree 2.0.0
+
+vl-itree 2.0.0 ran its containers as root and as the image users of PostgreSQL and Redis, and never
+collected the static files, so its web UI showed INVE-E1. A volume it wrote must be handed to the
+user who runs `make` once, before the first `make up` of `v2.1.0`; `up` refuses it until then and
+changes nothing. With KN at the `v2.1.0` pin:
+
+```bash
+make inventree-dev-down          # still the 2.0.0 checkout
+make inventree-dev-link          # moves the checkout to the pinned v2.1.0 tag
+sudo chown -R "$(id -u):$(id -g)" /abs/path/to/vl-itree/.data/volume
+make inventree-dev-up            # collects the static files
+make inventree-dev-access        # exports the CA, runs verify, keeps a valid token
+```
+
+The path is the checkout (`KN_VL_ITREE_DIR`) with its data directory, `.data/` unless its
+`ITREE_DATA_DIR` moved it. Without `sudo`,
+the vl-itree `docs/upgrade.md`, "From 2.0.0 to 2.1.0", runs the same `chown` in a container of the
+pinned Redis image. The owner change keeps the database, the secret key, the CA and the token. The
+test and candidate stacks hold only disposable data, so start them over instead
+([Test stack](#test-stack)).
 
 ### Trust the CA on this host
 
@@ -192,11 +221,12 @@ keeps the data in the stack directory, and the seed checks that the server conta
 that Compose project. A `DATA_DIR` inside the vl-itree checkout, or the reverse, is refused.
 
 Each stack has its own Django secret and CA, so a token or CA of one is refused by the other. To
-start the test stack over, run `make inventree-test-down`, then remove
-`$DATA_DIR/inventree-test/vl-itree/.data/volume` with the rights of the container users, for
-example `docker run --rm --entrypoint sh -v "$DATA_DIR/inventree-test/vl-itree/.data:/d"
-postgres:17.12 -c 'rm -rf /d/volume'`. The next access and seed replace the tokens that the new
-volume refuses.
+start the test stack over, run `make inventree-test-down`, then
+`rm -rf "$DATA_DIR/inventree-test/vl-itree/.data/volume"`: from `v2.1.0` the data belongs to the
+user who runs `make`. A volume written by `v2.0.0` holds files of other owners; remove it with
+`sudo`, or with the same `rm -rf` in a container, for example `docker run --rm --entrypoint sh -v
+"$DATA_DIR/inventree-test/vl-itree/.data:/d" postgres:17.12 -c 'rm -rf /d/volume'`. The next access
+and seed replace the tokens that the new volume refuses.
 
 ## Candidate stack
 

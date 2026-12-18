@@ -15,12 +15,13 @@ Records [0096](../records/0096-adhoc-inventree-dev-instance.md),
 [0098](../records/0098-inventree-exchange-inventree-test-service.md),
 [0101](../records/0101-inventree-exchange-provide-inventree-instance-access.md),
 [0103](../records/0103-inventree-exchange-inventree-schema-registry.md),
-[0105](../records/0105-inventree-exchange-inventree-adapter-profiles.md), and
-[0106](../records/0106-inventree-exchange-inventree-read-import.md) hold the evidence.
+[0105](../records/0105-inventree-exchange-inventree-adapter-profiles.md),
+[0106](../records/0106-inventree-exchange-inventree-read-import.md), and
+[0107](../records/0107-adhoc-vl-itree-2-1-0.md) hold the evidence.
 
 ## Pinned counterpart
 
-The `inventree` section of `deploy/versions.yaml` records the vl-itree release tag `v2.0.0`, its
+The `inventree` section of `deploy/versions.yaml` records the vl-itree release tag `v2.1.0`, its
 commit, the target InvenTree `1.7.6` with API version 570, and the four image tags and digests.
 `kn.interchange.inventree.release` reads it for the shell helpers, and
 `tests/interchange/inventree/test_release.py` checks that it agrees with the
@@ -352,7 +353,11 @@ It is the same on every host and holds no path or CA fingerprint.
 
 The vl-itree checkout is `KN_VL_ITREE_DIR` (default `../vl-itree`, relative to the project root), or
 `VL_ITREE_DIR=/abs/path` on one `make` command. The owner's instance runs the pinned release
-`v2.0.0` ([record 0102](../records/0102-inventree-exchange-align-vl-itree-release.md)).
+`v2.1.0` ([record 0107](../records/0107-adhoc-vl-itree-2-1-0.md); `v2.0.0` in
+[record 0102](../records/0102-inventree-exchange-align-vl-itree-release.md)). From `v2.1.0`, `up`
+collects the web UI's static files and every container runs as the user who runs `make`; a volume
+written by `v2.0.0` is handed to that user once
+([From vl-itree 2.0.0](../../guide/inventree-instance.md#from-vl-itree-200)).
 
 Variables: `KN_INVENTREE_URL`, `KN_INVENTREE_CA_FILE`, `KN_INVENTREE_CA_SHA256`,
 `KN_INVENTREE_TOKEN_FILE`, and the port variables `KN_INVENTREE_<DEV|TEST|CANDIDATE>_<HTTPS|HTTP|DB>_PORT`
@@ -375,6 +380,13 @@ moves its data out of the stack directory, before any Docker call. The seed also
 container from another Compose project, and the client refuses a non-loopback URL. Preparing
 refuses a `DATA_DIR` that overlaps the vl-itree checkout.
 
+Access exports the CA, then runs vl-itree's `verify` with it when the release has
+`scripts/lib/verify.sh` (`v2.1.0` and later): the API at the pinned version and the web UI bundle
+must answer over that CA, or access stops before the account step. The account step runs as the
+stack's data owner (`docker exec --user`), `ITREE_UID:ITREE_GID` of the stack's `.env` or else the
+user who runs `make`, when the release's defaults know `ITREE_UID`; an earlier release runs it as
+root, as its containers do.
+
 The account step runs Django code in the server container through `manage.py shell`. InvenTree
 treats that command as read-only and skips its user-profile and group-permission signals, so the
 code clears those two command flags for the session. Saving the group then runs
@@ -384,7 +396,7 @@ parameter templates, so the test-only writer is staff, never superuser; `kn-exch
 ```bash
 source scripts/shared/common.sh && kn_load_env
 uv run pytest tests/scripts/test_inventree_shell.py tests/scripts/test_inventree_stacks_shell.py \
-  tests/scripts/test_inventree_dev_shell.py \
+  tests/scripts/test_inventree_dev_shell.py tests/scripts/test_inventree_owner_shell.py \
   tests/interchange/inventree tests/sources
 make test-inventree
 ```

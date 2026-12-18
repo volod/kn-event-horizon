@@ -12,8 +12,10 @@ ROOT = Path(__file__).resolve().parents[2]
 SHARED = ROOT / "scripts" / "shared"
 TOKEN = "inv-0123abcd.secretvalue-20261216"
 RELEASE_TAG = "v9.9.9"
+# A 2.1+ release: ITREE_UID and ITREE_GID name the data owner, and scripts/lib/verify.sh exists.
 DEFAULTS = (
-    "ITREE_DATA_DIR=.data\nITREE_INSTANCE=\nINVENTREE_DB_HOST_PORT=\nINVENTREE_HTTPS_PORT=8443\n"
+    "ITREE_DATA_DIR=.data\nITREE_INSTANCE=\nITREE_UID=\nITREE_GID=\nINVENTREE_DB_HOST_PORT=\n"
+    "INVENTREE_HTTPS_PORT=8443\n"
 )
 VIEW_ROLES = {"part": ["view"], "part_category": ["view"], "purchase_order": ["view"], "bom": None}
 HELPERS = (
@@ -67,10 +69,12 @@ kn_inventree_release_pins() {
   return "${KN_TEST_PINS_STATUS:-0}"
 }
 """
-# The launcher of the fake release records its directory and command.
+# The launcher of the fake release records its directory and command; verify answers
+# KN_TEST_VERIFY_STATUS.
 LAUNCHER = (
     'printf "itree|%s|%s\\n" "$PWD" "$*" >>"$KN_TEST_CALLS"\n'
     'if [ "$1" = export-ca ]; then printf "CERT\\n" >"$2"; fi\n'
+    'if [ "$1" = verify ]; then exit "${KN_TEST_VERIFY_STATUS:-0}"; fi\n'
     'exit "${KN_TEST_LAUNCHER_STATUS:-0}"\n'
 )
 
@@ -84,6 +88,7 @@ def checkout(base: Path, defaults: str = DEFAULTS, launcher: str = LAUNCHER) -> 
         ".env.example": "# example\n",
         "scripts/itree.sh": launcher,
         "scripts/lib/config.sh": 'ITREE_SVC_SERVER="inventree-server"\n',
+        "scripts/lib/verify.sh": "itree_verify() { :; }\n",
         "docker/versions.env": "INVENTREE_TAG=1.7.6\n",
         "docker/defaults.env": defaults,
         "docs/README.md": "not deployed\n",
