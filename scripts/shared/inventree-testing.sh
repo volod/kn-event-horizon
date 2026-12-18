@@ -47,11 +47,12 @@ kn_inventree_seed() {
     profile="$1"
     shift
     server="$(kn_inventree_stack_server "$profile")" || exit 1
+    dir="$(kn_inventree_stack_prepared "$profile")" || exit 1
     kn_inventree_stack_env "$profile" || exit 1
     token_file="$(kn_inventree_seed_token_file "$profile")" || exit 1
     (umask 077 && mkdir -p "$(dirname "$KN_INVENTREE_CA_FILE")") || exit 1
     kn_inventree_stack_run "$profile" export-ca "$KN_INVENTREE_CA_FILE" >/dev/null || exit 1
-    kn_inventree_account "$server" "$KN_INVENTREE_SEED_USER" "$KN_INVENTREE_SEED_GROUP" \
+    kn_inventree_account "$dir" "$server" "$KN_INVENTREE_SEED_USER" "$KN_INVENTREE_SEED_GROUP" \
       "$KN_INVENTREE_SEED_RIGHTS" "$token_file" "$KN_INVENTREE_SEED_STAFF" || exit 1
     PYTHONPATH="$PROJECT_ROOT/src" "$(kn_inventree_python)" \
       -m kn.interchange.inventree.seed_command --url "$KN_INVENTREE_URL" \

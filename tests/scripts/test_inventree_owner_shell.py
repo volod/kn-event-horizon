@@ -1,0 +1,89 @@
+"""vl-itree 2.1+ in the access helpers: commands in the server run as the data owner, and access
+verifies the API and the web UI before it creates the account. An earlier release keeps both off.
+"""
+
+import os
+from pathlib import Path
+
+from tests.scripts.inventree_shell_support import RELEASE_TAG, TOKEN, calls, checkout, head, run
+
+OLD_DEFAULTS = "ITREE_DATA_DIR=.data\nITREE_INSTANCE=\nINVENTREE_HTTPS_PORT=8443\n"
+
+
+def _launched(tmp_path: Path) -> list[str]:
+    return [
+        line.split("|", 2)[2] if line.startswith("itree|") else line.split("|", 1)[0]
+        for line in calls(tmp_path)
+        if line.startswith(("itree|", "docker|"))
+    ]
+
+
+def _exec(tmp_path: Path) -> str:
+    docker = [line for line in calls(tmp_path) if line.startswith("docker|")]
+    assert len(docker) == 1
+    return docker[0]
+
+
+def test_access_verifies_with_the_exported_ca_then_runs_as_the_user(tmp_path: Path) -> None:
+    repo = checkout(tmp_path)
+    result = run(tmp_path, f'kn_inventree_dev_access "{repo}"')
+
+    assert result.returncode == 0, result.stderr
+    ca_file = tmp_path / "data" / "secrets" / "inventree" / "root-ca.crt"
+    assert _launched(tmp_path) == [f"export-ca {ca_file}", f"verify {ca_file}", "docker"]
+    assert f"exec --user {os.getuid()}:{os.getgid()} -e KN_GROUP" in _exec(tmp_path)
+
+
+def test_the_owner_follows_itree_uid_and_gid_of_the_stack(tmp_path: Path) -> None:
+    repo = checkout(tmp_path)
+    (repo / ".env").write_text("ITREE_UID=1234\nITREE_GID=5678\n")
+    result = run(tmp_path, f'kn_inventree_dev_access "{repo}"')
+
+    assert result.returncode == 0, result.stderr
+    assert "exec --user 1234:5678 -e KN_GROUP" in _exec(tmp_path)
+
+
+def test_a_failed_verify_stops_before_the_account(tmp_path: Path) -> None:
+    repo = checkout(tmp_path)
+    result = run(tmp_path, f'kn_inventree_dev_access "{repo}"', KN_TEST_VERIFY_STATUS="1")
+
+    assert result.returncode == 1
+    assert "failed vl-itree's verify" in result.stderr
+    assert not [line for line in calls(tmp_path) if line.startswith(("docker|", "curl|"))]
+    assert not (tmp_path / "data" / "secrets" / "inventree" / "token").exists()
+
+
+def test_a_release_before_2_1_runs_as_root_and_skips_verify(tmp_path: Path) -> None:
+    repo = checkout(tmp_path, defaults=OLD_DEFAULTS)
+    (repo / "scripts" / "lib" / "verify.sh").unlink()
+    result = run(tmp_path, f'kn_inventree_dev_access "{repo}"')
+
+    assert result.returncode == 0, result.stderr
+    assert not [line for line in _launched(tmp_path) if line.startswith("verify")]
+    assert "--user" not in _exec(tmp_path)
+    assert "exec -e KN_GROUP" in _exec(tmp_path)
+
+
+def test_the_seed_writer_is_created_as_the_stack_owner(tmp_path: Path) -> None:
+    repo = checkout(tmp_path)
+    prepared = run(
+        tmp_path,
+        f'kn_inventree_stack_prepare TEST "{repo}"',
+        KN_TEST_PIN_COMMIT=head(repo, RELEASE_TAG),
+    )
+    assert prepared.returncode == 0, prepared.stderr
+    stack = tmp_path / "data" / "inventree-test" / "vl-itree"
+    with (stack / ".env").open("a") as env:
+        env.write("ITREE_UID=4321\nITREE_GID=8765\n")
+    python = tmp_path / "python"
+    python.write_text("#!/bin/sh\nexit 0\n")
+    python.chmod(0o755)
+    script = f'kn_inventree_python() {{ echo "{python}"; }}\nkn_inventree_seed TEST --verify-only'
+    seeded = run(tmp_path, script)
+
+    assert seeded.returncode == 0, seeded.stderr
+    writer = [line for line in calls(tmp_path) if line.startswith("docker|") and "exec" in line]
+    assert len(writer) == 1
+    assert "exec --user 4321:8765 -e KN_GROUP" in writer[0]
+    assert "|rights=view add change|" in writer[0]
+    assert all(TOKEN not in line for line in calls(tmp_path))

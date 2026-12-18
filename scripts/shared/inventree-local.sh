@@ -15,6 +15,8 @@ KN_INVENTREE_GROUP="kn-read"
 KN_INVENTREE_VIEW_ROLES="part_category part purchase_order"
 # Files a vl-itree checkout must have.
 KN_INVENTREE_CHECKOUT_FILES="scripts/itree.sh scripts/lib/config.sh docker/versions.env docker/defaults.env"
+# Present from vl-itree 2.1.0: "verify" checks the API and the web UI over the site URL.
+KN_INVENTREE_VERIFY_FILE="scripts/lib/verify.sh"
 # vl-itree's container name prefix of the default instance; a named instance replaces it.
 KN_INVENTREE_DEFAULT_PREFIX="inventree"
 
@@ -51,6 +53,17 @@ kn_inventree_setting() {
   local line
   line="$(grep -E "^(export )?$2=" "$1/.env" 2>/dev/null | tail -n 1 || true)"
   printf '%s\n' "${line#*=}"
+}
+
+# kn_inventree_owner DIR: "UID:GID" that the stack's containers run as and its data belongs to, as
+# vl-itree 2.1+ computes it (scripts/lib/ownership.sh): ITREE_UID and ITREE_GID of .env, else the
+# user who runs make. Empty for an earlier release, whose containers run as root. A command in the
+# server runs as this owner, because vl-itree refuses data of another owner on the next start.
+kn_inventree_owner() {
+  local uid gid
+  kn_inventree_supports "$1" ITREE_UID || return 0
+  uid="$(kn_inventree_setting "$1" ITREE_UID)" && gid="$(kn_inventree_setting "$1" ITREE_GID)"
+  printf '%s:%s\n' "${uid:-$(id -u)}" "${gid:-$(id -g)}"
 }
 
 # The instance's server container, named as vl-itree names it (scripts/lib/instance.sh).
@@ -190,15 +203,19 @@ kn_inventree_token_current() {
   fi
 }
 
-# kn_inventree_account SERVER USER GROUP RIGHTS TOKEN_FILE [STAFF]: create or reset USER in GROUP
-# with RIGHTS on the KN roles in the server container SERVER, staff when STAFF is 1, and store a new
-# token in TOKEN_FILE (mode 600) when the stored one is missing or not accepted.
+# kn_inventree_account DIR SERVER USER GROUP RIGHTS TOKEN_FILE [STAFF]: create or reset USER in
+# GROUP with RIGHTS on the KN roles in the server container SERVER of the stack in DIR, as the
+# stack's data owner, staff when STAFF is 1, and store a new token in TOKEN_FILE (mode 600) when
+# the stored one is missing or not accepted.
 kn_inventree_account() {
-  local server="$1" user="$2" token_file="$5" issue=0 output token
+  local server="$2" user="$3" token_file="$6" issue=0 owner output token
+  local -a as=()
+  owner="$(kn_inventree_owner "$1")" || return 1
+  [ -z "$owner" ] || as=(--user "$owner")
   kn_inventree_token_current "$token_file" || issue=1
-  output="$(KN_GROUP="$3" KN_ROLES="$KN_INVENTREE_VIEW_ROLES" KN_RIGHTS="$4" KN_USER="$user" \
-    KN_STAFF="${6:-0}" KN_ISSUE="$issue" docker exec -e KN_GROUP -e KN_ROLES -e KN_RIGHTS \
-    -e KN_USER -e KN_STAFF -e KN_ISSUE "$server" sh -c 'cd "$INVENTREE_BACKEND_DIR/InvenTree" && exec python manage.py shell -c "$0"' \
+  output="$(KN_GROUP="$4" KN_ROLES="$KN_INVENTREE_VIEW_ROLES" KN_RIGHTS="$5" KN_USER="$user" \
+    KN_STAFF="${7:-0}" KN_ISSUE="$issue" docker exec "${as[@]}" -e KN_GROUP -e KN_ROLES \
+    -e KN_RIGHTS -e KN_USER -e KN_STAFF -e KN_ISSUE "$server" sh -c 'cd "$INVENTREE_BACKEND_DIR/InvenTree" && exec python manage.py shell -c "$0"' \
     "$KN_INVENTREE_ACCOUNT_CODE" 2>/dev/null)" || {
     echo "ERROR: creating the $user account in $server failed; check: docker logs $server" >&2
     return 1
@@ -221,9 +238,9 @@ kn_inventree_account() {
   echo "Stored a new $user token in $token_file (mode 600)"
 }
 
-# kn_inventree_local_access DIR: export the internal CA, create the view-only account, issue a
-# token when the stored one is missing or not accepted, then check. Paths come from the
-# KN_INVENTREE_* variables.
+# kn_inventree_local_access DIR: export the internal CA, verify the API and the web UI with it
+# (vl-itree 2.1+), create the view-only account, issue a token when the stored one is missing or
+# not accepted, then check. Paths come from the KN_INVENTREE_* variables.
 kn_inventree_local_access() {
   local dir="$1" ca_file
   ca_file="$(kn_inventree_ca_file)"
@@ -232,7 +249,13 @@ kn_inventree_local_access() {
     echo "ERROR: could not export the CA root; is the stack up? (make -C $dir up)" >&2
     return 1
   }
-  kn_inventree_account "$(kn_inventree_server "$dir")" "$KN_INVENTREE_USER" "$KN_INVENTREE_GROUP" \
-    view "$(kn_inventree_token_file)" || return 1
+  if [ -f "$dir/$KN_INVENTREE_VERIFY_FILE" ]; then
+    (cd "$dir" && bash scripts/itree.sh verify "$ca_file") || {
+      echo "ERROR: the stack in $dir failed vl-itree's verify; see the lines above" >&2
+      return 1
+    }
+  fi
+  kn_inventree_account "$dir" "$(kn_inventree_server "$dir")" "$KN_INVENTREE_USER" \
+    "$KN_INVENTREE_GROUP" view "$(kn_inventree_token_file)" || return 1
   kn_inventree_check
 }
