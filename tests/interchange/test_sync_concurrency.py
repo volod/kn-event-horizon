@@ -1,21 +1,36 @@
 """Two sessions that perform one write at the same time send it once and keep one receipt."""
 
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
+from threading import Thread
 
 import pytest
 
+from kn.interchange.ledger.errors import LedgerError
 from kn.interchange.ledger.model import Binding, FieldOwner
 from kn.interchange.load import load
 from kn.interchange.sync import calls
+from kn.interchange.sync import session as sessions
 from kn.interchange.sync.compare import snapshot
 from kn.interchange.sync.journal import Journal
 from kn.interchange.sync.model import Intent, Write
 from kn.interchange.sync.session import Session
-from tests.interchange.ledger_fixture import BOUND, COUNTERPART, RECORDED, RESOURCE, claim, kn
+from tests.interchange.ledger_fixture import (
+    BOUND,
+    CLASS_ID,
+    COUNTERPART,
+    RECORDED,
+    RESOURCE,
+    claim,
+    kn,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 FIELD = "part.mpn"
+# How long the first session leaves the second one to finish before it continues.
+OVERLAP_SECONDS = 0.5
+JOIN_SECONDS = 10
 
 
 class Shared:
@@ -38,6 +53,7 @@ def _binding() -> Binding:
     return Binding(
         COUNTERPART,
         RESOURCE,
+        CLASS_ID,
         "part:1001",
         kn("a1"),
         "1",
@@ -55,7 +71,7 @@ def _ready(tmp: Path) -> tuple[Session, Session, Write]:
     first = Session(tmp, COUNTERPART, load(ROOT), claim("sync"))
     binding = _binding()
     first.bind(binding)
-    first.own(FieldOwner(COUNTERPART, RESOURCE, FIELD, "kn", "permitted"))
+    first.own(FieldOwner(COUNTERPART, RESOURCE, CLASS_ID, FIELD, "kn", "permitted"))
     second = Session(tmp, COUNTERPART, load(ROOT), claim("sync"))
     write = Write(
         binding, FIELD, "kn", snapshot("1", "old"), snapshot("2", "new"), RECORDED, "permitted"
@@ -96,17 +112,60 @@ def test_a_second_reader_keeps_the_first_receipt(
     assert receipt.counterpart.value != intent.intended.value
 
 
-def _interleave(
-    monkeypatch: pytest.MonkeyPatch, module: object, name: str, other: Callable[[], object]
+@pytest.mark.parametrize("kind", ["binding", "owner"])
+def test_two_sessions_cannot_both_store_a_rival_row(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, kind: str
 ) -> None:
-    """Run `other` once, just before the first call of `module.name` does its work."""
+    """The second session runs between the first one's check and its append."""
+    first, second = (Session(tmp_path, COUNTERPART, load(ROOT), claim("s")) for _ in range(2))
+    binding = _binding()
+    owner = FieldOwner(COUNTERPART, RESOURCE, CLASS_ID, FIELD, "kn", "permitted")
+    if kind == "binding":
+        mine, rival = binding, replace(binding, counterpart_key="part:1002")
+        record, other, check = first.bind, second.bind, "_blocked"
+    else:
+        mine, rival = owner, replace(owner, owner="counterpart")
+        record, other, check = first.own, second.own, "_owner"
+    refused: list[str] = []
+
+    def rival_call() -> None:
+        try:
+            other(rival)
+        except LedgerError as error:
+            refused.append(error.rule)
+
+    thread = Thread(target=rival_call)
+
+    def overlap() -> None:
+        thread.start()
+        thread.join(OVERLAP_SECONDS)
+
+    _interleave(monkeypatch, sessions, check, overlap, after=True)
+    record(mine)
+    thread.join(JOIN_SECONDS)
+    assert [body for _kind, body in first.journal.read()] == [mine]
+    assert refused == ["duplicate_binding" if kind == "binding" else "ownership"]
+
+
+def _interleave(
+    monkeypatch: pytest.MonkeyPatch,
+    module: object,
+    name: str,
+    other: Callable[[], object],
+    *,
+    after: bool = False,
+) -> None:
+    """Run `other` once, just before the first call of `module.name` does its work, or after."""
     original = getattr(module, name)
     state = {"ran": False}
 
     def wrapped(*args: object, **kwargs: object) -> object:
-        if not state["ran"]:
-            state["ran"] = True
+        first, state["ran"] = not state["ran"], True
+        if first and not after:
             other()
-        return original(*args, **kwargs)
+        result = original(*args, **kwargs)
+        if first and after:
+            other()
+        return result
 
     monkeypatch.setattr(module, name, wrapped)

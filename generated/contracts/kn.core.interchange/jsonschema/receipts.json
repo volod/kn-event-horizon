@@ -336,6 +336,12 @@
         "fieldId": "interchange.receipts.claim_key"
       }
     },
+    "class_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "interchange.receipts.class_id"
+      }
+    },
     "conflict_id": {
       "anyOf": [
         {
@@ -750,6 +756,7 @@
     "kn_id",
     "counterpart_id",
     "resource",
+    "class_id",
     "counterpart_key",
     "field_id",
     "owner",
@@ -791,6 +798,7 @@
         "interchange.receipts.kn_id",
         "interchange.receipts.counterpart_id",
         "interchange.receipts.resource",
+        "interchange.receipts.class_id",
         "interchange.receipts.counterpart_key",
         "interchange.receipts.field_id",
         "interchange.receipts.owner",

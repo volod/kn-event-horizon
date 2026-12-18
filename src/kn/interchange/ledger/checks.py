@@ -56,6 +56,11 @@ def counterpart(value: str, path: Location) -> list[ContractError]:
     return found
 
 
+def counterpart_resource(value: str, path: Location) -> list[ContractError]:
+    """A counterpart's own resource name. An interchange class ID has a dot and is refused."""
+    return token(value, path, "name a counterpart resource")
+
+
 def version(value: str, path: Location) -> list[ContractError]:
     found = complete(value, path)
     if not found and _VERSION.fullmatch(value) is None:

@@ -36,6 +36,10 @@ def replay_archive(connection: Connection, data_dir: Path, contracts: tuple[Cont
             from kn.interchange.importer import replay_interchange
 
             replay_interchange(connection, data_dir, archive, capture)
+        elif key.batch_id == "inventree-import":
+            from kn.interchange.inventree.imports.runner import replay_instance
+
+            replay_instance(connection, data_dir, contracts, archive, capture)
         elif key.batch_id == CURATED_BATCH and (capture.key, capture.mime_type) == (
             RECIPE_KEY,
             RECIPE_MIME,

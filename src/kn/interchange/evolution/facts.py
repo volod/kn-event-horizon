@@ -3,6 +3,7 @@
 from kn.interchange.evolution.facts_model import (
     AdapterProfile,
     ApiField,
+    ApiFilter,
     ApiOperation,
     MappedOperation,
     SchemaSnapshot,
@@ -62,16 +63,19 @@ def _fields(
     found = []
     before_ids = {field.id for field in left.fields}
     for field in left.fields:
-        if field.name not in names and field.id not in names:
-            continue
         later = _by_id(right.fields, field.id)
         field_key = f"{key}.{field.id}"
-        if later is None:
-            change = "field_moved" if _locate(after, field.id) is not None else "field_removed"
-            found.append(_change(field_key, change))
+        if field.name not in names and field.id not in names:
+            # A create call without this field starts to fail, so it counts although unmapped.
+            if later is not None and later.required_on_create and not field.required_on_create:
+                found.append(_change(field_key, "required_on_create"))
+        elif later is None:
+            # Field IDs can be wire names that many resources share. Only a new place is a move.
+            moved = _places(after, field.id) - _places(before, field.id)
+            found.append(_change(field_key, "field_moved" if moved else "field_removed"))
         else:
             found.extend(_field_delta(field_key, field, later))
-    found.extend(_new_fields(key, right, names, before_ids, before))
+    found.extend(_new_fields(key, right, names, before_ids))
     return found
 
 
@@ -97,18 +101,14 @@ def _field_delta(key: str, before: ApiField, after: ApiField) -> list[Change]:
 
 
 def _new_fields(
-    key: str,
-    right: ApiOperation,
-    names: set[str],
-    before_ids: set[str],
-    before: SchemaSnapshot,
+    key: str, right: ApiOperation, names: set[str], before_ids: set[str]
 ) -> list[Change]:
     found = []
-    known = _all_ids(before)
     for field in right.fields:
-        if field.id in before_ids or field.id in known:
+        if field.id in before_ids:
             continue
-        if field.required_on_create or field.required:
+        # A required field of a response is only one that is always present.
+        if field.required_on_create or (field.required and right.method != "GET"):
             found.append(_change(f"{key}.{field.id}", "required_on_create"))
         elif field.name in names or field.id in names:
             found.append(_change(f"{key}.{field.id}", "new_optional_field"))
@@ -128,18 +128,30 @@ def _filters(
         filter_key = f"{key}.filter.{item.id}"
         if later is None:
             found.append(_change(filter_key, "filter_removed"))
-        elif later.name != item.name:
-            found.append(_change(filter_key, "filter_renamed"))
+        else:
+            found.extend(_filter_delta(filter_key, item, later))
     return found
 
 
-def _locate(snapshot: SchemaSnapshot, field_id: str) -> tuple[ApiOperation, str] | None:
-    for resource in snapshot.resources:
-        for operation in resource.operations:
-            for field in operation.fields:
-                if field.id == field_id:
-                    return operation, field.id
-    return None
+def _filter_delta(key: str, before: ApiFilter, after: ApiFilter) -> list[Change]:
+    found = []
+    if before.name != after.name:
+        found.append(_change(key, "filter_renamed"))
+    if before.type != after.type:
+        found.append(_change(key, "filter_retyped"))
+    if before.enum and after.enum and set(before.enum) - set(after.enum):
+        found.append(_change(key, "enum_narrowed"))
+    return found
+
+
+def _places(snapshot: SchemaSnapshot, field_id: str) -> set[tuple[str, str]]:
+    """The operations that have the field."""
+    return {
+        (resource.resource, operation.operation)
+        for resource in snapshot.resources
+        for operation in resource.operations
+        if _by_id(operation.fields, field_id) is not None
+    }
 
 
 def _find(snapshot: SchemaSnapshot, resource: str, operation: str) -> ApiOperation | None:
@@ -157,15 +169,6 @@ def _by_id(fields: tuple[ApiField, ...], field_id: str) -> ApiField | None:
         if field.id == field_id:
             return field
     return None
-
-
-def _all_ids(snapshot: SchemaSnapshot) -> set[str]:
-    return {
-        field.id
-        for resource in snapshot.resources
-        for operation in resource.operations
-        for field in operation.fields
-    }
 
 
 def _change(key: str, name: str) -> Change:

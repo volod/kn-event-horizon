@@ -26,6 +26,7 @@ def intent_row(catalog: InterchangeContract, provenance: Provenance, write: Writ
         counterpart_id=write.binding.counterpart_id,
         plan_version=_plan_version(write),
         resource=write.binding.resource,
+        class_id=write.binding.class_id,
         counterpart_key=write.binding.counterpart_key,
         binding_version=write.binding.binding_version,
         field_id=write.field_id,
@@ -52,12 +53,14 @@ def intent_row(catalog: InterchangeContract, provenance: Provenance, write: Writ
 
 
 def _plan_version(write: Write) -> str:
+    """One plan holds one change of one counterpart object. Its approval covers only that."""
     return digest(
         {
             "after": write.after.digest,
             "base": write.base.digest,
             "binding": write.binding.binding_version,
             "field": write.field_id,
+            "key": write.binding.counterpart_key,
             "kind": "sync-plan",
             "resource": write.binding.resource,
         }
@@ -97,6 +100,7 @@ def sync_row(intent: Intent, observed: ValueHash, state: str) -> FieldSync:
     return FieldSync(
         counterpart_id=operation.counterpart_id,
         resource=operation.resource,
+        class_id=operation.class_id,
         counterpart_key=operation.counterpart_key,
         binding_version=operation.binding_version,
         field_id=operation.field_id,
@@ -114,6 +118,7 @@ def receipt_row(intent: Intent, observed: ValueHash, state: str, outcome: str) -
         counterpart_id=operation.counterpart_id,
         plan_version=operation.plan_version,
         resource=operation.resource,
+        class_id=operation.class_id,
         counterpart_key=operation.counterpart_key,
         binding_version=operation.binding_version,
         field_id=operation.field_id,

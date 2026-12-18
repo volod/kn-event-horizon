@@ -1,28 +1,55 @@
 """InvenTree access helpers in scripts/shared/inventree*.sh, run against stubbed tools.
 
-The named test and candidate stacks are in test_inventree_stacks_shell.py.
+The vl-itree checkout of a host is in test_inventree_dev_shell.py, and the named test and candidate
+stacks are in test_inventree_stacks_shell.py.
 """
 
 import json
 import re
+import subprocess
 from pathlib import Path
 
-from tests.scripts.inventree_shell_support import TOKEN, VIEW_ROLES, calls, checkout, mode, run
+from tests.scripts.inventree_shell_support import (
+    RELEASE_TAG,
+    TOKEN,
+    VIEW_ROLES,
+    calls,
+    checkout,
+    head,
+    mode,
+    run,
+)
 
 HEX_PASSWORD = re.compile(r"^INVENTREE_DB_PASSWORD=[0-9a-f]{64}$", re.MULTILINE)
 DEV_LINES = (
     "INVENTREE_BIND_ADDR=127.0.0.1",
     "INVENTREE_HTTP_PORT=18080",
     "INVENTREE_HTTPS_PORT=18443",
-    "INVENTREE_SITE_URL=https://localhost:18443",
+    "INVENTREE_SITE_URL=https://inventree.localhost:18443",
     "INVENTREE_TLS_MODE=internal",
     "INVENTREE_DB_HOST_PORT=15433",
 )
 
 
+def _prepare(tmp_path: Path, repo: Path, **env: str) -> subprocess.CompletedProcess[str]:
+    """Prepare the fake checkout, whose release tag is the pinned release."""
+    pin = {"KN_TEST_PIN_COMMIT": head(repo, RELEASE_TAG)}
+    return run(tmp_path, f'kn_inventree_dev_prepare "{repo}"', **{**pin, **env})
+
+
+def test_the_fakes_never_read_the_checkouts_env_file(tmp_path: Path) -> None:
+    root = tmp_path / "checkout"
+    root.mkdir()
+    (root / ".env").write_text("DATA_DIR=.data\nKN_INVENTREE_URL=https://owner.example.com\n")
+    result = run(
+        tmp_path, 'printf "%s %s" "$DATA_DIR" "$(kn_inventree_url)"', PROJECT_ROOT=str(root)
+    )
+    assert result.stdout == f"{tmp_path / 'data'} https://inventree.localhost:18443"
+
+
 def test_prepare_writes_a_private_loopback_configuration_and_validates_it(tmp_path: Path) -> None:
     repo = checkout(tmp_path)
-    result = run(tmp_path, f'kn_inventree_dev_prepare "{repo}"')
+    result = _prepare(tmp_path, repo)
 
     assert result.returncode == 0, result.stderr
     local = repo / ".env"
@@ -40,11 +67,11 @@ def test_prepare_keeps_a_matching_file_and_refuses_other_ports(tmp_path: Path) -
     repo = checkout(tmp_path)
     local = repo / ".env"
     local.write_text("INVENTREE_DB_PASSWORD=" + "b" * 64 + "\n" + "\n".join(DEV_LINES) + "\n")
-    kept = run(tmp_path, f'kn_inventree_dev_prepare "{repo}"')
+    kept = _prepare(tmp_path, repo)
     assert kept.returncode == 0, kept.stderr
     assert "b" * 64 in local.read_text()
 
-    other = run(tmp_path, f'kn_inventree_dev_prepare "{repo}"', KN_INVENTREE_DEV_HTTPS_PORT="19443")
+    other = _prepare(tmp_path, repo, KN_INVENTREE_DEV_HTTPS_PORT="19443")
     assert other.returncode == 1
     assert "INVENTREE_HTTPS_PORT=19443" in other.stderr
 
@@ -53,7 +80,7 @@ def test_prepare_adds_a_missing_setting_to_an_earlier_file(tmp_path: Path) -> No
     repo = checkout(tmp_path)
     local = repo / ".env"
     local.write_text("INVENTREE_DB_PASSWORD=" + "c" * 64 + "\n" + "\n".join(DEV_LINES[:-1]) + "\n")
-    added = run(tmp_path, f'kn_inventree_dev_prepare "{repo}"')
+    added = _prepare(tmp_path, repo)
     assert added.returncode == 0, added.stderr
     assert local.read_text().splitlines()[-1] == "INVENTREE_DB_HOST_PORT=15433"
 
@@ -65,16 +92,12 @@ def test_prepare_refuses_a_relative_path_another_directory_and_a_remote_url(
     for script, message in (
         ("kn_inventree_dev_prepare vl-itree", "absolute path"),
         (f'kn_inventree_dev_prepare "{tmp_path}"', "not a vl-itree checkout"),
-        ('kn_inventree_dev_prepare ""', "VL_ITREE_DIR"),
+        ('kn_inventree_dev_prepare ""', "KN_VL_ITREE_DIR"),
     ):
         result = run(tmp_path, script)
         assert result.returncode == 1
         assert message in result.stderr
-    remote = run(
-        tmp_path,
-        f'kn_inventree_dev_prepare "{repo}"',
-        KN_INVENTREE_URL="https://inventree.lan:8443",
-    )
+    remote = _prepare(tmp_path, repo, KN_INVENTREE_URL="https://inventree.lan:8443")
     assert remote.returncode == 1
     assert "another node" in remote.stderr
     assert not (repo / ".env").exists()
@@ -147,6 +170,23 @@ def test_check_refuses_write_rights_staff_and_a_missing_role(tmp_path: Path) -> 
         result = run(tmp_path, "kn_inventree_check", KN_TEST_ROLES=json.dumps(roles), **access)
         assert result.returncode != 0
         assert "view-only" in result.stderr
+
+
+def test_check_refuses_roles_beyond_the_three(tmp_path: Path) -> None:
+    roles = {"username": "kn-exchange", "roles": {**VIEW_ROLES, "sales_order": ["view"]}}
+    result = run(
+        tmp_path, "kn_inventree_check", KN_TEST_ROLES=json.dumps(roles), **_with_access(tmp_path)
+    )
+    assert result.returncode == 1
+    assert "sales_order: view is not allowed" in result.stderr
+
+
+def test_check_sends_no_token_when_the_profile_is_refused(tmp_path: Path) -> None:
+    script = 'kn_inventree_fingerprint() { printf "%064d" 0; }\nkn_inventree_check absent-instance'
+    result = run(tmp_path, script, **_with_access(tmp_path))
+    assert result.returncode == 1
+    assert "interchange/inventree/instances/absent-instance.yaml" in result.stderr
+    assert not [line for line in calls(tmp_path) if line.startswith("curl|")]
 
 
 def test_check_warns_on_another_release_and_refuses_plain_http_or_missing_files(

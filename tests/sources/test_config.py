@@ -155,6 +155,18 @@ def test_prefetched_package_rejects_drive_configuration(tmp_path: Path) -> None:
             "/rights/owner_export_approval_reference",
         ),
         ("adapter", ("raw", "redistribution"), "permitted", "/raw/redistribution"),
+        (
+            "adapter",
+            ("exchange", "field_ownership"),
+            [{"resource": "part", "field_id": "part.mpn", "owner": "shared"}],
+            "/exchange/field_ownership/0/owner",
+        ),
+        (
+            "adapter",
+            ("exchange", "field_ownership"),
+            [{"field_id": "part.mpn", "owner": "kn"}],
+            "/exchange/field_ownership/0/resource",
+        ),
     ],
 )
 def test_invalid_shapes_report_exact_paths(
@@ -258,7 +270,10 @@ def test_counterpart_export_shape(tmp_path: Path) -> None:
     config = read_document(CONFIGS / "adapter.yaml")
     config["exchange"] = {
         "direction": "bidirectional",
-        "field_ownership": [{"field_id": "description", "owner": "counterpart"}],
+        "field_ownership": [
+            {"resource": name, "field_id": "part.mpn", "owner": "counterpart"}
+            for name in ("part", "manufacturer_part")
+        ],
         "export_profile": "fixture-export",
         "write_approval_reference": "fixture-write-review",
     }

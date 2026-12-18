@@ -23,6 +23,12 @@
         "fieldId": "interchange.conflicts.claim_key"
       }
     },
+    "class_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "interchange.conflicts.class_id"
+      }
+    },
     "conflict_id": {
       "type": "string",
       "x-kn": {
@@ -207,6 +213,7 @@
     "kn_id",
     "counterpart_id",
     "resource",
+    "class_id",
     "counterpart_key",
     "opened_at",
     "detail_json",
@@ -231,6 +238,7 @@
         "interchange.conflicts.kn_id",
         "interchange.conflicts.counterpart_id",
         "interchange.conflicts.resource",
+        "interchange.conflicts.class_id",
         "interchange.conflicts.counterpart_key",
         "interchange.conflicts.opened_at",
         "interchange.conflicts.resolved_at",

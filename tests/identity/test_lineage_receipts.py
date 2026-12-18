@@ -16,6 +16,7 @@ def _receipt(receipt_id: str, rights: str, field_id: str = "part.unit_price") ->
     return {
         "action": "update",
         "binding_version": "1",
+        "class_id": "core.manufacturer_part",
         "counterpart_id": "fixture-counterpart",
         "counterpart_key": "part:1001",
         "field_id": field_id,
@@ -24,7 +25,7 @@ def _receipt(receipt_id: str, rights: str, field_id: str = "part.unit_price") ->
         "read_back_value": '"new"',
         "receipt_id": receipt_id,
         "recorded_at": "2026-06-03T14:00:00Z",
-        "resource": "core.manufacturer_part",
+        "resource": "manufacturer_part",
         "rights": rights,
         "sync_state": "in_sync",
         "written_value": '"new"',

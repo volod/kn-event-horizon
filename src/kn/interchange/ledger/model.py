@@ -1,4 +1,9 @@
-"""Row shapes for the exchange ledger. Ids and hashes are derived, not authored."""
+"""Row shapes for the exchange ledger. Ids and hashes are derived, not authored.
+
+`resource` is the counterpart's own resource name, such as `manufacturer_part`, and is part of
+every key. `class_id` is the interchange class of the bound KN object. It is in no key, because
+the binding and the field ID already decide it.
+"""
 
 from dataclasses import dataclass
 from datetime import datetime
@@ -59,6 +64,7 @@ class ValueHash:
 class Binding:
     counterpart_id: str
     resource: str
+    class_id: str
     counterpart_key: str
     kn_id: str
     binding_version: str
@@ -75,6 +81,7 @@ class Binding:
 class FieldOwner:
     counterpart_id: str
     resource: str
+    class_id: str
     field_id: str
     owner: str
     rights: str
@@ -84,6 +91,7 @@ class FieldOwner:
 class FieldSync:
     counterpart_id: str
     resource: str
+    class_id: str
     counterpart_key: str
     binding_version: str
     field_id: str
@@ -111,6 +119,7 @@ class Operation:
     counterpart_id: str
     plan_version: str
     resource: str
+    class_id: str
     counterpart_key: str
     binding_version: str
     field_id: str
@@ -142,6 +151,7 @@ class Conflict:
     kind: str
     counterpart_id: str
     resource: str
+    class_id: str
     counterpart_key: str
     field_id: str
     kn_id: str
@@ -163,6 +173,7 @@ class Receipt:
     counterpart_id: str
     plan_version: str
     resource: str
+    class_id: str
     counterpart_key: str
     binding_version: str
     field_id: str

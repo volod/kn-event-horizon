@@ -9,6 +9,11 @@ from sqlalchemy.engine import Connection
 
 from tests.integration.harness import IntegrationDatabase
 from tests.integration.review_support import review_database  # noqa: F401
+from tests.interchange.inventree.import_support import (  # noqa: F401
+    import_engine,
+    instance_profile,
+    instance_site,
+)
 
 
 @pytest.fixture

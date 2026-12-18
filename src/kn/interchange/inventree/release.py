@@ -93,7 +93,9 @@ def pin_differences(release: Release, versions_env: Path) -> list[str]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--root", type=Path, default=Path.cwd(), help="project root")
-    parser.add_argument("field", choices=("tag", "commit", "version", "api", "check-pins"))
+    parser.add_argument(
+        "field", choices=("tag", "commit", "repository", "version", "api", "check-pins")
+    )
     parser.add_argument("versions_env", nargs="?", type=Path, help="docker/versions.env to check")
     arguments = parser.parse_args(argv)
     logging.basicConfig(format="%(message)s", level=logging.INFO)
@@ -112,6 +114,7 @@ def main(argv: list[str] | None = None) -> int:
     values = {
         "tag": release.tag,
         "commit": release.commit,
+        "repository": release.repository,
         "version": release.version,
         "api": str(release.api_version),
     }

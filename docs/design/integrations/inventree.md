@@ -8,7 +8,7 @@ the [part and supply model](../spec.md#part-and-supply-model).
 
 | Instance ID | Description | Release policy |
 | --- | --- | --- |
-| `vl-itree` | The owner's InvenTree deployment, maintained in the [vl-itree repository](https://github.com/volod/vl-itree) | Released together with KN on one pinned target InvenTree release, the newest stable release at release time; currently `1.7.6` through the `vl-itree` release `v2.0.0` |
+| `vl-itree` | The owner's InvenTree deployment on the KN host, at `https://inventree.localhost:18443`, maintained in the [vl-itree repository](https://github.com/volod/vl-itree) | Released together with KN on one pinned target InvenTree release, the newest stable release at release time; currently `1.7.6` through the `vl-itree` release `v2.0.0` |
 
 Other instances use the same profile shape, need their own owner approval, and are probed on every
 session. Any instance can run a release other than the target.
@@ -16,7 +16,7 @@ session. Any instance can run a release other than the target.
 ## Target release
 
 The joint target is set by the `vl-itree` release tag
-[`v2.0.0`](https://github.com/volod/vl-itree/releases/tag/v2.0.0) (commit `5cbbd3f`). Its
+[`v2.0.0`](https://github.com/volod/vl-itree/releases/tag/v2.0.0) (commit `d94ec75`). Its
 `docker/versions.env` is the source of the pins below. The `inventree` section of
 `deploy/versions.yaml` in KN records the release tag, its commit, the target versions, and these
 pins, and `tests/interchange/inventree/test_release.py` checks that this table agrees with it.
@@ -33,7 +33,8 @@ The digests are multi-arch index digests. On 2026-12-16 the InvenTree `1.7.6` di
 floating `stable` tag. InvenTree `1.7.6` declares API version 570 in its `api_version.py`, as 1.7.3
 did, and the probe confirms the value the instance reports. Between 1.7.3 and 1.7.6 the official
 Compose recipe, `.env` template, `Caddyfile`, Django settings, and the company, part, and common
-serializers are unchanged, and no database migration was added. `v2.0.0` keeps the images of
+serializers are unchanged, and no database migration was added. The owner's
+instance runs the checkout of this tag. `v2.0.0` keeps the images of
 `v1.0.0` and changes the repository layout and commands.
 
 ## The vl-itree deployment
@@ -68,19 +69,22 @@ exchange:
 - The repository documents the upgrade (including the one-time move from 1.x), restore, and the
   `kn-exchange` user and token in `docs/`.
 - No API user exists by default. The owner creates the `kn-exchange` user and its token.
-- Development uses a vl-itree checkout on the KN host, on loopback with ports 18443 and 18080 and
-  the database on 15433, and `make inventree-dev-access` creates the account there. The test
-  stack extracts the pinned release tag from that checkout as instance `kn-inventree-test` with
-  its own containers, network, data and ports, and a candidate release runs the same way as
-  `kn-inventree-candidate` for the upgrade check, so all three run on one host. Production runs
-  vl-itree on a separate node with its own endpoint, where the owner creates the account. KN
-  reaches either through the same variables
-  ([InvenTree instance setup](../../guide/inventree-instance.md)).
+- The `vl-itree` instance is a vl-itree checkout on the KN host, on loopback with ports 18443 and
+  18080 and the database on 15433. Its site URL is `https://inventree.localhost:18443`, its
+  certificate comes from the internal CA, and the CA root is in the host's trust store. Names
+  under `localhost` resolve to the host itself, so it needs no DNS or `/etc/hosts` entry. `make
+  inventree-dev-access` creates the account there. The test stack extracts the pinned release tag
+  from that checkout as instance `kn-inventree-test` with its own containers, network, data and
+  ports, and a candidate release runs the same way as `kn-inventree-candidate` for the upgrade
+  check, so all three run on one host. An instance on a separate node is supported through the
+  same variables, and its owner creates the account ([InvenTree instance
+  setup](../../guide/inventree-instance.md)).
 - KN never reads the InvenTree database directly; it uses only the REST API.
 
 ## vl-itree requirements
 
-`vl-itree` can run on another machine, so KN exchange requires the following of it. The owner
+`vl-itree` runs on the KN host today and can move to another machine, so KN exchange requires the
+following of it. The owner
 applies these changes in the `vl-itree` repository. The last column shows how `v2.0.0` meets
 each one.
 
@@ -98,15 +102,14 @@ each one.
 ## API facts the adapter relies on
 
 These facts come from the InvenTree documentation read on 2026-11-21 (`latest`, API version 582)
-and from the 1.7.3 source (API version 570), which 1.7.6 keeps. The schema-registry task confirms
-each one against
-the target release's captured snapshot before a profile uses it.
+and from the 1.7.3 source (API version 570), which 1.7.6 keeps. The facts that a profile uses were
+[verified on the target release](#verified-on-the-target-release).
 
 - `GET /api/` returns server information, including the software `version` and the integer
-  `apiVersion`. `GET /api/version/` returns `version.server` and `version.api` with commit
-  details.
-- The OpenAPI schema is generated with drf-spectacular. The probe confirms its download path
-  rather than assuming it.
+  `apiVersion`, also without a token. `GET /api/version/` returns `version.server` and
+  `version.api` with commit details, and refuses the `kn-exchange` token with 403.
+- The OpenAPI schema is generated with drf-spectacular and served at `GET /api/schema/`, as YAML or,
+  with `Accept: application/json`, as JSON (2.4 MB). Its descriptions follow `Accept-Language`.
 - Token authentication uses the header `Authorization: Token <token>`. A token is issued through
   `GET /api/user/me/token/` with basic authentication and is shown once. Basic authentication can be
   disabled on the server, and it is refused for users with MFA. OAuth2 scoped tokens are also
@@ -123,39 +126,62 @@ the target release's captured snapshot before a profile uses it.
   (`IsStaffOrReadOnlyScope`; confirmed on 1.7.6 by the test service seed). From 1.7.4, reading a
   model's metadata needs only its `view` permission, so a view-only user can read metadata
   bindings.
-- List endpoints require the `limit` query parameter, with offset pagination.
+- The three `kn-exchange` roles also cover data outside the boundary. On 1.7.6 a token with only
+  them reads contacts, addresses, users, purchase orders, and `/api/audit/`, and is refused stock,
+  stock locations, sales orders, and builds. The profile's resource allowlist, not the role, keeps
+  KN away from them.
+- The schema declares the `limit` query parameter of list endpoints as required, with offset
+  pagination. The 1.7.6 server also answers without it. KN always sends it.
 - `403` means permission denied and `409` means a locked object. API throttling maps to the
   `rate_limited` error code.
 - Parameters are generic: a parameter has `template`, `model_type`, `model_id`, `data`, and
   `data_numeric`. A template has `name`, `units`, `description`, `model_type`, `checkbox`, `choices`,
   `selectionlist`, `enabled`, and `unique`.
 - Several resources expose an `updated` field (supplier parts, price breaks, parameters, stock
-  items). Where a profile declares one, it becomes an `updated_since` cursor. Otherwise the
-  resource is listed in full and compared by record hash.
+  items). Only stock items can be filtered by it (`updated_after`, `updated_before`). Supplier parts
+  and parameters can be ordered by it, so a profile can read them newest first up to the last
+  seen time. Price breaks can do neither. Every other resource is listed in full and compared by
+  record hash.
+- Creating a manufacturer part or a supplier part requires `part`, an existing InvenTree part.
+  Creating a company requires `name` and `currency`.
 - `/api/audit/` is a read-only audit log. It can supply an optional change feed.
 
 ## Resource mapping
 
-Endpoints are those of the latest documentation. The target-release profile records the confirmed
-paths.
+The target-release profile, `interchange/inventree/profiles/api-570.yaml`, records the confirmed
+endpoints and maps every field that KN reads to an interchange field ID, or gives the reason why not
+([adapter profile](../../impl/current/inventree-exchange.md#adapter-profile)). A field without an
+interchange field ID stays with the counterpart.
 
 | InvenTree resource | Endpoint | KN class and fields | Default owner | Notes |
 | --- | --- | --- | --- | --- |
-| Company | `/api/company/` | Organization with roles from `is_manufacturer`, `is_supplier`, and `is_customer`; name, description, website, currency, `tax_id` | `kn` for manufacturer and supplier facts; `counterpart` for `is_customer` and `is_internal` | Customer companies are read only as roles, and they are never exported |
+| Company | `/api/company/` | Organization with roles from `is_manufacturer`, `is_supplier`, and `is_customer`; name, website, `tax_id` | `kn` for manufacturer and supplier facts; `counterpart` for `is_customer`, `is_internal`, currency, description, and link, which have no interchange field | Customer companies are read only as roles, and they are never exported. KN sets the currency once, because a create call needs it |
 | Contact, Address | `/api/company/contact/`, `/api/company/address/` | Not exchanged, apart from a company's country | - | Personal data is excluded |
-| ManufacturerPart | `/api/company/part/manufacturer/` | Manufacturer part: legal manufacturer and `MPN`, description, link | `kn` | Identity key; `barcode_hash` is read-only |
-| SupplierPart | `/api/company/part/` | Supplier offer: supplier, `SKU`, packaging, `pack_quantity`, availability, `primary`, link | `kn`, except `primary` (`counterpart`) | `primary` marks the owner's preferred supplier |
-| SupplierPriceBreak | `/api/company/price-break/` | Price observation: quantity, price, currency, observed time | `kn` | Exported only when the source licence permits redistribution; needs the `purchase_order` role, not `pricing` |
-| ParameterTemplate, Parameter | Generic parameter resources | Attribute-dictionary field ID, unit, value, and qualifier, for parts, manufacturer parts, supplier parts, and companies | `kn` for templates KN creates; `counterpart` otherwise | Units must match the attribute dictionary or the value is reported |
+| ManufacturerPart | `/api/company/part/manufacturer/` | Manufacturer part: legal manufacturer and `MPN`, description; link as a document reference | `kn`, except the link (`counterpart`) | Identity key; `barcode_hash` is read-only. KN adds its documents as attachments. Single-valued compliance, lifecycle, physical, and trade fields go to parameters |
+| SupplierPart | `/api/company/part/` | Supplier offer: supplier, `SKU`, packaging, `pack_quantity`, availability, `primary`, link | `kn`, except `primary` and availability (`counterpart`) | `primary` marks the owner's preferred supplier. Availability is an observation that becomes stale, so KN reads it and does not write it. InvenTree has no orderable variant: the offer names the manufacturer part of its variant |
+| SupplierPriceBreak | `/api/company/price-break/` | Price observation: quantity, price, currency, observed time | `kn`, except the observed time, which the server sets | Read with customer class `account`, because it is the price that the owner gets. Allowlisted as `supplier_price_break`; exported only when the source licence permits redistribution; needs the `purchase_order` role, not `pricing` |
+| ParameterTemplate, Parameter | Generic parameter resources | Attribute-dictionary field ID, unit, value, and qualifier, for parts, manufacturer parts, supplier parts, and companies | `kn` for templates KN creates; `counterpart` otherwise | Units must match the attribute dictionary or the value is reported. The qualifier, conditions, and limits go to the parameter's metadata |
 | PartCategory | `/api/part/category/` | Concept in a KN classification scheme through an analyst crosswalk | `counterpart` | Category creation is off by default |
 | Part | `/api/part/` | The owner's internal part, bound to a product model or manufacturer part; `IPN`, name, units, revision, `active`, `consumable` | `counterpart` | Part creation is off by default |
-| Attachment | `/api/attachment/` | Document reference by link and hash | `kn` for links KN adds | Files are uploaded only when the licence permits |
+| Attachment | `/api/attachment/` | Document reference by link and hash | `kn` for links KN adds | The hash and the other document facts go to the attachment's metadata. Files are uploaded only when the licence permits |
 | Tag | `/api/tag/` and `tags` fields | Tag concept | `counterpart` | List filter `tag_name` |
-| StockItem, StockLocation | `/api/stock/`, `/api/stock/location/` | Optional read-only aggregate availability per part | `counterpart` | Never written; serials, owners, and customers are excluded |
+| StockItem, StockLocation | `/api/stock/`, `/api/stock/location/` | Optional read-only aggregate availability per part; not mapped in `api-570` | `counterpart` | The interchange contract observes only the stock of supplier offers. Never written; serials, owners, and customers are excluded |
 | Orders, builds, users, notes | Various | Not exchanged | - | Outside the boundary |
 
-The binding location is the model's plugin metadata under a `kn` key when the target release
-exposes metadata for that model. In every case the exchange ledger holds the binding.
+The binding location is the model's plugin metadata under a `kn` key, `{"kn": {"kn_id": ...,
+"binding_version": ...}}`, when the target release exposes metadata for that model, which 1.7.6 does
+for every model that KN writes except the supplier price break. In every case the exchange ledger
+holds the binding. InvenTree copies metadata when a person duplicates an object, so the key proves
+nothing without the ledger binding of exactly that object: an import reports such an object as a
+copy.
+
+An import identifies objects by their natural keys, which make two records one object by
+definition: the legal manufacturer and the exact MPN of a manufacturer part, the supplier and the
+SKU of a supplier part, and the URI of a document. InvenTree has no orderable variant, so KN reads
+the variant of a supplier part as its manufacturer part in the stated packaging. A company that
+neither makes nor sells a listed part is a customer of the owner and is never imported. An internal
+part stands for its one manufacturer part; with none or several, it binds to nothing. The
+[read import](../../impl/current/inventree-exchange.md#read-import) has the rules.
 
 Values the owner entered in InvenTree carry the `owner_entered` source rank, the highest in the
 [update policy](../spec.md#update-policy). They win over manufacturer and distributor data and are
@@ -166,11 +192,11 @@ counterpart-owned fields, InvenTree is the only source.
 ## Diff-classifier fixtures
 
 No profile supports releases before the target. These documented InvenTree API changes are the
-kinds of change a future release can bring, so each one becomes a schema-diff fixture for the
-classifier. API numbers come from the server's `api_version.py` history. Every entry except API
-579 is part of the 1.7.6 target (API 570). API 579 comes after it, so it is the first known change
-that the
-next upgrade check meets.
+kinds of change a future release can bring, so each one is a schema-diff fixture for the classifier
+in `tests/fixtures/inventree/schema-changes.json`, except the token format, which no schema
+describes. API numbers come from the server's `api_version.py` history. Every entry except API 579
+is part of the 1.7.6 target (API 570). API 579 comes after it, so it is the first known change that
+the next upgrade check meets.
 
 | Version | Change | Expected class |
 | --- | --- | --- |
@@ -182,18 +208,27 @@ next upgrade check meets.
 | API 579 | `barcode_hash` became read-only on ManufacturerPart | `breaking` when the field is written |
 | Release 1.6.0 | Token v2 format | Authentication change reported by the upgrade check |
 
-## Verification items
+## Verified on the target release
 
-The schema-registry task and the first `vl-itree` read run confirm these before the target profile
-is reviewed:
+Checked on 2026-12-17 on the KN test stack with the view-only `kn-exchange` token. `make
+test-inventree` repeats the checks of the version, image, digest, metadata, and undeclared fields.
 
-- that the instance reports version `1.7.6` and API version 570, and that its image digest
-  matches the [target release](#target-release);
-- the OpenAPI download path and whether the instance permits schema download;
-- the metadata endpoints per model;
-- which resources expose `updated` and support filtering on it;
-- the role permissions that the `kn-exchange` user needs for reading and for each export profile,
-  starting from the roles in the [vl-itree requirements](#vl-itree-requirements);
-- whether site-wide MFA enforcement is on, since token issuance follows MFA rules from 1.7.1;
-- the HTTPS site URL of `vl-itree`, its certificate mode, and the CA certificate KN must trust,
-  with its SHA-256 fingerprint.
+| Item | Result on 1.7.6 |
+| --- | --- |
+| Version and image | `GET /api/` reports version `1.7.6` and API version 570. The server container runs the pinned tag and digest |
+| Schema download | `GET /api/schema/` answers 200 with and without a token, and 401 with an invalid token. The test stack and `vl-itree` give the same normalized digest |
+| Metadata | `GET /api/metadata/{model}/{id}/` answers 200 for `company`, `manufacturerpart`, `supplierpart`, `parametertemplate`, `parameter`, `partcategory`, `part`, and `attachment`. `supplierpricebreak` answers 500 because the model has no metadata, so its binding is only in the ledger. `tag` is not checked: the seed has no tag |
+| `updated` | Supplier parts, price breaks, parameters, and stock items have the field. See [the API facts](#api-facts-the-adapter-relies-on) for filters and ordering |
+| Update cursors | The server orders supplier parts and parameters by `updated`, newest first |
+| Undeclared fields | A supplier part list returns `available`, `availability_updated`, and `on_order`. The schema declares them only for an update, where `available` is writable |
+| Tags | `tags` is in no list by default. The part and supplier part lists return it with `tags=true`, and the schema declares that parameter only for parts |
+| Read roles | The three view roles read the ten resources of the `vl-itree` profile. Stock and stock locations answer 403. The schema names the roles of each call as OAuth2 scopes |
+| MFA | `GET /api/settings/global/LOGIN_ENFORCE_MFA/` is readable with the token and is `false` on the test stack |
+
+Still open:
+
+- the roles that each export profile needs, which the write export confirms with a write account on
+  the test stack;
+- `LOGIN_ENFORCE_MFA` on `vl-itree`, which its first read run confirms. Its URL, certificate mode,
+  and CA fingerprint are in
+  [record 0101](../../impl/records/0101-inventree-exchange-provide-inventree-instance-access.md).

@@ -73,7 +73,7 @@ successors. The view lists, in this order:
 | `records` | Linked and claimed source records with `last_seen` and every version: fetch ID, archive record ID, code digest, field hashes, change set and later sightings |
 | `claims`, `confirmations`, `evidence` | Claims about covered objects in field and recording order, their confirmations, and the evidence rows both cite |
 | `facts`, `outcomes`, `review_items`, `review_decisions` | Current fact versions of the audience, the selection outcome of each evaluated claim, and the review items and decisions the facts name |
-| `receipts` | Outbound exchange receipts for covered objects, in time order: action, outcome, sync state, written value and read-back value |
+| `receipts` | Outbound exchange receipts for covered objects, in time order: counterpart resource, interchange class, action, outcome, sync state, written value and read-back value |
 | `withheld`, `gaps` | Counts of rows withheld by rights, and broken references in the chain |
 
 A claim about a split object belongs to the successor that now holds its source record, so each

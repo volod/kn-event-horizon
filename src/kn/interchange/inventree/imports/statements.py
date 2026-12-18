@@ -1,0 +1,197 @@
+"""Turn one listed object into claim statements through its adapter profile.
+
+Each native value becomes the wire form of its interchange field. A value that KN wrote earlier is
+left out. A value that does not fit the field is reported and left out; the other fields of the
+object stay. A field that the response does not have is not stated.
+"""
+
+from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass, field
+from datetime import datetime
+from typing import Any
+
+from pydantic import JsonValue
+
+from kn.archive.model import Metadata
+from kn.evidence.policy import UpdatePolicy
+from kn.evidence.records import Time
+from kn.identity.model import SourceKey
+from kn.identity.tracking.delivery import Delivery, SetItem, SetStatement, Statement
+from kn.identity.tracking.fields import Fields
+from kn.interchange.import_values import typed_value
+from kn.interchange.inventree.capture import RIGHTS
+from kn.interchange.inventree.imports.batch import Item
+from kn.interchange.inventree.imports.echo import Echoes
+from kn.interchange.inventree.imports.report import ImportReport
+from kn.interchange.inventree.imports.wire import Wire, wire_value
+from kn.interchange.inventree.mapping import FieldMapping
+from kn.interchange.model import InterchangeContract
+from kn.review.model import digest
+
+ACCUMULATE = "accumulate"
+VALUE = "value_invalid"
+# The KN ID behind a reference field, or None when that object is not resolved.
+type Refer = Callable[[FieldMapping, Item], str | None]
+
+
+@dataclass(frozen=True, slots=True)
+class Stated:
+    """One stated value of one field, ready to be typed."""
+
+    field_id: str
+    wire: Wire
+    locator: str
+    original: str | None = None
+
+
+@dataclass(slots=True)
+class Reading:
+    """What one object states. `echoed` fields hold what KN wrote."""
+
+    stated: list[Stated] = field(default_factory=list)
+    # Fields whose complete membership the object states, also when it is empty.
+    sets: dict[str, str] = field(default_factory=dict)
+    echoed: set[str] = field(default_factory=set)
+
+
+@dataclass(frozen=True, slots=True)
+class StatementBuilder:
+    contract: InterchangeContract
+    policies: Mapping[str, UpdatePolicy]
+    echoes: Echoes
+    report: ImportReport
+    refer: Refer
+    adapter_digest: str
+    before: int | None
+
+    def read(self, item: Item, mappings: Iterable[FieldMapping], record: SourceKey) -> Reading:
+        """The fields of one object that are evidence."""
+        result = Reading()
+        history = self.echoes.history(record, self.before)
+        for mapping in mappings:
+            if mapping.native not in item.native:
+                continue
+            locator = f"{item.pointer}/{mapping.native}"
+            if self.is_set(mapping.field_id):
+                result.sets.setdefault(mapping.field_id, locator)
+            value = item.native[mapping.native]
+            if mapping.values:
+                # A flag states one member of a set, or nothing.
+                if value is not True:
+                    continue
+                value = mapping.values[0]
+            stated = self._stated(item, mapping, value, locator)
+            if stated is None:
+                result.sets.pop(mapping.field_id, None)
+            elif self._echo(item, mapping, stated, history):
+                result.echoed.add(mapping.field_id)
+                self.report.echoes[item.resource] += 1
+            else:
+                result.stated.append(stated)
+        for name in result.echoed - {stated.field_id for stated in result.stated}:
+            result.sets.pop(name, None)
+        return result
+
+    def constant(self, field_id: str, value: Wire, item: Item) -> Stated:
+        """A value that the adapter profile adds to every object of a kind."""
+        return Stated(field_id, value, item.pointer or "/")
+
+    def is_set(self, field_id: str) -> bool:
+        policy = self.policies.get(field_id)
+        return policy is not None and policy.mode == ACCUMULATE
+
+    def delivery(
+        self,
+        record: SourceKey,
+        capture: Metadata,
+        reading: Reading,
+        *,
+        parent: SourceKey | None = None,
+        conditions: Mapping[str, JsonValue] | None = None,
+        updated: datetime | None = None,
+        event: datetime | None = None,
+    ) -> Delivery:
+        """`event` is when an observation was made. An object's own update time is not one: it
+        moves with every change, and the unchanged fields would look new."""
+        context: dict[str, Any] = {"conditions": dict(conditions or {})}
+        if event is not None:
+            context["event"] = Time(at=event, precision="minute")
+        return Delivery(
+            record=record,
+            parent=parent,
+            source_updated_at=updated,
+            ordering="fetch",
+            fetch_id=capture.fetch_id,
+            archive_record_id=capture.record_id,
+            fetched_at=capture.fetched_at,
+            origin_uri=capture.origin_uri,
+            locator_kind="json_pointer",
+            rights=RIGHTS,
+            code_digest=capture.code_sha256,
+            contract_digest=self.adapter_digest,
+            assertion_type="declared",
+            evidence_class="primary",
+            statements=tuple(self._scalars(reading, context)),
+            sets=tuple(self._sets(reading, context)),
+        )
+
+    def _stated(
+        self, item: Item, mapping: FieldMapping, value: object, locator: str
+    ) -> Stated | None:
+        spec = self.contract.fields_by_id[mapping.field_id]
+        if mapping.reference is not None and value is not None:
+            kn_id = self.refer(mapping, item)
+            if kn_id is None:
+                return None
+            return Stated(mapping.field_id, kn_id, locator, str(value))
+        try:
+            wire = wire_value(value, spec)
+            if wire is not None:
+                typed_value(wire, spec)
+        except (ValueError, ArithmeticError):
+            self.report.ignore(item.resource, item.key, mapping.native, VALUE)
+            return None
+        return Stated(mapping.field_id, wire, locator, None if wire is None else str(value))
+
+    def _echo(self, item: Item, mapping: FieldMapping, stated: Stated, history: Fields) -> bool:
+        return self.echoes.is_echo(
+            item.resource, item.key, mapping.field_id, stated.wire, mapping.scale, history
+        )
+
+    def _scalars(self, reading: Reading, context: dict[str, Any]) -> Iterable[Statement]:
+        for item in reading.stated:
+            if not self.is_set(item.field_id):
+                value = None if item.wire is None else self._typed(item)
+                yield Statement(
+                    field_id=item.field_id,
+                    value=value,
+                    original_value=item.original,
+                    locator=item.locator,
+                    **context,
+                )
+
+    def _sets(self, reading: Reading, context: dict[str, Any]) -> Iterable[SetStatement]:
+        members: dict[str, dict[str, SetItem]] = {name: {} for name in reading.sets}
+        locators = dict(reading.sets)
+        for item in reading.stated:
+            if not self.is_set(item.field_id):
+                continue
+            found = members.setdefault(item.field_id, {})
+            locators.setdefault(item.field_id, item.locator)
+            if item.wire is not None:
+                member = SetItem(
+                    value=self._typed(item),
+                    original_value=item.original,
+                    locator=item.locator,
+                    **context,
+                )
+                found.setdefault(member.item_key, member)
+        for name, found in members.items():
+            yield SetStatement(field_id=name, locator=locators[name], items=tuple(found.values()))
+
+    def _typed(self, item: Stated) -> Any:
+        return typed_value(item.wire, self.contract.fields_by_id[item.field_id])
+
+
+def adapter_digest(document: Mapping[str, Any]) -> str:
+    return digest(dict(document))

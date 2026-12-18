@@ -33,6 +33,7 @@ CLASS_OF = {
     "field_retyped": "breaking",
     "field_read_only": "breaking",
     "filter_renamed": "breaking",
+    "filter_retyped": "breaking",
     "endpoint_moved": "breaking",
     "method_changed": "breaking",
     "enum_narrowed": "breaking",

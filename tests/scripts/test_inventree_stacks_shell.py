@@ -20,11 +20,12 @@ from tests.scripts.inventree_shell_support import (
 TEST_LINES = (
     "INVENTREE_HTTP_PORT=28080",
     "INVENTREE_HTTPS_PORT=28443",
-    "INVENTREE_SITE_URL=https://localhost:28443",
+    "INVENTREE_SITE_URL=https://inventree-test.localhost:28443",
     "INVENTREE_DB_HOST_PORT=25433",
     "ITREE_INSTANCE=kn-inventree-test",
 )
 CANDIDATE_LINES = (
+    "INVENTREE_SITE_URL=https://inventree-candidate.localhost:38443",
     "INVENTREE_HTTPS_PORT=38443",
     "INVENTREE_DB_HOST_PORT=35433",
     "ITREE_INSTANCE=kn-inventree-candidate",
@@ -83,6 +84,27 @@ def test_a_rerun_takes_the_tagged_files_and_keeps_env_and_data(tmp_path: Path) -
     assert (stack / ".data" / "volume").is_dir()
     assert (stack / "docker" / "versions.env").read_text() == "INVENTREE_TAG=1.7.6\n"
     assert not (stack / "docker" / "stale.yml").exists()
+
+
+def test_a_stack_from_before_its_own_host_name_is_moved_by_preparing_it_again(
+    tmp_path: Path,
+) -> None:
+    repo, stack = _prepared(tmp_path)
+    env = stack / ".env"
+    current = env.read_text()
+    site = "INVENTREE_SITE_URL=https://inventree-test.localhost:28443"
+    old = "INVENTREE_SITE_URL=https://localhost:28443"
+    env.write_text(current.replace(site, old))
+    refused = run(tmp_path, "kn_inventree_stack_check TEST")
+    assert refused.returncode == 1 and "inventree-test-prepare" in refused.stderr
+    script = f'kn_inventree_stack_prepare TEST "{repo}"'
+    moved = run(tmp_path, script, KN_TEST_PIN_COMMIT=head(repo, RELEASE_TAG))
+    assert moved.returncode == 0, moved.stderr
+    assert (env.read_text(), mode(env)) == (current, 0o600)
+    # A URL that KN did not write is never replaced.
+    env.write_text(current.replace(site, "INVENTREE_SITE_URL=https://other.lan:28443"))
+    kept = run(tmp_path, script, KN_TEST_PIN_COMMIT=head(repo, RELEASE_TAG))
+    assert kept.returncode == 1 and f"must set {site}" in kept.stderr
 
 
 def test_the_test_stack_refuses_another_commit_other_pins_or_a_missing_tag(tmp_path: Path) -> None:
@@ -184,7 +206,7 @@ def test_stack_access_uses_its_own_secrets_url_and_server(tmp_path: Path) -> Non
     secrets = tmp_path / "data" / "inventree-test" / "secrets"
     assert (secrets / "token").read_text() == TOKEN + "\n"
     assert not (tmp_path / "data" / "secrets" / "inventree" / "token").exists()
-    assert "https://localhost:28443" in result.stdout
+    assert "https://inventree-test.localhost:28443" in result.stdout
     log = "\n".join(calls(tmp_path))
     assert "kn-inventree-test-server" in log and "|rights=view|" in log
     assert f"itree|{stack}|export-ca {secrets / 'root-ca.crt'}" in log
@@ -213,7 +235,7 @@ def test_the_seed_writer_exists_only_in_the_named_stack(tmp_path: Path) -> None:
     assert "kn-inventree-test-server" in writer[0] and "-e KN_STAFF" in writer[0]
     seed = [line for line in calls(tmp_path) if line.startswith("python|")]
     assert seed == [
-        "python|-m kn.interchange.inventree.seed_command --url https://localhost:28443"
+        "python|-m kn.interchange.inventree.seed_command --url https://inventree-test.localhost:28443"
         f" --ca-file {secrets / 'root-ca.crt'} --token-file {token}"
         f" --catalogue {ROOT / 'tests/fixtures/inventree/seed/catalogue.json'} --verify-only"
     ]

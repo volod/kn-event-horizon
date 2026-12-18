@@ -22,7 +22,12 @@ from kn.interchange.inventree.client import (
 
 @pytest.mark.parametrize(
     "url",
-    ["https://localhost:28443/", "https://127.0.0.1:28443", "https://[::1]:38443"],
+    [
+        "https://localhost:28443/",
+        "https://inventree-test.localhost:28443",
+        "https://127.0.0.1:28443",
+        "https://[::1]:38443",
+    ],
 )
 def test_a_loopback_https_url_is_accepted(url: str) -> None:
     assert loopback_url(url) == url.rstrip("/")

@@ -15,7 +15,7 @@ from kn.interchange.ledger.errors import LedgerError
 from kn.interchange.load import load
 from tests.integration.ledger_fixtures import assert_ledger_snapshot, seed_ledger_fixture
 from tests.integration.test_model_baseline import _drain_references, _snapshot
-from tests.interchange.ledger_fixture import kn, representative
+from tests.interchange.ledger_fixture import RESOURCE, SECOND_RESOURCE, kn, representative
 
 pytestmark = pytest.mark.integration
 ROOT = Path(__file__).resolve().parents[2]
@@ -51,11 +51,15 @@ def test_database_refuses_a_second_active_binding_and_a_changed_replay(
     seed_ledger_fixture(connection)
     tables = {table.name: table for table in metadata(ledger_contract()).tables.values()}
     bindings = tables["bindings"]
-    active = dict(
-        connection.execute(sa.select(bindings).where(bindings.c.ended_at.is_(None)))
-        .mappings()
-        .one()
-    )
+    bound = {
+        str(row["resource"]): dict(row)
+        for row in connection.execute(
+            sa.select(bindings).where(bindings.c.ended_at.is_(None))
+        ).mappings()
+    }
+    assert set(bound) == {RESOURCE, SECOND_RESOURCE}
+    assert len({(row["kn_id"], row["counterpart_key"]) for row in bound.values()}) == 1
+    active = bound[RESOURCE]
     with (
         pytest.raises(IntegrityError, match="bindings_active_object_idx"),
         connection.begin_nested(),
@@ -91,12 +95,15 @@ def test_database_refuses_a_second_active_binding_and_a_changed_replay(
                 }
             )
         )
-        assert connection.scalar(sa.select(sa.func.count()).select_from(bindings)) == 5
+        assert connection.scalar(sa.select(sa.func.count()).select_from(bindings)) == 6
         probe.rollback()
     owners = tables["field_owners"]
     owner = dict(connection.execute(sa.select(owners).limit(1)).mappings().one())
     with pytest.raises(IntegrityError), connection.begin_nested():
         connection.execute(owners.insert().values(**{**owner, "field_id": None}))
+    second = "counterpart" if owner["owner"] == "kn" else "kn"
+    with pytest.raises(IntegrityError, match="field_owners"), connection.begin_nested():
+        connection.execute(owners.insert().values(**{**owner, "owner": second}))
     projected = project(representative(load(ROOT)), load(ROOT))
     changed = {name: [dict(row) for row in items] for name, items in projected.items()}
     changed["bindings"][0]["rights"] = "forbidden"

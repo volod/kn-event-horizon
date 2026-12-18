@@ -78,12 +78,13 @@ def _value(field: dict[str, Any], spec: FieldSpec) -> ClaimValue:
     reason = field.get("missing_reason")
     if isinstance(reason, str):
         return Missing(reason=cast(MissingReason, reason))
-    return _typed(field.get("value"), spec)
+    return typed_value(field.get("value"), spec)
 
 
-def _typed(
+def typed_value(
     raw: object, spec: FieldSpec
 ) -> TextValue | NumberValue | BooleanValue | DateValue | ObjectValue:
+    """The claim value of a value in wire form. ValueError when it does not fit the field."""
     if spec.value_kind == "boolean":
         if not isinstance(raw, bool):
             raise ValueError("boolean")

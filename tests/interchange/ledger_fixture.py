@@ -22,7 +22,10 @@ from kn.interchange.ledger.model import (
 from kn.interchange.model import InterchangeContract
 
 COUNTERPART = "fixture-counterpart"
-RESOURCE = "core.manufacturer_part"
+CLASS_ID = "core.manufacturer_part"
+RESOURCE = "manufacturer_part"
+# The same KN object is also bound to this resource, under the same counterpart key.
+SECOND_RESOURCE = "part"
 ACTIVE = "part:1001"
 REDIRECTED = "part:1002"
 MISSING = "part:1003"
@@ -45,6 +48,7 @@ class _Mapped:
     action: str = "update"
     loss: str | None = None
     attribution: str | None = None
+    resource: str = RESOURCE
 
 
 MAPPED = (
@@ -86,6 +90,22 @@ MAPPED = (
     ),
     _Mapped("part.keywords", "counterpart_changed", "counterpart", "restricted", None),
     _Mapped("part.revision", "kn_changed", "kn", "permitted", "resumable"),
+    _Mapped(
+        "part.mpn",
+        "counterpart_changed",
+        "counterpart",
+        "permitted",
+        None,
+        resource=SECOND_RESOURCE,
+    ),
+    _Mapped(
+        "part.manufacturer",
+        "kn_changed",
+        "kn",
+        "permitted",
+        "read_back_equal",
+        resource=SECOND_RESOURCE,
+    ),
 )
 
 
@@ -150,10 +170,12 @@ def _binding(
     ended: datetime | None,
     rights: str,
     name: str,
+    resource: str = RESOURCE,
 ) -> Binding:
     return Binding(
         counterpart_id=COUNTERPART,
-        resource=RESOURCE,
+        resource=resource,
+        class_id=CLASS_ID,
         counterpart_key=key,
         kn_id=kn_id,
         binding_version=version,
@@ -193,12 +215,24 @@ def _bindings() -> tuple[Binding, ...]:
             "missing",
         ),
         _binding(REDIRECTED, kn("a2"), "0", "closed", "none", None, ENDED, "unknown", "closed"),
+        _binding(
+            ACTIVE,
+            kn("a1"),
+            "1",
+            "active",
+            "none",
+            None,
+            None,
+            "permitted",
+            "second-resource",
+            SECOND_RESOURCE,
+        ),
     )
 
 
 def _owners() -> tuple[FieldOwner, ...]:
     return tuple(
-        FieldOwner(COUNTERPART, RESOURCE, field.field_id, field.owner, field.rights)
+        FieldOwner(COUNTERPART, field.resource, CLASS_ID, field.field_id, field.owner, field.rights)
         for field in MAPPED
     )
 
@@ -210,7 +244,8 @@ def _sync() -> tuple[FieldSync, ...]:
         rows.append(
             FieldSync(
                 COUNTERPART,
-                RESOURCE,
+                field.resource,
+                CLASS_ID,
                 ACTIVE,
                 "1",
                 field.field_id,
@@ -237,7 +272,8 @@ def _operations() -> tuple[Operation, ...]:
             Operation(
                 counterpart_id=COUNTERPART,
                 plan_version=plan_version,
-                resource=RESOURCE,
+                resource=field.resource,
+                class_id=CLASS_ID,
                 counterpart_key=ACTIVE,
                 binding_version="1",
                 field_id=field.field_id,
@@ -307,11 +343,13 @@ def _conflict(
     other_version: str | None = None,
     resolved: datetime | None = None,
     plan: str | None = None,
+    resource: str = RESOURCE,
 ) -> Conflict:
     return Conflict(
         kind=kind,
         counterpart_id=COUNTERPART,
-        resource=RESOURCE,
+        resource=resource,
+        class_id=CLASS_ID,
         counterpart_key=key,
         field_id=field_id,
         kn_id=kn_id,
@@ -323,7 +361,7 @@ def _conflict(
         plan_version=plan,
         detail=value_text({}),
         rights="permitted",
-        provenance=claim(f"conflict-{kind}"),
+        provenance=claim(f"conflict-{resource}-{kind}"),
     )
 
 
@@ -351,6 +389,7 @@ def _conflicts() -> tuple[Conflict, ...]:
         ),
         _conflict("ownership", ACTIVE, "part.keywords", kn("a1"), "1"),
         _conflict("review", ACTIVE, "part.manufacturer", kn("a1"), "1", plan="2"),
+        _conflict("review", ACTIVE, "part.manufacturer", kn("a1"), "1", resource=SECOND_RESOURCE),
     )
 
 
@@ -378,7 +417,8 @@ def _receipts(catalog: InterchangeContract) -> tuple[Receipt, ...]:
             Receipt(
                 counterpart_id=COUNTERPART,
                 plan_version="1",
-                resource=RESOURCE,
+                resource=field.resource,
+                class_id=CLASS_ID,
                 counterpart_key=ACTIVE,
                 binding_version="1",
                 field_id=field.field_id,
@@ -395,7 +435,7 @@ def _receipts(catalog: InterchangeContract) -> tuple[Receipt, ...]:
                 rights=field.rights,
                 contract_version=catalog.version,
                 contract_digest=catalog.digest,
-                provenance=claim(f"receipt-{field.field_id}"),
+                provenance=claim(f"receipt-{field.resource}-{field.field_id}"),
                 verification=_verification(field),
                 loss_kind=field.loss,
                 conflict_kind="version_mismatch" if conflict else None,

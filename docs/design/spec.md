@@ -1565,8 +1565,9 @@ compatibility report.
 input. It records bindings (KN ID to counterpart instance, resource, and key, with binding time
 and redirect state), per-field sync state, plans, and receipts. Sync state holds the last value KN
 wrote and its hash, the last counterpart value seen and its hash, and the field owner. Each mapped
-export field is owned by `kn` (KN may write it) or by the `counterpart` (KN only reads it). No
-field has two owners.
+export field is owned by `kn` (KN may write it) or by the `counterpart` (KN only reads it). One KN
+object can be bound to several resources of one counterpart, once to each. Ownership is declared
+per counterpart resource, and no field of a resource has two owners.
 
 **Echo suppression.** When an import reads a counterpart value equal to the last value KN wrote to
 that bound field, the value is an echo of KN's own data. It confirms the binding and creates no
@@ -1612,7 +1613,8 @@ profile, or it stays blocked for that field with the report.
 
 KN exchanges part, supply, and parameter knowledge with [InvenTree](https://inventree.org/)
 instances. The first counterpart is the owner's `vl-itree` instance
-([repository](https://github.com/volod/vl-itree)). It is released together with KN on one pinned
+([repository](https://github.com/volod/vl-itree)), which runs on the KN host from a local checkout
+of that repository. It is released together with KN on one pinned
 InvenTree release, the newest stable release at release time, so no earlier InvenTree release is
 supported. InvenTree is still a third-party application. Its releases, API, and schema change
 outside KN's control, and any instance can be upgraded on its own. Each instance has a non-secret
@@ -1625,7 +1627,7 @@ mapping and the `vl-itree` deployment facts.
 exact image tag and digest, and the `vl-itree` release tag that pins it. The KN test service, the
 reviewed schema snapshot, the adapter profile, and the `vl-itree` image reference all name the
 same release, and `deploy/versions.yaml` records all three values. The current target is
-InvenTree `1.7.6` (API version 570), pinned by the `vl-itree` release `v1.0.0`. The
+InvenTree `1.7.6` (API version 570), pinned by the `vl-itree` release `v2.0.0`. The
 [target release](integrations/inventree.md#target-release) table lists its image digests. That
 release meets the [vl-itree requirements](integrations/inventree.md#vl-itree-requirements): exact
 image pins, TLS, and a password guard. A later target passes the upgrade check first, and the owner
@@ -1636,7 +1638,9 @@ and the integer `apiVersion`. It then captures the instance's OpenAPI schema. Bo
 archived to WARC. The schema is normalized, and its digest is compared with the target release's
 reviewed snapshot. A mismatch means the instance changed outside the joint release. Reads continue
 only when the diff of the mapped subset is `compatible`, writes stop, and the compatibility report
-is raised to the operator. Earlier InvenTree API changes serve only as diff-classifier fixtures.
+is raised to the operator. A snapshot is reviewed when an adapter profile names its digest, and a
+capture never replaces it. The command `kn inventree probe` only reports and archives nothing.
+Earlier InvenTree API changes serve only as diff-classifier fixtures.
 
 **Upgrade check.** A new InvenTree release is adopted only after
 `kn inventree upgrade-check --release <tag>` passes. The check starts the candidate release in the
@@ -1666,7 +1670,8 @@ earlier come back as echoes and create no claim. The source has a resource allow
 `limit` pagination. It uses
 `updated_since` cursors where the profile declares them, and otherwise full listings compared by
 record hash. Identity resolves by binding first, then by `inventree:<instance>:<model>:<pk>`,
-then by MPN and manufacturer or by supplier and SKU, then by scored match. Imported values change
+then by a natural key (MPN and manufacturer, supplier and SKU, or a document's URI), then by scored
+match. Imported values change
 KN objects only through their update policies. A bound InvenTree object that disappears marks its
 binding `counterpart_missing`, and the report names it. KN does not delete its own object, and it
 does not recreate the InvenTree object without an approved plan.
@@ -1679,11 +1684,14 @@ then parameters. Each write is idempotent through bindings, read back, and compa
 is appended. Creating internal parts and categories is off by default. The owner can enable it per
 export profile.
 
-**Connectivity.** An instance can run on another machine. KN then reaches it only over HTTPS with
+**Connectivity.** The `vl-itree` instance listens on loopback and serves HTTPS as
+`https://inventree.localhost:18443`, with a certificate from a CA that is generated on the host and
+trusted there. Another instance can run on another machine. KN reaches either only over HTTPS with
 certificate verification. The instance profile may name a non-secret CA certificate file, such as
 the root of the instance proxy's internal CA, and verification is never disabled. KN connects by
 the host name of the instance's site URL, which is the name the certificate covers. Plain HTTP is
-allowed only over loopback or a private Docker network on the same host. A token never crosses a
+allowed only over loopback or a private Docker network on the same host, and `vl-itree` only
+redirects it to HTTPS. A token never crosses a
 network in plain HTTP.
 
 **Test service and fixtures.** The Compose `inventree` profile runs the target release, and the

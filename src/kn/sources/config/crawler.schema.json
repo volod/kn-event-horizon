@@ -477,6 +477,7 @@
       "properties": {
         "name": {"const": "inventree"},
         "review_reference": {"$ref": "#/$defs/token"},
+        "ca_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$(?!\\n)"},
         "resources": {
           "type": "array",
           "items": {
@@ -485,6 +486,7 @@
               "part",
               "manufacturer_part",
               "supplier_part",
+              "supplier_price_break",
               "parameter",
               "parameter_template",
               "part_category",
@@ -940,10 +942,11 @@
             "type": "object",
             "additionalProperties": false,
             "properties": {
+              "resource": {"$ref": "#/$defs/token"},
               "field_id": {"$ref": "#/$defs/token"},
-              "owner": {"enum": ["kn", "counterpart", "shared"]}
+              "owner": {"enum": ["kn", "counterpart"]}
             },
-            "required": ["field_id", "owner"]
+            "required": ["resource", "field_id", "owner"]
           },
           "minItems": 0,
           "uniqueItems": true

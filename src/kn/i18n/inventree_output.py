@@ -1,0 +1,89 @@
+"""Operator text for `kn inventree` and for the import of an instance by `kn source run`."""
+
+from collections.abc import Iterator
+
+from kn.i18n import Translator
+
+
+def inventree_result(translator: Translator, result: dict[str, object]) -> str:
+    """The versions and the status, or the class of a diff, with the changes that explain it."""
+    if "counts" in result:
+        return _profile(translator, result)
+    if "from_version" in result:
+        summary = translator.text("cli.inventree_diff", **result)
+    elif "run_id" in result:
+        summary = translator.text("cli.inventree_captured", **result)
+    else:
+        profile = result["profile"] or translator.text("cli.inventree_no_profile")
+        directions = result["schema_allows"]
+        assert isinstance(directions, list)
+        allows = ", ".join(directions) or translator.text("cli.inventree_allows_nothing")
+        summary = translator.text(
+            "cli.inventree_probe", **{**result, "profile": profile, "allows": allows}
+        )
+    changes = result["changes"]
+    assert isinstance(changes, list)
+    lines = (
+        translator.text(
+            "cli.inventree_change",
+            classification=change["classification"],
+            item=change["key"],
+            change=change["change"],
+        )
+        for change in changes
+    )
+    return "\n".join((summary, *lines))
+
+
+def import_lines(translator: Translator, result: dict[str, object]) -> Iterator[str]:
+    """What an instance import did and what needs attention. Other sources have no such lines."""
+    if "hint" in result:
+        yield translator.text("cli.source_import_hint", hint=result["hint"])
+    found = result.get("exchange")
+    if not isinstance(found, dict):
+        return
+    yield translator.text(
+        "cli.source_import",
+        claims=result["claim_count"],
+        bound=found["bound"],
+        echoes=found["echoes"],
+        loaded=_counts(found["loaded"]),
+    )
+    if items := ", ".join(found["counterpart_missing"]):
+        yield translator.text("cli.source_import_missing", items=items)
+    if items := ", ".join(found["duplicates"]):
+        yield translator.text("cli.source_import_duplicates", items=items)
+    if items := _counts(found["skipped"]):
+        yield translator.text("cli.source_import_skipped", items=items)
+    if items := _counts(found["unread_fields"]):
+        yield translator.text("cli.source_import_unread", items=items)
+    yield translator.text("cli.source_import_report", path=result["report"])
+
+
+def _counts(values: dict[str, int]) -> str:
+    return ", ".join(f"{name} {count}" for name, count in values.items())
+
+
+def _profile(translator: Translator, result: dict[str, object]) -> str:
+    """The counts of a valid profile, then what an export to InvenTree loses and why."""
+    counts, fields, undeclared = result["counts"], result["fields"], result["undeclared"]
+    assert isinstance(counts, dict) and isinstance(fields, list) and isinstance(undeclared, list)
+    lines = [translator.text("cli.inventree_mapping", total=len(fields), **{**result, **counts})]
+    if undeclared:
+        lines.append(translator.text("cli.inventree_undeclared", items=", ".join(undeclared)))
+    if read := [item["field_id"] for item in fields if item["carriers"] and not item["written"]]:
+        lines.append(translator.text("cli.inventree_read_only", items=", ".join(read)))
+    reasons: dict[str, list[str]] = {}
+    for item in fields:
+        if item["lost_values"]:
+            values = ", ".join(item["lost_values"])
+            lines.append(
+                translator.text("cli.inventree_partial", item=item["field_id"], values=values)
+            )
+        if item["reason"] is not None:
+            reasons.setdefault(item["reason"], []).append(item["field_id"])
+    lines.extend(
+        translator.text("cli.inventree_loss", items=", ".join(names), reason=reason)
+        for reason, names in reasons.items()
+    )
+    return "\n".join(lines)

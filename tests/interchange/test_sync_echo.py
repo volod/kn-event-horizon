@@ -10,7 +10,15 @@ from kn.interchange.load import load
 from kn.interchange.sync.compare import decide, snapshot
 from kn.interchange.sync.model import ACTION_NONE, FieldView, Observation, Write
 from kn.interchange.sync.session import Session
-from tests.interchange.ledger_fixture import BOUND, COUNTERPART, RECORDED, RESOURCE, claim, kn
+from tests.interchange.ledger_fixture import (
+    BOUND,
+    CLASS_ID,
+    COUNTERPART,
+    RECORDED,
+    RESOURCE,
+    claim,
+    kn,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 HEIGHT = "physical.height"
@@ -109,6 +117,7 @@ def test_a_session_uses_the_catalog_kind_unit_and_the_counterpart_scale(tmp_path
     binding = Binding(
         COUNTERPART,
         RESOURCE,
+        CLASS_ID,
         "part:1001",
         kn("a1"),
         "1",
@@ -121,7 +130,7 @@ def test_a_session_uses_the_catalog_kind_unit_and_the_counterpart_scale(tmp_path
         claim("a1"),
     )
     session.bind(binding)
-    session.own(FieldOwner(COUNTERPART, RESOURCE, HEIGHT, "kn", "permitted"))
+    session.own(FieldOwner(COUNTERPART, RESOURCE, CLASS_ID, HEIGHT, "kn", "permitted"))
     for counterpart, scale in (("0.0013", 4), ({"unit": "mm", "value": "1.25"}, None)):
         decision = session.observe(
             Observation(
@@ -170,6 +179,7 @@ def test_a_read_back_in_the_counterpart_form_is_equal(
     binding = Binding(
         COUNTERPART,
         RESOURCE,
+        CLASS_ID,
         "part:1001",
         kn("a1"),
         "1",
@@ -182,7 +192,7 @@ def test_a_read_back_in_the_counterpart_form_is_equal(
         claim("a1"),
     )
     session.bind(binding)
-    session.own(FieldOwner(COUNTERPART, RESOURCE, HEIGHT, "kn", "permitted"))
+    session.own(FieldOwner(COUNTERPART, RESOURCE, CLASS_ID, HEIGHT, "kn", "permitted"))
     base, after = snapshot("1", "0.2"), snapshot("2", "0.1")
     write = Write(binding, HEIGHT, "kn", base, after, RECORDED, "permitted")
     receipt = session.perform(Padded(stored), write)

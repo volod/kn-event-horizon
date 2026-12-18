@@ -35,6 +35,12 @@ def contract() -> Contract:
     return load_contract(root / "1.0.0.json", references=root / "references.json")
 
 
+@cache
+def _model() -> sa.MetaData:
+    """The identity tables, compiled once: every identity write uses them."""
+    return metadata(contract())
+
+
 def lock(connection: Connection) -> None:
     if not connection.in_transaction():
         raise ValueError("identity projection requires a caller-owned transaction")
@@ -47,7 +53,7 @@ def replay(connection: Connection, journal: Journal) -> State:
     """Replay before any raw imports; a caught error rolls back all projection changes."""
     lock(connection)
     with journal.locked(reuse=False) as locked, connection.begin_nested():
-        model = metadata(contract())
+        model = _model()
         events = model.tables["identity.lifecycle_events"]
         count = prefix(connection, events, locked.state.events, full=True)
         restore(connection, locked)
@@ -70,7 +76,7 @@ def apply[T](connection: Connection, journal: Journal, write: Callable[[LockedJo
     """Append/fsync first. A rolled-back SQL transaction leaves recoverable pending history."""
     lock(connection)
     with journal.locked() as locked, connection.begin_nested():
-        events = metadata(contract()).tables["identity.lifecycle_events"]
+        events = _model().tables["identity.lifecycle_events"]
         count = prefix(connection, events, locked.state.events)
         result = write(locked)
         _project(connection, locked, count)
@@ -88,7 +94,7 @@ def _project(connection: Connection, locked: LockedJournal, count: int) -> None:
         state = replay_state(state.events, track_after=count)
     assert state.dirty is not None
     projected = rows(state, count)
-    model = metadata(contract())
+    model = _model()
     redirects = model.tables["identity.redirects"]
     if state.dirty.redirects:
         connection.execute(redirects.delete().where(redirects.c.kn_id.in_(state.dirty.redirects)))

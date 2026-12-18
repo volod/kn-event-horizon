@@ -3,6 +3,7 @@
 from collections.abc import Callable, Iterable, Iterator
 from datetime import datetime
 from functools import cache
+from io import BytesIO
 from pathlib import Path
 from typing import BinaryIO
 
@@ -73,6 +74,24 @@ class Archive:
         directory = batch_directory(self.root, key)
         check_directories(self.root, directory)
         return read_manifest(directory, self.root)
+
+    def read_batch(self, key: BatchKey) -> Iterator[tuple[Metadata, bytes]]:
+        """Verify and read the retained captures of one committed batch, in commit order.
+
+        No other batch is read, so a batch of many captures costs the same in any archive. A
+        capture that repeats another one is refused: its bytes are in that other batch.
+        """
+        directory = batch_directory(self.root, key)
+        for entry in self.batch(key).captures:
+            if entry.revisit_of is not None:
+                raise ArchiveError("revisit_target")
+            if self.is_tombstoned(entry):
+                continue
+            located = Located(key, directory, entry)
+            metadata = read_metadata(located)
+            with BytesIO() as payload:
+                replay_payload(located, metadata, payload)
+                yield metadata, payload.getvalue()
 
     def iter_metadata(self) -> Iterator[Metadata]:
         catalog = self._catalog()

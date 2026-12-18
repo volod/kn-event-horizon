@@ -83,7 +83,11 @@ def test_an_image_without_a_digest_is_refused(tmp_path: Path) -> None:
 
 def test_the_fields_print_for_the_shell(capsys: pytest.CaptureFixture[str]) -> None:
     pinned = load_release(PROJECT_ROOT)
-    for field, expected in (("tag", pinned.tag), ("api", str(pinned.api_version))):
+    for field, expected in (
+        ("tag", pinned.tag),
+        ("repository", pinned.repository),
+        ("api", str(pinned.api_version)),
+    ):
         assert main(["--root", str(PROJECT_ROOT), field]) == 0
         assert capsys.readouterr().out == expected + "\n"
 

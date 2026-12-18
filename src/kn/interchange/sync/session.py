@@ -3,7 +3,10 @@
 from datetime import datetime
 from pathlib import Path
 
+from kn.contracts.diagnostics import ContractError
 from kn.contracts.model import canonical
+from kn.interchange.ledger.checks import counterpart_resource
+from kn.interchange.ledger.errors import LedgerError
 from kn.interchange.ledger.model import (
     Binding,
     Conflict,
@@ -14,7 +17,7 @@ from kn.interchange.ledger.model import (
     Receipt,
     ValueHash,
 )
-from kn.interchange.ledger.refs import binding_key
+from kn.interchange.ledger.refs import binding_key, field_ref, mapped_ref
 from kn.interchange.model import InterchangeContract
 from kn.interchange.sync.calls import perform as send
 from kn.interchange.sync.calls import recover as recover_writes
@@ -65,24 +68,33 @@ class Session:
         )
 
     def bind(self, binding: Binding) -> None:
-        """Record one binding. A second active object or subject is refused."""
+        """Record one binding. A resource has one active binding per object and per KN ID."""
         self._same_counterpart(binding.counterpart_id)
-        current = self.rows().bindings
-        if binding in current:
-            return
-        if _blocked(binding, current):
-            raise refuse("duplicate_binding", "keep one active binding")
-        self.journal.append((("binding", binding),))
+        _accept(mapped_ref(binding.resource, binding.class_id, self.catalog, ()))
+        with self.journal.locked() as locked:
+            current = fold(locked.events).bindings
+            if binding in current:
+                return
+            if _blocked(binding, current):
+                raise refuse("duplicate_binding", "keep one active binding")
+            locked.append((("binding", binding),))
 
     def own(self, owner: FieldOwner) -> None:
-        """Record the single owner of one field. A second owner is refused."""
+        """Record the single owner of one field of one resource. A second owner is refused."""
         self._same_counterpart(owner.counterpart_id)
-        current = _owner(self.rows().owners, owner.resource, owner.field_id)
-        if current == owner:
-            return
-        if current is not None:
-            raise refuse("ownership", "keep one owner for this field")
-        self.journal.append((("owner", owner),))
+        _accept(
+            [
+                *counterpart_resource(owner.resource, ("resource",)),
+                *field_ref(owner.class_id, owner.field_id, self.catalog, ("field_id",)),
+            ]
+        )
+        with self.journal.locked() as locked:
+            current = _owner(fold(locked.events).owners, owner.resource, owner.field_id)
+            if current == owner:
+                return
+            if current is not None:
+                raise refuse("ownership", "keep one owner for this field")
+            locked.append((("owner", owner),))
 
     def observe(self, item: Observation) -> Decision:
         """Compare one field, store its sync state, and record a claim only when it is new."""
@@ -150,13 +162,19 @@ class Session:
 
     def _owner(self, binding: Binding, field_id: str) -> FieldOwner:
         owner = _owner(self.rows().owners, binding.resource, field_id)
-        if owner is None:
+        if owner is None or owner.class_id != binding.class_id:
             raise refuse("ownership", "declare the field owner")
         return owner
 
     def _same_counterpart(self, counterpart_id: str) -> None:
         if counterpart_id != self.counterpart_id:
             raise refuse("key", "use this counterpart")
+
+
+def _accept(found: list[ContractError]) -> None:
+    """Refuse a row that replay would refuse, before it is in the append-only journal."""
+    if found:
+        raise LedgerError(found)
 
 
 def _owner(owners: tuple[FieldOwner, ...], resource: str, field_id: str) -> FieldOwner | None:
@@ -192,6 +210,7 @@ def _sync(
     return FieldSync(
         counterpart_id=binding.counterpart_id,
         resource=binding.resource,
+        class_id=binding.class_id,
         counterpart_key=binding.counterpart_key,
         binding_version=binding.binding_version,
         field_id=item.field_id,
@@ -208,6 +227,7 @@ def _claim(item: Observation, claim: Claim) -> StoredClaim:
     return StoredClaim(
         counterpart_id=binding.counterpart_id,
         resource=binding.resource,
+        class_id=binding.class_id,
         counterpart_key=binding.counterpart_key,
         binding_version=binding.binding_version,
         field_id=claim.field_id,
@@ -223,6 +243,7 @@ def _review(item: Observation, provenance: Provenance) -> Conflict:
         kind="review",
         counterpart_id=binding.counterpart_id,
         resource=binding.resource,
+        class_id=binding.class_id,
         counterpart_key=binding.counterpart_key,
         field_id=item.field_id,
         kn_id=binding.kn_id,

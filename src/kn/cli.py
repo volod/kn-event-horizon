@@ -37,6 +37,8 @@ from kn.identity.queries import inspect
 from kn.interchange.evolution.command import add_parser as add_interchange_parser
 from kn.interchange.evolution.command import operation as interchange_diff
 from kn.interchange.export.command import export_operation, import_operation, validate_operation
+from kn.interchange.inventree.command import InventreeError, inventree_operation
+from kn.interchange.inventree.command import add_parser as add_inventree_parser
 from kn.metadata import project_info
 from kn.operations import (
     contract_operation,
@@ -170,6 +172,7 @@ def build_parser(
             help=tr.text("cli.data_dir_help"),
         )
     add_interchange_parser(subcommands, parser_class, tr)
+    add_inventree_parser(subcommands, parser_class, tr)
     return parser
 
 
@@ -290,6 +293,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     except (ArchiveError, PackageError) as error:
         _report_storage_error(translator, error, json_output)
         return 1
+    except InventreeError as error:
+        diagnostic = error.diagnostic()
+        message = translator.text("cli.inventree_error", **diagnostic)
+        _report_error(message, "E_INVENTREE", json_output, diagnostic)
+        return 1
     except operator.IdentityAuthorizationError:
         code = "E_REVIEW_AUTH" if args.command == "review" else "E_IDENTITY_AUTH"
         message = (
@@ -327,7 +335,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 def _operation_exit(command: str, status: object) -> int:
     return int(
-        status in {"purge_required", "undersized"}
+        status in {"purge_required", "undersized", "schema_drift"}
         or (command == "source" and status in {"blocked", "failed"})
     )
 
@@ -362,6 +370,14 @@ def _report_archive_error(translator: Translator, error: ArchiveError, json_outp
 
 
 def _run(args: argparse.Namespace, translator: Translator) -> dict[str, object]:
+    grouped = {
+        "interchange": _interchange,
+        "inventree": inventree_operation,
+        "raw": _run_raw,
+        "source": _run_source,
+    }
+    if args.command in grouped:
+        return grouped[args.command](args)
     if args.command == "review":
         return _review(args, translator)
     if args.command == "identity":
@@ -378,14 +394,8 @@ def _run(args: argparse.Namespace, translator: Translator) -> dict[str, object]:
         )
     if args.command == "db":
         return database_operation(args.action)
-    if args.command == "raw":
-        return _run_raw(args)
-    if args.command == "source":
-        return _run_source(args)
     if args.command == "book":
         return import_book_package(args.package, args.source, args.data_dir)
-    if args.command == "interchange":
-        return _interchange(args)
     if args.command == "vocabulary":
         if args.action == "export":
             return export_scheme(args.scheme, args.data_dir)

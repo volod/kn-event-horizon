@@ -118,6 +118,9 @@ when the path contains spaces. `.gitignore` excludes runtime
 artifacts, local environments, secrets, caches, and root build outputs without hiding same-named
 source subpackages.
 
+Because `.env` wins, a test that runs the shell helpers passes its own absolute `DATA_DIR` and does
+not call `kn_load_env`. Otherwise it would act on the host's real data directory and instances.
+
 ### Test garbage guard
 
 Tests leave nothing on the system. The `tests/garbage_guard.py` pytest plugin gives each session a

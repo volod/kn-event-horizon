@@ -10,7 +10,15 @@ from kn.interchange.load import load
 from kn.interchange.sync.journal import exchange_journals
 from kn.interchange.sync.model import Observation
 from kn.interchange.sync.session import Session
-from tests.interchange.ledger_fixture import BOUND, COUNTERPART, RECORDED, RESOURCE, claim, kn
+from tests.interchange.ledger_fixture import (
+    BOUND,
+    CLASS_ID,
+    COUNTERPART,
+    RECORDED,
+    RESOURCE,
+    claim,
+    kn,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 SECOND = "erp-fixture"
@@ -24,6 +32,7 @@ def test_two_counterparts_bind_one_object_in_separate_journals(tmp_path: Path) -
         binding = Binding(
             counterpart,
             RESOURCE,
+            CLASS_ID,
             key,
             kn("a1"),
             "1",
@@ -36,7 +45,7 @@ def test_two_counterparts_bind_one_object_in_separate_journals(tmp_path: Path) -
             claim("a1"),
         )
         session.bind(binding)
-        session.own(FieldOwner(counterpart, RESOURCE, FIELD, "counterpart", "permitted"))
+        session.own(FieldOwner(counterpart, RESOURCE, CLASS_ID, FIELD, "counterpart", "permitted"))
         session.observe(
             Observation(binding, FIELD, "a", "a", "b", None, "third_party", "first_party", RECORDED)
         )

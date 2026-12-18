@@ -34,7 +34,7 @@ inventree:
   vl_itree:
     repository: https://github.com/volod/vl-itree
     release: v2.0.0
-    commit: 5cbbd3fa2f601760d6e514e1d7375fa7f4903e26
+    commit: d94ec750a74c3744566b1589e4b1592999816ed7
   target:
     version: "1.7.6"
     api_version: 570

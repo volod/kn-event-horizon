@@ -67,6 +67,7 @@ def _row(receipt: Receipt, binding: Binding, operation: Operation) -> dict[str, 
     return {
         "action": receipt.action,
         "binding_version": receipt.binding_version,
+        "class_id": receipt.class_id,
         "counterpart_id": receipt.counterpart_id,
         "counterpart_key": receipt.counterpart_key,
         "field_id": receipt.field_id,

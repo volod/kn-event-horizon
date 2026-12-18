@@ -40,27 +40,6 @@ kn_inventree_ports() {
   printf '%s\n' "${ports# }"
 }
 
-kn_inventree_dev_prepare() {
-  local dir https http db url
-  dir="$(kn_inventree_checkout "${1:-}")" || return 1
-  read -r https http db < <(kn_inventree_ports DEV) && [ -n "$db" ] || return 1
-  url="$(kn_inventree_url)"
-  if [ "$url" != "https://$KN_INVENTREE_DEV_HOST:$https" ]; then
-    echo "ERROR: KN_INVENTREE_URL names another node; the development setup serves" \
-      "https://$KN_INVENTREE_DEV_HOST:$https. See docs/guide/inventree-instance.md." >&2
-    return 1
-  fi
-  kn_inventree_local_prepare "$dir" "$https" "$http" "$db" "" || return 1
-  echo "Ready. Start or update it with: make -C $dir up"
-  echo "Then grant KN access: make inventree-dev-access VL_ITREE_DIR=$dir"
-}
-
-kn_inventree_dev_access() {
-  local dir
-  dir="$(kn_inventree_checkout "${1:-}")" || return 1
-  kn_inventree_local_access "$dir"
-}
-
 # kn_inventree_named PROFILE: the instance name of TEST or CANDIDATE; nothing else is named here.
 kn_inventree_named() {
   case "$1" in
@@ -85,10 +64,17 @@ kn_inventree_stack_dir() {
 
 # Point the KN_INVENTREE_* variables at a named stack. Call it in a subshell.
 kn_inventree_stack_env() {
-  local root https
+  local root https host
   root="$(kn_inventree_stack_root "$1")" || return 1
+  host="$(kn_inventree_stack_host "$(kn_inventree_named "$1")")" || return 1
   read -r https _ _ < <(kn_inventree_ports "$1") && [ -n "$https" ] || return 1
-  export KN_INVENTREE_URL="https://$KN_INVENTREE_DEV_HOST:$https"
+  if [ "$(kn_inventree_setting "$root/vl-itree" INVENTREE_SITE_URL)" = \
+    "https://$KN_INVENTREE_OLD_STACK_HOST:$https" ]; then
+    echo "ERROR: $root/vl-itree/.env still has the site host $KN_INVENTREE_OLD_STACK_HOST; run make" \
+      "inventree-${root##*-}-prepare and start the stack again" >&2
+    return 1
+  fi
+  export KN_INVENTREE_URL="https://$host:$https"
   export KN_INVENTREE_CA_FILE="$root/secrets/root-ca.crt"
   export KN_INVENTREE_TOKEN_FILE="$root/secrets/token"
   unset KN_INVENTREE_CA_SHA256
@@ -129,7 +115,7 @@ kn_inventree_stack_named() {
 # kn_inventree_release_commit SRC REF: the commit of REF in the git checkout SRC.
 kn_inventree_release_commit() {
   git -C "$1" rev-parse --verify --quiet "$2^{commit}" || {
-    echo "ERROR: $1 has no release $2; fetch it there: git -C $1 fetch --tags" >&2
+    echo "ERROR: $1 has no release $2; fetch it there: git -C $1 fetch --tags --force" >&2
     return 1
   }
 }

@@ -16,7 +16,9 @@ Records [0088](../records/0088-data-interchange-interchange-contract.md),
 [0092](../records/0092-data-interchange-exchange-binding-ledger.md) and
 [0093](../records/0093-data-interchange-interchange-package-import.md) hold the acceptance
 evidence, and the [implementation audit](../records/0094-data-interchange-data-interchange-implementation-audit.md)
-holds the audit findings.
+holds the audit findings. Record
+[0104](../records/0104-data-interchange-exchange-binding-resources.md) added the counterpart
+resource to the ledger keys.
 
 `kn contract compile` and the storage registry do not include this contract. The storage profile
 requires `physicalType: table`, so `kn.contracts.loader.load_contract` refuses the interchange
@@ -400,10 +402,14 @@ Each field carries type, format, required, required on create, read-only, nullab
 | --- | --- |
 | `compatible` | Documentation; a digest-only change; a removal the profile does not map |
 | `compatible_with_review` | New required-on-create field; new enum value; pagination, authentication, or nullable change |
-| `breaking` | Field removed, renamed, moved, retyped, or made read-only; filter renamed or removed; endpoint path or method changed |
+| `breaking` | Field removed, renamed, moved, retyped, made read-only, or with fewer enum values; filter renamed, removed, retyped, or with fewer enum values; endpoint path or method changed |
 
-A new required field on a mapped operation is `compatible_with_review` even when the profile does
-not name that field yet. Other unmapped fields on a mapped operation are ignored.
+A field that a mapped create call starts to require is `compatible_with_review`, also when the
+profile does not name it. Other unmapped fields on a mapped operation are ignored, and so is a new
+field that every response has. A field ID can be a wire name that several resources share: a field
+is `moved` only when it appears in an operation that did not have it before. A field or filter
+without an ID takes its name. The [InvenTree schema
+registry](inventree-exchange.md#api-schema-registry) uses this diff.
 
 ```bash
 uv run pytest tests/interchange/test_evolution_contract.py \
@@ -422,7 +428,7 @@ The readable source is `contracts/core/interchange/ledger.odcs.json`
 `generated/contracts/kn.core.interchange/`. The wire contract `kn.interchange` stays unregistered
 and has no tables. `kn.interchange` does not import the ledger package.
 
-The ledger has eight tables and 137 fields: `bindings`, `field_owners`, `field_sync`, `plans`,
+The ledger has eight tables and 141 fields: `bindings`, `field_owners`, `field_sync`, `plans`,
 `plan_operations`, `approvals`, `conflicts` and `receipts`. Field IDs are
 `interchange.<table>.<column>`. Every table uses human-verification strategy `external` with
 resolver `contract-v1`. A receipt may store a verification reference. That reference does not
@@ -431,7 +437,8 @@ insert a row in `evidence.human_verification_decisions`.
 ```bash
 source scripts/shared/common.sh && kn_load_env
 uv run pytest tests/interchange/test_ledger_contract.py \
-  tests/interchange/test_ledger_replay.py
+  tests/interchange/test_ledger_replay.py \
+  tests/interchange/test_binding_resources.py
 uv run pytest tests/integration/test_exchange_ledger.py
 ```
 
@@ -442,6 +449,25 @@ transaction. The caller sets role `kn_interchange_loader`. A second apply of the
 does not repeat the stored or rejected value. Foreign keys are deferred. The model baseline
 drains them before the next rebuild.
 
+Each row names its mapping in two columns:
+
+- `resource` is the counterpart's own resource name, such as `manufacturer_part` or `part` for
+  InvenTree. It matches `^[a-z][a-z0-9_-]{0,63}$`, so an interchange class ID, which has a dot, is
+  refused with rule `key`. It is part of every key that names a counterpart object, and adapters
+  get it in each `write` and `read` call.
+- `class_id` is the interchange class of the bound KN object, such as `core.manufacturer_part`. It
+  is in no key, because a binding has one class and a field ID belongs to one class. The field
+  must exist on that class. A sync row, operation, conflict or receipt whose class differs from
+  its binding's is refused with rule `reference`.
+
+`bindings`, `field_owners`, `conflicts` and `receipts` store both columns. `field_sync` and
+`plan_operations` get them through `binding_id`, and their journal rows carry both.
+
+One KN ID can have an active binding to several resources of one counterpart, and two resources can
+use the same counterpart key. `field_owners` has primary key `counterpart_id`, `resource` and
+`field_id`, so KN can own a field on `manufacturer_part` while the counterpart owns the same field
+on `part`.
+
 Ids and the plan idempotency key are SHA-256 digests of canonical JSON. A binding id covers the
 counterpart, resource, counterpart key and binding version. A plan key uses kind `plan-key`. An
 operation key uses kind `operation` and covers the action, binding version, counterpart, object
@@ -451,7 +477,7 @@ Receipts are unique on that key. Plans are unique on their plan key.
 
 An active binding has `ended_at` null. Partial unique indexes `bindings_active_object_idx` and
 `bindings_active_subject_idx` allow one active binding for a counterpart object and one for a KN
-ID on that counterpart and resource. A closed row with the same keys is history. Replay reports a
+ID on that counterpart resource. A closed row with the same keys is history. Replay reports a
 second active row as rule `duplicate_binding` before any write.
 
 `field_sync` and `receipts` each store base, KN and counterpart version, hash and canonical JSON
@@ -470,10 +496,11 @@ for the written value, the read-back value, the verification reference and a los
 present now. Replay stores the authored outcome.
 
 The representative fixture uses counterpart `fixture-counterpart` and class
-`core.manufacturer_part`. It covers every binding status, redirect state, sync state, plan status,
-receipt outcome, conflict kind, approval decision, action, owner and loss kind. Conflict detail is
-a canonical JSON object and must not carry credential keys. Rejected origins, blank keys and bad
-hashes fail with a hint that does not echo the rejected value.
+`core.manufacturer_part`. One KN ID is bound to its resources `manufacturer_part` and `part` under
+the same counterpart key, with different field owners. The fixture covers every binding status,
+redirect state, sync state, plan status, receipt outcome, conflict kind, approval decision, action,
+owner and loss kind. Conflict detail is a canonical JSON object and must not carry credential keys.
+Rejected origins, blank keys and bad hashes fail with a hint that does not echo the rejected value.
 
 ## Exchange journal
 
@@ -486,13 +513,19 @@ newline refuses further appends. An exact duplicate line is skipped. A missing `
 directory is an empty replay.
 
 Kinds are `binding`, `owner`, `sync`, `plan`, `operation`, `approval`, `conflict`, `receipt`,
-`intent` and `claim`. Fold keeps the latest row for each SQL natural key. `claim` and `intent`
-stay in the file. Rebuild replays the journal when the deployed contracts include
-`kn.core.interchange`, as role `kn_interchange_loader`, inside the rebuild transaction. Dropping
-the schema first makes a second rebuild project the same rows once.
+`intent` and `claim`. Fold keeps the latest row for each SQL natural key. `claim` and `intent` stay
+in the file. A line with a missing or extra field refuses the journal, so a line written before
+`class_id` existed is refused. No adapter had written a journal by then. Rebuild replays the journal
+when the deployed contracts include `kn.core.interchange`, as role `kn_interchange_loader`, inside
+the rebuild transaction. Dropping the schema first makes a second rebuild project the same rows
+once.
 
-A field owner is `kn` or `counterpart`, and one field has one owner. KN writes a field only when
-it owns that field.
+A field owner is `kn` or `counterpart`, and one field of one resource has one owner. KN writes a
+field only when it owns that field on that resource.
+
+`bind` and `own` check the resource, class and field before they append, because a bad row in an
+append-only file would block every later replay. Each one reads and appends under one journal
+lock, so two sessions cannot both store a second active binding or a second owner.
 
 `decide` compares the canonical JSON of the base, the KN current value and the counterpart
 current value:
@@ -535,14 +568,17 @@ the text it read. Sessions in other processes may perform the same write: only t
 append stored the intent sends, and a receipt is appended under the journal lock only when the
 operation has none, so a second reader returns the first receipt. The plan stays `approved`. Claims
 come from `observe`. A different
-after-hash is a new plan version and may write.
+after-hash is a new plan version and may write. A plan version covers one change of one
+counterpart object, so the same change on two objects or two resources is two plans, each with its
+own approval.
 
-`merge` of two active bindings replaces the binding that did not survive. The replacement keeps
-the same binding version, sets status `redirected`, redirect state `redirect`, and `ended_at`.
-One `duplicate_binding` conflict cites the survivor and the other key. The append is that
-binding and the conflict. `bind` refuses a second active object
-(counterpart, resource, key) or subject (KN ID, counterpart, resource). An identical re-bind
-appends nothing.
+`merge` takes two active bindings of one resource and class, and replaces the one that did not
+survive. Objects that are both bound to several resources need one merge for each. The replacement
+keeps the same binding version, sets status `redirected`, redirect state `redirect`, and `ended_at`.
+One `duplicate_binding` conflict cites the survivor and the other key. The append is that binding
+and the conflict. `bind` refuses a second active object (counterpart, resource, key) or subject (KN
+ID, counterpart, resource), where the resource is the counterpart's. An identical re-bind appends
+nothing.
 
 `kn lineage` lists outbound receipts for the resolved object and the objects that redirect to
 its terminals. The heading is `Outbound receipts: {count}`, including zero. A receipt outside
@@ -581,11 +617,11 @@ uv run pytest tests/integration/test_exchange_sync.py
   agreement is a replay rule, and PostgreSQL keeps the authored columns.
 - A receipt has no counterpart scale, so a write the counterpart rounded reads back as
   `read_back_differs`. The next observation with the declared scale treats it as an echo. Storing
-  the scale on the journal intent would change its format. Reopen when an adapter profile needs
-  rounding-aware receipts (finding DIA-17).
-- `bindings.resource` holds the interchange class, and the counterpart resource is only text in
-  the key. One KN ID can therefore have one active binding per counterpart and class, until
-  [`exchange-binding-resources`](../plan.md#exchange-binding-resources) (finding DIA-13).
+  the scale on the journal intent would change its format. The InvenTree profile declares 6 decimal
+  places for a price, so [`exchange-observation-bindings`](../plan.md#exchange-observation-bindings)
+  adds it (finding DIA-17).
+- A KN ID has one active binding for each counterpart resource, so two price breaks of one offer or
+  two parameters of one part cannot both be bound. The same task removes this limit.
 - A field stated by an older package that arrives after a newer one stays engine history, as the
   [object identity](object-identity.md#known-limitations) limit for late versions describes. The
   current facts agree with an in-order import, and a rebuild replays packages in fetch order.
@@ -599,7 +635,10 @@ uv run pytest tests/integration/test_exchange_sync.py
 - Import evidence is secondary. A field that requires primary evidence stays a claim and is not
   a canonical fact. A high-impact field, other than an accumulate field, stays unresolved with
   reason `review_pending` until primary evidence or a review decision.
-- A counterpart claim is a journal event. Package import writes `evidence.claims`. A later
-  adapter writes claims of its own.
-- The session calls a `Counterpart` with `write` and `read`. A counterpart adapter remains
-  later work.
+- A counterpart claim from `Session.observe` is a journal event. Package import and the
+  [InvenTree read import](inventree-exchange.md#read-import) write `evidence.claims`; the import
+  appends bindings, owners and conflicts to the journal and reads its receipts to find echoes.
+- The session calls a `Counterpart` with `write` and `read`. A writing counterpart adapter
+  remains later work.
+- The SQL `interchange` tables are a projection that a rebuild writes. An import or a write
+  between rebuilds is in the journal only.
