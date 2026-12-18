@@ -9,6 +9,7 @@ from sqlalchemy.engine import Connection
 from kn.db.rebuild import rebuild
 from kn.interchange.ledger.contract import ledger_contract, ledger_tables
 from kn.interchange.ledger.model import Binding, FieldOwner
+from kn.interchange.ledger.series import observation_series
 from kn.interchange.load import load
 from kn.interchange.sync.model import Observation
 from kn.interchange.sync.session import Session
@@ -88,3 +89,64 @@ def test_rebuild_replays_both_resources_of_one_object_once(
     rebuild_connection.exec_driver_sql("DROP SCHEMA interchange CASCADE")
     rebuild(rebuild_connection, data_dir=data)
     assert _stored(rebuild_connection) == first
+
+
+def test_rebuild_projects_each_observation_once(
+    rebuild_connection: Connection, tmp_path: Path
+) -> None:
+    data = tmp_path / "exchange-data"
+    session = Session(data, COUNTERPART, load(ROOT), claim("sync"))
+    offer, part = kn("a1"), kn("b1")
+    price = {
+        "price.currency": "USD",
+        "price.customer_class": "account",
+        "price.quantity": "1",
+    }
+    other = {**price, "price.quantity": "100"}
+    bindings = (
+        _observed("supplier_price_break", "core.price_observation", "91", offer, price),
+        _observed("supplier_price_break", "core.price_observation", "92", offer, other),
+        _observed("parameter", "core.parameter_observation", "41", part, {"parameter": "param.a"}),
+        _observed("parameter", "core.parameter_observation", "42", part, {"parameter": "param.b"}),
+        _template("7", "param.a"),
+        _template("8", "param.b"),
+    )
+    for binding in bindings:
+        session.bind(binding)
+    rebuild(rebuild_connection, data_dir=data)
+    first = _stored(rebuild_connection)
+    assert len(first["bindings"]) == len(bindings)
+    assert {row["kn_id"] for row in first["bindings"] if row["series"] == "param.a"} == {""}
+    _drain_references(rebuild_connection, ledger_contract())
+    rebuild_connection.exec_driver_sql("DROP SCHEMA interchange CASCADE")
+    rebuild(rebuild_connection, data_dir=data)
+    assert _stored(rebuild_connection) == first
+
+
+def _observed(
+    resource: str, class_id: str, key: str, subject: str, conditions: dict[str, str]
+) -> Binding:
+    return _row(resource, class_id, key, subject, observation_series(conditions))
+
+
+def _template(key: str, field_id: str) -> Binding:
+    return _row("parameter_template", "core.parameter_observation", key, "", field_id)
+
+
+def _row(resource: str, class_id: str, key: str, subject: str, series: str) -> Binding:
+    return Binding(
+        COUNTERPART,
+        resource,
+        class_id,
+        key,
+        subject,
+        "1",
+        BOUND,
+        "active",
+        "none",
+        None,
+        None,
+        "permitted",
+        claim(key),
+        series,
+    )

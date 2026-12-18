@@ -278,9 +278,10 @@ time of the import, is an echo and gives no claim. A value that the owner set ba
 after a claim of their own is a claim.
 
 **Ledger.** After the load, the import appends in one batch: the field owners, a binding for every
-matched object, `counterpart_missing` bindings with their conflicts, and the duplicates. A binding
-that comes back gets the next binding version and resolves the open conflicts of its key. The batch
-is refused whole when the ledger would not replay with it.
+matched object, `counterpart_missing` bindings with their conflicts, and the duplicates. Those
+bindings are objects, so `series` is empty. Price breaks, parameters and templates are not bound
+here. A binding that comes back gets the next binding version and resolves the open conflicts of
+its key. The batch is refused whole when the ledger would not replay with it.
 
 **Outcome.** `success` loads everything; `partial` leaves objects or fields out that need
 attention; `not_modified` is an import whose records KN reads, metadata, missing objects and KN
@@ -422,9 +423,10 @@ make test-inventree
 - The test and candidate stacks use the site hosts `inventree-test.localhost` and
   `inventree-candidate.localhost`. A stack prepared before that keeps the old `localhost` line;
   `make inventree-test-prepare` changes it, and the stack must start again.
-- The import binds objects only. Price breaks, parameters and templates have no binding until
-  [`exchange-observation-bindings`](../plan.md#exchange-observation-bindings); they are records whose
-  claims age when they disappear, and no `counterpart_missing` marks them.
+- The import binds objects only. Price breaks, parameters and templates stay records whose
+  claims age when they disappear, and no `counterpart_missing` marks them. The
+  [exchange ledger](data-interchange.md#exchange-ledger) can bind each of them. The
+  [write export](../plan.md#inventree-write-export) is what writes those bindings.
 - The import writes claims, not rows of `supply.*`. Package export reads price, stock, lead
   time, parameters and substitutes from those claims.
 - InvenTree states `updated` to the minute in its server time zone, which the import reads as
@@ -438,10 +440,6 @@ make test-inventree
   import loads everything again, which adds sightings and match records to the identity journal.
 - Templates are matched to dictionary and interchange fields by their exact name. Whatever KN
   creates in InvenTree must use those names.
-- The ledger binds one price break for each offer and one parameter for each object, and a receipt
-  does not know the 6 decimal places of a price.
-  [`exchange-observation-bindings`](../plan.md#exchange-observation-bindings) removes both limits
-  before the first write.
 - Stock items and locations are not mapped, also when an instance profile allows `stock`: the
   interchange contract observes only the stock of supplier offers. Reopen when the contract has a
   class for the stock of a part.

@@ -18,7 +18,9 @@ Records [0088](../records/0088-data-interchange-interchange-contract.md),
 evidence, and the [implementation audit](../records/0094-data-interchange-data-interchange-implementation-audit.md)
 holds the audit findings. Record
 [0104](../records/0104-data-interchange-exchange-binding-resources.md) added the counterpart
-resource to the ledger keys.
+resource to the ledger keys. Record
+[0110](../records/0110-data-interchange-exchange-observation-bindings.md) binds each observation
+of one subject, and a parameter template, and stores the counterpart scale on the write intent.
 
 `kn contract compile` and the storage registry do not include this contract. The storage profile
 requires `physicalType: table`, so `kn.contracts.loader.load_contract` refuses the interchange
@@ -459,7 +461,7 @@ The readable source is `contracts/core/interchange/ledger.odcs.json`
 `generated/contracts/kn.core.interchange/`. The wire contract `kn.interchange` stays unregistered
 and has no tables. `kn.interchange` does not import the ledger package.
 
-The ledger has eight tables and 141 fields: `bindings`, `field_owners`, `field_sync`, `plans`,
+The ledger has eight tables and 142 fields: `bindings`, `field_owners`, `field_sync`, `plans`,
 `plan_operations`, `approvals`, `conflicts` and `receipts`. Field IDs are
 `interchange.<table>.<column>`. Every table uses human-verification strategy `external` with
 resolver `contract-v1`. A receipt may store a verification reference. That reference does not
@@ -507,9 +509,19 @@ the new content. `plan_operations.idempotency_key` is the primary key so a recei
 Receipts are unique on that key. Plans are unique on their plan key.
 
 An active binding has `ended_at` null. Partial unique indexes `bindings_active_object_idx` and
-`bindings_active_subject_idx` allow one active binding for a counterpart object and one for a KN
-ID on that counterpart resource. A closed row with the same keys is history. Replay reports a
-second active row as rule `duplicate_binding` before any write.
+`bindings_active_subject_idx` allow one active binding for a counterpart object and one for a
+subject. The object key is `counterpart_id`, `resource` and `counterpart_key`. The subject key
+is `kn_id`, `counterpart_id`, `resource` and `series`. A closed row with the same keys is
+history. Replay reports a second active row as rule `duplicate_binding` before any write.
+
+`bindings.series` tells those subjects apart. An object leaves it empty and still binds once to
+each resource. An observation's series is the SHA-256 of its canonical condition set, from
+`kn.interchange.ledger.series.observation_series`. That digest is the `series` condition package
+export writes when the condition keys cannot travel on the wire. A parameter with no conditions
+uses its interchange field id, such as `offer.authorized`. A parameter template stores an empty
+`kn_id`, which the unique index treats as one value, and its series is the attribute-dictionary
+field it stands for, such as `param.operating_temp_min_max`. A template does not redirect. The
+binding id still covers only the counterpart, resource, counterpart key and binding version.
 
 `field_sync` and `receipts` each store base, KN and counterpart version, hash and canonical JSON
 value. Hashes are SHA-256 of that canonical text. Replay requires a receipt's three versions and
@@ -545,11 +557,13 @@ directory is an empty replay.
 
 Kinds are `binding`, `owner`, `sync`, `plan`, `operation`, `approval`, `conflict`, `receipt`,
 `intent` and `claim`. Fold keeps the latest row for each SQL natural key. `claim` and `intent` stay
-in the file. A line with a missing or extra field refuses the journal, so a line written before
-`class_id` existed is refused. No adapter had written a journal by then. Rebuild replays the journal
-when the deployed contracts include `kn.core.interchange`, as role `kn_interchange_loader`, inside
-the rebuild transaction. Dropping the schema first makes a second rebuild project the same rows
-once.
+in the file. A line with a missing or extra field refuses the journal. Two facts added later have
+a default when the line omits them: `series` is empty, an object binding, and `scale` is absent,
+no declared scale. The InvenTree read import writes object bindings. A line written before
+`class_id` existed is still refused; no adapter had written a journal by then. Rebuild replays
+the journal when the deployed contracts include `kn.core.interchange`, as role
+`kn_interchange_loader`, inside the rebuild transaction. Dropping the schema first makes a second
+rebuild project the same rows once.
 
 A field owner is `kn` or `counterpart`, and one field of one resource has one owner. KN writes a
 field only when it owns that field on that resource.
@@ -592,24 +606,24 @@ review row and no write.
 
 `perform` fsyncs the plan, operation, approval and intent before the counterpart write. A crash
 after that call leaves the intent without a receipt. `recover`, and a later `perform` of the same
-operation, read the counterpart and append the receipt. That operation stays a read. The receipt
-outcome is `read_back_equal` or `read_back_differs`. A read-back that echoes the intended write by
-kind and unit, without a scale, is equal, and the sync state becomes `in_sync`. The receipt keeps
-the text it read. Sessions in other processes may perform the same write: only the caller whose
-append stored the intent sends, and a receipt is appended under the journal lock only when the
-operation has none, so a second reader returns the first receipt. The plan stays `approved`. Claims
-come from `observe`. A different
-after-hash is a new plan version and may write. A plan version covers one change of one
-counterpart object, so the same change on two objects or two resources is two plans, each with its
-own approval.
+operation, read the counterpart and append the receipt, using the scale stored on the intent.
+That operation stays a read. The receipt outcome is `read_back_equal` or `read_back_differs`. A
+read-back that echoes the intended write by kind, unit and that scale is equal, and the sync
+state becomes `in_sync`. The receipt keeps the text it read and does not store the scale. A write
+with no declared scale, including an intent from before that field existed, treats a rounded
+value as `read_back_differs`. Sessions in other processes may perform the same write: only the
+caller whose append stored the intent sends, and a receipt is appended under the journal lock
+only when the operation has none, so a second reader returns the first receipt. The plan stays
+`approved`. Claims come from `observe`. A different after-hash is a new plan version and may
+write. A plan version covers one change of one counterpart object, so the same change on two
+objects or two resources is two plans, each with its own approval.
 
 `merge` takes two active bindings of one resource and class, and replaces the one that did not
 survive. Objects that are both bound to several resources need one merge for each. The replacement
 keeps the same binding version, sets status `redirected`, redirect state `redirect`, and `ended_at`.
 One `duplicate_binding` conflict cites the survivor and the other key. The append is that binding
-and the conflict. `bind` refuses a second active object (counterpart, resource, key) or subject (KN
-ID, counterpart, resource), where the resource is the counterpart's. An identical re-bind appends
-nothing.
+and the conflict. `bind` refuses a second active counterpart object, or a second active subject
+with the same KN ID, counterpart, resource and series. An identical re-bind appends nothing.
 
 `kn lineage` lists outbound receipts for the resolved object and the objects that redirect to
 its terminals. The heading is `Outbound receipts: {count}`, including zero. A receipt outside
@@ -624,6 +638,7 @@ uv run pytest tests/interchange/test_sync_compare.py \
   tests/interchange/test_sync_echo.py \
   tests/interchange/test_sync_concurrency.py \
   tests/interchange/test_sync_counterparts.py \
+  tests/interchange/test_observation_bindings.py \
   tests/identity/test_lineage_receipts.py
 uv run pytest tests/integration/test_exchange_sync.py
 ```
@@ -648,13 +663,6 @@ uv run pytest tests/integration/test_exchange_sync.py
   requires its blocking key.
 - Schema diffs read fixture snapshots. The registered ledger stores authored sync state. Version
   agreement is a replay rule, and PostgreSQL keeps the authored columns.
-- A receipt has no counterpart scale, so a write the counterpart rounded reads back as
-  `read_back_differs`. The next observation with the declared scale treats it as an echo. Storing
-  the scale on the journal intent would change its format. The InvenTree profile declares 6 decimal
-  places for a price, so [`exchange-observation-bindings`](../plan.md#exchange-observation-bindings)
-  adds it (finding DIA-17).
-- A KN ID has one active binding for each counterpart resource, so two price breaks of one offer or
-  two parameters of one part cannot both be bound. The same task removes this limit.
 - A field stated by an older package that arrives after a newer one stays engine history, as the
   [object identity](object-identity.md#known-limitations) limit for late versions describes. The
   current facts agree with an in-order import, and a rebuild replays packages in fetch order.

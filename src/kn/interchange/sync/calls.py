@@ -45,6 +45,7 @@ def perform(
     if stored is not None:
         return stored
     if _intent_for(journal, intent.operation) is None:
+        _require_scale(write.scale)
         if _begin(journal, intent):
             _send(counterpart, intent)
     else:
@@ -101,7 +102,7 @@ def _finish(
         intent,
         counterpart.read(operation.resource, operation.counterpart_key, operation.field_id),
     )
-    landed = _landed(catalog, operation.field_id, intent.intended, observed)
+    landed = _landed(catalog, operation.field_id, intent.intended, observed, intent.scale)
     state = (
         "in_sync"
         if landed
@@ -119,10 +120,13 @@ def _finish(
 
 
 def _landed(
-    catalog: InterchangeContract, field_id: str, intended: ValueHash, observed: ValueHash
+    catalog: InterchangeContract,
+    field_id: str,
+    intended: ValueHash,
+    observed: ValueHash,
+    scale: int | None,
 ) -> bool:
-    """The counterpart holds the written value, perhaps in its own form. No scale is declared
-    for a receipt, so a value the counterpart rounded reads back as different."""
+    """The counterpart holds the written value, perhaps rounded to the declared scale."""
     if observed == intended:
         return True
     spec = catalog.fields_by_id.get(field_id)
@@ -131,8 +135,15 @@ def _landed(
         json.loads(observed.value),
         value_kind=None if spec is None else spec.value_kind,
         unit=None if spec is None else spec.unit,
-        scale=None,
+        scale=scale,
     )
+
+
+def _require_scale(scale: int | None) -> None:
+    if scale is None:
+        return
+    if isinstance(scale, bool) or not isinstance(scale, int) or scale < 0:
+        raise refuse("key", "declare a scale of zero or more")
 
 
 def _observed(intent: Intent, raw: str) -> ValueHash:

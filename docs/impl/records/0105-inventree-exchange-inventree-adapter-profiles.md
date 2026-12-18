@@ -65,8 +65,8 @@ instances that drift from it.
 
 | ID | Severity | Evidence | Disposition |
 | --- | --- | --- | --- |
-| IAP-1 | major | A KN ID binds once to each counterpart resource. The second price break of one offer is refused as `duplicate_binding` (`observation-binding-probe.txt`). Parameters of one part have the same problem, and a parameter template has no KN ID at all | Scheduled bug: [`exchange-observation-bindings`](../plan.md#exchange-observation-bindings), required by `inventree-write-export` and the group audit |
-| IAP-2 | major | InvenTree stores 6 decimal places of a price. `0.0012345678` read back as `0.001235` gives `read_back_differs` (same file), and the write export must read every value back equal. This is the reopening condition of DIA-17 | Scheduled in the same task |
+| IAP-1 | major | A KN ID binds once to each counterpart resource. The second price break of one offer is refused as `duplicate_binding` (`observation-binding-probe.txt`). Parameters of one part have the same problem, and a parameter template has no KN ID at all | Closed by [record 0110](0110-data-interchange-exchange-observation-bindings.md): each observation binds by its series, and a template binds by its attribute field |
+| IAP-2 | major | InvenTree stores 6 decimal places of a price. `0.0012345678` read back as `0.001235` gives `read_back_differs` (same file), and the write export must read every value back equal. This is the reopening condition of DIA-17 | Closed by [record 0110](0110-data-interchange-exchange-observation-bindings.md): the intent stores the scale, and read-back uses it |
 | IAP-3 | minor | `exchange.field_ownership` in the crawler schema has no counterpart resource and allows the owner `shared`, which the ledger refuses | Added to the dependencies of `inventree-read-import`, which owns the instance profile schema |
 | IAP-4 | minor | An `updated` cursor does not show deleted objects | Added to the dependencies of `inventree-read-import` |
 | IAP-5 | minor | Stock of the owner's parts has no class in the interchange contract | Accepted: [known limits](../current/inventree-exchange.md#known-limits) |

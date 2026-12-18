@@ -18,6 +18,7 @@ from kn.interchange.ledger.model import (
     ValueHash,
 )
 from kn.interchange.ledger.refs import binding_key, field_ref, mapped_ref
+from kn.interchange.ledger.series import binding_series
 from kn.interchange.model import InterchangeContract
 from kn.interchange.sync.calls import perform as send
 from kn.interchange.sync.calls import recover as recover_writes
@@ -68,9 +69,15 @@ class Session:
         )
 
     def bind(self, binding: Binding) -> None:
-        """Record one binding. A resource has one active binding per object and per KN ID."""
+        """Record one binding. An object binds once; each series of a subject binds once."""
         self._same_counterpart(binding.counterpart_id)
-        _accept(mapped_ref(binding.resource, binding.class_id, self.catalog, ()))
+        spec = self.catalog.classes_by_id.get(binding.class_id)
+        _accept(
+            [
+                *mapped_ref(binding.resource, binding.class_id, self.catalog, ()),
+                *binding_series(binding, None if spec is None else spec.kind, ()),
+            ]
+        )
         with self.journal.locked() as locked:
             current = fold(locked.events).bindings
             if binding in current:
@@ -195,7 +202,9 @@ def _same_active(binding: Binding, item: Binding) -> bool:
         return False
     if item.resource != binding.resource:
         return False
-    return item.counterpart_key == binding.counterpart_key or item.kn_id == binding.kn_id
+    same_object = item.counterpart_key == binding.counterpart_key
+    same_series = item.kn_id == binding.kn_id and item.series == binding.series
+    return same_object or same_series
 
 
 def _sync(

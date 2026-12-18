@@ -36,52 +36,22 @@ archive.
 
 ### InvenTree adapter and upgrade -- `inventree-exchange`
 
-#### exchange-observation-bindings
-
-An offer has several price breaks, and a part has several parameters. The exchange ledger must bind
-each of them, and a receipt must know how exactly the counterpart stores a number.
-
-- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
-- Agent status: CLEAR
-- Dependencies: Findings IAP-1 and IAP-2 of
-  [record 0105](records/0105-inventree-exchange-inventree-adapter-profiles.md), finding DIA-17 of
-  the [data interchange audit](records/0094-data-interchange-data-interchange-implementation-audit.md),
-  the [exchange journal](current/data-interchange.md#exchange-journal), and the
-  [adapter profile](current/inventree-exchange.md#adapter-profile). No adapter has written a journal
-  yet, so its format can still change.
-- User-visible outcome: Each price break of one offer and each parameter of one object has its own
-  binding, sync state and receipts. A parameter template, which stands for an attribute-dictionary
-  field and has no KN ID, can be bound. Today the second price break of an offer is refused as
-  `duplicate_binding`, and a price that the counterpart rounds to its declared scale reads back as
-  `read_back_differs`.
-- Scope boundary: What identifies a bound observation or template beside the KN ID of its subject,
-  in the ledger keys, contract, indexes and replay; and the counterpart scale in the write, the
-  intent and the read-back. Objects still bind once to each resource. No adapter.
-- Data and artifact paths: `src/kn/interchange/ledger/`, `src/kn/interchange/sync/`,
-  `contracts/core/interchange/`, `tests/interchange/`, `tests/integration/test_exchange_ledger.py`,
-  `tests/integration/test_exchange_sync.py`.
-- Execution path: Add failing cases for two price breaks of one offer, two parameters of one part, a
-  template, and a rounded price, then change the ledger.
-- Acceptance gates: Two price breaks of one offer and two parameters of one part bind, replay to
-  identical rows, and project once in a rebuild. A second binding of the same price break is
-  refused. A price rounded to the declared scale reads back as `read_back_equal`, also after a
-  recovered call, and a difference beyond that scale reads back as `read_back_differs`. `make ci`
-  passes, and the exchange integration tests pass locally.
-- Documentation target: [Data interchange](current/data-interchange.md).
-
 #### inventree-write-export
 
 KN knowledge must reach InvenTree only through deterministic, approved, verifiable plans.
 
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: CLEAR
-- Requires: `exchange-observation-bindings`
 - Dependencies: Package export writes price, stock, lead-time, parameter and substitute records
   ([package export](current/data-interchange.md#package-export)). InvenTree 1.7.6 creates a
   manufacturer part or a supplier part only for an existing
   InvenTree part ([API facts](../design/integrations/inventree.md#api-facts-the-adapter-relies-on)).
   While part creation is off, a plan reports such an object as not exportable when no bound part
-  exists. Supplier price breaks have no metadata, so their binding is only in the ledger. The
+  exists. Supplier price breaks have no metadata, so their binding is only in the ledger. Each
+  price break and each parameter binds by its series, and a parameter template binds by its
+  attribute-dictionary field. A write stores the counterpart scale on the intent, and a read-back
+  at that scale is equal
+  ([record 0110](records/0110-data-interchange-exchange-observation-bindings.md)). The
   [adapter profile](current/inventree-exchange.md#adapter-profile) gives the owner, write scope and
   carrier of each field, and its loss report. Only staff may create a parameter template, so an
   account without that right needs the templates to exist.
@@ -144,7 +114,7 @@ hold before the owner's inventory depends on the adapter.
 
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: CLEAR
-- Requires: `exchange-observation-bindings`, `inventree-write-export`, `inventree-upgrade-check`
+- Requires: `inventree-write-export`, `inventree-upgrade-check`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks. The checks run against the
   test service on the target release. `vl-itree-read-acceptance` and `vl-itree-write-acceptance`

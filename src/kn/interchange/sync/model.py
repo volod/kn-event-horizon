@@ -105,6 +105,8 @@ class Write:
     after: ValueHash
     recorded_at: datetime
     rights: str
+    # Decimal places the counterpart stores. Read-back treats that scale as equal.
+    scale: int | None = None
 
 
 @dataclass(frozen=True)
@@ -120,6 +122,7 @@ class Intent:
     contract_version: str
     contract_digest: str
     recorded_at: datetime
+    scale: int | None = None
 
 
 class Counterpart(Protocol):
