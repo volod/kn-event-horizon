@@ -1,13 +1,13 @@
-# The owner's local vl-itree instance: its non-secret facts and what KN may read.
+# The owner's vl-itree instance: its non-secret facts and what KN may read.
 #
-# It runs on the KN host from the vl-itree checkout and listens on loopback only
-# (docs/guide/inventree-instance.md#development-instance). The access decision is in
+# The owner runs it on the KN host from their vl-itree checkout, on loopback only; KN only reads it
+# (docs/guide/inventree-instance.md#the-owners-instance). The access decision is in
 # docs/impl/records/0101-inventree-exchange-provide-inventree-instance-access.md. Check with:
 #
 #   make inventree-check INSTANCE=vl-itree
 #
-# Every development host runs its own copy, with its own checkout path, data and CA. None of them
-# is in this file: they are KN_VL_ITREE_DIR and the KN_INVENTREE_* variables of that host's .env.
+# Its CA and token are host facts, not in this file: the KN_INVENTREE_* variables, by default
+# $DATA_DIR/secrets/inventree/. KN's own development stack is kn-inventree-dev.yaml.
 version: 1
 
 identity:

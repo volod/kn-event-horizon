@@ -36,63 +36,6 @@ archive.
 
 ### InvenTree adapter and upgrade -- `inventree-exchange`
 
-#### inventree-dev-stack
-
-KN development acts on the owner's production InvenTree. `make inventree-dev-*` writes the `.env`
-of the owner's vl-itree checkout, moves that checkout to the pinned tag, starts and stops the
-owner's stack, and creates accounts in it, although the specification says KN does not deploy or
-upgrade `vl-itree`. Development needs its own disposable instance, and the owner's instance must
-change only by the owner's hand.
-
-- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
-- Agent status: CLEAR
-- Dependencies: The named-stack tooling of the
-  [test and candidate stacks](../guide/inventree-instance.md#test-stack), and the data ownership
-  and `verify` of the vl-itree release `v2.1.0`
-  ([record 0107](records/0107-adhoc-vl-itree-2-1-0.md)). The owner's instance on this host keeps
-  its `.env`, data, CA and the `kn-exchange` token in `$DATA_DIR/secrets/inventree/`, so KN keeps
-  its read access without an owner action. A later production account or token is the owner's
-  (vl-itree `docs/kn-api-user.md`). Fetching a release needs the network once, like the image pull.
-- User-visible outcome: `make inventree-dev-prepare`, `up`, `down`, `access`, `seed`, `check` and
-  `reset` run the instance `kn-inventree-dev` from the pinned release under
-  `$DATA_DIR/inventree-dev/`, at `https://inventree-dev.localhost:48443` (ports 48443, 48080 and
-  45433 by default), with its own containers, network, data, CA and tokens. Its data stays between
-  runs until `reset`. KN fetches vl-itree into its own clone under `$DATA_DIR/inventree-release/`
-  from the manifest repository, and accepts the pinned tag only at the pinned commit. The
-  development, test and candidate stacks extract their release from that clone, so no stack needs
-  the owner's checkout. A candidate `RELEASE=<ref>` comes from the same remote, or, read-only, from
-  a local git checkout named by `VL_ITREE_SOURCE=/abs/path`. A tracked profile
-  `interchange/inventree/instances/kn-inventree-dev.yaml` (read-only, `candidate`) lets
-  `kn inventree probe` and `kn inventree schema capture` reach the development stack with that
-  stack's CA and token, in the same shell where `make inventree-check INSTANCE=vl-itree` reaches
-  the owner's instance through the `KN_INVENTREE_*` variables, without editing `.env`.
-- Scope boundary: The development profile of the named-stack tooling, the release clone,
-  per-instance access for KN's own stacks, the removal of `inventree-dev-link`, of the checkout
-  guard and of `KN_VL_ITREE_DIR`, and the references to the development instance in the guide,
-  design, current-state page, plan and `.env.example`. Out of scope: any command that writes,
-  checks out, starts, stops or upgrades the owner's checkout or instance; moving the owner's
-  instance to other ports or another node; changes in the vl-itree repository.
-- Data and artifact paths: `scripts/shared/inventree-*.sh`, `Makefile`,
-  `src/kn/interchange/inventree/instance.py`,
-  `interchange/inventree/instances/kn-inventree-dev.yaml`, `$DATA_DIR/inventree-release/`,
-  `$DATA_DIR/inventree-dev/`, `tests/scripts/`, `tests/interchange/inventree/`, `.env.example`,
-  `docs/guide/inventree-instance.md`, `docs/design/integrations/inventree.md`.
-- Execution path: Add failing shell tests with a local file remote as the release repository and the
-  stubbed `docker` of `tests/scripts/inventree_shell_support.py`, then the release clone, the
-  development profile and the per-instance access. Then run the stacks on this host beside the
-  owner's instance.
-- Acceptance gates: A test runs every `inventree-*` target with `KN_VL_ITREE_DIR` naming a fake
-  checkout, whose files and git state stay unchanged, and `.env` with that variable gets a notice.
-  Without any vl-itree checkout on the host, `make inventree-dev-prepare`,
-  `make inventree-test-prepare` and `make test-inventree` pass, and a tag at another commit than
-  the pin is refused. Live: the development stack runs beside the owner's instance and the test
-  stack, `make inventree-dev-access` passes vl-itree's `verify`, `kn inventree probe --instance
-  kn-inventree-dev` and `make inventree-check INSTANCE=vl-itree` pass in one shell, and the owner's
-  containers keep their start time through the development and test runs. `make ci` passes, and
-  `make test-inventree` passes locally.
-- Documentation target: `current/inventree-exchange.md` listed in the
-  [areas index](current.md#areas).
-
 #### interchange-observation-export
 
 Counterparts take price breaks, stock, lead times, parameters and substitutes from the interchange
@@ -230,8 +173,7 @@ hold before the owner's inventory depends on the adapter.
 
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: CLEAR
-- Requires: `inventree-dev-stack`, `exchange-observation-bindings`, `inventree-write-export`,
-  `inventree-upgrade-check`
+- Requires: `exchange-observation-bindings`, `inventree-write-export`, `inventree-upgrade-check`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks. The checks run against the
   test service on the target release. `vl-itree-read-acceptance` and `vl-itree-write-acceptance`
@@ -270,8 +212,9 @@ The owner's instance must import correctly on the target release before any writ
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: RUN NEEDED
 - Requires: `inventree-exchange-implementation-audit`
-- Dependencies: The local `vl-itree` instance is up, and `make inventree-check INSTANCE=vl-itree`
-  passes ([InvenTree instance setup](../guide/inventree-instance.md#development-instance)). It holds
+- Dependencies: The owner's local `vl-itree` instance is up, and
+  `make inventree-check INSTANCE=vl-itree` passes
+  ([InvenTree instance setup](../guide/inventree-instance.md#the-owners-instance)). It holds
   no data yet, so the owner enters or approves the records to import first. The
   [read import](current/inventree-exchange.md#read-import) runs once the profile is enabled as
   [Enable the import](../guide/inventree-instance.md#enable-the-import) describes: the catalogue

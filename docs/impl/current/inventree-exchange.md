@@ -5,19 +5,21 @@ exists is the [API schema registry](#api-schema-registry), which tells which Inv
 instance has and whether it still matches the reviewed target, the
 [adapter profile](#adapter-profile) that maps that API to the interchange contract, the
 [read import](#read-import) that turns an instance into KN evidence through `kn source run`, access
-to InvenTree instances, and a test service: a local development stack from a
-vl-itree checkout, a test stack that runs the pinned vl-itree release beside it, a candidate stack
-for the upgrade check, a seed with a synthetic catalogue, one view-only check for any of them or a
+to InvenTree instances, and KN's own stacks: a development stack, a test stack and a candidate
+stack for the upgrade check, all run from KN's clone of the pinned vl-itree release beside the
+owner's instance, a seed with a synthetic catalogue, one view-only check for any of them or a
 separate node, and the profile template that records what an instance allows. The owner's
-`vl-itree` instance is the local development stack, at `https://inventree.localhost:18443`. The
+`vl-itree` instance runs on the same host at `https://inventree.localhost:18443`; the owner runs
+it and KN only reads it. The
 [InvenTree instance setup guide](../../guide/inventree-instance.md) has the steps and variables.
 Records [0096](../records/0096-adhoc-inventree-dev-instance.md),
 [0098](../records/0098-inventree-exchange-inventree-test-service.md),
 [0101](../records/0101-inventree-exchange-provide-inventree-instance-access.md),
 [0103](../records/0103-inventree-exchange-inventree-schema-registry.md),
 [0105](../records/0105-inventree-exchange-inventree-adapter-profiles.md),
-[0106](../records/0106-inventree-exchange-inventree-read-import.md), and
-[0107](../records/0107-adhoc-vl-itree-2-1-0.md) hold the evidence.
+[0106](../records/0106-inventree-exchange-inventree-read-import.md),
+[0107](../records/0107-adhoc-vl-itree-2-1-0.md), and
+[0108](../records/0108-inventree-exchange-inventree-dev-stack.md) hold the evidence.
 
 ## Pinned counterpart
 
@@ -324,23 +326,26 @@ the adapter.
 
 | Target | Effect |
 | --- | --- |
-| `make inventree-dev-setup VL_ITREE_DIR=/abs/path` | All steps below on a new or used host: link, prepare, up, access. Prints the commands that trust the CA |
-| `make inventree-dev-link VL_ITREE_DIR=/abs/path` | Clones the pinned release, or fetches its tag with force and checks it out, and saves the path in `.env`. Refuses changed files and a tag that is not at the pinned commit |
-| `make inventree-dev-prepare` | Refuses a checkout that is not at the pinned release or has changed release files. Writes the checkout's `.env` (mode 600): a random database password, bind `127.0.0.1`, ports 18080 and 18443, site URL `https://inventree.localhost:18443`, internal CA, and `INVENTREE_DB_HOST_PORT=15433`. Adds missing lines to an existing file and refuses a different value. Runs vl-itree's `check` |
-| `make inventree-dev-up`, `make inventree-dev-down` | vl-itree's `up`, with the same release check, and `down`, which keeps the data |
-| `make inventree-dev-access` | After `inventree-dev-up`: exports the CA root, creates the `kn-read` group with view-only `part_category`, `part`, and `purchase_order`, and the passwordless `kn-exchange` user in that group, issues a token when the token file is missing or refused, and runs the check |
-| `make inventree-check` | `GET /api/` and `GET /api/user/me/roles/` over verified TLS with the token; prints versions, warns when they differ from the pinned target, and fails unless access is view on exactly the three roles |
-| `make inventree-check INSTANCE=<id>` | First checks `interchange/inventree/instances/<id>.yaml` against the URL and the CA fingerprint, and sends no token when they differ. The profile's resources then decide whether the stock roles are required or refused |
+| `make inventree-check` | `GET /api/` and `GET /api/user/me/roles/` over verified TLS with the token of the `KN_INVENTREE_*` variables, by default the owner's instance; prints versions, warns when they differ from the pinned target, and fails unless access is view on exactly the three roles |
+| `make inventree-check INSTANCE=<id>` | First checks `interchange/inventree/instances/<id>.yaml` against the URL and the CA fingerprint, and sends no token when they differ. The profile's resources then decide whether the stock roles are required or refused. `kn-inventree-dev`, `-test` and `-candidate` are checked with that stack's own URL, CA and token |
 
-## Test service
+Every `make inventree-*` target prints a notice while `.env` still sets the retired
+`KN_VL_ITREE_DIR`. No target writes, checks out, starts or stops a vl-itree checkout or the owner's
+instance; `tests/scripts/test_inventree_make_targets.py` runs every target with that variable
+naming a fake checkout and compares its files and git state.
+
+## KN stacks
 
 | Target | Effect |
 | --- | --- |
-| `make inventree-test-prepare` | Extracts the pinned tag's deployable files with `git archive` into `$DATA_DIR/inventree-test/vl-itree/` after checking the tag's commit and the release's image pins; writes `.kn-release` and `.env`: instance `kn-inventree-test`, site URL `https://inventree-test.localhost:28443`, ports 28443, 28080 and database 25433. Changes the `https://localhost:28443` site URL of a stack prepared before |
-| `make inventree-test-up`, `make inventree-test-down` | vl-itree's `up` and `down` in the test stack: project, network and containers `kn-inventree-test*`; down keeps the data |
-| `make inventree-test-access`, `make inventree-test-check` | Access and check for the test stack, with its CA and token in `$DATA_DIR/inventree-test/secrets/` |
+| `make inventree-dev-prepare` | Takes the pinned tag from KN's bare clone `$DATA_DIR/inventree-release/vl-itree.git`, fetching every branch and tag with force only when the clone lacks the tag or holds it at another commit, and refuses a tag at another commit than the pin. Extracts the deployable files with `git archive` into `$DATA_DIR/inventree-dev/vl-itree/` after checking the release's image pins; writes `.kn-release` and `.env` (mode 600): a random database password, bind `127.0.0.1`, instance `kn-inventree-dev`, site URL `https://inventree-dev.localhost:48443`, ports 48443, 48080 and database 45433. Adds missing lines to an existing file and refuses a different value. Runs vl-itree's `check` |
+| `make inventree-dev-up`, `make inventree-dev-down` | vl-itree's `up` and `down`: project, network and containers `kn-inventree-dev*`; down keeps the data |
+| `make inventree-dev-access`, `make inventree-dev-check` | Exports the CA root to `$DATA_DIR/inventree-dev/secrets/`, runs vl-itree's `verify`, creates the `kn-read` group with view-only `part_category`, `part`, and `purchase_order`, and the passwordless `kn-exchange` user in that group, issues a token when the token file is missing or refused, then checks the stack against `interchange/inventree/instances/kn-inventree-dev.yaml` |
+| `make inventree-dev-seed` | The seed of the test stack, in the development stack |
+| `make inventree-dev-reset` | Stops the stack and deletes its `.data/` and `secrets/`; files of another owner, left by vl-itree 2.0.0, are deleted in a container of the release's pinned PostgreSQL image with no network. Keeps the release files and `.env` |
+| `make inventree-test-*` | The same for instance `kn-inventree-test` at `https://inventree-test.localhost:28443`, on ports 28443, 28080 and 25433, under `$DATA_DIR/inventree-test/`. Prepare changes the `https://localhost:28443` site URL of a stack prepared before |
 | `make inventree-test-seed` | Creates the test-only writer `kn-seed` and loads `tests/fixtures/inventree/seed/catalogue.json` through the API, then checks that each entry matches exactly one object |
-| `make inventree-candidate-*` | The same for `RELEASE` of the checkout as instance `kn-inventree-candidate` at `https://inventree-candidate.localhost:38443`, on ports 38443, 38080 and 35433, under `$DATA_DIR/inventree-candidate/` |
+| `make inventree-candidate-*` | The same for `RELEASE`, a tag, branch or commit fetched into the clone, or read from the local checkout `VL_ITREE_SOURCE=/abs/path` without any change there, as instance `kn-inventree-candidate` at `https://inventree-candidate.localhost:38443`, on ports 38443, 38080 and 35433, under `$DATA_DIR/inventree-candidate/` |
 | `make test-inventree` | Runs the `inventree` tests on the seeded test stack; starts and stops a stopped stack, also on failure or interrupt, and leaves a running one up |
 
 The [instance profile template](../../guide/templates/inventree-instance.yaml) is a valid
@@ -350,35 +355,40 @@ read-only direction, and the resource allowlist, which includes `supplier_price_
 ten resources, no stock. It names the import's parser and the reviewed schema digest, and stays a
 `candidate`, so it enables no import until the owner's catalogue decision and rank override exist.
 It is the same on every host and holds no path or CA fingerprint.
+`interchange/inventree/instances/kn-inventree-dev.yaml` is the development stack's profile: the
+same resources, parser and schema digest, endpoint `https://inventree-dev.localhost:48443/api/`.
+`kn.interchange.inventree.instance` reaches KN's own stacks at the profile's endpoint with the
+stack's CA and token under `$DATA_DIR/inventree-<stack>/secrets/` and reads none of the
+`KN_INVENTREE_*` variables for them, so `kn inventree probe --instance kn-inventree-dev` and
+`make inventree-check INSTANCE=vl-itree` pass in one shell.
 
-The vl-itree checkout is `KN_VL_ITREE_DIR` (default `../vl-itree`, relative to the project root), or
-`VL_ITREE_DIR=/abs/path` on one `make` command. The owner's instance runs the pinned release
-`v2.1.0` ([record 0107](../records/0107-adhoc-vl-itree-2-1-0.md); `v2.0.0` in
+KN's stacks run the pinned release `v2.1.0`
+([record 0107](../records/0107-adhoc-vl-itree-2-1-0.md); `v2.0.0` in
 [record 0102](../records/0102-inventree-exchange-align-vl-itree-release.md)). From `v2.1.0`, `up`
-collects the web UI's static files and every container runs as the user who runs `make`; a volume
-written by `v2.0.0` is handed to that user once
+collects the web UI's static files and every container runs as the user who runs `make`; a stack
+volume written by `v2.0.0` is deleted by the stack's reset
 ([From vl-itree 2.0.0](../../guide/inventree-instance.md#from-vl-itree-200)).
 
 Variables: `KN_INVENTREE_URL`, `KN_INVENTREE_CA_FILE`, `KN_INVENTREE_CA_SHA256`,
-`KN_INVENTREE_TOKEN_FILE`, and the port variables `KN_INVENTREE_<DEV|TEST|CANDIDATE>_<HTTPS|HTTP|DB>_PORT`
+`KN_INVENTREE_TOKEN_FILE` for an instance that KN does not run, and the port variables `KN_INVENTREE_<DEV|TEST|CANDIDATE>_<HTTPS|HTTP|DB>_PORT`
 (`.env.example`). Secrets live under `$DATA_DIR/secrets/inventree/` and each named stack's
 `secrets/` (directory mode 700, token mode 600). Tokens reach `curl` through a private temporary
 file and the seed through its token file, never a command line.
 
 The shell code is `scripts/shared/inventree.sh` (any node and the manifest readers),
-`inventree-local.sh` (preparing a stack on this host and its accounts), `inventree-stacks.sh` (the
-test and candidate profiles, the ports, and the release extraction), `inventree-dev.sh` (the
-vl-itree checkout of this host and the development instance), and `inventree-testing.sh` (the seed
-and the lifecycle of a test run). The Python code is `src/kn/interchange/inventree/`:
+`inventree-local.sh` (preparing a stack on this host and its accounts), `inventree-release.sh`
+(KN's release clone, a candidate's local checkout, and the extraction), `inventree-stacks.sh` (the
+development, test and candidate profiles, the ports, reset and the checks), and
+`inventree-testing.sh` (the seed and the lifecycle of a test run). The Python code is `src/kn/interchange/inventree/`:
 `release.py`, `access.py` (the role and profile rules; it sends no request), `client.py` (loopback
 HTTPS only, verified with the stack's CA), `seed.py`, and `seed_command.py`. The server container
-name follows vl-itree's naming: `<instance>-server`, or `inventree-server` for the default
-instance.
+name follows vl-itree's naming: `<instance>-server`.
 
 Guards: every command on a named stack refuses a `.env` that does not name its instance or that
 moves its data out of the stack directory, before any Docker call. The seed also refuses a server
-container from another Compose project, and the client refuses a non-loopback URL. Preparing
-refuses a `DATA_DIR` that overlaps the vl-itree checkout.
+container from another Compose project, and the client refuses a non-loopback URL. A candidate's
+`VL_ITREE_SOURCE` must be the top level of a git checkout, outside `DATA_DIR` and not holding it,
+and a `RELEASE` that starts with `-` is refused.
 
 Access exports the CA, then runs vl-itree's `verify` with it when the release has
 `scripts/lib/verify.sh` (`v2.1.0` and later): the API at the pinned version and the web UI bundle
@@ -397,7 +407,7 @@ parameter templates, so the test-only writer is staff, never superuser; `kn-exch
 source scripts/shared/common.sh && kn_load_env
 uv run pytest tests/scripts/test_inventree_shell.py tests/scripts/test_inventree_stacks_shell.py \
   tests/scripts/test_inventree_dev_shell.py tests/scripts/test_inventree_owner_shell.py \
-  tests/interchange/inventree tests/sources
+  tests/scripts/test_inventree_make_targets.py tests/interchange/inventree tests/sources
 make test-inventree
 ```
 

@@ -34,7 +34,7 @@ floating `stable` tag. InvenTree `1.7.6` declares API version 570 in its `api_ve
 did, and the probe confirms the value the instance reports. Between 1.7.3 and 1.7.6 the official
 Compose recipe, `.env` template, `Caddyfile`, Django settings, and the company, part, and common
 serializers are unchanged, and no database migration was added. The owner's
-instance runs the checkout of this tag. `v2.0.0` kept the images of
+instance and KN's stacks run this tag. `v2.0.0` kept the images of
 `v1.0.0` and changed the repository layout and commands. `v2.1.0` keeps the images of `v2.0.0`,
 collects the web UI's static files on `make up`, adds `make verify`, and runs every container as
 the user who runs `make`.
@@ -79,16 +79,19 @@ exchange:
 - The repository documents the upgrade (including the one-time move from 1.x), restore, and the
   `kn-exchange` user and token in `docs/`.
 - No API user exists by default. The owner creates the `kn-exchange` user and its token.
-- The `vl-itree` instance is a vl-itree checkout on the KN host, on loopback with ports 18443 and
-  18080 and the database on 15433. Its site URL is `https://inventree.localhost:18443`, its
-  certificate comes from the internal CA, and the CA root is in the host's trust store. Names
-  under `localhost` resolve to the host itself, so it needs no DNS or `/etc/hosts` entry. `make
-  inventree-dev-access` creates the account there. The test stack extracts the pinned release tag
-  from that checkout as instance `kn-inventree-test` with its own containers, network, data and
-  ports, and a candidate release runs the same way as `kn-inventree-candidate` for the upgrade
-  check, so all three run on one host. An instance on a separate node is supported through the
-  same variables, and its owner creates the account ([InvenTree instance
-  setup](../../guide/inventree-instance.md)).
+- The `vl-itree` instance is the owner's vl-itree checkout on the KN host, on loopback with ports
+  18443 and 18080 and the database on 15433. Its site URL is `https://inventree.localhost:18443`,
+  its certificate comes from the internal CA, and the CA root is in the host's trust store. Names
+  under `localhost` resolve to the host itself, so it needs no DNS or `/etc/hosts` entry. The owner
+  runs, upgrades and administers it and creates the account there; KN only reads it, with the CA
+  and token in `$DATA_DIR/secrets/inventree/`.
+- KN runs its own disposable stacks from the pinned release, extracted from KN's own clone of the
+  repository under `$DATA_DIR/inventree-release/`: the development stack `kn-inventree-dev` at
+  `https://inventree-dev.localhost:48443`, the test stack `kn-inventree-test`, and, for the upgrade
+  check, a candidate release as `kn-inventree-candidate`. Each has its own containers, network,
+  data, ports, CA and token, so all run beside the owner's instance, and KN needs no vl-itree
+  checkout. An instance on a separate node is supported through the same variables as the owner's,
+  and its owner creates the account ([InvenTree instance setup](../../guide/inventree-instance.md)).
 - KN never reads the InvenTree database directly; it uses only the REST API.
 
 ## vl-itree requirements

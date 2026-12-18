@@ -1,7 +1,7 @@
 # shellcheck shell=bash
-# A vl-itree (2.x) stack on this host: prepare its .env, and give KN view-only access to it.
+# A KN stack of vl-itree (2.x) on this host: prepare its .env, and give KN view-only access to it.
 # Source scripts/shared/common.sh and scripts/shared/inventree.sh, and run kn_load_env first.
-# The development and test profiles are in scripts/shared/inventree-stacks.sh.
+# The development, test and candidate profiles are in scripts/shared/inventree-stacks.sh.
 # Guide: docs/guide/inventree-instance.md.
 
 KN_INVENTREE_LOCAL_BIND="127.0.0.1"
@@ -13,42 +13,22 @@ KN_INVENTREE_USER="kn-exchange"
 KN_INVENTREE_GROUP="kn-read"
 # The roles the account may view: BASE_ROLES of kn.interchange.inventree.access.
 KN_INVENTREE_VIEW_ROLES="part_category part purchase_order"
-# Files a vl-itree checkout must have.
-KN_INVENTREE_CHECKOUT_FILES="scripts/itree.sh scripts/lib/config.sh docker/versions.env docker/defaults.env"
 # Present from vl-itree 2.1.0: "verify" checks the API and the web UI over the site URL.
 KN_INVENTREE_VERIFY_FILE="scripts/lib/verify.sh"
 # vl-itree's container name prefix of the default instance; a named instance replaces it.
 KN_INVENTREE_DEFAULT_PREFIX="inventree"
 
-# Where the vl-itree checkout is when nothing says otherwise: beside the KN checkout.
-KN_VL_ITREE_DIR_DEFAULT="../vl-itree"
-
-# kn_inventree_checkout [DIR]: print the absolute path of the vl-itree checkout on this host. DIR,
-# which must be absolute, wins over KN_VL_ITREE_DIR, which resolves from the project root.
-kn_inventree_checkout() {
-  local dir="${1:-}" file
-  if [ -z "$dir" ]; then
-    dir="$(kn_resolve_path "${KN_VL_ITREE_DIR:-$KN_VL_ITREE_DIR_DEFAULT}")"
-  elif [ "${dir#/}" = "$dir" ]; then
-    echo "ERROR: VL_ITREE_DIR must be an absolute path, got '$dir'" >&2
-    return 1
-  fi
-  for file in $KN_INVENTREE_CHECKOUT_FILES; do
-    if [ ! -f "$dir/$file" ]; then
-      echo "ERROR: $dir is not a vl-itree checkout (missing $file). Set KN_VL_ITREE_DIR in .env," \
-        "or clone it there (docs/guide/inventree-instance.md)" >&2
-      return 1
-    fi
-  done
-  (cd "$dir" && pwd)
-}
-
-# True when the checkout's defaults know KEY (ITREE_INSTANCE, INVENTREE_DB_HOST_PORT, ...).
+# True when the release's defaults know KEY (ITREE_INSTANCE, INVENTREE_DB_HOST_PORT, ...).
 kn_inventree_supports() {
   grep -q "^$2=" "$1/docker/defaults.env"
 }
 
-# kn_inventree_setting DIR KEY: the last value of KEY in the checkout's .env, empty when unset.
+# kn_inventree_pin DIR KEY: the value of KEY in the release's docker/versions.env.
+kn_inventree_pin() {
+  sed -n "s/^$2=//p" "$1/docker/versions.env" | tail -n 1
+}
+
+# kn_inventree_setting DIR KEY: the last value of KEY in the stack's .env, empty when unset.
 kn_inventree_setting() {
   local line
   line="$(grep -E "^(export )?$2=" "$1/.env" 2>/dev/null | tail -n 1 || true)"
@@ -79,18 +59,16 @@ kn_inventree_stack_host() {
   printf '%s.localhost\n' "${1#kn-}"
 }
 
-# kn_inventree_local_lines HTTPS HTTP DB INSTANCE: the .env settings of a local stack.
+# kn_inventree_local_lines HTTPS HTTP DB INSTANCE: the .env settings of a named local stack.
 kn_inventree_local_lines() {
-  local host="$KN_INVENTREE_DEV_HOST"
-  [ -z "$4" ] || host="$(kn_inventree_stack_host "$4")"
   printf '%s\n' \
     "INVENTREE_BIND_ADDR=$KN_INVENTREE_LOCAL_BIND" \
     "INVENTREE_HTTP_PORT=$2" \
     "INVENTREE_HTTPS_PORT=$1" \
-    "INVENTREE_SITE_URL=https://$host:$1" \
-    "INVENTREE_TLS_MODE=internal"
-  [ -z "$3" ] || printf 'INVENTREE_DB_HOST_PORT=%s\n' "$3"
-  [ -z "$4" ] || printf 'ITREE_INSTANCE=%s\n' "$4"
+    "INVENTREE_SITE_URL=https://$(kn_inventree_stack_host "$4"):$1" \
+    "INVENTREE_TLS_MODE=internal" \
+    "INVENTREE_DB_HOST_PORT=$3" \
+    "ITREE_INSTANCE=$4"
 }
 
 # kn_inventree_replace_line FILE OLD NEW: replace the exact line OLD and keep the file's mode.
@@ -125,8 +103,7 @@ kn_inventree_local_prepare() {
       if [ -z "$line" ]; then
         printf '%s\n' "$expected" >>"$local_file" || return 1
         echo "Added $expected to $local_file"
-      elif [ -n "$5" ] &&
-        [ "$line" = "INVENTREE_SITE_URL=https://$KN_INVENTREE_OLD_STACK_HOST:$2" ]; then
+      elif [ "$line" = "INVENTREE_SITE_URL=https://$KN_INVENTREE_OLD_STACK_HOST:$2" ]; then
         # KN wrote this line for a named stack, so KN may also change it.
         kn_inventree_replace_line "$local_file" "$line" "$expected" || return 1
         echo "Changed $line to $expected in $local_file; start the stack again to use it"
@@ -239,8 +216,8 @@ kn_inventree_account() {
 }
 
 # kn_inventree_local_access DIR: export the internal CA, verify the API and the web UI with it
-# (vl-itree 2.1+), create the view-only account, issue a token when the stored one is missing or
-# not accepted, then check. Paths come from the KN_INVENTREE_* variables.
+# (vl-itree 2.1+), create the view-only account, and issue a token when the stored one is missing or
+# not accepted. Paths come from the KN_INVENTREE_* variables; the caller checks the access after.
 kn_inventree_local_access() {
   local dir="$1" ca_file
   ca_file="$(kn_inventree_ca_file)"
@@ -256,6 +233,5 @@ kn_inventree_local_access() {
     }
   fi
   kn_inventree_account "$dir" "$(kn_inventree_server "$dir")" "$KN_INVENTREE_USER" \
-    "$KN_INVENTREE_GROUP" view "$(kn_inventree_token_file)" || return 1
-  kn_inventree_check
+    "$KN_INVENTREE_GROUP" view "$(kn_inventree_token_file)"
 }

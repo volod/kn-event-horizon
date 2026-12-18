@@ -1,7 +1,7 @@
 """InvenTree access helpers in scripts/shared/inventree*.sh, run against stubbed tools.
 
-The vl-itree checkout of a host is in test_inventree_dev_shell.py, and the named test and candidate
-stacks are in test_inventree_stacks_shell.py.
+The development stack and KN's release clone are in test_inventree_dev_shell.py, and the named
+test and candidate stacks are in test_inventree_stacks_shell.py.
 """
 
 import json
@@ -10,31 +10,47 @@ import subprocess
 from pathlib import Path
 
 from tests.scripts.inventree_shell_support import (
-    RELEASE_TAG,
     TOKEN,
     VIEW_ROLES,
     calls,
     checkout,
-    head,
     mode,
+    pin,
     run,
 )
 
 HEX_PASSWORD = re.compile(r"^INVENTREE_DB_PASSWORD=[0-9a-f]{64}$", re.MULTILINE)
 DEV_LINES = (
     "INVENTREE_BIND_ADDR=127.0.0.1",
-    "INVENTREE_HTTP_PORT=18080",
-    "INVENTREE_HTTPS_PORT=18443",
-    "INVENTREE_SITE_URL=https://inventree.localhost:18443",
+    "INVENTREE_HTTP_PORT=48080",
+    "INVENTREE_HTTPS_PORT=48443",
+    "INVENTREE_SITE_URL=https://inventree-dev.localhost:48443",
     "INVENTREE_TLS_MODE=internal",
-    "INVENTREE_DB_HOST_PORT=15433",
+    "INVENTREE_DB_HOST_PORT=45433",
+    "ITREE_INSTANCE=kn-inventree-dev",
 )
 
 
-def _prepare(tmp_path: Path, repo: Path, **env: str) -> subprocess.CompletedProcess[str]:
-    """Prepare the fake checkout, whose release tag is the pinned release."""
-    pin = {"KN_TEST_PIN_COMMIT": head(repo, RELEASE_TAG)}
-    return run(tmp_path, f'kn_inventree_dev_prepare "{repo}"', **{**pin, **env})
+def _stack(tmp_path: Path) -> Path:
+    return tmp_path / "data" / "inventree-dev" / "vl-itree"
+
+
+def _secrets(tmp_path: Path) -> Path:
+    return tmp_path / "data" / "inventree-dev" / "secrets"
+
+
+def _prepare(tmp_path: Path, **env: str) -> subprocess.CompletedProcess[str]:
+    """Prepare the development stack from a fake manifest repository."""
+    remote = tmp_path / "remote" / "vl-itree"
+    if not remote.exists():
+        checkout(remote.parent)
+    return run(tmp_path, "kn_inventree_stack_prepare DEV", **{**pin(remote), **env})
+
+
+def _access(tmp_path: Path, **env: str) -> subprocess.CompletedProcess[str]:
+    if not (_stack(tmp_path) / ".env").exists():
+        assert _prepare(tmp_path).returncode == 0
+    return run(tmp_path, "kn_inventree_stack_access DEV", **env)
 
 
 def test_the_fakes_never_read_the_checkouts_env_file(tmp_path: Path) -> None:
@@ -48,89 +64,71 @@ def test_the_fakes_never_read_the_checkouts_env_file(tmp_path: Path) -> None:
 
 
 def test_prepare_writes_a_private_loopback_configuration_and_validates_it(tmp_path: Path) -> None:
-    repo = checkout(tmp_path)
-    result = _prepare(tmp_path, repo)
+    # The variables of another instance, such as the owner's, do not change the stack.
+    result = _prepare(tmp_path, KN_INVENTREE_URL="https://inventree.lan:8443")
 
     assert result.returncode == 0, result.stderr
-    local = repo / ".env"
+    local = _stack(tmp_path) / ".env"
     text = local.read_text()
     assert mode(local) == 0o600
     assert HEX_PASSWORD.search(text)
     assert all(line in text.splitlines() for line in DEV_LINES)
-    assert f"itree|{repo}|check" in calls(tmp_path)
-    assert "ITREE_INSTANCE" not in text
+    assert f"itree|{_stack(tmp_path)}|check" in calls(tmp_path)
     password = HEX_PASSWORD.search(text)
     assert password is not None and password.group(0) not in result.stdout + result.stderr
 
 
 def test_prepare_keeps_a_matching_file_and_refuses_other_ports(tmp_path: Path) -> None:
-    repo = checkout(tmp_path)
-    local = repo / ".env"
+    assert _prepare(tmp_path).returncode == 0
+    local = _stack(tmp_path) / ".env"
     local.write_text("INVENTREE_DB_PASSWORD=" + "b" * 64 + "\n" + "\n".join(DEV_LINES) + "\n")
-    kept = _prepare(tmp_path, repo)
+    kept = _prepare(tmp_path)
     assert kept.returncode == 0, kept.stderr
     assert "b" * 64 in local.read_text()
 
-    other = _prepare(tmp_path, repo, KN_INVENTREE_DEV_HTTPS_PORT="19443")
+    other = _prepare(tmp_path, KN_INVENTREE_DEV_HTTPS_PORT="19443")
     assert other.returncode == 1
     assert "INVENTREE_HTTPS_PORT=19443" in other.stderr
 
 
 def test_prepare_adds_a_missing_setting_to_an_earlier_file(tmp_path: Path) -> None:
-    repo = checkout(tmp_path)
-    local = repo / ".env"
-    local.write_text("INVENTREE_DB_PASSWORD=" + "c" * 64 + "\n" + "\n".join(DEV_LINES[:-1]) + "\n")
-    added = _prepare(tmp_path, repo)
+    assert _prepare(tmp_path).returncode == 0
+    local = _stack(tmp_path) / ".env"
+    lines = [line for line in DEV_LINES if not line.startswith("INVENTREE_DB_HOST_PORT")]
+    local.write_text("INVENTREE_DB_PASSWORD=" + "c" * 64 + "\n" + "\n".join(lines) + "\n")
+    added = _prepare(tmp_path)
     assert added.returncode == 0, added.stderr
-    assert local.read_text().splitlines()[-1] == "INVENTREE_DB_HOST_PORT=15433"
-
-
-def test_prepare_refuses_a_relative_path_another_directory_and_a_remote_url(
-    tmp_path: Path,
-) -> None:
-    repo = checkout(tmp_path)
-    for script, message in (
-        ("kn_inventree_dev_prepare vl-itree", "absolute path"),
-        (f'kn_inventree_dev_prepare "{tmp_path}"', "not a vl-itree checkout"),
-        ('kn_inventree_dev_prepare ""', "KN_VL_ITREE_DIR"),
-    ):
-        result = run(tmp_path, script)
-        assert result.returncode == 1
-        assert message in result.stderr
-    remote = _prepare(tmp_path, repo, KN_INVENTREE_URL="https://inventree.lan:8443")
-    assert remote.returncode == 1
-    assert "another node" in remote.stderr
-    assert not (repo / ".env").exists()
+    assert local.read_text().splitlines()[-1] == "INVENTREE_DB_HOST_PORT=45433"
 
 
 def test_access_stores_one_private_token_and_keeps_it_on_a_rerun(tmp_path: Path) -> None:
-    repo = checkout(tmp_path)
-    first = run(tmp_path, f'kn_inventree_dev_access "{repo}"')
+    first = _access(tmp_path)
 
     assert first.returncode == 0, first.stderr
-    token = tmp_path / "data" / "secrets" / "inventree" / "token"
+    token = _secrets(tmp_path) / "token"
     assert token.read_text() == TOKEN + "\n"
     assert mode(token) == 0o600
     assert mode(token.parent) == 0o700
-    assert (tmp_path / "data" / "secrets" / "inventree" / "root-ca.crt").read_text() == "CERT\n"
+    assert (_secrets(tmp_path) / "root-ca.crt").read_text() == "CERT\n"
     assert TOKEN not in first.stdout + first.stderr
     assert "InvenTree 1.7.6 (API 570)" in first.stdout
+    assert "Profile kn-inventree-dev allows" in first.stdout
 
-    second = run(tmp_path, f'kn_inventree_dev_access "{repo}"')
+    second = _access(tmp_path)
     assert second.returncode == 0, second.stderr
     issues = [line.split("|")[1] for line in calls(tmp_path) if line.startswith("docker|")]
     assert issues == ["issue=1", "issue=0"]
     assert token.read_text() == TOKEN + "\n"
     assert all(TOKEN not in line for line in calls(tmp_path))
+    assert not (tmp_path / "data" / "secrets" / "inventree").exists()
 
 
 def test_access_fails_when_the_server_does_not_confirm(tmp_path: Path) -> None:
-    repo = checkout(tmp_path)
-    result = run(tmp_path, f'kn_inventree_dev_access "{repo}"', KN_TEST_DOCKER_STATUS="1")
+    result = _access(tmp_path, KN_TEST_DOCKER_STATUS="1")
 
     assert result.returncode == 1
     assert "kn-exchange" in result.stderr
-    assert not (tmp_path / "data" / "secrets" / "inventree" / "token").exists()
+    assert not (_secrets(tmp_path) / "token").exists()
 
 
 def _with_access(tmp_path: Path) -> dict[str, str]:
@@ -214,15 +212,14 @@ def test_check_warns_on_another_release_and_refuses_plain_http_or_missing_files(
 
 
 def test_access_replaces_a_token_that_the_instance_refuses(tmp_path: Path) -> None:
-    repo = checkout(tmp_path)
-    token = tmp_path / "data" / "secrets" / "inventree" / "token"
+    token = _secrets(tmp_path) / "token"
     token.parent.mkdir(parents=True)
     token.write_text("inv-of-an-earlier-volume\n")
-    result = run(tmp_path, f'kn_inventree_dev_access "{repo}"', KN_TEST_ME_CODE="401")
+    result = _access(tmp_path, KN_TEST_ME_CODE="401")
 
     assert result.returncode == 0, result.stderr
     assert "not valid for this instance" in result.stdout
     assert token.read_text() == TOKEN + "\n"
     docker = [line for line in calls(tmp_path) if line.startswith("docker|")]
     assert [line.split("|")[1:3] for line in docker] == [["issue=1", "rights=view"]]
-    assert "-e KN_USER -e KN_STAFF -e KN_ISSUE inventree-server" in docker[0]
+    assert "-e KN_USER -e KN_STAFF -e KN_ISSUE kn-inventree-dev-server" in docker[0]

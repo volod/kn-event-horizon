@@ -1,19 +1,21 @@
 # shellcheck shell=bash
-# The vl-itree stacks KN runs on one host. Source common.sh, inventree.sh and inventree-local.sh,
-# and run kn_load_env first. Guide: docs/guide/inventree-instance.md.
+# The vl-itree stacks KN runs on one host. Source common.sh, inventree.sh, inventree-local.sh and
+# inventree-release.sh, and run kn_load_env first. Guide: docs/guide/inventree-instance.md.
 #
-# DEV: the owner's vl-itree checkout as the default instance (Compose project "docker").
-# TEST: the pinned release (deploy/versions.yaml) extracted under $DATA_DIR/inventree-test/ as
-# instance "kn-inventree-test". CANDIDATE: any release ref under $DATA_DIR/inventree-candidate/ as
-# "kn-inventree-candidate", for the upgrade check. Each named stack has its own containers,
-# network, data, ports, CA and token, so all three can run at once.
+# DEV and TEST: the pinned release (deploy/versions.yaml) under $DATA_DIR/inventree-dev/ and
+# $DATA_DIR/inventree-test/ as instances "kn-inventree-dev" and "kn-inventree-test". CANDIDATE: any
+# release ref under $DATA_DIR/inventree-candidate/ as "kn-inventree-candidate", for the upgrade
+# check. Each has its own containers, network, data, ports, CA and token, so all three run beside
+# the owner's instance (vl-itree's default instance, Compose project "docker"), which KN never
+# starts, stops or configures.
 
 # Port defaults, read by kn_inventree_ports through KN_INVENTREE_<PROFILE>_<NAME>_PORT_DEFAULT.
-# Development HTTPS (18443) is in inventree.sh. KN's own PostgreSQL uses 15432.
+# The owner's instance keeps 18443, 18080 and 15433, and KN's own PostgreSQL uses 15432.
 # shellcheck disable=SC2034
 {
-  KN_INVENTREE_DEV_HTTP_PORT_DEFAULT=18080
-  KN_INVENTREE_DEV_DB_PORT_DEFAULT=15433
+  KN_INVENTREE_DEV_HTTPS_PORT_DEFAULT=48443
+  KN_INVENTREE_DEV_HTTP_PORT_DEFAULT=48080
+  KN_INVENTREE_DEV_DB_PORT_DEFAULT=45433
   KN_INVENTREE_TEST_HTTPS_PORT_DEFAULT=28443
   KN_INVENTREE_TEST_HTTP_PORT_DEFAULT=28080
   KN_INVENTREE_TEST_DB_PORT_DEFAULT=25433
@@ -21,10 +23,13 @@
   KN_INVENTREE_CANDIDATE_HTTP_PORT_DEFAULT=38080
   KN_INVENTREE_CANDIDATE_DB_PORT_DEFAULT=35433
 }
+KN_INVENTREE_DEV_INSTANCE="kn-inventree-dev"
 KN_INVENTREE_TEST_INSTANCE="kn-inventree-test"
 KN_INVENTREE_CANDIDATE_INSTANCE="kn-inventree-candidate"
-# The deployable files of a vl-itree 2.x release that a named stack extracts.
-KN_INVENTREE_DEPLOY_FILES="Makefile make scripts docker .env.example"
+# Tracked instance profiles; a KN stack with one is checked against it.
+KN_INVENTREE_INSTANCES="interchange/inventree/instances"
+# The image that deletes files of another owner on a reset: the release's PostgreSQL pin.
+KN_INVENTREE_CLEANUP_IMAGE="postgres"
 # The release ref and commit a named stack was extracted from.
 KN_INVENTREE_RELEASE_FILE=".kn-release"
 
@@ -40,16 +45,17 @@ kn_inventree_ports() {
   printf '%s\n' "${ports# }"
 }
 
-# kn_inventree_named PROFILE: the instance name of TEST or CANDIDATE; nothing else is named here.
+# kn_inventree_named PROFILE: the instance name of DEV, TEST or CANDIDATE; nothing else is KN's.
 kn_inventree_named() {
   case "$1" in
+    DEV) printf '%s\n' "$KN_INVENTREE_DEV_INSTANCE" ;;
     TEST) printf '%s\n' "$KN_INVENTREE_TEST_INSTANCE" ;;
     CANDIDATE) printf '%s\n' "$KN_INVENTREE_CANDIDATE_INSTANCE" ;;
-    *) echo "ERROR: $1 is not a named InvenTree stack (TEST or CANDIDATE)" >&2; return 1 ;;
+    *) echo "ERROR: $1 is not a named InvenTree stack (DEV, TEST or CANDIDATE)" >&2; return 1 ;;
   esac
 }
 
-# kn_inventree_stack_root PROFILE: $DATA_DIR/inventree-test or $DATA_DIR/inventree-candidate.
+# kn_inventree_stack_root PROFILE: $DATA_DIR/inventree-dev, -test or -candidate.
 kn_inventree_stack_root() {
   local instance
   instance="$(kn_inventree_named "$1")" || return 1
@@ -80,21 +86,21 @@ kn_inventree_stack_env() {
   unset KN_INVENTREE_CA_SHA256
 }
 
-# kn_inventree_stack_isolated SRC DIR: refuse when the stack directory DIR and the checkout SRC are
-# the same directory or one holds the other. Preparing replaces files in DIR, and a real stack's
-# settings and data live in its checkout.
+# kn_inventree_stack_isolated SRC DIR: refuse when the stack directory DIR and the release source
+# SRC are the same directory or one holds the other. Preparing replaces files in DIR, and a
+# checkout named by VL_ITREE_SOURCE is only read.
 kn_inventree_stack_isolated() {
   local src dir
   src="$(cd "$1" && pwd -P)" || return 1
   dir="$(mkdir -p "$2" && cd "$2" && pwd -P)" || return 1
   case "$dir/" in
     "$src/"*)
-      echo "ERROR: the stack $dir is inside the checkout $src; set DATA_DIR elsewhere" >&2
+      echo "ERROR: the stack $dir is inside the release source $src; set DATA_DIR elsewhere" >&2
       return 1 ;;
   esac
   case "$src/" in
     "$dir/"*)
-      echo "ERROR: the checkout $src is inside the stack $dir; set DATA_DIR elsewhere" >&2
+      echo "ERROR: the release source $src is inside the stack $dir; set DATA_DIR elsewhere" >&2
       return 1 ;;
   esac
 }
@@ -112,47 +118,25 @@ kn_inventree_stack_named() {
   fi
 }
 
-# kn_inventree_release_commit SRC REF: the commit of REF in the git checkout SRC.
-kn_inventree_release_commit() {
-  git -C "$1" rev-parse --verify --quiet "$2^{commit}" || {
-    echo "ERROR: $1 has no release $2; fetch it there: git -C $1 fetch --tags --force" >&2
-    return 1
-  }
-}
-
-# kn_inventree_release_extract SRC COMMIT DIR PINNED: the deployable files of COMMIT into the new
-# directory DIR. With PINNED 1 the release's image pins must equal deploy/versions.yaml.
-kn_inventree_release_extract() {
-  # shellcheck disable=SC2086  # the file list splits on purpose
-  git -C "$1" archive --format=tar "$2" -- $KN_INVENTREE_DEPLOY_FILES | tar -x -C "$3" &&
-    kn_inventree_checkout "$3" >/dev/null &&
-    kn_inventree_supports "$3" ITREE_INSTANCE &&
-    { [ "$4" != 1 ] || kn_inventree_release_pins "$3/docker/versions.env"; }
-}
-
-# kn_inventree_stack_prepare PROFILE SRC [REF]: extract release REF of the vl-itree git checkout
-# SRC into the named stack and write its .env. TEST takes the pinned release and refuses other
-# pins; CANDIDATE needs REF. A rerun replaces the release files and keeps .env and the data.
+# kn_inventree_stack_prepare PROFILE [REF [SOURCE]]: extract a vl-itree release into the named
+# stack and write its .env. DEV and TEST take the pinned release from KN's clone and refuse other
+# pins. CANDIDATE needs REF, a tag, branch or commit of the manifest repository, or of the local
+# checkout SOURCE, which is only read. A rerun replaces the release files and keeps .env and data.
 kn_inventree_stack_prepare() {
-  local profile="$1" src ref="${3:-}" dir commit pinned="" work https http db item
-  src="$(kn_inventree_checkout "${2:-}")" || return 1
+  local profile="$1" ref="${2:-}" dir src commit pinned="" work https http db item
   dir="$(kn_inventree_stack_dir "$profile")" || return 1
+  if [ "$profile" = CANDIDATE ]; then
+    src="$(kn_inventree_release_source "${3:-}")" &&
+      commit="$(kn_inventree_release_candidate "$src" "$ref")" || return 1
+  else
+    src="$(kn_inventree_release_clone)" && ref="$(kn_inventree_release_field tag)" &&
+      commit="$(kn_inventree_release_pinned)" || return 1
+    pinned=1
+  fi
   kn_inventree_stack_isolated "$src" "$dir" || return 1
-  if [ "$profile" = TEST ]; then
-    ref="$(kn_inventree_release_field tag)" && pinned="$(kn_inventree_release_field commit)" ||
-      return 1
-  elif [ -z "$ref" ]; then
-    echo "ERROR: name the candidate release: RELEASE=<tag, branch or commit of $src>" >&2
-    return 1
-  fi
-  commit="$(kn_inventree_release_commit "$src" "$ref")" || return 1
-  if [ -n "$pinned" ] && [ "$commit" != "$pinned" ]; then
-    echo "ERROR: $ref is $commit in $src, but deploy/versions.yaml pins $pinned" >&2
-    return 1
-  fi
   read -r https http db < <(kn_inventree_ports "$profile") && [ -n "$db" ] || return 1
   work="$(mktemp -d "$dir/../release.XXXXXX")" || return 1
-  if ! kn_inventree_release_extract "$src" "$commit" "$work" "$([ -n "$pinned" ] && echo 1)"; then
+  if ! kn_inventree_release_extract "$src" "$commit" "$work" "$pinned"; then
     rm -rf "$work"
     echo "ERROR: release $ref of $src cannot run as a named KN stack" >&2
     return 1
@@ -194,12 +178,58 @@ kn_inventree_stack_access() {
     kn_inventree_stack_env "$1" || exit 1
     dir="$(kn_inventree_stack_prepared "$1")" || exit 1
     kn_inventree_local_access "$dir"
-  )
+  ) && kn_inventree_stack_check "$1"
 }
 
+# kn_inventree_stack_check PROFILE: check a named stack with its own URL, CA and token, and against
+# its tracked instance profile when it has one.
 kn_inventree_stack_check() {
   (
     kn_inventree_stack_env "$1" || exit 1
-    kn_inventree_check
+    instance="$(kn_inventree_named "$1")" || exit 1
+    [ -f "$PROJECT_ROOT/$KN_INVENTREE_INSTANCES/$instance.yaml" ] || instance=""
+    kn_inventree_check "$instance"
   )
+}
+
+# kn_inventree_instance_check [INSTANCE]: a KN stack with its own URL, CA and token; any other
+# instance, such as the owner's vl-itree, with the KN_INVENTREE_* variables.
+kn_inventree_instance_check() {
+  local profile
+  case "${1:-}" in
+    kn-*)
+      profile="$(printf '%s' "${1#kn-inventree-}" | tr '[:lower:]' '[:upper:]')"
+      if [ "$(kn_inventree_named "$profile" 2>/dev/null)" != "$1" ]; then
+        echo "ERROR: $1 is not a KN stack (kn-inventree-dev, -test or -candidate)" >&2
+        return 1
+      fi
+      kn_inventree_stack_check "$profile" ;;
+    *) kn_inventree_check "${1:-}" ;;
+  esac
+}
+
+# kn_inventree_stack_data_remove DIR: delete DIR/.data. Files of another owner, which vl-itree
+# 2.0.0 left, are deleted in a container of the release's pinned PostgreSQL image, as root with no
+# network, that sees only DIR. KN runs no sudo.
+kn_inventree_stack_data_remove() {
+  local image
+  rm -rf "${1:?}/.data" 2>/dev/null && return 0
+  image="$KN_INVENTREE_CLEANUP_IMAGE:$(kn_inventree_pin "$1" POSTGRES_TAG)@$(kn_inventree_pin "$1" POSTGRES_DIGEST)"
+  echo "Deleting files of another owner in $1/.data with $image"
+  docker run --rm --network none --entrypoint rm -v "$1:/stack" "$image" -rf /stack/.data &&
+    [ ! -e "$1/.data" ]
+}
+
+# kn_inventree_stack_reset PROFILE: stop a named stack and delete its data, CA and tokens. The
+# release files and .env stay, so the next up starts an empty instance with a new CA.
+kn_inventree_stack_reset() {
+  local dir root
+  dir="$(kn_inventree_stack_prepared "$1")" && root="$(kn_inventree_stack_root "$1")" || return 1
+  kn_inventree_stack_run "$1" down || return 1
+  if ! kn_inventree_stack_data_remove "$dir" || ! rm -rf "${root:?}/secrets"; then
+    echo "ERROR: could not delete the data of $dir; see docs/guide/inventree-instance.md" >&2
+    return 1
+  fi
+  echo "Reset $(kn_inventree_named "$1"): its data, CA and tokens are deleted. Start it again with" \
+    "make inventree-$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')-up, then -access"
 }
