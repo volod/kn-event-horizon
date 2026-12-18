@@ -36,37 +36,6 @@ archive.
 
 ### InvenTree adapter and upgrade -- `inventree-exchange`
 
-#### interchange-observation-export
-
-Counterparts take price breaks, stock, lead times, parameters and substitutes from the interchange
-contract, never from KN tables, so the package export must carry them.
-
-- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
-- Agent status: CLEAR
-- Dependencies: Finding DIA-14 of the
-  [data interchange audit](records/0094-data-interchange-data-interchange-implementation-audit.md),
-  the [package export](current/data-interchange.md#package-export), and the supply observation
-  and substitute rows. No loader writes those rows yet: the
-  [InvenTree read import](current/inventree-exchange.md#read-import) and package import write
-  claims, and a price, an availability or a parameter is told apart by its claim conditions
-  (finding IRI-2 of [record 0106](records/0106-inventree-exchange-inventree-read-import.md)). The
-  reader takes them from the claims, or this task projects the rows first.
-- User-visible outcome: `kn interchange export` writes the price, stock, lead-time and parameter
-  observation classes and the substitute relation class from one snapshot, under the rights,
-  delta and loss rules of object records. Today only object classes are exported, so
-  `inventree-write-export` has no contract source for price breaks and parameters.
-- Scope boundary: The SQL reader, selection and rendering of observation and relation records, the
-  manifest scope, and the loss report. Import already reads these classes. No adapter.
-- Data and artifact paths: `src/kn/interchange/export/`, `tests/interchange/`,
-  `tests/integration/test_interchange_import.py`.
-- Execution path: Add failing export fixtures for one row of each observation and relation class,
-  then the reader.
-- Acceptance gates: Two exports of one snapshot are byte-identical. A full export imported into an
-  empty rebuild reproduces each observation and relation with its subject, values and provenance. A
-  delta keeps only later observations. A restricted price is absent and counted as excluded.
-  `make ci` passes, and the interchange integration tests pass locally.
-- Documentation target: [Data interchange](current/data-interchange.md).
-
 #### exchange-observation-bindings
 
 An offer has several price breaks, and a part has several parameters. The exchange ledger must bind
@@ -106,8 +75,10 @@ KN knowledge must reach InvenTree only through deterministic, approved, verifiab
 
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: CLEAR
-- Requires: `interchange-observation-export`, `exchange-observation-bindings`
-- Dependencies: InvenTree 1.7.6 creates a manufacturer part or a supplier part only for an existing
+- Requires: `exchange-observation-bindings`
+- Dependencies: Package export writes price, stock, lead-time, parameter and substitute records
+  ([package export](current/data-interchange.md#package-export)). InvenTree 1.7.6 creates a
+  manufacturer part or a supplier part only for an existing
   InvenTree part ([API facts](../design/integrations/inventree.md#api-facts-the-adapter-relies-on)).
   While part creation is off, a plan reports such an object as not exportable when no bound part
   exists. Supplier price breaks have no metadata, so their binding is only in the ledger. The

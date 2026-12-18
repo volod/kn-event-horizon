@@ -425,8 +425,8 @@ make test-inventree
 - The import binds objects only. Price breaks, parameters and templates have no binding until
   [`exchange-observation-bindings`](../plan.md#exchange-observation-bindings); they are records whose
   claims age when they disappear, and no `counterpart_missing` marks them.
-- The import writes claims, not rows of `supply.*`. The
-  [observation export](../plan.md#interchange-observation-export) reads what it exports from them.
+- The import writes claims, not rows of `supply.*`. Package export reads price, stock, lead
+  time, parameters and substitutes from those claims.
 - InvenTree states `updated` to the minute in its server time zone, which the import reads as
   UTC, the InvenTree default. An instance in another zone needs a larger `overlap_seconds`.
 - List answers embed the user name of whoever uploaded an attachment or changed a parameter, and

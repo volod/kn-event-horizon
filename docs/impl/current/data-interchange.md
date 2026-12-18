@@ -185,9 +185,8 @@ receive is omitted. Its loss kind is `rights_excluded`, and the excluded count r
 when the audience itself has no rights list.
 
 `--class` may be repeated. Other classes are omitted, and they are not losses. The manifest
-scope lists every object class the export covered: all of them, or the named ones that are
-object classes. A covered class without records has no file. An observation or relation class is
-never in scope, because the reader exports object classes only. `--producer`
+scope lists every catalog class the export covered: all of them, or the named ones that exist.
+A covered class without records has no file. An unknown class name is dropped. `--producer`
 defaults to `KN_INSTANCE_ID`, or to `local` when that variable is unset. `--rights-profile`
 defaults to `permitted` and is stored on the manifest. The holder is `owner` and the basis is
 `snapshot`.
@@ -206,15 +205,40 @@ Text output for an export is `Interchange package <run-id>: <records> records, <
 Validation text is `Interchange package <version>: <records> records, <files> files.` JSON status
 is `exported` or `valid`.
 
-The SQL reader exports object classes and canonical facts. Observations and relations are outside
-this export. An object record keeps its blocking identity attributes when a guarded book audience
-withholds the field values, because the record requires that key. Evidence-backed field values
-follow the audience.
+The reader writes object records from canonical facts, and observation and relation records from
+current claims. A fact whose field belongs to an observation or relation class is not written on
+the object, so it is not a loss for belonging to the wrong class. A high-impact field that stays
+`review_pending`, including stock, is still exported from its claim.
+
+Claims that share a subject, a class and a condition set are one record. One field in that set
+keeps the later statement: the later evidence fetch time, then the higher record id. A claim that
+another claim supersedes is not current. A delta includes an observation or relation only when
+that revision is strictly after the watermark, and then includes every field the audience may
+receive. A record with no remaining fields is omitted. Each field uses the same rights and loss
+rules as an object field. A subject that is not a class of the observation, or a relation whose
+target is missing or the wrong class, is `unrepresentable`. The reasons are
+`subject is not a class of this observation` and
+`relation target is not an object in this snapshot`. The loss does not include the value.
+
+Condition keys must match `^[a-z][a-z0-9_]*$`, and values must be strings without NUL, finite
+numbers, booleans or null. A set the wire cannot carry, such as InvenTree's `price.quantity`, is
+written as `series` with the SHA-256 of the canonical set. Import stores that key, and the next
+export groups the same way. Empty conditions are omitted.
+
+Class files sort objects by KN ID. Observations sort by subject and canonical fields. Relations
+sort by source, target and canonical fields. A decimal is the shortest exact text, so a stored
+`0.4200...` is written `0.42`.
+
+An object record keeps its blocking identity attributes when a guarded book audience withholds
+the field values, because the record requires that key. Evidence-backed field values follow the
+audience.
 
 ```bash
 uv run pytest tests/interchange/test_package_export.py \
+  tests/interchange/test_observation_export.py \
   tests/interchange/test_package_rights.py \
   tests/interchange/test_package_cli.py
+uv run pytest tests/integration/test_interchange_observation_export.py
 ```
 
 The shared [book-rights fixture](book-sources.md#export-exclusion) passes in
@@ -291,6 +315,13 @@ a canonical fact. The locator is `claim:<claim_key>/<record_version>/<licence>`.
 the claim key and the record version from that locator. The licence on the claim is the
 evidence rights.
 
+An observation or relation is its own source record. The key is `<producer>:<digest>` of the
+class, the owner, the relation target when there is one, and the condition sets when any field
+has them. Each of its fields is `<that key>#<field-id>`. Two price breaks of one offer are two
+source records, so neither supersedes the other. A later package with the same conditions is a
+new version of that record. An observation with no conditions keeps the digest of class, owner
+and target.
+
 Evidence class is `secondary` and assertion type is `declared`. `interchange:package` ranks as
 `first_party`, which meets a third-party minimum. A field that requires primary evidence keeps
 the claim and does not become a canonical fact. A high-impact field, other than an accumulate
@@ -302,9 +333,9 @@ one redirect whose survivor shares an authoritative identifier, and the hint oth
 `a merge needs a shared authoritative identifier`. A package that omits an object does not
 retire it.
 
-Observations and relations can be imported. Export does not emit them. Their subject or source
-must be an object in the same package or already known locally. An object value must name an
-object the import has minted or that already exists. Selection refuses an unknown KN ID.
+Observations and relations are imported and exported. Their subject or source must be an object
+in the same package or already known locally. An object value must name an object the import has
+minted or that already exists. Selection refuses an unknown KN ID.
 
 Import uses the [upgrade chain](#upgrade-chain). The committed chain has no steps, so a package
 older than `0.1.0` fails until a step is committed. A newer major is refused. A newer minor is
@@ -609,10 +640,12 @@ uv run pytest tests/integration/test_exchange_sync.py
 - The contract is not a message bus, and no deletion is propagated.
 - The committed upgrade chain supports `0.1.0` only. A later contract version needs a step in
   `contracts/interchange/upgrades/chain.json` and a directory under `contracts/interchange/`.
-- Export reads object classes and canonical facts. Observations and relations are outside this
-  export until [`interchange-observation-export`](../plan.md#interchange-observation-export)
-  (finding DIA-14). Identity attributes stay on an object when field values are withheld, because
-  the object record requires its blocking key.
+- Two observations that share a subject, a class and a condition set are one record. A second
+  statement of the same field keeps the later fetch. Readings that must stay apart need different
+  conditions. A condition key the wire cannot carry is exported as `series`, the digest of the
+  set, and the original keys are not on the wire (finding DIA-14, resolved by reading claims).
+  Identity attributes stay on an object when field values are withheld, because the object record
+  requires its blocking key.
 - Schema diffs read fixture snapshots. The registered ledger stores authored sync state. Version
   agreement is a replay rule, and PostgreSQL keeps the authored columns.
 - A receipt has no counterpart scale, so a write the counterpart rounded reads back as
