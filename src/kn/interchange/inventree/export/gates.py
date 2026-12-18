@@ -1,0 +1,37 @@
+"""Apply stops unless the owner approved writes and the schema is the reviewed one."""
+
+from typing import Any
+
+from kn.interchange.inventree.export.errors import ExportError
+from kn.interchange.inventree.policy import authorize
+from kn.interchange.inventree.profiles import InventreeProfile
+from kn.interchange.inventree.session import InstanceError
+from kn.interchange.inventree.snapshots import Comparison
+
+_APPROVAL = "write_approval_reference"
+
+
+def approval_reference(config: dict[str, Any]) -> str:
+    """The owner's write approval. A profile without one cannot apply."""
+    exchange = config.get("exchange")
+    reference = "" if not isinstance(exchange, dict) else exchange.get(_APPROVAL, "")
+    if not isinstance(reference, str) or not reference:
+        raise ExportError("configuration", "apply needs a write approval reference")
+    return reference
+
+
+def require_reviewed(comparison: Comparison | None, schema_digest: str) -> InventreeProfile:
+    """Writes need the profile that was reviewed for this exact schema."""
+    try:
+        profile = authorize(comparison, "write")
+    except InstanceError as error:
+        raise ExportError(error.code, error.hint) from error
+    if comparison is None or comparison.nearest.schema_digest != schema_digest:
+        raise ExportError("schema_drift", "the plan was built for a different schema")
+    return profile
+
+
+def require_budget(estimate: int, max_requests: int) -> None:
+    """The plan's request estimate has to fit the instance profile's budget."""
+    if estimate > max_requests:
+        raise ExportError("budget_exhausted", "the plan asks for more requests than the budget")

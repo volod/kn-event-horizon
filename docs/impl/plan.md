@@ -36,45 +36,6 @@ archive.
 
 ### InvenTree adapter and upgrade -- `inventree-exchange`
 
-#### inventree-write-export
-
-KN knowledge must reach InvenTree only through deterministic, approved, verifiable plans.
-
-- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
-- Agent status: CLEAR
-- Dependencies: Package export writes price, stock, lead-time, parameter and substitute records
-  ([package export](current/data-interchange.md#package-export)). InvenTree 1.7.6 creates a
-  manufacturer part or a supplier part only for an existing
-  InvenTree part ([API facts](../design/integrations/inventree.md#api-facts-the-adapter-relies-on)).
-  While part creation is off, a plan reports such an object as not exportable when no bound part
-  exists. Supplier price breaks have no metadata, so their binding is only in the ledger. Each
-  price break and each parameter binds by its series, and a parameter template binds by its
-  attribute-dictionary field. A write stores the counterpart scale on the intent, and a read-back
-  at that scale is equal
-  ([record 0110](records/0110-data-interchange-exchange-observation-bindings.md)). The
-  [adapter profile](current/inventree-exchange.md#adapter-profile) gives the owner, write scope and
-  carrier of each field, and its loss report. Only staff may create a parameter template, so an
-  account without that right needs the templates to exist.
-- User-visible outcome: `kn inventree plan` writes a dry-run plan with per-field changes, owners,
-  conflicts, a loss report, and a request estimate. `kn inventree apply --plan <id>` applies an
-  approved plan in dependency order, with idempotent writes, metadata bindings, read-back checks,
-  and receipts. Exchange conflicts reach the review queue.
-- Scope boundary: Writes for companies, parameter templates, manufacturer parts, supplier parts,
-  price breaks, parameters, and attachment links. Part and category creation sits behind an
-  export-profile flag. No deletion. Only licence-filtered values. Throttling and request budgets
-  apply. Apply refuses an instance profile without a write approval reference, and an instance
-  whose schema digest differs from the profile.
-- Data and artifact paths: `src/kn/interchange/inventree/export/`, `$DATA_DIR/exchange/inventree/`,
-  `tests/interchange/inventree/`.
-- Execution path: Work fixture-first with recorded responses, then run live on the test service.
-- Acceptance gates: A plan is deterministic. A second apply is a no-op. Every written value reads
-  back equal. A manual InvenTree edit to a KN-owned field is imported as an owner claim and never
-  overwritten. A no-redistribution value never appears in a plan. An unapproved or drifted instance
-  refuses to apply. The shared [book-rights fixture](current/book-sources.md#export-exclusion)
-  passes `check_export` for the plan.
-- Documentation target: `current/inventree-exchange.md` listed in the
-  [areas index](current.md#areas).
-
 #### inventree-upgrade-check
 
 InvenTree releases arrive on their own schedule. Each candidate must be checked before `vl-itree`
@@ -82,7 +43,6 @@ or the joint target moves to it.
 
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: CLEAR
-- Requires: `inventree-write-export`
 - Dependencies: The candidate release image, pulled by tag and digest. The candidate stack exists:
   `make inventree-candidate-prepare RELEASE=<ref>` and its `up`, `access`, `seed`, `check`, and
   `down` targets run a vl-itree release as instance `kn-inventree-candidate` beside the test stack
@@ -114,7 +74,7 @@ hold before the owner's inventory depends on the adapter.
 
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: CLEAR
-- Requires: `inventree-write-export`, `inventree-upgrade-check`
+- Requires: `inventree-upgrade-check`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks. The checks run against the
   test service on the target release. `vl-itree-read-acceptance` and `vl-itree-write-acceptance`
@@ -184,7 +144,7 @@ Writing KN knowledge into the owner's inventory is the owner's authorization.
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Lane: HUMAN
 - Agent status: HUMAN-GATED
-- Requires: `inventree-write-export`, `vl-itree-read-acceptance`
+- Requires: `vl-itree-read-acceptance`
 - Dependencies: An agent prepares a dry-run plan against `vl-itree` with its loss report and
   conflicts, and proposes the export profile and field ownership.
 - User-visible outcome: An approval reference in the instance profile, a write-capable token for

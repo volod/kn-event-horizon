@@ -7,6 +7,10 @@ from kn.i18n import Translator
 
 def inventree_result(translator: Translator, result: dict[str, object]) -> str:
     """The versions and the status, or the class of a diff, with the changes that explain it."""
+    if result.get("status") == "planned":
+        return translator.text("cli.inventree_plan", **result)
+    if result.get("status") == "applied":
+        return translator.text("cli.inventree_applied", **result)
     if "counts" in result:
         return _profile(translator, result)
     if "from_version" in result:

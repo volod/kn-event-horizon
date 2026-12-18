@@ -1,0 +1,422 @@
+"""Compare permitted KN values with the counterpart and build one deterministic plan.
+
+An object KN has not written is created. A field KN wrote is updated when KN is the side that
+changed. A counterpart edit of a KN-owned field is a conflict: apply records the claim and does
+not overwrite it. Nothing is deleted.
+"""
+
+from kn.evidence.ranking import Audience
+from kn.interchange.export.model import Snapshot
+from kn.interchange.inventree.export.bodies import parents, unavailable, wire
+from kn.interchange.inventree.export.choose import Candidate, attribute_map, collect
+from kn.interchange.inventree.export.model import (
+    NO_PART,
+    NOT_OURS,
+    ORDER,
+    OWNER_EDIT,
+    TIED_RANK,
+    Blocked,
+    ExportPlan,
+    FieldChange,
+    ObjectChange,
+    PlanConflict,
+    estimate_for,
+)
+from kn.interchange.inventree.export.profile import ExportProfile
+from kn.interchange.inventree.export.shapes import Group, Remote, rights
+from kn.interchange.inventree.losses import NOT_REPRESENTABLE, loss_report
+from kn.interchange.inventree.mapping import ResourceMapping
+from kn.interchange.inventree.profiles import InventreeProfile
+from kn.interchange.ledger.keys import value_text
+from kn.interchange.ledger.model import Binding, FieldOwner
+from kn.interchange.model import InterchangeContract
+from kn.interchange.sync.compare import decide
+from kn.interchange.sync.model import ACTION_REVIEW, Decision, FieldView
+
+_CREATED = frozenset({"created_by_kn", "template_created_by_kn"})
+_KN_RANK = "first_party"
+_OWNER_RANK = "owner_entered"
+
+
+def build_plan(
+    *,
+    instance: str,
+    export_profile: ExportProfile,
+    adapter: InventreeProfile,
+    schema_digest: str,
+    contract: InterchangeContract,
+    snapshot: Snapshot,
+    audience: Audience,
+    owners: tuple[FieldOwner, ...],
+    remotes: tuple[Remote, ...],
+    bindings: tuple[Binding, ...],
+    last_writes: dict[tuple[str, str, str], object],
+) -> ExportPlan:
+    """One plan. The same inputs produce the same document and the same plan ID."""
+    chosen, excluded = collect(snapshot, adapter, owners, audience)
+    groups = _groups(_with_templates(chosen, adapter))
+    identities = _identities(snapshot)
+    bound = _bindings(bindings)
+    remote_by_key = {(item.resource, item.key): item for item in remotes}
+    objects: list[ObjectChange] = []
+    conflicts: list[PlanConflict] = []
+    blocked: list[Blocked] = []
+    ready: set[tuple[str, str, str]] = set(bound)
+    for group in groups:
+        _place(
+            group,
+            export_profile,
+            adapter,
+            contract,
+            identities,
+            bound,
+            remote_by_key,
+            last_writes,
+            ready,
+            objects,
+            conflicts,
+            blocked,
+        )
+    ordered = tuple(sorted(objects, key=_object_order))
+    held = tuple(sorted(conflicts, key=_conflict_order))
+    stopped = tuple(sorted(blocked, key=_blocked_order))
+    metadata = sum(
+        item.action == "create" and _metadata(adapter, item.resource) for item in ordered
+    )
+    return ExportPlan(
+        instance,
+        export_profile.profile_id,
+        adapter.profile_id,
+        schema_digest,
+        contract.version,
+        contract.digest,
+        ordered,
+        held,
+        stopped,
+        _losses(adapter, contract),
+        excluded,
+        estimate_for(ordered, held, metadata),
+    )
+
+
+def _place(
+    group: Group,
+    export_profile: ExportProfile,
+    adapter: InventreeProfile,
+    contract: InterchangeContract,
+    identities: dict[tuple[str, str], dict[str, str]],
+    bound: dict[tuple[str, str, str], Binding],
+    remotes: dict[tuple[str, str], Remote],
+    last_writes: dict[tuple[str, str, str], object],
+    ready: set[tuple[str, str, str]],
+    objects: list[ObjectChange],
+    conflicts: list[PlanConflict],
+    blocked: list[Blocked],
+) -> None:
+    mapping = adapter.resource(group.resource)
+    if mapping is None:
+        return
+    if not parents(group, export_profile, adapter, identities, bound, ready, objects):
+        blocked.append(Blocked(group.resource, group.kn_id, group.series, NO_PART))
+        return
+    reason = unavailable(group, export_profile, mapping, bound)
+    if reason is not None:
+        blocked.append(Blocked(group.resource, group.kn_id, group.series, reason))
+        return
+    binding = bound.get((group.resource, group.kn_id, group.series))
+    remote = None if binding is None else remotes.get((group.resource, binding.counterpart_key))
+    if remote is None and mapping.capabilities.scope in _CREATED:
+        remote = None
+    elif remote is None:
+        remote = _by_identity(group, remotes, identities)
+    if remote is None:
+        _create(group, mapping, identities, objects, ready)
+        return
+    if mapping.capabilities.scope in _CREATED and binding is None:
+        blocked.append(Blocked(group.resource, group.kn_id, group.series, NOT_OURS))
+        return
+    fields, found = _differences(group, remote, binding, last_writes, contract)
+    conflicts.extend(found)
+    if fields:
+        objects.append(_update(group, remote.key, fields))
+        ready.add((group.resource, group.kn_id, group.series))
+
+
+def _create(
+    group: Group,
+    mapping: ResourceMapping,
+    identities: dict[tuple[str, str], dict[str, str]],
+    objects: list[ObjectChange],
+    ready: set[tuple[str, str, str]],
+) -> None:
+    if not mapping.capabilities.create and group.resource not in {"part", "part_category"}:
+        return
+    fields = tuple(_change(item, None) for item in group.fields)
+    objects.append(
+        ObjectChange(
+            group.resource,
+            group.class_id,
+            group.kn_id,
+            group.series,
+            "create",
+            None,
+            fields,
+            wire(group, identities),
+            rights(group),
+        )
+    )
+    ready.add((group.resource, group.kn_id, group.series))
+
+
+def _update(group: Group, key: str, fields: tuple[FieldChange, ...]) -> ObjectChange:
+    return ObjectChange(
+        group.resource,
+        group.class_id,
+        group.kn_id,
+        group.series,
+        "update",
+        key,
+        fields,
+        {},
+        rights(group),
+    )
+
+
+def _differences(
+    group: Group,
+    remote: Remote,
+    binding: Binding | None,
+    last_writes: dict[tuple[str, str, str], object],
+    contract: InterchangeContract,
+) -> tuple[tuple[FieldChange, ...], tuple[PlanConflict, ...]]:
+    fields: list[FieldChange] = []
+    conflicts: list[PlanConflict] = []
+    key = "" if binding is None else binding.counterpart_key
+    for item in group.fields:
+        current = remote.values.get(item.field_id)
+        if _equal(item, current, contract):
+            continue
+        last = last_writes.get((group.resource, key, item.field_id))
+        decision = _decision(item, current, last, contract)
+        if decision.write:
+            fields.append(_change(item, current))
+            continue
+        if decision.claim is not None and key:
+            reason = TIED_RANK if decision.action == ACTION_REVIEW else OWNER_EDIT
+            conflicts.append(_conflict(group, key, item, current, reason))
+    return tuple(fields), tuple(conflicts)
+
+
+def _decision(
+    item: Candidate, current: object, last: object, contract: InterchangeContract
+) -> Decision:
+    spec = contract.fields_by_id.get(item.field_id)
+    if last is None and _empty(current):
+        base: object = current
+    elif last is None:
+        base = item.value
+    else:
+        base = last
+    return decide(
+        FieldView(
+            field_id=item.field_id,
+            owner="kn",
+            base=base,
+            kn=item.value,
+            counterpart=current,
+            last_write=last,
+            claim_rank=_OWNER_RANK,
+            kn_rank=_KN_RANK,
+            value_kind=None if spec is None else spec.value_kind,
+            unit=None if spec is None else spec.unit,
+            scale=item.scale,
+        )
+    )
+
+
+def _equal(item: Candidate, current: object, contract: InterchangeContract) -> bool:
+    if current is None:
+        return False
+    if value_text(current) == value_text(item.value):
+        return True
+    spec = contract.fields_by_id.get(item.field_id)
+    from kn.interchange.sync.echo import echoes
+
+    return echoes(
+        item.value,
+        current,
+        value_kind=None if spec is None else spec.value_kind,
+        unit=None if spec is None else spec.unit,
+        scale=item.scale,
+    )
+
+
+def _with_templates(
+    chosen: tuple[Candidate, ...], adapter: InventreeProfile
+) -> tuple[Candidate, ...]:
+    """A parameter needs the template whose name is its attribute field."""
+    mapping = adapter.resource("parameter_template")
+    if mapping is None or mapping.class_id is None:
+        return chosen
+    present = {(item.resource, item.series) for item in chosen}
+    added = [
+        Candidate(
+            "parameter_template",
+            mapping.class_id,
+            "",
+            item.series,
+            "parameter.native_name",
+            "name",
+            item.series,
+            None,
+            "native",
+            item.rights,
+            item.source_id,
+            item.subject_resource,
+            "",
+        )
+        for item in chosen
+        if item.resource == "parameter" and ("parameter_template", item.series) not in present
+    ]
+    return (*chosen, *added)
+
+
+def _groups(chosen: tuple[Candidate, ...]) -> tuple[Group, ...]:
+    grouped: dict[tuple[str, str, str], list[Candidate]] = {}
+    for item in chosen:
+        grouped.setdefault((item.resource, item.kn_id, item.series), []).append(item)
+    groups = [
+        Group(
+            resource,
+            items[0].class_id,
+            kn_id,
+            series,
+            tuple(sorted(items, key=lambda item: (item.field_id, item.native))),
+            items[0].subject_resource,
+        )
+        for (resource, kn_id, series), items in grouped.items()
+    ]
+    return tuple(
+        sorted(groups, key=lambda item: _object_order_key(item.resource, item.kn_id, item.series))
+    )
+
+
+def _change(item: Candidate, before: object) -> FieldChange:
+    return FieldChange(
+        item.field_id, item.native, "kn", before, item.value, item.scale, item.carrier
+    )
+
+
+def _conflict(
+    group: Group, key: str, item: Candidate, current: object, reason: str
+) -> PlanConflict:
+    return PlanConflict(
+        group.resource,
+        group.class_id,
+        group.kn_id,
+        group.series,
+        key,
+        item.field_id,
+        item.value,
+        current,
+        reason,
+        item.scale,
+    )
+
+
+def _bindings(bindings: tuple[Binding, ...]) -> dict[tuple[str, str, str], Binding]:
+    return {
+        (item.resource, item.kn_id, item.series): item
+        for item in bindings
+        if item.ended_at is None and item.status == "active"
+    }
+
+
+def _identities(snapshot: Snapshot) -> dict[tuple[str, str], dict[str, str]]:
+    return {(item.class_id, item.kn_id): attribute_map(item) for item in snapshot.objects}
+
+
+def _by_identity(
+    group: Group,
+    remotes: dict[tuple[str, str], Remote],
+    identities: dict[tuple[str, str], dict[str, str]],
+) -> Remote | None:
+    identity = identities.get((group.class_id, group.kn_id), {})
+    wanted = _natural(group, identity)
+    if wanted is None:
+        return None
+    matches = [
+        remote
+        for (resource, _key), remote in remotes.items()
+        if resource == group.resource and _natural_remote(group.resource, remote) == wanted
+    ]
+    if len(matches) == 1:
+        return matches[0]
+    return None
+
+
+def _natural(group: Group, identity: dict[str, str]) -> tuple[object, ...] | None:
+    values = {item.field_id: item.value for item in group.fields}
+    values.update(identity)
+    if group.resource == "company":
+        return _one(values.get("organization.name"))
+    if group.resource == "manufacturer_part":
+        return _one(values.get("part.mpn"))
+    if group.resource == "supplier_part":
+        return _one(values.get("offer.sku"))
+    if group.resource == "parameter_template":
+        return _one(group.series)
+    return None
+
+
+def _natural_remote(resource: str, remote: Remote) -> tuple[object, ...] | None:
+    if resource == "company":
+        return _one(remote.values.get("organization.name"))
+    if resource == "manufacturer_part":
+        return _one(remote.values.get("part.mpn"))
+    if resource == "supplier_part":
+        return _one(remote.values.get("offer.sku"))
+    if resource == "parameter_template":
+        return _one(remote.values.get("parameter.native_name"))
+    return None
+
+
+def _one(value: object) -> tuple[object, ...] | None:
+    if value is None or value == "":
+        return None
+    return (value,)
+
+
+def _losses(adapter: InventreeProfile, contract: InterchangeContract) -> tuple[dict[str, str], ...]:
+    rows = [
+        {"field_id": item.field_id, "reason": item.reason or ""}
+        for item in loss_report(adapter, contract)
+        if item.classification == NOT_REPRESENTABLE
+    ]
+    return tuple(sorted(rows, key=lambda item: item["field_id"]))
+
+
+def _metadata(adapter: InventreeProfile, resource: str) -> bool:
+    mapping = adapter.resource(resource)
+    return mapping is not None and mapping.binding == "metadata"
+
+
+def _empty(value: object) -> bool:
+    return value is None or value == "" or value == []
+
+
+def _object_order(item: ObjectChange) -> tuple[int, str, str, str]:
+    return _object_order_key(item.resource, item.kn_id, item.series)
+
+
+def _object_order_key(resource: str, kn_id: str, series: str) -> tuple[int, str, str, str]:
+    rank = ORDER.index(resource) if resource in ORDER else len(ORDER)
+    return (rank, kn_id, series, resource)
+
+
+def _conflict_order(item: PlanConflict) -> tuple[str, str, str, str]:
+    return (item.resource, item.kn_id, item.series, item.field_id)
+
+
+def _blocked_order(item: Blocked) -> tuple[str, str, str]:
+    return (item.resource, item.kn_id, item.series)

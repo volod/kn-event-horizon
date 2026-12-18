@@ -4,7 +4,8 @@ The [InvenTree exchange](../../design/spec.md#inventree-exchange) capability is 
 exists is the [API schema registry](#api-schema-registry), which tells which InvenTree API an
 instance has and whether it still matches the reviewed target, the
 [adapter profile](#adapter-profile) that maps that API to the interchange contract, the
-[read import](#read-import) that turns an instance into KN evidence through `kn source run`, access
+[read import](#read-import) that turns an instance into KN evidence through `kn source run`, the
+[write export](#write-export) that sends an approved plan back to an instance, access
 to InvenTree instances, and KN's own stacks: a development stack, a test stack and a candidate
 stack for the upgrade check, all run from KN's clone of the pinned vl-itree release beside the
 owner's instance, a seed with a synthetic catalogue, one view-only check for any of them or a
@@ -19,7 +20,8 @@ Records [0096](../records/0096-adhoc-inventree-dev-instance.md),
 [0105](../records/0105-inventree-exchange-inventree-adapter-profiles.md),
 [0106](../records/0106-inventree-exchange-inventree-read-import.md),
 [0107](../records/0107-adhoc-vl-itree-2-1-0.md), and
-[0108](../records/0108-inventree-exchange-inventree-dev-stack.md) hold the evidence.
+[0108](../records/0108-inventree-exchange-inventree-dev-stack.md), and
+[0111](../records/0111-inventree-exchange-inventree-write-export.md) hold the evidence.
 
 ## Pinned counterpart
 
@@ -174,8 +176,8 @@ uv run pytest tests/interchange/inventree/test_adapter_profile.py \
 
 An enabled instance profile is an `adapter_api` source. `kn source run` reads the instance and
 loads what it says as claims about KN objects; `kn source replay --archive-run-id` and
-`kn db rebuild` load the archived import again without a network. Nothing is ever written to the
-instance.
+`kn db rebuild` load the archived import again without a network. A source run never writes to the
+instance. Writes go through the [write export](#write-export).
 
 ```bash
 source scripts/shared/common.sh && kn_load_env
@@ -323,6 +325,59 @@ An import loads about 50 claims a second on the development host: 3010 claims of
 took 77 seconds with profiling. The time goes to the engine's row-by-row evidence writes, not to
 the adapter.
 
+## Write export
+
+`kn inventree plan` writes a dry-run plan. `kn inventree apply --plan <id>` sends that plan and
+reads every write back. Nothing is deleted.
+
+```bash
+source scripts/shared/common.sh && kn_load_env
+uv run kn inventree plan --instance <id> --profile supply
+uv run kn inventree apply --plan <plan-id>
+```
+
+The plan file is `$DATA_DIR/exchange/inventree/<plan-id>/plan.json`. The plan ID is the SHA-256 of
+the canonical document, so the same inputs write the same bytes. The exchange journal stays at
+`$DATA_DIR/exchange/<instance-id>/`. `--profile` names
+`interchange/inventree/exports/<id>.yaml`. The `supply` profile leaves part and category creation
+off. A manufacturer part or a supplier part that needs an internal part is then blocked, and its
+values are not in the plan, until `create_parts` is true or a part is already bound. A price break
+adds its supplier part from the offer identity when the company, the manufacturer part and the part
+are ready.
+
+The plan lists each field change and its owner, conflicts, blocked objects, the loss report of
+values InvenTree cannot hold, how many readings rights excluded, and a request estimate. Rights
+follow package export: a value the audience may not receive is absent from the document.
+`--audience` and `--permit` select that audience.
+
+Apply refuses an instance profile with no `exchange.write_approval_reference`, a schema that is not
+the reviewed profile, a plan built for a different schema digest, and an estimate above
+`access.request_budget.max_requests`. It creates companies, parameter templates, then parts and
+categories when the export profile allows them, then manufacturer parts, supplier parts, price
+breaks, parameters and attachment links. A second apply finds the receipts and sends nothing. A
+number that comes back rounded to the field's scale reads back equal. A counterpart edit of a
+KN-owned field becomes an owner claim and an `owner_override` review item, and is not overwritten.
+An equal-rank disagreement becomes a `fact_conflict` review item. Both are listed by `kn review
+list` when the evidence database is open.
+
+The binding stored on the object is `{"kn": {"kn_id", "binding_version"}}` in its metadata. A price
+break has no metadata, so its binding is only in the ledger. A parameter's series is its attribute
+field. A template binds by that field and has no KN ID. A price break's series is the digest of its
+conditions.
+
+`src/kn/interchange/inventree/export/` holds the planner, the plan store and the apply path.
+`tests/interchange/inventree/test_write_export.py` covers a deterministic plan, a no-op second
+apply, scale read-back, an owner edit, an unapproved or drifted instance, a blocked manufacturer
+part, and the shared book-rights fixture. `tests/interchange/inventree/test_write_export_live.py`
+creates one company on the test stack with the seed token, checks the read-back and the second
+apply, and checks that the view-only token is refused. It runs with `make test-inventree`.
+
+```bash
+source scripts/shared/common.sh && kn_load_env
+uv run pytest tests/interchange/inventree/test_write_export.py
+make test-inventree
+```
+
 ## Instance access
 
 | Target | Effect |
@@ -418,15 +473,16 @@ make test-inventree
   returns `available`, `availability_updated`, and `on_order`, which the schema declares only for an
   update. `make test-inventree` checks that this list has not changed. On a schema that is only
   `compatible`, a reader must treat a missing undeclared field as not stated.
-- Nothing writes through the adapter profile yet. The
-  [write export](../plan.md#inventree-write-export) does.
+- The checked-in instance profiles are import-only. Apply refuses them until the profile has
+  `exchange.write_approval_reference`. The roles a write account needs remain the open item in the
+  [integration notes](../../design/integrations/inventree.md#verified-on-the-target-release).
 - The test and candidate stacks use the site hosts `inventree-test.localhost` and
   `inventree-candidate.localhost`. A stack prepared before that keeps the old `localhost` line;
   `make inventree-test-prepare` changes it, and the stack must start again.
 - The import binds objects only. Price breaks, parameters and templates stay records whose
   claims age when they disappear, and no `counterpart_missing` marks them. The
   [exchange ledger](data-interchange.md#exchange-ledger) can bind each of them. The
-  [write export](../plan.md#inventree-write-export) is what writes those bindings.
+  [write export](#write-export) writes those bindings for the objects in an approved plan.
 - The import writes claims, not rows of `supply.*`. Package export reads price, stock, lead
   time, parameters and substitutes from those claims.
 - InvenTree states `updated` to the minute in its server time zone, which the import reads as
