@@ -8,9 +8,11 @@ documents, and a decision for every attribute dictionary proposal row. Its statu
 of its 121 field IDs is one column of the [storage contract][contract] with the same stable ID,
 type, enum and stored unit. `kn.supply` supplies typed rows, the shared attribute dictionary,
 comparison profiles, offer time series with freshness labels, and an idempotent writer. No source
-loader or fact projection writes supply rows yet; the [supply crawler
-tasks](../plan.md#vendor-and-distributor-crawlers----supply-crawlers) and the InvenTree exchange
-are the first writers.
+loader or fact projection writes supply rows yet. The [InvenTree read
+import](inventree-exchange.md#read-import) and package import write claims of the supply field IDs;
+prices, availability and parameters carry conditions that tell their readings apart. The [supply
+crawler tasks](../plan.md#vendor-and-distributor-crawlers----supply-crawlers) and the [observation
+export](../plan.md#interchange-observation-export) need the rows.
 
 ## Check the model
 

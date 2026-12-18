@@ -1,0 +1,247 @@
+"""What an import reads from the exchange ledger of its counterpart, and what it records there."""
+
+from collections.abc import Iterable, Iterator
+from dataclasses import dataclass, field, replace
+from datetime import datetime
+from pathlib import Path
+
+from kn.archive.model import Metadata
+from kn.contracts.model import canonical
+from kn.identity.model import SourceKey
+from kn.interchange.inventree.capture import RIGHTS
+from kn.interchange.inventree.imports.acquire import ObjectKey
+from kn.interchange.ledger.errors import LedgerError
+from kn.interchange.ledger.model import (
+    OBJECT_FIELD,
+    Binding,
+    Conflict,
+    FieldOwner,
+    LedgerRows,
+    Provenance,
+    Receipt,
+)
+from kn.interchange.ledger.validate import problems
+from kn.interchange.model import InterchangeContract
+from kn.interchange.sync.errors import refuse
+from kn.interchange.sync.fold import fold
+from kn.interchange.sync.journal import Event, Journal
+
+ACTIVE = "active"
+CLOSED = "closed"
+MISSING = "counterpart_missing"
+DUPLICATE = "duplicate_binding"
+SAME_OBJECT = "same_object"
+COPIED_METADATA = "metadata_without_binding"
+
+
+@dataclass(frozen=True, slots=True)
+class Bound:
+    """An object that this import matched to a KN ID, or a second one for the same KN ID."""
+
+    resource: str
+    class_id: str
+    key: str
+    kn_id: str
+    record: SourceKey
+    capture: Metadata
+
+
+class LedgerView:
+    """The current rows of one counterpart, indexed for an import."""
+
+    def __init__(self, rows: LedgerRows) -> None:
+        self.rows = rows
+        self.active = {
+            (row.resource, row.counterpart_key): row
+            for row in rows.bindings
+            if row.ended_at is None
+        }
+        self.by_object = {(row.resource, row.kn_id): row for row in self.active.values()}
+
+    def bound_keys(self) -> dict[str, frozenset[str]]:
+        found: dict[str, set[str]] = {}
+        for resource, key in self.active:
+            found.setdefault(resource, set()).add(key)
+        return {resource: frozenset(keys) for resource, keys in found.items()}
+
+    def last_writes(self, until: datetime) -> dict[tuple[str, str, str], Receipt]:
+        """KN's latest write of each field by an instant: resource, counterpart key, field ID."""
+        found: dict[tuple[str, str, str], Receipt] = {}
+        for row in self.rows.receipts:
+            if row.written is None or row.recorded_at > until:
+                continue
+            key = (row.resource, row.counterpart_key, row.field_id)
+            if key not in found or found[key].recorded_at < row.recorded_at:
+                found[key] = row
+        return found
+
+
+@dataclass(slots=True)
+class Changes:
+    """The bindings and conflicts that one import adds."""
+
+    bound: list[Bound] = field(default_factory=list)
+    missing: list[Binding] = field(default_factory=list)
+    duplicates: list[ObjectKey] = field(default_factory=list)
+
+
+def view(data_dir: Path, instance_id: str) -> LedgerView:
+    return LedgerView(fold(Journal(data_dir, instance_id).read()))
+
+
+def check_owners(current: LedgerView, owners: Iterable[FieldOwner]) -> None:
+    """One field keeps one owner. Refuse a profile that states another one before any request."""
+    stored = {(row.resource, row.field_id): row for row in current.rows.owners}
+    for row in owners:
+        if stored.get((row.resource, row.field_id), row) != row:
+            raise refuse("ownership", "keep the recorded owner of each field")
+
+
+def record(
+    data_dir: Path,
+    instance_id: str,
+    contract: InterchangeContract,
+    owners: Iterable[FieldOwner],
+    bound: Iterable[Bound],
+    copies: Iterable[Bound],
+    missing: dict[ObjectKey, Metadata],
+    shared: frozenset[str],
+    at: datetime,
+) -> Changes:
+    """Append the import to the ledger in one batch, after the whole ledger validates with it.
+
+    `copies` are objects whose metadata names a KN ID that their own binding does not prove.
+    Several objects of a resource in `shared` can stand for one KN object without a conflict.
+    """
+    with Journal(data_dir, instance_id).locked() as locked:
+        current = LedgerView(fold(locked.events))
+        check_owners(current, owners)
+        writer = _Writer(instance_id, current, shared, at)
+        events: list[Event] = [
+            ("owner", row) for row in owners if row not in set(current.rows.owners)
+        ]
+        for key, capture in sorted(missing.items()):
+            events.extend(writer.lose(key, capture))
+        for item in bound:
+            events.extend(writer.bind(item))
+        for item in copies:
+            events.extend(writer.duplicate(item, COPIED_METADATA))
+        if found := problems(fold([*locked.events, *events]), contract):
+            raise LedgerError(tuple(found))
+        locked.append(events)
+        return writer.changes
+
+
+class _Writer:
+    def __init__(
+        self, instance_id: str, current: LedgerView, shared: frozenset[str], at: datetime
+    ) -> None:
+        self.instance_id = instance_id
+        self.active = dict(current.active)
+        self.by_object = dict(current.by_object)
+        self.bindings = list(current.rows.bindings)
+        self.conflicts = list(current.rows.conflicts)
+        self.shared = shared
+        self.at = at
+        self.changes = Changes()
+
+    def lose(self, key: ObjectKey, capture: Metadata) -> Iterator[Event]:
+        """A bound object is gone. KN keeps its own object and reports the binding."""
+        binding = self.active.pop(key, None)
+        if binding is None:
+            return
+        self.by_object.pop((binding.resource, binding.kn_id), None)
+        ended = replace(binding, status=MISSING, ended_at=self.at)
+        self.changes.missing.append(ended)
+        yield "binding", ended
+        yield "conflict", self._conflict(MISSING, ended, None, MISSING, capture)
+
+    def bind(self, item: Bound) -> Iterator[Event]:
+        key = (item.resource, item.key)
+        if key in self.active:
+            return
+        if (item.resource, item.kn_id) in self.by_object:
+            yield from self.duplicate(item, SAME_OBJECT)
+            return
+        binding = self._binding(item, ACTIVE)
+        self.active[key] = self.by_object[item.resource, item.kn_id] = binding
+        self.changes.bound.append(item)
+        yield "binding", binding
+        # An object that came back, or a second object whose first one is gone.
+        for row in (*self._open(MISSING, key), *self._open(DUPLICATE, key)):
+            yield "conflict", replace(row, resolved_at=self.at)
+
+    def duplicate(self, item: Bound, reason: str) -> Iterator[Event]:
+        """A second object for a KN ID that is bound: a closed row, and one open conflict."""
+        key = (item.resource, item.key)
+        first = self.by_object.get((item.resource, item.kn_id))
+        if item.resource in self.shared or first is None or key in self.active:
+            return
+        self.changes.duplicates.append(key)
+        if any(self._open(DUPLICATE, key)):
+            return
+        closed = self._binding(item, CLOSED)
+        yield "binding", closed
+        yield "conflict", self._conflict(DUPLICATE, closed, first, reason, item.capture)
+
+    def _open(self, kind: str, key: ObjectKey) -> list[Conflict]:
+        return [
+            row
+            for row in self.conflicts
+            if (row.kind, row.resource, row.counterpart_key) == (kind, *key)
+            and row.resolved_at is None
+        ]
+
+    def _binding(self, item: Bound, status: str) -> Binding:
+        earlier = sum(
+            (row.resource, row.counterpart_key) == (item.resource, item.key)
+            for row in self.bindings
+        )
+        return Binding(
+            counterpart_id=self.instance_id,
+            resource=item.resource,
+            class_id=item.class_id,
+            counterpart_key=item.key,
+            kn_id=item.kn_id,
+            binding_version=str(earlier + 1),
+            bound_at=self.at,
+            status=status,
+            redirect_state="none",
+            redirect_kn_id=None,
+            ended_at=None if status == ACTIVE else self.at,
+            rights=RIGHTS,
+            provenance=_provenance(item.record.record_id, item.capture),
+        )
+
+    def _conflict(
+        self, kind: str, binding: Binding, other: Binding | None, reason: str, capture: Metadata
+    ) -> Conflict:
+        return Conflict(
+            kind=kind,
+            counterpart_id=self.instance_id,
+            resource=binding.resource,
+            class_id=binding.class_id,
+            counterpart_key=binding.counterpart_key,
+            field_id=OBJECT_FIELD,
+            kn_id=binding.kn_id,
+            binding_version=binding.binding_version,
+            other_counterpart_key=None if other is None else other.counterpart_key,
+            other_binding_version=None if other is None else other.binding_version,
+            opened_at=self.at,
+            resolved_at=None,
+            plan_version=None,
+            detail=canonical({"reason": reason}),
+            rights=RIGHTS,
+            provenance=_provenance(binding.provenance.claim_key, capture),
+        )
+
+
+def _provenance(record_id: str, capture: Metadata) -> Provenance:
+    """The ledger cites the source record, whose claims are in the evidence schema."""
+    return Provenance(
+        claim_key=record_id,
+        origin_uri=capture.origin_uri,
+        fetched_at=capture.fetched_at,
+        licence=RIGHTS,
+        record_version=capture.payload_sha256,
+    )

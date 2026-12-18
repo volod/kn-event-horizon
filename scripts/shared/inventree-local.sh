@@ -5,8 +5,8 @@
 # Guide: docs/guide/inventree-instance.md.
 
 KN_INVENTREE_LOCAL_BIND="127.0.0.1"
-# The host name of the named test and candidate stacks; the default instance has its own.
-KN_INVENTREE_STACK_HOST="localhost"
+# The host name that named stacks had before each got its own, which an instance profile needs.
+KN_INVENTREE_OLD_STACK_HOST="localhost"
 KN_INVENTREE_DB_PASSWORD_BYTES=32
 # The read-only API account and its group. A separate node's owner creates them by hand.
 KN_INVENTREE_USER="kn-exchange"
@@ -60,10 +60,16 @@ kn_inventree_server() {
   printf '%s-server\n' "${instance:-$KN_INVENTREE_DEFAULT_PREFIX}"
 }
 
+# kn_inventree_stack_host INSTANCE: the host name of a named stack. It has a dot, as an instance
+# profile asks for, and names under localhost resolve to this host without DNS.
+kn_inventree_stack_host() {
+  printf '%s.localhost\n' "${1#kn-}"
+}
+
 # kn_inventree_local_lines HTTPS HTTP DB INSTANCE: the .env settings of a local stack.
 kn_inventree_local_lines() {
   local host="$KN_INVENTREE_DEV_HOST"
-  [ -z "$4" ] || host="$KN_INVENTREE_STACK_HOST"
+  [ -z "$4" ] || host="$(kn_inventree_stack_host "$4")"
   printf '%s\n' \
     "INVENTREE_BIND_ADDR=$KN_INVENTREE_LOCAL_BIND" \
     "INVENTREE_HTTP_PORT=$2" \
@@ -72,6 +78,16 @@ kn_inventree_local_lines() {
     "INVENTREE_TLS_MODE=internal"
   [ -z "$3" ] || printf 'INVENTREE_DB_HOST_PORT=%s\n' "$3"
   [ -z "$4" ] || printf 'ITREE_INSTANCE=%s\n' "$4"
+}
+
+# kn_inventree_replace_line FILE OLD NEW: replace the exact line OLD and keep the file's mode.
+kn_inventree_replace_line() {
+  local content line
+  content="$(while IFS= read -r line || [ -n "$line" ]; do
+    [ "$line" = "$2" ] && line="$3"
+    printf '%s\n' "$line"
+  done <"$1")" || return 1
+  printf '%s\n' "$content" >"$1"
 }
 
 # kn_inventree_local_prepare DIR HTTPS HTTP DB INSTANCE: write a new .env with a random
@@ -96,6 +112,11 @@ kn_inventree_local_prepare() {
       if [ -z "$line" ]; then
         printf '%s\n' "$expected" >>"$local_file" || return 1
         echo "Added $expected to $local_file"
+      elif [ -n "$5" ] &&
+        [ "$line" = "INVENTREE_SITE_URL=https://$KN_INVENTREE_OLD_STACK_HOST:$2" ]; then
+        # KN wrote this line for a named stack, so KN may also change it.
+        kn_inventree_replace_line "$local_file" "$line" "$expected" || return 1
+        echo "Changed $line to $expected in $local_file; start the stack again to use it"
       elif [ "${line#export }" != "$expected" ]; then
         echo "ERROR: $local_file must set $expected; change that line or the KN port variables" >&2
         return 1

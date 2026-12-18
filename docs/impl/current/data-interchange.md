@@ -635,7 +635,10 @@ uv run pytest tests/integration/test_exchange_sync.py
 - Import evidence is secondary. A field that requires primary evidence stays a claim and is not
   a canonical fact. A high-impact field, other than an accumulate field, stays unresolved with
   reason `review_pending` until primary evidence or a review decision.
-- A counterpart claim is a journal event. Package import writes `evidence.claims`. A later
-  adapter writes claims of its own.
-- The session calls a `Counterpart` with `write` and `read`. A counterpart adapter remains
-  later work.
+- A counterpart claim from `Session.observe` is a journal event. Package import and the
+  [InvenTree read import](inventree-exchange.md#read-import) write `evidence.claims`; the import
+  appends bindings, owners and conflicts to the journal and reads its receipts to find echoes.
+- The session calls a `Counterpart` with `write` and `read`. A writing counterpart adapter
+  remains later work.
+- The SQL `interchange` tables are a projection that a rebuild writes. An import or a write
+  between rebuilds is in the journal only.

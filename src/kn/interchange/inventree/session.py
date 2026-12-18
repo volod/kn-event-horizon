@@ -7,15 +7,18 @@ Every failure has one of the declared ingestion error codes.
 import json
 import ssl
 import time
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from typing import Any
+from types import TracebackType
+from typing import Any, Protocol, Self
+from urllib.parse import urlencode
 
 import httpx
 
 from kn.archive.model import HttpExchange
 from kn.engine.http.network import tls_refused
-from kn.engine.http.retry import response_failure
+from kn.engine.http.retry import backoff, response_failure, retry_after
 from kn.engine.http.robots import AGENT
 from kn.engine.outcomes import ErrorCode, RunFailure
 from kn.interchange.evolution.facts_model import SchemaSnapshot
@@ -34,14 +37,29 @@ HEADERS = {
     "Accept-Encoding": "identity",
     "Accept-Language": "en",
 }
+OK_ONLY = frozenset({200})
+OK_OR_ABSENT = frozenset({200, 404})
+RETRIED = frozenset({"transient_network", "rate_limited"})
+MAX_RETRIES = 4
+# A longer Retry-After ends the run; the next one starts after the pause.
+MAX_WAIT_SECONDS = 120.0
+
+
+class Usage(Protocol):
+    """The request budget and rate limit of a source run."""
+
+    def reserve(self) -> float: ...
+    def received(self, size: int) -> None: ...
+    def defer(self, seconds: float) -> None: ...
 
 
 class InstanceError(RunFailure):
     """A declared error code, and what the operator can check."""
 
-    def __init__(self, code: ErrorCode, hint: str) -> None:
+    def __init__(self, code: ErrorCode, hint: str, retry_after: float = 0.0) -> None:
         super().__init__(code)
         self.hint = hint
+        self.retry_after = retry_after
 
 
 @dataclass(frozen=True)
@@ -76,23 +94,85 @@ class Probe:
         return sealed(snapshot)
 
 
-def probe(instance: Instance) -> Probe:
+class Connection:
+    """One session with an instance: its verified transport, its token and its request budget.
+
+    Without `usage` a request is sent once. With it, each request is reserved in the source's
+    budget and rate limit, and a transient failure is retried.
+    """
+
+    def __init__(self, instance: Instance, usage: Usage | None = None) -> None:
+        self.instance = instance
+        self.usage = usage
+        try:
+            self._token = read_token(instance.token_file)
+        except (ClientError, OSError) as error:
+            hint = f"check the token file {instance.token_file}"
+            raise InstanceError("auth_failed", hint) from error
+        try:
+            # Without a CA file the system's trust store decides.
+            ca_file = None if instance.ca_file is None else str(instance.ca_file)
+            self._trust = ssl.create_default_context(cafile=ca_file)
+        except OSError as error:
+            raise InstanceError("permission_denied", f"check the CA {instance.ca_file}") from error
+
+    def __enter__(self) -> Self:
+        # The transport follows no redirect, reads no proxy variable and logs no request.
+        self._http = httpx.HTTPTransport(verify=self._trust, trust_env=False)
+        return self
+
+    def __exit__(
+        self,
+        kind: type[BaseException] | None,
+        error: BaseException | None,
+        trace: TracebackType | None,
+    ) -> None:
+        self._http.close()
+
+    def get(
+        self,
+        path: str,
+        params: Mapping[str, str | int] | None = None,
+        *,
+        authenticated: bool = True,
+        absent: bool = False,
+    ) -> Reply:
+        """One GET. `absent` also accepts HTTP 404 as the answer that an object does not exist."""
+        url = self.instance.url + path + (f"?{urlencode(params)}" if params else "")
+        headers = {"Authorization": f"Token {self._token}"} if authenticated else {}
+        accepted = OK_OR_ABSENT if absent else OK_ONLY
+        for retry in range(MAX_RETRIES + 1):
+            self._reserve()
+            try:
+                reply = _exchange(self._http, self.instance, url, headers, accepted)
+            except InstanceError as error:
+                if self.usage is None or error.code not in RETRIED or retry == MAX_RETRIES:
+                    raise
+                self.usage.defer(max(error.retry_after, backoff(retry)))
+            else:
+                if self.usage is not None:
+                    self.usage.received(len(reply.body))
+                if authenticated and self._token.encode("utf-8") in reply.body:
+                    hint = "the instance repeats the token in an answer"
+                    raise InstanceError("payload_invalid", hint)
+                return reply
+        raise AssertionError("unreachable")
+
+    def _reserve(self) -> None:
+        if self.usage is None:
+            return
+        while delay := self.usage.reserve():
+            if delay > MAX_WAIT_SECONDS:
+                raise InstanceError("rate_limited", "the instance asks for a longer pause")
+            time.sleep(delay)
+
+
+def probe(instance: Instance, usage: Usage | None = None) -> Probe:
     """Read GET /api/, check that it is InvenTree, then read its OpenAPI schema."""
-    try:
-        token = read_token(instance.token_file)
-    except (ClientError, OSError) as error:
-        raise InstanceError("auth_failed", f"check the token file {instance.token_file}") from error
-    try:
-        trust = ssl.create_default_context(cafile=str(instance.ca_file))
-    except OSError as error:
-        raise InstanceError("permission_denied", f"check the CA {instance.ca_file}") from error
-    # The transport follows no redirect, reads no proxy variable and logs no request.
-    with httpx.HTTPTransport(verify=trust, trust_env=False) as http:
-        root = _get(http, instance, API_PATH, {})
+    with Connection(instance, usage) as connection:
+        root = connection.get(API_PATH, authenticated=False)
         version, api_version = _identify(_json(root))
-        openapi = _get(http, instance, SCHEMA_PATH, {"Authorization": f"Token {token}"})
-    if token.encode("utf-8") in openapi.body:
-        raise InstanceError("payload_invalid", "the instance repeats the token in its schema")
+        openapi = connection.get(SCHEMA_PATH)
     return Probe(version, api_version, root, openapi)
 
 
@@ -112,20 +192,29 @@ def _json(reply: Reply) -> Any:
         raise InstanceError("payload_invalid", "the host did not answer with JSON") from error
 
 
-def _get(http: httpx.HTTPTransport, instance: Instance, path: str, extra: dict[str, str]) -> Reply:
+def _exchange(
+    http: httpx.HTTPTransport,
+    instance: Instance,
+    url: str,
+    extra: dict[str, str],
+    accepted: frozenset[int],
+) -> Reply:
+    """One request. A refused one carries the pause that the answer asks for."""
     deadline = time.monotonic() + instance.timeout_seconds
     request = httpx.Request(
         "GET",
-        instance.url + path,
+        url,
         headers={**HEADERS, **extra},
         extensions={"timeout": httpx.Timeout(instance.timeout_seconds).as_dict()},
     )
     try:
         response = http.handle_request(request)
         try:
-            if response.status_code != httpx.codes.OK:
+            if response.status_code not in accepted:
                 failure = response_failure(response.status_code)
-                raise InstanceError(failure.code, f"GET {path} answered {response.status_code}")
+                hint = f"GET {request.url.path} answered {response.status_code}"
+                pause = retry_after(response.headers.get("retry-after", "")) or 0.0
+                raise InstanceError(failure.code, hint, pause)
             body = _body(response, instance, deadline)
         finally:
             response.close()

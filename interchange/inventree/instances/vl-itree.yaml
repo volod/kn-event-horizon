@@ -58,8 +58,9 @@ schedule:
   freshness_seconds: 1209600
 
 cursor:
-  # A full listing compared by record hash. The adapter profile names the resources that have an
-  # update cursor.
+  # snapshot_hash lists everything on each run. updated_since, with field: updated and
+  # overlap_seconds, reads the resources that have an update cursor newest first up to the last
+  # seen change, and such a run does not see their deleted objects.
   strategy: snapshot_hash
   backfill_namespace: history
 
@@ -70,10 +71,11 @@ raw:
   redistribution: forbidden
 
 parse:
-  # Placeholders until the read import exists.
+  # The reviewed InvenTree API. The adapter profile with this schema digest maps its fields
+  # (interchange/inventree/profiles/), so mapping.fields stays empty here.
   entry_point: kn.domains.microelectronics.inventree:parse
   native_schema: inventree-api/570
-  schema_fingerprint: "0000000000000000000000000000000000000000000000000000000000000000"
+  schema_fingerprint: "ca276b5dae77e2db4438d448430aa5389532a61122c8a01da13dc8f9122c082d"
 
 mapping:
   record_key: [pk]
@@ -104,4 +106,5 @@ approval:
 exchange:
   # Reading only. Writing needs the owner's separate approval and its write_approval_reference.
   direction: import
+  # Differences from the owners in the adapter profile: {resource, field_id, owner}.
   field_ownership: []

@@ -942,10 +942,11 @@
             "type": "object",
             "additionalProperties": false,
             "properties": {
+              "resource": {"$ref": "#/$defs/token"},
               "field_id": {"$ref": "#/$defs/token"},
-              "owner": {"enum": ["kn", "counterpart", "shared"]}
+              "owner": {"enum": ["kn", "counterpart"]}
             },
-            "required": ["field_id", "owner"]
+            "required": ["resource", "field_id", "owner"]
           },
           "minItems": 0,
           "uniqueItems": true

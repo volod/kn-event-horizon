@@ -2,7 +2,7 @@
 
 from kn.i18n import Translator
 from kn.i18n.identity_output import identity_result
-from kn.i18n.inventree_output import inventree_result
+from kn.i18n.inventree_output import import_lines, inventree_result
 from kn.i18n.lineage_output import lineage_result
 
 
@@ -67,8 +67,8 @@ def _source_result(translator: Translator, result: dict[str, object]) -> str:
     if "run_id" in result:
         summary = translator.text("cli.source_outcome", **result)
         if result["error_code"] is not None:
-            return translator.text("cli.source_outcome_error", summary=summary, **result)
-        return summary
+            summary = translator.text("cli.source_outcome_error", summary=summary, **result)
+        return "\n".join((summary, *import_lines(translator, result)))
     if "source_status" in result:
         status = result["source_status"]
         assert isinstance(status, dict)

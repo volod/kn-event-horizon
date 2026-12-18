@@ -1,0 +1,78 @@
+"""Decide from content whether an import says anything new, and where an update cursor starts."""
+
+from collections.abc import Iterator
+from datetime import datetime, timedelta
+
+from kn.identity.state import State
+from kn.interchange.inventree.imports.batch import Collected
+from kn.interchange.inventree.imports.binding_key import stated_kn_id
+from kn.interchange.inventree.imports.ledger import LedgerView
+from kn.interchange.inventree.imports.scope import MANUFACTURER_PART, PART
+from kn.interchange.inventree.mapping import ResourceMapping
+from kn.review.model import digest
+
+
+def content_token(collected: Collected, current: LedgerView) -> str:
+    """A digest of every record that KN reads, with what else decides its claims.
+
+    Fields outside the adapter profile, such as a stock total, do not count. The order of a list
+    does not count either.
+    """
+    records = []
+    for mapping in collected.adapter.resources:
+        natives = sorted(_natives(mapping))
+        for key, item in sorted(collected.items.get(mapping.resource, {}).items()):
+            read = {name: _text(item.native[name]) for name in natives if name in item.native}
+            records.append((mapping.resource, key, digest(read)))
+    claimed = [
+        (*key, stated)
+        for key, held in sorted(collected.metadata.items())
+        if (stated := stated_kn_id(held)) is not None
+    ]
+    writes = [
+        (*key, row.recorded_at.isoformat())
+        for key, row in sorted(current.last_writes(collected.fetched_at).items())
+    ]
+    return digest(
+        {
+            "code": collected.manifest.code_sha256,
+            "config": collected.manifest.config_sha256,
+            "adapter": collected.adapter.schema_digest,
+            "records": records,
+            "metadata": claimed,
+            "missing": sorted(collected.missing),
+            "writes": writes,
+        }
+    )
+
+
+def last_changes(
+    state: State, source_id: str, resources: tuple[ResourceMapping, ...], overlap: timedelta
+) -> dict[str, datetime]:
+    """Where each update cursor starts: the last change that KN tracked, less the overlap.
+
+    A resource that KN never read has no entry, so its first listing is full.
+    """
+    cursors = {item.resource for item in resources if item.cursor.field is not None}
+    latest: dict[str, datetime] = {}
+    for version in state.versions.values():
+        resource, _, key = version.record.key.partition(":")
+        if version.record.source != source_id or resource not in cursors or "/" in key:
+            continue
+        changed = version.source_updated_at
+        if changed is not None and changed > latest.get(resource, changed - overlap):
+            latest[resource] = changed
+    return {resource: changed - overlap for resource, changed in latest.items()}
+
+
+def _natives(mapping: ResourceMapping) -> Iterator[str]:
+    yield from (item.native for item in mapping.mappings)
+    if mapping.subject is not None:
+        yield from mapping.subject.natives
+    if mapping.resource == MANUFACTURER_PART:
+        # It decides which KN object the internal part stands for.
+        yield PART
+
+
+def _text(value: object) -> object:
+    return value if value is None or isinstance(value, str | bool | int) else str(value)

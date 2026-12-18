@@ -170,7 +170,10 @@ def _data_rules(config: dict[str, Any]) -> None:
         ("errors",),
     )
     _unique(
-        (item["field_id"] for item in config.get("exchange", {}).get("field_ownership", [])),
+        (
+            (item["resource"], item["field_id"])
+            for item in config.get("exchange", {}).get("field_ownership", [])
+        ),
         ("exchange", "field_ownership"),
     )
 

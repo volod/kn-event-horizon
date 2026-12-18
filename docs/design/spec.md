@@ -1670,7 +1670,8 @@ earlier come back as echoes and create no claim. The source has a resource allow
 `limit` pagination. It uses
 `updated_since` cursors where the profile declares them, and otherwise full listings compared by
 record hash. Identity resolves by binding first, then by `inventree:<instance>:<model>:<pk>`,
-then by MPN and manufacturer or by supplier and SKU, then by scored match. Imported values change
+then by a natural key (MPN and manufacturer, supplier and SKU, or a document's URI), then by scored
+match. Imported values change
 KN objects only through their update policies. A bound InvenTree object that disappears marks its
 binding `counterpart_missing`, and the report names it. KN does not delete its own object, and it
 does not recreate the InvenTree object without an approved plan.

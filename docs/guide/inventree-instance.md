@@ -168,7 +168,10 @@ make inventree-test-down
    differs from the pins or that cannot name an instance. It records the tag and commit in
    `.kn-release` and writes `.env` with a random database password,
    `ITREE_INSTANCE=kn-inventree-test`, ports 28443 and 28080, the site URL
-   `https://localhost:28443`, and `INVENTREE_DB_HOST_PORT=25433`. A rerun replaces the release
+   `https://inventree-test.localhost:28443`, and `INVENTREE_DB_HOST_PORT=25433`. The host name has a
+   dot, so an instance profile can name the stack, and it resolves to this host without DNS. A
+   stack prepared with the earlier site URL `https://localhost:28443` gets the new line; start it
+   again afterwards. A rerun replaces the release
    files and keeps `.env` and the data in `.data/`.
 2. `inventree-test-up` and `inventree-test-down` run vl-itree's `up` and `down` there. The
    project and network are `kn-inventree-test`, the containers `kn-inventree-test-db`,
@@ -197,9 +200,10 @@ volume refuses.
 
 ## Candidate stack
 
-For the upgrade check, a candidate release runs as instance `kn-inventree-candidate` on ports
-38443, 38080, and 35433, under `$DATA_DIR/inventree-candidate/`. `RELEASE` is any tag, branch or
-commit of the checkout, and its pins may differ from `deploy/versions.yaml`.
+For the upgrade check, a candidate release runs as instance `kn-inventree-candidate` at
+`https://inventree-candidate.localhost:38443`, on ports 38443, 38080, and 35433, under
+`$DATA_DIR/inventree-candidate/`. `RELEASE` is any tag, branch or commit of the checkout, and its
+pins may differ from `deploy/versions.yaml`.
 
 ```bash
 make inventree-candidate-prepare RELEASE=v2.1.0
@@ -222,7 +226,8 @@ ends, also after a failure or an interrupt; its data is kept. A stack that was a
 stays up. The tests read `KN_TEST_INVENTREE_URL`, `KN_TEST_INVENTREE_CA_FILE`,
 `KN_TEST_INVENTREE_TOKEN_FILE`, `KN_TEST_INVENTREE_SEED_TOKEN_FILE`, and
 `KN_TEST_INVENTREE_CATALOGUE`, and skip without them, so `make ci`, `make ci-dev`, and
-`make ci-local` need no InvenTree.
+`make ci-local` need no InvenTree. The import tests among them also need the KN database, which
+`make test-inventree` starts like `make test-integration` does.
 
 ## Separate node
 
@@ -286,6 +291,32 @@ make inventree-check INSTANCE=<id>
 ```
 
 The profile stays a `candidate`, so it records access and enables no import.
+
+### Enable the import
+
+An import reads the instance with `kn source run` and changes nothing in it
+([read import](../impl/current/inventree-exchange.md#read-import)). It needs, besides the checked
+profile:
+
+1. the owner's review in `src/kn/sources/resources/microelectronics-lifecycle.yaml`: a registration of
+   `microelectronics:<id>` and the decisions `investigating`, `approved`, and `enabled` with the
+   profile path, and in the profile the same approver and reference, `rights` with the reviewer,
+   time, licence, `permission: granted`, `export_policy: owner_private` and `retention_days`, and
+   `verification` with the fixtures and a passing JUnit report of the import tests;
+2. an override `{source_id: microelectronics:<id>, rank: owner_entered}` in
+   `contracts/core/policies/source-ranks.yaml`, so the owner's values win;
+3. `make db-upgrade`, which deploys the catalogue decision.
+
+```bash
+source scripts/shared/common.sh && kn_load_env
+uv run kn source run interchange/inventree/instances/<id>.yaml
+uv run kn source status interchange/inventree/instances/<id>.yaml
+```
+
+The output names what needs attention, and the report under `$DATA_DIR/exchange/<id>/` lists it by
+key. `kn review list` shows the matches that wait for a person. The run keeps to the profile's
+`request_budget`; the first run reads the metadata of every object, so it needs about one request
+for each object besides the pages.
 
 Check that the instance still has the reviewed API:
 

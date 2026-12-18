@@ -13,12 +13,14 @@ checkout's `.env` with `source scripts/shared/common.sh && kn_load_env` when usi
 settings. Both commands accept `--data-dir` and use the identity journal under `DATA_DIR` by
 default. Keep that journal with the archive to reproduce the same KN IDs on replay.
 
-Enabled runs and replay require passing [crawler enablement evidence](source-management.md#enablement-evidence)
-and a deployed [enabled decision](source-management.md#reviewed-lifecycle-registry) with the
-same approver and reference. The HTTP runner supports one reviewed `http_json` endpoint, optionally
-[paginated](#pagination), one `snapshot_hash` checkpoint stream (`default`, `live`), and WARC
-captures. Use the [crawler profile template](../../guide/templates/source-crawler-config.yaml) and
-the [HTTP controls below](#http-acquisition) to review an endpoint before enabling it.
+Enabled runs and replay require passing [crawler enablement
+evidence](source-management.md#enablement-evidence) and a deployed [enabled
+decision](source-management.md#reviewed-lifecycle-registry) with the same approver and reference. An
+`adapter_api` profile goes to the [InvenTree read import](inventree-exchange.md#read-import). The
+HTTP runner supports one reviewed `http_json` endpoint, optionally [paginated](#pagination), one
+`snapshot_hash` checkpoint stream (`default`, `live`), and WARC captures. Use the [crawler profile
+template](../../guide/templates/source-crawler-config.yaml) and the [HTTP controls
+below](#http-acquisition) to review an endpoint before enabling it.
 
 The installed parser returns native records: JSON values by native field name, a JSON Pointer,
 an optional source language and an optional native class. The crawler configuration then
@@ -46,10 +48,10 @@ and claims in place.
 ## Rebuild from raw
 
 `KN_ENVIRONMENT=development make db-rebuild` recreates PostgreSQL and replays committed HTTP
-responses, curated WARC observations and prefetched package blobs. Back up the raw archive
-and the identity, claim-withdrawal and human decision journals under `DATA_DIR`. Rebuild reads
-the archive without a fetch ledger and never opens a source connection. The
-[development rebuild](data-contracts/rebuild.md) describes its transaction and deployment guard.
+responses, curated WARC observations, prefetched package blobs and InvenTree imports. Back up the
+raw archive and the identity, claim-withdrawal and human decision journals under `DATA_DIR`. Rebuild
+reads the archive without a fetch ledger and never opens a source connection. The [development
+rebuild](data-contracts/rebuild.md) describes its transaction and deployment guard.
 
 After replaying identity history, loading reviewed seeds and restoring withdrawal receipts, the
 engine walks retained captures by capture time and fetch ID. It applies each HTTP snapshot once,

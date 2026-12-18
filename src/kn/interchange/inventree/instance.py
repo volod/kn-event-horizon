@@ -9,8 +9,15 @@ import os
 import ssl
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
-from kn.interchange.inventree.access import API_PATH, AccessError, load_config, load_instance
+from kn.interchange.inventree.access import (
+    API_PATH,
+    INSTANCES,
+    AccessError,
+    check_access,
+    load_config,
+)
 from kn.review.model import digest
 
 URL_VARIABLE = "KN_INVENTREE_URL"
@@ -27,7 +34,8 @@ class Instance:
     instance_id: str
     source_id: str
     url: str
-    ca_file: Path
+    # None: the system's trust store verifies the certificate.
+    ca_file: Path | None
     token_file: Path
     timeout_seconds: int
     max_response_bytes: int
@@ -37,13 +45,19 @@ class Instance:
 
 def resolve_instance(root: Path, data_dir: Path, instance_id: str) -> Instance:
     """Read the profile and check that the host's variables describe the same instance."""
-    config = load_config(root, instance_id)
+    return describe_instance(root, data_dir, instance_id, load_config(root, instance_id))
+
+
+def describe_instance(
+    root: Path, data_dir: Path, instance_id: str, config: dict[str, Any]
+) -> Instance:
+    """How this host reaches the instance of a profile that is already loaded."""
     access = config["access"]
     endpoint: str = access["endpoints"][0]
     url = os.environ.get(URL_VARIABLE) or endpoint.removesuffix(API_PATH)
-    ca_file = _file(root, CA_VARIABLE, data_dir / SECRETS / "root-ca.crt")
-    fingerprint = ca_sha256(ca_file)
-    load_instance(root, instance_id, url, fingerprint)
+    ca_file = _ca_file(root, data_dir)
+    fingerprint = "" if ca_file is None else ca_sha256(ca_file)
+    check_access(INSTANCES / f"{instance_id}.yaml", access, url, fingerprint)
     expected = os.environ.get(CA_DIGEST_VARIABLE, "").replace(":", "").lower()
     if expected and expected != fingerprint:
         raise AccessError(f"{CA_VARIABLE} does not have the fingerprint in {CA_DIGEST_VARIABLE}")
@@ -59,6 +73,12 @@ def resolve_instance(root: Path, data_dir: Path, instance_id: str) -> Instance:
         retention_days=config["raw"]["retention_days"],
         config_sha256=digest(config),
     )
+
+
+def _ca_file(root: Path, data_dir: Path) -> Path | None:
+    """The named CA file, or the default one when this host has it."""
+    path = _file(root, CA_VARIABLE, data_dir / SECRETS / "root-ca.crt")
+    return path if os.environ.get(CA_VARIABLE) or path.is_file() else None
 
 
 def ca_sha256(path: Path) -> str:

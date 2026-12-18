@@ -106,6 +106,23 @@ operations:
     fields: [pk, name, slug]
     filters: [model_type]
 
+  # One object, to tell a deleted object from one that a listing missed.
+  - resource: company
+    operation: retrieve
+    fields: [pk]
+  - resource: manufacturer_part
+    operation: retrieve
+    fields: [pk]
+  - resource: supplier_part
+    operation: retrieve
+    fields: [pk]
+  - resource: attachment
+    operation: retrieve
+    fields: [pk]
+  - resource: part
+    operation: retrieve
+    fields: [pk]
+
   # The KN binding. The schema declares the path and no body.
   - resource: metadata
     operation: retrieve

@@ -65,8 +65,12 @@ def load_config(root: Path, instance: str) -> dict[str, Any]:
 
 def load_instance(root: Path, instance: str, url: str, ca_sha256: str) -> list[str]:
     """The resources that the instance's profile allows, when it describes this URL and CA."""
-    path = INSTANCES / f"{instance}.yaml"
     access = load_config(root, instance)["access"]
+    return check_access(INSTANCES / f"{instance}.yaml", access, url, ca_sha256)
+
+
+def check_access(path: Path, access: dict[str, Any], url: str, ca_sha256: str) -> list[str]:
+    """Refuse an access block that describes another URL or CA than this host uses."""
     site = url.rstrip("/") + API_PATH
     if access["endpoints"] != [site]:
         raise AccessError(f"{path}: endpoints must be [{site}], the API of KN_INVENTREE_URL")

@@ -36,49 +36,6 @@ archive.
 
 ### InvenTree adapter and upgrade -- `inventree-exchange`
 
-#### inventree-read-import
-
-InvenTree data must enter KN as evidence matched to existing objects, and change them only through
-the update policies.
-
-- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
-- Agent status: CLEAR
-- Dependencies: The pinned test service and the
-  [adapter profile](current/inventree-exchange.md#adapter-profile), whose
-  [drift policy](current/inventree-exchange.md#drift-policy) decides whether a run may read. An
-  `updated` cursor does not show deleted objects, so `counterpart_missing` needs a full listing of
-  the keys. The `exchange.field_ownership` block of the crawler schema names no counterpart resource
-  and allows `shared`, which the ledger refuses; the instance profile schema replaces it. No owner
-  instance is used here. Each session starts with
-  `kn.interchange.inventree.capture`, which archives the API root and schema and compares the
-  digest. An instance profile needs a host name with a dot, and the test stack is `localhost`, so a
-  run through `kn source run` on it needs a site URL such as `inventree-test.localhost`.
-- User-visible outcome: An InvenTree instance profile runs as an `adapter_api` source through
-  `kn source run` and `kn source replay`. Allowlisted resources are archived, mapped through the
-  profile, change-tracked per record, and resolved to KN IDs. Identity resolves by binding, then
-  source-qualified ID, then MPN and manufacturer or supplier and SKU, then scored match.
-  Owner-entered values carry the `owner_entered` rank, and values KN wrote come back as echoes.
-- Scope boundary: The instance profile schema (crawler blocks plus `exchange`), `owner_private`
-  rights, the resource allowlist, `limit` pagination, `updated` cursors where declared and
-  otherwise full listings compared by record hash, metadata binding reads, the
-  `counterpart_missing` binding state, HTTPS with certificate verification and an optional CA
-  file for non-loopback instances, and the [instance
-  template](../guide/templates/inventree-instance.yaml), whose parser, schema fingerprint and
-  mapping are placeholders and whose `auth_env` names a token file. No writes.
-- Data and artifact paths: `interchange/inventree/instances/`, `src/kn/interchange/inventree/`,
-  `tests/interchange/inventree/`, `tests/fixtures/inventree/`.
-- Execution path: Work fixture-first against recorded WARC from the target release, then run live
-  against the test service.
-- Acceptance gates: The synthetic catalogue yields the same KN objects, IDs, and claims on every
-  run, and a second run is idempotent. A part deleted in InvenTree marks its binding
-  `counterpart_missing` and deletes nothing in KN. An owner-entered InvenTree value wins over a
-  manufacturer value and is flagged `owner_override`. A value KN wrote earlier creates no
-  claim. A non-loopback connection over plain HTTP, or with a failing certificate, is refused.
-  Contacts, users, orders, and notes are never requested.
-  Replay without network reproduces the import, and a rebuild keeps every KN ID.
-- Documentation target: `current/inventree-exchange.md` listed in the
-  [areas index](current.md#areas).
-
 #### interchange-observation-export
 
 Counterparts take price breaks, stock, lead times, parameters and substitutes from the interchange
@@ -89,7 +46,11 @@ contract, never from KN tables, so the package export must carry them.
 - Dependencies: Finding DIA-14 of the
   [data interchange audit](records/0094-data-interchange-data-interchange-implementation-audit.md),
   the [package export](current/data-interchange.md#package-export), and the supply observation
-  and substitute rows.
+  and substitute rows. No loader writes those rows yet: the
+  [InvenTree read import](current/inventree-exchange.md#read-import) and package import write
+  claims, and a price, an availability or a parameter is told apart by its claim conditions
+  (finding IRI-2 of [record 0106](records/0106-inventree-exchange-inventree-read-import.md)). The
+  reader takes them from the claims, or this task projects the rows first.
 - User-visible outcome: `kn interchange export` writes the price, stock, lead-time and parameter
   observation classes and the substitute relation class from one snapshot, under the rights,
   delta and loss rules of object records. Today only object classes are exported, so
@@ -145,8 +106,7 @@ KN knowledge must reach InvenTree only through deterministic, approved, verifiab
 
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: CLEAR
-- Requires: `inventree-read-import`, `interchange-observation-export`,
-  `exchange-observation-bindings`
+- Requires: `interchange-observation-export`, `exchange-observation-bindings`
 - Dependencies: InvenTree 1.7.6 creates a manufacturer part or a supplier part only for an existing
   InvenTree part ([API facts](../design/integrations/inventree.md#api-facts-the-adapter-relies-on)).
   While part creation is off, a plan reports such an object as not exportable when no bound part
@@ -213,8 +173,7 @@ hold before the owner's inventory depends on the adapter.
 
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: CLEAR
-- Requires: `inventree-read-import`, `exchange-observation-bindings`, `inventree-write-export`,
-  `inventree-upgrade-check`
+- Requires: `exchange-observation-bindings`, `inventree-write-export`, `inventree-upgrade-check`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks. The checks run against the
   test service on the target release. `vl-itree-read-acceptance` and `vl-itree-write-acceptance`
@@ -227,7 +186,9 @@ hold before the owner's inventory depends on the adapter.
   `limit` pagination under concurrent edits; locked objects (`409`); partial failure during apply,
   with resume and read-back; duplicated InvenTree objects and metadata KN IDs without bindings; echo
   suppression for values InvenTree normalizes; refusal of non-loopback plain HTTP; the upgrade check
-  against the next release. Fixes only; new behavior becomes plan tasks.
+  against the next release; the user and contact fields that list answers embed in the raw archive
+  (finding IRI-1 of [record 0106](records/0106-inventree-exchange-inventree-read-import.md)).
+  Fixes only; new behavior becomes plan tasks.
 - Data and artifact paths: `deploy/inventree/`, `src/kn/interchange/inventree/`,
   `interchange/inventree/`, `tests/interchange/inventree/`, `docs/impl/plan.md`, and the task
   record.
@@ -253,7 +214,13 @@ The owner's instance must import correctly on the target release before any writ
 - Requires: `inventree-exchange-implementation-audit`
 - Dependencies: The local `vl-itree` instance is up, and `make inventree-check INSTANCE=vl-itree`
   passes ([InvenTree instance setup](../guide/inventree-instance.md#development-instance)). It holds
-  no data yet, so the owner enters or approves the records to import first.
+  no data yet, so the owner enters or approves the records to import first. The
+  [read import](current/inventree-exchange.md#read-import) runs once the profile is enabled as
+  [Enable the import](../guide/inventree-instance.md#enable-the-import) describes: the catalogue
+  registration and decisions under the owner's access decision of
+  [record 0101](records/0101-inventree-exchange-provide-inventree-instance-access.md), and the
+  `owner_entered` rank override. The first run reads the metadata of every object, so the request
+  budget needs about one request per object besides the pages.
 - User-visible outcome: An archived schema capture and a read-only import of `vl-itree`, with the
   reviewed instance profile, and a report of losses, unmapped resources, identity matches, and
   update-policy outcomes.

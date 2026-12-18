@@ -120,8 +120,9 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0103 | `inventree-schema-registry` | [InvenTree schema registry](0103-inventree-exchange-inventree-schema-registry.md) |
 | 0104 | `exchange-binding-resources` | [Exchange binding resources](0104-data-interchange-exchange-binding-resources.md) |
 | 0105 | `inventree-adapter-profiles` | [InvenTree adapter profiles](0105-inventree-exchange-inventree-adapter-profiles.md) |
+| 0106 | `inventree-read-import` | [InvenTree read import](0106-inventree-exchange-inventree-read-import.md) |
 
-Next unused sequence is `0106`.
+Next unused sequence is `0107`.
 
 [retention-record]: 0073-ingestion-engine-capture-retention-enforcement.md
 [rebuild-record]: 0074-ingestion-engine-rebuild-from-raw.md

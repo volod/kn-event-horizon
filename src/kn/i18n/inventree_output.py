@@ -1,4 +1,6 @@
-"""Operator text for `kn inventree`: one summary line, then one line for each change or loss."""
+"""Operator text for `kn inventree` and for the import of an instance by `kn source run`."""
+
+from collections.abc import Iterator
 
 from kn.i18n import Translator
 
@@ -31,6 +33,35 @@ def inventree_result(translator: Translator, result: dict[str, object]) -> str:
         for change in changes
     )
     return "\n".join((summary, *lines))
+
+
+def import_lines(translator: Translator, result: dict[str, object]) -> Iterator[str]:
+    """What an instance import did and what needs attention. Other sources have no such lines."""
+    if "hint" in result:
+        yield translator.text("cli.source_import_hint", hint=result["hint"])
+    found = result.get("exchange")
+    if not isinstance(found, dict):
+        return
+    yield translator.text(
+        "cli.source_import",
+        claims=result["claim_count"],
+        bound=found["bound"],
+        echoes=found["echoes"],
+        loaded=_counts(found["loaded"]),
+    )
+    if items := ", ".join(found["counterpart_missing"]):
+        yield translator.text("cli.source_import_missing", items=items)
+    if items := ", ".join(found["duplicates"]):
+        yield translator.text("cli.source_import_duplicates", items=items)
+    if items := _counts(found["skipped"]):
+        yield translator.text("cli.source_import_skipped", items=items)
+    if items := _counts(found["unread_fields"]):
+        yield translator.text("cli.source_import_unread", items=items)
+    yield translator.text("cli.source_import_report", path=result["report"])
+
+
+def _counts(values: dict[str, int]) -> str:
+    return ", ".join(f"{name} {count}" for name, count in values.items())
 
 
 def _profile(translator: Translator, result: dict[str, object]) -> str:

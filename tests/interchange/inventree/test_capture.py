@@ -278,6 +278,9 @@ def operator(
     monkeypatch.setenv("DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setattr(command, "discover_project_root", lambda: tmp_path)
     monkeypatch.setattr(instance, "ca_sha256", lambda _path: "0" * 64)
+    ca_file = tmp_path / "data" / instance.SECRETS / "root-ca.crt"
+    ca_file.parent.mkdir(parents=True)
+    ca_file.touch()
     return tmp_path
 
 

@@ -9,9 +9,10 @@ from uuid import uuid4
 
 from kn.archive import Archive
 from kn.archive.model import BatchKey, Capture, Limits, Retention
+from kn.engine.adapter import engine_code_digests
 from kn.interchange.evolution.facts_model import SchemaSnapshot
 from kn.interchange.inventree.instance import Instance
-from kn.interchange.inventree.session import Probe, Reply, probe
+from kn.interchange.inventree.session import Probe, Reply, Usage, probe
 from kn.interchange.inventree.snapshots import (
     DRIFTED,
     SNAPSHOT_NAME,
@@ -27,6 +28,8 @@ SCHEMA_BATCH = "inventree-schema"
 ROOT_KEY = "root"
 OPENAPI_KEY = "openapi"
 RUNS = "inventree-schema"
+# The export policy of everything that an instance sends.
+RIGHTS = "owner_private"
 
 
 @dataclass(frozen=True)
@@ -42,7 +45,12 @@ class Captured:
 
 
 def capture(
-    root: Path, data_dir: Path, archive: Archive, instance: Instance, target_api: str
+    root: Path,
+    data_dir: Path,
+    archive: Archive,
+    instance: Instance,
+    target_api: str,
+    usage: Usage | None = None,
 ) -> Captured:
     """Archive both responses, then store the normalized snapshot.
 
@@ -50,7 +58,7 @@ def capture(
     it. A later capture never replaces it: another digest is written below the data directory.
     """
     run_id = str(uuid4())
-    found = probe(instance)
+    found = probe(instance, usage)
     _archive(archive, instance, run_id, found)
     snapshot = found.snapshot()
     path = root / snapshot_path(snapshot.api_version)
@@ -76,16 +84,17 @@ def _archive(archive: Archive, instance: Instance, run_id: str, found: Probe) ->
         run_id=run_id,
         batch_id=SCHEMA_BATCH,
     )
-    code = _code_sha256()
+    code = code_sha256()
     captures = (
-        _response(instance, name, reply, code)
+        response_capture(instance, name, reply, code)
         for name, reply in ((ROOT_KEY, found.root), (OPENAPI_KEY, found.openapi))
     )
     size = instance.max_response_bytes
     archive.commit(key, captures, limits=Limits(size, size))
 
 
-def _response(instance: Instance, key: str, reply: Reply, code: str) -> Capture:
+def response_capture(instance: Instance, key: str, reply: Reply, code: str) -> Capture:
+    """The archive input of one response."""
     return Capture(
         key=key,
         origin_uri=reply.url,
@@ -94,7 +103,7 @@ def _response(instance: Instance, key: str, reply: Reply, code: str) -> Capture:
         config_sha256=instance.config_sha256,
         code_sha256=code,
         retention=Retention(
-            access="internal",
+            access=RIGHTS,
             deletion_scope=instance.source_id.replace(":", "."),
             expires_at=reply.fetched_at + timedelta(days=instance.retention_days),
         ),
@@ -102,8 +111,11 @@ def _response(instance: Instance, key: str, reply: Reply, code: str) -> Capture:
     )
 
 
-def _code_sha256() -> str:
+def code_sha256() -> str:
+    """The digest of the adapter and the engine code that read an instance."""
     package = Path(__file__).parent
-    return digest(
-        {file.name: sha256(file.read_bytes()).hexdigest() for file in sorted(package.glob("*.py"))}
-    )
+    files = {
+        path.relative_to(package).as_posix(): sha256(path.read_bytes()).hexdigest()
+        for path in sorted(package.rglob("*.py"))
+    }
+    return digest({"adapter": files, "engine": engine_code_digests()})

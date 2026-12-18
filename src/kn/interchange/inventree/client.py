@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
-LOOPBACK_HOSTS = frozenset({"localhost"})
+LOCALHOST = "localhost"
 TIMEOUT_SECONDS = 30.0
 # InvenTree list endpoints require a limit; offset pagination walks the rest.
 PAGE_LIMIT = 100
@@ -32,7 +32,9 @@ def loopback_url(url: str) -> str:
     if parts.scheme != "https":
         raise ClientError(f"{url}: a test stack is reached over https:// only")
     try:
-        loopback = host in LOOPBACK_HOSTS or ipaddress.ip_address(host).is_loopback
+        # Names under localhost resolve to this host (RFC 6761).
+        named = host == LOCALHOST or host.endswith(f".{LOCALHOST}")
+        loopback = named or ipaddress.ip_address(host).is_loopback
     except ValueError:
         loopback = False
     if not loopback:

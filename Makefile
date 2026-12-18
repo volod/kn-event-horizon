@@ -257,9 +257,9 @@ inventree-candidate-seed: ## Load the synthetic catalogue into the running candi
 inventree-candidate-down: ## Stop and remove the candidate stack containers; its data is kept
 	@$(INVENTREE_SHELL); kn_inventree_stack_run CANDIDATE down
 
-test-inventree: ## Run the inventree tests on the seeded test stack; starts and stops it when needed
+test-inventree: ## Run the inventree tests on the seeded test stack; starts and stops it and the database when needed
 	@test -x "$(PY)" || { echo "ERROR: run 'make bootstrap' first"; exit 1; }; \
-		$(INVENTREE_SHELL); kn_with_inventree_test_stack "$(PY)" -m pytest $(PYTEST_CACHE) -m inventree
+		$(INVENTREE_SHELL); kn_with_test_database kn_with_inventree_test_stack "$(PY)" -m pytest $(PYTEST_CACHE) -m inventree
 
 quality-report: ## Report Python/shell files over the 250-line soft limit
 	@find src tests scripts -type f \( -name '*.py' -o -name '*.sh' \) -print0 | \

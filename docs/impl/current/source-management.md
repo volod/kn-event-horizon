@@ -176,7 +176,7 @@ The validator works offline using the packaged schema and reviewed catalogue.
 | `errors` | Distinct HTTP status or parser signal conditions, each with a standard error code and its assigned retry class. |
 | `monitoring` | Freshness SLA, alert thresholds and expected record counts. |
 | `rights`, `approval`, `verification` | Permission and review, lifecycle and approval reference, and evidence paths for enablement. |
-| `exchange` | Counterpart direction, field ownership, and export profile and write approval when the direction includes export. |
+| `exchange` | Counterpart direction, field ownership as `{resource, field_id, owner}` with owner `kn` or `counterpart`, and export profile and write approval when the direction includes export. |
 
 HTTP JSON, CSV, XML, feed, permitted HTML and remote bulk profiles declare HTTPS endpoints,
 exact DNS hosts, redirect policy, request and byte limits, a timeout of at most 3,600 seconds,
@@ -198,7 +198,8 @@ secret parameter or a recognized credential field such as `api_key` fail validat
   and, for a private CA, its SHA-256 fingerprint `ca_sha256`. The [instance profile
   template](../../guide/templates/inventree-instance.yaml) shows the blocks. InvenTree raw data is
   private by default. An export policy that permits sharing requires an owner export approval
-  reference.
+  reference. An enabled instance profile runs through `kn source run`; the
+  [read import](inventree-exchange.md#read-import) lists what it also requires.
 
 ### Sampling authorization
 

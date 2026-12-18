@@ -3,8 +3,9 @@
 The [InvenTree exchange](../../design/spec.md#inventree-exchange) capability is planned. What
 exists is the [API schema registry](#api-schema-registry), which tells which InvenTree API an
 instance has and whether it still matches the reviewed target, the
-[adapter profile](#adapter-profile) that maps that API to the interchange contract, access to
-InvenTree instances, and a test service: a local development stack from a
+[adapter profile](#adapter-profile) that maps that API to the interchange contract, the
+[read import](#read-import) that turns an instance into KN evidence through `kn source run`, access
+to InvenTree instances, and a test service: a local development stack from a
 vl-itree checkout, a test stack that runs the pinned vl-itree release beside it, a candidate stack
 for the upgrade check, a seed with a synthetic catalogue, one view-only check for any of them or a
 separate node, and the profile template that records what an instance allows. The owner's
@@ -13,8 +14,9 @@ separate node, and the profile template that records what an instance allows. Th
 Records [0096](../records/0096-adhoc-inventree-dev-instance.md),
 [0098](../records/0098-inventree-exchange-inventree-test-service.md),
 [0101](../records/0101-inventree-exchange-provide-inventree-instance-access.md),
-[0103](../records/0103-inventree-exchange-inventree-schema-registry.md), and
-[0105](../records/0105-inventree-exchange-inventree-adapter-profiles.md) hold the evidence.
+[0103](../records/0103-inventree-exchange-inventree-schema-registry.md),
+[0105](../records/0105-inventree-exchange-inventree-adapter-profiles.md), and
+[0106](../records/0106-inventree-exchange-inventree-read-import.md) hold the evidence.
 
 ## Pinned counterpart
 
@@ -165,6 +167,158 @@ uv run pytest tests/interchange/inventree/test_adapter_profile.py \
   tests/interchange/inventree/test_adapter_policy.py
 ```
 
+## Read import
+
+An enabled instance profile is an `adapter_api` source. `kn source run` reads the instance and
+loads what it says as claims about KN objects; `kn source replay --archive-run-id` and
+`kn db rebuild` load the archived import again without a network. Nothing is ever written to the
+instance.
+
+```bash
+source scripts/shared/common.sh && kn_load_env
+uv run kn source run interchange/inventree/instances/<id>.yaml
+uv run kn --json source replay interchange/inventree/instances/<id>.yaml --archive-run-id <run-id>
+```
+
+**Admission.** Before any request the run requires the deployed `enabled` catalogue decision, an
+`owner_entered` override for the source in `contracts/core/policies/source-ranks.yaml`, the host's
+`KN_INVENTREE_*` variables that describe the profile's URL and CA, and an exchange ledger whose field
+owners agree with the profile. The profile itself must:
+
+| Block | Rule |
+| --- | --- |
+| `identity.source_id` | `<domain>:<instance-id>`; the instance ID is also the counterpart ID: lowercase, starting with a letter |
+| `parse` | `entry_point: kn.domains.microelectronics.inventree:parse`; `schema_fingerprint` is the `schema_digest` of a tracked adapter profile, which the check of `kn inventree profile` must pass |
+| `mapping` | `record_key: [pk]` and `fields: []`: the adapter profile maps the fields |
+| `cursor` | `snapshot_hash`, or `updated_since` with `field: updated` and `overlap_seconds` |
+| `access` | `offset` pagination with `limit`, no conditional requests, `redirect_policy: deny`, and at least one allowlisted resource that the adapter profile maps |
+| `rights`, `raw` | export policy `owner_private` (the default for `adapter_api`), WARC captures |
+| `quality.batch_stop` | without `quarantine_limit`: objects that wait for a person never stop a run |
+| `exchange.field_ownership` | `{resource, field_id, owner}` with owner `kn` or `counterpart`, a change of the adapter profile's default owner for a field that it maps on that resource |
+
+Failures before a request report `E_SOURCE_CONFIG` with rule `instanceProfile`, `sourceRank`,
+`instanceAccess`, `ownership`, `catalogueState` or `lifecycleApproval`, and leave no attempt.
+
+**Reading.** A run captures the schema as `kn inventree schema capture` does. The
+[drift policy](#drift-policy) must allow reading, with the adapter profile that the instance profile
+names. Then it lists each allowlisted resource that the adapter profile maps, in the profile's
+order, with `limit` and `offset`. A full listing is accepted when every page reports the same count
+and the pages hold that many different objects; otherwise the resource is listed again, and after
+three passes the run fails with `integrity_lost`. With `updated_since`, supplier parts and
+parameters are listed newest first and the listing stops after the page that reaches the last
+`updated` time KN tracked for that resource, less the overlap. A resource that KN never read is
+listed in full.
+
+For every listed company, manufacturer part, supplier part, internal part and attachment without an
+active binding, the run reads `GET /api/metadata/<model>/<pk>/`. For every active binding of a
+resource whose listing was complete and that lacks its object, it reads the object itself. Only a
+404 there marks the binding `counterpart_missing`. No other endpoint is requested: contacts,
+addresses, users, orders, builds, notes and stock are never asked for.
+
+Requests count against `request_budget.max_requests` and `rate_limit` in
+`ingestion.source_http_requests`. HTTP 408, 429 and 5xx are retried four times with backoff, also
+after `Retry-After`; a pause of more than two minutes ends the run with `rate_limited`. Every other
+failure ends the run with its ingestion error code and a `hint`, and loads nothing. An answer that
+repeats the token is refused with `payload_invalid`.
+
+**Archive.** The responses go to batches `inventree-part-<attempt>-<nnnn>` of 256 captures, keyed
+`page.<resource>.<nnnn>`, `metadata.<resource>.<pk>` and `lookup.<resource>.<pk>`, with access
+`owner_private`. The last batch, `inventree-import`, holds one manifest with the instance profile,
+the adapter profile, the server facts and the names of the parts. Its commit is what makes the
+import exist; a run that fails earlier leaves only unreferenced parts. A load reads only this
+archive. A replay of an import requires the profile and code digests that archived it.
+
+**Identity.** The source record of an object is the source ID with the key `<resource>:<pk>`, the
+specification's `inventree:<instance>:<model>:<pk>`. Objects are matched in dependency order, each
+through the identity resolver, so every decision is a match record in the identity journal:
+
+1. an active ledger binding links the source record `<resource>:<pk>` to its KN ID;
+2. a linked source record keeps its link;
+3. a natural key, registered as an authoritative identifier of the object that already has it in
+   its current readings: legal manufacturer plus `mpn-v1` MPN for a manufacturer part, supplier plus
+   SKU for a supplier part, part plus casefolded packaging for a variant, and the URI for a
+   document;
+4. a scored match with the class's match profile, which goes to review while profiles are
+   uncalibrated.
+
+A company that neither makes nor sells a listed part is the owner's customer and is never imported.
+An internal part stands for its one manufacturer part. With no manufacturer part, or several of
+different KN objects, it is left out, and so are its parameters and attachments. InvenTree has no
+orderable variant, so the variant of a supplier part is the manufacturer part in that packaging,
+`manufacturer_part:<pk>/variant:<packaging>`. A manufacturer part's link is a product page,
+`manufacturer_part:<pk>/link`. A changed MPN, SKU or domain on a linked record is identity drift:
+the object waits for review. A match that waits for a person is asked once; it is asked again when
+its attributes or candidates change. The object and everything that belongs to it stay out of the
+import until the review links it.
+
+An object whose metadata names a KN ID under the `kn` key, without an active binding of that object,
+is a copy, such as a duplicated part. It is left out. When the KN ID is bound, the ledger gets a
+`closed` binding of the copy and an open `duplicate_binding` conflict with reason
+`metadata_without_binding`. A second object that resolves to a bound KN ID is the same: a closed
+binding and a conflict with reason `same_object`, except for attachments, where two links to one
+document are normal. When the first object is gone, the second one takes its binding over.
+
+**Claims.** Each object is one tracked record. A price break, a parameter and the availability of a
+supplier part are records of their own, whose parent is the object they describe. Evidence class is
+`primary`, assertion type `declared`, rights `owner_private`, and the rank comes from the rank
+table, so owner values win over manufacturer values and are flagged `owner_override`. Prices carry
+the conditions `price.quantity`, `price.currency` and `price.customer_class`, the availability
+`stock.kind`, and a parameter `parameter` with its template name. A parameter whose template name
+is a field ID that the adapter profile keeps as a parameter of its object, such as
+`compliance.rohs_status`, is a claim of that field. A template name that is an attribute-dictionary
+ID gives `parameter.field_id` when its unit is admitted, and `unit_mismatch` otherwise. An
+availability without `availability_updated` is not a reading. A value that does not fit its field
+is reported as `value_invalid` and left out; the other fields of the object stay.
+
+A value that reads back as KN's last write for that field, from the ledger receipts recorded by the
+time of the import, is an echo and gives no claim. A value that the owner set back to KN's value
+after a claim of their own is a claim.
+
+**Ledger.** After the load, the import appends in one batch: the field owners, a binding for every
+matched object, `counterpart_missing` bindings with their conflicts, and the duplicates. A binding
+that comes back gets the next binding version and resolves the open conflicts of its key. The batch
+is refused whole when the ledger would not replay with it.
+
+**Outcome.** `success` loads everything; `partial` leaves objects or fields out that need
+attention; `not_modified` is an import whose records KN reads, metadata, missing objects and KN
+writes are the same as those of the last successful one. The checkpoint is `snapshot_hash` over
+that content. JSON output adds `exchange` (bindings, echoes, loaded and skipped counts, missing and
+duplicate keys) and `report`, the path of `$DATA_DIR/exchange/<instance>/<run-id>/report.json`. The
+report lists every skipped object and unread value by key and reason, the listing counts, which
+listings were complete, the allowlisted resources that are not mapped, and every native field that
+KN does not read with its reason. Its presence also tells a replay that the import reached its end.
+
+**Replay and rebuild.** A rebuild replays each `inventree-import` manifest in capture order with the
+profiles it holds. A replay of an import that ended loads exactly the records it loaded, asks the
+recorded questions again, and appends nothing to the identity journal or the ledger. A withdrawn
+page leaves only its own objects out; the others resolve their references through the recorded
+links. An import whose load was interrupted keeps its attempt open, and the next run completes it
+from the archive.
+
+The code is `src/kn/interchange/inventree/imports/`: `source.py` (admission), `acquire.py` and
+`pages.py` (reading), `batch.py` (archive), `identify.py`, `objects.py` and `matched.py` (identity),
+`statements.py`, `claims.py`, `wire.py` and `echo.py` (claims), `ledger.py`, `fingerprint.py`,
+`report.py`, `load.py`, `apply.py` and `runner.py`. `kn.engine.runner` sends `adapter_api` profiles
+there, and `kn.engine.replay` restores `inventree-import` batches.
+
+```bash
+source scripts/shared/common.sh && kn_load_env
+uv run pytest tests/interchange/inventree/test_import_reading.py \
+  tests/interchange/inventree/test_import_rules.py
+kn_db_test_env && uv run pytest tests/integration/test_inventree_import.py \
+  tests/integration/test_inventree_matching.py tests/integration/test_inventree_run.py
+make test-inventree
+```
+
+The integration tests use a scripted instance that answers from
+`tests/fixtures/inventree/import-570.json`, the list results recorded from the seeded test stack
+without user details and company contact fields. `make test-inventree` runs the same import against
+the live test stack, rebuilds offline and confirms a missing object with a real 404.
+
+An import loads about 50 claims a second on the development host: 3010 claims of 160 synthetic parts
+took 77 seconds with profiling. The time goes to the engine's row-by-row evidence writes, not to
+the adapter.
+
 ## Instance access
 
 | Target | Effect |
@@ -181,20 +335,20 @@ uv run pytest tests/interchange/inventree/test_adapter_profile.py \
 
 | Target | Effect |
 | --- | --- |
-| `make inventree-test-prepare` | Extracts the pinned tag's deployable files with `git archive` into `$DATA_DIR/inventree-test/vl-itree/` after checking the tag's commit and the release's image pins; writes `.kn-release` and `.env`: instance `kn-inventree-test`, ports 28443, 28080 and database 25433 |
+| `make inventree-test-prepare` | Extracts the pinned tag's deployable files with `git archive` into `$DATA_DIR/inventree-test/vl-itree/` after checking the tag's commit and the release's image pins; writes `.kn-release` and `.env`: instance `kn-inventree-test`, site URL `https://inventree-test.localhost:28443`, ports 28443, 28080 and database 25433. Changes the `https://localhost:28443` site URL of a stack prepared before |
 | `make inventree-test-up`, `make inventree-test-down` | vl-itree's `up` and `down` in the test stack: project, network and containers `kn-inventree-test*`; down keeps the data |
 | `make inventree-test-access`, `make inventree-test-check` | Access and check for the test stack, with its CA and token in `$DATA_DIR/inventree-test/secrets/` |
 | `make inventree-test-seed` | Creates the test-only writer `kn-seed` and loads `tests/fixtures/inventree/seed/catalogue.json` through the API, then checks that each entry matches exactly one object |
-| `make inventree-candidate-*` | The same for `RELEASE` of the checkout as instance `kn-inventree-candidate` on ports 38443, 38080 and 35433, under `$DATA_DIR/inventree-candidate/` |
+| `make inventree-candidate-*` | The same for `RELEASE` of the checkout as instance `kn-inventree-candidate` at `https://inventree-candidate.localhost:38443`, on ports 38443, 38080 and 35433, under `$DATA_DIR/inventree-candidate/` |
 | `make test-inventree` | Runs the `inventree` tests on the seeded test stack; starts and stops a stopped stack, also on failure or interrupt, and leaves a running one up |
 
 The [instance profile template](../../guide/templates/inventree-instance.yaml) is a valid
 `adapter_api` candidate for `kn source validate`: site URL, CA fingerprint, request budget,
 read-only direction, and the resource allowlist, which includes `supplier_price_break`.
 `interchange/inventree/instances/vl-itree.yaml` is the profile of the owner's instance: read-only,
-ten resources, no stock. It stays a `candidate`, with placeholders for the parser and the schema
-fingerprint, so it enables no import. It is the same on every host and holds no path or CA
-fingerprint.
+ten resources, no stock. It names the import's parser and the reviewed schema digest, and stays a
+`candidate`, so it enables no import until the owner's catalogue decision and rank override exist.
+It is the same on every host and holds no path or CA fingerprint.
 
 The vl-itree checkout is `KN_VL_ITREE_DIR` (default `../vl-itree`, relative to the project root), or
 `VL_ITREE_DIR=/abs/path` on one `make` command. The owner's instance runs the pinned release
@@ -241,9 +395,27 @@ make test-inventree
   returns `available`, `availability_updated`, and `on_order`, which the schema declares only for an
   update. `make test-inventree` checks that this list has not changed. On a schema that is only
   `compatible`, a reader must treat a missing undeclared field as not stated.
-- Nothing reads or writes through the adapter profile yet. The
-  [read import](../plan.md#inventree-read-import) and the
-  [write export](../plan.md#inventree-write-export) do.
+- Nothing writes through the adapter profile yet. The
+  [write export](../plan.md#inventree-write-export) does.
+- The test and candidate stacks use the site hosts `inventree-test.localhost` and
+  `inventree-candidate.localhost`. A stack prepared before that keeps the old `localhost` line;
+  `make inventree-test-prepare` changes it, and the stack must start again.
+- The import binds objects only. Price breaks, parameters and templates have no binding until
+  [`exchange-observation-bindings`](../plan.md#exchange-observation-bindings); they are records whose
+  claims age when they disappear, and no `counterpart_missing` marks them.
+- The import writes claims, not rows of `supply.*`. The
+  [observation export](../plan.md#interchange-observation-export) reads what it exports from them.
+- InvenTree states `updated` to the minute in its server time zone, which the import reads as
+  UTC, the InvenTree default. An instance in another zone needs a larger `overlap_seconds`.
+- List answers embed the user name of whoever uploaded an attachment or changed a parameter, and
+  a company's phone, e-mail and contact. They stay in the raw archive, which is private to the
+  owner, and are never mapped, reported or exported. InvenTree 1.7.6 has no list option that
+  leaves them out. Reopen when a release offers one.
+- An object waits for review after a change of a discriminating attribute (MPN, SKU, domain) and
+  after a scored name match, because the match profiles are uncalibrated. Each run of a `partial`
+  import loads everything again, which adds sightings and match records to the identity journal.
+- Templates are matched to dictionary and interchange fields by their exact name. Whatever KN
+  creates in InvenTree must use those names.
 - The ledger binds one price break for each offer and one parameter for each object, and a receipt
   does not know the 6 decimal places of a price.
   [`exchange-observation-bindings`](../plan.md#exchange-observation-bindings) removes both limits
@@ -259,8 +431,6 @@ make test-inventree
 - Nested objects, such as `template_detail`, are recorded as `object` without their fields. Length
   and number limits are not recorded.
 - A probe or a capture does not retry. Run it again after `transient_network` or `rate_limited`.
-- The test and candidate stacks use the host name `localhost`, and an instance profile needs a name
-  with a dot, so the `kn inventree` commands do not reach them. The tests call the same functions.
 - The InvenTree PostgreSQL is published on loopback (15433 development, 25433 test, 35433
   candidate) for people with a database client. KN code uses only the REST API.
 - The three `kn-exchange` roles also let the token read contacts, addresses, users, purchase

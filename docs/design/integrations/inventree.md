@@ -168,9 +168,20 @@ interchange field ID stays with the counterpart.
 | StockItem, StockLocation | `/api/stock/`, `/api/stock/location/` | Optional read-only aggregate availability per part; not mapped in `api-570` | `counterpart` | The interchange contract observes only the stock of supplier offers. Never written; serials, owners, and customers are excluded |
 | Orders, builds, users, notes | Various | Not exchanged | - | Outside the boundary |
 
-The binding location is the model's plugin metadata under a `kn` key when the target release
-exposes metadata for that model, which 1.7.6 does for every model that KN writes except the
-supplier price break. In every case the exchange ledger holds the binding.
+The binding location is the model's plugin metadata under a `kn` key, `{"kn": {"kn_id": ...,
+"binding_version": ...}}`, when the target release exposes metadata for that model, which 1.7.6 does
+for every model that KN writes except the supplier price break. In every case the exchange ledger
+holds the binding. InvenTree copies metadata when a person duplicates an object, so the key proves
+nothing without the ledger binding of exactly that object: an import reports such an object as a
+copy.
+
+An import identifies objects by their natural keys, which make two records one object by
+definition: the legal manufacturer and the exact MPN of a manufacturer part, the supplier and the
+SKU of a supplier part, and the URI of a document. InvenTree has no orderable variant, so KN reads
+the variant of a supplier part as its manufacturer part in the stated packaging. A company that
+neither makes nor sells a listed part is a customer of the owner and is never imported. An internal
+part stands for its one manufacturer part; with none or several, it binds to nothing. The
+[read import](../../impl/current/inventree-exchange.md#read-import) has the rules.
 
 Values the owner entered in InvenTree carry the `owner_entered` source rank, the highest in the
 [update policy](../spec.md#update-policy). They win over manufacturer and distributor data and are

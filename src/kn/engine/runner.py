@@ -1,6 +1,7 @@
 """Run or replay a single archived snapshot through the registered loader."""
 
 from pathlib import Path
+from typing import Any
 
 from pydantic import TypeAdapter
 from sqlalchemy.engine import Connection, RowMapping
@@ -30,6 +31,7 @@ from kn.sources.config import load_runtime_config
 from kn.sources.config.schema import CrawlerConfigError
 
 _RUN_ID = TypeAdapter(Segment)
+ADAPTER_API = "adapter_api"
 
 
 def source_operation(
@@ -39,6 +41,8 @@ def source_operation(
     if archive_run_id is not None:
         _RUN_ID.validate_python(archive_run_id)
     method = config["access"]["method"]
+    if method == ADAPTER_API:
+        return _adapter_operation(config, data_dir, archive_run_id)
     contracts = deployed_contracts()
     profile: SnapshotProfile | CuratedProfile | None
     if method == CURATED_FILE:
@@ -53,6 +57,20 @@ def source_operation(
             if isinstance(profile, CuratedProfile):
                 return curated_operation(connection, profile, data_dir, archive_run_id, contracts)
             return _http_operation(connection, profile, data_dir, archive_run_id)
+    finally:
+        engine.dispose()
+
+
+def _adapter_operation(
+    config: dict[str, Any], data_dir: Path, archive_run_id: str | None
+) -> dict[str, object]:
+    """A counterpart instance. The crawler schema admits only the reviewed `inventree` adapter."""
+    from kn.interchange.inventree.imports.runner import instance_operation
+
+    engine = engine_from_env()
+    try:
+        with engine.connect() as connection:
+            return instance_operation(connection, config, data_dir, archive_run_id)
     finally:
         engine.dispose()
 
