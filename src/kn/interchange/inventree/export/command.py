@@ -8,7 +8,7 @@ from kn.books.rights import named_audience
 from kn.evidence.ranking import DEFAULT_AUDIENCE
 from kn.i18n import Translator
 from kn.i18n.parser import OperatorParser
-from kn.interchange.inventree.export.prepare import apply_export, plan_export
+from kn.interchange.inventree.export.prepare import apply_export, export_profile_for, plan_export
 from kn.interchange.model import EXPORT_POLICIES
 from kn.quality.project_root import discover_project_root
 
@@ -27,7 +27,7 @@ def add_parsers(
     )
     planning.add_argument(
         "--profile",
-        default="supply",
+        default=None,
         help=translator.text("cli.inventree_export_profile_help"),
     )
     planning.add_argument("--data-dir", type=Path, help=translator.text("cli.data_dir_help"))
@@ -58,7 +58,8 @@ def export_operation(args: argparse.Namespace) -> dict[str, object]:
     data_dir = root / (args.data_dir or os.environ.get("DATA_DIR") or ".data")
     if args.action == "plan":
         permits = None if args.permit is None else frozenset(args.permit)
+        profile = export_profile_for(root, args.instance, args.profile)
         return plan_export(
-            root, data_dir, args.instance, args.profile, named_audience(args.audience, permits)
+            root, data_dir, args.instance, profile, named_audience(args.audience, permits)
         )
     return apply_export(root, data_dir, args.plan)

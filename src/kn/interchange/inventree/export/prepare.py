@@ -19,7 +19,9 @@ from kn.interchange.inventree.export.build import build_plan
 from kn.interchange.inventree.export.errors import ExportError
 from kn.interchange.inventree.export.gates import (
     approval_reference,
+    approved_export_profile,
     require_budget,
+    require_plan_profile,
     require_readable,
     require_reviewed,
 )
@@ -46,6 +48,16 @@ from kn.interchange.sync.session import Session
 
 _RIGHTS = "owner_private"
 _VERSION = "1"
+
+
+def export_profile_for(root: Path, instance_id: str, requested: str | None) -> str:
+    """The export profile of a plan: the request, else the instance's, else supply."""
+    approved = approved_export_profile(load_config(root, instance_id))
+    chosen = requested or approved or "supply"
+    if approved and chosen != approved:
+        raise ExportError("configuration", "use the export profile named by the instance")
+    load_export_profile(root, chosen)
+    return chosen
 
 
 def plan_export(
@@ -125,6 +137,7 @@ def _applied(root: Path, data_dir: Path, plan_id: str) -> ApplyResult:
     plan = load_plan(data_dir, plan_id)
     config = load_config(root, plan.instance)
     approval_reference(config)
+    require_plan_profile(config, plan.export_profile)
     contract = load(root)
     adapter = reviewed_adapter(root, config, contract)
     instance = resolve_instance(root, data_dir, plan.instance)

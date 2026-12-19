@@ -36,32 +36,6 @@ archive.
 
 ### Owner instance exchange and calibration -- `counterpart-acceptance`
 
-#### approve-inventree-write-exchange
-
-Writing KN knowledge into the owner's inventory is the owner's authorization.
-
-- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
-- Lane: HUMAN
-- Agent status: HUMAN-GATED
-- Dependencies: The accepted [read import](current/inventree-exchange.md#read-import) of
-  [record 0114](records/0114-inventree-exchange-vl-itree-read-acceptance.md). An agent prepares a
-  dry-run plan against `vl-itree` with its loss report and conflicts, and proposes the export
-  profile and field ownership. The owner's instance currently holds no catalogue records, so a
-  dry run of current KN knowledge reports no counterpart objects. On InvenTree 1.7.6 only staff
-  may create parameter templates, so an export profile that writes parameters needs a staff
-  account or templates that the owner creates first
-  ([write export](current/inventree-exchange.md#write-export)).
-- User-visible outcome: An approval reference in the instance profile, a write-capable token for
-  `kn-exchange` with the fewest roles the export profile needs, and the approved first plan ID.
-- Scope boundary: Write authorization, the export profile, field ownership, and whether part and
-  category creation is enabled.
-- Data and artifact paths: `interchange/inventree/instances/vl-itree.yaml`, and the task record.
-- Execution path: The owner reviews the dry run, then approves, narrows, or rejects it.
-- Acceptance gates: The decision is recorded, and `kn source validate` accepts the instance profile
-  with its write approval.
-- Documentation target: `current/inventree-exchange.md` listed in the
-  [areas index](current.md#areas).
-
 #### identity-match-calibration
 
 Match probabilities mean something only after they are measured on real records.
@@ -98,11 +72,11 @@ The first write into the owner's inventory must apply exactly as approved and ve
 
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: RUN NEEDED
-- Requires: `approve-inventree-write-exchange`
-- Human prerequisites: `approve-inventree-write-exchange`
-- Dependencies: The write approval, and a write-capable token for the `kn-exchange` user in the
-  environment. Apply keeps the profile's rate limit and budget, and an apply that stops resumes
-  without a second object ([write export](current/inventree-exchange.md#write-export)).
+- Dependencies: The write approval of
+  [record 0115](records/0115-inventree-exchange-approve-inventree-write-exchange.md), and a
+  write-capable token for the `kn-exchange` user in the environment. Apply keeps the profile's
+  rate limit and budget, and an apply that stops resumes without a second object
+  ([write export](current/inventree-exchange.md#write-export)).
 - User-visible outcome: The approved first plan is applied to `vl-itree` with receipts and
   read-back. A re-import shows the written values bound to unchanged KN IDs.
 - Scope boundary: The approved plan only. Later exchanges use the same commands.
@@ -149,7 +123,6 @@ Verify the owner instance exchange and calibration handoff against its specifica
 - Agent status: RUN NEEDED
 - Requires: `identity-match-calibration`, `vl-itree-write-acceptance`,
   `inventree-category-tag-import`
-- Human prerequisites: `approve-inventree-write-exchange`
 - Dependencies: Group acceptance records and the
   [audit procedure](../guide/planning-workflow.md#implementation-audits).
 - User-visible outcome: The group has reproducible acceptance evidence and owned follow-up work.
@@ -2885,7 +2858,7 @@ After release approval, schema change must preserve data instead of rebuilding.
 - Agent status: CLEAR
 - Research: yes
 - Requires: `approve-release`
-- Human prerequisites: `approve-inventree-write-exchange`, `approve-release`,
+- Human prerequisites: `approve-release`,
   `approve-space-source-enablement`, `authorize-distedge-sources`, `authorize-gdelt-collection`,
   `authorize-microelectronics-sources`, `authorize-roboai-sources`,
   `authorize-space-source-sampling`, `provide-target-server-and-backup`, `review-space-dashboards`,
@@ -2912,7 +2885,7 @@ decision before the first versioned migration ships.
 - Serves: `release-readiness` -- [Release readiness](../design/spec.md#release-readiness)
 - Agent status: CLEAR
 - Requires: `release-migration-mode`
-- Human prerequisites: `approve-inventree-write-exchange`, `approve-release`,
+- Human prerequisites: `approve-release`,
   `approve-space-source-enablement`, `authorize-distedge-sources`, `authorize-gdelt-collection`,
   `authorize-microelectronics-sources`, `authorize-roboai-sources`,
   `authorize-space-source-sampling`, `provide-target-server-and-backup`, `review-space-dashboards`,
@@ -2991,7 +2964,6 @@ Listing every resource is wasteful once the instance can report its own changes.
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: CLEAR
 - Requires: `counterpart-acceptance-implementation-audit`
-- Human prerequisites: `approve-inventree-write-exchange`
 - Dependencies: Access to `/api/audit/` for the exchange user on the target release.
 - User-visible outcome: Incremental imports read the InvenTree audit log as a change feed and fetch
   only the changed objects. A periodic full listing catches missed events.
@@ -3012,7 +2984,6 @@ Verify the incremental inventree updates handoff against its specification and t
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: CLEAR
 - Requires: `inventree-change-feed`
-- Human prerequisites: `approve-inventree-write-exchange`
 - Dependencies: Group acceptance records and the
   [audit procedure](../guide/planning-workflow.md#implementation-audits).
 - User-visible outcome: The group has reproducible acceptance evidence and owned follow-up work.

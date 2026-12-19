@@ -28,7 +28,13 @@ from tests.scripts.inventree_shell_support import (
 TARGET = re.compile(r"^(inventree-[a-z-]+):.*## ", re.MULTILINE)
 TARGETS = TARGET.findall((ROOT / "Makefile").read_text(encoding="utf-8"))
 # Each group runs in order in a root of its own, so that the groups run in parallel.
-GROUPS = ("inventree-check", "inventree-dev-", "inventree-test-", "inventree-candidate-")
+GROUPS = (
+    "inventree-check",
+    "inventree-write-",
+    "inventree-dev-",
+    "inventree-test-",
+    "inventree-candidate-",
+)
 # The targets that must succeed with the stubs, so that a passing run shows the commands ran.
 SUCCEEDS = {
     "inventree-dev-": ("inventree-dev-prepare", "inventree-dev-up", "inventree-dev-access"),

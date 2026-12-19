@@ -9,6 +9,7 @@ from kn.interchange.inventree.session import InstanceError
 from kn.interchange.inventree.snapshots import Comparison
 
 _APPROVAL = "write_approval_reference"
+_PROFILE = "export_profile"
 
 
 def approval_reference(config: dict[str, Any]) -> str:
@@ -18,6 +19,25 @@ def approval_reference(config: dict[str, Any]) -> str:
     if not isinstance(reference, str) or not reference:
         raise ExportError("configuration", "apply needs a write approval reference")
     return reference
+
+
+def approved_export_profile(config: dict[str, Any]) -> str:
+    """The export profile named by a write-approved instance, or empty."""
+    exchange = config.get("exchange")
+    if not isinstance(exchange, dict):
+        return ""
+    reference = exchange.get(_APPROVAL, "")
+    profile = exchange.get(_PROFILE, "")
+    if not isinstance(reference, str) or not reference:
+        return ""
+    return profile if isinstance(profile, str) else ""
+
+
+def require_plan_profile(config: dict[str, Any], profile_id: str) -> None:
+    """A stored plan has to use the export profile the owner approved."""
+    approved = approved_export_profile(config)
+    if approved and approved != profile_id:
+        raise ExportError("configuration", "the plan uses a different export profile")
 
 
 def require_readable(comparison: Comparison | None) -> InventreeProfile:

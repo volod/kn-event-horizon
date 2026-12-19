@@ -42,7 +42,7 @@
   "cli.inventree_diff": "InvenTree API {from_version} to {to_version}: {classification}.",
   "cli.inventree_diff_help": "classify the mapped changes between two snapshots",
   "cli.inventree_error": "E_INVENTREE: {reason}: {hint}.",
-  "cli.inventree_export_profile_help": "export profile ID in interchange/inventree/exports/ (default: supply)",
+  "cli.inventree_export_profile_help": "export profile ID in interchange/inventree/exports/ (default: the instance profile, else supply)",
   "cli.inventree_help": "check an InvenTree instance and its API schema",
   "cli.inventree_instance_help": "instance ID of interchange/inventree/instances/<id>.yaml",
   "cli.inventree_loss": "not representable: {items}: {reason}",

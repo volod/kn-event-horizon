@@ -25,6 +25,7 @@ HELPERS = (
     "inventree-release.sh",
     "inventree-stacks.sh",
     "inventree-testing.sh",
+    "inventree-grant.sh",
 )
 GIT = ("git", "-c", "user.name=kn-test", "-c", "user.email=kn-test@example.invalid")
 
@@ -34,18 +35,34 @@ GIT = ("git", "-c", "user.name=kn-test", "-c", "user.email=kn-test@example.inval
 # curl answers the API calls; /api/user/me/ answers KN_TEST_ME_CODE as its HTTP status.
 STUBS = r"""
 docker() {
-  printf 'docker|issue=%s|rights=%s|%s\n' "${KN_ISSUE:-}" "${KN_RIGHTS:-}" \
-    "$(printf '%s ' "$@" | tr '\n' ' ')" >>"$KN_TEST_CALLS"
+  printf 'docker|issue=%s|rights=%s|write=%s|%s\n' "${KN_ISSUE:-}" "${KN_RIGHTS:-}" \
+    "${KN_WRITE_ROLES:-}" "$(printf '%s ' "$@" | tr '\n' ' ')" >>"$KN_TEST_CALLS"
   case "$1" in
-    ps) [ -z "${KN_TEST_RUNNING:-}" ] || echo 0123abcd; return 0 ;;
-    inspect) printf '%s\n' "${KN_TEST_PROJECT:-kn-inventree-test}"; return 0 ;;
+    ps)
+      if [[ "$*" == *--format* ]]; then
+        printf '%s\n' "${KN_TEST_PS_PORTS:-}"
+        return 0
+      fi
+      [ -z "${KN_TEST_RUNNING:-}" ] || echo 0123abcd
+      return 0
+      ;;
+    inspect)
+      case "$*" in
+        *State.Running*) printf '%s\n' "${KN_TEST_SERVER_RUNNING:-true}"; return 0 ;;
+        *Config.User*) printf '%s\n' "${KN_TEST_CONTAINER_USER:-}"; return 0 ;;
+      esac
+      printf '%s\n' "${KN_TEST_PROJECT:-kn-inventree-test}"
+      return 0
+      ;;
     run)
       [ -z "${KN_TEST_RUN_DELETES:-}" ] && return 0
       chmod -R u+w "$KN_TEST_RUN_DELETES" && command rm -rf "$KN_TEST_RUN_DELETES"
       return ;;
   esac
   [ "${KN_TEST_DOCKER_STATUS:-0}" = 0 ] || return 1
-  [ "${KN_ISSUE:-}" = 1 ] && printf 'KN_TOKEN=%s\n' "$KN_TEST_TOKEN"
+  if [ "${KN_ISSUE:-}" = 1 ] || [ -n "${KN_WRITE_ROLES:-}" ]; then
+    printf 'KN_TOKEN=%s\n' "$KN_TEST_TOKEN"
+  fi
   printf 'noise\nKN_ACCESS_OK\n'
 }
 curl() {

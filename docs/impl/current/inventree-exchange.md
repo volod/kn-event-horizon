@@ -9,12 +9,13 @@ instance has and whether it still matches the reviewed target, the
 [upgrade check](#upgrade-check) of a candidate vl-itree release, access
 to InvenTree instances, and KN's own stacks: a development stack, a test stack and a candidate
 stack for the upgrade check, all run from KN's clone of the pinned vl-itree release beside the
-owner's instance, a seed with a synthetic catalogue, one view-only check for any of them or a
+owner's instance, a seed with a synthetic catalogue, one access check for any of them or a
 separate node, and the profile template that records what an instance allows. The owner's
 `vl-itree` instance runs on the same host at `https://inventree.localhost:18443`; the owner runs
-it and KN only reads it. Its profile is enabled, and the first read import archived an empty
-catalogue. The
-[InvenTree instance setup guide](../../guide/inventree-instance.md) has the steps and variables.
+it. Its profile is enabled and write-approved, the first read import archived an empty
+catalogue, and `make inventree-write-access` grants the approved write roles on that local
+instance. The [InvenTree instance setup guide](../../guide/inventree-instance.md) has the steps
+and variables.
 The [InvenTree upgrade check](../../guide/inventree-upgrade.md) has the promotion procedure.
 Records [0096](../records/0096-adhoc-inventree-dev-instance.md),
 [0098](../records/0098-inventree-exchange-inventree-test-service.md),
@@ -26,10 +27,12 @@ Records [0096](../records/0096-adhoc-inventree-dev-instance.md),
 [0108](../records/0108-inventree-exchange-inventree-dev-stack.md),
 [0111](../records/0111-inventree-exchange-inventree-write-export.md),
 [0112](../records/0112-inventree-exchange-inventree-upgrade-check.md), the implementation audit
-[0113](../records/0113-inventree-exchange-inventree-exchange-implementation-audit.md), and the
-owner read acceptance
-[0114](../records/0114-inventree-exchange-vl-itree-read-acceptance.md) hold the
-evidence.
+[0113](../records/0113-inventree-exchange-inventree-exchange-implementation-audit.md), the owner
+read acceptance
+[0114](../records/0114-inventree-exchange-vl-itree-read-acceptance.md), the write approval
+[0115](../records/0115-inventree-exchange-approve-inventree-write-exchange.md), and the local
+write-access grant
+[0116](../records/0116-inventree-exchange-inventree-write-access.md) hold the evidence.
 
 ## Pinned counterpart
 
@@ -344,17 +347,20 @@ reads every write back. Nothing is deleted.
 
 ```bash
 source scripts/shared/common.sh && kn_load_env
-uv run kn inventree plan --instance <id> --profile supply
+# Plan and apply also need KN_DATABASE_URL and KN_DATABASE_PASSWORD_FILE.
+uv run kn inventree plan --instance <id>
 uv run kn inventree apply --plan <plan-id>
 ```
 
 The plan file is `$DATA_DIR/exchange/inventree/<plan-id>/plan.json`. The plan ID is the SHA-256 of
 the canonical document, so the same inputs write the same bytes. The exchange journal stays at
 `$DATA_DIR/exchange/<instance-id>/`. `--profile` names
-`interchange/inventree/exports/<id>.yaml`. The `supply` profile leaves part and category creation
-off. A manufacturer part or a supplier part that needs an internal part is then blocked, and its
-values are not in the plan, until `create_parts` is true or a part is already bound. A price break
-adds its supplier part from the offer identity when the company, the manufacturer part and the part
+`interchange/inventree/exports/<id>.yaml`. When a write-approved instance profile names
+`export_profile`, that is the default, and a different `--profile` is refused. The `supply`
+profile leaves part and category creation off. The approved `vl-itree` profile creates parts
+and leaves category creation off. A manufacturer part or a supplier part that needs an internal
+part is blocked while `create_parts` is false and no part is already bound. A price break adds
+its supplier part from the offer identity when the company, the manufacturer part and the part
 are ready.
 
 The plan lists each field change and its owner, conflicts, blocked objects, the loss report of
@@ -363,13 +369,14 @@ follow package export: a value the audience may not receive is absent from the d
 `--audience` and `--permit` select that audience.
 
 Plan reads the instance only where the [drift policy](#drift-policy) allows reading. Apply refuses
-an instance profile with no `exchange.write_approval_reference`, a schema that is not the reviewed
-profile, a plan built for a different schema digest, and an estimate above
-`access.request_budget.max_requests`. It creates companies, parameter templates, then parts and
-categories when the export profile allows them, then manufacturer parts, supplier parts, price
-breaks, parameters and attachment links. A second apply finds the receipts and sends nothing. A
-number that comes back rounded to the field's scale reads back equal. A counterpart edit of a
-KN-owned field becomes an owner claim and an `owner_override` review item, and is not overwritten.
+an instance profile with no `exchange.write_approval_reference`, a plan whose export profile is
+not the one the instance approved, a schema that is not the reviewed profile, a plan built for a
+different schema digest, and an estimate above `access.request_budget.max_requests`. It creates
+companies, parameter templates, then parts and categories when the export profile allows them,
+then manufacturer parts, supplier parts, price breaks, parameters and attachment links. A second
+apply finds the receipts and sends nothing. A number that comes back rounded to the field's scale
+reads back equal. A counterpart edit of a KN-owned field becomes an owner claim and an
+`owner_override` review item, and is not overwritten.
 An equal-rank disagreement becomes a `fact_conflict` review item. Both are listed by `kn review
 list` when the evidence database is open.
 
@@ -458,13 +465,15 @@ and `upgrade_suite.py`. The candidate instance profile is
 
 | Target | Effect |
 | --- | --- |
-| `make inventree-check` | `GET /api/` and `GET /api/user/me/roles/` over verified TLS with the token of the `KN_INVENTREE_*` variables, by default the owner's instance; prints versions, warns when they differ from the pinned target, and fails unless access is view on exactly the three roles |
-| `make inventree-check INSTANCE=<id>` | First checks `interchange/inventree/instances/<id>.yaml` against the URL and the CA fingerprint, and sends no token when they differ. The profile's resources then decide whether the stock roles are required or refused. `kn-inventree-dev`, `-test` and `-candidate` are checked with that stack's own URL, CA and token |
+| `make inventree-check` | `GET /api/` and `GET /api/user/me/roles/` over verified TLS with the token of the `KN_INVENTREE_*` variables, by default the owner's instance; prints versions, warns when they differ from the pinned target. When the URL matches one instance profile, the check uses that profile. A write-approved profile needs the write roles of its export profile. Any other URL fails unless access is view on exactly the three roles |
+| `make inventree-check INSTANCE=<id>` | First checks `interchange/inventree/instances/<id>.yaml` against the URL and the CA fingerprint, and sends no token when they differ. The profile's resources then decide whether the stock roles are required or refused. A write-approved profile also requires add and change on `part` and `purchase_order`, staff, and no delete or superuser; `part_category` stays view-only while category creation is off. `kn-inventree-dev`, `-test` and `-candidate` are checked with that stack's own URL, CA and token |
+| `make inventree-write-access INSTANCE=<id>` | On a local write-approved instance, grants view on the profile roles, add and change on the export-profile write roles, staff when the profile allows parameter templates, never superuser, no delete. Stores a new `kn-exchange` token and runs the check. KN stacks stay view-only |
 
 Every `make inventree-*` target prints a notice while `.env` still sets the retired
-`KN_VL_ITREE_DIR`. No target writes, checks out, starts or stops a vl-itree checkout or the owner's
+`KN_VL_ITREE_DIR`. No target checks out, starts or stops a vl-itree checkout or the owner's
 instance; `tests/scripts/test_inventree_make_targets.py` runs every target with that variable
 naming a fake checkout and compares its files and git state.
+`make inventree-write-access` grants the approved roles in the running local server.
 
 ## KN stacks
 
@@ -483,8 +492,11 @@ naming a fake checkout and compares its files and git state.
 The [instance profile template](../../guide/templates/inventree-instance.yaml) is a valid
 `adapter_api` candidate for `kn source validate`: site URL, CA fingerprint, request budget,
 read-only direction, and the resource allowlist, which includes `supplier_price_break`.
-`interchange/inventree/instances/vl-itree.yaml` is the profile of the owner's instance: read-only,
-ten resources, no stock. It names the import's parser and the reviewed schema digest, and is
+`interchange/inventree/instances/vl-itree.yaml` is the profile of the owner's instance: ten
+resources, no stock, bidirectional exchange, export profile `vl-itree`, and write approval
+`approve-inventree-write-exchange-0115`
+([record 0115](../records/0115-inventree-exchange-approve-inventree-write-exchange.md)).
+It names the import's parser and the reviewed schema digest, and is
 `enabled` under the catalogue decision and `owner_entered` rank of
 [record 0114](../records/0114-inventree-exchange-vl-itree-read-acceptance.md).
 It is the same on every host and holds no path or CA fingerprint. The first import of that
@@ -517,7 +529,8 @@ The shell code is `scripts/shared/inventree.sh` (any node and the manifest reade
 (KN's release clone, a candidate's local checkout, and the extraction), `inventree-stacks.sh` (the
 development, test and candidate profiles, the ports, reset and the checks), and
 `inventree-testing.sh` (the seed and the lifecycle of a test run). The Python code is `src/kn/interchange/inventree/`:
-`release.py`, `access.py` (the role and profile rules; it sends no request), `client.py` (loopback
+`release.py`, `access.py` and `access_roles.py` (the role and profile rules; they send no
+request), `client.py` (loopback
 HTTPS only, verified with the stack's CA), `seed.py`, and `seed_command.py`. The server container
 name follows vl-itree's naming: `<instance>-server`.
 
@@ -554,9 +567,10 @@ make test-inventree
   returns `available`, `availability_updated`, and `on_order`, which the schema declares only for an
   update. `make test-inventree` checks that this list has not changed. On a schema that is only
   `compatible`, a reader must treat a missing undeclared field as not stated.
-- The checked-in instance profiles are import-only. Apply refuses them until the profile has
-  `exchange.write_approval_reference`. The roles a write account needs remain the open item in the
-  [integration notes](../../design/integrations/inventree.md#verified-on-the-target-release).
+- KN's own instance profiles stay import-only. Apply refuses them until the profile has
+  `exchange.write_approval_reference`. The owner's `vl-itree` profile is write-approved.
+  `make inventree-write-access INSTANCE=vl-itree` grants the approved roles on the local
+  instance and stores a new token.
 - The test and candidate stacks use the site hosts `inventree-test.localhost` and
   `inventree-candidate.localhost`. A stack prepared before that keeps the old `localhost` line;
   `make inventree-test-prepare` changes it, and the stack must start again.

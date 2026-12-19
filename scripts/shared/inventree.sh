@@ -1,12 +1,12 @@
 # shellcheck shell=bash
 # InvenTree instance access for KN, the same for a local development instance and a separate node:
-# the endpoint, its CA, the token file, and a view-only check. Source scripts/shared/common.sh and
+# the endpoint, its CA, the token file, and an access check. Source scripts/shared/common.sh and
 # run kn_load_env first. Guide: docs/guide/inventree-instance.md.
 
 KN_INVENTREE_CURL_TIMEOUT_SECONDS=20
 
 # The default is the owner's vl-itree instance on this host
-# (interchange/inventree/instances/vl-itree.yaml). KN only reads it; the owner runs it. A name under
+# (interchange/inventree/instances/vl-itree.yaml). The owner runs it. A name under
 # localhost always means this host (RFC 6761), and an instance profile needs a dot.
 KN_INVENTREE_URL_DEFAULT="https://inventree.localhost:18443"
 
@@ -67,8 +67,9 @@ kn_inventree_fingerprint() {
 }
 
 # kn_inventree_check [INSTANCE]: check a local or separate node over verified TLS with the token:
-# versions and view-only roles. With INSTANCE, its profile in interchange/inventree/instances/ must
-# name this URL and CA before the token is sent, and its resources decide the allowed roles.
+# versions and the roles the matching profile allows. With INSTANCE, its profile in
+# interchange/inventree/instances/ must name this URL and CA before the token is sent, and its
+# resources decide the allowed roles.
 kn_inventree_check() {
   local url ca_file token_file header expected actual info roles profile=()
   url="$(kn_inventree_url)"

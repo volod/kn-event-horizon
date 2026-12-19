@@ -16,9 +16,11 @@ from kn.interchange.inventree.export.errors import ExportError
 from kn.interchange.inventree.export.gates import (
     approval_reference,
     require_budget,
+    require_plan_profile,
     require_reviewed,
 )
 from kn.interchange.inventree.export.model import NO_PART, OWNER_EDIT
+from kn.interchange.inventree.export.prepare import export_profile_for
 from kn.interchange.inventree.export.profile import ExportProfile, load_export_profile
 from kn.interchange.inventree.export.store import load_plan, save_plan
 from kn.interchange.inventree.losses import loss_report
@@ -81,6 +83,19 @@ def test_supply_profile_leaves_part_creation_off() -> None:
     assert profile == ExportProfile(
         profile_id="supply", create_parts=False, create_categories=False
     )
+
+
+def test_vl_itree_profile_creates_parts_and_not_categories() -> None:
+    profile = load_export_profile(ROOT, "vl-itree")
+    assert profile == ExportProfile(
+        profile_id="vl-itree", create_parts=True, create_categories=False
+    )
+
+
+def test_a_plan_uses_the_instance_export_profile() -> None:
+    assert export_profile_for(ROOT, "vl-itree", None) == "vl-itree"
+    with pytest.raises(ExportError, match="export profile named by the instance"):
+        export_profile_for(ROOT, "vl-itree", "supply")
 
 
 def test_a_plan_is_deterministic_and_omits_a_restricted_value(tmp_path: Path) -> None:
@@ -192,6 +207,15 @@ def test_an_unapproved_instance_and_a_drifted_schema_refuse_apply() -> None:
         assert error.reason == "configuration"
     else:
         raise AssertionError("an instance without write approval applied")
+    try:
+        require_plan_profile(
+            {"exchange": {"export_profile": "vl-itree", "write_approval_reference": "x"}},
+            "supply",
+        )
+    except ExportError as error:
+        assert error.reason == "configuration"
+    else:
+        raise AssertionError("a plan of another export profile applied")
     adapter = load_profiles(ROOT)[0]
     comparison = Comparison(adapter, None)
     try:

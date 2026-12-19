@@ -182,7 +182,7 @@ db-verify: ## Probe schemas, roles, and privileges in the running database (roll
 
 # InvenTree stacks (docs/guide/inventree-instance.md). KN's own stacks run vl-itree releases from
 # KN's clone under $(DATA_ROOT)/inventree-release/; KN never acts on a vl-itree checkout or on the
-# owner's instance. RELEASE is the candidate's tag, branch or commit; VL_ITREE_SOURCE=/abs/path
+# owner's checkout. RELEASE is the candidate's tag, branch or commit; VL_ITREE_SOURCE=/abs/path
 # takes it from a local checkout, read-only. INSTANCE names an instance profile in
 # interchange/inventree/instances/.
 INVENTREE_SHELL = source "$(PROJECT_ROOT)/scripts/shared/common.sh"; kn_load_env; \
@@ -190,12 +190,13 @@ INVENTREE_SHELL = source "$(PROJECT_ROOT)/scripts/shared/common.sh"; kn_load_env
 	source "$(PROJECT_ROOT)/scripts/shared/inventree-local.sh"; \
 	source "$(PROJECT_ROOT)/scripts/shared/inventree-release.sh"; \
 	source "$(PROJECT_ROOT)/scripts/shared/inventree-stacks.sh"; \
-	source "$(PROJECT_ROOT)/scripts/shared/inventree-testing.sh"; kn_inventree_notice
+	source "$(PROJECT_ROOT)/scripts/shared/inventree-testing.sh"; \
+	source "$(PROJECT_ROOT)/scripts/shared/inventree-grant.sh"; kn_inventree_notice
 RELEASE ?=
 VL_ITREE_SOURCE ?=
 INSTANCE ?=
 
-.PHONY: inventree-check test-inventree \
+.PHONY: inventree-check inventree-write-access test-inventree \
 	inventree-dev-prepare inventree-dev-up inventree-dev-access inventree-dev-check \
 	inventree-dev-seed inventree-dev-down inventree-dev-reset \
 	inventree-test-prepare inventree-test-up inventree-test-access inventree-test-check \
@@ -203,8 +204,11 @@ INSTANCE ?=
 	inventree-candidate-prepare inventree-candidate-up inventree-candidate-access \
 	inventree-candidate-check inventree-candidate-seed inventree-candidate-down \
 	inventree-candidate-reset
-inventree-check: ## Check an InvenTree instance: versions, view-only roles (INSTANCE=<id>: its profile)
+inventree-check: ## Check an InvenTree instance: versions and the roles its profile allows (INSTANCE=<id>)
 	@$(INVENTREE_SHELL); kn_inventree_instance_check "$(INSTANCE)"
+
+inventree-write-access: ## Grant the approved write roles on a local write-approved instance (INSTANCE=<id>)
+	@$(INVENTREE_SHELL); kn_inventree_write_access "$(INSTANCE)"
 
 inventree-dev-prepare: ## Extract the pinned vl-itree release into the development stack
 	@$(INVENTREE_SHELL); kn_inventree_stack_prepare DEV

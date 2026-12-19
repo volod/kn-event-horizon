@@ -83,8 +83,9 @@ exchange:
   18443 and 18080 and the database on 15433. Its site URL is `https://inventree.localhost:18443`,
   its certificate comes from the internal CA, and the CA root is in the host's trust store. Names
   under `localhost` resolve to the host itself, so it needs no DNS or `/etc/hosts` entry. The owner
-  runs, upgrades and administers it and creates the account there; KN only reads it, with the CA
-  and token in `$DATA_DIR/secrets/inventree/`.
+  runs, upgrades and administers it and creates the account there. KN reaches it with the CA
+  and token in `$DATA_DIR/secrets/inventree/`. Writes need the approval of
+  [record 0115](../../impl/records/0115-inventree-exchange-approve-inventree-write-exchange.md).
 - KN runs its own disposable stacks from the pinned release, extracted from KN's own clone of the
   repository under `$DATA_DIR/inventree-release/`: the development stack `kn-inventree-dev` at
   `https://inventree-dev.localhost:48443`, the test stack `kn-inventree-test`, and, for the upgrade
@@ -254,12 +255,13 @@ test-inventree` repeats the checks of the version, image, digest, metadata, and 
 | Company defaults | A company created with a name and a currency is a supplier (`is_supplier` true) |
 | Personal fields | Company lists return `contact`, `email` and `phone`; parameter lists `updated_by` and `updated_by_detail`; attachment lists `upload_user` and `user_detail`. `updated_by_detail=false` drops the parameter's user detail, but the schema does not declare that option; `user_detail=false` changes nothing for attachments |
 
-Still open:
+The owner approved write exchange on 2026-12-19
+([record 0115](../../impl/records/0115-inventree-exchange-approve-inventree-write-exchange.md)).
+The `vl-itree` export profile creates parts and does not create categories. The fewest roles are
+view on `part_category`, `part`, and `purchase_order`, plus add and change on `part` and
+`purchase_order`. `kn-exchange` is staff so KN can create parameter templates, and is not
+superuser. Delete is unused. `make inventree-write-access INSTANCE=vl-itree` grants those
+roles on the local instance and stores a new token.
 
-- the roles that each export profile needs. The test stack's writer, staff with view, add and
-  change on the three roles, writes companies and their metadata on 1.7.6, and only staff may create
-  a parameter template. A narrower account for parts, supplier parts, price breaks, parameters and
-  attachments is decided with `approve-inventree-write-exchange`;
-- `LOGIN_ENFORCE_MFA` on `vl-itree`, which its first read run confirms. Its URL, certificate mode,
-  and CA fingerprint are in
-  [record 0101](../../impl/records/0101-inventree-exchange-provide-inventree-instance-access.md).
+`LOGIN_ENFORCE_MFA` on `vl-itree` is `false`. Its URL, certificate mode, and CA fingerprint are in
+[record 0101](../../impl/records/0101-inventree-exchange-provide-inventree-instance-access.md).

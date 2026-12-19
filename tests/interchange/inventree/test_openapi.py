@@ -13,7 +13,7 @@ from kn.interchange.evolution.facts_model import (
     ApiOperation,
     SchemaSnapshot,
 )
-from kn.interchange.inventree.access import RESOURCE_ROLES
+from kn.interchange.inventree.access_roles import RESOURCE_ROLES
 from kn.interchange.inventree.openapi import METADATA, RESOURCES, SchemaError, normalize
 from kn.interchange.inventree.snapshots import load_stored, sealed
 from tests.interchange.inventree.openapi_builder import Json, document

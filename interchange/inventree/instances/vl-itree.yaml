@@ -1,7 +1,7 @@
 # The owner's vl-itree instance: its non-secret facts and what KN may read.
 #
-# The owner runs it on the KN host from their vl-itree checkout, on loopback only; KN only reads it
-# (docs/guide/inventree-instance.md#the-owners-instance). The access decision is in
+# The owner runs it on the KN host from their vl-itree checkout, on loopback only. KN reaches it
+# through the API (docs/guide/inventree-instance.md#the-owners-instance). The access decision is in
 # docs/impl/records/0101-inventree-exchange-provide-inventree-instance-access.md. Check with:
 #
 #   make inventree-check INSTANCE=vl-itree
@@ -116,7 +116,9 @@ verification:
 
 
 exchange:
-  # Reading only. Writing needs the owner's separate approval and its write_approval_reference.
-  direction: import
+  # Write approval of record 0115. Part creation is on; category creation stays off.
+  direction: bidirectional
+  export_profile: vl-itree
+  write_approval_reference: approve-inventree-write-exchange-0115
   # Differences from the owners in the adapter profile: {resource, field_id, owner}.
   field_ownership: []

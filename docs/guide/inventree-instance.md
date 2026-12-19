@@ -1,8 +1,10 @@
 # InvenTree Instance Setup
 
-KN reads InvenTree only through its REST API, over HTTPS with certificate verification, as the
-view-only `kn-exchange` user with a token. Every stack comes from the
-[vl-itree repository](https://github.com/volod/vl-itree) at the release that pins the
+KN reaches InvenTree through its REST API, over HTTPS with certificate verification, as the
+`kn-exchange` user with a token. KN's own stacks use a view-only token. The owner's `vl-itree`
+profile is write-approved, and `make inventree-write-access` grants those roles on a local
+instance. Every stack comes from
+the [vl-itree repository](https://github.com/volod/vl-itree) at the release that pins the
 [target release](../design/integrations/inventree.md#target-release). There are two kinds of
 instance:
 
@@ -10,7 +12,8 @@ instance:
   `interchange/inventree/instances/vl-itree.yaml`. On the development host the owner runs it from
   their own vl-itree checkout, on loopback at `https://inventree.localhost:18443`; it can also run
   on a [separate node](#separate-node). The owner deploys, upgrades and administers it and creates
-  the KN account there. KN only reads it, through the `KN_INVENTREE_*` variables.
+  the KN account there. KN reaches it through the `KN_INVENTREE_*` variables. Writes go through
+  an approved plan.
 - **KN's own stacks**: disposable instances that KN runs beside the owner's, each with its own
   instance name, containers, network, data, ports, CA and token. The
   [development stack](#development-stack) `kn-inventree-dev` is for development work, the
@@ -18,8 +21,9 @@ instance:
   [candidate stack](#candidate-stack) `kn-inventree-candidate` for the upgrade check. Each
   extracts its release from [KN's release clone](#release-clone) under `$DATA_DIR/`.
 
-No KN command writes, checks out, starts, stops or upgrades the owner's checkout or instance, and
-KN needs no vl-itree checkout on the host.
+No KN command checks out, starts, stops or upgrades the owner's checkout or instance, and KN
+needs no vl-itree checkout on the host. After write approval,
+`make inventree-write-access INSTANCE=<id>` grants the approved roles on a local instance.
 
 ## KN variables
 
@@ -41,9 +45,12 @@ own stacks never read them: their URL, CA and token are their own, so one shell 
 instance and every KN stack without editing `.env`.
 
 `make inventree-check` uses the four access variables. It calls `GET /api/` and
-`GET /api/user/me/roles/` with the token, prints the InvenTree and API versions, warns when they
-differ from the target release, and fails unless the token has view on exactly the
-`part_category`, `part`, and `purchase_order` roles, and is neither staff nor superuser. The target
+`GET /api/user/me/roles/` with the token, prints the InvenTree and API versions, and warns when
+they differ from the target release. When the URL matches one instance profile, the check uses
+that profile: a write-approved profile needs add and change on `part` and `purchase_order`,
+staff, view on `part_category`, and neither delete nor superuser. Any other URL without
+`INSTANCE` fails unless the token has view on exactly the `part_category`, `part`, and
+`purchase_order` roles, and is neither staff nor superuser. The target
 version comes from the `inventree` section of `deploy/versions.yaml`. The token reaches `curl`
 through a private temporary file, never on a command line.
 
@@ -59,11 +66,14 @@ CA and token instead, like `make inventree-dev-check`.
 
 The owner runs `vl-itree` from their checkout and follows that repository's documentation: its
 `README`, `docs/upgrade.md`, and `docs/kn-api-user.md` for the `kn-exchange` account. KN needs from
-it what a separate node gives: the site URL, the CA, and a view-only token
-([owner checklist](#owner-checklist)). On the development host they stay at the defaults above,
-and the check is:
+it what a separate node gives: the site URL, the CA, and the `kn-exchange` token
+([owner checklist](#owner-checklist)). After write approval the token needs the write roles of
+[record 0115](../impl/records/0115-inventree-exchange-approve-inventree-write-exchange.md).
+On the development host they stay at the defaults above, and the local grant applies them.
+Grant and check with:
 
 ```bash
+make inventree-write-access INSTANCE=vl-itree
 make inventree-check INSTANCE=vl-itree
 ```
 
@@ -300,7 +310,12 @@ On the KN host:
 
 4. Record the [instance profile](#instance-profile) and run `make inventree-check INSTANCE=<id>`.
 
-Write access is a separate owner approval, and nothing here adds write roles.
+Write access is a separate owner approval. For `vl-itree` the owner approved writes on
+2026-12-19: add and change on `part` and `purchase_order`, view on `part_category`, staff,
+never superuser, no delete. On a local instance,
+`make inventree-write-access INSTANCE=vl-itree` grants those roles in the running server,
+stores a new `kn-exchange` token, and runs the check. A remote node still needs the owner to
+grant the roles and replace the token, then `make inventree-check INSTANCE=<id>` must pass.
 
 ### Owner checklist
 

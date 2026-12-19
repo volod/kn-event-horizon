@@ -1,4 +1,4 @@
-"""The read access an InvenTree instance grants KN, checked against its non-secret profile.
+"""The access an InvenTree instance grants KN, checked against its non-secret profile.
 
 The shell helper (scripts/shared/inventree.sh) calls the API and passes the answers here; this
 module sends no request and never sees the token. Run: python -m kn.interchange.inventree.access
@@ -10,10 +10,13 @@ import json
 import logging
 import re
 import sys
-from collections.abc import Iterable, Sequence
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
+from kn.contracts.diagnostics import ContractError
+from kn.interchange.inventree.access_roles import needed_roles, role_problems, write_roles_for
+from kn.interchange.inventree.export.profile import load_export_profile
 from kn.interchange.inventree.release import ReleaseError, load_release
 from kn.sources.config import load_crawler_config
 from kn.sources.config.schema import CrawlerConfigError
@@ -21,24 +24,7 @@ from kn.sources.config.schema import CrawlerConfigError
 INSTANCES = Path("interchange") / "inventree" / "instances"
 INSTANCE_ID = re.compile(r"[a-z0-9][a-z0-9-]*")
 API_PATH = "/api/"
-VIEW = "view"
-# The roles kn-exchange always has (docs/design/integrations/inventree.md#vl-itree-requirements).
-BASE_ROLES = ("part_category", "part", "purchase_order")
-# The view roles that reading each allowlisted resource needs. Parameters, templates, attachments
-# and tags have no role of their own.
-RESOURCE_ROLES: dict[str, tuple[str, ...]] = {
-    "company": ("purchase_order",),
-    "part_category": ("part_category",),
-    "part": ("part",),
-    "manufacturer_part": ("part", "purchase_order"),
-    "supplier_part": ("part", "purchase_order"),
-    "supplier_price_break": ("purchase_order",),
-    "parameter_template": (),
-    "parameter": (),
-    "attachment": (),
-    "tag": (),
-    "stock": ("stock", "stock_location"),
-}
+WRITE_DIRECTIONS = frozenset({"export", "bidirectional"})
 LOG = logging.getLogger(__name__)
 
 
@@ -81,31 +67,42 @@ def check_access(path: Path, access: dict[str, Any], url: str, ca_sha256: str) -
     return resources
 
 
-def needed_roles(resources: Iterable[str]) -> tuple[str, ...]:
-    """The base roles and the roles that the allowed resources need, without repeats."""
-    extra = (role for resource in resources for role in RESOURCE_ROLES[resource])
-    return tuple(dict.fromkeys((*BASE_ROLES, *extra)))
+def write_policy(root: Path, config: dict[str, Any]) -> tuple[tuple[str, ...], bool]:
+    """Roles that need add and change, and whether staff is required, for a write approval."""
+    exchange = config.get("exchange")
+    if not isinstance(exchange, dict) or exchange.get("direction") not in WRITE_DIRECTIONS:
+        return (), False
+    reference = exchange.get("write_approval_reference")
+    if not isinstance(reference, str) or not reference:
+        return (), False
+    profile = load_export_profile(root, str(exchange["export_profile"]))
+    resources = tuple(config["access"]["adapter"]["resources"])
+    roles = write_roles_for(
+        resources,
+        create_parts=profile.create_parts,
+        create_categories=profile.create_categories,
+    )
+    return roles, "parameter_template" in resources
 
 
-def role_problems(answer: dict[str, Any], resources: Iterable[str] | None) -> list[str]:
-    """Where GET /api/user/me/roles/ differs from view on exactly the roles KN needs.
-
-    The base roles are always needed. A role beyond them is accepted only when the profile allows
-    a resource that needs it.
-    """
-    needed = needed_roles(resources or ())
-    granted = {role: set(rights or ()) for role, rights in (answer.get("roles") or {}).items()}
-    missing = [role for role in needed if VIEW not in granted.get(role, set())]
-    extra = {
-        role: rights - ({VIEW} if role in needed else set())
-        for role, rights in sorted(granted.items())
-    }
-    flags = [flag for flag in ("staff", "superuser") if answer.get(f"is_{flag}")]
-    return [
-        *(f"{role}: {VIEW} is missing" for role in missing),
-        *(f"{role}: {', '.join(sorted(r))} is not allowed" for role, r in extra.items() if r),
-        *(f"the user is {flag}" for flag in flags),
-    ]
+def matching_instance(root: Path, url: str) -> str | None:
+    """The instance ID whose profile names this URL, when exactly one does."""
+    site = url.rstrip("/") + API_PATH
+    directory = root / INSTANCES
+    if not directory.is_dir():
+        return None
+    found: list[str] = []
+    for path in sorted(directory.glob("*.yaml")):
+        instance = path.stem
+        if not INSTANCE_ID.fullmatch(instance):
+            continue
+        try:
+            config = load_crawler_config(path)
+        except CrawlerConfigError:
+            continue
+        if config.get("access", {}).get("endpoints") == [site]:
+            found.append(instance)
+    return found[0] if len(found) == 1 else None
 
 
 def _document(text: str) -> dict[str, Any]:
@@ -118,20 +115,32 @@ def _document(text: str) -> dict[str, Any]:
     return value
 
 
-def report(root: Path, url: str, info: str, roles: str, resources: list[str] | None) -> None:
-    """Print the versions and the granted view roles, and refuse any other access."""
+def report(
+    root: Path,
+    url: str,
+    info: str,
+    roles: str,
+    resources: list[str] | None,
+    write_roles: tuple[str, ...] = (),
+    staff: bool = False,
+) -> None:
+    """Print the versions and the granted roles, and refuse any other access."""
     release = load_release(root)
     server, answer = _document(info), _document(roles)
     version, api = str(server.get("version")), str(server.get("apiVersion"))
     _print(f"InvenTree {version} (API {api}) at {url}, user {answer.get('username')}")
     if (version, api) != (release.version, str(release.api_version)):
         _print(f"WARNING: the target release is {release.version} (API {release.api_version})")
-    if problems := role_problems(answer, resources):
-        raise AccessError(
-            "the token must be view-only with exactly the KN roles: " + "; ".join(problems)
+    if problems := role_problems(answer, resources, write_roles, staff=staff):
+        need = (
+            "the token must have the approved write roles"
+            if write_roles
+            else "the token must be view-only with exactly the KN roles"
         )
+        raise AccessError(need + ": " + "; ".join(problems))
     granted = answer["roles"]
-    _print("Access is view-only: " + ", ".join(sorted(role for role in granted if granted[role])))
+    kind = "write-capable" if write_roles else "view-only"
+    _print(f"Access is {kind}: " + ", ".join(sorted(role for role in granted if granted[role])))
 
 
 def _print(line: str) -> None:
@@ -146,6 +155,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--ca-sha256", default="", help="fingerprint of the CA file in use")
     actions = parser.add_subparsers(dest="action", required=True)
     actions.add_parser("profile", help="check the profile before any request")
+    actions.add_parser("match", help="print the instance ID whose profile names this URL")
+    actions.add_parser("policy", help="print the write roles a local grant must apply")
     reporting = actions.add_parser("report", help="check the instance's answers")
     reporting.add_argument("--info", required=True, help="the body of GET /api/")
     reporting.add_argument("--roles", required=True, help="the body of GET /api/user/me/roles/")
@@ -153,15 +164,35 @@ def main(argv: Sequence[str] | None = None) -> int:
     logging.basicConfig(format="%(message)s", level=logging.INFO)
     try:
         resources = None
-        if arguments.instance is not None:
-            resources = load_instance(
-                arguments.root, arguments.instance, arguments.url, arguments.ca_sha256
-            )
+        write_roles: tuple[str, ...] = ()
+        staff = False
+        instance = arguments.instance or matching_instance(arguments.root, arguments.url)
+        if instance is not None:
+            resources = load_instance(arguments.root, instance, arguments.url, arguments.ca_sha256)
+            write_roles, staff = write_policy(arguments.root, load_config(arguments.root, instance))
         if arguments.action == "report":
-            report(arguments.root, arguments.url, arguments.info, arguments.roles, resources)
+            report(
+                arguments.root,
+                arguments.url,
+                arguments.info,
+                arguments.roles,
+                resources,
+                write_roles,
+                staff,
+            )
+        elif arguments.action == "match":
+            if instance is None:
+                raise AccessError("no instance profile names this URL")
+            _print(instance)
+        elif arguments.action == "policy":
+            if instance is None or not write_roles:
+                raise AccessError("a write grant needs a write-approved instance profile")
+            _print("view_roles=" + " ".join(needed_roles(resources or ())))
+            _print("write_roles=" + " ".join(write_roles))
+            _print("staff=" + ("1" if staff else "0"))
         elif resources is not None:
-            _print(f"Profile {arguments.instance} allows: " + ", ".join(resources))
-    except (AccessError, ReleaseError) as error:
+            _print(f"Profile {instance} allows: " + ", ".join(resources))
+    except (AccessError, ContractError, ReleaseError) as error:
         LOG.error("ERROR: %s", error)
         return 1
     return 0

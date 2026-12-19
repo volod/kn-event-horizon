@@ -1,0 +1,6 @@
+# Approved export profile of the owner's vl-itree instance.
+# Part creation is on so KN can create the internal part a manufacturer part needs.
+# Category creation stays off.
+profile_id: vl-itree
+create_parts: true
+create_categories: false

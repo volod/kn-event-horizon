@@ -1,4 +1,4 @@
-"""The access rules of an InvenTree instance: view-only roles and the non-secret profile."""
+"""The access rules of an InvenTree instance: roles and the non-secret profile."""
 
 import json
 from pathlib import Path
@@ -8,13 +8,20 @@ import pytest
 import yaml
 
 from kn.interchange.inventree.access import (
-    BASE_ROLES,
     INSTANCES,
-    RESOURCE_ROLES,
     AccessError,
+    load_config,
     load_instance,
     main,
+    matching_instance,
+    write_policy,
+)
+from kn.interchange.inventree.access_roles import (
+    BASE_ROLES,
+    RESOURCE_ROLES,
+    WRITE_RESOURCE_ROLES,
     role_problems,
+    write_roles_for,
 )
 from kn.sources.config import load_crawler_config
 
@@ -50,13 +57,18 @@ def test_the_template_is_a_valid_read_only_candidate_without_secrets() -> None:
     assert "stock" not in config["access"]["adapter"]["resources"]
 
 
-def test_the_checked_in_instance_is_read_only_and_fits_any_host() -> None:
+def test_the_checked_in_instance_is_write_approved_and_fits_any_host() -> None:
     config = load_crawler_config(PROJECT_ROOT / INSTANCES / "vl-itree.yaml")
     access = config["access"]
     assert config["approval"]["state"] == "enabled"
     assert config["rights"]["permission"] == "granted"
     assert config["rights"]["export_policy"] == "owner_private"
-    assert config["exchange"] == {"direction": "import", "field_ownership": []}
+    assert config["exchange"] == {
+        "direction": "bidirectional",
+        "export_profile": "vl-itree",
+        "field_ownership": [],
+        "write_approval_reference": "approve-inventree-write-exchange-0115",
+    }
     assert access["endpoints"] == ["https://inventree.localhost:18443/api/"]
     assert "stock" not in access["adapter"]["resources"]
     # Every host generates its own CA, so any fingerprint must do.
@@ -69,7 +81,7 @@ def test_the_checked_in_instance_is_read_only_and_fits_any_host() -> None:
 def test_every_resource_the_profile_schema_allows_has_its_roles() -> None:
     schema = json.loads(SCHEMA.read_text(encoding="ascii"))
     resources = schema["$defs"]["adapter"]["properties"]["resources"]["items"]["enum"]
-    assert set(resources) == set(RESOURCE_ROLES)
+    assert set(resources) == set(RESOURCE_ROLES) == set(WRITE_RESOURCE_ROLES)
     assert "supplier_price_break" in resources
 
 
@@ -78,8 +90,78 @@ def test_the_shell_grants_the_same_base_roles() -> None:
     assert f'KN_INVENTREE_VIEW_ROLES="{" ".join(BASE_ROLES)}"' in text
 
 
+WRITE_ROLES = {
+    "username": "kn-exchange",
+    "is_staff": True,
+    "roles": {
+        "part": ["view", "add", "change"],
+        "part_category": ["view"],
+        "purchase_order": ["view", "add", "change"],
+        "bom": None,
+    },
+}
+
+
+def test_write_roles_follow_the_export_profile() -> None:
+    resources = ("company", "part_category", "part", "manufacturer_part")
+    assert write_roles_for(resources, create_parts=True, create_categories=False) == (
+        "part",
+        "purchase_order",
+    )
+    assert write_roles_for(resources, create_parts=True, create_categories=True) == (
+        "part_category",
+        "part",
+        "purchase_order",
+    )
+
+
+def test_the_owner_profile_needs_write_roles_and_staff() -> None:
+    config = load_config(PROJECT_ROOT, "vl-itree")
+    assert write_policy(PROJECT_ROOT, config) == (("part", "purchase_order"), True)
+    assert write_policy(PROJECT_ROOT, load_config(PROJECT_ROOT, "kn-inventree-dev")) == ((), False)
+    assert matching_instance(PROJECT_ROOT, "https://inventree.localhost:18443") == "vl-itree"
+    assert matching_instance(PROJECT_ROOT, "https://inventree-dev.localhost:48443") == (
+        "kn-inventree-dev"
+    )
+    assert matching_instance(PROJECT_ROOT, URL) is None
+
+
 def test_exactly_the_three_view_roles_are_accepted() -> None:
     assert role_problems(_roles(), None) == []
+
+
+def test_the_approved_write_roles_are_accepted() -> None:
+    assert role_problems(WRITE_ROLES, None, ("part", "purchase_order"), staff=True) == []
+
+
+@pytest.mark.parametrize(
+    ("roles", "problem"),
+    [
+        ({**WRITE_ROLES, "is_staff": False}, "not staff"),
+        ({**WRITE_ROLES, "is_superuser": True}, "superuser"),
+        (
+            {
+                **WRITE_ROLES,
+                "roles": {**WRITE_ROLES["roles"], "part": ["view", "add", "change", "delete"]},
+            },
+            "part: delete",
+        ),
+        (
+            {**WRITE_ROLES, "roles": {**WRITE_ROLES["roles"], "part": ["view"]}},
+            "part: add is missing",
+        ),
+        (
+            {
+                **WRITE_ROLES,
+                "roles": {**WRITE_ROLES["roles"], "part_category": ["view", "add"]},
+            },
+            "part_category: add",
+        ),
+    ],
+)
+def test_other_write_access_is_named(roles: dict[str, Any], problem: str) -> None:
+    found = role_problems(roles, None, ("part", "purchase_order"), staff=True)
+    assert any(problem in line for line in found)
 
 
 @pytest.mark.parametrize(
@@ -155,6 +237,40 @@ def test_the_report_names_versions_and_fails_on_other_access(
     command = ["--root", str(PROJECT_ROOT), "--url", URL, "report", "--info", INFO, "--roles"]
     assert main([*command, json.dumps(_roles())]) == 0
     assert "InvenTree 1.7.6 (API 570)" in capsys.readouterr().out
+    owner = [
+        "--root",
+        str(PROJECT_ROOT),
+        "--url",
+        "https://inventree.localhost:18443",
+        "report",
+        "--info",
+        INFO,
+        "--roles",
+    ]
+    assert main([*owner, json.dumps(_roles())]) == 1
+    assert main([*owner, json.dumps(WRITE_ROLES)]) == 0
+    assert "write-capable" in capsys.readouterr().out
+    policy = [
+        "--root",
+        str(PROJECT_ROOT),
+        "--url",
+        "https://inventree.localhost:18443",
+        "policy",
+    ]
+    assert main(policy) == 0
+    printed = capsys.readouterr().out
+    assert "write_roles=part purchase_order" in printed
+    assert "staff=1" in printed
+    match = [
+        "--root",
+        str(PROJECT_ROOT),
+        "--url",
+        "https://inventree.localhost:18443",
+        "match",
+    ]
+    assert main(match) == 0
+    assert capsys.readouterr().out.strip() == "vl-itree"
+    assert main(["--root", str(PROJECT_ROOT), "--url", URL, "policy"]) == 1
     assert main([*command, json.dumps(_roles(sales_order=["view"]))]) == 1
     assert main([*command, "not json"]) == 1
     assert main([*command, "[]"]) == 1
