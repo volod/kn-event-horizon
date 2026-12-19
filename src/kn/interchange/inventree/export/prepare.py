@@ -20,10 +20,12 @@ from kn.interchange.inventree.export.errors import ExportError
 from kn.interchange.inventree.export.gates import (
     approval_reference,
     require_budget,
+    require_readable,
     require_reviewed,
 )
 from kn.interchange.inventree.export.http import HttpWriter
 from kn.interchange.inventree.export.model import ExportPlan
+from kn.interchange.inventree.export.pacing import pacing
 from kn.interchange.inventree.export.profile import load_export_profile
 from kn.interchange.inventree.export.remote import counterpart_objects
 from kn.interchange.inventree.export.store import load_plan, save_plan
@@ -98,7 +100,8 @@ def _planned(
     export_profile = load_export_profile(root, profile_id)
     instance = resolve_instance(root, data_dir, instance_id)
     live = probe(instance).snapshot()
-    with Connection(instance) as connection:
+    require_readable(compare(root, live, str(load_release(root).api_version)))
+    with Connection(instance, pacing(config)) as connection:
         remotes = counterpart_objects(connection, adapter, contract, _page_size(config))
     bindings, last_writes = _journal(data_dir, instance_id)
     plan = build_plan(
@@ -128,10 +131,11 @@ def _applied(root: Path, data_dir: Path, plan_id: str) -> ApplyResult:
     release = load_release(root)
     live = probe(instance).snapshot()
     require_reviewed(compare(root, live, str(release.api_version)), plan.schema_digest)
-    require_budget(plan.estimate["total"], _max_requests(config))
+    pace = pacing(config)
+    require_budget(plan.estimate["total"], pace.max_requests)
     at = datetime.now(UTC)
     session = _session(data_dir, instance.url, plan.instance, plan.plan_id, at, contract)
-    with Connection(instance) as connection:
+    with Connection(instance, pace) as connection:
         return apply_plan(
             plan,
             session=session,
@@ -209,12 +213,3 @@ def _page_size(config: Mapping[str, Any]) -> int:
     pagination = {} if not isinstance(access, dict) else access.get("pagination") or {}
     size = pagination.get("page_size") if isinstance(pagination, dict) else None
     return size if isinstance(size, int) and size > 0 else 100
-
-
-def _max_requests(config: Mapping[str, Any]) -> int:
-    access = config.get("access")
-    budget = {} if not isinstance(access, dict) else access.get("request_budget") or {}
-    found = budget.get("max_requests") if isinstance(budget, dict) else None
-    if not isinstance(found, int):
-        raise ExportError("configuration", "the instance profile has no request budget")
-    return found

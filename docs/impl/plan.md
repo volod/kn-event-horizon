@@ -34,46 +34,6 @@ archive.
 
 ## Implementation Tasks
 
-### InvenTree adapter and upgrade -- `inventree-exchange`
-
-#### inventree-exchange-implementation-audit
-
-InvenTree is an uncontrolled third party, so drift, permission, and partial-failure handling must
-hold before the owner's inventory depends on the adapter.
-
-- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
-- Agent status: CLEAR
-- Dependencies: The accepted task records of the group and the [implementation
-  audit](../guide/planning-workflow.md#implementation-audits) checks. The checks run against the
-  test service on the target release. The
-  [upgrade check](current/inventree-exchange.md#upgrade-check) is available.
-  `vl-itree-read-acceptance` and `vl-itree-write-acceptance` stay open and are reviewed for the
-  readiness of their inputs.
-- User-visible outcome: Owner instance runs start from a verified adapter. The audit record gives
-  every check a result and every finding a disposition. The current-state page lists known
-  limitations, and each scheduled finding is a plan task.
-- Scope boundary: Focus: probe and drift handling, with reads only on a compatible diff and writes
-  refused; token expiry and permission errors per role; throttling with `429` and `Retry-After`;
-  `limit` pagination under concurrent edits; locked objects (`409`); partial failure during apply,
-  with resume and read-back; duplicated InvenTree objects and metadata KN IDs without bindings; echo
-  suppression for values InvenTree normalizes; refusal of non-loopback plain HTTP; the upgrade check
-  against the next release; the user and contact fields that list answers embed in the raw archive
-  (finding IRI-1 of [record 0106](records/0106-inventree-exchange-inventree-read-import.md)).
-  Fixes only; new behavior becomes plan tasks.
-- Data and artifact paths: `deploy/inventree/`, `src/kn/interchange/inventree/`,
-  `interchange/inventree/`, `tests/interchange/inventree/`, `docs/impl/plan.md`, and the task
-  record.
-- Execution path: Rerun the group's acceptance commands, then work through the audit checks. Stop an
-  apply midway and resume it. Plant a `409`, a `429`, a revoked token, and an edited schema
-  snapshot, and duplicate a bound part in the test service.
-- Acceptance gates: An interrupted apply resumes without duplicate writes. Each planted error maps
-  to its error code and stops or retries as the specification states. A duplicated bound part is a
-  conflict. Every finding has a severity, evidence, and a disposition, no `blocker` is accepted, and
-  every fix starts from a failing regression test. `make ci` passes with the scheduled tasks in the
-  plan.
-- Documentation target: `current/inventree-exchange.md` listed in the [areas
-  index](current.md#areas).
-
 ### Owner instance exchange and calibration -- `counterpart-acceptance`
 
 #### vl-itree-read-acceptance
@@ -82,7 +42,6 @@ The owner's instance must import correctly on the target release before any writ
 
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: RUN NEEDED
-- Requires: `inventree-exchange-implementation-audit`
 - Dependencies: The owner's local `vl-itree` instance is up, and
   `make inventree-check INSTANCE=vl-itree` passes
   ([InvenTree instance setup](../guide/inventree-instance.md#the-owners-instance)). It holds
@@ -92,7 +51,9 @@ The owner's instance must import correctly on the target release before any writ
   registration and decisions under the owner's access decision of
   [record 0101](records/0101-inventree-exchange-provide-inventree-instance-access.md), and the
   `owner_entered` rank override. The first run reads the metadata of every object, so the request
-  budget needs about one request per object besides the pages.
+  budget needs about one request per object besides the pages. The
+  [adapter audit](records/0113-inventree-exchange-inventree-exchange-implementation-audit.md)
+  found `vl-itree` on 1.7.6 with view-only access and its profile still a `candidate`.
 - User-visible outcome: An archived schema capture and a read-only import of `vl-itree`, with the
   reviewed instance profile, and a report of losses, unmapped resources, identity matches, and
   update-policy outcomes.
@@ -116,7 +77,10 @@ Writing KN knowledge into the owner's inventory is the owner's authorization.
 - Agent status: HUMAN-GATED
 - Requires: `vl-itree-read-acceptance`
 - Dependencies: An agent prepares a dry-run plan against `vl-itree` with its loss report and
-  conflicts, and proposes the export profile and field ownership.
+  conflicts, and proposes the export profile and field ownership. On InvenTree 1.7.6 only staff
+  may create parameter templates, so an export profile that writes parameters needs a staff
+  account or templates that the owner creates first
+  ([write export](current/inventree-exchange.md#write-export)).
 - User-visible outcome: An approval reference in the instance profile, a write-capable token for
   `kn-exchange` with the fewest roles the export profile needs, and the approved first plan ID.
 - Scope boundary: Write authorization, the export profile, field ownership, and whether part and
@@ -161,10 +125,11 @@ The first write into the owner's inventory must apply exactly as approved and ve
 
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: RUN NEEDED
-- Requires: `approve-inventree-write-exchange`, `inventree-exchange-implementation-audit`
+- Requires: `approve-inventree-write-exchange`
 - Human prerequisites: `approve-inventree-write-exchange`
 - Dependencies: The write approval, and a write-capable token for the `kn-exchange` user in the
-  environment.
+  environment. Apply keeps the profile's rate limit and budget, and an apply that stops resumes
+  without a second object ([write export](current/inventree-exchange.md#write-export)).
 - User-visible outcome: The approved first plan is applied to `vl-itree` with receipts and
   read-back. A re-import shows the written values bound to unchanged KN IDs.
 - Scope boundary: The approved plan only. Later exchanges use the same commands.
@@ -175,13 +140,42 @@ The first write into the owner's inventory must apply exactly as approved and ve
 - Documentation target: `current/inventree-exchange.md` listed in the
   [areas index](current.md#areas).
 
+#### inventree-category-tag-import
+
+The owner's part categories and tags say how the owner classifies parts, and an import drops them.
+
+- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
+- Agent status: CLEAR
+- Dependencies: The [read import](current/inventree-exchange.md#read-import), and concept schemes,
+  concept mappings with analyst crosswalks, and entity tags of
+  [Ontology and taxonomy](current/ontology-taxonomy.md). Finding IEA-20 of the
+  [adapter audit](records/0113-inventree-exchange-inventree-exchange-implementation-audit.md).
+- User-visible outcome: An import reads the instance's part categories as concepts of a `native`
+  scheme of that instance, with their parents, and the tags of parts and supplier parts as entity
+  tags. A reviewed analyst crosswalk maps a native category to a concept of a KN classification
+  scheme, and only then do its parts carry that concept.
+- Scope boundary: Read only. No category or tag is written to InvenTree, and no crosswalk is made
+  automatically.
+- Data and artifact paths: `interchange/inventree/profiles/api-570.yaml`,
+  `src/kn/interchange/inventree/imports/`, `tests/interchange/inventree/`, `tests/integration/`,
+  and the task record.
+- Execution path: Import the seed catalogue's categories and a tagged part, add one reviewed
+  crosswalk, rebuild, and replay without network.
+- Acceptance gates: The categories become the same native concepts on every run. A crosswalked
+  category classifies its parts in the KN scheme, and an unmapped one does not. Tags become
+  entity tags. A replay reproduces both. The adapter profile no longer lists categories and tags
+  as unmapped.
+- Documentation target: `current/inventree-exchange.md` listed in the
+  [areas index](current.md#areas).
+
 #### counterpart-acceptance-implementation-audit
 
 Verify the owner instance exchange and calibration handoff against its specification and the next consumer.
 
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: RUN NEEDED
-- Requires: `vl-itree-read-acceptance`, `identity-match-calibration`, `vl-itree-write-acceptance`
+- Requires: `vl-itree-read-acceptance`, `identity-match-calibration`, `vl-itree-write-acceptance`,
+  `inventree-category-tag-import`
 - Human prerequisites: `approve-inventree-write-exchange`
 - Dependencies: Group acceptance records and the
   [audit procedure](../guide/planning-workflow.md#implementation-audits).
@@ -2758,7 +2752,7 @@ Security properties need one consolidated, repeatable proof.
 - Serves: `operations-hardening` -- [Operations hardening](../design/spec.md#operations-hardening)
 - Agent status: CLEAR
 - Requires: `reverse-proxy-auth`, `obsidian-export-implementation-audit`,
-  `inventree-exchange-implementation-audit`, `supplier-inquiries-implementation-audit`
+  `supplier-inquiries-implementation-audit`
 - Human prerequisites: `approve-space-source-enablement`, `authorize-space-source-sampling`
 - Dependencies: none.
 - User-visible outcome: `make security` runs the checks for schema isolation, loader DDL denial,

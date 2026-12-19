@@ -127,8 +127,9 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0110 | `exchange-observation-bindings` | [Observation bindings](0110-data-interchange-exchange-observation-bindings.md) |
 | 0111 | `inventree-write-export` | [InvenTree write export](0111-inventree-exchange-inventree-write-export.md) |
 | 0112 | `inventree-upgrade-check` | [InvenTree upgrade check](0112-inventree-exchange-inventree-upgrade-check.md) |
+| 0113 | `inventree-exchange-implementation-audit` | [InvenTree exchange audit](0113-inventree-exchange-inventree-exchange-implementation-audit.md) |
 
-Next unused sequence is `0113`.
+Next unused sequence is `0114`.
 
 [retention-record]: 0073-ingestion-engine-capture-retention-enforcement.md
 [rebuild-record]: 0074-ingestion-engine-rebuild-from-raw.md

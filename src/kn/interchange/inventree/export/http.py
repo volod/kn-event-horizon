@@ -4,7 +4,7 @@ import json
 from decimal import Decimal
 
 from kn.interchange.inventree.export.errors import ExportError
-from kn.interchange.inventree.imports.pages import document
+from kn.interchange.inventree.imports.pages import document, parse
 from kn.interchange.inventree.mapping import FieldMapping, ResourceMapping
 from kn.interchange.inventree.profiles import InventreeProfile
 from kn.interchange.inventree.session import Connection, InstanceError
@@ -12,6 +12,7 @@ from kn.interchange.ledger.keys import value_text
 from kn.supply.rows import decimal_text
 
 _METADATA = "/api/metadata/{model}/{key}/"
+_PAGE = 100
 KeyMap = dict[tuple[str, str, str], str]
 
 
@@ -32,8 +33,8 @@ class HttpWriter:
 
     def write(self, resource: str, key: str, field_id: str, value: str) -> None:
         mapping = self._mapping(resource)
-        field = _field(mapping, field_id)
         parsed = json.loads(value)
+        field = _field(mapping, field_id, parsed)
         if field is not None and field.reference is not None:
             sent = self._pk(field.reference, parsed)
             self._submit("PATCH", f"{mapping.endpoint}{key}/", {field.native: sent})
@@ -44,9 +45,9 @@ class HttpWriter:
         sent = True if field.values else parsed
         self._submit("PATCH", f"{mapping.endpoint}{key}/", {field.native: sent})
 
-    def read(self, resource: str, key: str, field_id: str) -> str:
+    def read(self, resource: str, key: str, field_id: str, intended: str) -> str:
         mapping = self._mapping(resource)
-        field = _field(mapping, field_id)
+        field = _field(mapping, field_id, json.loads(intended))
         if field_id in mapping.metadata or field is None:
             payload = self._metadata(mapping, key)
             return value_text(_plain(_metadata_value(payload, field_id)))
@@ -55,6 +56,22 @@ class HttpWriter:
             return value_text(self._kn(field.reference, payload.get(field.native)))
         payload = self._submit("GET", f"{mapping.endpoint}{key}/")
         return value_text(_plain(_interchange(field, payload.get(field.native))))
+
+    def find(self, resource: str, body: dict[str, object], kn_id: str) -> tuple[str, ...]:
+        """Objects that the create `body` may have made: equal list filters, and no other KN ID."""
+        mapping = self._mapping(resource)
+        listing = self._adapter.operation(resource, "list")
+        filters = _filters(body, () if listing is None else listing.filters)
+        if not filters:
+            raise ExportError("configuration", "the profile declares no list filter to find it")
+        found = []
+        for key in self._keys(mapping.endpoint, filters):
+            if mapping.binding == "metadata" and mapping.model is not None:
+                held = _copy(self._stored(mapping.model, key).get("kn")).get("kn_id")
+                if held is not None and held != kn_id:
+                    continue
+            found.append(key)
+        return tuple(found)
 
     def metadata(self, model: str, key: str, kn_id: str, version: str) -> None:
         body = self._stored(model, key)
@@ -107,6 +124,18 @@ class HttpWriter:
                 return kn_id
         return None
 
+    def _keys(self, endpoint: str, filters: dict[str, str | int]) -> list[str]:
+        keys: list[str] = []
+        while True:
+            query: dict[str, str | int] = {**filters, "limit": _PAGE, "offset": len(keys)}
+            try:
+                page = parse(self._connection.get(endpoint, query).body)
+            except InstanceError as error:
+                raise ExportError(error.code, error.hint) from error
+            keys.extend(str(item["pk"]) for item in page.items)
+            if page.last or not page.items or len(keys) >= page.count:
+                return keys
+
     def _submit(
         self, method: str, path: str, body: dict[str, object] | None = None
     ) -> dict[str, object]:
@@ -120,8 +149,25 @@ class HttpWriter:
         return {str(key): value for key, value in payload.items()}
 
 
-def _field(mapping: ResourceMapping, field_id: str) -> FieldMapping | None:
-    return next((item for item in mapping.fields if item.field_id == field_id), None)
+def _field(mapping: ResourceMapping, field_id: str, value: object) -> FieldMapping | None:
+    """The native field of `field_id`. Flags of one field are told apart by the value."""
+    found = [item for item in mapping.fields if item.field_id == field_id]
+    flag = next((item for item in found if item.values and value in item.values), None)
+    return flag or next(iter(found), None)
+
+
+def _filters(body: dict[str, object], names: tuple[str, ...]) -> dict[str, str | int]:
+    """The body's values for the declared list filters, as a query states them."""
+    found: dict[str, str | int] = {}
+    for name in names:
+        value = body.get(name)
+        if isinstance(value, bool):
+            found[name] = "true" if value else "false"
+        elif isinstance(value, Decimal):
+            found[name] = decimal_text(value)
+        elif isinstance(value, (str, int)) and value != "":
+            found[name] = value
+    return found
 
 
 def _interchange(field: FieldMapping, value: object) -> object:

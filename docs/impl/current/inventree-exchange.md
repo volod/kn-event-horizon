@@ -23,8 +23,10 @@ Records [0096](../records/0096-adhoc-inventree-dev-instance.md),
 [0106](../records/0106-inventree-exchange-inventree-read-import.md),
 [0107](../records/0107-adhoc-vl-itree-2-1-0.md),
 [0108](../records/0108-inventree-exchange-inventree-dev-stack.md),
-[0111](../records/0111-inventree-exchange-inventree-write-export.md), and
-[0112](../records/0112-inventree-exchange-inventree-upgrade-check.md) hold the evidence.
+[0111](../records/0111-inventree-exchange-inventree-write-export.md),
+[0112](../records/0112-inventree-exchange-inventree-upgrade-check.md), and the implementation audit
+[0113](../records/0113-inventree-exchange-inventree-exchange-implementation-audit.md) hold the
+evidence.
 
 ## Pinned counterpart
 
@@ -85,10 +87,10 @@ The others are ingestion error codes:
 | Reason | When |
 | --- | --- |
 | `transient_network` | The host does not answer, a timeout, or HTTP 408, 500, 502, 503, or 504 |
-| `permission_denied` | The certificate does not fit the host and CA, or HTTP 403 |
+| `permission_denied` | The certificate does not fit the host and CA, HTTP 403, or HTTP 409 (a locked object) |
 | `auth_failed` | The token file is missing, empty, or readable by others, or HTTP 401 |
 | `rate_limited` | HTTP 429 |
-| `payload_invalid` | The host is not InvenTree, a redirect, invalid JSON, or a schema that does not fit the API root |
+| `payload_invalid` | The host is not InvenTree, a redirect, invalid JSON, a schema that does not fit the API root, or a refused write (HTTP 400; the hint names the lock of a part) |
 | `budget_exhausted` | A response is larger than the profile's `max_response_bytes` |
 
 The code is in `src/kn/interchange/inventree/`: `instance.py` (profile and host variables),
@@ -260,8 +262,10 @@ its attributes or candidates change. The object and everything that belongs to i
 import until the review links it.
 
 An object whose metadata names a KN ID under the `kn` key, without an active binding of that object,
-is a copy, such as a duplicated part. It is left out. When the KN ID is bound, the ledger gets a
-`closed` binding of the copy and an open `duplicate_binding` conflict with reason
+is a copy, such as one that a data import made with its metadata; an internal part is one also when
+it has no manufacturer part. It is left out. InvenTree 1.7.6 duplicates an object without its
+metadata, so a duplicate is found by its natural key instead. When the KN ID is bound, the ledger
+gets a `closed` binding of the copy and an open `duplicate_binding` conflict with reason
 `metadata_without_binding`. A second object that resolves to a bound KN ID is the same: a closed
 binding and a conflict with reason `same_object`, except for attachments, where two links to one
 document are normal. When the first object is gone, the second one takes its binding over.
@@ -353,8 +357,9 @@ values InvenTree cannot hold, how many readings rights excluded, and a request e
 follow package export: a value the audience may not receive is absent from the document.
 `--audience` and `--permit` select that audience.
 
-Apply refuses an instance profile with no `exchange.write_approval_reference`, a schema that is not
-the reviewed profile, a plan built for a different schema digest, and an estimate above
+Plan reads the instance only where the [drift policy](#drift-policy) allows reading. Apply refuses
+an instance profile with no `exchange.write_approval_reference`, a schema that is not the reviewed
+profile, a plan built for a different schema digest, and an estimate above
 `access.request_budget.max_requests`. It creates companies, parameter templates, then parts and
 categories when the export profile allows them, then manufacturer parts, supplier parts, price
 breaks, parameters and attachment links. A second apply finds the receipts and sends nothing. A
@@ -363,17 +368,44 @@ KN-owned field becomes an owner claim and an `owner_override` review item, and i
 An equal-rank disagreement becomes a `fact_conflict` review item. Both are listed by `kn review
 list` when the evidence database is open.
 
+An object that the plan found by its natural key, without a binding, is bound and updated; apply
+never creates a second one. A company create states every role flag that KN owns, because
+InvenTree makes a company without roles a supplier. `organization.role` writes and reads the flag
+of its value: `manufacturer` is `is_manufacturer`, `distributor` is `is_supplier`. A company with
+both flags holds either value, so it is no conflict.
+
+**Pace and failures.** Plan and apply send at most `access.rate_limit` and, in all,
+`access.request_budget.max_requests` requests. HTTP 429 waits for `Retry-After` and is sent again,
+also a create, because the server did not do the work; a pause of more than two minutes ends the
+run with `rate_limited`. A read or a field update is sent again after a transient failure. A create
+is not: it may have landed. Any other failure stops apply with its code (the
+[table](#api-schema-registry)). Nothing that apply already did is lost.
+
+**Resume.** Run `kn inventree apply --plan <plan-id>` again. A field write whose intent is in the
+journal is read back, not sent again. A create is recorded in
+`$DATA_DIR/exchange/<instance-id>/creates-v1.jsonl` before it is sent. When that object has no
+binding yet, apply looks it up with the declared list filters of the create body, such as the
+company name or the supplier and SKU, skips objects bound in the ledger or naming another KN ID in
+their metadata, and binds the one it finds. It creates the object only when none is found, and
+stops with `integrity_lost` when several are.
+
 The binding stored on the object is `{"kn": {"kn_id", "binding_version"}}` in its metadata. A price
 break has no metadata, so its binding is only in the ledger. A parameter's series is its attribute
 field. A template binds by that field and has no KN ID. A price break's series is the digest of its
 conditions.
 
-`src/kn/interchange/inventree/export/` holds the planner, the plan store and the apply path.
+`src/kn/interchange/inventree/export/` holds the planner, the plan store and the apply path:
+`apply.py` (writes and read-back), `place.py` (bind or create each object), `creates.py` (the
+create log), `pacing.py` (rate limit and budget), and `http.py` (the calls).
 `tests/interchange/inventree/test_write_export.py` covers a deterministic plan, a no-op second
-apply, scale read-back, an owner edit, an unapproved or drifted instance, a blocked manufacturer
-part, and the shared book-rights fixture. `tests/interchange/inventree/test_write_export_live.py`
-creates one company on the test stack with the seed token, checks the read-back and the second
-apply, and checks that the view-only token is refused. It runs with `make test-inventree`.
+apply, a value set back after a change, scale read-back, an owner edit, an unapproved or drifted
+instance, a blocked manufacturer part, and the shared book-rights fixture.
+`test_write_failures.py` and `test_write_pacing.py` apply over the real HTTP writer against a
+scripted instance (`write_site.py`): a revoked token, a lost create reply and a refused create, each
+resumed without a second object; 409 and 400; role flags; a trimmed name; a natural-key match; a
+drifted plan; 429 with `Retry-After`; and the budget. `test_write_export_live.py` creates companies
+on the test stack with the seed token, checks the read-back, the second apply, a stopped apply that
+resumes with one object, and the refused view-only token. It runs with `make test-inventree`.
 
 ```bash
 source scripts/shared/common.sh && kn_load_env
@@ -407,7 +439,10 @@ rerun leaves that extra company, because the suite does not delete.
 
 The target `v2.1.0` checked against itself reports `compatible`, digest
 `ca276b5dae77e2db4438d448430aa5389532a61122c8a01da13dc8f9122c082d`, token `v2`, and a passing
-suite. `tests/interchange/inventree/test_upgrade_check.py` plants the schema-change fixtures on
+suite. InvenTree 1.7.7, from a local vl-itree checkout that pins it, reports the same digest and API
+version, token `v2`, a passing suite, and promotion `allowed`
+([record 0113](../records/0113-inventree-exchange-inventree-exchange-implementation-audit.md)).
+`tests/interchange/inventree/test_upgrade_check.py` plants the schema-change fixtures on
 the target snapshot and checks that a failing suite blocks promotion.
 
 The code is `src/kn/interchange/inventree/upgrade.py`, `upgrade_report.py`, `upgrade_stack.py`,
@@ -527,13 +562,29 @@ make test-inventree
   UTC, the InvenTree default. An instance in another zone needs a larger `overlap_seconds`.
 - List answers embed the user name of whoever uploaded an attachment or changed a parameter, and
   a company's phone, e-mail and contact. They stay in the raw archive, which is private to the
-  owner, and are never mapped, reported or exported. InvenTree 1.7.6 has no list option that
-  leaves them out. Reopen when a release offers one.
+  owner, and are never mapped, reported or exported. InvenTree 1.7.6 declares no list option that
+  leaves them out. A parameter list drops the user detail with `updated_by_detail=false`, but the
+  schema does not declare that option, so a schema comparison could not see it change. Reopen when
+  a release declares one.
+- A full listing during which one object is deleted and another created between two pages keeps
+  its count and repeats no object, so it counts as complete while it skipped one object. A bound
+  object that it skipped is read by its key, so no binding is marked missing; an unbound one is
+  read by the next run (`test_a_delete_and_a_create_between_pages_never_lose_a_bound_object`).
+  Reopen when a list offers a stable snapshot or a change feed.
+- The live write tests leave companies named `KN export <hex>` in the test stack, because KN never
+  deletes. They have no role, so the import treats them as customers and reads no metadata of them.
+  `make inventree-test-reset` removes them.
+- InvenTree 1.7.7 is stable and passed the upgrade check, while the joint target stays 1.7.6 until
+  the owner tags a vl-itree release that pins it; `approve-release` runs the check on the newest
+  stable release.
 - An object waits for review after a change of a discriminating attribute (MPN, SKU, domain) and
   after a scored name match, because the match profiles are uncalibrated. Each run of a `partial`
   import loads everything again, which adds sightings and match records to the identity journal.
 - Templates are matched to dictionary and interchange fields by their exact name. Whatever KN
   creates in InvenTree must use those names.
+- Part categories and tags are listed but not imported: the adapter profile names them unmapped,
+  and no analyst crosswalk exists yet. `inventree-category-tag-import` reads them as native concepts
+  and entity tags.
 - Stock items and locations are not mapped, also when an instance profile allows `stock`: the
   interchange contract observes only the stock of supplier offers. Reopen when the contract has a
   class for the stock of a part.

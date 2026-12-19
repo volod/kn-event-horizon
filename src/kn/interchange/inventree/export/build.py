@@ -31,9 +31,11 @@ from kn.interchange.ledger.keys import value_text
 from kn.interchange.ledger.model import Binding, FieldOwner
 from kn.interchange.model import InterchangeContract
 from kn.interchange.sync.compare import decide
+from kn.interchange.sync.echo import echoes
 from kn.interchange.sync.model import ACTION_REVIEW, Decision, FieldView
 
 _CREATED = frozenset({"created_by_kn", "template_created_by_kn"})
+METADATA_CALLS = 2
 _KN_RANK = "first_party"
 _OWNER_RANK = "owner_entered"
 
@@ -80,8 +82,12 @@ def build_plan(
     ordered = tuple(sorted(objects, key=_object_order))
     held = tuple(sorted(conflicts, key=_conflict_order))
     stopped = tuple(sorted(blocked, key=_blocked_order))
-    metadata = sum(
-        item.action == "create" and _metadata(adapter, item.resource) for item in ordered
+    # A create, or an update that binds an object found by its natural key, reads and then
+    # writes the metadata.
+    metadata = METADATA_CALLS * sum(
+        _metadata(adapter, item.resource)
+        and (item.action == "create" or (item.resource, item.kn_id, item.series) not in bound)
+        for item in ordered
     )
     return ExportPlan(
         instance,
@@ -239,9 +245,10 @@ def _equal(item: Candidate, current: object, contract: InterchangeContract) -> b
         return False
     if value_text(current) == value_text(item.value):
         return True
+    if isinstance(current, list):
+        # Several flags of one field are set; KN's value is one of the members.
+        return item.value in current
     spec = contract.fields_by_id.get(item.field_id)
-    from kn.interchange.sync.echo import echoes
-
     return echoes(
         item.value,
         current,

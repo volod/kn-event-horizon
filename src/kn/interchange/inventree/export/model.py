@@ -188,7 +188,8 @@ def _load_conflict(item: dict[str, Any]) -> PlanConflict:
 def estimate_for(
     objects: tuple[ObjectChange, ...], conflicts: tuple[PlanConflict, ...], metadata: int
 ) -> dict[str, int]:
-    """Requests apply sends: a probe, each create or field write, its read-back, and metadata."""
+    """Requests apply sends: a probe, each create or field write, its read-back, and the metadata
+    calls (`metadata`, a read and a write for each binding stored on an object)."""
     field_count = sum(len(item.fields) for item in objects)
     creates = sum(item.action == "create" for item in objects)
     writes = field_count + creates

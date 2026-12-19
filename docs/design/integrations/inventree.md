@@ -145,8 +145,13 @@ and from the 1.7.3 source (API version 570), which 1.7.6 keeps. The facts that a
   KN away from them.
 - The schema declares the `limit` query parameter of list endpoints as required, with offset
   pagination. The 1.7.6 server also answers without it. KN always sends it.
-- `403` means permission denied and `409` means a locked object. API throttling maps to the
-  `rate_limited` error code.
+- `403` means permission denied. On 1.7.6 a locked part refuses a change of its parameters with
+  `400` (`Cannot modify parameters of a locked part`), and `409` is answered only by the SCIM
+  endpoints. KN reports `409` as `permission_denied` for a locked object and a refused write as
+  `payload_invalid` with a hint that names the lock. API throttling, `429` with `Retry-After`, maps
+  to the `rate_limited` error code.
+- A company that a create call leaves without roles is a supplier (`is_supplier` defaults to
+  true), so KN states every role flag it owns when it creates a company.
 - Parameters are generic: a parameter has `template`, `model_type`, `model_id`, `data`, and
   `data_numeric`. A template has `name`, `units`, `description`, `model_type`, `checkbox`, `choices`,
   `selectionlist`, `enabled`, and `unique`.
@@ -184,9 +189,13 @@ interchange field ID stays with the counterpart.
 The binding location is the model's plugin metadata under a `kn` key, `{"kn": {"kn_id": ...,
 "binding_version": ...}}`, when the target release exposes metadata for that model, which 1.7.6 does
 for every model that KN writes except the supplier price break. In every case the exchange ledger
-holds the binding. InvenTree copies metadata when a person duplicates an object, so the key proves
-nothing without the ledger binding of exactly that object: an import reports such an object as a
-copy.
+holds the binding. The key proves nothing without the ledger binding of exactly that object: an
+object whose metadata names a KN ID that the ledger binds to another object is reported as a copy,
+also an internal part without a manufacturer part. On 1.7.6 the duplicate action of the web UI and
+the API copies parameters and notes but not metadata, so such a copy arrives through a data import
+or a plugin. A duplicated manufacturer part has the same natural key and is a conflict for that
+reason; a duplicated internal part has no manufacturer part and is not imported. A metadata
+`PATCH` merges the keys it sends into the stored metadata; KN never removes a key.
 
 An import identifies objects by their natural keys, which make two records one object by
 definition: the legal manufacturer and the exact MPN of a manufacturer part, the supplier and the
@@ -209,7 +218,9 @@ kinds of change a future release can bring, so each one is a schema-diff fixture
 in `tests/fixtures/inventree/schema-changes.json`, except the token format, which no schema
 describes. API numbers come from the server's `api_version.py` history. Every entry except API 579
 is part of the 1.7.6 target (API 570). API 579 comes after it, so it is the first known change that
-the next upgrade check meets.
+the next upgrade check meets. InvenTree 1.7.7, released on 2026-12-17, still has API 570 and the
+reviewed schema digest; its upgrade check passed on 2026-12-19
+([record 0113](../../impl/records/0113-inventree-exchange-inventree-exchange-implementation-audit.md)).
 
 | Version | Change | Expected class |
 | --- | --- | --- |
@@ -237,11 +248,18 @@ test-inventree` repeats the checks of the version, image, digest, metadata, and 
 | Tags | `tags` is in no list by default. The part and supplier part lists return it with `tags=true`, and the schema declares that parameter only for parts |
 | Read roles | The three view roles read the ten resources of the `vl-itree` profile. Stock and stock locations answer 403. The schema names the roles of each call as OAuth2 scopes |
 | MFA | `GET /api/settings/global/LOGIN_ENFORCE_MFA/` is readable with the token and is `false` on the test stack |
+| Locked part | Checked on 2026-12-19 with the seed writer: a `PATCH` of a locked part's parameter answers `400`; the part itself stays editable. No mapped endpoint answers `409` |
+| Duplicate | `POST /api/part/` with `duplicate` copies parameters and notes. The copy's metadata is empty |
+| Metadata update | `PATCH /api/metadata/{model}/{id}/` merges its keys into the stored metadata; `PUT` replaces it |
+| Company defaults | A company created with a name and a currency is a supplier (`is_supplier` true) |
+| Personal fields | Company lists return `contact`, `email` and `phone`; parameter lists `updated_by` and `updated_by_detail`; attachment lists `upload_user` and `user_detail`. `updated_by_detail=false` drops the parameter's user detail, but the schema does not declare that option; `user_detail=false` changes nothing for attachments |
 
 Still open:
 
-- the roles that each export profile needs, which the write export confirms with a write account on
-  the test stack;
+- the roles that each export profile needs. The test stack's writer, staff with view, add and
+  change on the three roles, writes companies and their metadata on 1.7.6, and only staff may create
+  a parameter template. A narrower account for parts, supplier parts, price breaks, parameters and
+  attachments is decided with `approve-inventree-write-exchange`;
 - `LOGIN_ENFORCE_MFA` on `vl-itree`, which its first read run confirms. Its URL, certificate mode,
   and CA fingerprint are in
   [record 0101](../../impl/records/0101-inventree-exchange-provide-inventree-instance-access.md).

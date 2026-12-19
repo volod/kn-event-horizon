@@ -147,7 +147,8 @@ def test_the_view_roles_read_the_metadata_of_a_bindable_model(
     stack: dict[str, str], model: str, path: str
 ) -> None:
     with Client(_endpoint(stack, "TOKEN_FILE")) as client:
-        key = next(client.items(path))["pk"]
+        # The seed comes first. Live write tests add objects later, some with a KN binding.
+        key = min(item["pk"] for item in client.items(path))
         assert client.get(f"/api/metadata/{model}/{key}/") == {"metadata": {}}
 
 

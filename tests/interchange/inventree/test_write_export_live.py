@@ -6,6 +6,7 @@ from uuid import uuid4
 
 import pytest
 
+from kn.interchange.inventree.client import Client, Endpoint
 from kn.interchange.inventree.export.apply import apply_plan
 from kn.interchange.inventree.export.errors import ExportError
 from kn.interchange.inventree.export.http import HttpWriter
@@ -35,21 +36,49 @@ def test_a_view_only_token_cannot_create(tmp_path: Path) -> None:
 
 
 def test_a_live_company_reads_back_and_a_second_apply_sends_nothing(tmp_path: Path) -> None:
-    plan = _company_plan(f"KN export {uuid4().hex[:12]}")
+    name = f"KN export {uuid4().hex[:12]}"
+    plan = _company_plan(name)
     first = _apply_live(tmp_path, plan, _SEED)
     assert first.receipts[0].outcome == "read_back_equal"
     second = _apply_live(tmp_path, plan, _SEED)
     assert second.receipts == ()
     assert second.skipped == 1
+    # Without a KN role the company states none, so the import treats it as a customer.
+    (row,) = _companies(name)
+    assert (row["is_manufacturer"], row["is_supplier"]) == (False, False)
 
 
-def _apply_live(data_dir: Path, plan, token_name: str):
+def test_a_live_apply_stopped_after_its_create_resumes_with_one_object(tmp_path: Path) -> None:
+    name = f"KN export {uuid4().hex[:12]}"
+    plan = _company_plan(name)
+    with pytest.raises(RuntimeError, match="stopped"):
+        _apply_live(tmp_path, plan, _SEED, Stopping)
+    resumed = _apply_live(tmp_path, plan, _SEED)
+    assert {item.outcome for item in resumed.receipts} == {"read_back_equal"}
+    (row,) = _companies(name)
+    assert {item.counterpart_key for item in resumed.receipts} == {str(row["pk"])}
+
+
+class Stopping(HttpWriter):
+    """Stops the apply between the create and the binding, as a killed process would."""
+
+    def metadata(self, model: str, key: str, kn_id: str, version: str) -> None:
+        raise RuntimeError("stopped")
+
+
+def _companies(name: str) -> list[dict[str, object]]:
+    seed = _instance(_SEED)
+    with Client(Endpoint(seed.url, seed.ca_file or Path(), seed.token_file)) as client:
+        return list(client.items("/api/company/", name=name))
+
+
+def _apply_live(data_dir: Path, plan, token_name: str, writer: type[HttpWriter] = HttpWriter):
     instance = _instance(token_name)
     with Connection(instance) as connection:
         return apply_plan(
             plan,
             session=_session(data_dir),
-            writer=HttpWriter(connection, _adapter()),
+            writer=writer(connection, _adapter()),
             adapter=_adapter(),
             owners=_adapter().field_owners(INSTANCE, "owner_private"),
             at=AT,

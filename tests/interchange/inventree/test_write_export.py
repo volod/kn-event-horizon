@@ -63,11 +63,14 @@ class Memory(Writer):
         self.writes.append((resource, key, field_id, value))
         self._values[(resource, key, field_id)] = value
 
-    def read(self, resource: str, key: str, field_id: str) -> str:
+    def read(self, resource: str, key: str, field_id: str, intended: str) -> str:
         planted = self.reads.get(field_id)
         if planted is not None:
             return planted
         return self._values[(resource, key, field_id)]
+
+    def find(self, resource: str, body: dict[str, object], kn_id: str) -> tuple[str, ...]:
+        return ()
 
     def metadata(self, model: str, key: str, kn_id: str, version: str) -> None:
         self.bound.append((model, key, kn_id))
@@ -119,6 +122,36 @@ def test_apply_reads_back_and_a_second_apply_sends_nothing(tmp_path: Path) -> No
     assert (writer.created, writer.writes) == (sent[0], sent[1])
     assert second.receipts == ()
     assert second.skipped == 1
+
+
+def test_a_value_set_back_after_a_change_is_written_again(tmp_path: Path) -> None:
+    writer = Memory()
+    _apply(tmp_path, _company_plan("First"), writer)
+    binding = _session(tmp_path).rows().bindings[0]
+    for before, after in (("First", "Second"), ("Second", "First")):
+        plan = _plan(
+            Snapshot(
+                _AS_OF,
+                (
+                    ObjectSnapshot(
+                        kn("b1"),
+                        "core.organization",
+                        "active",
+                        readings=(Reading(NAME, "added", after, True, rights="permitted"),),
+                    ),
+                ),
+            ),
+            bindings=(binding,),
+            remotes=(Remote("company", binding.counterpart_key, {NAME: before}),),
+            last_writes={("company", binding.counterpart_key, NAME): before},
+        )
+        result = _apply(tmp_path, plan, writer)
+        assert [item.written.value for item in result.receipts if item.written] == [
+            value_text(after)
+        ]
+    assert [item[3] for item in writer.writes] == [
+        value_text(name) for name in ("First", "Second", "First")
+    ]
 
 
 def test_a_rounded_price_reads_back_equal(tmp_path: Path) -> None:

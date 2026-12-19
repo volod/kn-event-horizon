@@ -1664,7 +1664,8 @@ the profile's loss report.
 
 **Binding.** The exchange ledger is authoritative. Where the target release exposes model metadata,
 KN also writes its KN ID and binding version under a `kn` key in the object's metadata. A metadata
-KN ID with no matching ledger binding, such as on a duplicated InvenTree part, is a conflict.
+KN ID with no matching ledger binding, such as on an object copied together with its metadata, is a
+conflict. A copy without metadata is found by its natural key.
 
 **Import.** An instance is an `adapter_api` source with `owner_private` rights. Values the owner
 entered in InvenTree take the `owner_entered` source rank, the highest one, so they win over vendor

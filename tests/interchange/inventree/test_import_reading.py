@@ -87,6 +87,26 @@ def test_a_list_that_changes_between_pages_is_read_again(
     assert instance_site.paths()[PRICES] == 3 + 3, "the pages of the first pass are dropped"
 
 
+def test_a_delete_and_a_create_between_pages_never_lose_a_bound_object(
+    instance: Instance, source: InstanceSource, instance_site: InstanceSite
+) -> None:
+    """The count holds and no object repeats, so the pass counts as complete. The object that
+    moved into the pages already read is skipped for this run; when bound, it is asked for."""
+    prices = instance_site.objects["supplier_price_break"]
+    skipped = prices[3]["pk"]
+
+    def churn() -> None:
+        instance_site.delete("supplier_price_break", prices[0]["pk"])
+        instance_site.add("supplier_price_break", like=prices[-1]["pk"])
+
+    instance_site.before = _on_page(2, PRICES, churn)
+    bound = {"supplier_price_break": frozenset({str(skipped)})}
+    acquired = _acquire(instance, _request(source, 3, bound=bound))
+    listing = next(item for item in acquired.listings if item.resource == "supplier_price_break")
+    assert listing.complete and str(skipped) not in listing.items
+    assert ("supplier_price_break", str(skipped)) in acquired.lookups
+
+
 def test_a_list_that_repeats_one_object_and_hides_another_is_not_complete(
     instance: Instance, source: InstanceSource, instance_site: InstanceSite
 ) -> None:

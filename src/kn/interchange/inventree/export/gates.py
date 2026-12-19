@@ -20,6 +20,14 @@ def approval_reference(config: dict[str, Any]) -> str:
     return reference
 
 
+def require_readable(comparison: Comparison | None) -> InventreeProfile:
+    """A plan reads the instance only where the drift policy allows reading."""
+    try:
+        return authorize(comparison, "read")
+    except InstanceError as error:
+        raise ExportError(error.code, error.hint) from error
+
+
 def require_reviewed(comparison: Comparison | None, schema_digest: str) -> InventreeProfile:
     """Writes need the profile that was reviewed for this exact schema."""
     try:

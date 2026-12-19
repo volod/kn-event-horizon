@@ -47,12 +47,20 @@ def _values(
     mapping: ResourceMapping, item: Mapping[str, Any], contract: InterchangeContract
 ) -> dict[str, object]:
     values: dict[str, object] = {}
+    flags: dict[str, list[object]] = {}
     for field in mapping.fields:
         if field.reference is not None or field.owner != "kn" or field.native not in item:
             continue
         translated = _one(field, item[field.native], contract)
-        if translated is not None and field.field_id not in values:
+        if translated is None:
+            continue
+        if field.values:
+            # Each true flag states one member of the field's set.
+            flags.setdefault(field.field_id, []).append(translated)
+        elif field.field_id not in values:
             values[field.field_id] = translated
+    for field_id, members in flags.items():
+        values[field_id] = members[0] if len(members) == 1 else members
     return values
 
 
