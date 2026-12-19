@@ -139,6 +139,26 @@ def test_only_unbound_objects_are_asked_for_metadata(
     assert (lost, reply.exchange.status) == (("company", "77"), 404)
 
 
+def test_part_and_offer_reads_ask_for_tags(
+    instance: Instance, source: InstanceSource, instance_site: InstanceSite
+) -> None:
+    bound = {"part": frozenset({"1", "99"}), "supplier_part": frozenset({"1"})}
+    acquired = _acquire(instance, _request(source, bound=bound))
+    parts = next(item for item in acquired.listings if item.resource == "part")
+    offers = next(item for item in acquired.listings if item.resource == "supplier_part")
+    assert parts.items["1"]["tags"] == ["KN-SEED-EVAL"]
+    assert offers.items["1"]["tags"] == ["KN-SEED-OFFER"]
+    asked = {
+        (request.url.path, request.url.params.get("tags"))
+        for request in instance_site.requests
+        if request.url.path in {"/api/part/", "/api/company/part/", "/api/part/99/"}
+    }
+    assert ("/api/part/", "true") in asked
+    assert ("/api/company/part/", "true") in asked
+    assert ("/api/part/99/", "true") in asked
+    assert acquired.lookups["part", "99"].exchange.status == 404
+
+
 def test_a_resource_the_owner_does_not_allow_is_never_listed(
     instance: Instance, instance_site: InstanceSite
 ) -> None:
@@ -228,7 +248,7 @@ def test_the_archive_gives_back_what_the_instance_said(
     assert collected.adapter == source.adapter
     assert {name: len(items) for name, items in collected.items.items()} == {
         name: len(items) for name, items in instance_site.objects.items()
-    } | {"tag": 0}
+    }
     price = collected.items["supplier_price_break"]["5"]
     assert str(price.native["price"]) == "0.01", "a price is an exact decimal"
     assert price.pointer.startswith("/results/")
@@ -280,7 +300,10 @@ def test_the_content_token_follows_only_what_kn_reads(
     moved = token("c")
     assert moved != first
     instance_site.metadata["part", 1] = {"kn": {"kn_id": "kn:copied"}}
-    assert token("d") != moved
+    tagged = token("d")
+    assert tagged != moved
+    instance_site.one("part", 1)["tags"] = ["KN-SEED-EVAL", "changed"]
+    assert token("e") != tagged
 
 
 def test_an_empty_ledger_has_no_bound_key() -> None:

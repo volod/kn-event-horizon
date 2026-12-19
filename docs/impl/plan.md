@@ -36,42 +36,14 @@ archive.
 
 ### Owner instance exchange and calibration -- `counterpart-acceptance`
 
-#### inventree-category-tag-import
-
-The owner's part categories and tags say how the owner classifies parts, and an import drops them.
-
-- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
-- Agent status: CLEAR
-- Dependencies: The [read import](current/inventree-exchange.md#read-import), and concept schemes,
-  concept mappings with analyst crosswalks, and entity tags of
-  [Ontology and taxonomy](current/ontology-taxonomy.md). Finding IEA-20 of the
-  [adapter audit](records/0113-inventree-exchange-inventree-exchange-implementation-audit.md).
-- User-visible outcome: An import reads the instance's part categories as concepts of a `native`
-  scheme of that instance, with their parents, and the tags of parts and supplier parts as entity
-  tags. A reviewed analyst crosswalk maps a native category to a concept of a KN classification
-  scheme, and only then do its parts carry that concept.
-- Scope boundary: Read only. No category or tag is written to InvenTree, and no crosswalk is made
-  automatically.
-- Data and artifact paths: `interchange/inventree/profiles/api-570.yaml`,
-  `src/kn/interchange/inventree/imports/`, `tests/interchange/inventree/`, `tests/integration/`,
-  and the task record.
-- Execution path: Import the seed catalogue's categories and a tagged part, add one reviewed
-  crosswalk, rebuild, and replay without network.
-- Acceptance gates: The categories become the same native concepts on every run. A crosswalked
-  category classifies its parts in the KN scheme, and an unmapped one does not. Tags become
-  entity tags. A replay reproduces both. The adapter profile no longer lists categories and tags
-  as unmapped.
-- Documentation target: `current/inventree-exchange.md` listed in the
-  [areas index](current.md#areas).
-
 #### counterpart-acceptance-implementation-audit
 
 Verify the owner instance exchange and calibration handoff against its specification and the next consumer.
 
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: RUN NEEDED
-- Requires: `inventree-category-tag-import`
 - Dependencies: Group acceptance records, the
+  [category and tag import](records/0119-inventree-exchange-inventree-category-tag-import.md), the
   [write acceptance](records/0118-inventree-exchange-vl-itree-write-acceptance.md), the
   [calibration record](records/0117-object-identity-identity-match-calibration.md), and the
   [audit procedure](../guide/planning-workflow.md#implementation-audits).

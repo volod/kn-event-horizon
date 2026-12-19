@@ -1,8 +1,4 @@
-"""Load the synthetic seed catalogue into an InvenTree test stack and check it.
-
-Each object is found by its natural key before it is created, so a rerun creates nothing new.
-After loading, every catalogue entry must match exactly one object in the API.
-"""
+"""Load the synthetic seed catalogue into an InvenTree test stack and check it."""
 
 import json
 from collections.abc import Callable
@@ -11,12 +7,13 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from kn.interchange.inventree.client import Client, ClientError
+from kn.interchange.inventree.client import Client
 
 Item = dict[str, Any]
 Refs = dict[tuple[str, str], int]
 PART_MODEL = "part.part"
 ATTACHMENT_PART_MODEL = "part"
+TAGGED = (("parts", "/api/part/"), ("supplier_parts", "/api/company/part/"))
 
 
 class SeedError(RuntimeError):
@@ -197,6 +194,7 @@ def seed(client: Client, catalogue: dict[str, list[Item]]) -> dict[str, tuple[in
             if kind.referenced_as:
                 refs[(kind.referenced_as, item["key"])] = int(obj["pk"])
         summary[kind.section] = (created, len(catalogue[kind.section]))
+    _apply_tags(client, catalogue, refs)
     return summary
 
 
@@ -216,9 +214,35 @@ def verify(client: Client, catalogue: dict[str, list[Item]]) -> dict[str, int]:
             if kind.referenced_as:
                 refs[(kind.referenced_as, item["key"])] = int(found[0]["pk"])
         counts[kind.section] = matched
+    problems.extend(_tag_problems(client, catalogue, refs))
     if problems:
         raise SeedError("the API does not hold the catalogue: " + "; ".join(problems))
     return counts
 
 
-__all__ = ["KINDS", "ClientError", "SeedError", "load_catalogue", "seed", "verify"]
+def _tagged(catalogue: dict[str, list[Item]], refs: Refs) -> list[tuple[str, str, Item, list[str]]]:
+    found: list[tuple[str, str, Item, list[str]]] = []
+    for section, path in TAGGED:
+        for item in catalogue[section]:
+            wanted = item.get("tags")
+            if isinstance(wanted, list):
+                found.append((section, f"{path}{refs[(section, item['key'])]}/", item, wanted))
+    return found
+
+
+def _current_tags(client: Client, path: str) -> list[str]:
+    return [str(name) for name in client.get(path, tags="true").get("tags") or []]
+
+
+def _apply_tags(client: Client, catalogue: dict[str, list[Item]], refs: Refs) -> None:
+    for _section, path, _item, wanted in _tagged(catalogue, refs):
+        if sorted(_current_tags(client, path)) != sorted(wanted):
+            client.update(path, {"tags": wanted})
+
+
+def _tag_problems(client: Client, catalogue: dict[str, list[Item]], refs: Refs) -> list[str]:
+    return [
+        f"{section}: tags of {item['key']} are {current}"
+        for section, path, item, wanted in _tagged(catalogue, refs)
+        if sorted(current := _current_tags(client, path)) != sorted(wanted)
+    ]

@@ -118,7 +118,7 @@ def _unmapped(collected: Collected) -> dict[str, dict[str, str]]:
         items = collected.items.get(mapping.resource, {})
         seen = {name for item in items.values() for name in item.native}
         reasons = {name: entry.reason for entry in mapping.unmapped for name in entry.native}
-        read = {mapping.key, *(item.native for item in mapping.mappings)}
+        read = {mapping.key, *(item.native for item in mapping.mappings), *mapping.semantic}
         if mapping.subject is not None:
             read |= set(mapping.subject.natives)
         result[mapping.resource] = {

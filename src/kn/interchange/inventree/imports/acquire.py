@@ -71,7 +71,9 @@ def acquire(connection: Connection, request: Request) -> Acquired:
             path = METADATA_PATH.format(model=mapping.model, key=key)
             result.metadata[listing.resource, key] = connection.get(path, absent=True)
         for key in _sorted(bound - listing.items.keys()) if listing.complete else ():
-            reply = connection.get(f"{mapping.endpoint}{key}/", absent=True)
+            path = f"{mapping.endpoint}{key}/"
+            params = dict(mapping.query) or None
+            reply = connection.get(path, params, absent=True)
             result.lookups[listing.resource, key] = reply
     return result
 
@@ -134,7 +136,7 @@ def _pages(
     read, counts = 0, set[int]()
     ended = stopped = False
     while not ended and not stopped:
-        query: dict[str, str | int] = {"limit": size, "offset": read}
+        query: dict[str, str | int] = {"limit": size, "offset": read, **mapping.query}
         if cursor is not None:
             query[ORDERING] = f"-{cursor}"
         reply = connection.get(mapping.endpoint, query)

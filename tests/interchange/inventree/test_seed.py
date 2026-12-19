@@ -33,6 +33,15 @@ class FakeApi:
         self.objects[path].append(obj)
         return obj
 
+    def get(self, path: str, **_filters: str | int) -> dict[str, Any]:
+        prefix, _, key = path.rstrip("/").rpartition("/")
+        return next(item for item in self.objects[prefix + "/"] if item["pk"] == int(key))
+
+    def update(self, path: str, body: dict[str, Any]) -> dict[str, Any]:
+        found = self.get(path)
+        found.update(body)
+        return found
+
 
 def test_the_catalogue_is_created_once_and_verified() -> None:
     catalogue = load_catalogue(CATALOGUE)

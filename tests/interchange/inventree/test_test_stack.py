@@ -184,14 +184,17 @@ def test_a_list_returns_every_field_that_the_profile_reads(stack: dict[str, str]
         for resource in profile.resources:
             listed = profile.operation(resource.resource, "list")
             assert listed is not None
-            item = next(client.items(resource.endpoint), None)
+            item = next(client.items(resource.endpoint, **resource.query), None)
             if item is None:
                 empty.add(resource.resource)
                 continue
-            read = {*listed.fields, *(field.native for field in resource.mappings)}
+            read = {
+                *listed.fields,
+                *(field.native for field in resource.mappings),
+                *resource.semantic,
+            }
             assert read <= item.keys(), resource.resource
-    # The seed has no tag.
-    assert empty == {"tag"}
+    assert empty == set()
 
 
 def test_the_server_sorts_by_each_update_cursor(stack: dict[str, str]) -> None:

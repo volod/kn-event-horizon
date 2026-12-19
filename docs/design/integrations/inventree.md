@@ -242,11 +242,11 @@ test-inventree` repeats the checks of the version, image, digest, metadata, and 
 | --- | --- |
 | Version and image | `GET /api/` reports version `1.7.6` and API version 570. The server container runs the pinned tag and digest |
 | Schema download | `GET /api/schema/` answers 200 with and without a token, and 401 with an invalid token. The test stack and `vl-itree` give the same normalized digest |
-| Metadata | `GET /api/metadata/{model}/{id}/` answers 200 for `company`, `manufacturerpart`, `supplierpart`, `parametertemplate`, `parameter`, `partcategory`, `part`, and `attachment`. `supplierpricebreak` answers 500 because the model has no metadata, so its binding is only in the ledger. `tag` is not checked: the seed has no tag |
+| Metadata | `GET /api/metadata/{model}/{id}/` answers 200 for `company`, `manufacturerpart`, `supplierpart`, `parametertemplate`, `parameter`, `partcategory`, `part`, and `attachment`. `supplierpricebreak` answers 500 because the model has no metadata, so its binding is only in the ledger. `tag` is not a metadata model |
 | `updated` | Supplier parts, price breaks, parameters, and stock items have the field. See [the API facts](#api-facts-the-adapter-relies-on) for filters and ordering |
 | Update cursors | The server orders supplier parts and parameters by `updated`, newest first |
 | Undeclared fields | A supplier part list returns `available`, `availability_updated`, and `on_order`. The schema declares them only for an update, where `available` is writable |
-| Tags | `tags` is in no list by default. The part and supplier part lists return it with `tags=true`, and the schema declares that parameter only for parts |
+| Tags | `tags` is in no list or retrieve by default. The part and supplier part lists and retrieves return it with `tags=true`. The schema declares that parameter for part lists and retrieves, and not for supplier parts |
 | Read roles | The three view roles read the ten resources of the `vl-itree` profile. Stock and stock locations answer 403. The schema names the roles of each call as OAuth2 scopes |
 | MFA | `GET /api/settings/global/LOGIN_ENFORCE_MFA/` is readable with the token and is `false` on the test stack |
 | Locked part | Checked on 2026-12-19 with the seed writer: a `PATCH` of a locked part's parameter answers `400`; the part itself stays editable. No mapped endpoint answers `409` |

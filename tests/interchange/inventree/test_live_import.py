@@ -7,20 +7,27 @@ from pathlib import Path
 import pytest
 import sqlalchemy as sa
 
+from kn.contracts.sqlalchemy import metadata
 from kn.interchange.inventree import session
+from kn.interchange.inventree.crosswalks import Crosswalk
+from kn.interchange.inventree.imports import classify as classify_mod
+from kn.interchange.inventree.imports.native import CATEGORIES, TAGS, concept_id
 from kn.interchange.ledger.model import Binding, Provenance
 from kn.interchange.load import load
 from kn.interchange.sync.session import Session
+from kn.semantic.structure import semantic_contract
 from tests.integration.harness import ROOT
 from tests.integration.test_inventree_import import EXPECTED_OBJECTS
 from tests.interchange.inventree.import_support import (  # noqa: F401
     INSTANCE,
+    SOURCE,
     ProfileFile,
     claims,
     current_ledger,
     import_engine,
     objects,
     rebuild_all,
+    rows,
     run,
     signature,
     stage_instance,
@@ -28,6 +35,36 @@ from tests.interchange.inventree.import_support import (  # noqa: F401
 
 pytestmark = pytest.mark.inventree
 VARIABLES = ("URL", "CA_FILE", "TOKEN_FILE")
+
+
+def _native_state(engine: sa.Engine, profile: ProfileFile) -> dict[str, object]:
+    labels = {
+        str(row["term_id"]): str(row["label"])
+        for row in rows(engine, sa.select(metadata(semantic_contract()).tables["semantic.labels"]))
+    }
+    parts = {
+        row.counterpart_key: row.kn_id
+        for row in current_ledger(profile).bindings
+        if row.resource == "part"
+    }
+    offers = {
+        row.counterpart_key: row.kn_id
+        for row in current_ledger(profile).bindings
+        if row.resource == "supplier_part"
+    }
+    tags = {
+        (row["entity_id"], row["concept_id"], row["method"])
+        for row in rows(
+            engine, sa.select(metadata(semantic_contract()).tables["semantic.entity_tags"])
+        )
+    }
+    return {
+        "resistors": labels[concept_id(SOURCE, CATEGORIES, "3")],
+        "capacitors": labels[concept_id(SOURCE, CATEGORIES, "4")],
+        "part_tag": (parts["1"], concept_id(SOURCE, TAGS, "1"), "InvenTree tag") in tags,
+        "offer_tag": (offers["1"], concept_id(SOURCE, TAGS, "2"), "InvenTree tag") in tags,
+        "classified": any(method == "reviewed analyst crosswalk" for _, _, method in tags),
+    }
 
 
 @pytest.fixture
@@ -56,6 +93,14 @@ def test_the_live_catalogue_imports_repeats_and_rebuilds(
     assert (first["status"], first["claim_count"]) == ("success", 130)
     assert first["requests_used"] == 33
     assert Counter(objects(import_engine).values()) == EXPECTED_OBJECTS
+    native = _native_state(import_engine, instance_profile)
+    assert native == {
+        "resistors": "Resistors",
+        "capacitors": "Capacitors",
+        "part_tag": True,
+        "offer_tag": True,
+        "classified": False,
+    }
     expected = signature(import_engine)
     second = run(instance_profile, caplog)
     assert (second["status"], second["requests_used"]) == ("not_modified", 12)
@@ -64,6 +109,53 @@ def test_the_live_catalogue_imports_repeats_and_rebuilds(
         offline.delattr(session.httpx, "HTTPTransport")
         rebuild_all(import_engine, instance_profile.data_dir)
     assert signature(import_engine) == expected
+    assert _native_state(import_engine, instance_profile) == native
+
+
+def test_the_live_reviewed_crosswalk_classifies_after_rebuild(
+    import_engine: sa.Engine,  # noqa: F811
+    instance_profile: ProfileFile,
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    run(instance_profile, caplog)
+    mapping = Crosswalk(
+        instance=INSTANCE,
+        pathstring="KN Seed/Passives/Resistors",
+        target_id="microelectronics.product_v1.X",
+        method="reviewed seed catalogue crosswalk",
+        review_reference="0119",
+    )
+    monkeypatch.setattr(classify_mod, "load_crosswalks", lambda _root, _instance: (mapping,))
+    with monkeypatch.context() as offline:
+        offline.delattr(session.httpx, "HTTPTransport")
+        rebuild_all(import_engine, instance_profile.data_dir)
+    parts = {
+        row.counterpart_key: row.kn_id
+        for row in current_ledger(instance_profile).bindings
+        if row.resource == "part"
+    }
+    tags = rows(
+        import_engine, sa.select(metadata(semantic_contract()).tables["semantic.entity_tags"])
+    )
+    classified = {
+        row["entity_id"]
+        for row in tags
+        if row["concept_id"] == mapping.target_id and row["method"] == "reviewed analyst crosswalk"
+    }
+    assert classified == {parts["1"]}
+    assert parts["2"] not in classified
+    first = {(row["id"], row["entity_id"], row["concept_id"]) for row in tags}
+    with monkeypatch.context() as offline:
+        offline.delattr(session.httpx, "HTTPTransport")
+        rebuild_all(import_engine, instance_profile.data_dir)
+    again = {
+        (row["id"], row["entity_id"], row["concept_id"])
+        for row in rows(
+            import_engine, sa.select(metadata(semantic_contract()).tables["semantic.entity_tags"])
+        )
+    }
+    assert again == first
 
 
 def test_the_live_instance_confirms_a_missing_object(

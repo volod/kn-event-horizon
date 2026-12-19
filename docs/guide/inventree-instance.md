@@ -239,8 +239,10 @@ make inventree-test-reset
    templates, never superuser) with its token in `secrets/seed-token`, and loads the synthetic
    catalogue `tests/fixtures/inventree/seed/catalogue.json` through the API: categories,
    companies, parts, parameter templates, manufacturer parts, supplier parts, price breaks,
-   parameters, and attachment links. Each object is found by its natural key first, so a rerun
-   creates nothing. It then fails unless every catalogue entry matches exactly one API object.
+   parameters, and attachment links. The seed resistor carries tag `KN-SEED-EVAL`, and its first
+   supplier part carries tag `KN-SEED-OFFER`. Each object is found by its natural key first, so a
+   rerun creates nothing. It then fails unless every catalogue entry matches exactly one API
+   object and those tags are present.
 5. `inventree-test-reset` starts the test stack over, like `inventree-dev-reset`.
 
 Every command that acts on a KN stack first checks that its `.env` names that instance and keeps

@@ -4,7 +4,8 @@ The [InvenTree exchange](../../design/spec.md#inventree-exchange) capability is 
 exists is the [API schema registry](#api-schema-registry), which tells which InvenTree API an
 instance has and whether it still matches the reviewed target, the
 [adapter profile](#adapter-profile) that maps that API to the interchange contract, the
-[read import](#read-import) that turns an instance into KN evidence through `kn source run`, the
+[read import](#read-import) that turns an instance into KN evidence through `kn source run`,
+including native part categories and tags, the
 [write export](#write-export) that sends an approved plan back to an instance, the
 [upgrade check](#upgrade-check) of a candidate vl-itree release, access
 to InvenTree instances, and KN's own stacks: a development stack, a test stack and a candidate
@@ -32,9 +33,11 @@ read acceptance
 [0114](../records/0114-inventree-exchange-vl-itree-read-acceptance.md), the write approval
 [0115](../records/0115-inventree-exchange-approve-inventree-write-exchange.md), the local
 write-access grant
-[0116](../records/0116-inventree-exchange-inventree-write-access.md), and the owner write
+[0116](../records/0116-inventree-exchange-inventree-write-access.md), the owner write
 acceptance
-[0118](../records/0118-inventree-exchange-vl-itree-write-acceptance.md) hold the evidence.
+[0118](../records/0118-inventree-exchange-vl-itree-write-acceptance.md), and the category and tag
+import
+[0119](../records/0119-inventree-exchange-inventree-category-tag-import.md) hold the evidence.
 
 ## Pinned counterpart
 
@@ -130,18 +133,23 @@ is `kn.interchange.inventree.mapping`.
 | `excluded` | `stock_item` and `stock_location`, with the reason |
 | `losses` | The supply fields that InvenTree cannot hold, with the reason |
 
-**Fields.** Every field in a list operation has an interchange field ID and an owner, or a reason
-in `unmapped`. `reference` says that the value is the key of another mapped object. `values` gives
-the enum values that a flag stands for. `scale` is the number of decimal places that the API stores,
-which echo suppression needs: 6 for a price. `constants` are values that an import adds, such as the
-customer class `account` of a price break. `declared: false` marks `available` and
-`availability_updated`, which a supplier part list returns and its schema does not declare.
+**Fields.** Every field in a list operation has an interchange field ID and an owner, a reason
+in `unmapped`, or a `semantic` read. `reference` says that the value is the key of another mapped
+object. `values` gives the enum values that a flag stands for. `scale` is the number of decimal
+places that the API stores, which echo suppression needs: 6 for a price. `constants` are values
+that an import adds, such as the customer class `account` of a price break. `declared: false`
+marks `available` and `availability_updated`, which a supplier part list returns and its schema
+does not declare. `semantic` names native fields that an import reads as concepts or entity tags,
+such as a part's `category` and `tags`. `query` adds list and lookup parameters, such as
+`tags=true`. A semantic field that the list schema does not declare, such as part or supplier-part
+`tags`, is read without being a listed field.
 
 **Owners.** `InventreeProfile.field_owners` gives the default owner rows for `Session.own`. KN owns
 a field only on the class that the resource is bound to. Records that an object also yields, which
 are the availability of an offer and the link of a manufacturer part, are read only. `scope` limits
 writes to templates and attachments that KN created, and to parameters of templates that KN created.
 The internal part, categories, and tags have no interchange field, so KN owns nothing there.
+Categories and tags are semantic reads.
 
 **Cursors.** Supplier parts and parameters are listed newest first by `updated`. Everything else is
 listed in full. An update cursor never shows that an object is gone, so finding deleted objects
@@ -220,7 +228,9 @@ Failures before a request report `E_SOURCE_CONFIG` with rule `instanceProfile`, 
 **Reading.** A run captures the schema as `kn inventree schema capture` does. The
 [drift policy](#drift-policy) must allow reading, with the adapter profile that the instance profile
 names. Then it lists each allowlisted resource that the adapter profile maps, in the profile's
-order, with `limit` and `offset`. A full listing is accepted when every page reports the same count
+order, with `limit` and `offset`, and with the resource's `query` when the profile names one.
+Part and supplier-part lists and lookups send `tags=true`, because InvenTree 1.7.6 omits `tags`
+unless that parameter is set. A full listing is accepted when every page reports the same count
 and the pages hold that many different objects; otherwise the resource is listed again, and after
 three passes the run fails with `integrity_lost`. With `updated_since`, supplier parts and
 parameters are listed newest first and the listing stops after the page that reaches the last
@@ -318,25 +328,53 @@ page leaves only its own objects out; the others resolve their references throug
 links. An import whose load was interrupted keeps its attempt open, and the next run completes it
 from the archive.
 
+**Categories and tags.** After the claims load, the import writes the instance's part categories
+as concepts of a `native`, `unverified` scheme, with their parents, and the instance's tags as
+concepts of a second native scheme. Concept codes are the InvenTree primary keys, so every run of
+the same instance writes the same identifiers. Namespace codes replace hyphens in the instance ID
+with underscores. A repeated category name uses the path string, and a repeated tag name uses the
+slug, so preferred labels stay unique in the scheme. A category or tag that a later listing lacks
+stays as a deprecated concept.
+
+Tags of an imported internal part become entity tags of the manufacturer part it stands for.
+Tags of a supplier part become entity tags of that offer. Both use method `InvenTree tag` and
+verification `unreviewed`.
+
+`interchange/inventree/crosswalks.yaml` holds reviewed analyst crosswalks. A row names the
+instance, the category path string, the target KN concept, the method and the review reference.
+An import never infers a mapping from a name. Only a mapped category classifies its parts: those
+parts get an entity tag of the target concept with method `reviewed analyst crosswalk`. An
+unmapped category classifies nothing. The reviewed file currently has no row. Adding a row
+changes the content token, so the next import is not `not_modified`. A rebuild or a replay of an
+archive that is not already applied writes the native schemes, tags and any current crosswalk
+again. Replaying an already applied archive run stays `skipped`.
+
+The fingerprint includes the semantic fields and the reviewed crosswalks of that instance.
+
 The code is `src/kn/interchange/inventree/imports/`: `source.py` (admission), `acquire.py` and
 `pages.py` (reading), `batch.py` (archive), `identify.py`, `objects.py` and `matched.py` (identity),
-`statements.py`, `claims.py`, `wire.py` and `echo.py` (claims), `ledger.py`, `fingerprint.py`,
-`report.py`, `load.py`, `apply.py` and `runner.py`. `kn.engine.runner` sends `adapter_api` profiles
-there, and `kn.engine.replay` restores `inventree-import` batches.
+`statements.py`, `claims.py`, `wire.py` and `echo.py` (claims), `native.py`, `classify.py`,
+`classify_rows.py` and `semantic_store.py` (categories, tags and reviewed classification),
+`ledger.py`, `fingerprint.py`, `report.py`, `load.py`, `apply.py` and `runner.py`.
+`kn.interchange.inventree.crosswalks` reads the reviewed file. `kn.engine.runner` sends
+`adapter_api` profiles there, and `kn.engine.replay` restores `inventree-import` batches.
 
 ```bash
 source scripts/shared/common.sh && kn_load_env
 uv run pytest tests/interchange/inventree/test_import_reading.py \
-  tests/interchange/inventree/test_import_rules.py
+  tests/interchange/inventree/test_import_rules.py \
+  tests/interchange/inventree/test_native.py
 kn_db_test_env && uv run pytest tests/integration/test_inventree_import.py \
-  tests/integration/test_inventree_matching.py tests/integration/test_inventree_run.py
+  tests/integration/test_inventree_matching.py tests/integration/test_inventree_run.py \
+  tests/integration/test_inventree_categories.py
 make test-inventree
 ```
 
 The integration tests use a scripted instance that answers from
 `tests/fixtures/inventree/import-570.json`, the list results recorded from the seeded test stack
-without user details and company contact fields. `make test-inventree` runs the same import against
-the live test stack, rebuilds offline and confirms a missing object with a real 404.
+without user details and company contact fields. The scripted instance omits part and
+supplier-part tags unless the request asks for them. `make test-inventree` runs the same import
+against the live test stack, rebuilds offline and confirms a missing object with a real 404.
 
 An import loads about 50 claims a second on the development host: 3010 claims of 160 synthetic parts
 took 77 seconds with profiling. The time goes to the engine's row-by-row evidence writes, not to
@@ -616,9 +654,14 @@ make test-inventree
   import loads everything again, which adds sightings and match records to the identity journal.
 - Templates are matched to dictionary and interchange fields by their exact name. Whatever KN
   creates in InvenTree must use those names.
-- Part categories and tags are listed but not imported: the adapter profile names them unmapped,
-  and no analyst crosswalk exists yet. `inventree-category-tag-import` reads them as native concepts
-  and entity tags.
+- Categories and tags are imported as native concepts and entity tags. A KN classification
+  appears only after a reviewed row in `interchange/inventree/crosswalks.yaml`. The file has no
+  row until a person reviews one. SKOS export still reads reviewed seeds, so a native instance
+  scheme is not exported by `kn vocabulary export`. Reopen SKOS export when a consumer needs
+  those schemes.
+- InvenTree 1.7.6 omits `tags` on part and supplier-part lists and retrieves unless `tags=true`.
+  The schema declares that parameter for parts, and not for supplier parts. The import sends it
+  anyway, because the live API returns the names.
 - Stock items and locations are not mapped, also when an instance profile allows `stock`: the
   interchange contract observes only the stock of supplier offers. Reopen when the contract has a
   class for the stock of a part.

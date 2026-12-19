@@ -94,7 +94,7 @@ operations:
   - resource: part
     operation: list
     fields: [pk, IPN, name, description, category, revision, revision_of, units, link, active, consumable, is_template, variant_of]
-    filters: [IPN, category, active, tag_name, created_after, ordering]
+    filters: [IPN, category, active, tag_name, tags, created_after, ordering]
 
   - resource: part_category
     operation: list
@@ -237,6 +237,9 @@ resources:
       - {native: [description], reason: "The supplier's wording for the part; the supply model describes the manufacturer part"}
       - {native: [MPN, pack_quantity_native], reason: "Derived from the manufacturer part and from pack_quantity"}
       - {native: [updated], reason: "Change cursor"}
+    # The list schema does not declare tags; tags=true still returns them.
+    semantic: [tags]
+    query: {tags: "true"}
 
   - resource: supplier_price_break
     endpoint: /api/company/price-break/
@@ -342,21 +345,22 @@ resources:
     model: part
     cursor: {strategy: full_listing}
     unmapped:
-      - {native: [IPN, name, description, revision, revision_of, variant_of, units, link, active, consumable, is_template, category], reason: "The owner's internal part; its names and revisions are not those of the manufacturer"}
+      - {native: [IPN, name, description, revision, revision_of, variant_of, units, link, active, consumable, is_template], reason: "The owner's internal part; its names and revisions are not those of the manufacturer"}
+    # The list schema does not declare tags; tags=true still returns them.
+    semantic: [category, tags]
+    query: {tags: "true"}
 
   - resource: part_category
     endpoint: /api/part/category/
     binding: none
     cursor: {strategy: full_listing}
-    unmapped:
-      - {native: [name, description, parent, level, pathstring, structural], reason: "An analyst crosswalk maps categories to concepts of a KN scheme"}
+    semantic: [name, description, parent, level, pathstring, structural]
 
   - resource: tag
     endpoint: /api/tag/
     binding: none
     cursor: {strategy: full_listing}
-    unmapped:
-      - {native: [name, slug], reason: "Tags map to tag concepts, not to supply fields"}
+    semantic: [name, slug]
 
 excluded:
   - {resource: stock_item, reason: "Stock of the owner's parts; the contract observes only the stock of supplier offers"}

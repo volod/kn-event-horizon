@@ -1,0 +1,4 @@
+# Reviewed analyst crosswalks from an InvenTree category to a KN classification concept.
+# An import never infers a mapping from a name. Add a row only after review.
+format: kn.inventree.crosswalks.v1
+crosswalks: []
