@@ -22,7 +22,13 @@ from kn.evidence.records import (
     validity,
 )
 from kn.evidence.values import Missing, Value, value_columns
-from kn.evidence.vocabulary import AssertionType, ChangeKind, EvidenceClass, LocatorKind
+from kn.evidence.vocabulary import (
+    AssertionType,
+    ChangeKind,
+    EvidenceClass,
+    LocatorKind,
+    RevisionKind,
+)
 from kn.i18n.data import TextVariant
 from kn.identity.model import KnId
 from kn.review.model import Digest, Instant, Text
@@ -80,7 +86,7 @@ class Claim(Record):
     TABLE: ClassVar[str] = "claims"
     KEY: ClassVar[str] = "claim_key"
     # Scalar claims keep their original content keys.
-    KEY_OMIT_NULL: ClassVar[frozenset[str]] = frozenset({"source_item_key"})
+    KEY_OMIT_NULL: ClassVar[frozenset[str]] = frozenset({"source_item_key", "revision_kind"})
 
     kn_id: KnId
     field_id: Text
@@ -92,6 +98,7 @@ class Claim(Record):
     change_set_id: Digest | None = None
     change_kind: ChangeKind
     supersedes: Digest | None = None
+    revision_kind: RevisionKind | None = Field(default=None, exclude_if=lambda value: value is None)
     decision_ref: Text | None = None
     evidence: Evidence
     original_value: SourceString | None = None
@@ -120,8 +127,10 @@ class Claim(Record):
             raise ValueError("an emptied field, and only it, gives a source_empty claim")
         if (self.change_kind == "decided") != (self.decision_ref is not None):
             raise ValueError("a decided claim, and only it, names its review decision")
-        if (self.change_kind in {"changed", "emptied"}) != (self.supersedes is not None):
-            raise ValueError("a changed or emptied claim, and only it, names its predecessor")
+        if self.change_kind in {"changed", "emptied"} and self.supersedes is None:
+            raise ValueError("a changed or emptied claim names its predecessor")
+        if self.change_kind == "added" and self.supersedes is not None:
+            raise ValueError("an added claim does not name a predecessor")
         if self.source_id != self.evidence.source_id:
             raise ValueError("a claim and its evidence name one source")
         if self.evidence.fetched_at > self.recorded_at:
@@ -141,6 +150,7 @@ class Claim(Record):
             "change_set_id": self.change_set_id,
             "change_kind": self.change_kind,
             "supersedes": self.supersedes,
+            "revision_kind": self.revision_kind,
             "decision_ref": self.decision_ref,
             "evidence_id": self.evidence.key,
             "fetch_id": self.evidence.fetch_id,

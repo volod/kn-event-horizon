@@ -2,7 +2,7 @@
   "sources": [
     {
       "meta": {
-        "contract_digest": "753ddd4d1c310c7d62390428a96507352a86f0cbdf99dfcf5dba4c1979fc7a61",
+        "contract_digest": "fea5bee227c1db2a3e931a1f7c503ba78b083316eab5d0db9009d65adf96a37d",
         "contract_id": "kn.core.evidence"
       },
       "name": "evidence",
@@ -734,6 +734,17 @@
               "name": "supersedes"
             },
             {
+              "description": "Whether a successor corrects its predecessor or schedules a later change; null means correction",
+              "meta": {
+                "enum": [
+                  "correction",
+                  "scheduled"
+                ],
+                "fieldId": "evidence.claims.revision_kind"
+              },
+              "name": "revision_kind"
+            },
+            {
               "description": "Review decision that produced an owner-entered claim",
               "meta": {
                 "fieldId": "evidence.claims.decision_ref"
@@ -1046,6 +1057,7 @@
                 "evidence.claims.change_set_id",
                 "evidence.claims.change_kind",
                 "evidence.claims.supersedes",
+                "evidence.claims.revision_kind",
                 "evidence.claims.decision_ref",
                 "evidence.claims.evidence_id",
                 "evidence.claims.fetch_id",

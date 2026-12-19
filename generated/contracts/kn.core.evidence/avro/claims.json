@@ -118,6 +118,22 @@
     {
       "default": null,
       "kn.extensions": {
+        "enum": [
+          "correction",
+          "scheduled"
+        ],
+        "fieldId": "evidence.claims.revision_kind"
+      },
+      "kn.fieldId": "evidence.claims.revision_kind",
+      "name": "revision_kind",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
         "fieldId": "evidence.claims.decision_ref"
       },
       "kn.fieldId": "evidence.claims.decision_ref",
@@ -555,7 +571,7 @@
       }
     }
   ],
-  "kn.contractDigest": "753ddd4d1c310c7d62390428a96507352a86f0cbdf99dfcf5dba4c1979fc7a61",
+  "kn.contractDigest": "fea5bee227c1db2a3e931a1f7c503ba78b083316eab5d0db9009d65adf96a37d",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "evidence": {
@@ -583,6 +599,7 @@
         "evidence.claims.change_set_id",
         "evidence.claims.change_kind",
         "evidence.claims.supersedes",
+        "evidence.claims.revision_kind",
         "evidence.claims.decision_ref",
         "evidence.claims.evidence_id",
         "evidence.claims.fetch_id",

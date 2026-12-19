@@ -36,28 +36,6 @@ archive.
 
 ### Space domain model -- `space-model`
 
-#### evidence-scheduled-supersession
-
-A known future change, such as a new tariff, must not hide the value that still applies.
-
-- Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
-- Agent status: CLEAR
-- Dependencies: none.
-- User-visible outcome: Claim reads and canonical selection at an explicit valid time return the
-  value in force at that time, including a scheduled change from the same or another source.
-- Scope boundary: `claims_as_of` and canonical selection at an explicit valid time. Fact
-  projection, `facts_current_idx` and current-view readers stay unchanged. Each successor
-  carries `revision_kind` (`correction` or `scheduled`) from its mapping rule, curated row or
-  review decision; unknown means `correction`.
-- Data and artifact paths: `src/kn/evidence/`, `tests/evidence/`.
-- Execution path: Add failing regressions for every case in [selection at a valid
-  time](../design/spec.md#selection-at-a-valid-time), then filter eligibility by validity before
-  ranking and keep a scheduled successor from retiring its predecessor early.
-- Acceptance gates: Every listed case returns its stated result, including a future-effective
-  claim from another source under `latest_observed`, a corrected effective date and a
-  postponed change. A query without a valid time is unchanged. Two rebuilds select identically.
-- Documentation target: [Evidence model](current/evidence-model.md).
-
 #### evidence-origin-corroboration
 
 Two outlets copying one report must not make a claim look independently confirmed.
@@ -83,7 +61,7 @@ Investigations and space sources both build on the space model and its time sema
 
 - Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
 - Agent status: CLEAR
-- Requires: `evidence-scheduled-supersession`, `evidence-origin-corroboration`
+- Requires: `evidence-origin-corroboration`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Space sources and topic investigations consume a verified space model. The

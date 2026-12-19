@@ -84,6 +84,7 @@ CREATE TABLE evidence.claims (
 	change_set_id TEXT,
 	change_kind TEXT NOT NULL,
 	supersedes TEXT,
+	revision_kind TEXT,
 	decision_ref TEXT,
 	evidence_id TEXT NOT NULL,
 	fetch_id TEXT NOT NULL,
@@ -117,6 +118,7 @@ CREATE TABLE evidence.claims (
 	recorded_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	CONSTRAINT pk_claims PRIMARY KEY (claim_key),
 	CONSTRAINT ck_claims_change_kind_enum CHECK (change_kind IN ('added', 'changed', 'emptied', 'decided')),
+	CONSTRAINT ck_claims_revision_kind_enum CHECK (revision_kind IN ('correction', 'scheduled')),
 	CONSTRAINT ck_claims_value_date_precision CHECK (value_date ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
 	CONSTRAINT ck_claims_missing_reason_enum CHECK (missing_reason IN ('source_empty', 'not_found', 'not_disclosed', 'requires_vendor_quote', 'cannot_verify', 'not_applicable')),
 	CONSTRAINT ck_claims_assertion_type_enum CHECK (assertion_type IN ('declared', 'observed', 'derived', 'reported')),
@@ -399,6 +401,8 @@ COMMENT ON COLUMN evidence.claims.change_set_id IS 'Identity change set that pro
 COMMENT ON COLUMN evidence.claims.change_kind IS 'Change that produced the claim';
 
 COMMENT ON COLUMN evidence.claims.supersedes IS 'Earlier claim of the same record and field';
+
+COMMENT ON COLUMN evidence.claims.revision_kind IS 'Whether a successor corrects its predecessor or schedules a later change; null means correction';
 
 COMMENT ON COLUMN evidence.claims.decision_ref IS 'Review decision that produced an owner-entered claim';
 

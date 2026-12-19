@@ -25,6 +25,7 @@ ENUMS = {
     ("claims", "assertion_type"): vocabulary.AssertionType,
     ("claims", "evidence_class"): vocabulary.EvidenceClass,
     ("claims", "change_kind"): vocabulary.ChangeKind,
+    ("claims", "revision_kind"): vocabulary.RevisionKind,
     ("claims", "event_precision"): vocabulary.TimePrecision,
     ("evidence_records", "locator_kind"): vocabulary.LocatorKind,
     ("text_translations", "method"): vocabulary.TranslationMethod,

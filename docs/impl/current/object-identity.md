@@ -281,7 +281,8 @@ updated time field, and `fetch` otherwise.
 Versions of one record order by the numeric source version or the source updated time, then fetch
 time, then version text. A source without a version gets one version per fetch. Each field hash
 covers the typed value, original value, original unit, conditions and any stated times with their
-precision. An empty statement hashes alike whatever its original text. A set member key hashes
+precision. A `scheduled` revision kind is part of that hash; `correction` and an omitted kind
+hash alike. An empty statement hashes alike whatever its original text. A set member key hashes
 its normalized typed value and conditions. Original text, unit conversion rule, times and locators
 do not affect member identity. Each set hash binds the ordered list of member keys and their
 reading hashes, so source list order has no effect. Partial versions compare stated fields or
@@ -290,7 +291,7 @@ members with their latest claims:
 | Class | Condition | Evidence rows |
 | --- | --- | --- |
 | `added` | First claim for a field or member | New claim |
-| `changed` | Reading hash changed, or a removed member reappears | New claim superseding the record's previous claim |
+| `changed` | Reading hash changed, or a removed member reappears | New claim superseding the record's previous claim, keeping the reading's `revision_kind` |
 | `unchanged` | The same hash as the previous claim | Confirmation of that claim with the new version, fetch and observed time |
 | `emptied` | A scalar field is stated empty after a value | New `source_empty` claim superseding the previous one |
 | `removed` | A stated set omits a previously supported member | New `source_empty` claim superseding only this record's claim for the member |

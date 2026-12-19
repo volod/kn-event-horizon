@@ -23,7 +23,7 @@ from kn.identity.matching.observe import Key, Reading
 from kn.identity.model import SourceKey
 from kn.identity.tracking.delivery import Statement
 from tests.contracts.test_lint import EXAMPLES
-from tests.engine.mapping_fixtures import FETCHED, SOURCE, context, native, rules
+from tests.engine.mapping_fixtures import FETCHED, SOURCE, context, mapping, native, rules
 
 
 def mapped(**changes: object) -> MappedRecord:
@@ -178,3 +178,37 @@ def test_valid_to_follows_valid_from() -> None:
     statement = record.delivery.statements[0]
     assert statement.valid_to is not None and statement.valid_from is not None
     assert statement.valid_to.at - statement.valid_from.at > timedelta(0)
+
+
+def test_mapping_and_curated_rows_set_revision_kind() -> None:
+    declared = rules(
+        fields=[
+            *mapping()["fields"][:1],
+            {
+                "native": "mass",
+                "field_id": "fixture.record.mass",
+                "unit": "g",
+                "revision_kind": "scheduled",
+            },
+            *mapping()["fields"][2:],
+        ]
+    )
+    mapped_rule = map_record(
+        declared, context(), NativeRecord("/records/0", native(), "uk", "satellite")
+    )
+    assert isinstance(mapped_rule, MappedRecord)
+    assert mass_statement(mapped_rule).revision_kind == "scheduled"
+    curated = map_record(
+        rules(),
+        context(),
+        NativeRecord("/records/0", native(revision_kind="scheduled"), "uk", "satellite"),
+    )
+    assert isinstance(curated, MappedRecord)
+    mass = next(
+        item for item in curated.delivery.statements if item.field_id == "fixture.record.mass"
+    )
+    assert mass.revision_kind == "scheduled"
+    unknown = NativeRecord("/records/0", native(revision_kind="later"), "uk", "satellite")
+    assert problems(unknown) == (Problem("value_invalid", "revision_kind"),)
+    omitted = mapped()
+    assert mass_statement(omitted).revision_kind is None

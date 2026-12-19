@@ -3,27 +3,28 @@
 `knowledge_time` asks what KN had recorded at that instant; None asks for the current view.
 `valid_time` asks what held at that instant; None applies no validity filter. Intervals are
 half-open. A null validity bound is unknown or open, so it never excludes a row.
+At an explicit valid time a scheduled successor retires its predecessor only from the start of
+its correction chain; a query without a valid time keeps latest-recorded supersession.
 """
 
 from datetime import datetime
 
 import sqlalchemy as sa
 
+from kn.evidence.supersession import SCHEDULED
 from kn.review.model import utc
 
 
 def claims_as_of(
     claims: sa.Table, knowledge_time: datetime | None = None, valid_time: datetime | None = None
 ) -> sa.Select[tuple[object, ...]]:
-    """Recorded claims that no recorded successor of the same record had superseded."""
-    successor = claims.alias("successor")
-    replaced = sa.select(successor.c.claim_key).where(successor.c.supersedes == claims.c.claim_key)
-    clauses: list[sa.ColumnElement[bool]] = [_valid(claims, valid_time)]
+    """Recorded claims in force at the valid time, or the latest-recorded current claims."""
+    clauses: list[sa.ColumnElement[bool]] = [
+        _valid(claims, valid_time),
+        ~_retired(claims, knowledge_time, valid_time),
+    ]
     if knowledge_time is not None:
-        known = utc(knowledge_time)
-        clauses.append(claims.c.recorded_at <= known)
-        replaced = replaced.where(successor.c.recorded_at <= known)
-    clauses.append(~replaced.exists())
+        clauses.append(claims.c.recorded_at <= utc(knowledge_time))
     return (
         sa.select(claims)
         .where(*clauses)
@@ -54,6 +55,58 @@ def relations_as_of(
         .where(known, _valid(relations, valid_time))
         .order_by(relations.c.relation_key, relations.c.assertion_id)
     )
+
+
+def _retired(
+    claims: sa.Table, knowledge_time: datetime | None, valid_time: datetime | None
+) -> sa.ColumnElement[bool]:
+    successor = claims.alias("successor")
+    replaced = sa.select(successor.c.claim_key).where(successor.c.supersedes == claims.c.claim_key)
+    if knowledge_time is not None:
+        replaced = replaced.where(successor.c.recorded_at <= utc(knowledge_time))
+    if valid_time is None:
+        return replaced.exists()
+    instant = utc(valid_time)
+    correction = replaced.where(_correction(successor))
+    starts = _schedule_starts(claims, knowledge_time)
+    scheduled = (
+        replaced.where(successor.c.revision_kind == SCHEDULED)
+        .where(starts.c.root == successor.c.claim_key)
+        .where(sa.or_(starts.c.valid_from.is_(None), starts.c.valid_from <= instant))
+    )
+    return sa.or_(correction.exists(), scheduled.exists())
+
+
+def _schedule_starts(claims: sa.Table, knowledge_time: datetime | None) -> sa.Subquery:
+    """Correction-chain heads of scheduled claims, with the valid-from that starts the cut."""
+    known = [] if knowledge_time is None else [claims.c.recorded_at <= utc(knowledge_time)]
+    heads = (
+        sa.select(
+            claims.c.claim_key.label("root"),
+            claims.c.claim_key.label("head"),
+            claims.c.valid_from.label("valid_from"),
+        )
+        .where(claims.c.revision_kind == SCHEDULED, *known)
+        .cte("schedule_heads", recursive=True)
+    )
+    successor = claims.alias("correction")
+    walk_known = [] if knowledge_time is None else [successor.c.recorded_at <= utc(knowledge_time)]
+    walk = sa.select(heads.c.root, successor.c.claim_key, successor.c.valid_from).where(
+        successor.c.supersedes == heads.c.head, _correction(successor), *walk_known
+    )
+    chain = heads.union_all(walk)
+    nxt = claims.alias("next_correction")
+    nxt_known = [] if knowledge_time is None else [nxt.c.recorded_at <= utc(knowledge_time)]
+    continued = (
+        sa.select(nxt.c.claim_key)
+        .where(nxt.c.supersedes == chain.c.head, _correction(nxt), *nxt_known)
+        .exists()
+    )
+    return sa.select(chain.c.root, chain.c.valid_from).where(~continued).subquery()
+
+
+def _correction(table: sa.FromClause) -> sa.ColumnElement[bool]:
+    return sa.or_(table.c.revision_kind.is_(None), table.c.revision_kind != SCHEDULED)
 
 
 def _interval(

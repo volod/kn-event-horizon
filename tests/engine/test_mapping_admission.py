@@ -13,6 +13,10 @@ from tests.engine.mapping_fixtures import mapping
     [
         ({"fields": [{"native": "mass", "field_id": "x.mass", "unit": "furlong"}]}, "unit"),
         (
+            {"fields": [{"native": "mass", "field_id": "x.mass", "revision_kind": "later"}]},
+            "revision_kind",
+        ),
+        (
             {"fields": [{"native": "mass", "field_id": "x.mass", "unit": "g", "type": "text"}]},
             "type",
         ),

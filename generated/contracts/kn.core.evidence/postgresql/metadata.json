@@ -1,5 +1,5 @@
 {
-  "contract_digest": "753ddd4d1c310c7d62390428a96507352a86f0cbdf99dfcf5dba4c1979fc7a61",
+  "contract_digest": "fea5bee227c1db2a3e931a1f7c503ba78b083316eab5d0db9009d65adf96a37d",
   "contract_version": "1.0.0",
   "schema": "evidence",
   "tables": {
@@ -518,6 +518,10 @@
           "name": "ck_claims_published_time_presence"
         },
         {
+          "expression": "evidence.claims.revision_kind IN ('correction', 'scheduled')",
+          "name": "ck_claims_revision_kind_enum"
+        },
+        {
           "expression": "num_nonnulls(evidence.claims.value_text, evidence.claims.value_language) IN (0, 2)",
           "name": "ck_claims_text_language_presence"
         },
@@ -614,6 +618,12 @@
         {
           "comment": "Earlier claim of the same record and field",
           "name": "supersedes",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Whether a successor corrects its predecessor or schedules a later change; null means correction",
+          "name": "revision_kind",
           "nullable": true,
           "type": "TEXT"
         },

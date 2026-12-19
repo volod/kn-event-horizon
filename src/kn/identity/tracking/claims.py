@@ -103,6 +103,7 @@ def _claim(
         published=item.published,
         valid_from=item.valid_from,
         valid_to=item.valid_to,
+        revision_kind=item.revision_kind if supersedes is not None else None,
         observed_at=delivery.observed_at,
         recorded_at=recorded_at,
     )

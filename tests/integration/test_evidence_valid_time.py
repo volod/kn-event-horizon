@@ -1,0 +1,130 @@
+"""PostgreSQL claim reads at an explicit valid time keep the value still in force."""
+
+from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
+
+import pytest
+import sqlalchemy as sa
+
+from kn.evidence.asof import claims_as_of
+from kn.evidence.model import Claim
+from kn.evidence.records import Time
+from kn.evidence.store import evidence_tables, record
+from kn.evidence.values import NumberValue
+from kn.review.model import digest
+from tests.evidence.fixtures import VERSION_2, claim, evidence
+from tests.integration.harness import IntegrationDatabase, ScratchSchemas
+
+Tables = dict[str, sa.Table]
+JAN = datetime(2026, 1, 1, tzinfo=UTC)
+FEB = datetime(2026, 2, 1, tzinfo=UTC)
+MAR = datetime(2026, 3, 1, tzinfo=UTC)
+APR = datetime(2026, 4, 1, tzinfo=UTC)
+MID_FEB = datetime(2026, 2, 15, tzinfo=UTC)
+MID_MAR = datetime(2026, 3, 15, tzinfo=UTC)
+MID_APR = datetime(2026, 4, 15, tzinfo=UTC)
+VERSION_3 = digest(["version", 3])
+
+
+@pytest.fixture
+def evidence_db(
+    integration_database: IntegrationDatabase, scratch_schemas: ScratchSchemas
+) -> Iterator[tuple[sa.Engine, Tables]]:
+    tables = evidence_tables(scratch_schemas.schema("evidence_valid_time"))
+    model = next(iter(tables.values())).metadata
+    engine = sa.create_engine("postgresql+psycopg://", creator=integration_database.connect)
+    with engine.begin() as connection:
+        model.create_all(connection)
+    try:
+        yield engine, tables
+    finally:
+        with engine.begin() as connection:
+            model.drop_all(connection)
+        engine.dispose()
+
+
+def _at(instant: datetime) -> Time:
+    return Time(at=instant, precision="month")
+
+
+def _first() -> Claim:
+    recorded = JAN + timedelta(minutes=1)
+    return claim(
+        valid_from=_at(JAN),
+        observed_at=JAN,
+        recorded_at=recorded,
+        evidence=evidence(fetched_at=JAN, recorded_at=recorded),
+    )
+
+
+def _successor(previous: Claim, *, recorded: datetime, fetch: str, **changes: object) -> Claim:
+    stamped = recorded + timedelta(minutes=1)
+    changes.setdefault("source_version_id", VERSION_2)
+    return claim(
+        change_kind="changed",
+        supersedes=previous.key,
+        original_value="1300 kg",
+        value=NumberValue(number=Decimal("1300"), normalized_unit="kg", conversion_rule="identity"),
+        observed_at=recorded,
+        recorded_at=stamped,
+        evidence=evidence(fetch_id=fetch, fetched_at=recorded, recorded_at=stamped),
+        **changes,
+    )
+
+
+def _keys(
+    engine: sa.Engine,
+    tables: Tables,
+    rows: list[Claim],
+    valid: datetime | None,
+    known: datetime | None = None,
+) -> list[str]:
+    with engine.connect() as connection, connection.begin() as transaction:
+        record(connection, rows, tables)
+        found = [
+            row["claim_key"]
+            for row in connection.execute(claims_as_of(tables["claims"], known, valid)).mappings()
+        ]
+        transaction.rollback()
+    return found
+
+
+def test_claims_as_of_keeps_a_scheduled_predecessor_until_the_change_starts(
+    evidence_db: tuple[sa.Engine, Tables],
+) -> None:
+    engine, tables = evidence_db
+    first = _first()
+    second = _successor(
+        first, recorded=FEB, fetch="fetch-2", revision_kind="scheduled", valid_from=_at(MAR)
+    )
+    rows = [first, second]
+    assert _keys(engine, tables, rows, MID_FEB) == [first.key]
+    assert _keys(engine, tables, rows, MID_MAR) == [second.key]
+    assert _keys(engine, tables, rows, None) == [second.key]
+    assert _keys(engine, tables, rows, MID_MAR, known=JAN + timedelta(days=10)) == [first.key]
+
+
+def test_claims_as_of_applies_a_correction_and_a_postponed_schedule(
+    evidence_db: tuple[sa.Engine, Tables],
+) -> None:
+    engine, tables = evidence_db
+    first = _first()
+    moved = _successor(
+        first, recorded=FEB, fetch="fetch-2", revision_kind="correction", valid_from=_at(MAR)
+    )
+    scheduled = _successor(
+        first, recorded=FEB, fetch="fetch-2", revision_kind="scheduled", valid_from=_at(MAR)
+    )
+    postponed = _successor(
+        scheduled,
+        recorded=FEB + timedelta(days=10),
+        fetch="fetch-3",
+        revision_kind="correction",
+        source_version_id=VERSION_3,
+        valid_from=_at(APR),
+    )
+    assert _keys(engine, tables, [first, moved], MID_FEB) == []
+    history = [first, scheduled, postponed]
+    assert _keys(engine, tables, history, MID_MAR) == [first.key]
+    assert _keys(engine, tables, history, MID_APR) == [postponed.key]
