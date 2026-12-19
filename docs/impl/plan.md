@@ -36,44 +36,6 @@ archive.
 
 ### Space domain model -- `space-model`
 
-#### space-domain-contracts
-
-Canonical space tables must represent the preserved source examples without conflating their meanings.
-
-- Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
-- Agent status: CLEAR
-- Execution stage: MODEL
-- Dependencies: [Space domain model](../design/domains/space.md#domain-model) and the initial
-  [space example dataset](current/data-contracts.md#source-preservation-and-import).
-- User-visible outcome: The `space` schema holds every pilot table, with claim links,
-  coverage-kind and availability vocabularies, and space selection policies.
-- Scope boundary: Contracts, domain policies, and fixtures. No source parsers.
-  Adopt common identity, evidence and verification traits and declare extension points for source
-  mappings. SQL/fixture rebuilds validate this task without a running ingestion pipeline.
-  Resolve the physical/field-ID boundary between existing SATCOM snapshot projections and
-  canonical space tables now. Never register two contracts over the same table or reinterpret
-  imported rows as canonical facts. Any required internal rename has an explicit adapter/backfill
-  mapping that preserves all source files, cells and snapshot identifiers. Add the
-  `delivery_path_segment`, `maturity_assessment` and `system_band_assignment` tables.
-  Decide whether space ODCS contracts are package resources or load through a reviewed
-  registry path rule for `domains/space/contracts/`.
-- Data and artifact paths: `domains/space/contracts/`, `src/kn/domains/space/`,
-  `tests/domains/space/`.
-- Execution path: Write the contracts from the design page, add the missing ontology classes as
-  reviewed seed rows as needed, compile, and rebuild. Resolve the two pending seed relations
-  (regulatory Activity and EUSPA concept endpoints) without conflating classes and concepts.
-- Acceptance gates: Every table compiles and rebuilds. Fixtures prove that planned and actual
-  launches, cataloged and operational status, and recurring and one-time tariff amounts cannot be
-  stored in the same field. Reuse the real SATCOM mixture to preserve model versus individual
-  spacecraft identity, mass bases, claim qualifiers, financial bases and missing reasons.
-  A band assignment fills exactly one matrix cell, the maturity ladder has no commercial
-  stage, and current and historical-peak maturity stay separate. A reviewed derived IEEE band
-  field places each assignment by its center frequency, with lineage. The
-  `visibility_statistic`, `space_weather_observation` and `space_weather_alert` tables keep
-  geometry, forecasts and observations apart from coverage and from each other.
-- Documentation target: A new `current/space-domain.md` page listed in the
-  [areas index](current.md#areas).
-
 #### evidence-scheduled-supersession
 
 A known future change, such as a new tariff, must not hide the value that still applies.
@@ -121,8 +83,7 @@ Investigations and space sources both build on the space model and its time sema
 
 - Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
 - Agent status: CLEAR
-- Requires: `space-domain-contracts`, `evidence-scheduled-supersession`,
-  `evidence-origin-corroboration`
+- Requires: `evidence-scheduled-supersession`, `evidence-origin-corroboration`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Space sources and topic investigations consume a verified space model. The

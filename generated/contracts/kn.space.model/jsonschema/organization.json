@@ -1,0 +1,261 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "fact_digest": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.organization.fact_digest"
+      }
+    },
+    "jurisdiction": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.organization.jurisdiction",
+            "updatePolicy": {
+              "emptyValueHandling": "review",
+              "freshnessSeconds": 0,
+              "minimumEvidenceClass": "secondary",
+              "minimumSourceRank": "third_party",
+              "mode": "priority",
+              "priorityCriteria": [
+                "source_rank",
+                "evidence_class",
+                "data_time"
+              ],
+              "timeBasis": "published",
+              "valueTolerance": 0
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "kn_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.organization.kn_id"
+      }
+    },
+    "legal_id_scheme": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.organization.legal_id_scheme",
+            "updatePolicy": {
+              "emptyValueHandling": "review",
+              "freshnessSeconds": 0,
+              "minimumEvidenceClass": "secondary",
+              "minimumSourceRank": "third_party",
+              "mode": "fixed",
+              "priorityCriteria": [
+                "source_rank",
+                "evidence_class",
+                "data_time"
+              ],
+              "timeBasis": "published",
+              "valueTolerance": 0
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "legal_id_value": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.organization.legal_id_value",
+            "updatePolicy": {
+              "emptyValueHandling": "review",
+              "freshnessSeconds": 0,
+              "minimumEvidenceClass": "secondary",
+              "minimumSourceRank": "third_party",
+              "mode": "fixed",
+              "priorityCriteria": [
+                "source_rank",
+                "evidence_class",
+                "data_time"
+              ],
+              "timeBasis": "published",
+              "valueTolerance": 0
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "legal_name": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.organization.legal_name",
+            "updatePolicy": {
+              "emptyValueHandling": "review",
+              "freshnessSeconds": 0,
+              "minimumEvidenceClass": "secondary",
+              "minimumSourceRank": "third_party",
+              "mode": "priority",
+              "priorityCriteria": [
+                "source_rank",
+                "evidence_class",
+                "data_time"
+              ],
+              "timeBasis": "published",
+              "valueTolerance": 0
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "lifecycle": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.organization.lifecycle",
+            "updatePolicy": {
+              "emptyValueHandling": "review",
+              "freshnessSeconds": 86400,
+              "minimumEvidenceClass": "secondary",
+              "minimumSourceRank": "third_party",
+              "mode": "latest_observed",
+              "priorityCriteria": [
+                "source_rank",
+                "evidence_class",
+                "data_time"
+              ],
+              "timeBasis": "observed",
+              "valueTolerance": 0
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "projected_at": {
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.organization.projected_at"
+      }
+    },
+    "website": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.organization.website",
+            "updatePolicy": {
+              "emptyValueHandling": "review",
+              "freshnessSeconds": 0,
+              "minimumEvidenceClass": "secondary",
+              "minimumSourceRank": "third_party",
+              "mode": "priority",
+              "priorityCriteria": [
+                "source_rank",
+                "evidence_class",
+                "data_time"
+              ],
+              "timeBasis": "published",
+              "valueTolerance": 0
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "kn_id",
+    "projected_at",
+    "fact_digest"
+  ],
+  "type": "object",
+  "x-kn": {
+    "entityClass": "space.ontology.Organization",
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "space.organization.kn_id",
+        "space.organization.legal_name",
+        "space.organization.jurisdiction",
+        "space.organization.legal_id_scheme",
+        "space.organization.legal_id_value",
+        "space.organization.website",
+        "space.organization.lifecycle",
+        "space.organization.projected_at",
+        "space.organization.fact_digest"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "identity": {
+      "attributes": [
+        {
+          "authority": "source_qualified",
+          "comparator": "normalized_exact",
+          "fieldId": "space.organization.legal_id_value",
+          "normalizer": "upper-identifier-v1"
+        },
+        {
+          "authority": "weak",
+          "comparator": "graded_string",
+          "fieldId": "space.organization.legal_name",
+          "normalizer": "legal-name-v1"
+        },
+        {
+          "authority": "weak",
+          "comparator": "graded_string",
+          "fieldId": "space.organization.jurisdiction",
+          "normalizer": "legal-name-v1"
+        }
+      ],
+      "externalKeys": [
+        {
+          "authority": "authoritative",
+          "fields": [
+            "kn_id"
+          ],
+          "namespace": "kn"
+        }
+      ],
+      "matchProfile": "identity.space_organization",
+      "sourceRecordKey": [
+        "kn_id"
+      ],
+      "strategy": "uuidv7"
+    },
+    "lineageRefs": [
+      {
+        "dataset": "kn.core.evidence.canonical_facts",
+        "mapping": "space.canonical-projection-v1"
+      }
+    ],
+    "temporalProfile": {
+      "asOf": "knowledge_time",
+      "nullSemantics": "unknown",
+      "recordedTime": "projected_at"
+    }
+  }
+}

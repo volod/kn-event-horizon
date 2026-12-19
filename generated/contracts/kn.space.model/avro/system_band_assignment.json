@@ -1,0 +1,367 @@
+{
+  "fields": [
+    {
+      "kn.extensions": {
+        "fieldId": "space.system_band_assignment.assignment_id"
+      },
+      "kn.fieldId": "space.system_band_assignment.assignment_id",
+      "name": "assignment_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.system_band_assignment.system_kn_id"
+      },
+      "kn.fieldId": "space.system_band_assignment.system_kn_id",
+      "name": "system_kn_id",
+      "type": "string"
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.system_band_assignment.frequency_low_hz",
+        "units": {
+          "conversionRule": "identity",
+          "normalizedUnit": "Hz",
+          "originalUnit": "Hz",
+          "quantityType": "frequency"
+        }
+      },
+      "kn.fieldId": "space.system_band_assignment.frequency_low_hz",
+      "name": "frequency_low_hz",
+      "type": [
+        "null",
+        {
+          "logicalType": "decimal",
+          "precision": 38,
+          "scale": 18,
+          "type": "bytes"
+        }
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.system_band_assignment.frequency_high_hz",
+        "units": {
+          "conversionRule": "identity",
+          "normalizedUnit": "Hz",
+          "originalUnit": "Hz",
+          "quantityType": "frequency"
+        }
+      },
+      "kn.fieldId": "space.system_band_assignment.frequency_high_hz",
+      "name": "frequency_high_hz",
+      "type": [
+        "null",
+        {
+          "logicalType": "decimal",
+          "precision": 38,
+          "scale": 18,
+          "type": "bytes"
+        }
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.system_band_assignment.band_concept"
+      },
+      "kn.fieldId": "space.system_band_assignment.band_concept",
+      "name": "band_concept",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "radio",
+          "optical"
+        ],
+        "fieldId": "space.system_band_assignment.medium"
+      },
+      "kn.fieldId": "space.system_band_assignment.medium",
+      "name": "medium",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "user_terminal",
+          "gateway",
+          "direct_to_device",
+          "telemetry_tracking_command",
+          "inter_satellite_link",
+          "positioning_navigation_timing"
+        ],
+        "fieldId": "space.system_band_assignment.role"
+      },
+      "kn.fieldId": "space.system_band_assignment.role",
+      "name": "role",
+      "type": "string"
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.system_band_assignment.use_qualifier"
+      },
+      "kn.fieldId": "space.system_band_assignment.use_qualifier",
+      "name": "use_qualifier",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "used",
+          "planned",
+          "unconfirmed"
+        ],
+        "fieldId": "space.system_band_assignment.status"
+      },
+      "kn.fieldId": "space.system_band_assignment.status",
+      "name": "status",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.system_band_assignment.basis"
+      },
+      "kn.fieldId": "space.system_band_assignment.basis",
+      "name": "basis",
+      "type": "string"
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.system_band_assignment.valid_from"
+      },
+      "kn.fieldId": "space.system_band_assignment.valid_from",
+      "name": "valid_from",
+      "type": [
+        "null",
+        {
+          "logicalType": "timestamp-micros",
+          "type": "long"
+        }
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.system_band_assignment.valid_to"
+      },
+      "kn.fieldId": "space.system_band_assignment.valid_to",
+      "name": "valid_to",
+      "type": [
+        "null",
+        {
+          "logicalType": "timestamp-micros",
+          "type": "long"
+        }
+      ]
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "HF",
+          "VHF",
+          "UHF",
+          "L",
+          "S",
+          "C",
+          "X",
+          "Ku",
+          "K",
+          "Ka",
+          "V",
+          "W",
+          "optical",
+          "unknown"
+        ],
+        "fieldId": "space.system_band_assignment.ieee_band"
+      },
+      "kn.fieldId": "space.system_band_assignment.ieee_band",
+      "name": "ieee_band",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.system_band_assignment.ieee_band_method"
+      },
+      "kn.fieldId": "space.system_band_assignment.ieee_band_method",
+      "name": "ieee_band_method",
+      "type": "string"
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.system_band_assignment.claim_id"
+      },
+      "kn.fieldId": "space.system_band_assignment.claim_id",
+      "name": "claim_id",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "enum": [
+          "source_empty",
+          "not_found",
+          "not_disclosed",
+          "requires_vendor_quote",
+          "cannot_verify",
+          "not_applicable",
+          "stale_elements",
+          "login",
+          "country_not_offered",
+          "no_advertised_value",
+          "source_blocked"
+        ],
+        "fieldId": "space.system_band_assignment.missing_reason"
+      },
+      "kn.fieldId": "space.system_band_assignment.missing_reason",
+      "name": "missing_reason",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.system_band_assignment.source_id"
+      },
+      "kn.fieldId": "space.system_band_assignment.source_id",
+      "name": "source_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.system_band_assignment.source_version_id"
+      },
+      "kn.fieldId": "space.system_band_assignment.source_version_id",
+      "name": "source_version_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.system_band_assignment.evidence_id"
+      },
+      "kn.fieldId": "space.system_band_assignment.evidence_id",
+      "name": "evidence_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "declared",
+          "observed",
+          "derived",
+          "reported"
+        ],
+        "fieldId": "space.system_band_assignment.assertion_type"
+      },
+      "kn.fieldId": "space.system_band_assignment.assertion_type",
+      "name": "assertion_type",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.system_band_assignment.observed_at"
+      },
+      "kn.fieldId": "space.system_band_assignment.observed_at",
+      "name": "observed_at",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.system_band_assignment.recorded_at"
+      },
+      "kn.fieldId": "space.system_band_assignment.recorded_at",
+      "name": "recorded_at",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    }
+  ],
+  "kn.contractDigest": "985487dad7a3ad5d4b9b5443f5341aeb4e4f6b9f0353f24f63adfc32d493a8e4",
+  "kn.contractVersion": "1.0.0",
+  "kn.extensions": {
+    "evidence": {
+      "assertionField": "assertion_type",
+      "minimumClass": "secondary",
+      "referenceFields": [
+        "evidence_id",
+        "source_version_id",
+        "observed_at"
+      ],
+      "required": true
+    },
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "space.system_band_assignment.assignment_id",
+        "space.system_band_assignment.system_kn_id",
+        "space.system_band_assignment.frequency_low_hz",
+        "space.system_band_assignment.frequency_high_hz",
+        "space.system_band_assignment.band_concept",
+        "space.system_band_assignment.medium",
+        "space.system_band_assignment.role",
+        "space.system_band_assignment.use_qualifier",
+        "space.system_band_assignment.status",
+        "space.system_band_assignment.basis",
+        "space.system_band_assignment.valid_from",
+        "space.system_band_assignment.valid_to",
+        "space.system_band_assignment.ieee_band",
+        "space.system_band_assignment.ieee_band_method",
+        "space.system_band_assignment.claim_id",
+        "space.system_band_assignment.missing_reason",
+        "space.system_band_assignment.source_id",
+        "space.system_band_assignment.source_version_id",
+        "space.system_band_assignment.evidence_id",
+        "space.system_band_assignment.assertion_type",
+        "space.system_band_assignment.observed_at",
+        "space.system_band_assignment.recorded_at"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "lineageRefs": [
+      {
+        "dataset": "kn.space.model",
+        "mapping": "space.ieee-band-v1"
+      }
+    ],
+    "presence": [
+      {
+        "fields": [
+          "frequency_low_hz",
+          "frequency_high_hz"
+        ],
+        "name": "frequency_pair",
+        "rule": "all_or_none"
+      }
+    ],
+    "temporalProfile": {
+      "asOf": "bitemporal",
+      "nullSemantics": "unknown",
+      "observedTime": "observed_at",
+      "recordedTime": "recorded_at"
+    }
+  },
+  "name": "system_band_assignment",
+  "namespace": "kn.space",
+  "type": "record"
+}

@@ -1,0 +1,334 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "assertion_type": {
+      "enum": [
+        "declared",
+        "observed",
+        "derived",
+        "reported"
+      ],
+      "type": "string",
+      "x-kn": {
+        "enum": [
+          "declared",
+          "observed",
+          "derived",
+          "reported"
+        ],
+        "fieldId": "space.service_metric.assertion_type"
+      }
+    },
+    "claim_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.service_metric.claim_id"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "conditions": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.service_metric.conditions"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "evidence_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.service_metric.evidence_id"
+      }
+    },
+    "geography": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.service_metric.geography"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "metric": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.service_metric.metric"
+      }
+    },
+    "metric_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.service_metric.metric_id"
+      }
+    },
+    "missing_reason": {
+      "anyOf": [
+        {
+          "enum": [
+            "source_empty",
+            "not_found",
+            "not_disclosed",
+            "requires_vendor_quote",
+            "cannot_verify",
+            "not_applicable",
+            "stale_elements",
+            "login",
+            "country_not_offered",
+            "no_advertised_value",
+            "source_blocked"
+          ],
+          "type": "string",
+          "x-kn": {
+            "enum": [
+              "source_empty",
+              "not_found",
+              "not_disclosed",
+              "requires_vendor_quote",
+              "cannot_verify",
+              "not_applicable",
+              "stale_elements",
+              "login",
+              "country_not_offered",
+              "no_advertised_value",
+              "source_blocked"
+            ],
+            "fieldId": "space.service_metric.missing_reason"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "observed_at": {
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.service_metric.observed_at"
+      }
+    },
+    "qualifier": {
+      "anyOf": [
+        {
+          "enum": [
+            "exact",
+            "approx",
+            "upper_bound",
+            "lower_bound",
+            "range",
+            "min",
+            "typical",
+            "max",
+            "nominal",
+            "unknown"
+          ],
+          "type": "string",
+          "x-kn": {
+            "enum": [
+              "exact",
+              "approx",
+              "upper_bound",
+              "lower_bound",
+              "range",
+              "min",
+              "typical",
+              "max",
+              "nominal",
+              "unknown"
+            ],
+            "fieldId": "space.service_metric.qualifier"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "recorded_at": {
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.service_metric.recorded_at"
+      }
+    },
+    "source_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.service_metric.source_id"
+      }
+    },
+    "source_version_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.service_metric.source_version_id"
+      }
+    },
+    "subject_kn_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.service_metric.subject_kn_id"
+      }
+    },
+    "unit": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.service_metric.unit"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "valid_from": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.service_metric.valid_from"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "valid_to": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.service_metric.valid_to"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "value_max": {
+      "anyOf": [
+        {
+          "pattern": "^-?0*[0-9]{1,20}(?:\\.[0-9]{1,18}0*)?$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.service_metric.value_max"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "value_min": {
+      "anyOf": [
+        {
+          "pattern": "^-?0*[0-9]{1,20}(?:\\.[0-9]{1,18}0*)?$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.service_metric.value_min"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "value_typical": {
+      "anyOf": [
+        {
+          "pattern": "^-?0*[0-9]{1,20}(?:\\.[0-9]{1,18}0*)?$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.service_metric.value_typical"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "metric_id",
+    "subject_kn_id",
+    "metric",
+    "source_id",
+    "source_version_id",
+    "evidence_id",
+    "assertion_type",
+    "observed_at",
+    "recorded_at"
+  ],
+  "type": "object",
+  "x-kn": {
+    "evidence": {
+      "assertionField": "assertion_type",
+      "minimumClass": "secondary",
+      "referenceFields": [
+        "evidence_id",
+        "source_version_id",
+        "observed_at"
+      ],
+      "required": true
+    },
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "space.service_metric.metric_id",
+        "space.service_metric.subject_kn_id",
+        "space.service_metric.metric",
+        "space.service_metric.value_min",
+        "space.service_metric.value_typical",
+        "space.service_metric.value_max",
+        "space.service_metric.unit",
+        "space.service_metric.qualifier",
+        "space.service_metric.conditions",
+        "space.service_metric.geography",
+        "space.service_metric.valid_from",
+        "space.service_metric.valid_to",
+        "space.service_metric.claim_id",
+        "space.service_metric.missing_reason",
+        "space.service_metric.source_id",
+        "space.service_metric.source_version_id",
+        "space.service_metric.evidence_id",
+        "space.service_metric.assertion_type",
+        "space.service_metric.observed_at",
+        "space.service_metric.recorded_at"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "temporalProfile": {
+      "asOf": "bitemporal",
+      "nullSemantics": "unknown",
+      "observedTime": "observed_at",
+      "recordedTime": "recorded_at"
+    }
+  }
+}

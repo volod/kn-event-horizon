@@ -1,0 +1,557 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "anyOf": [
+        {
+          "allOf": [
+            {
+              "properties": {
+                "scheduled_time": {
+                  "not": {
+                    "type": "null"
+                  }
+                }
+              },
+              "required": [
+                "scheduled_time"
+              ]
+            },
+            {
+              "properties": {
+                "scheduled_precision": {
+                  "not": {
+                    "type": "null"
+                  }
+                }
+              },
+              "required": [
+                "scheduled_precision"
+              ]
+            }
+          ]
+        },
+        {
+          "not": {
+            "anyOf": [
+              {
+                "properties": {
+                  "scheduled_time": {
+                    "not": {
+                      "type": "null"
+                    }
+                  }
+                },
+                "required": [
+                  "scheduled_time"
+                ]
+              },
+              {
+                "properties": {
+                  "scheduled_precision": {
+                    "not": {
+                      "type": "null"
+                    }
+                  }
+                },
+                "required": [
+                  "scheduled_precision"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "anyOf": [
+        {
+          "allOf": [
+            {
+              "properties": {
+                "actual_time": {
+                  "not": {
+                    "type": "null"
+                  }
+                }
+              },
+              "required": [
+                "actual_time"
+              ]
+            },
+            {
+              "properties": {
+                "actual_precision": {
+                  "not": {
+                    "type": "null"
+                  }
+                }
+              },
+              "required": [
+                "actual_precision"
+              ]
+            }
+          ]
+        },
+        {
+          "not": {
+            "anyOf": [
+              {
+                "properties": {
+                  "actual_time": {
+                    "not": {
+                      "type": "null"
+                    }
+                  }
+                },
+                "required": [
+                  "actual_time"
+                ]
+              },
+              {
+                "properties": {
+                  "actual_precision": {
+                    "not": {
+                      "type": "null"
+                    }
+                  }
+                },
+                "required": [
+                  "actual_precision"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "properties": {
+    "actual_precision": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.launch_event.actual_precision",
+            "updatePolicy": {
+              "emptyValueHandling": "review",
+              "freshnessSeconds": 86400,
+              "minimumEvidenceClass": "secondary",
+              "minimumSourceRank": "third_party",
+              "mode": "latest_observed",
+              "priorityCriteria": [
+                "source_rank",
+                "evidence_class",
+                "data_time"
+              ],
+              "timeBasis": "observed",
+              "valueTolerance": 0
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "actual_time": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.launch_event.actual_time",
+            "updatePolicy": {
+              "emptyValueHandling": "review",
+              "freshnessSeconds": 86400,
+              "minimumEvidenceClass": "secondary",
+              "minimumSourceRank": "third_party",
+              "mode": "latest_observed",
+              "priorityCriteria": [
+                "source_rank",
+                "evidence_class",
+                "data_time"
+              ],
+              "timeBasis": "observed",
+              "valueTolerance": 0
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "fact_digest": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.launch_event.fact_digest"
+      }
+    },
+    "kn_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.launch_event.kn_id"
+      }
+    },
+    "last_observed": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.launch_event.last_observed",
+            "updatePolicy": {
+              "emptyValueHandling": "review",
+              "freshnessSeconds": 86400,
+              "minimumEvidenceClass": "secondary",
+              "minimumSourceRank": "third_party",
+              "mode": "latest_observed",
+              "priorityCriteria": [
+                "source_rank",
+                "evidence_class",
+                "data_time"
+              ],
+              "timeBasis": "observed",
+              "valueTolerance": 0
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "mission_name": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.launch_event.mission_name",
+            "updatePolicy": {
+              "emptyValueHandling": "review",
+              "freshnessSeconds": 0,
+              "minimumEvidenceClass": "secondary",
+              "minimumSourceRank": "third_party",
+              "mode": "priority",
+              "priorityCriteria": [
+                "source_rank",
+                "evidence_class",
+                "data_time"
+              ],
+              "timeBasis": "published",
+              "valueTolerance": 0
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "native_event_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.launch_event.native_event_id",
+            "updatePolicy": {
+              "emptyValueHandling": "review",
+              "freshnessSeconds": 0,
+              "minimumEvidenceClass": "secondary",
+              "minimumSourceRank": "third_party",
+              "mode": "fixed",
+              "priorityCriteria": [
+                "source_rank",
+                "evidence_class",
+                "data_time"
+              ],
+              "timeBasis": "published",
+              "valueTolerance": 0
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "projected_at": {
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.launch_event.projected_at"
+      }
+    },
+    "provider_kn_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.launch_event.provider_kn_id",
+            "updatePolicy": {
+              "emptyValueHandling": "review",
+              "freshnessSeconds": 0,
+              "minimumEvidenceClass": "secondary",
+              "minimumSourceRank": "third_party",
+              "mode": "priority",
+              "priorityCriteria": [
+                "source_rank",
+                "evidence_class",
+                "data_time"
+              ],
+              "timeBasis": "published",
+              "valueTolerance": 0
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "result": {
+      "anyOf": [
+        {
+          "enum": [
+            "success",
+            "failure",
+            "partial",
+            "unknown"
+          ],
+          "type": "string",
+          "x-kn": {
+            "enum": [
+              "success",
+              "failure",
+              "partial",
+              "unknown"
+            ],
+            "fieldId": "space.launch_event.result",
+            "updatePolicy": {
+              "emptyValueHandling": "review",
+              "freshnessSeconds": 86400,
+              "minimumEvidenceClass": "secondary",
+              "minimumSourceRank": "third_party",
+              "mode": "latest_observed",
+              "priorityCriteria": [
+                "source_rank",
+                "evidence_class",
+                "data_time"
+              ],
+              "timeBasis": "observed",
+              "valueTolerance": 0
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "scheduled_precision": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.launch_event.scheduled_precision",
+            "updatePolicy": {
+              "emptyValueHandling": "review",
+              "freshnessSeconds": 86400,
+              "minimumEvidenceClass": "secondary",
+              "minimumSourceRank": "third_party",
+              "mode": "latest_observed",
+              "priorityCriteria": [
+                "source_rank",
+                "evidence_class",
+                "data_time"
+              ],
+              "timeBasis": "observed",
+              "valueTolerance": 0
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "scheduled_time": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.launch_event.scheduled_time",
+            "updatePolicy": {
+              "emptyValueHandling": "review",
+              "freshnessSeconds": 86400,
+              "minimumEvidenceClass": "secondary",
+              "minimumSourceRank": "third_party",
+              "mode": "latest_observed",
+              "priorityCriteria": [
+                "source_rank",
+                "evidence_class",
+                "data_time"
+              ],
+              "timeBasis": "observed",
+              "valueTolerance": 0
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "site_kn_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.launch_event.site_kn_id",
+            "updatePolicy": {
+              "emptyValueHandling": "review",
+              "freshnessSeconds": 0,
+              "minimumEvidenceClass": "secondary",
+              "minimumSourceRank": "third_party",
+              "mode": "priority",
+              "priorityCriteria": [
+                "source_rank",
+                "evidence_class",
+                "data_time"
+              ],
+              "timeBasis": "published",
+              "valueTolerance": 0
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "vehicle_kn_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.launch_event.vehicle_kn_id",
+            "updatePolicy": {
+              "emptyValueHandling": "review",
+              "freshnessSeconds": 0,
+              "minimumEvidenceClass": "secondary",
+              "minimumSourceRank": "third_party",
+              "mode": "priority",
+              "priorityCriteria": [
+                "source_rank",
+                "evidence_class",
+                "data_time"
+              ],
+              "timeBasis": "published",
+              "valueTolerance": 0
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "kn_id",
+    "projected_at",
+    "fact_digest"
+  ],
+  "type": "object",
+  "x-kn": {
+    "entityClass": "space.ontology.Launch_Event",
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "space.launch_event.kn_id",
+        "space.launch_event.native_event_id",
+        "space.launch_event.vehicle_kn_id",
+        "space.launch_event.provider_kn_id",
+        "space.launch_event.site_kn_id",
+        "space.launch_event.scheduled_time",
+        "space.launch_event.scheduled_precision",
+        "space.launch_event.actual_time",
+        "space.launch_event.actual_precision",
+        "space.launch_event.result",
+        "space.launch_event.mission_name",
+        "space.launch_event.last_observed",
+        "space.launch_event.projected_at",
+        "space.launch_event.fact_digest"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "identity": {
+      "attributes": [
+        {
+          "authority": "source_qualified",
+          "comparator": "normalized_exact",
+          "fieldId": "space.launch_event.native_event_id",
+          "normalizer": "upper-identifier-v1"
+        },
+        {
+          "authority": "weak",
+          "comparator": "graded_string",
+          "fieldId": "space.launch_event.mission_name",
+          "normalizer": "legal-name-v1"
+        }
+      ],
+      "externalKeys": [
+        {
+          "authority": "authoritative",
+          "fields": [
+            "kn_id"
+          ],
+          "namespace": "kn"
+        }
+      ],
+      "matchProfile": "identity.space_launch_event",
+      "sourceRecordKey": [
+        "kn_id"
+      ],
+      "strategy": "uuidv7"
+    },
+    "lineageRefs": [
+      {
+        "dataset": "kn.core.evidence.canonical_facts",
+        "mapping": "space.canonical-projection-v1"
+      }
+    ],
+    "presence": [
+      {
+        "fields": [
+          "scheduled_time",
+          "scheduled_precision"
+        ],
+        "name": "scheduled_pair",
+        "rule": "all_or_none"
+      },
+      {
+        "fields": [
+          "actual_time",
+          "actual_precision"
+        ],
+        "name": "actual_pair",
+        "rule": "all_or_none"
+      }
+    ],
+    "temporalProfile": {
+      "asOf": "knowledge_time",
+      "nullSemantics": "unknown",
+      "recordedTime": "projected_at"
+    }
+  }
+}

@@ -1,0 +1,251 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "assertion_type": {
+      "enum": [
+        "declared",
+        "observed",
+        "derived",
+        "reported"
+      ],
+      "type": "string",
+      "x-kn": {
+        "enum": [
+          "declared",
+          "observed",
+          "derived",
+          "reported"
+        ],
+        "fieldId": "space.space_weather_observation.assertion_type"
+      }
+    },
+    "claim_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.space_weather_observation.claim_id"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "evidence_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.space_weather_observation.evidence_id"
+      }
+    },
+    "index_or_scale": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.space_weather_observation.index_or_scale"
+      }
+    },
+    "issue_time": {
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.space_weather_observation.issue_time"
+      }
+    },
+    "kind": {
+      "enum": [
+        "observed",
+        "forecast"
+      ],
+      "type": "string",
+      "x-kn": {
+        "enum": [
+          "observed",
+          "forecast"
+        ],
+        "fieldId": "space.space_weather_observation.kind"
+      }
+    },
+    "missing_reason": {
+      "anyOf": [
+        {
+          "enum": [
+            "source_empty",
+            "not_found",
+            "not_disclosed",
+            "requires_vendor_quote",
+            "cannot_verify",
+            "not_applicable",
+            "stale_elements",
+            "login",
+            "country_not_offered",
+            "no_advertised_value",
+            "source_blocked"
+          ],
+          "type": "string",
+          "x-kn": {
+            "enum": [
+              "source_empty",
+              "not_found",
+              "not_disclosed",
+              "requires_vendor_quote",
+              "cannot_verify",
+              "not_applicable",
+              "stale_elements",
+              "login",
+              "country_not_offered",
+              "no_advertised_value",
+              "source_blocked"
+            ],
+            "fieldId": "space.space_weather_observation.missing_reason"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "observation_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.space_weather_observation.observation_id"
+      }
+    },
+    "observed_at": {
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.space_weather_observation.observed_at"
+      }
+    },
+    "product": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.space_weather_observation.product"
+      }
+    },
+    "recorded_at": {
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.space_weather_observation.recorded_at"
+      }
+    },
+    "source_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.space_weather_observation.source_id"
+      }
+    },
+    "source_version_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.space_weather_observation.source_version_id"
+      }
+    },
+    "valid_from": {
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.space_weather_observation.valid_from"
+      }
+    },
+    "valid_to": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.space_weather_observation.valid_to"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "value_or_level": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.space_weather_observation.value_or_level"
+      }
+    }
+  },
+  "required": [
+    "observation_id",
+    "product",
+    "index_or_scale",
+    "value_or_level",
+    "kind",
+    "issue_time",
+    "valid_from",
+    "source_id",
+    "source_version_id",
+    "evidence_id",
+    "assertion_type",
+    "observed_at",
+    "recorded_at"
+  ],
+  "type": "object",
+  "x-kn": {
+    "evidence": {
+      "assertionField": "assertion_type",
+      "minimumClass": "secondary",
+      "referenceFields": [
+        "evidence_id",
+        "source_version_id",
+        "observed_at"
+      ],
+      "required": true
+    },
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "space.space_weather_observation.observation_id",
+        "space.space_weather_observation.product",
+        "space.space_weather_observation.index_or_scale",
+        "space.space_weather_observation.value_or_level",
+        "space.space_weather_observation.kind",
+        "space.space_weather_observation.issue_time",
+        "space.space_weather_observation.valid_from",
+        "space.space_weather_observation.valid_to",
+        "space.space_weather_observation.claim_id",
+        "space.space_weather_observation.missing_reason",
+        "space.space_weather_observation.source_id",
+        "space.space_weather_observation.source_version_id",
+        "space.space_weather_observation.evidence_id",
+        "space.space_weather_observation.assertion_type",
+        "space.space_weather_observation.observed_at",
+        "space.space_weather_observation.recorded_at"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "index": [
+      {
+        "fields": [
+          "product",
+          "index_or_scale",
+          "kind",
+          "issue_time",
+          "valid_from"
+        ],
+        "method": "btree",
+        "name": "space_weather_observation_issue_idx",
+        "unique": true
+      }
+    ],
+    "temporalProfile": {
+      "asOf": "bitemporal",
+      "nullSemantics": "unknown",
+      "observedTime": "observed_at",
+      "recordedTime": "recorded_at"
+    }
+  }
+}

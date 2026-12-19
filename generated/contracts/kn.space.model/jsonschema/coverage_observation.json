@@ -1,0 +1,306 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "assertion_type": {
+      "enum": [
+        "declared",
+        "observed",
+        "derived",
+        "reported"
+      ],
+      "type": "string",
+      "x-kn": {
+        "enum": [
+          "declared",
+          "observed",
+          "derived",
+          "reported"
+        ],
+        "fieldId": "space.coverage_observation.assertion_type"
+      }
+    },
+    "availability_status": {
+      "enum": [
+        "available",
+        "restricted",
+        "planned",
+        "waitlist",
+        "unavailable",
+        "unknown"
+      ],
+      "type": "string",
+      "x-kn": {
+        "enum": [
+          "available",
+          "restricted",
+          "planned",
+          "waitlist",
+          "unavailable",
+          "unknown"
+        ],
+        "fieldId": "space.coverage_observation.availability_status"
+      }
+    },
+    "claim_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.coverage_observation.claim_id"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "country": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.coverage_observation.country"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "coverage_kind": {
+      "enum": [
+        "provider_declared_geometric",
+        "provider_declared_commercial",
+        "regulatory_authorization",
+        "derived_model",
+        "unknown"
+      ],
+      "type": "string",
+      "x-kn": {
+        "enum": [
+          "provider_declared_geometric",
+          "provider_declared_commercial",
+          "regulatory_authorization",
+          "derived_model",
+          "unknown"
+        ],
+        "fieldId": "space.coverage_observation.coverage_kind"
+      }
+    },
+    "evidence_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.coverage_observation.evidence_id"
+      }
+    },
+    "geometry": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.coverage_observation.geometry",
+            "spatialProfile": {
+              "coverageSemantics": "space.reported_geometry",
+              "geometryType": "MultiPolygon",
+              "precision": 6,
+              "srid": 4326,
+              "validity": "allow_empty"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "missing_reason": {
+      "anyOf": [
+        {
+          "enum": [
+            "source_empty",
+            "not_found",
+            "not_disclosed",
+            "requires_vendor_quote",
+            "cannot_verify",
+            "not_applicable",
+            "stale_elements",
+            "login",
+            "country_not_offered",
+            "no_advertised_value",
+            "source_blocked"
+          ],
+          "type": "string",
+          "x-kn": {
+            "enum": [
+              "source_empty",
+              "not_found",
+              "not_disclosed",
+              "requires_vendor_quote",
+              "cannot_verify",
+              "not_applicable",
+              "stale_elements",
+              "login",
+              "country_not_offered",
+              "no_advertised_value",
+              "source_blocked"
+            ],
+            "fieldId": "space.coverage_observation.missing_reason"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "observation_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.coverage_observation.observation_id"
+      }
+    },
+    "observed_at": {
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.coverage_observation.observed_at"
+      }
+    },
+    "precision": {
+      "anyOf": [
+        {
+          "maximum": 9223372036854775807,
+          "minimum": -9223372036854775808,
+          "type": "integer",
+          "x-kn": {
+            "fieldId": "space.coverage_observation.precision"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "recorded_at": {
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.coverage_observation.recorded_at"
+      }
+    },
+    "source_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.coverage_observation.source_id"
+      }
+    },
+    "source_method": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.coverage_observation.source_method"
+      }
+    },
+    "source_version_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.coverage_observation.source_version_id"
+      }
+    },
+    "subject_kn_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.coverage_observation.subject_kn_id"
+      }
+    },
+    "valid_from": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.coverage_observation.valid_from"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "valid_to": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.coverage_observation.valid_to"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "observation_id",
+    "subject_kn_id",
+    "coverage_kind",
+    "availability_status",
+    "source_method",
+    "source_id",
+    "source_version_id",
+    "evidence_id",
+    "assertion_type",
+    "observed_at",
+    "recorded_at"
+  ],
+  "type": "object",
+  "x-kn": {
+    "evidence": {
+      "assertionField": "assertion_type",
+      "minimumClass": "secondary",
+      "referenceFields": [
+        "evidence_id",
+        "source_version_id",
+        "observed_at"
+      ],
+      "required": true
+    },
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "space.coverage_observation.observation_id",
+        "space.coverage_observation.subject_kn_id",
+        "space.coverage_observation.geometry",
+        "space.coverage_observation.country",
+        "space.coverage_observation.coverage_kind",
+        "space.coverage_observation.availability_status",
+        "space.coverage_observation.source_method",
+        "space.coverage_observation.precision",
+        "space.coverage_observation.valid_from",
+        "space.coverage_observation.valid_to",
+        "space.coverage_observation.claim_id",
+        "space.coverage_observation.missing_reason",
+        "space.coverage_observation.source_id",
+        "space.coverage_observation.source_version_id",
+        "space.coverage_observation.evidence_id",
+        "space.coverage_observation.assertion_type",
+        "space.coverage_observation.observed_at",
+        "space.coverage_observation.recorded_at"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "temporalProfile": {
+      "asOf": "bitemporal",
+      "nullSemantics": "unknown",
+      "observedTime": "observed_at",
+      "recordedTime": "recorded_at"
+    }
+  }
+}

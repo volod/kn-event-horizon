@@ -1,0 +1,311 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "acknowledged": {
+      "anyOf": [
+        {
+          "type": "boolean",
+          "x-kn": {
+            "fieldId": "space.delivery_path_segment.acknowledged"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "assertion_type": {
+      "enum": [
+        "declared",
+        "observed",
+        "derived",
+        "reported"
+      ],
+      "type": "string",
+      "x-kn": {
+        "enum": [
+          "declared",
+          "observed",
+          "derived",
+          "reported"
+        ],
+        "fieldId": "space.delivery_path_segment.assertion_type"
+      }
+    },
+    "claim_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.delivery_path_segment.claim_id"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "delay_s": {
+      "anyOf": [
+        {
+          "pattern": "^-?0*[0-9]{1,20}(?:\\.[0-9]{1,18}0*)?$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.delivery_path_segment.delay_s",
+            "units": {
+              "conversionRule": "identity",
+              "normalizedUnit": "s",
+              "originalUnit": "s",
+              "quantityType": "time"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "direction": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.delivery_path_segment.direction"
+      }
+    },
+    "evidence_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.delivery_path_segment.evidence_id"
+      }
+    },
+    "from_role": {
+      "enum": [
+        "device",
+        "access_link",
+        "satellite_payload",
+        "onboard_store",
+        "inter_satellite_link",
+        "gateway",
+        "network",
+        "destination"
+      ],
+      "type": "string",
+      "x-kn": {
+        "enum": [
+          "device",
+          "access_link",
+          "satellite_payload",
+          "onboard_store",
+          "inter_satellite_link",
+          "gateway",
+          "network",
+          "destination"
+        ],
+        "fieldId": "space.delivery_path_segment.from_role"
+      }
+    },
+    "gap": {
+      "type": "boolean",
+      "x-kn": {
+        "fieldId": "space.delivery_path_segment.gap"
+      }
+    },
+    "missing_reason": {
+      "anyOf": [
+        {
+          "enum": [
+            "source_empty",
+            "not_found",
+            "not_disclosed",
+            "requires_vendor_quote",
+            "cannot_verify",
+            "not_applicable",
+            "stale_elements",
+            "login",
+            "country_not_offered",
+            "no_advertised_value",
+            "source_blocked"
+          ],
+          "type": "string",
+          "x-kn": {
+            "enum": [
+              "source_empty",
+              "not_found",
+              "not_disclosed",
+              "requires_vendor_quote",
+              "cannot_verify",
+              "not_applicable",
+              "stale_elements",
+              "login",
+              "country_not_offered",
+              "no_advertised_value",
+              "source_blocked"
+            ],
+            "fieldId": "space.delivery_path_segment.missing_reason"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "observed_at": {
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.delivery_path_segment.observed_at"
+      }
+    },
+    "ordinal": {
+      "maximum": 9223372036854775807,
+      "minimum": -9223372036854775808,
+      "type": "integer",
+      "x-kn": {
+        "fieldId": "space.delivery_path_segment.ordinal"
+      }
+    },
+    "path_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.delivery_path_segment.path_id"
+      }
+    },
+    "protocol": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.delivery_path_segment.protocol"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "recorded_at": {
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.delivery_path_segment.recorded_at"
+      }
+    },
+    "segment_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.delivery_path_segment.segment_id"
+      }
+    },
+    "source_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.delivery_path_segment.source_id"
+      }
+    },
+    "source_version_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.delivery_path_segment.source_version_id"
+      }
+    },
+    "to_role": {
+      "enum": [
+        "device",
+        "access_link",
+        "satellite_payload",
+        "onboard_store",
+        "inter_satellite_link",
+        "gateway",
+        "network",
+        "destination"
+      ],
+      "type": "string",
+      "x-kn": {
+        "enum": [
+          "device",
+          "access_link",
+          "satellite_payload",
+          "onboard_store",
+          "inter_satellite_link",
+          "gateway",
+          "network",
+          "destination"
+        ],
+        "fieldId": "space.delivery_path_segment.to_role"
+      }
+    }
+  },
+  "required": [
+    "segment_id",
+    "path_id",
+    "ordinal",
+    "from_role",
+    "to_role",
+    "direction",
+    "gap",
+    "source_id",
+    "source_version_id",
+    "evidence_id",
+    "assertion_type",
+    "observed_at",
+    "recorded_at"
+  ],
+  "type": "object",
+  "x-kn": {
+    "evidence": {
+      "assertionField": "assertion_type",
+      "minimumClass": "secondary",
+      "referenceFields": [
+        "evidence_id",
+        "source_version_id",
+        "observed_at"
+      ],
+      "required": true
+    },
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "space.delivery_path_segment.segment_id",
+        "space.delivery_path_segment.path_id",
+        "space.delivery_path_segment.ordinal",
+        "space.delivery_path_segment.from_role",
+        "space.delivery_path_segment.to_role",
+        "space.delivery_path_segment.direction",
+        "space.delivery_path_segment.protocol",
+        "space.delivery_path_segment.acknowledged",
+        "space.delivery_path_segment.delay_s",
+        "space.delivery_path_segment.gap",
+        "space.delivery_path_segment.claim_id",
+        "space.delivery_path_segment.missing_reason",
+        "space.delivery_path_segment.source_id",
+        "space.delivery_path_segment.source_version_id",
+        "space.delivery_path_segment.evidence_id",
+        "space.delivery_path_segment.assertion_type",
+        "space.delivery_path_segment.observed_at",
+        "space.delivery_path_segment.recorded_at"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "index": [
+      {
+        "fields": [
+          "path_id",
+          "ordinal"
+        ],
+        "method": "btree",
+        "name": "delivery_path_segment_path_ordinal_idx",
+        "unique": true
+      }
+    ],
+    "temporalProfile": {
+      "asOf": "bitemporal",
+      "nullSemantics": "unknown",
+      "observedTime": "observed_at",
+      "recordedTime": "recorded_at"
+    }
+  }
+}

@@ -10,6 +10,7 @@ def test_all_registered_fields_are_addressable() -> None:
     baseline = {
         "kn.system.governance": 1,
         "kn.space.satcom": 31,
+        "kn.space.model": 29,
         "kn.core.semantic": 18,
     }
     for contract in contracts:

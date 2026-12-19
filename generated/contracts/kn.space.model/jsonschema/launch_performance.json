@@ -1,0 +1,390 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "altitude_m": {
+      "anyOf": [
+        {
+          "pattern": "^-?0*[0-9]{1,20}(?:\\.[0-9]{1,18}0*)?$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.launch_performance.altitude_m",
+            "units": {
+              "conversionRule": "identity",
+              "normalizedUnit": "m",
+              "originalUnit": "m",
+              "quantityType": "length"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "apogee_m": {
+      "anyOf": [
+        {
+          "pattern": "^-?0*[0-9]{1,20}(?:\\.[0-9]{1,18}0*)?$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.launch_performance.apogee_m",
+            "units": {
+              "conversionRule": "identity",
+              "normalizedUnit": "m",
+              "originalUnit": "m",
+              "quantityType": "length"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "assertion_type": {
+      "enum": [
+        "declared",
+        "observed",
+        "derived",
+        "reported"
+      ],
+      "type": "string",
+      "x-kn": {
+        "enum": [
+          "declared",
+          "observed",
+          "derived",
+          "reported"
+        ],
+        "fieldId": "space.launch_performance.assertion_type"
+      }
+    },
+    "claim_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.launch_performance.claim_id"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "conditions": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.launch_performance.conditions"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "currency": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.launch_performance.currency"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "documented_price": {
+      "anyOf": [
+        {
+          "pattern": "^-?0*[0-9]{1,20}(?:\\.[0-9]{1,18}0*)?$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.launch_performance.documented_price"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "evidence_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.launch_performance.evidence_id"
+      }
+    },
+    "inclination_deg": {
+      "anyOf": [
+        {
+          "pattern": "^-?0*[0-9]{1,20}(?:\\.[0-9]{1,18}0*)?$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.launch_performance.inclination_deg",
+            "units": {
+              "conversionRule": "identity",
+              "normalizedUnit": "deg",
+              "originalUnit": "deg",
+              "quantityType": "angle"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "missing_reason": {
+      "anyOf": [
+        {
+          "enum": [
+            "source_empty",
+            "not_found",
+            "not_disclosed",
+            "requires_vendor_quote",
+            "cannot_verify",
+            "not_applicable",
+            "stale_elements",
+            "login",
+            "country_not_offered",
+            "no_advertised_value",
+            "source_blocked"
+          ],
+          "type": "string",
+          "x-kn": {
+            "enum": [
+              "source_empty",
+              "not_found",
+              "not_disclosed",
+              "requires_vendor_quote",
+              "cannot_verify",
+              "not_applicable",
+              "stale_elements",
+              "login",
+              "country_not_offered",
+              "no_advertised_value",
+              "source_blocked"
+            ],
+            "fieldId": "space.launch_performance.missing_reason"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "observation_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.launch_performance.observation_id"
+      }
+    },
+    "observed_at": {
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.launch_performance.observed_at"
+      }
+    },
+    "payload_capacity_kg": {
+      "anyOf": [
+        {
+          "pattern": "^-?0*[0-9]{1,20}(?:\\.[0-9]{1,18}0*)?$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.launch_performance.payload_capacity_kg",
+            "units": {
+              "conversionRule": "identity",
+              "normalizedUnit": "kg",
+              "originalUnit": "kg",
+              "quantityType": "mass"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "perigee_m": {
+      "anyOf": [
+        {
+          "pattern": "^-?0*[0-9]{1,20}(?:\\.[0-9]{1,18}0*)?$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.launch_performance.perigee_m",
+            "units": {
+              "conversionRule": "identity",
+              "normalizedUnit": "m",
+              "originalUnit": "m",
+              "quantityType": "length"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "qualifier": {
+      "anyOf": [
+        {
+          "enum": [
+            "exact",
+            "approx",
+            "upper_bound",
+            "lower_bound",
+            "range",
+            "min",
+            "typical",
+            "max",
+            "nominal",
+            "unknown"
+          ],
+          "type": "string",
+          "x-kn": {
+            "enum": [
+              "exact",
+              "approx",
+              "upper_bound",
+              "lower_bound",
+              "range",
+              "min",
+              "typical",
+              "max",
+              "nominal",
+              "unknown"
+            ],
+            "fieldId": "space.launch_performance.qualifier"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "recorded_at": {
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.launch_performance.recorded_at"
+      }
+    },
+    "recovery_mode": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.launch_performance.recovery_mode"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "source_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.launch_performance.source_id"
+      }
+    },
+    "source_version_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.launch_performance.source_version_id"
+      }
+    },
+    "target_orbit_class": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.launch_performance.target_orbit_class"
+      }
+    },
+    "vehicle_kn_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.launch_performance.vehicle_kn_id"
+      }
+    }
+  },
+  "required": [
+    "observation_id",
+    "vehicle_kn_id",
+    "target_orbit_class",
+    "source_id",
+    "source_version_id",
+    "evidence_id",
+    "assertion_type",
+    "observed_at",
+    "recorded_at"
+  ],
+  "type": "object",
+  "x-kn": {
+    "evidence": {
+      "assertionField": "assertion_type",
+      "minimumClass": "secondary",
+      "referenceFields": [
+        "evidence_id",
+        "source_version_id",
+        "observed_at"
+      ],
+      "required": true
+    },
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "space.launch_performance.observation_id",
+        "space.launch_performance.vehicle_kn_id",
+        "space.launch_performance.target_orbit_class",
+        "space.launch_performance.altitude_m",
+        "space.launch_performance.perigee_m",
+        "space.launch_performance.apogee_m",
+        "space.launch_performance.inclination_deg",
+        "space.launch_performance.payload_capacity_kg",
+        "space.launch_performance.recovery_mode",
+        "space.launch_performance.conditions",
+        "space.launch_performance.documented_price",
+        "space.launch_performance.currency",
+        "space.launch_performance.qualifier",
+        "space.launch_performance.claim_id",
+        "space.launch_performance.missing_reason",
+        "space.launch_performance.source_id",
+        "space.launch_performance.source_version_id",
+        "space.launch_performance.evidence_id",
+        "space.launch_performance.assertion_type",
+        "space.launch_performance.observed_at",
+        "space.launch_performance.recorded_at"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "index": [
+      {
+        "fields": [
+          "vehicle_kn_id",
+          "target_orbit_class",
+          "recovery_mode",
+          "observed_at"
+        ],
+        "method": "btree",
+        "name": "launch_performance_scenario_idx",
+        "unique": true
+      }
+    ],
+    "temporalProfile": {
+      "asOf": "bitemporal",
+      "nullSemantics": "unknown",
+      "observedTime": "observed_at",
+      "recordedTime": "recorded_at"
+    }
+  }
+}

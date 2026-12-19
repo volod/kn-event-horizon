@@ -1,0 +1,245 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "oneOf": [
+        {
+          "properties": {
+            "spacecraft_kn_id": {
+              "not": {
+                "type": "null"
+              }
+            }
+          },
+          "required": [
+            "spacecraft_kn_id"
+          ]
+        },
+        {
+          "properties": {
+            "manifest_entry": {
+              "not": {
+                "type": "null"
+              }
+            }
+          },
+          "required": [
+            "manifest_entry"
+          ]
+        }
+      ]
+    }
+  ],
+  "properties": {
+    "assertion_type": {
+      "enum": [
+        "declared",
+        "observed",
+        "derived",
+        "reported"
+      ],
+      "type": "string",
+      "x-kn": {
+        "enum": [
+          "declared",
+          "observed",
+          "derived",
+          "reported"
+        ],
+        "fieldId": "space.launch_payload.assertion_type"
+      }
+    },
+    "claim_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.launch_payload.claim_id"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "event_kn_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.launch_payload.event_kn_id"
+      }
+    },
+    "evidence_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.launch_payload.evidence_id"
+      }
+    },
+    "manifest_entry": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.launch_payload.manifest_entry"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "missing_reason": {
+      "anyOf": [
+        {
+          "enum": [
+            "source_empty",
+            "not_found",
+            "not_disclosed",
+            "requires_vendor_quote",
+            "cannot_verify",
+            "not_applicable",
+            "stale_elements",
+            "login",
+            "country_not_offered",
+            "no_advertised_value",
+            "source_blocked"
+          ],
+          "type": "string",
+          "x-kn": {
+            "enum": [
+              "source_empty",
+              "not_found",
+              "not_disclosed",
+              "requires_vendor_quote",
+              "cannot_verify",
+              "not_applicable",
+              "stale_elements",
+              "login",
+              "country_not_offered",
+              "no_advertised_value",
+              "source_blocked"
+            ],
+            "fieldId": "space.launch_payload.missing_reason"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "observed_at": {
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.launch_payload.observed_at"
+      }
+    },
+    "payload_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.launch_payload.payload_id"
+      }
+    },
+    "recorded_at": {
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.launch_payload.recorded_at"
+      }
+    },
+    "relationship_status": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.launch_payload.relationship_status"
+      }
+    },
+    "source_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.launch_payload.source_id"
+      }
+    },
+    "source_version_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.launch_payload.source_version_id"
+      }
+    },
+    "spacecraft_kn_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.launch_payload.spacecraft_kn_id"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "payload_id",
+    "event_kn_id",
+    "relationship_status",
+    "source_id",
+    "source_version_id",
+    "evidence_id",
+    "assertion_type",
+    "observed_at",
+    "recorded_at"
+  ],
+  "type": "object",
+  "x-kn": {
+    "evidence": {
+      "assertionField": "assertion_type",
+      "minimumClass": "secondary",
+      "referenceFields": [
+        "evidence_id",
+        "source_version_id",
+        "observed_at"
+      ],
+      "required": true
+    },
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "space.launch_payload.payload_id",
+        "space.launch_payload.event_kn_id",
+        "space.launch_payload.spacecraft_kn_id",
+        "space.launch_payload.manifest_entry",
+        "space.launch_payload.relationship_status",
+        "space.launch_payload.claim_id",
+        "space.launch_payload.missing_reason",
+        "space.launch_payload.source_id",
+        "space.launch_payload.source_version_id",
+        "space.launch_payload.evidence_id",
+        "space.launch_payload.assertion_type",
+        "space.launch_payload.observed_at",
+        "space.launch_payload.recorded_at"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "presence": [
+      {
+        "fields": [
+          "spacecraft_kn_id",
+          "manifest_entry"
+        ],
+        "name": "payload_identity",
+        "rule": "exactly_one"
+      }
+    ],
+    "temporalProfile": {
+      "asOf": "bitemporal",
+      "nullSemantics": "unknown",
+      "observedTime": "observed_at",
+      "recordedTime": "recorded_at"
+    }
+  }
+}

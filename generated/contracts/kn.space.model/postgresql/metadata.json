@@ -1,0 +1,3217 @@
+{
+  "contract_digest": "985487dad7a3ad5d4b9b5443f5341aeb4e4f6b9f0353f24f63adfc32d493a8e4",
+  "contract_version": "1.0.0",
+  "schema": "space",
+  "tables": {
+    "constellation": {
+      "checks": [],
+      "columns": [
+        {
+          "comment": "KN ID of the object",
+          "name": "kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "native_system_id",
+          "name": "native_system_id",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "system_name",
+          "name": "system_name",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "lifecycle",
+          "name": "lifecycle",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "orbit_class",
+          "name": "orbit_class",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "service_tags",
+          "name": "service_tags",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "parent_program_kn_id",
+          "name": "parent_program_kn_id",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "planned_count",
+          "name": "planned_count",
+          "nullable": true,
+          "type": "BIGINT"
+        },
+        {
+          "comment": "authorized_count",
+          "name": "authorized_count",
+          "nullable": true,
+          "type": "BIGINT"
+        },
+        {
+          "comment": "observed_count",
+          "name": "observed_count",
+          "nullable": true,
+          "type": "BIGINT"
+        },
+        {
+          "comment": "UTC knowledge time",
+          "name": "projected_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "SHA-256 of selected fact versions",
+          "name": "fact_digest",
+          "nullable": false,
+          "type": "TEXT"
+        }
+      ],
+      "comment": "Constellation or fleet; planned, authorized and observed counts stay separate.",
+      "foreign_keys": [],
+      "indexes": [],
+      "partition_by": null,
+      "primary_key": [
+        "kn_id"
+      ]
+    },
+    "contract_award": {
+      "checks": [
+        {
+          "expression": "space.contract_award.awarded_on ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'",
+          "name": "ck_contract_award_awarded_on_precision"
+        },
+        {
+          "expression": "space.contract_award.binding_status IN ('contract', 'mou', 'loi', 'unknown')",
+          "name": "ck_contract_award_binding_status_enum"
+        },
+        {
+          "expression": "space.contract_award.financial_basis IN ('credit_facility', 'contract_value', 'list_price', 'subsidy', 'unknown')",
+          "name": "ck_contract_award_financial_basis_enum"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "KN ID of the object",
+          "name": "kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "title",
+          "name": "title",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "party_kn_id",
+          "name": "party_kn_id",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "counterparty_kn_id",
+          "name": "counterparty_kn_id",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "stated_value",
+          "name": "stated_value",
+          "nullable": true,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "currency",
+          "name": "currency",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "financial_basis",
+          "name": "financial_basis",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "milestone",
+          "name": "milestone",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "status",
+          "name": "status",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "binding_status",
+          "name": "binding_status",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "awarded_on",
+          "name": "awarded_on",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC knowledge time",
+          "name": "projected_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "SHA-256 of selected fact versions",
+          "name": "fact_digest",
+          "nullable": false,
+          "type": "TEXT"
+        }
+      ],
+      "comment": "Award, MoU or LoI; binding status stays explicit.",
+      "foreign_keys": [],
+      "indexes": [],
+      "partition_by": null,
+      "primary_key": [
+        "kn_id"
+      ]
+    },
+    "coverage_observation": {
+      "checks": [
+        {
+          "expression": "space.coverage_observation.assertion_type IN ('declared', 'observed', 'derived', 'reported')",
+          "name": "ck_coverage_observation_assertion_type_enum"
+        },
+        {
+          "expression": "space.coverage_observation.availability_status IN ('available', 'restricted', 'planned', 'waitlist', 'unavailable', 'unknown')",
+          "name": "ck_coverage_observation_availability_status_enum"
+        },
+        {
+          "expression": "space.coverage_observation.coverage_kind IN ('provider_declared_geometric', 'provider_declared_commercial', 'regulatory_authorization', 'derived_model', 'unknown')",
+          "name": "ck_coverage_observation_coverage_kind_enum"
+        },
+        {
+          "expression": "ST_IsValid(space.coverage_observation.geometry)",
+          "name": "ck_coverage_observation_geometry_geometry"
+        },
+        {
+          "expression": "space.coverage_observation.missing_reason IN ('source_empty', 'not_found', 'not_disclosed', 'requires_vendor_quote', 'cannot_verify', 'not_applicable', 'stale_elements', 'login', 'country_not_offered', 'no_advertised_value', 'source_blocked')",
+          "name": "ck_coverage_observation_missing_reason_enum"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "observation_id",
+          "name": "observation_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "subject_kn_id",
+          "name": "subject_kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "geometry",
+          "name": "geometry",
+          "nullable": true,
+          "type": "geometry(MultiPolygon,4326)"
+        },
+        {
+          "comment": "country",
+          "name": "country",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "coverage_kind",
+          "name": "coverage_kind",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "availability_status",
+          "name": "availability_status",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "source_method",
+          "name": "source_method",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "precision",
+          "name": "precision",
+          "nullable": true,
+          "type": "BIGINT"
+        },
+        {
+          "comment": "valid_from",
+          "name": "valid_from",
+          "nullable": true,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "valid_to",
+          "name": "valid_to",
+          "nullable": true,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "Opening claim; engines check the KN claim key",
+          "name": "claim_id",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Unknown is never stored as zero",
+          "name": "missing_reason",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "source_id",
+          "name": "source_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "source_version_id",
+          "name": "source_version_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "evidence_id",
+          "name": "evidence_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "assertion_type",
+          "name": "assertion_type",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "observed_at",
+          "name": "observed_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "recorded_at",
+          "name": "recorded_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        }
+      ],
+      "comment": "Reported coverage or availability; never filled from visibility geometry.",
+      "foreign_keys": [],
+      "indexes": [],
+      "partition_by": null,
+      "primary_key": [
+        "observation_id"
+      ]
+    },
+    "delivery_path_segment": {
+      "checks": [
+        {
+          "expression": "space.delivery_path_segment.assertion_type IN ('declared', 'observed', 'derived', 'reported')",
+          "name": "ck_delivery_path_segment_assertion_type_enum"
+        },
+        {
+          "expression": "space.delivery_path_segment.from_role IN ('device', 'access_link', 'satellite_payload', 'onboard_store', 'inter_satellite_link', 'gateway', 'network', 'destination')",
+          "name": "ck_delivery_path_segment_from_role_enum"
+        },
+        {
+          "expression": "space.delivery_path_segment.missing_reason IN ('source_empty', 'not_found', 'not_disclosed', 'requires_vendor_quote', 'cannot_verify', 'not_applicable', 'stale_elements', 'login', 'country_not_offered', 'no_advertised_value', 'source_blocked')",
+          "name": "ck_delivery_path_segment_missing_reason_enum"
+        },
+        {
+          "expression": "space.delivery_path_segment.to_role IN ('device', 'access_link', 'satellite_payload', 'onboard_store', 'inter_satellite_link', 'gateway', 'network', 'destination')",
+          "name": "ck_delivery_path_segment_to_role_enum"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "segment_id",
+          "name": "segment_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "path_id",
+          "name": "path_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "ordinal",
+          "name": "ordinal",
+          "nullable": false,
+          "type": "BIGINT"
+        },
+        {
+          "comment": "from_role",
+          "name": "from_role",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "to_role",
+          "name": "to_role",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "direction",
+          "name": "direction",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "protocol",
+          "name": "protocol",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "acknowledged",
+          "name": "acknowledged",
+          "nullable": true,
+          "type": "BOOLEAN"
+        },
+        {
+          "comment": "delay_s",
+          "name": "delay_s",
+          "nullable": true,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "gap",
+          "name": "gap",
+          "nullable": false,
+          "type": "BOOLEAN"
+        },
+        {
+          "comment": "Opening claim; engines check the KN claim key",
+          "name": "claim_id",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Unknown is never stored as zero",
+          "name": "missing_reason",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "source_id",
+          "name": "source_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "source_version_id",
+          "name": "source_version_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "evidence_id",
+          "name": "evidence_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "assertion_type",
+          "name": "assertion_type",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "observed_at",
+          "name": "observed_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "recorded_at",
+          "name": "recorded_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        }
+      ],
+      "comment": "One hop of a delivery path; a missing hop is an explicit gap row.",
+      "foreign_keys": [],
+      "indexes": [
+        {
+          "columns": [
+            "path_id",
+            "ordinal"
+          ],
+          "method": "btree",
+          "name": "delivery_path_segment_path_ordinal_idx",
+          "unique": true
+        }
+      ],
+      "partition_by": null,
+      "primary_key": [
+        "segment_id"
+      ]
+    },
+    "facility": {
+      "checks": [
+        {
+          "expression": "ST_IsValid(space.facility.geometry)",
+          "name": "ck_facility_geometry_geometry"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "KN ID of the object",
+          "name": "kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "facility_class",
+          "name": "facility_class",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "organization_kn_id",
+          "name": "organization_kn_id",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "country",
+          "name": "country",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "geometry",
+          "name": "geometry",
+          "nullable": true,
+          "type": "geometry(Point,4326)"
+        },
+        {
+          "comment": "geometry_precision",
+          "name": "geometry_precision",
+          "nullable": true,
+          "type": "BIGINT"
+        },
+        {
+          "comment": "geometry_source",
+          "name": "geometry_source",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "lifecycle",
+          "name": "lifecycle",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC knowledge time",
+          "name": "projected_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "SHA-256 of selected fact versions",
+          "name": "fact_digest",
+          "nullable": false,
+          "type": "TEXT"
+        }
+      ],
+      "comment": "Spaceport, pad, teleport, ground station or AIT facility.",
+      "foreign_keys": [],
+      "indexes": [],
+      "partition_by": null,
+      "primary_key": [
+        "kn_id"
+      ]
+    },
+    "launch_event": {
+      "checks": [
+        {
+          "expression": "num_nonnulls(space.launch_event.actual_time, space.launch_event.actual_precision) IN (0, 2)",
+          "name": "ck_launch_event_actual_pair_presence"
+        },
+        {
+          "expression": "space.launch_event.result IN ('success', 'failure', 'partial', 'unknown')",
+          "name": "ck_launch_event_result_enum"
+        },
+        {
+          "expression": "num_nonnulls(space.launch_event.scheduled_time, space.launch_event.scheduled_precision) IN (0, 2)",
+          "name": "ck_launch_event_scheduled_pair_presence"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "KN ID of the object",
+          "name": "kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "native_event_id",
+          "name": "native_event_id",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "vehicle_kn_id",
+          "name": "vehicle_kn_id",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "provider_kn_id",
+          "name": "provider_kn_id",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "site_kn_id",
+          "name": "site_kn_id",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "scheduled_time",
+          "name": "scheduled_time",
+          "nullable": true,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "scheduled_precision",
+          "name": "scheduled_precision",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "actual_time",
+          "name": "actual_time",
+          "nullable": true,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "actual_precision",
+          "name": "actual_precision",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "result",
+          "name": "result",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "mission_name",
+          "name": "mission_name",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "last_observed",
+          "name": "last_observed",
+          "nullable": true,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "UTC knowledge time",
+          "name": "projected_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "SHA-256 of selected fact versions",
+          "name": "fact_digest",
+          "nullable": false,
+          "type": "TEXT"
+        }
+      ],
+      "comment": "Launch event with planned and actual times in separate fields.",
+      "foreign_keys": [],
+      "indexes": [],
+      "partition_by": null,
+      "primary_key": [
+        "kn_id"
+      ]
+    },
+    "launch_payload": {
+      "checks": [
+        {
+          "expression": "space.launch_payload.assertion_type IN ('declared', 'observed', 'derived', 'reported')",
+          "name": "ck_launch_payload_assertion_type_enum"
+        },
+        {
+          "expression": "space.launch_payload.missing_reason IN ('source_empty', 'not_found', 'not_disclosed', 'requires_vendor_quote', 'cannot_verify', 'not_applicable', 'stale_elements', 'login', 'country_not_offered', 'no_advertised_value', 'source_blocked')",
+          "name": "ck_launch_payload_missing_reason_enum"
+        },
+        {
+          "expression": "num_nonnulls(space.launch_payload.spacecraft_kn_id, space.launch_payload.manifest_entry) = 1",
+          "name": "ck_launch_payload_payload_identity_presence"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "payload_id",
+          "name": "payload_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "event_kn_id",
+          "name": "event_kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "spacecraft_kn_id",
+          "name": "spacecraft_kn_id",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "manifest_entry",
+          "name": "manifest_entry",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "relationship_status",
+          "name": "relationship_status",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Opening claim; engines check the KN claim key",
+          "name": "claim_id",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Unknown is never stored as zero",
+          "name": "missing_reason",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "source_id",
+          "name": "source_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "source_version_id",
+          "name": "source_version_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "evidence_id",
+          "name": "evidence_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "assertion_type",
+          "name": "assertion_type",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "observed_at",
+          "name": "observed_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "recorded_at",
+          "name": "recorded_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        }
+      ],
+      "comment": "Manifest entry; spacecraft identity stays empty until evidenced.",
+      "foreign_keys": [],
+      "indexes": [],
+      "partition_by": null,
+      "primary_key": [
+        "payload_id"
+      ]
+    },
+    "launch_performance": {
+      "checks": [
+        {
+          "expression": "space.launch_performance.assertion_type IN ('declared', 'observed', 'derived', 'reported')",
+          "name": "ck_launch_performance_assertion_type_enum"
+        },
+        {
+          "expression": "space.launch_performance.missing_reason IN ('source_empty', 'not_found', 'not_disclosed', 'requires_vendor_quote', 'cannot_verify', 'not_applicable', 'stale_elements', 'login', 'country_not_offered', 'no_advertised_value', 'source_blocked')",
+          "name": "ck_launch_performance_missing_reason_enum"
+        },
+        {
+          "expression": "space.launch_performance.qualifier IN ('exact', 'approx', 'upper_bound', 'lower_bound', 'range', 'min', 'typical', 'max', 'nominal', 'unknown')",
+          "name": "ck_launch_performance_qualifier_enum"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "observation_id",
+          "name": "observation_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "vehicle_kn_id",
+          "name": "vehicle_kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "target_orbit_class",
+          "name": "target_orbit_class",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "altitude_m",
+          "name": "altitude_m",
+          "nullable": true,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "perigee_m",
+          "name": "perigee_m",
+          "nullable": true,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "apogee_m",
+          "name": "apogee_m",
+          "nullable": true,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "inclination_deg",
+          "name": "inclination_deg",
+          "nullable": true,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "payload_capacity_kg",
+          "name": "payload_capacity_kg",
+          "nullable": true,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "recovery_mode",
+          "name": "recovery_mode",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "conditions",
+          "name": "conditions",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "documented_price",
+          "name": "documented_price",
+          "nullable": true,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "currency",
+          "name": "currency",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "qualifier",
+          "name": "qualifier",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Opening claim; engines check the KN claim key",
+          "name": "claim_id",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Unknown is never stored as zero",
+          "name": "missing_reason",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "source_id",
+          "name": "source_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "source_version_id",
+          "name": "source_version_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "evidence_id",
+          "name": "evidence_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "assertion_type",
+          "name": "assertion_type",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "observed_at",
+          "name": "observed_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "recorded_at",
+          "name": "recorded_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        }
+      ],
+      "comment": "One payload-capacity observation per vehicle, orbit and recovery scenario.",
+      "foreign_keys": [],
+      "indexes": [
+        {
+          "columns": [
+            "vehicle_kn_id",
+            "target_orbit_class",
+            "recovery_mode",
+            "observed_at"
+          ],
+          "method": "btree",
+          "name": "launch_performance_scenario_idx",
+          "unique": true
+        }
+      ],
+      "partition_by": null,
+      "primary_key": [
+        "observation_id"
+      ]
+    },
+    "launch_vehicle": {
+      "checks": [
+        {
+          "expression": "space.launch_vehicle.first_launch ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'",
+          "name": "ck_launch_vehicle_first_launch_precision"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "KN ID of the object",
+          "name": "kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "family",
+          "name": "family",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "variant",
+          "name": "variant",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "manufacturer_kn_id",
+          "name": "manufacturer_kn_id",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "provider_kn_id",
+          "name": "provider_kn_id",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "status",
+          "name": "status",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "stages",
+          "name": "stages",
+          "nullable": true,
+          "type": "BIGINT"
+        },
+        {
+          "comment": "reuse_capability",
+          "name": "reuse_capability",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "length_m",
+          "name": "length_m",
+          "nullable": true,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "diameter_m",
+          "name": "diameter_m",
+          "nullable": true,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "launch_mass_kg",
+          "name": "launch_mass_kg",
+          "nullable": true,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "fairing_diameter_m",
+          "name": "fairing_diameter_m",
+          "nullable": true,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "fairing_height_m",
+          "name": "fairing_height_m",
+          "nullable": true,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "first_launch",
+          "name": "first_launch",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC knowledge time",
+          "name": "projected_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "SHA-256 of selected fact versions",
+          "name": "fact_digest",
+          "nullable": false,
+          "type": "TEXT"
+        }
+      ],
+      "comment": "Launch vehicle family or configuration.",
+      "foreign_keys": [],
+      "indexes": [],
+      "partition_by": null,
+      "primary_key": [
+        "kn_id"
+      ]
+    },
+    "maturity_assessment": {
+      "checks": [
+        {
+          "expression": "space.maturity_assessment.assertion_type IN ('declared', 'observed', 'derived', 'reported')",
+          "name": "ck_maturity_assessment_assertion_type_enum"
+        },
+        {
+          "expression": "space.maturity_assessment.assessed_on ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'",
+          "name": "ck_maturity_assessment_assessed_on_precision"
+        },
+        {
+          "expression": "space.maturity_assessment.basis IN ('current', 'historical_peak')",
+          "name": "ck_maturity_assessment_basis_enum"
+        },
+        {
+          "expression": "space.maturity_assessment.missing_reason IN ('source_empty', 'not_found', 'not_disclosed', 'requires_vendor_quote', 'cannot_verify', 'not_applicable', 'stale_elements', 'login', 'country_not_offered', 'no_advertised_value', 'source_blocked')",
+          "name": "ck_maturity_assessment_missing_reason_enum"
+        },
+        {
+          "expression": "space.maturity_assessment.stage IN ('simulation', 'bench', 'field', 'orbital_demonstration', 'repeat_operation')",
+          "name": "ck_maturity_assessment_stage_enum"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "assessment_id",
+          "name": "assessment_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "subject_kn_id",
+          "name": "subject_kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "configuration",
+          "name": "configuration",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "stage",
+          "name": "stage",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "basis",
+          "name": "basis",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "assessed_on",
+          "name": "assessed_on",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Opening claim; engines check the KN claim key",
+          "name": "claim_id",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Unknown is never stored as zero",
+          "name": "missing_reason",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "source_id",
+          "name": "source_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "source_version_id",
+          "name": "source_version_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "evidence_id",
+          "name": "evidence_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "assertion_type",
+          "name": "assertion_type",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "observed_at",
+          "name": "observed_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "recorded_at",
+          "name": "recorded_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        }
+      ],
+      "comment": "Configuration-bound maturity; current and historical peak stay separate.",
+      "foreign_keys": [],
+      "indexes": [
+        {
+          "columns": [
+            "subject_kn_id",
+            "configuration",
+            "basis",
+            "assessed_on"
+          ],
+          "method": "btree",
+          "name": "maturity_assessment_subject_basis_idx",
+          "unique": true
+        }
+      ],
+      "partition_by": null,
+      "primary_key": [
+        "assessment_id"
+      ]
+    },
+    "orbital_element_set": {
+      "checks": [
+        {
+          "expression": "space.orbital_element_set.assertion_type IN ('declared', 'observed', 'derived', 'reported')",
+          "name": "ck_orbital_element_set_assertion_type_enum"
+        },
+        {
+          "expression": "space.orbital_element_set.missing_reason IN ('source_empty', 'not_found', 'not_disclosed', 'requires_vendor_quote', 'cannot_verify', 'not_applicable', 'stale_elements', 'login', 'country_not_offered', 'no_advertised_value', 'source_blocked')",
+          "name": "ck_orbital_element_set_missing_reason_enum"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "element_set_id",
+          "name": "element_set_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "catalog_id",
+          "name": "catalog_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "spacecraft_kn_id",
+          "name": "spacecraft_kn_id",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "epoch",
+          "name": "epoch",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "received_at",
+          "name": "received_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "mean_motion",
+          "name": "mean_motion",
+          "nullable": true,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "eccentricity",
+          "name": "eccentricity",
+          "nullable": true,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "inclination_deg",
+          "name": "inclination_deg",
+          "nullable": true,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "raan_deg",
+          "name": "raan_deg",
+          "nullable": true,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "arg_perigee_deg",
+          "name": "arg_perigee_deg",
+          "nullable": true,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "mean_anomaly_deg",
+          "name": "mean_anomaly_deg",
+          "nullable": true,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "frame",
+          "name": "frame",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "time_system",
+          "name": "time_system",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "theory",
+          "name": "theory",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Opening claim; engines check the KN claim key",
+          "name": "claim_id",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Unknown is never stored as zero",
+          "name": "missing_reason",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "source_id",
+          "name": "source_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "source_version_id",
+          "name": "source_version_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "evidence_id",
+          "name": "evidence_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "assertion_type",
+          "name": "assertion_type",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "observed_at",
+          "name": "observed_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "recorded_at",
+          "name": "recorded_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        }
+      ],
+      "comment": "Append-only OMM element set; never an ephemeris or coverage.",
+      "foreign_keys": [],
+      "indexes": [
+        {
+          "columns": [
+            "catalog_id",
+            "epoch",
+            "source_id"
+          ],
+          "method": "btree",
+          "name": "orbital_element_set_catalog_epoch_idx",
+          "unique": true
+        }
+      ],
+      "partition_by": null,
+      "primary_key": [
+        "element_set_id"
+      ]
+    },
+    "orbital_shell": {
+      "checks": [
+        {
+          "expression": "space.orbital_shell.assertion_type IN ('declared', 'observed', 'derived', 'reported')",
+          "name": "ck_orbital_shell_assertion_type_enum"
+        },
+        {
+          "expression": "space.orbital_shell.basis IN ('regulatory', 'deployed', 'unknown')",
+          "name": "ck_orbital_shell_basis_enum"
+        },
+        {
+          "expression": "space.orbital_shell.missing_reason IN ('source_empty', 'not_found', 'not_disclosed', 'requires_vendor_quote', 'cannot_verify', 'not_applicable', 'stale_elements', 'login', 'country_not_offered', 'no_advertised_value', 'source_blocked')",
+          "name": "ck_orbital_shell_missing_reason_enum"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "shell_id",
+          "name": "shell_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "constellation_kn_id",
+          "name": "constellation_kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "native_shell_id",
+          "name": "native_shell_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "altitude_m",
+          "name": "altitude_m",
+          "nullable": true,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "inclination_deg",
+          "name": "inclination_deg",
+          "nullable": true,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "planned_planes",
+          "name": "planned_planes",
+          "nullable": true,
+          "type": "BIGINT"
+        },
+        {
+          "comment": "spacecraft_per_plane",
+          "name": "spacecraft_per_plane",
+          "nullable": true,
+          "type": "BIGINT"
+        },
+        {
+          "comment": "basis",
+          "name": "basis",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "valid_from",
+          "name": "valid_from",
+          "nullable": true,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "valid_to",
+          "name": "valid_to",
+          "nullable": true,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "Opening claim; engines check the KN claim key",
+          "name": "claim_id",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Unknown is never stored as zero",
+          "name": "missing_reason",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "source_id",
+          "name": "source_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "source_version_id",
+          "name": "source_version_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "evidence_id",
+          "name": "evidence_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "assertion_type",
+          "name": "assertion_type",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "observed_at",
+          "name": "observed_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "recorded_at",
+          "name": "recorded_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        }
+      ],
+      "comment": "Orbital shell of a constellation, with regulatory or deployed basis.",
+      "foreign_keys": [],
+      "indexes": [],
+      "partition_by": null,
+      "primary_key": [
+        "shell_id"
+      ]
+    },
+    "organization": {
+      "checks": [],
+      "columns": [
+        {
+          "comment": "KN ID of the object",
+          "name": "kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "legal_name",
+          "name": "legal_name",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "jurisdiction",
+          "name": "jurisdiction",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "legal_id_scheme",
+          "name": "legal_id_scheme",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "legal_id_value",
+          "name": "legal_id_value",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "website",
+          "name": "website",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "lifecycle",
+          "name": "lifecycle",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC knowledge time",
+          "name": "projected_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "SHA-256 of selected fact versions",
+          "name": "fact_digest",
+          "nullable": false,
+          "type": "TEXT"
+        }
+      ],
+      "comment": "Canonical space organization; SATCOM organizations stay a source snapshot.",
+      "foreign_keys": [],
+      "indexes": [],
+      "partition_by": null,
+      "primary_key": [
+        "kn_id"
+      ]
+    },
+    "organization_alias": {
+      "checks": [],
+      "columns": [
+        {
+          "comment": "kn_id",
+          "name": "kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "alias",
+          "name": "alias",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC knowledge time",
+          "name": "projected_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "SHA-256 of selected fact versions",
+          "name": "fact_digest",
+          "nullable": false,
+          "type": "TEXT"
+        }
+      ],
+      "comment": "Organization aliases accumulate; they never mint a second organization.",
+      "foreign_keys": [],
+      "indexes": [],
+      "partition_by": null,
+      "primary_key": [
+        "kn_id",
+        "alias"
+      ]
+    },
+    "organization_role": {
+      "checks": [],
+      "columns": [
+        {
+          "comment": "kn_id",
+          "name": "kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "role",
+          "name": "role",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC knowledge time",
+          "name": "projected_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "SHA-256 of selected fact versions",
+          "name": "fact_digest",
+          "nullable": false,
+          "type": "TEXT"
+        }
+      ],
+      "comment": "Actor roles of a space organization.",
+      "foreign_keys": [],
+      "indexes": [],
+      "partition_by": null,
+      "primary_key": [
+        "kn_id",
+        "role"
+      ]
+    },
+    "program": {
+      "checks": [],
+      "columns": [
+        {
+          "comment": "KN ID of the object",
+          "name": "kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "native_program_id",
+          "name": "native_program_id",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "name",
+          "name": "name",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "lifecycle",
+          "name": "lifecycle",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC knowledge time",
+          "name": "projected_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "SHA-256 of selected fact versions",
+          "name": "fact_digest",
+          "nullable": false,
+          "type": "TEXT"
+        }
+      ],
+      "comment": "Program identity, distinct from constellation and service.",
+      "foreign_keys": [],
+      "indexes": [],
+      "partition_by": null,
+      "primary_key": [
+        "kn_id"
+      ]
+    },
+    "regulatory_record": {
+      "checks": [
+        {
+          "expression": "space.regulatory_record.recorded_on ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'",
+          "name": "ck_regulatory_record_recorded_on_precision"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "KN ID of the object",
+          "name": "kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "administration",
+          "name": "administration",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "filing_id",
+          "name": "filing_id",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "holder_kn_id",
+          "name": "holder_kn_id",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "network",
+          "name": "network",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "category",
+          "name": "category",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "status",
+          "name": "status",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "recorded_on",
+          "name": "recorded_on",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "jurisdiction",
+          "name": "jurisdiction",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC knowledge time",
+          "name": "projected_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "SHA-256 of selected fact versions",
+          "name": "fact_digest",
+          "nullable": false,
+          "type": "TEXT"
+        }
+      ],
+      "comment": "Filing or licence; never a deployed capability.",
+      "foreign_keys": [],
+      "indexes": [],
+      "partition_by": null,
+      "primary_key": [
+        "kn_id"
+      ]
+    },
+    "service": {
+      "checks": [],
+      "columns": [
+        {
+          "comment": "KN ID of the object",
+          "name": "kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "provider_kn_id",
+          "name": "provider_kn_id",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "service_type",
+          "name": "service_type",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "enabling_constellations",
+          "name": "enabling_constellations",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "customer_class",
+          "name": "customer_class",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "mobility_class",
+          "name": "mobility_class",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "named_offer",
+          "name": "named_offer",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "lifecycle",
+          "name": "lifecycle",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC knowledge time",
+          "name": "projected_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "SHA-256 of selected fact versions",
+          "name": "fact_digest",
+          "nullable": false,
+          "type": "TEXT"
+        }
+      ],
+      "comment": "Named service offer, distinct from constellation and program.",
+      "foreign_keys": [],
+      "indexes": [],
+      "partition_by": null,
+      "primary_key": [
+        "kn_id"
+      ]
+    },
+    "service_metric": {
+      "checks": [
+        {
+          "expression": "space.service_metric.assertion_type IN ('declared', 'observed', 'derived', 'reported')",
+          "name": "ck_service_metric_assertion_type_enum"
+        },
+        {
+          "expression": "space.service_metric.missing_reason IN ('source_empty', 'not_found', 'not_disclosed', 'requires_vendor_quote', 'cannot_verify', 'not_applicable', 'stale_elements', 'login', 'country_not_offered', 'no_advertised_value', 'source_blocked')",
+          "name": "ck_service_metric_missing_reason_enum"
+        },
+        {
+          "expression": "space.service_metric.qualifier IN ('exact', 'approx', 'upper_bound', 'lower_bound', 'range', 'min', 'typical', 'max', 'nominal', 'unknown')",
+          "name": "ck_service_metric_qualifier_enum"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "metric_id",
+          "name": "metric_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "subject_kn_id",
+          "name": "subject_kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "metric",
+          "name": "metric",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "value_min",
+          "name": "value_min",
+          "nullable": true,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "value_typical",
+          "name": "value_typical",
+          "nullable": true,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "value_max",
+          "name": "value_max",
+          "nullable": true,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "unit",
+          "name": "unit",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "qualifier",
+          "name": "qualifier",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "conditions",
+          "name": "conditions",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "geography",
+          "name": "geography",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "valid_from",
+          "name": "valid_from",
+          "nullable": true,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "valid_to",
+          "name": "valid_to",
+          "nullable": true,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "Opening claim; engines check the KN claim key",
+          "name": "claim_id",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Unknown is never stored as zero",
+          "name": "missing_reason",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "source_id",
+          "name": "source_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "source_version_id",
+          "name": "source_version_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "evidence_id",
+          "name": "evidence_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "assertion_type",
+          "name": "assertion_type",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "observed_at",
+          "name": "observed_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "recorded_at",
+          "name": "recorded_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        }
+      ],
+      "comment": "Contextual service metric with qualifier and conditions.",
+      "foreign_keys": [],
+      "indexes": [],
+      "partition_by": null,
+      "primary_key": [
+        "metric_id"
+      ]
+    },
+    "space_weather_alert": {
+      "checks": [
+        {
+          "expression": "space.space_weather_alert.assertion_type IN ('declared', 'observed', 'derived', 'reported')",
+          "name": "ck_space_weather_alert_assertion_type_enum"
+        },
+        {
+          "expression": "space.space_weather_alert.message_type IN ('watch', 'warning', 'alert', 'summary')",
+          "name": "ck_space_weather_alert_message_type_enum"
+        },
+        {
+          "expression": "space.space_weather_alert.missing_reason IN ('source_empty', 'not_found', 'not_disclosed', 'requires_vendor_quote', 'cannot_verify', 'not_applicable', 'stale_elements', 'login', 'country_not_offered', 'no_advertised_value', 'source_blocked')",
+          "name": "ck_space_weather_alert_missing_reason_enum"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "alert_id",
+          "name": "alert_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "product",
+          "name": "product",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "message_id",
+          "name": "message_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "message_type",
+          "name": "message_type",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "scale_level",
+          "name": "scale_level",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "issue_time",
+          "name": "issue_time",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "valid_from",
+          "name": "valid_from",
+          "nullable": true,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "valid_to",
+          "name": "valid_to",
+          "nullable": true,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "message_text",
+          "name": "message_text",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Opening claim; engines check the KN claim key",
+          "name": "claim_id",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Unknown is never stored as zero",
+          "name": "missing_reason",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "source_id",
+          "name": "source_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "source_version_id",
+          "name": "source_version_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "evidence_id",
+          "name": "evidence_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "assertion_type",
+          "name": "assertion_type",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "observed_at",
+          "name": "observed_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "recorded_at",
+          "name": "recorded_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        }
+      ],
+      "comment": "Issued watch, warning, alert or summary; never a system outage claim.",
+      "foreign_keys": [],
+      "indexes": [
+        {
+          "columns": [
+            "product",
+            "message_id"
+          ],
+          "method": "btree",
+          "name": "space_weather_alert_message_idx",
+          "unique": true
+        }
+      ],
+      "partition_by": null,
+      "primary_key": [
+        "alert_id"
+      ]
+    },
+    "space_weather_observation": {
+      "checks": [
+        {
+          "expression": "space.space_weather_observation.assertion_type IN ('declared', 'observed', 'derived', 'reported')",
+          "name": "ck_space_weather_observation_assertion_type_enum"
+        },
+        {
+          "expression": "space.space_weather_observation.kind IN ('observed', 'forecast')",
+          "name": "ck_space_weather_observation_kind_enum"
+        },
+        {
+          "expression": "space.space_weather_observation.missing_reason IN ('source_empty', 'not_found', 'not_disclosed', 'requires_vendor_quote', 'cannot_verify', 'not_applicable', 'stale_elements', 'login', 'country_not_offered', 'no_advertised_value', 'source_blocked')",
+          "name": "ck_space_weather_observation_missing_reason_enum"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "observation_id",
+          "name": "observation_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "product",
+          "name": "product",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "index_or_scale",
+          "name": "index_or_scale",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "value_or_level",
+          "name": "value_or_level",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "kind",
+          "name": "kind",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "issue_time",
+          "name": "issue_time",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "valid_from",
+          "name": "valid_from",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "valid_to",
+          "name": "valid_to",
+          "nullable": true,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "Opening claim; engines check the KN claim key",
+          "name": "claim_id",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Unknown is never stored as zero",
+          "name": "missing_reason",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "source_id",
+          "name": "source_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "source_version_id",
+          "name": "source_version_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "evidence_id",
+          "name": "evidence_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "assertion_type",
+          "name": "assertion_type",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "observed_at",
+          "name": "observed_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "recorded_at",
+          "name": "recorded_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        }
+      ],
+      "comment": "Issued space-weather index or scale; forecasts keep issue time.",
+      "foreign_keys": [],
+      "indexes": [
+        {
+          "columns": [
+            "product",
+            "index_or_scale",
+            "kind",
+            "issue_time",
+            "valid_from"
+          ],
+          "method": "btree",
+          "name": "space_weather_observation_issue_idx",
+          "unique": true
+        }
+      ],
+      "partition_by": null,
+      "primary_key": [
+        "observation_id"
+      ]
+    },
+    "spacecraft": {
+      "checks": [
+        {
+          "expression": "space.spacecraft.catalog_status IN ('cataloged', 'uncataloged', 'unknown')",
+          "name": "ck_spacecraft_catalog_status_enum"
+        },
+        {
+          "expression": "space.spacecraft.commissioning_date ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'",
+          "name": "ck_spacecraft_commissioning_date_precision"
+        },
+        {
+          "expression": "space.spacecraft.decay_date ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'",
+          "name": "ck_spacecraft_decay_date_precision"
+        },
+        {
+          "expression": "space.spacecraft.operational_status IN ('operational', 'not_operational', 'unknown')",
+          "name": "ck_spacecraft_operational_status_enum"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "KN ID of the object",
+          "name": "kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "model_kn_id",
+          "name": "model_kn_id",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "norad_id",
+          "name": "norad_id",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "cospar_id",
+          "name": "cospar_id",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "launch_event_kn_id",
+          "name": "launch_event_kn_id",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "catalog_status",
+          "name": "catalog_status",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "operational_status",
+          "name": "operational_status",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "lifecycle",
+          "name": "lifecycle",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "commissioning_date",
+          "name": "commissioning_date",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "decay_date",
+          "name": "decay_date",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC knowledge time",
+          "name": "projected_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "SHA-256 of selected fact versions",
+          "name": "fact_digest",
+          "nullable": false,
+          "type": "TEXT"
+        }
+      ],
+      "comment": "Individual spacecraft; cataloged and operational status stay separate.",
+      "foreign_keys": [],
+      "indexes": [],
+      "partition_by": null,
+      "primary_key": [
+        "kn_id"
+      ]
+    },
+    "spacecraft_identifier": {
+      "checks": [
+        {
+          "expression": "space.spacecraft_identifier.scheme IN ('cospar', 'norad', 'manufacturer')",
+          "name": "ck_spacecraft_identifier_scheme_enum"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "kn_id",
+          "name": "kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "scheme",
+          "name": "scheme",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "value",
+          "name": "value",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC knowledge time",
+          "name": "projected_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "SHA-256 of selected fact versions",
+          "name": "fact_digest",
+          "nullable": false,
+          "type": "TEXT"
+        }
+      ],
+      "comment": "Qualified spacecraft identifiers; COSPAR, NORAD and manufacturer IDs stay distinct.",
+      "foreign_keys": [],
+      "indexes": [
+        {
+          "columns": [
+            "scheme",
+            "value"
+          ],
+          "method": "btree",
+          "name": "spacecraft_identifier_scheme_value_idx",
+          "unique": true
+        }
+      ],
+      "partition_by": null,
+      "primary_key": [
+        "kn_id",
+        "scheme",
+        "value"
+      ]
+    },
+    "spacecraft_model": {
+      "checks": [],
+      "columns": [
+        {
+          "comment": "KN ID of the object",
+          "name": "kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "name",
+          "name": "name",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "manufacturer_kn_id",
+          "name": "manufacturer_kn_id",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "platform",
+          "name": "platform",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "dry_mass_kg",
+          "name": "dry_mass_kg",
+          "nullable": true,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "launch_mass_kg",
+          "name": "launch_mass_kg",
+          "nullable": true,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "dimensions",
+          "name": "dimensions",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "design_life_s",
+          "name": "design_life_s",
+          "nullable": true,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "payload_type",
+          "name": "payload_type",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "rf_bands",
+          "name": "rf_bands",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "throughput_basis",
+          "name": "throughput_basis",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "propulsion_type",
+          "name": "propulsion_type",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC knowledge time",
+          "name": "projected_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "SHA-256 of selected fact versions",
+          "name": "fact_digest",
+          "nullable": false,
+          "type": "TEXT"
+        }
+      ],
+      "comment": "Spacecraft design; catalog identifiers belong to individual spacecraft.",
+      "foreign_keys": [],
+      "indexes": [],
+      "partition_by": null,
+      "primary_key": [
+        "kn_id"
+      ]
+    },
+    "system_band_assignment": {
+      "checks": [
+        {
+          "expression": "space.system_band_assignment.assertion_type IN ('declared', 'observed', 'derived', 'reported')",
+          "name": "ck_system_band_assignment_assertion_type_enum"
+        },
+        {
+          "expression": "num_nonnulls(space.system_band_assignment.frequency_low_hz, space.system_band_assignment.frequency_high_hz) IN (0, 2)",
+          "name": "ck_system_band_assignment_frequency_pair_presence"
+        },
+        {
+          "expression": "space.system_band_assignment.ieee_band IN ('HF', 'VHF', 'UHF', 'L', 'S', 'C', 'X', 'Ku', 'K', 'Ka', 'V', 'W', 'optical', 'unknown')",
+          "name": "ck_system_band_assignment_ieee_band_enum"
+        },
+        {
+          "expression": "space.system_band_assignment.medium IN ('radio', 'optical')",
+          "name": "ck_system_band_assignment_medium_enum"
+        },
+        {
+          "expression": "space.system_band_assignment.missing_reason IN ('source_empty', 'not_found', 'not_disclosed', 'requires_vendor_quote', 'cannot_verify', 'not_applicable', 'stale_elements', 'login', 'country_not_offered', 'no_advertised_value', 'source_blocked')",
+          "name": "ck_system_band_assignment_missing_reason_enum"
+        },
+        {
+          "expression": "space.system_band_assignment.role IN ('user_terminal', 'gateway', 'direct_to_device', 'telemetry_tracking_command', 'inter_satellite_link', 'positioning_navigation_timing')",
+          "name": "ck_system_band_assignment_role_enum"
+        },
+        {
+          "expression": "space.system_band_assignment.status IN ('used', 'planned', 'unconfirmed')",
+          "name": "ck_system_band_assignment_status_enum"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "assignment_id",
+          "name": "assignment_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "system_kn_id",
+          "name": "system_kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "frequency_low_hz",
+          "name": "frequency_low_hz",
+          "nullable": true,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "frequency_high_hz",
+          "name": "frequency_high_hz",
+          "nullable": true,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "band_concept",
+          "name": "band_concept",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "medium",
+          "name": "medium",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "role",
+          "name": "role",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "use_qualifier",
+          "name": "use_qualifier",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "status",
+          "name": "status",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "basis",
+          "name": "basis",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "valid_from",
+          "name": "valid_from",
+          "nullable": true,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "valid_to",
+          "name": "valid_to",
+          "nullable": true,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "ieee_band",
+          "name": "ieee_band",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "ieee_band_method",
+          "name": "ieee_band_method",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Opening claim; engines check the KN claim key",
+          "name": "claim_id",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Unknown is never stored as zero",
+          "name": "missing_reason",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "source_id",
+          "name": "source_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "source_version_id",
+          "name": "source_version_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "evidence_id",
+          "name": "evidence_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "assertion_type",
+          "name": "assertion_type",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "observed_at",
+          "name": "observed_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "recorded_at",
+          "name": "recorded_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        }
+      ],
+      "comment": "One frequency assignment; the derived IEEE band fills exactly one matrix cell.",
+      "foreign_keys": [],
+      "indexes": [],
+      "partition_by": null,
+      "primary_key": [
+        "assignment_id"
+      ]
+    },
+    "tariff_observation": {
+      "checks": [
+        {
+          "expression": "space.tariff_observation.assertion_type IN ('declared', 'observed', 'derived', 'reported')",
+          "name": "ck_tariff_observation_assertion_type_enum"
+        },
+        {
+          "expression": "space.tariff_observation.financial_basis IN ('credit_facility', 'contract_value', 'list_price', 'subsidy', 'unknown')",
+          "name": "ck_tariff_observation_financial_basis_enum"
+        },
+        {
+          "expression": "space.tariff_observation.missing_reason IN ('source_empty', 'not_found', 'not_disclosed', 'requires_vendor_quote', 'cannot_verify', 'not_applicable', 'stale_elements', 'login', 'country_not_offered', 'no_advertised_value', 'source_blocked')",
+          "name": "ck_tariff_observation_missing_reason_enum"
+        },
+        {
+          "expression": "num_nonnulls(space.tariff_observation.recurring_amount, space.tariff_observation.recurring_cadence) IN (0, 2)",
+          "name": "ck_tariff_observation_recurring_pair_presence"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "observation_id",
+          "name": "observation_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "plan_kn_id",
+          "name": "plan_kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "service_kn_id",
+          "name": "service_kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "market",
+          "name": "market",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "customer_class",
+          "name": "customer_class",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "currency",
+          "name": "currency",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "recurring_amount",
+          "name": "recurring_amount",
+          "nullable": true,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "recurring_cadence",
+          "name": "recurring_cadence",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "data_allowance",
+          "name": "data_allowance",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "fair_use_policy",
+          "name": "fair_use_policy",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "rate_limits",
+          "name": "rate_limits",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "priority_tier",
+          "name": "priority_tier",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "activation_cost",
+          "name": "activation_cost",
+          "nullable": true,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "equipment_cost",
+          "name": "equipment_cost",
+          "nullable": true,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "tax_inclusion",
+          "name": "tax_inclusion",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "promotion",
+          "name": "promotion",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "term",
+          "name": "term",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "availability_conditions",
+          "name": "availability_conditions",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "valid_from",
+          "name": "valid_from",
+          "nullable": true,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "valid_to",
+          "name": "valid_to",
+          "nullable": true,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "financial_basis",
+          "name": "financial_basis",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Opening claim; engines check the KN claim key",
+          "name": "claim_id",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Unknown is never stored as zero",
+          "name": "missing_reason",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "source_id",
+          "name": "source_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "source_version_id",
+          "name": "source_version_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "evidence_id",
+          "name": "evidence_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "assertion_type",
+          "name": "assertion_type",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "observed_at",
+          "name": "observed_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "recorded_at",
+          "name": "recorded_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        }
+      ],
+      "comment": "Tariff reading; recurring and one-time amounts stay in separate fields.",
+      "foreign_keys": [],
+      "indexes": [],
+      "partition_by": null,
+      "primary_key": [
+        "observation_id"
+      ]
+    },
+    "tariff_plan": {
+      "checks": [],
+      "columns": [
+        {
+          "comment": "KN ID of the object",
+          "name": "kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "service_kn_id",
+          "name": "service_kn_id",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "named_offer",
+          "name": "named_offer",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC knowledge time",
+          "name": "projected_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "SHA-256 of selected fact versions",
+          "name": "fact_digest",
+          "nullable": false,
+          "type": "TEXT"
+        }
+      ],
+      "comment": "Named tariff offer with immutable identity across price changes.",
+      "foreign_keys": [],
+      "indexes": [],
+      "partition_by": null,
+      "primary_key": [
+        "kn_id"
+      ]
+    },
+    "terminal_model": {
+      "checks": [
+        {
+          "expression": "space.terminal_model.mass_basis IN ('antenna', 'with_mount', 'device_with_battery', 'idu', 'psu', 'with_mount_cable', 'installed', 'packaged', 'unspecified', 'dry', 'launch')",
+          "name": "ck_terminal_model_mass_basis_enum"
+        },
+        {
+          "expression": "num_nonnulls(space.terminal_model.mass_kg, space.terminal_model.mass_basis) IN (0, 2)",
+          "name": "ck_terminal_model_mass_pair_presence"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "KN ID of the object",
+          "name": "kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "model_or_mpn",
+          "name": "model_or_mpn",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "manufacturer_kn_id",
+          "name": "manufacturer_kn_id",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "compatible_systems",
+          "name": "compatible_systems",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "mobility",
+          "name": "mobility",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "rf_bands",
+          "name": "rf_bands",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "antenna_type",
+          "name": "antenna_type",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "peak_power_w",
+          "name": "peak_power_w",
+          "nullable": true,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "typical_power_w",
+          "name": "typical_power_w",
+          "nullable": true,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "power_conditions",
+          "name": "power_conditions",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "data_rates",
+          "name": "data_rates",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "dimensions",
+          "name": "dimensions",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "mass_kg",
+          "name": "mass_kg",
+          "nullable": true,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "mass_basis",
+          "name": "mass_basis",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "environment",
+          "name": "environment",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "lifecycle",
+          "name": "lifecycle",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "UTC knowledge time",
+          "name": "projected_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "SHA-256 of selected fact versions",
+          "name": "fact_digest",
+          "nullable": false,
+          "type": "TEXT"
+        }
+      ],
+      "comment": "User terminal model; each mass keeps its basis.",
+      "foreign_keys": [],
+      "indexes": [],
+      "partition_by": null,
+      "primary_key": [
+        "kn_id"
+      ]
+    },
+    "visibility_statistic": {
+      "checks": [
+        {
+          "expression": "space.visibility_statistic.assertion_type IN ('declared', 'observed', 'derived', 'reported')",
+          "name": "ck_visibility_statistic_assertion_type_enum"
+        },
+        {
+          "expression": "space.visibility_statistic.missing_reason IN ('source_empty', 'not_found', 'not_disclosed', 'requires_vendor_quote', 'cannot_verify', 'not_applicable', 'stale_elements', 'login', 'country_not_offered', 'no_advertised_value', 'source_blocked')",
+          "name": "ck_visibility_statistic_missing_reason_enum"
+        },
+        {
+          "expression": "space.visibility_statistic.statistic_date ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'",
+          "name": "ck_visibility_statistic_statistic_date_precision"
+        }
+      ],
+      "columns": [
+        {
+          "comment": "statistic_id",
+          "name": "statistic_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "system_kn_id",
+          "name": "system_kn_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "market",
+          "name": "market",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "statistic_date",
+          "name": "statistic_date",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "elevation_mask_deg",
+          "name": "elevation_mask_deg",
+          "nullable": false,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "grid_spacing_deg",
+          "name": "grid_spacing_deg",
+          "nullable": false,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "time_step_s",
+          "name": "time_step_s",
+          "nullable": false,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "share_min",
+          "name": "share_min",
+          "nullable": true,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "share_median",
+          "name": "share_median",
+          "nullable": true,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "sats_min",
+          "name": "sats_min",
+          "nullable": true,
+          "type": "BIGINT"
+        },
+        {
+          "comment": "sats_median",
+          "name": "sats_median",
+          "nullable": true,
+          "type": "NUMERIC(38, 18)"
+        },
+        {
+          "comment": "sats_max",
+          "name": "sats_max",
+          "nullable": true,
+          "type": "BIGINT"
+        },
+        {
+          "comment": "element_set_epochs",
+          "name": "element_set_epochs",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "element_set_count",
+          "name": "element_set_count",
+          "nullable": true,
+          "type": "BIGINT"
+        },
+        {
+          "comment": "natural_earth_edition",
+          "name": "natural_earth_edition",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "method_version",
+          "name": "method_version",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Opening claim; engines check the KN claim key",
+          "name": "claim_id",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Unknown is never stored as zero",
+          "name": "missing_reason",
+          "nullable": true,
+          "type": "TEXT"
+        },
+        {
+          "comment": "source_id",
+          "name": "source_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "source_version_id",
+          "name": "source_version_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "evidence_id",
+          "name": "evidence_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "assertion_type",
+          "name": "assertion_type",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "observed_at",
+          "name": "observed_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        },
+        {
+          "comment": "recorded_at",
+          "name": "recorded_at",
+          "nullable": false,
+          "type": "TIMESTAMP WITH TIME ZONE"
+        }
+      ],
+      "comment": "Geometric visibility over a market; never a coverage observation.",
+      "foreign_keys": [],
+      "indexes": [
+        {
+          "columns": [
+            "system_kn_id",
+            "market",
+            "statistic_date",
+            "elevation_mask_deg",
+            "method_version"
+          ],
+          "method": "btree",
+          "name": "visibility_statistic_grain_idx",
+          "unique": true
+        }
+      ],
+      "partition_by": null,
+      "primary_key": [
+        "statistic_id"
+      ]
+    }
+  }
+}

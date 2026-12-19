@@ -1,10 +1,10 @@
 # Vocabulary Text Integrity
 
 Reviewed vocabulary text retains its actual language. The current proposals supply English:
-all 756 named-term preferred labels, 24 namespace labels and two alternatives are stored as `en`.
+all 771 named-term preferred labels, 24 namespace labels and two alternatives are stored as `en`.
 There are no reviewed Ukrainian vocabulary translations yet. The earlier 782 copied `uk` rows
 are removed; missing translation uses the [shared text selector](../localization.md#source-data-and-translations).
-The 825 term IDs, all English labels, concept codes, hierarchy and mappings are unchanged.
+The 840 term IDs, all English labels, concept codes, hierarchy and mappings are unchanged.
 
 ## Definitions and provenance
 

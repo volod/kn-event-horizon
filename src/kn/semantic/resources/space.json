@@ -4629,6 +4629,54 @@
         "workbook_sha256": "26e7468ee372e9c606ff08910756b2066ef30ac9fea7524e646b52d8529eec28"
       }
     ],
+    "space.kb_extension.CoverageObservation": [
+      {
+        "file": "domains/space/seeds/proposals/ontology_and_tags_v1/01_entity_ontology.json",
+        "formulas_not_evaluated": {},
+        "label_policy": "source text in en; uk translation pending review",
+        "origin": "kb_extension",
+        "row": 4,
+        "sha256": "dfb783db93765c18c519dcac1e86b7d31e89fb87ce63ce310ab0a59c15cc774e",
+        "sheet": "01_Entity_Ontology",
+        "source_language": "en",
+        "values": {
+          "class": "Organization",
+          "core_attributes": "legal_name; aliases; country; ownership; status; identifiers",
+          "definition_purpose": "Legal or organizational actor",
+          "euspa_application_tags": "Yes: markets served",
+          "example": "SpaceX / Airbus / ICEYE",
+          "key_relations": "manufactures; owns; operates; supplies; partners_with; receives_award",
+          "primary_product_classifier": "No",
+          "technology_tags": "Yes: competences"
+        },
+        "workbook_file": "space_sector_ontology_and_tags_v1.xlsx",
+        "workbook_sha256": "26e7468ee372e9c606ff08910756b2066ef30ac9fea7524e646b52d8529eec28"
+      }
+    ],
+    "space.kb_extension.DeliveryPathSegment": [
+      {
+        "file": "domains/space/seeds/proposals/ontology_and_tags_v1/01_entity_ontology.json",
+        "formulas_not_evaluated": {},
+        "label_policy": "source text in en; uk translation pending review",
+        "origin": "kb_extension",
+        "row": 4,
+        "sha256": "dfb783db93765c18c519dcac1e86b7d31e89fb87ce63ce310ab0a59c15cc774e",
+        "sheet": "01_Entity_Ontology",
+        "source_language": "en",
+        "values": {
+          "class": "Organization",
+          "core_attributes": "legal_name; aliases; country; ownership; status; identifiers",
+          "definition_purpose": "Legal or organizational actor",
+          "euspa_application_tags": "Yes: markets served",
+          "example": "SpaceX / Airbus / ICEYE",
+          "key_relations": "manufactures; owns; operates; supplies; partners_with; receives_award",
+          "primary_product_classifier": "No",
+          "technology_tags": "Yes: competences"
+        },
+        "workbook_file": "space_sector_ontology_and_tags_v1.xlsx",
+        "workbook_sha256": "26e7468ee372e9c606ff08910756b2066ef30ac9fea7524e646b52d8529eec28"
+      }
+    ],
     "space.kb_extension.DeploymentObservation": [
       {
         "file": "domains/space/seeds/proposals/ontology_and_tags_v1/01_entity_ontology.json",
@@ -4725,7 +4773,55 @@
         "workbook_sha256": "26e7468ee372e9c606ff08910756b2066ef30ac9fea7524e646b52d8529eec28"
       }
     ],
+    "space.kb_extension.LaunchPerformance": [
+      {
+        "file": "domains/space/seeds/proposals/ontology_and_tags_v1/01_entity_ontology.json",
+        "formulas_not_evaluated": {},
+        "label_policy": "source text in en; uk translation pending review",
+        "origin": "kb_extension",
+        "row": 4,
+        "sha256": "dfb783db93765c18c519dcac1e86b7d31e89fb87ce63ce310ab0a59c15cc774e",
+        "sheet": "01_Entity_Ontology",
+        "source_language": "en",
+        "values": {
+          "class": "Organization",
+          "core_attributes": "legal_name; aliases; country; ownership; status; identifiers",
+          "definition_purpose": "Legal or organizational actor",
+          "euspa_application_tags": "Yes: markets served",
+          "example": "SpaceX / Airbus / ICEYE",
+          "key_relations": "manufactures; owns; operates; supplies; partners_with; receives_award",
+          "primary_product_classifier": "No",
+          "technology_tags": "Yes: competences"
+        },
+        "workbook_file": "space_sector_ontology_and_tags_v1.xlsx",
+        "workbook_sha256": "26e7468ee372e9c606ff08910756b2066ef30ac9fea7524e646b52d8529eec28"
+      }
+    ],
     "space.kb_extension.Material": [
+      {
+        "file": "domains/space/seeds/proposals/ontology_and_tags_v1/01_entity_ontology.json",
+        "formulas_not_evaluated": {},
+        "label_policy": "source text in en; uk translation pending review",
+        "origin": "kb_extension",
+        "row": 4,
+        "sha256": "dfb783db93765c18c519dcac1e86b7d31e89fb87ce63ce310ab0a59c15cc774e",
+        "sheet": "01_Entity_Ontology",
+        "source_language": "en",
+        "values": {
+          "class": "Organization",
+          "core_attributes": "legal_name; aliases; country; ownership; status; identifiers",
+          "definition_purpose": "Legal or organizational actor",
+          "euspa_application_tags": "Yes: markets served",
+          "example": "SpaceX / Airbus / ICEYE",
+          "key_relations": "manufactures; owns; operates; supplies; partners_with; receives_award",
+          "primary_product_classifier": "No",
+          "technology_tags": "Yes: competences"
+        },
+        "workbook_file": "space_sector_ontology_and_tags_v1.xlsx",
+        "workbook_sha256": "26e7468ee372e9c606ff08910756b2066ef30ac9fea7524e646b52d8529eec28"
+      }
+    ],
+    "space.kb_extension.MaturityAssessment": [
       {
         "file": "domains/space/seeds/proposals/ontology_and_tags_v1/01_entity_ontology.json",
         "formulas_not_evaluated": {},
@@ -4797,7 +4893,127 @@
         "workbook_sha256": "26e7468ee372e9c606ff08910756b2066ef30ac9fea7524e646b52d8529eec28"
       }
     ],
+    "space.kb_extension.OrbitalElementSet": [
+      {
+        "file": "domains/space/seeds/proposals/ontology_and_tags_v1/01_entity_ontology.json",
+        "formulas_not_evaluated": {},
+        "label_policy": "source text in en; uk translation pending review",
+        "origin": "kb_extension",
+        "row": 4,
+        "sha256": "dfb783db93765c18c519dcac1e86b7d31e89fb87ce63ce310ab0a59c15cc774e",
+        "sheet": "01_Entity_Ontology",
+        "source_language": "en",
+        "values": {
+          "class": "Organization",
+          "core_attributes": "legal_name; aliases; country; ownership; status; identifiers",
+          "definition_purpose": "Legal or organizational actor",
+          "euspa_application_tags": "Yes: markets served",
+          "example": "SpaceX / Airbus / ICEYE",
+          "key_relations": "manufactures; owns; operates; supplies; partners_with; receives_award",
+          "primary_product_classifier": "No",
+          "technology_tags": "Yes: competences"
+        },
+        "workbook_file": "space_sector_ontology_and_tags_v1.xlsx",
+        "workbook_sha256": "26e7468ee372e9c606ff08910756b2066ef30ac9fea7524e646b52d8529eec28"
+      }
+    ],
+    "space.kb_extension.OrbitalShell": [
+      {
+        "file": "domains/space/seeds/proposals/ontology_and_tags_v1/01_entity_ontology.json",
+        "formulas_not_evaluated": {},
+        "label_policy": "source text in en; uk translation pending review",
+        "origin": "kb_extension",
+        "row": 4,
+        "sha256": "dfb783db93765c18c519dcac1e86b7d31e89fb87ce63ce310ab0a59c15cc774e",
+        "sheet": "01_Entity_Ontology",
+        "source_language": "en",
+        "values": {
+          "class": "Organization",
+          "core_attributes": "legal_name; aliases; country; ownership; status; identifiers",
+          "definition_purpose": "Legal or organizational actor",
+          "euspa_application_tags": "Yes: markets served",
+          "example": "SpaceX / Airbus / ICEYE",
+          "key_relations": "manufactures; owns; operates; supplies; partners_with; receives_award",
+          "primary_product_classifier": "No",
+          "technology_tags": "Yes: competences"
+        },
+        "workbook_file": "space_sector_ontology_and_tags_v1.xlsx",
+        "workbook_sha256": "26e7468ee372e9c606ff08910756b2066ef30ac9fea7524e646b52d8529eec28"
+      }
+    ],
+    "space.kb_extension.ServiceMetric": [
+      {
+        "file": "domains/space/seeds/proposals/ontology_and_tags_v1/01_entity_ontology.json",
+        "formulas_not_evaluated": {},
+        "label_policy": "source text in en; uk translation pending review",
+        "origin": "kb_extension",
+        "row": 4,
+        "sha256": "dfb783db93765c18c519dcac1e86b7d31e89fb87ce63ce310ab0a59c15cc774e",
+        "sheet": "01_Entity_Ontology",
+        "source_language": "en",
+        "values": {
+          "class": "Organization",
+          "core_attributes": "legal_name; aliases; country; ownership; status; identifiers",
+          "definition_purpose": "Legal or organizational actor",
+          "euspa_application_tags": "Yes: markets served",
+          "example": "SpaceX / Airbus / ICEYE",
+          "key_relations": "manufactures; owns; operates; supplies; partners_with; receives_award",
+          "primary_product_classifier": "No",
+          "technology_tags": "Yes: competences"
+        },
+        "workbook_file": "space_sector_ontology_and_tags_v1.xlsx",
+        "workbook_sha256": "26e7468ee372e9c606ff08910756b2066ef30ac9fea7524e646b52d8529eec28"
+      }
+    ],
     "space.kb_extension.Software": [
+      {
+        "file": "domains/space/seeds/proposals/ontology_and_tags_v1/01_entity_ontology.json",
+        "formulas_not_evaluated": {},
+        "label_policy": "source text in en; uk translation pending review",
+        "origin": "kb_extension",
+        "row": 4,
+        "sha256": "dfb783db93765c18c519dcac1e86b7d31e89fb87ce63ce310ab0a59c15cc774e",
+        "sheet": "01_Entity_Ontology",
+        "source_language": "en",
+        "values": {
+          "class": "Organization",
+          "core_attributes": "legal_name; aliases; country; ownership; status; identifiers",
+          "definition_purpose": "Legal or organizational actor",
+          "euspa_application_tags": "Yes: markets served",
+          "example": "SpaceX / Airbus / ICEYE",
+          "key_relations": "manufactures; owns; operates; supplies; partners_with; receives_award",
+          "primary_product_classifier": "No",
+          "technology_tags": "Yes: competences"
+        },
+        "workbook_file": "space_sector_ontology_and_tags_v1.xlsx",
+        "workbook_sha256": "26e7468ee372e9c606ff08910756b2066ef30ac9fea7524e646b52d8529eec28"
+      }
+    ],
+    "space.kb_extension.SpaceWeatherAlert": [
+      {
+        "file": "domains/space/seeds/proposals/ontology_and_tags_v1/01_entity_ontology.json",
+        "formulas_not_evaluated": {},
+        "label_policy": "source text in en; uk translation pending review",
+        "origin": "kb_extension",
+        "row": 4,
+        "sha256": "dfb783db93765c18c519dcac1e86b7d31e89fb87ce63ce310ab0a59c15cc774e",
+        "sheet": "01_Entity_Ontology",
+        "source_language": "en",
+        "values": {
+          "class": "Organization",
+          "core_attributes": "legal_name; aliases; country; ownership; status; identifiers",
+          "definition_purpose": "Legal or organizational actor",
+          "euspa_application_tags": "Yes: markets served",
+          "example": "SpaceX / Airbus / ICEYE",
+          "key_relations": "manufactures; owns; operates; supplies; partners_with; receives_award",
+          "primary_product_classifier": "No",
+          "technology_tags": "Yes: competences"
+        },
+        "workbook_file": "space_sector_ontology_and_tags_v1.xlsx",
+        "workbook_sha256": "26e7468ee372e9c606ff08910756b2066ef30ac9fea7524e646b52d8529eec28"
+      }
+    ],
+    "space.kb_extension.SpaceWeatherObservation": [
       {
         "file": "domains/space/seeds/proposals/ontology_and_tags_v1/01_entity_ontology.json",
         "formulas_not_evaluated": {},
@@ -4846,6 +5062,102 @@
       }
     ],
     "space.kb_extension.System": [
+      {
+        "file": "domains/space/seeds/proposals/ontology_and_tags_v1/01_entity_ontology.json",
+        "formulas_not_evaluated": {},
+        "label_policy": "source text in en; uk translation pending review",
+        "origin": "kb_extension",
+        "row": 4,
+        "sha256": "dfb783db93765c18c519dcac1e86b7d31e89fb87ce63ce310ab0a59c15cc774e",
+        "sheet": "01_Entity_Ontology",
+        "source_language": "en",
+        "values": {
+          "class": "Organization",
+          "core_attributes": "legal_name; aliases; country; ownership; status; identifiers",
+          "definition_purpose": "Legal or organizational actor",
+          "euspa_application_tags": "Yes: markets served",
+          "example": "SpaceX / Airbus / ICEYE",
+          "key_relations": "manufactures; owns; operates; supplies; partners_with; receives_award",
+          "primary_product_classifier": "No",
+          "technology_tags": "Yes: competences"
+        },
+        "workbook_file": "space_sector_ontology_and_tags_v1.xlsx",
+        "workbook_sha256": "26e7468ee372e9c606ff08910756b2066ef30ac9fea7524e646b52d8529eec28"
+      }
+    ],
+    "space.kb_extension.SystemBandAssignment": [
+      {
+        "file": "domains/space/seeds/proposals/ontology_and_tags_v1/01_entity_ontology.json",
+        "formulas_not_evaluated": {},
+        "label_policy": "source text in en; uk translation pending review",
+        "origin": "kb_extension",
+        "row": 4,
+        "sha256": "dfb783db93765c18c519dcac1e86b7d31e89fb87ce63ce310ab0a59c15cc774e",
+        "sheet": "01_Entity_Ontology",
+        "source_language": "en",
+        "values": {
+          "class": "Organization",
+          "core_attributes": "legal_name; aliases; country; ownership; status; identifiers",
+          "definition_purpose": "Legal or organizational actor",
+          "euspa_application_tags": "Yes: markets served",
+          "example": "SpaceX / Airbus / ICEYE",
+          "key_relations": "manufactures; owns; operates; supplies; partners_with; receives_award",
+          "primary_product_classifier": "No",
+          "technology_tags": "Yes: competences"
+        },
+        "workbook_file": "space_sector_ontology_and_tags_v1.xlsx",
+        "workbook_sha256": "26e7468ee372e9c606ff08910756b2066ef30ac9fea7524e646b52d8529eec28"
+      }
+    ],
+    "space.kb_extension.TariffObservation": [
+      {
+        "file": "domains/space/seeds/proposals/ontology_and_tags_v1/01_entity_ontology.json",
+        "formulas_not_evaluated": {},
+        "label_policy": "source text in en; uk translation pending review",
+        "origin": "kb_extension",
+        "row": 4,
+        "sha256": "dfb783db93765c18c519dcac1e86b7d31e89fb87ce63ce310ab0a59c15cc774e",
+        "sheet": "01_Entity_Ontology",
+        "source_language": "en",
+        "values": {
+          "class": "Organization",
+          "core_attributes": "legal_name; aliases; country; ownership; status; identifiers",
+          "definition_purpose": "Legal or organizational actor",
+          "euspa_application_tags": "Yes: markets served",
+          "example": "SpaceX / Airbus / ICEYE",
+          "key_relations": "manufactures; owns; operates; supplies; partners_with; receives_award",
+          "primary_product_classifier": "No",
+          "technology_tags": "Yes: competences"
+        },
+        "workbook_file": "space_sector_ontology_and_tags_v1.xlsx",
+        "workbook_sha256": "26e7468ee372e9c606ff08910756b2066ef30ac9fea7524e646b52d8529eec28"
+      }
+    ],
+    "space.kb_extension.TariffPlan": [
+      {
+        "file": "domains/space/seeds/proposals/ontology_and_tags_v1/01_entity_ontology.json",
+        "formulas_not_evaluated": {},
+        "label_policy": "source text in en; uk translation pending review",
+        "origin": "kb_extension",
+        "row": 4,
+        "sha256": "dfb783db93765c18c519dcac1e86b7d31e89fb87ce63ce310ab0a59c15cc774e",
+        "sheet": "01_Entity_Ontology",
+        "source_language": "en",
+        "values": {
+          "class": "Organization",
+          "core_attributes": "legal_name; aliases; country; ownership; status; identifiers",
+          "definition_purpose": "Legal or organizational actor",
+          "euspa_application_tags": "Yes: markets served",
+          "example": "SpaceX / Airbus / ICEYE",
+          "key_relations": "manufactures; owns; operates; supplies; partners_with; receives_award",
+          "primary_product_classifier": "No",
+          "technology_tags": "Yes: competences"
+        },
+        "workbook_file": "space_sector_ontology_and_tags_v1.xlsx",
+        "workbook_sha256": "26e7468ee372e9c606ff08910756b2066ef30ac9fea7524e646b52d8529eec28"
+      }
+    ],
+    "space.kb_extension.VisibilityStatistic": [
       {
         "file": "domains/space/seeds/proposals/ontology_and_tags_v1/01_entity_ontology.json",
         "formulas_not_evaluated": {},
@@ -6063,6 +6375,52 @@
           "meaning": "Object carried/launched in event",
           "minimum_evidence": "official manifest; LL2; DISCOS",
           "relation": "launches"
+        },
+        "workbook_file": "space_sector_ontology_and_tags_v1.xlsx",
+        "workbook_sha256": "26e7468ee372e9c606ff08910756b2066ef30ac9fea7524e646b52d8529eec28"
+      }
+    ],
+    "space.relations.licenses.Organization.Facility": [
+      {
+        "file": "domains/space/seeds/proposals/ontology_and_tags_v1/02_relations.json",
+        "formulas_not_evaluated": {},
+        "label_policy": "source text in en; uk translation pending review",
+        "origin": "kb_normalized",
+        "row": 17,
+        "sha256": "a30bd97fb3ec0c78b7821b390792e8ad03f596985f19633b6223a8c10522a701",
+        "sheet": "02_Relations",
+        "source_language": "en",
+        "values": {
+          "allowed_from": "Regulator",
+          "allowed_to": "Organization / Facility / Activity",
+          "common_error_to_avoid": "Licence \u2260 operational success",
+          "example": "CAA \u2192 operator",
+          "meaning": "Regulatory authorization",
+          "minimum_evidence": "official regulator record",
+          "relation": "licenses"
+        },
+        "workbook_file": "space_sector_ontology_and_tags_v1.xlsx",
+        "workbook_sha256": "26e7468ee372e9c606ff08910756b2066ef30ac9fea7524e646b52d8529eec28"
+      }
+    ],
+    "space.relations.licenses.Organization.Organization": [
+      {
+        "file": "domains/space/seeds/proposals/ontology_and_tags_v1/02_relations.json",
+        "formulas_not_evaluated": {},
+        "label_policy": "source text in en; uk translation pending review",
+        "origin": "kb_normalized",
+        "row": 17,
+        "sha256": "a30bd97fb3ec0c78b7821b390792e8ad03f596985f19633b6223a8c10522a701",
+        "sheet": "02_Relations",
+        "source_language": "en",
+        "values": {
+          "allowed_from": "Regulator",
+          "allowed_to": "Organization / Facility / Activity",
+          "common_error_to_avoid": "Licence \u2260 operational success",
+          "example": "CAA \u2192 operator",
+          "meaning": "Regulatory authorization",
+          "minimum_evidence": "official regulator record",
+          "relation": "licenses"
         },
         "workbook_file": "space_sector_ontology_and_tags_v1.xlsx",
         "workbook_sha256": "26e7468ee372e9c606ff08910756b2066ef30ac9fea7524e646b52d8529eec28"
@@ -8116,6 +8474,12 @@
         "id": "space.kb_extension.Compatibility"
       },
       {
+        "id": "space.kb_extension.CoverageObservation"
+      },
+      {
+        "id": "space.kb_extension.DeliveryPathSegment"
+      },
+      {
         "id": "space.kb_extension.DeploymentObservation"
       },
       {
@@ -8128,7 +8492,13 @@
         "id": "space.kb_extension.LaunchConfiguration"
       },
       {
+        "id": "space.kb_extension.LaunchPerformance"
+      },
+      {
         "id": "space.kb_extension.Material"
+      },
+      {
+        "id": "space.kb_extension.MaturityAssessment"
       },
       {
         "id": "space.kb_extension.Network"
@@ -8137,13 +8507,40 @@
         "id": "space.kb_extension.Opportunity"
       },
       {
+        "id": "space.kb_extension.OrbitalElementSet"
+      },
+      {
+        "id": "space.kb_extension.OrbitalShell"
+      },
+      {
+        "id": "space.kb_extension.ServiceMetric"
+      },
+      {
         "id": "space.kb_extension.Software"
+      },
+      {
+        "id": "space.kb_extension.SpaceWeatherAlert"
+      },
+      {
+        "id": "space.kb_extension.SpaceWeatherObservation"
       },
       {
         "id": "space.kb_extension.SpacecraftModel"
       },
       {
         "id": "space.kb_extension.System"
+      },
+      {
+        "id": "space.kb_extension.SystemBandAssignment"
+      },
+      {
+        "id": "space.kb_extension.TariffObservation"
+      },
+      {
+        "id": "space.kb_extension.TariffPlan"
+      },
+      {
+        "id": "space.kb_extension.VisibilityStatistic"
       },
       {
         "id": "space.ontology.Component_Subsystem"
@@ -8325,6 +8722,18 @@
         "term_id": "space.relations.supplies_component.Organization.Component_Subsystem"
       },
       {
+        "inverse_label": "licensed_by (space.ontology.Facility -> space.ontology.Organization)",
+        "label": "licenses (space.ontology.Organization -> space.ontology.Facility)",
+        "locale": "en",
+        "term_id": "space.relations.licenses.Organization.Facility"
+      },
+      {
+        "inverse_label": "licensed_by (space.ontology.Organization -> space.ontology.Organization)",
+        "label": "licenses (space.ontology.Organization -> space.ontology.Organization)",
+        "locale": "en",
+        "term_id": "space.relations.licenses.Organization.Organization"
+      },
+      {
         "inverse_label": "manufactured_by (space.ontology.Component_Subsystem -> space.ontology.Organization)",
         "label": "manufactures (space.ontology.Organization -> space.ontology.Component_Subsystem)",
         "locale": "en",
@@ -8493,6 +8902,11 @@
         "term_id": "space.ontology.Contract_Award"
       },
       {
+        "label": "CoverageObservation",
+        "locale": "en",
+        "term_id": "space.kb_extension.CoverageObservation"
+      },
+      {
         "label": "Data/cloud processing service",
         "locale": "en",
         "term_id": "space.services.S16"
@@ -8501,6 +8915,11 @@
         "label": "Dataset / Data Product",
         "locale": "en",
         "term_id": "space.ontology.Dataset_Data_Product"
+      },
+      {
+        "label": "DeliveryPathSegment",
+        "locale": "en",
+        "term_id": "space.kb_extension.DeliveryPathSegment"
       },
       {
         "label": "DeploymentObservation",
@@ -8798,6 +9217,11 @@
         "term_id": "space.kb_extension.LaunchConfiguration"
       },
       {
+        "label": "LaunchPerformance",
+        "locale": "en",
+        "term_id": "space.kb_extension.LaunchPerformance"
+      },
+      {
         "label": "Launchers",
         "locale": "en",
         "term_id": "space.esa_gpt_1_1.I"
@@ -8951,6 +9375,11 @@
         "label": "Materials, Structures, Mechanical Systems, and Manufacturing",
         "locale": "en",
         "term_id": "space.nasa_tx_2024.TX12"
+      },
+      {
+        "label": "MaturityAssessment",
+        "locale": "en",
+        "term_id": "space.kb_extension.MaturityAssessment"
       },
       {
         "label": "Mechanisms",
@@ -9166,6 +9595,16 @@
         "label": "Orbital Transportation & Re-entry Systems: Thermal control",
         "locale": "en",
         "term_id": "space.esa_gpt_1_1.III.THM"
+      },
+      {
+        "label": "OrbitalElementSet",
+        "locale": "en",
+        "term_id": "space.kb_extension.OrbitalElementSet"
+      },
+      {
+        "label": "OrbitalShell",
+        "locale": "en",
+        "term_id": "space.kb_extension.OrbitalShell"
       },
       {
         "label": "Organization",
@@ -9438,6 +9877,11 @@
         "term_id": "space.ontology.Service"
       },
       {
+        "label": "ServiceMetric",
+        "locale": "en",
+        "term_id": "space.kb_extension.ServiceMetric"
+      },
+      {
         "label": "Software",
         "locale": "en",
         "term_id": "space.kb_extension.Software"
@@ -9578,6 +10022,16 @@
         "term_id": "space.euspa_2026.Space"
       },
       {
+        "label": "SpaceWeatherAlert",
+        "locale": "en",
+        "term_id": "space.kb_extension.SpaceWeatherAlert"
+      },
+      {
+        "label": "SpaceWeatherObservation",
+        "locale": "en",
+        "term_id": "space.kb_extension.SpaceWeatherObservation"
+      },
+      {
         "label": "Spacecraft",
         "locale": "en",
         "term_id": "space.ontology.Spacecraft"
@@ -9673,6 +10127,21 @@
         "term_id": "space.kb_extension.System"
       },
       {
+        "label": "SystemBandAssignment",
+        "locale": "en",
+        "term_id": "space.kb_extension.SystemBandAssignment"
+      },
+      {
+        "label": "TariffObservation",
+        "locale": "en",
+        "term_id": "space.kb_extension.TariffObservation"
+      },
+      {
+        "label": "TariffPlan",
+        "locale": "en",
+        "term_id": "space.kb_extension.TariffPlan"
+      },
+      {
         "label": "Technology",
         "locale": "en",
         "term_id": "space.ontology.Technology"
@@ -9721,6 +10190,11 @@
         "label": "Urban Development and Cultural Heritage",
         "locale": "en",
         "term_id": "space.euspa_2026.Urban_Development_and_Cultural_Heritage"
+      },
+      {
+        "label": "VisibilityStatistic",
+        "locale": "en",
+        "term_id": "space.kb_extension.VisibilityStatistic"
       },
       {
         "label": "esa_gpt_1_1",
@@ -9955,6 +10429,22 @@
       },
       {
         "cardinality": "many_to_many",
+        "guarded_errors": "Licence \u2260 operational success",
+        "id": "space.relations.licenses.Organization.Facility",
+        "minimum_evidence": "primary",
+        "source_class_id": "space.ontology.Organization",
+        "target_class_id": "space.ontology.Facility"
+      },
+      {
+        "cardinality": "many_to_many",
+        "guarded_errors": "Licence \u2260 operational success",
+        "id": "space.relations.licenses.Organization.Organization",
+        "minimum_evidence": "primary",
+        "source_class_id": "space.ontology.Organization",
+        "target_class_id": "space.ontology.Organization"
+      },
+      {
+        "cardinality": "many_to_many",
         "guarded_errors": "Operation \u2260 ownership",
         "id": "space.relations.operates.Organization.Asset",
         "minimum_evidence": "primary",
@@ -10172,11 +10662,27 @@
         "status": "draft"
       },
       {
+        "code": "CoverageObservation",
+        "definition": "kb_extension: A reported coverage or availability observation, never visibility geometry.",
+        "id": "space.kb_extension.CoverageObservation",
+        "kind": "entity_class",
+        "namespace_id": "space.kb_extension",
+        "status": "draft"
+      },
+      {
         "code": "Dataset_Data_Product",
         "definition": "Data artefact/product",
         "id": "space.ontology.Dataset_Data_Product",
         "kind": "entity_class",
         "namespace_id": "space.ontology",
+        "status": "draft"
+      },
+      {
+        "code": "DeliveryPathSegment",
+        "definition": "kb_extension: One hop of a delivery path; a missing hop is an explicit gap.",
+        "id": "space.kb_extension.DeliveryPathSegment",
+        "kind": "entity_class",
+        "namespace_id": "space.kb_extension",
         "status": "draft"
       },
       {
@@ -10668,6 +11174,14 @@
         "status": "draft"
       },
       {
+        "code": "LaunchPerformance",
+        "definition": "kb_extension: A payload-capacity observation for one vehicle, orbit and recovery scenario.",
+        "id": "space.kb_extension.LaunchPerformance",
+        "kind": "entity_class",
+        "namespace_id": "space.kb_extension",
+        "status": "draft"
+      },
+      {
         "code": "Launch_Event",
         "definition": "Occurrence of a launch",
         "id": "space.ontology.Launch_Event",
@@ -10708,6 +11222,14 @@
         "status": "draft"
       },
       {
+        "code": "MaturityAssessment",
+        "definition": "kb_extension: A configuration-bound maturity assessment; current and historical peak stay separate.",
+        "id": "space.kb_extension.MaturityAssessment",
+        "kind": "entity_class",
+        "namespace_id": "space.kb_extension",
+        "status": "draft"
+      },
+      {
         "code": "Mission",
         "definition": "Defined operational or scientific mission",
         "id": "space.ontology.Mission",
@@ -10727,6 +11249,22 @@
         "code": "Opportunity",
         "definition": "kb_extension: A prospective opportunity; not an award or contract.",
         "id": "space.kb_extension.Opportunity",
+        "kind": "entity_class",
+        "namespace_id": "space.kb_extension",
+        "status": "draft"
+      },
+      {
+        "code": "OrbitalElementSet",
+        "definition": "kb_extension: An append-only orbital element set; never an ephemeris or coverage.",
+        "id": "space.kb_extension.OrbitalElementSet",
+        "kind": "entity_class",
+        "namespace_id": "space.kb_extension",
+        "status": "draft"
+      },
+      {
+        "code": "OrbitalShell",
+        "definition": "kb_extension: An orbital shell of a constellation, with regulatory or deployed basis.",
+        "id": "space.kb_extension.OrbitalShell",
         "kind": "entity_class",
         "namespace_id": "space.kb_extension",
         "status": "draft"
@@ -10948,6 +11486,14 @@
         "status": "draft"
       },
       {
+        "code": "ServiceMetric",
+        "definition": "kb_extension: A contextual service metric with qualifier and conditions.",
+        "id": "space.kb_extension.ServiceMetric",
+        "kind": "entity_class",
+        "namespace_id": "space.kb_extension",
+        "status": "draft"
+      },
+      {
         "code": "Software",
         "definition": "kb_extension: A versioned software product.",
         "id": "space.kb_extension.Software",
@@ -10961,6 +11507,22 @@
         "id": "space.euspa_2026.Space",
         "kind": "concept",
         "namespace_id": "space.euspa_2026",
+        "status": "draft"
+      },
+      {
+        "code": "SpaceWeatherAlert",
+        "definition": "kb_extension: An issued space-weather watch, warning, alert or summary.",
+        "id": "space.kb_extension.SpaceWeatherAlert",
+        "kind": "entity_class",
+        "namespace_id": "space.kb_extension",
+        "status": "draft"
+      },
+      {
+        "code": "SpaceWeatherObservation",
+        "definition": "kb_extension: An issued space-weather index or scale, observed or forecast.",
+        "id": "space.kb_extension.SpaceWeatherObservation",
+        "kind": "entity_class",
+        "namespace_id": "space.kb_extension",
         "status": "draft"
       },
       {
@@ -10983,6 +11545,14 @@
         "code": "System",
         "definition": "kb_extension: A system comprising related assets or products.",
         "id": "space.kb_extension.System",
+        "kind": "entity_class",
+        "namespace_id": "space.kb_extension",
+        "status": "draft"
+      },
+      {
+        "code": "SystemBandAssignment",
+        "definition": "kb_extension: One frequency assignment whose derived IEEE band fills one matrix cell.",
+        "id": "space.kb_extension.SystemBandAssignment",
         "kind": "entity_class",
         "namespace_id": "space.kb_extension",
         "status": "draft"
@@ -12188,6 +12758,22 @@
         "status": "draft"
       },
       {
+        "code": "TariffObservation",
+        "definition": "kb_extension: A dated tariff reading; recurring and one-time amounts stay separate.",
+        "id": "space.kb_extension.TariffObservation",
+        "kind": "entity_class",
+        "namespace_id": "space.kb_extension",
+        "status": "draft"
+      },
+      {
+        "code": "TariffPlan",
+        "definition": "kb_extension: A named tariff offer with identity across price changes.",
+        "id": "space.kb_extension.TariffPlan",
+        "kind": "entity_class",
+        "namespace_id": "space.kb_extension",
+        "status": "draft"
+      },
+      {
         "code": "Technology",
         "definition": "Reusable technology concept/tag",
         "id": "space.ontology.Technology",
@@ -12209,6 +12795,14 @@
         "id": "space.euspa_2026.Urban_Development_and_Cultural_Heritage",
         "kind": "concept",
         "namespace_id": "space.euspa_2026",
+        "status": "draft"
+      },
+      {
+        "code": "VisibilityStatistic",
+        "definition": "kb_extension: A geometric visibility statistic over a market; never a coverage claim.",
+        "id": "space.kb_extension.VisibilityStatistic",
+        "kind": "entity_class",
+        "namespace_id": "space.kb_extension",
         "status": "draft"
       },
       {
@@ -12311,6 +12905,22 @@
         "code": "launches.Launch_Event.Spacecraft",
         "definition": "Object carried/launched in event",
         "id": "space.relations.launches.Launch_Event.Spacecraft",
+        "kind": "relation_type",
+        "namespace_id": "space.relations",
+        "status": "draft"
+      },
+      {
+        "code": "licenses.Organization.Facility",
+        "definition": "Regulatory authorization",
+        "id": "space.relations.licenses.Organization.Facility",
+        "kind": "relation_type",
+        "namespace_id": "space.relations",
+        "status": "draft"
+      },
+      {
+        "code": "licenses.Organization.Organization",
+        "definition": "Regulatory authorization",
+        "id": "space.relations.licenses.Organization.Organization",
         "kind": "relation_type",
         "namespace_id": "space.relations",
         "status": "draft"

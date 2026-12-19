@@ -26,6 +26,7 @@ deployment order, with paths relative to the registry and an optional reference 
     {"path": "system/ingestion-state/1.0.0.json"},
     {"path": "system/dataset-imports/1.0.0.json"},
     {"path": "satcom/1.0.0.json"},
+    {"path": "space/1.0.0.json", "references": "space/references.json"},
     {"path": "semantic/1.0.0.json"},
     {"path": "evidence/1.0.0.json"},
     {"path": "identity/1.0.0.json", "references": "identity/references.json"},
@@ -37,6 +38,8 @@ deployment order, with paths relative to the registry and an optional reference 
 ```
 
 The identity entry deploys the [identity registry and replay model](object-identity.md).
+The space entry deploys the [canonical space model](space-domain.md#storage-contract) with its
+own reference catalog, beside the SATCOM snapshot in the same schema.
 The supply entry deploys the [part and supply model](part-supply-model.md#storage-contract) with
 its own reference catalog.
 The interchange entry deploys the [exchange ledger](data-interchange.md#exchange-ledger).
@@ -100,9 +103,10 @@ schema objects come from SQLAlchemy metadata, and the platform policy from typed
 
 The [shared human verification protocol](evidence-model.md) adds a registered decision-log contract
 and typed record/field targets, UTC/null semantics, authenticated reviewer context, durable history
-and transactional application. The registry defines 114 tables and 1,183 fields, including the
+and transactional application. The registry defines 143 tables and 1,603 fields, including the
 [ingestion state](ingestion-engine.md),
 [prefetched dataset](ingestion-engine.md#local-prefetched-packages),
+[canonical space model](space-domain.md#storage-contract),
 [supply](part-supply-model.md#storage-contract) and
 [exchange ledger](data-interchange.md#exchange-ledger) contracts.
 Every table declares coverage for its record
@@ -263,9 +267,11 @@ compiles through `kn.interchange` to JSON Schema only, as described in
 Known limitations, with what would reopen them:
 
 - Registered contracts are package resources under `src/kn/contracts/resources/`, so source
-  installations and wheels deploy the same bytes. The specification's `contracts/core/` and
-  `domains/<domain>/contracts/` layout applies once contracts outside the package are deployed;
-  the registry then needs a reviewed path rule for them.
+  installations and wheels deploy the same bytes. Reviewed space copies under
+  `domains/space/contracts/` stay identical to those packaged bytes. The registry still loads
+  only files beside `registry.json`. A reviewed path rule for files outside that directory
+  reopens if a later contract is deployed only from `contracts/core/` or
+  `domains/<domain>/contracts/`.
 - The digest covers the source document as written. Reordering tables or `customProperties`
   entries changes the digest and `contract.json`, though every other artifact is byte-identical
   after masking the digest, so a reorder costs a development rebuild or a release version bump.

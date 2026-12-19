@@ -46,6 +46,7 @@ def test_the_registry_deploys_governance_first_then_domain_contracts() -> None:
         ("kn.system.ingestion_state", "system"),
         ("kn.system.dataset_imports", "system"),
         ("kn.space.satcom", "space"),
+        ("kn.space.model", "space"),
         ("kn.core.semantic", "semantic"),
         ("kn.core.human_verification", "evidence"),
         ("kn.core.identity", "identity"),

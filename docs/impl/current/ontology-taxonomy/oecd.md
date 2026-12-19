@@ -83,7 +83,7 @@ entity and claim evidence remains the responsibility of its owning engines.
 - `make ci`: independent 29-node/25-edge Figure 9 fixture, preservation of all original product
   rows, source label alternatives, each mapping class, explicit unmapped cases, evidence resolution,
   malformed references, changed review bytes and source disagreements.
-- `make test-integration`: all 825 terms and 69 mappings round-trip, four verified schemes remain
+- `make test-integration`: all 840 terms and 69 mappings round-trip, four verified schemes remain
   distinct, and two rebuilds plus an idempotent load reproduce the same content.
 - `make build`: packages the reviewed transcription, decisions and scheme verification metadata.
 

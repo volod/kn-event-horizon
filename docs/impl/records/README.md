@@ -136,8 +136,9 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0119 | `inventree-category-tag-import` | [InvenTree category and tag import](0119-inventree-exchange-inventree-category-tag-import.md) |
 | 0120 | `counterpart-acceptance-implementation-audit` | [Counterpart acceptance audit](0120-inventree-exchange-counterpart-acceptance-implementation-audit.md) |
 | 0121 | `adhoc` SATCOM investigations, dossiers and discovery specification | [SATCOM investigations and dossiers](0121-adhoc-satcom-investigations-dossiers-specification.md) |
+| 0122 | `space-domain-contracts` | [Space domain contracts](0122-space-model-space-domain-contracts.md) |
 
-Next unused sequence is `0121`.
+Next unused sequence is `0123`.
 
 [retention-record]: 0073-ingestion-engine-capture-retention-enforcement.md
 [rebuild-record]: 0074-ingestion-engine-rebuild-from-raw.md

@@ -1,0 +1,301 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "altitude_m": {
+      "anyOf": [
+        {
+          "pattern": "^-?0*[0-9]{1,20}(?:\\.[0-9]{1,18}0*)?$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.orbital_shell.altitude_m",
+            "units": {
+              "conversionRule": "identity",
+              "normalizedUnit": "m",
+              "originalUnit": "m",
+              "quantityType": "length"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "assertion_type": {
+      "enum": [
+        "declared",
+        "observed",
+        "derived",
+        "reported"
+      ],
+      "type": "string",
+      "x-kn": {
+        "enum": [
+          "declared",
+          "observed",
+          "derived",
+          "reported"
+        ],
+        "fieldId": "space.orbital_shell.assertion_type"
+      }
+    },
+    "basis": {
+      "enum": [
+        "regulatory",
+        "deployed",
+        "unknown"
+      ],
+      "type": "string",
+      "x-kn": {
+        "enum": [
+          "regulatory",
+          "deployed",
+          "unknown"
+        ],
+        "fieldId": "space.orbital_shell.basis"
+      }
+    },
+    "claim_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.orbital_shell.claim_id"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "constellation_kn_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.orbital_shell.constellation_kn_id"
+      }
+    },
+    "evidence_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.orbital_shell.evidence_id"
+      }
+    },
+    "inclination_deg": {
+      "anyOf": [
+        {
+          "pattern": "^-?0*[0-9]{1,20}(?:\\.[0-9]{1,18}0*)?$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.orbital_shell.inclination_deg",
+            "units": {
+              "conversionRule": "identity",
+              "normalizedUnit": "deg",
+              "originalUnit": "deg",
+              "quantityType": "angle"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "missing_reason": {
+      "anyOf": [
+        {
+          "enum": [
+            "source_empty",
+            "not_found",
+            "not_disclosed",
+            "requires_vendor_quote",
+            "cannot_verify",
+            "not_applicable",
+            "stale_elements",
+            "login",
+            "country_not_offered",
+            "no_advertised_value",
+            "source_blocked"
+          ],
+          "type": "string",
+          "x-kn": {
+            "enum": [
+              "source_empty",
+              "not_found",
+              "not_disclosed",
+              "requires_vendor_quote",
+              "cannot_verify",
+              "not_applicable",
+              "stale_elements",
+              "login",
+              "country_not_offered",
+              "no_advertised_value",
+              "source_blocked"
+            ],
+            "fieldId": "space.orbital_shell.missing_reason"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "native_shell_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.orbital_shell.native_shell_id"
+      }
+    },
+    "observed_at": {
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.orbital_shell.observed_at"
+      }
+    },
+    "planned_planes": {
+      "anyOf": [
+        {
+          "maximum": 9223372036854775807,
+          "minimum": -9223372036854775808,
+          "type": "integer",
+          "x-kn": {
+            "fieldId": "space.orbital_shell.planned_planes"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "recorded_at": {
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.orbital_shell.recorded_at"
+      }
+    },
+    "shell_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.orbital_shell.shell_id"
+      }
+    },
+    "source_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.orbital_shell.source_id"
+      }
+    },
+    "source_version_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.orbital_shell.source_version_id"
+      }
+    },
+    "spacecraft_per_plane": {
+      "anyOf": [
+        {
+          "maximum": 9223372036854775807,
+          "minimum": -9223372036854775808,
+          "type": "integer",
+          "x-kn": {
+            "fieldId": "space.orbital_shell.spacecraft_per_plane"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "valid_from": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.orbital_shell.valid_from"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "valid_to": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.orbital_shell.valid_to"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "shell_id",
+    "constellation_kn_id",
+    "native_shell_id",
+    "basis",
+    "source_id",
+    "source_version_id",
+    "evidence_id",
+    "assertion_type",
+    "observed_at",
+    "recorded_at"
+  ],
+  "type": "object",
+  "x-kn": {
+    "evidence": {
+      "assertionField": "assertion_type",
+      "minimumClass": "secondary",
+      "referenceFields": [
+        "evidence_id",
+        "source_version_id",
+        "observed_at"
+      ],
+      "required": true
+    },
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "space.orbital_shell.shell_id",
+        "space.orbital_shell.constellation_kn_id",
+        "space.orbital_shell.native_shell_id",
+        "space.orbital_shell.altitude_m",
+        "space.orbital_shell.inclination_deg",
+        "space.orbital_shell.planned_planes",
+        "space.orbital_shell.spacecraft_per_plane",
+        "space.orbital_shell.basis",
+        "space.orbital_shell.valid_from",
+        "space.orbital_shell.valid_to",
+        "space.orbital_shell.claim_id",
+        "space.orbital_shell.missing_reason",
+        "space.orbital_shell.source_id",
+        "space.orbital_shell.source_version_id",
+        "space.orbital_shell.evidence_id",
+        "space.orbital_shell.assertion_type",
+        "space.orbital_shell.observed_at",
+        "space.orbital_shell.recorded_at"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "temporalProfile": {
+      "asOf": "bitemporal",
+      "nullSemantics": "unknown",
+      "observedTime": "observed_at",
+      "recordedTime": "recorded_at"
+    }
+  }
+}

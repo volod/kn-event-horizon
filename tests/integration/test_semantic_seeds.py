@@ -38,7 +38,7 @@ def test_reviewed_seeds_rebuild_twice_idempotency_and_conflict(
     rebuild(connection)
     first = stored_snapshot(connection)
     expected = reviewed_snapshot()
-    assert len(first["terms"]) == 825
+    assert len(first["terms"]) == 840
     assert len(first["concept_mappings"]) == 69
     _assert_source_text(first)
     assert sum(row["verification_state"] == "verified" for row in first["concept_schemes"]) == 4

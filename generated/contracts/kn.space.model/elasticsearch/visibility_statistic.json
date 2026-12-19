@@ -1,0 +1,86 @@
+{
+  "_meta": {
+    "contract_digest": "985487dad7a3ad5d4b9b5443f5341aeb4e4f6b9f0353f24f63adfc32d493a8e4",
+    "contract_version": "1.0.0",
+    "decimal_encoding": "exact base-10 strings"
+  },
+  "date_detection": false,
+  "dynamic": "strict",
+  "numeric_detection": false,
+  "properties": {
+    "assertion_type": {
+      "type": "keyword"
+    },
+    "claim_id": {
+      "type": "keyword"
+    },
+    "element_set_count": {
+      "type": "long"
+    },
+    "element_set_epochs": {
+      "type": "keyword"
+    },
+    "elevation_mask_deg": {
+      "type": "keyword"
+    },
+    "evidence_id": {
+      "type": "keyword"
+    },
+    "grid_spacing_deg": {
+      "type": "keyword"
+    },
+    "market": {
+      "type": "keyword"
+    },
+    "method_version": {
+      "type": "keyword"
+    },
+    "missing_reason": {
+      "type": "keyword"
+    },
+    "natural_earth_edition": {
+      "type": "keyword"
+    },
+    "observed_at": {
+      "format": "strict_date_time",
+      "type": "date"
+    },
+    "recorded_at": {
+      "format": "strict_date_time",
+      "type": "date"
+    },
+    "sats_max": {
+      "type": "long"
+    },
+    "sats_median": {
+      "type": "keyword"
+    },
+    "sats_min": {
+      "type": "long"
+    },
+    "share_median": {
+      "type": "keyword"
+    },
+    "share_min": {
+      "type": "keyword"
+    },
+    "source_id": {
+      "type": "keyword"
+    },
+    "source_version_id": {
+      "type": "keyword"
+    },
+    "statistic_date": {
+      "type": "keyword"
+    },
+    "statistic_id": {
+      "type": "keyword"
+    },
+    "system_kn_id": {
+      "type": "keyword"
+    },
+    "time_step_s": {
+      "type": "keyword"
+    }
+  }
+}

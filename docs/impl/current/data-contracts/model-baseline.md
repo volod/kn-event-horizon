@@ -1,10 +1,10 @@
 # Registered Model Baseline Check
 
 `make model-baseline` provides combined-registry fixture validation for governance, the source
-catalogue, SATCOM, semantic, human verification, identity, evidence, ingestion state, prefetched
-dataset bookkeeping, supply and the exchange ledger. These define 114 tables and 1,183 fields.
-The full checkpoint in the [plan](../../plan.md) also requires the exchange file journal and
-canonical domain fixtures. Each delivery group extends the subset check. The integrated result
+catalogue, SATCOM, the canonical space model, semantic, human verification, identity, evidence,
+ingestion state, prefetched dataset bookkeeping, supply and the exchange ledger. These define
+143 tables and 1,603 fields. The full checkpoint in the [plan](../../plan.md) also requires the
+exchange file journal. Each delivery group extends the subset check. The integrated result
 and its audit gate release approval.
 
 ## Run and evidence
@@ -38,16 +38,17 @@ consistent row of every evidence table. Reimporting SATCOM and rewriting the evi
 must be no-ops. The fixture supplies decimal weights, condition values, aware timestamps,
 multilingual labels, nulls and a translation review reference alongside the reviewed seeds.
 
-All 114 tables must contain representative data. Every typed SATCOM row and original CSV cell must
+All 143 tables must contain representative data. Every typed SATCOM row and original CSV cell must
 equal the source fixture, and every semantic field must equal the reviewed seed or native fixture
 value. The catalogue must match the reviewed seeds, including the 119 proposals and the
-SATCOM lifecycle registration. The test reads every column and
+SATCOM lifecycle registration. Canonical space fixtures supply one row of every
+`kn.space.model` table. The test reads every column and
 orders rows by the contract's primary keys. The two rebuilds must yield identical snapshots,
 including snapshot identifiers, semantic keys, review references, original human decision
 times/actors/IDs and every field of each contract marker.
 Database governance and role verification run after each replay. SATCOM tables retain their
-snapshot meaning and existing
-field IDs; no canonical space table is introduced by this check.
+snapshot meaning and existing field IDs. Canonical space tables keep their own names and
+`space.<table>.*` field IDs.
 
 ## Extending the checkpoint
 

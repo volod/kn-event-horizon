@@ -1,0 +1,49 @@
+{
+  "_meta": {
+    "contract_digest": "985487dad7a3ad5d4b9b5443f5341aeb4e4f6b9f0353f24f63adfc32d493a8e4",
+    "contract_version": "1.0.0",
+    "decimal_encoding": "exact base-10 strings"
+  },
+  "date_detection": false,
+  "dynamic": "strict",
+  "numeric_detection": false,
+  "properties": {
+    "authorized_count": {
+      "type": "long"
+    },
+    "fact_digest": {
+      "type": "keyword"
+    },
+    "kn_id": {
+      "type": "keyword"
+    },
+    "lifecycle": {
+      "type": "keyword"
+    },
+    "native_system_id": {
+      "type": "keyword"
+    },
+    "observed_count": {
+      "type": "long"
+    },
+    "orbit_class": {
+      "type": "keyword"
+    },
+    "parent_program_kn_id": {
+      "type": "keyword"
+    },
+    "planned_count": {
+      "type": "long"
+    },
+    "projected_at": {
+      "format": "strict_date_time",
+      "type": "date"
+    },
+    "service_tags": {
+      "type": "keyword"
+    },
+    "system_name": {
+      "type": "keyword"
+    }
+  }
+}
