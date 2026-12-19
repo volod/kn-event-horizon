@@ -4,6 +4,7 @@ from collections.abc import Iterator
 from datetime import datetime, timedelta
 
 from kn.identity.state import State
+from kn.interchange.inventree.crosswalks import Crosswalk
 from kn.interchange.inventree.imports.batch import Collected
 from kn.interchange.inventree.imports.binding_key import stated_kn_id
 from kn.interchange.inventree.imports.ledger import LedgerView
@@ -12,11 +13,13 @@ from kn.interchange.inventree.mapping import ResourceMapping
 from kn.review.model import digest
 
 
-def content_token(collected: Collected, current: LedgerView) -> str:
+def content_token(
+    collected: Collected, current: LedgerView, crosswalks: tuple[Crosswalk, ...] = ()
+) -> str:
     """A digest of every record that KN reads, with what else decides its claims.
 
     Fields outside the adapter profile, such as a stock total, do not count. The order of a list
-    does not count either.
+    does not count either. A reviewed crosswalk is part of the token, so adding one is a change.
     """
     records = []
     for mapping in collected.adapter.resources:
@@ -42,6 +45,7 @@ def content_token(collected: Collected, current: LedgerView) -> str:
             "metadata": claimed,
             "missing": sorted(collected.missing),
             "writes": writes,
+            "crosswalks": [item.model_dump(mode="json") for item in crosswalks],
         }
     )
 
@@ -67,6 +71,7 @@ def last_changes(
 
 def _natives(mapping: ResourceMapping) -> Iterator[str]:
     yield from (item.native for item in mapping.mappings)
+    yield from mapping.semantic
     if mapping.subject is not None:
         yield from mapping.subject.natives
     if mapping.resource == MANUFACTURER_PART:
@@ -75,4 +80,6 @@ def _natives(mapping: ResourceMapping) -> Iterator[str]:
 
 
 def _text(value: object) -> object:
+    if isinstance(value, list):
+        return [_text(item) for item in value]
     return value if value is None or isinstance(value, str | bool | int) else str(value)

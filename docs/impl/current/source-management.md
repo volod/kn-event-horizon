@@ -5,7 +5,9 @@ catalogue into `system.source_catalogue`. The proposal snapshots contribute 37 s
 microelectronics, and 17 GDELT candidates with unverified access notes. The domain lifecycle
 files register additional sources and apply reviewed state changes. The space registry includes
 the [owner-approved SATCOM package](data-contracts.md#source-preservation-and-import) as an
-enabled, operator-initiated source. Running a source
+enabled, operator-initiated source. The microelectronics registry includes the owner's
+`microelectronics:vl-itree` InvenTree instance as an enabled, operator-initiated source
+([record 0114](../records/0114-inventree-exchange-vl-itree-read-acceptance.md)). Running a source
 requires a separately validated crawler profile and a matching deployed decision for enablement
 or bounded sampling.
 
@@ -90,9 +92,10 @@ Proposal access statements, including source-provided review labels, remain unve
 A [human verification decision](evidence-model.md) requires an authorized actor and an exact
 target and version. Proposal priority `P0`, `P1`, or `P2` is an investigation priority.
 
-The reviewed [source rank policy](../../../contracts/core/policies/source-ranks.yaml) starts
-with an empty `overrides` list. Each override has an exact qualified `source_id`, a
-[rank class](../../design/spec.md#update-policy) in `rank`, and an optional `field_group`.
+The reviewed [source rank policy](../../../contracts/core/policies/source-ranks.yaml) holds
+the `owner_entered` override for `microelectronics:vl-itree`. Each override has an exact
+qualified `source_id`, a [rank class](../../design/spec.md#update-policy) in `rank`, and an
+optional `field_group`.
 Deployment refuses unknown IDs, invalid classes, and duplicate scopes against the full catalogue.
 [Canonical selection](evidence-model.md#canonical-selection) resolves a `field_group` as a stable
 field ID prefix at a dot boundary; the longest matching group wins over a source-wide override.

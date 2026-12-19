@@ -79,15 +79,22 @@ def assemble(
 
 
 def read_snapshot(connection: Connection, audience: str) -> Snapshot:
-    """Read identity and current facts for `audience` inside the caller's transaction."""
+    """Read identity, current facts, and observation claims inside the caller's transaction."""
+    from kn.interchange.export.claim_read import read_linked
+    from kn.interchange.export.observations import linked_fields
+    from kn.interchange.load import load
+    from kn.quality.project_root import discover_project_root
+
     tables = metadata(identity_contract()).tables
     as_of = instant(connection.execute(sa.select(sa.func.transaction_timestamp())).scalar_one())
     objects = _rows(connection, tables["identity.objects"])
     known = {str(row["kn_id"]) for row in objects}
-    readings = _fact_readings(connection, audience, known)
+    contract = load(discover_project_root())
+    owned = frozenset(linked_fields(contract))
+    readings = _fact_readings(connection, audience, known, owned)
     events = tables["identity.lifecycle_events"]
     history = sa.select(events).order_by(events.c.sequence)
-    return assemble(
+    built = assemble(
         objects,
         _rows(connection, tables["identity.redirects"]),
         _rows(connection, tables["identity.identifiers"]),
@@ -96,6 +103,9 @@ def read_snapshot(connection: Connection, audience: str) -> Snapshot:
         readings,
         as_of=as_of,
     )
+    class_of = {str(row["kn_id"]): str(row["entity_class"]) for row in objects}
+    observations, relations, omissions = read_linked(connection, contract, class_of)
+    return Snapshot(built.as_of, built.objects, observations, relations, omissions)
 
 
 def _object(
@@ -124,7 +134,7 @@ def _object(
 
 
 def _fact_readings(
-    connection: Connection, audience: str, known: set[str]
+    connection: Connection, audience: str, known: set[str], skip: frozenset[str] = frozenset()
 ) -> list[tuple[str, Reading]]:
     tables = evidence_tables()
     facts = tables["canonical_facts"]
@@ -141,6 +151,8 @@ def _fact_readings(
     readings: list[tuple[str, Reading]] = []
     skipped = 0
     for fact in fact_rows:
+        if str(fact["field_id"]) in skip:
+            continue
         kn_id = str(fact["kn_id"])
         if kn_id not in known:
             skipped += 1

@@ -16,6 +16,7 @@ from kn.interchange.import_identity import load_profiles
 from kn.interchange.inventree.imports import ledger
 from kn.interchange.inventree.imports.batch import Collected, Item
 from kn.interchange.inventree.imports.claims import ClaimBuilder
+from kn.interchange.inventree.imports.classify import classify
 from kn.interchange.inventree.imports.echo import Echoes
 from kn.interchange.inventree.imports.identify import Resolver
 from kn.interchange.inventree.imports.matched import Matched
@@ -74,6 +75,14 @@ def load_import(
     )
     records = list(ClaimBuilder(collected, matcher, builder, load_dictionary(root)).records())
     loaded = load_records(connection, journal, _groups(profiles, records), contracts)
+    classify(
+        connection,
+        root,
+        source,
+        collected,
+        matched,
+        digest(collected.adapter.model_dump(mode="json")),
+    )
     if settled:
         return Outcome(loaded, report, ledger.Changes())
     changes = ledger.record(

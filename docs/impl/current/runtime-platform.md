@@ -197,7 +197,7 @@ on Python 3.12 and 3.13, and no job starts a service or a job container.
 | none | A lightweight unit test | `make test`, `make coverage`, `make ci`, `make ci-github` (GitHub Actions), `make ci-dev`, `make ci-local` |
 | `integration` | Needs the integration database. Set by directory and by fixture use | `make test-integration` and `make ci-dev` (unless also `heavy`), `make ci-local` |
 | `heavy` | Needs large memory or a long run time, about 10 seconds or more for one test. Set by `@pytest.mark.heavy` | `make test-heavy`, `make ci-local` |
-| `inventree` | Needs the seeded InvenTree test stack. Set by `@pytest.mark.inventree`, which also adds `integration` and `heavy`; skips without the stack's variables | `make test-inventree`, which starts and stops the stack ([InvenTree exchange](inventree-exchange.md#test-service)) |
+| `inventree` | Needs the seeded InvenTree test stack. Set by `@pytest.mark.inventree`, which also adds `integration` and `heavy`; skips without the stack's variables | `make test-inventree`, which starts and stops the stack ([InvenTree exchange](inventree-exchange.md#kn-stacks)) |
 
 The unit selection is `-m "not integration and not heavy"`, the development selection
 `-m "integration and not heavy"`, and the local-only selection `-m "integration or heavy"`.

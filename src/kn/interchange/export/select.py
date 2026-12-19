@@ -1,6 +1,7 @@
 """Full and delta selection, rights filtering, and loss counts."""
 
 from collections import Counter
+from collections.abc import Sequence
 from datetime import datetime
 from typing import Any
 
@@ -53,7 +54,17 @@ def select(
             continue
         if since is not None and not _in_delta(item, since):
             continue
-        fields = _fields(item, contract, audience, since, losses, written, excluded)
+        fields = _fields(
+            item.class_id,
+            item.kn_id,
+            item.readings,
+            contract,
+            audience,
+            since,
+            losses,
+            written,
+            excluded,
+        )
         verification, unsupported = stamp(item.verification, scope="record")
         if unsupported:
             _lose(
@@ -64,6 +75,12 @@ def select(
                 kn_id=item.kn_id,
             )
         documents.append((item.class_id, object_document(item, fields, verification, contract)))
+    # choose imports these selectors, so the import stays inside the call.
+    from kn.interchange.export.choose import add_linked
+
+    documents.extend(
+        add_linked(snapshot, contract, audience, since, classes, losses, written, excluded)
+    )
     return Selection(
         tuple(documents),
         tuple(_items(losses)),
@@ -74,31 +91,35 @@ def select(
 
 
 def _fields(
-    item: ObjectSnapshot,
+    class_id: str,
+    kn_id: str,
+    readings: Sequence[Reading],
     contract: InterchangeContract,
     audience: Audience,
     since: datetime | None,
     losses: Counter[tuple[str, str, str | None, str | None, str | None]],
     written: Counter[str],
     excluded: Counter[str],
+    *,
+    complete: bool = False,
 ) -> list[dict[str, Any]]:
     fields = []
-    for reading in sorted(item.readings, key=lambda entry: entry.field_id):
-        if since is not None and not _after(reading.changed_at, since):
+    for reading in sorted(readings, key=lambda entry: entry.field_id):
+        if not complete and since is not None and not _after(reading.changed_at, since):
             continue
         if not _permitted(reading, audience):
             _lose(
                 losses,
                 "rights_excluded",
                 RIGHTS_REASON,
-                class_id=item.class_id,
-                kn_id=item.kn_id,
+                class_id=class_id,
+                kn_id=kn_id,
                 field_id=reading.field_id if reading.field_id in contract.fields_by_id else None,
             )
             if reading.source_id is not None:
                 excluded[reading.source_id] += 1
             continue
-        body = _one_field(item, reading, contract, losses)
+        body = _one_field(class_id, kn_id, reading, contract, losses)
         if body is None:
             continue
         fields.append(body)
@@ -108,22 +129,23 @@ def _fields(
 
 
 def _one_field(
-    item: ObjectSnapshot,
+    class_id: str,
+    kn_id: str,
     reading: Reading,
     contract: InterchangeContract,
     losses: Counter[tuple[str, str, str | None, str | None, str | None]],
 ) -> dict[str, Any] | None:
     spec = contract.fields_by_id.get(reading.field_id)
     if spec is None:
-        _lose(losses, "unrepresentable", UNKNOWN_FIELD, class_id=item.class_id, kn_id=item.kn_id)
+        _lose(losses, "unrepresentable", UNKNOWN_FIELD, class_id=class_id, kn_id=kn_id)
         return None
-    if item.class_id not in spec.classes:
+    if class_id not in spec.classes:
         _lose(
             losses,
             "unrepresentable",
             WRONG_CLASS,
-            class_id=item.class_id,
-            kn_id=item.kn_id,
+            class_id=class_id,
+            kn_id=kn_id,
             field_id=reading.field_id,
         )
         return None
@@ -135,8 +157,8 @@ def _one_field(
         losses,
         kind,
         reason,
-        class_id=item.class_id,
-        kn_id=item.kn_id,
+        class_id=class_id,
+        kn_id=kn_id,
         field_id=reading.field_id,
     )
     if reason == VERIFICATION_REASON:

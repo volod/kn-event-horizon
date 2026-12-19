@@ -1,13 +1,13 @@
-# The owner's local vl-itree instance: its non-secret facts and what KN may read.
+# The owner's vl-itree instance: its non-secret facts and what KN may read.
 #
-# It runs on the KN host from the vl-itree checkout and listens on loopback only
-# (docs/guide/inventree-instance.md#development-instance). The access decision is in
+# The owner runs it on the KN host from their vl-itree checkout, on loopback only. KN reaches it
+# through the API (docs/guide/inventree-instance.md#the-owners-instance). The access decision is in
 # docs/impl/records/0101-inventree-exchange-provide-inventree-instance-access.md. Check with:
 #
 #   make inventree-check INSTANCE=vl-itree
 #
-# Every development host runs its own copy, with its own checkout path, data and CA. None of them
-# is in this file: they are KN_VL_ITREE_DIR and the KN_INVENTREE_* variables of that host's .env.
+# Its CA and token are host facts, not in this file: the KN_INVENTREE_* variables, by default
+# $DATA_DIR/secrets/inventree/. KN's own development stack is kn-inventree-dev.yaml.
 version: 1
 
 identity:
@@ -96,15 +96,29 @@ monitoring:
   expected_records: {min: 0, max: 100000}
 
 rights:
-  # granted, with the review fields, once the source is enabled. Until a review says otherwise,
-  # the export policy of an InvenTree instance is owner_private.
-  permission: pending
+  terms_uri: https://github.com/volod/vl-itree
+  reviewer: source-owner
+  reviewed_at: "2026-12-19T06:20:33Z"
+  licence: Owner permission for private local read import of the vl-itree instance
+  permission: granted
+  export_policy: owner_private
+  retention_days: 365
 
 approval:
-  state: candidate
+  state: enabled
+  approver: source-owner
+  reference: vl-itree-read-acceptance-0114
+
+verification:
+  fixtures:
+    - tests/fixtures/inventree/import-570.json
+  test_report: interchange/inventree/vl-itree-import.xml
+
 
 exchange:
-  # Reading only. Writing needs the owner's separate approval and its write_approval_reference.
-  direction: import
+  # Write approval of record 0115. Part creation is on; category creation stays off.
+  direction: bidirectional
+  export_profile: vl-itree
+  write_approval_reference: approve-inventree-write-exchange-0115
   # Differences from the owners in the adapter profile: {resource, field_id, owner}.
   field_ownership: []

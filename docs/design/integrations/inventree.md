@@ -34,7 +34,7 @@ floating `stable` tag. InvenTree `1.7.6` declares API version 570 in its `api_ve
 did, and the probe confirms the value the instance reports. Between 1.7.3 and 1.7.6 the official
 Compose recipe, `.env` template, `Caddyfile`, Django settings, and the company, part, and common
 serializers are unchanged, and no database migration was added. The owner's
-instance runs the checkout of this tag. `v2.0.0` kept the images of
+instance and KN's stacks run this tag. `v2.0.0` kept the images of
 `v1.0.0` and changed the repository layout and commands. `v2.1.0` keeps the images of `v2.0.0`,
 collects the web UI's static files on `make up`, adds `make verify`, and runs every container as
 the user who runs `make`.
@@ -79,16 +79,20 @@ exchange:
 - The repository documents the upgrade (including the one-time move from 1.x), restore, and the
   `kn-exchange` user and token in `docs/`.
 - No API user exists by default. The owner creates the `kn-exchange` user and its token.
-- The `vl-itree` instance is a vl-itree checkout on the KN host, on loopback with ports 18443 and
-  18080 and the database on 15433. Its site URL is `https://inventree.localhost:18443`, its
-  certificate comes from the internal CA, and the CA root is in the host's trust store. Names
-  under `localhost` resolve to the host itself, so it needs no DNS or `/etc/hosts` entry. `make
-  inventree-dev-access` creates the account there. The test stack extracts the pinned release tag
-  from that checkout as instance `kn-inventree-test` with its own containers, network, data and
-  ports, and a candidate release runs the same way as `kn-inventree-candidate` for the upgrade
-  check, so all three run on one host. An instance on a separate node is supported through the
-  same variables, and its owner creates the account ([InvenTree instance
-  setup](../../guide/inventree-instance.md)).
+- The `vl-itree` instance is the owner's vl-itree checkout on the KN host, on loopback with ports
+  18443 and 18080 and the database on 15433. Its site URL is `https://inventree.localhost:18443`,
+  its certificate comes from the internal CA, and the CA root is in the host's trust store. Names
+  under `localhost` resolve to the host itself, so it needs no DNS or `/etc/hosts` entry. The owner
+  runs, upgrades and administers it and creates the account there. KN reaches it with the CA
+  and token in `$DATA_DIR/secrets/inventree/`. Writes need the approval of
+  [record 0115](../../impl/records/0115-inventree-exchange-approve-inventree-write-exchange.md).
+- KN runs its own disposable stacks from the pinned release, extracted from KN's own clone of the
+  repository under `$DATA_DIR/inventree-release/`: the development stack `kn-inventree-dev` at
+  `https://inventree-dev.localhost:48443`, the test stack `kn-inventree-test`, and, for the upgrade
+  check, a candidate release as `kn-inventree-candidate`. Each has its own containers, network,
+  data, ports, CA and token, so all run beside the owner's instance, and KN needs no vl-itree
+  checkout. An instance on a separate node is supported through the same variables as the owner's,
+  and its owner creates the account ([InvenTree instance setup](../../guide/inventree-instance.md)).
 - KN never reads the InvenTree database directly; it uses only the REST API.
 
 ## vl-itree requirements
@@ -142,8 +146,13 @@ and from the 1.7.3 source (API version 570), which 1.7.6 keeps. The facts that a
   KN away from them.
 - The schema declares the `limit` query parameter of list endpoints as required, with offset
   pagination. The 1.7.6 server also answers without it. KN always sends it.
-- `403` means permission denied and `409` means a locked object. API throttling maps to the
-  `rate_limited` error code.
+- `403` means permission denied. On 1.7.6 a locked part refuses a change of its parameters with
+  `400` (`Cannot modify parameters of a locked part`), and `409` is answered only by the SCIM
+  endpoints. KN reports `409` as `permission_denied` for a locked object and a refused write as
+  `payload_invalid` with a hint that names the lock. API throttling, `429` with `Retry-After`, maps
+  to the `rate_limited` error code.
+- A company that a create call leaves without roles is a supplier (`is_supplier` defaults to
+  true), so KN states every role flag it owns when it creates a company.
 - Parameters are generic: a parameter has `template`, `model_type`, `model_id`, `data`, and
   `data_numeric`. A template has `name`, `units`, `description`, `model_type`, `checkbox`, `choices`,
   `selectionlist`, `enabled`, and `unique`.
@@ -181,9 +190,13 @@ interchange field ID stays with the counterpart.
 The binding location is the model's plugin metadata under a `kn` key, `{"kn": {"kn_id": ...,
 "binding_version": ...}}`, when the target release exposes metadata for that model, which 1.7.6 does
 for every model that KN writes except the supplier price break. In every case the exchange ledger
-holds the binding. InvenTree copies metadata when a person duplicates an object, so the key proves
-nothing without the ledger binding of exactly that object: an import reports such an object as a
-copy.
+holds the binding. The key proves nothing without the ledger binding of exactly that object: an
+object whose metadata names a KN ID that the ledger binds to another object is reported as a copy,
+also an internal part without a manufacturer part. On 1.7.6 the duplicate action of the web UI and
+the API copies parameters and notes but not metadata, so such a copy arrives through a data import
+or a plugin. A duplicated manufacturer part has the same natural key and is a conflict for that
+reason; a duplicated internal part has no manufacturer part and is not imported. A metadata
+`PATCH` merges the keys it sends into the stored metadata; KN never removes a key.
 
 An import identifies objects by their natural keys, which make two records one object by
 definition: the legal manufacturer and the exact MPN of a manufacturer part, the supplier and the
@@ -206,7 +219,9 @@ kinds of change a future release can bring, so each one is a schema-diff fixture
 in `tests/fixtures/inventree/schema-changes.json`, except the token format, which no schema
 describes. API numbers come from the server's `api_version.py` history. Every entry except API 579
 is part of the 1.7.6 target (API 570). API 579 comes after it, so it is the first known change that
-the next upgrade check meets.
+the next upgrade check meets. InvenTree 1.7.7, released on 2026-12-17, still has API 570 and the
+reviewed schema digest; its upgrade check passed on 2026-12-19
+([record 0113](../../impl/records/0113-inventree-exchange-inventree-exchange-implementation-audit.md)).
 
 | Version | Change | Expected class |
 | --- | --- | --- |
@@ -227,18 +242,26 @@ test-inventree` repeats the checks of the version, image, digest, metadata, and 
 | --- | --- |
 | Version and image | `GET /api/` reports version `1.7.6` and API version 570. The server container runs the pinned tag and digest |
 | Schema download | `GET /api/schema/` answers 200 with and without a token, and 401 with an invalid token. The test stack and `vl-itree` give the same normalized digest |
-| Metadata | `GET /api/metadata/{model}/{id}/` answers 200 for `company`, `manufacturerpart`, `supplierpart`, `parametertemplate`, `parameter`, `partcategory`, `part`, and `attachment`. `supplierpricebreak` answers 500 because the model has no metadata, so its binding is only in the ledger. `tag` is not checked: the seed has no tag |
+| Metadata | `GET /api/metadata/{model}/{id}/` answers 200 for `company`, `manufacturerpart`, `supplierpart`, `parametertemplate`, `parameter`, `partcategory`, `part`, and `attachment`. `supplierpricebreak` answers 500 because the model has no metadata, so its binding is only in the ledger. `tag` is not a metadata model |
 | `updated` | Supplier parts, price breaks, parameters, and stock items have the field. See [the API facts](#api-facts-the-adapter-relies-on) for filters and ordering |
 | Update cursors | The server orders supplier parts and parameters by `updated`, newest first |
 | Undeclared fields | A supplier part list returns `available`, `availability_updated`, and `on_order`. The schema declares them only for an update, where `available` is writable |
-| Tags | `tags` is in no list by default. The part and supplier part lists return it with `tags=true`, and the schema declares that parameter only for parts |
+| Tags | `tags` is in no list or retrieve by default. The part and supplier part lists and retrieves return it with `tags=true`. The schema declares that parameter for part lists and retrieves, and not for supplier parts |
 | Read roles | The three view roles read the ten resources of the `vl-itree` profile. Stock and stock locations answer 403. The schema names the roles of each call as OAuth2 scopes |
 | MFA | `GET /api/settings/global/LOGIN_ENFORCE_MFA/` is readable with the token and is `false` on the test stack |
+| Locked part | Checked on 2026-12-19 with the seed writer: a `PATCH` of a locked part's parameter answers `400`; the part itself stays editable. No mapped endpoint answers `409` |
+| Duplicate | `POST /api/part/` with `duplicate` copies parameters and notes. The copy's metadata is empty |
+| Metadata update | `PATCH /api/metadata/{model}/{id}/` merges its keys into the stored metadata; `PUT` replaces it |
+| Company defaults | A company created with a name and a currency is a supplier (`is_supplier` true) |
+| Personal fields | Company lists return `contact`, `email` and `phone`; parameter lists `updated_by` and `updated_by_detail`; attachment lists `upload_user` and `user_detail`. `updated_by_detail=false` drops the parameter's user detail, but the schema does not declare that option; `user_detail=false` changes nothing for attachments |
 
-Still open:
+The owner approved write exchange on 2026-12-19
+([record 0115](../../impl/records/0115-inventree-exchange-approve-inventree-write-exchange.md)).
+The `vl-itree` export profile creates parts and does not create categories. The fewest roles are
+view on `part_category`, `part`, and `purchase_order`, plus add and change on `part` and
+`purchase_order`. `kn-exchange` is staff so KN can create parameter templates, and is not
+superuser. Delete is unused. `make inventree-write-access INSTANCE=vl-itree` grants those
+roles on the local instance and stores a new token.
 
-- the roles that each export profile needs, which the write export confirms with a write account on
-  the test stack;
-- `LOGIN_ENFORCE_MFA` on `vl-itree`, which its first read run confirms. Its URL, certificate mode,
-  and CA fingerprint are in
-  [record 0101](../../impl/records/0101-inventree-exchange-provide-inventree-instance-access.md).
+`LOGIN_ENFORCE_MFA` on `vl-itree` is `false`. Its URL, certificate mode, and CA fingerprint are in
+[record 0101](../../impl/records/0101-inventree-exchange-provide-inventree-instance-access.md).

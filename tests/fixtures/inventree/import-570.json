@@ -135,7 +135,10 @@
     "part": 1,
     "SKU": "SSX-0001",
     "supplier": 3,
-    "updated": "2026-12-17 18:07"
+    "updated": "2026-12-17 18:07",
+    "tags": [
+     "KN-SEED-OFFER"
+    ]
    },
    {
     "available": 0.0,
@@ -157,7 +160,8 @@
     "part": 1,
     "SKU": "SSY-0001",
     "supplier": 4,
-    "updated": "2026-12-17 18:07"
+    "updated": "2026-12-17 18:07",
+    "tags": []
    },
    {
     "available": 0.0,
@@ -179,7 +183,8 @@
     "part": 2,
     "SKU": "SSX-0002",
     "supplier": 3,
-    "updated": "2026-12-17 18:07"
+    "updated": "2026-12-17 18:07",
+    "tags": []
    },
    {
     "available": 0.0,
@@ -201,7 +206,8 @@
     "part": 3,
     "SKU": "SSX-0003",
     "supplier": 3,
-    "updated": "2026-12-17 18:07"
+    "updated": "2026-12-17 18:07",
+    "tags": []
    },
    {
     "available": 0.0,
@@ -223,7 +229,8 @@
     "part": 3,
     "SKU": "SSY-0003",
     "supplier": 4,
-    "updated": "2026-12-17 18:07"
+    "updated": "2026-12-17 18:07",
+    "tags": []
    },
    {
     "available": 0.0,
@@ -245,7 +252,8 @@
     "part": 4,
     "SKU": "SSY-0004",
     "supplier": 4,
-    "updated": "2026-12-17 18:07"
+    "updated": "2026-12-17 18:07",
+    "tags": []
    }
   ],
   "supplier_price_break": [
@@ -529,7 +537,10 @@
     "total_in_stock": 0.0,
     "external_stock": 0.0,
     "unallocated_stock": 0.0,
-    "variant_stock": 0.0
+    "variant_stock": 0.0,
+    "tags": [
+     "KN-SEED-EVAL"
+    ]
    },
    {
     "active": true,
@@ -578,7 +589,8 @@
     "total_in_stock": 0.0,
     "external_stock": 0.0,
     "unallocated_stock": 0.0,
-    "variant_stock": 0.0
+    "variant_stock": 0.0,
+    "tags": []
    },
    {
     "active": true,
@@ -627,7 +639,8 @@
     "total_in_stock": 0.0,
     "external_stock": 0.0,
     "unallocated_stock": 0.0,
-    "variant_stock": 0.0
+    "variant_stock": 0.0,
+    "tags": []
    },
    {
     "active": true,
@@ -676,7 +689,8 @@
     "total_in_stock": 0.0,
     "external_stock": 0.0,
     "unallocated_stock": 0.0,
-    "variant_stock": 0.0
+    "variant_stock": 0.0,
+    "tags": []
    }
   ],
   "part_category": [
@@ -761,6 +775,19 @@
     "parent_default_location": null
    }
   ],
-  "tag": []
+  "tag": [
+   {
+    "pk": 1,
+    "name": "KN-SEED-EVAL",
+    "slug": "kn-seed-eval",
+    "description": null
+   },
+   {
+    "pk": 2,
+    "name": "KN-SEED-OFFER",
+    "slug": "kn-seed-offer",
+    "description": null
+   }
+  ]
  }
 }

@@ -1,14 +1,14 @@
 # shellcheck shell=bash
 # InvenTree instance access for KN, the same for a local development instance and a separate node:
-# the endpoint, its CA, the token file, and a view-only check. Source scripts/shared/common.sh and
+# the endpoint, its CA, the token file, and an access check. Source scripts/shared/common.sh and
 # run kn_load_env first. Guide: docs/guide/inventree-instance.md.
 
 KN_INVENTREE_CURL_TIMEOUT_SECONDS=20
 
-# The default is the local development instance (scripts/shared/inventree-stacks.sh).
-KN_INVENTREE_DEV_HTTPS_PORT_DEFAULT=18443
-# A name under localhost always means this host (RFC 6761), and an instance profile needs a dot.
-KN_INVENTREE_DEV_HOST="inventree.localhost"
+# The default is the owner's vl-itree instance on this host
+# (interchange/inventree/instances/vl-itree.yaml). The owner runs it. A name under
+# localhost always means this host (RFC 6761), and an instance profile needs a dot.
+KN_INVENTREE_URL_DEFAULT="https://inventree.localhost:18443"
 
 # The Python of the project, for the manifest readers and the report.
 kn_inventree_python() {
@@ -31,8 +31,16 @@ kn_inventree_release_pins() {
 }
 
 kn_inventree_url() {
-  local port="${KN_INVENTREE_DEV_HTTPS_PORT:-$KN_INVENTREE_DEV_HTTPS_PORT_DEFAULT}"
-  printf '%s\n' "${KN_INVENTREE_URL:-https://$KN_INVENTREE_DEV_HOST:$port}"
+  printf '%s\n' "${KN_INVENTREE_URL:-$KN_INVENTREE_URL_DEFAULT}"
+}
+
+# kn_inventree_notice: KN_VL_ITREE_DIR named the owner's vl-itree checkout, which KN once
+# configured, moved and started. Nothing reads it now; say so, so that the line is removed.
+kn_inventree_notice() {
+  [ -n "${KN_VL_ITREE_DIR:-}" ] || return 0
+  echo "NOTICE: KN_VL_ITREE_DIR is set (.env) but no longer used. KN never acts on a vl-itree" \
+    "checkout: its stacks run from \$DATA_DIR/inventree-release/. Remove the line" \
+    "(docs/guide/inventree-instance.md)." >&2
 }
 
 kn_inventree_ca_file() {
@@ -59,8 +67,9 @@ kn_inventree_fingerprint() {
 }
 
 # kn_inventree_check [INSTANCE]: check a local or separate node over verified TLS with the token:
-# versions and view-only roles. With INSTANCE, its profile in interchange/inventree/instances/ must
-# name this URL and CA before the token is sent, and its resources decide the allowed roles.
+# versions and the roles the matching profile allows. With INSTANCE, its profile in
+# interchange/inventree/instances/ must name this URL and CA before the token is sent, and its
+# resources decide the allowed roles.
 kn_inventree_check() {
   local url ca_file token_file header expected actual info roles profile=()
   url="$(kn_inventree_url)"

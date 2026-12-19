@@ -34,354 +34,7 @@ archive.
 
 ## Implementation Tasks
 
-### InvenTree adapter and upgrade -- `inventree-exchange`
-
-#### inventree-dev-stack
-
-KN development acts on the owner's production InvenTree. `make inventree-dev-*` writes the `.env`
-of the owner's vl-itree checkout, moves that checkout to the pinned tag, starts and stops the
-owner's stack, and creates accounts in it, although the specification says KN does not deploy or
-upgrade `vl-itree`. Development needs its own disposable instance, and the owner's instance must
-change only by the owner's hand.
-
-- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
-- Agent status: CLEAR
-- Dependencies: The named-stack tooling of the
-  [test and candidate stacks](../guide/inventree-instance.md#test-stack), and the data ownership
-  and `verify` of the vl-itree release `v2.1.0`
-  ([record 0107](records/0107-adhoc-vl-itree-2-1-0.md)). The owner's instance on this host keeps
-  its `.env`, data, CA and the `kn-exchange` token in `$DATA_DIR/secrets/inventree/`, so KN keeps
-  its read access without an owner action. A later production account or token is the owner's
-  (vl-itree `docs/kn-api-user.md`). Fetching a release needs the network once, like the image pull.
-- User-visible outcome: `make inventree-dev-prepare`, `up`, `down`, `access`, `seed`, `check` and
-  `reset` run the instance `kn-inventree-dev` from the pinned release under
-  `$DATA_DIR/inventree-dev/`, at `https://inventree-dev.localhost:48443` (ports 48443, 48080 and
-  45433 by default), with its own containers, network, data, CA and tokens. Its data stays between
-  runs until `reset`. KN fetches vl-itree into its own clone under `$DATA_DIR/inventree-release/`
-  from the manifest repository, and accepts the pinned tag only at the pinned commit. The
-  development, test and candidate stacks extract their release from that clone, so no stack needs
-  the owner's checkout. A candidate `RELEASE=<ref>` comes from the same remote, or, read-only, from
-  a local git checkout named by `VL_ITREE_SOURCE=/abs/path`. A tracked profile
-  `interchange/inventree/instances/kn-inventree-dev.yaml` (read-only, `candidate`) lets
-  `kn inventree probe` and `kn inventree schema capture` reach the development stack with that
-  stack's CA and token, in the same shell where `make inventree-check INSTANCE=vl-itree` reaches
-  the owner's instance through the `KN_INVENTREE_*` variables, without editing `.env`.
-- Scope boundary: The development profile of the named-stack tooling, the release clone,
-  per-instance access for KN's own stacks, the removal of `inventree-dev-link`, of the checkout
-  guard and of `KN_VL_ITREE_DIR`, and the references to the development instance in the guide,
-  design, current-state page, plan and `.env.example`. Out of scope: any command that writes,
-  checks out, starts, stops or upgrades the owner's checkout or instance; moving the owner's
-  instance to other ports or another node; changes in the vl-itree repository.
-- Data and artifact paths: `scripts/shared/inventree-*.sh`, `Makefile`,
-  `src/kn/interchange/inventree/instance.py`,
-  `interchange/inventree/instances/kn-inventree-dev.yaml`, `$DATA_DIR/inventree-release/`,
-  `$DATA_DIR/inventree-dev/`, `tests/scripts/`, `tests/interchange/inventree/`, `.env.example`,
-  `docs/guide/inventree-instance.md`, `docs/design/integrations/inventree.md`.
-- Execution path: Add failing shell tests with a local file remote as the release repository and the
-  stubbed `docker` of `tests/scripts/inventree_shell_support.py`, then the release clone, the
-  development profile and the per-instance access. Then run the stacks on this host beside the
-  owner's instance.
-- Acceptance gates: A test runs every `inventree-*` target with `KN_VL_ITREE_DIR` naming a fake
-  checkout, whose files and git state stay unchanged, and `.env` with that variable gets a notice.
-  Without any vl-itree checkout on the host, `make inventree-dev-prepare`,
-  `make inventree-test-prepare` and `make test-inventree` pass, and a tag at another commit than
-  the pin is refused. Live: the development stack runs beside the owner's instance and the test
-  stack, `make inventree-dev-access` passes vl-itree's `verify`, `kn inventree probe --instance
-  kn-inventree-dev` and `make inventree-check INSTANCE=vl-itree` pass in one shell, and the owner's
-  containers keep their start time through the development and test runs. `make ci` passes, and
-  `make test-inventree` passes locally.
-- Documentation target: `current/inventree-exchange.md` listed in the
-  [areas index](current.md#areas).
-
-#### interchange-observation-export
-
-Counterparts take price breaks, stock, lead times, parameters and substitutes from the interchange
-contract, never from KN tables, so the package export must carry them.
-
-- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
-- Agent status: CLEAR
-- Dependencies: Finding DIA-14 of the
-  [data interchange audit](records/0094-data-interchange-data-interchange-implementation-audit.md),
-  the [package export](current/data-interchange.md#package-export), and the supply observation
-  and substitute rows. No loader writes those rows yet: the
-  [InvenTree read import](current/inventree-exchange.md#read-import) and package import write
-  claims, and a price, an availability or a parameter is told apart by its claim conditions
-  (finding IRI-2 of [record 0106](records/0106-inventree-exchange-inventree-read-import.md)). The
-  reader takes them from the claims, or this task projects the rows first.
-- User-visible outcome: `kn interchange export` writes the price, stock, lead-time and parameter
-  observation classes and the substitute relation class from one snapshot, under the rights,
-  delta and loss rules of object records. Today only object classes are exported, so
-  `inventree-write-export` has no contract source for price breaks and parameters.
-- Scope boundary: The SQL reader, selection and rendering of observation and relation records, the
-  manifest scope, and the loss report. Import already reads these classes. No adapter.
-- Data and artifact paths: `src/kn/interchange/export/`, `tests/interchange/`,
-  `tests/integration/test_interchange_import.py`.
-- Execution path: Add failing export fixtures for one row of each observation and relation class,
-  then the reader.
-- Acceptance gates: Two exports of one snapshot are byte-identical. A full export imported into an
-  empty rebuild reproduces each observation and relation with its subject, values and provenance. A
-  delta keeps only later observations. A restricted price is absent and counted as excluded.
-  `make ci` passes, and the interchange integration tests pass locally.
-- Documentation target: [Data interchange](current/data-interchange.md).
-
-#### exchange-observation-bindings
-
-An offer has several price breaks, and a part has several parameters. The exchange ledger must bind
-each of them, and a receipt must know how exactly the counterpart stores a number.
-
-- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
-- Agent status: CLEAR
-- Dependencies: Findings IAP-1 and IAP-2 of
-  [record 0105](records/0105-inventree-exchange-inventree-adapter-profiles.md), finding DIA-17 of
-  the [data interchange audit](records/0094-data-interchange-data-interchange-implementation-audit.md),
-  the [exchange journal](current/data-interchange.md#exchange-journal), and the
-  [adapter profile](current/inventree-exchange.md#adapter-profile). No adapter has written a journal
-  yet, so its format can still change.
-- User-visible outcome: Each price break of one offer and each parameter of one object has its own
-  binding, sync state and receipts. A parameter template, which stands for an attribute-dictionary
-  field and has no KN ID, can be bound. Today the second price break of an offer is refused as
-  `duplicate_binding`, and a price that the counterpart rounds to its declared scale reads back as
-  `read_back_differs`.
-- Scope boundary: What identifies a bound observation or template beside the KN ID of its subject,
-  in the ledger keys, contract, indexes and replay; and the counterpart scale in the write, the
-  intent and the read-back. Objects still bind once to each resource. No adapter.
-- Data and artifact paths: `src/kn/interchange/ledger/`, `src/kn/interchange/sync/`,
-  `contracts/core/interchange/`, `tests/interchange/`, `tests/integration/test_exchange_ledger.py`,
-  `tests/integration/test_exchange_sync.py`.
-- Execution path: Add failing cases for two price breaks of one offer, two parameters of one part, a
-  template, and a rounded price, then change the ledger.
-- Acceptance gates: Two price breaks of one offer and two parameters of one part bind, replay to
-  identical rows, and project once in a rebuild. A second binding of the same price break is
-  refused. A price rounded to the declared scale reads back as `read_back_equal`, also after a
-  recovered call, and a difference beyond that scale reads back as `read_back_differs`. `make ci`
-  passes, and the exchange integration tests pass locally.
-- Documentation target: [Data interchange](current/data-interchange.md).
-
-#### inventree-write-export
-
-KN knowledge must reach InvenTree only through deterministic, approved, verifiable plans.
-
-- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
-- Agent status: CLEAR
-- Requires: `interchange-observation-export`, `exchange-observation-bindings`
-- Dependencies: InvenTree 1.7.6 creates a manufacturer part or a supplier part only for an existing
-  InvenTree part ([API facts](../design/integrations/inventree.md#api-facts-the-adapter-relies-on)).
-  While part creation is off, a plan reports such an object as not exportable when no bound part
-  exists. Supplier price breaks have no metadata, so their binding is only in the ledger. The
-  [adapter profile](current/inventree-exchange.md#adapter-profile) gives the owner, write scope and
-  carrier of each field, and its loss report. Only staff may create a parameter template, so an
-  account without that right needs the templates to exist.
-- User-visible outcome: `kn inventree plan` writes a dry-run plan with per-field changes, owners,
-  conflicts, a loss report, and a request estimate. `kn inventree apply --plan <id>` applies an
-  approved plan in dependency order, with idempotent writes, metadata bindings, read-back checks,
-  and receipts. Exchange conflicts reach the review queue.
-- Scope boundary: Writes for companies, parameter templates, manufacturer parts, supplier parts,
-  price breaks, parameters, and attachment links. Part and category creation sits behind an
-  export-profile flag. No deletion. Only licence-filtered values. Throttling and request budgets
-  apply. Apply refuses an instance profile without a write approval reference, and an instance
-  whose schema digest differs from the profile.
-- Data and artifact paths: `src/kn/interchange/inventree/export/`, `$DATA_DIR/exchange/inventree/`,
-  `tests/interchange/inventree/`.
-- Execution path: Work fixture-first with recorded responses, then run live on the test service.
-- Acceptance gates: A plan is deterministic. A second apply is a no-op. Every written value reads
-  back equal. A manual InvenTree edit to a KN-owned field is imported as an owner claim and never
-  overwritten. A no-redistribution value never appears in a plan. An unapproved or drifted instance
-  refuses to apply. The shared [book-rights fixture](current/book-sources.md#export-exclusion)
-  passes `check_export` for the plan.
-- Documentation target: `current/inventree-exchange.md` listed in the
-  [areas index](current.md#areas).
-
-#### inventree-upgrade-check
-
-InvenTree releases arrive on their own schedule. Each candidate must be checked before `vl-itree`
-or the joint target moves to it.
-
-- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
-- Agent status: CLEAR
-- Requires: `inventree-write-export`
-- Dependencies: The candidate release image, pulled by tag and digest. The candidate stack exists:
-  `make inventree-candidate-prepare RELEASE=<ref>` and its `up`, `access`, `seed`, `check`, and
-  `down` targets run a vl-itree release as instance `kn-inventree-candidate` beside the test stack
-  ([InvenTree instance setup](../guide/inventree-instance.md#candidate-stack)). The
-  [schema registry](current/inventree-exchange.md#api-schema-registry) captures and compares a
-  schema; the check also reports a change of the token format, which no schema describes.
-- User-visible outcome: `kn inventree upgrade-check --release <tag>` starts the candidate beside
-  the target, seeds it, captures and diffs its schema, runs the import and export suite against
-  it, and writes a compatibility report. The report lists the profile changes needed before
-  `vl-itree` may move.
-- Scope boundary: The command, the report, and the procedure for promoting a candidate to the joint
-  target (new snapshot, new or extended profile, version manifest, and the matching `vl-itree`
-  tag). No change to a live instance.
-- Data and artifact paths: `src/kn/interchange/inventree/upgrade.py`,
-  `$DATA_DIR/exchange/upgrade-check/<run-id>/`, `docs/guide/inventree-upgrade.md`,
-  `tests/interchange/inventree/`.
-- Execution path: Run the check with the target as its own candidate, then with a fixture
-  candidate whose schema carries planted changes.
-- Acceptance gates: The target checked against itself reports `compatible` and a passing suite.
-  The fixture candidate reports each planted change with its class and the affected profile
-  fields. A failing suite blocks promotion.
-- Documentation target: `current/inventree-exchange.md` listed in the
-  [areas index](current.md#areas).
-
-#### inventree-exchange-implementation-audit
-
-InvenTree is an uncontrolled third party, so drift, permission, and partial-failure handling must
-hold before the owner's inventory depends on the adapter.
-
-- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
-- Agent status: CLEAR
-- Requires: `inventree-dev-stack`, `exchange-observation-bindings`, `inventree-write-export`,
-  `inventree-upgrade-check`
-- Dependencies: The accepted task records of the group and the [implementation
-  audit](../guide/planning-workflow.md#implementation-audits) checks. The checks run against the
-  test service on the target release. `vl-itree-read-acceptance` and `vl-itree-write-acceptance`
-  stay open and are reviewed for the readiness of their inputs.
-- User-visible outcome: Owner instance runs start from a verified adapter. The audit record gives
-  every check a result and every finding a disposition. The current-state page lists known
-  limitations, and each scheduled finding is a plan task.
-- Scope boundary: Focus: probe and drift handling, with reads only on a compatible diff and writes
-  refused; token expiry and permission errors per role; throttling with `429` and `Retry-After`;
-  `limit` pagination under concurrent edits; locked objects (`409`); partial failure during apply,
-  with resume and read-back; duplicated InvenTree objects and metadata KN IDs without bindings; echo
-  suppression for values InvenTree normalizes; refusal of non-loopback plain HTTP; the upgrade check
-  against the next release; the user and contact fields that list answers embed in the raw archive
-  (finding IRI-1 of [record 0106](records/0106-inventree-exchange-inventree-read-import.md)).
-  Fixes only; new behavior becomes plan tasks.
-- Data and artifact paths: `deploy/inventree/`, `src/kn/interchange/inventree/`,
-  `interchange/inventree/`, `tests/interchange/inventree/`, `docs/impl/plan.md`, and the task
-  record.
-- Execution path: Rerun the group's acceptance commands, then work through the audit checks. Stop an
-  apply midway and resume it. Plant a `409`, a `429`, a revoked token, and an edited schema
-  snapshot, and duplicate a bound part in the test service.
-- Acceptance gates: An interrupted apply resumes without duplicate writes. Each planted error maps
-  to its error code and stops or retries as the specification states. A duplicated bound part is a
-  conflict. Every finding has a severity, evidence, and a disposition, no `blocker` is accepted, and
-  every fix starts from a failing regression test. `make ci` passes with the scheduled tasks in the
-  plan.
-- Documentation target: `current/inventree-exchange.md` listed in the [areas
-  index](current.md#areas).
-
-### Owner instance exchange and calibration -- `counterpart-acceptance`
-
-#### vl-itree-read-acceptance
-
-The owner's instance must import correctly on the target release before any write is proposed.
-
-- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
-- Agent status: RUN NEEDED
-- Requires: `inventree-exchange-implementation-audit`
-- Dependencies: The local `vl-itree` instance is up, and `make inventree-check INSTANCE=vl-itree`
-  passes ([InvenTree instance setup](../guide/inventree-instance.md#development-instance)). It holds
-  no data yet, so the owner enters or approves the records to import first. The
-  [read import](current/inventree-exchange.md#read-import) runs once the profile is enabled as
-  [Enable the import](../guide/inventree-instance.md#enable-the-import) describes: the catalogue
-  registration and decisions under the owner's access decision of
-  [record 0101](records/0101-inventree-exchange-provide-inventree-instance-access.md), and the
-  `owner_entered` rank override. The first run reads the metadata of every object, so the request
-  budget needs about one request per object besides the pages.
-- User-visible outcome: An archived schema capture and a read-only import of `vl-itree`, with the
-  reviewed instance profile, and a report of losses, unmapped resources, identity matches, and
-  update-policy outcomes.
-- Scope boundary: Read-only capture and import within a request budget. No writes.
-- Data and artifact paths: `interchange/inventree/instances/vl-itree.yaml`, `$KN_RAW_ARCHIVE_DIR`,
-  `$DATA_DIR/exchange/vl-itree/<run-id>/`, and the task record.
-- Execution path: Probe, confirm the target digest, capture, and import. Then replay the import
-  without network.
-- Acceptance gates: The probe matches the target snapshot digest over verified TLS. The replay gives
-  identical KN objects. Every unmapped native field is listed with a reason. The request count stays
-  within the budget.
-- Documentation target: `current/inventree-exchange.md` listed in the
-  [areas index](current.md#areas).
-
-#### approve-inventree-write-exchange
-
-Writing KN knowledge into the owner's inventory is the owner's authorization.
-
-- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
-- Lane: HUMAN
-- Agent status: HUMAN-GATED
-- Requires: `inventree-write-export`, `vl-itree-read-acceptance`
-- Dependencies: An agent prepares a dry-run plan against `vl-itree` with its loss report and
-  conflicts, and proposes the export profile and field ownership.
-- User-visible outcome: An approval reference in the instance profile, a write-capable token for
-  `kn-exchange` with the fewest roles the export profile needs, and the approved first plan ID.
-- Scope boundary: Write authorization, the export profile, field ownership, and whether part and
-  category creation is enabled.
-- Data and artifact paths: `interchange/inventree/instances/vl-itree.yaml`, and the task record.
-- Execution path: The owner reviews the dry run, then approves, narrows, or rejects it.
-- Acceptance gates: The decision is recorded, and `kn source validate` accepts the instance profile
-  with its write approval.
-- Documentation target: `current/inventree-exchange.md` listed in the
-  [areas index](current.md#areas).
-
-#### identity-match-calibration
-
-Match probabilities mean something only after they are measured on real records.
-
-- Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
-- Agent status: RUN NEEDED
-- Research: yes
-- Requires: `vl-itree-read-acceptance`
-- Dependencies: Archived authorized samples that carry authoritative identifiers, starting with the
-  `vl-itree` read import and the first vendor sources. Owner-labeled pairs are optional. The
-  [match resolution](current/object-identity.md#match-resolution) gates, including the veto by a
-  disagreeing discriminating attribute, define which held-out pairs count as automatic links.
-- User-visible outcome: A calibration report per class gives precision and recall at both
-  thresholds and the calibration error per probability band. Profiles that meet the gate are marked
-  `calibrated` and may auto-link.
-- Scope boundary: Ground truth comes from pairs proven by authoritative identifiers, with those
-  identifiers masked, plus reviewer decisions. Weights and thresholds change only through reviewed
-  profile edits. No learned matcher.
-- Data and artifact paths: `contracts/core/identity/match-profiles/`,
-  `$DATA_DIR/identity-eval/<run-id>/`, `tests/identity/`, and the task record.
-- Execution path: Replay the archived samples, build masked pair sets, and fit and evaluate weights
-  on held-out folds.
-- Acceptance gates: Each calibrated class reaches at least 0.99 precision at the link threshold on
-  at least 200 held-out positive pairs. A class that misses the gate stays review-only. That is a
-  valid negative result, recorded in the closed-research register.
-- Documentation target: `current/object-identity.md` listed in the [areas index](current.md#areas).
-
-#### vl-itree-write-acceptance
-
-The first write into the owner's inventory must apply exactly as approved and verify itself.
-
-- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
-- Agent status: RUN NEEDED
-- Requires: `approve-inventree-write-exchange`, `inventree-exchange-implementation-audit`
-- Human prerequisites: `approve-inventree-write-exchange`
-- Dependencies: The write approval, and a write-capable token for the `kn-exchange` user in the
-  environment.
-- User-visible outcome: The approved first plan is applied to `vl-itree` with receipts and
-  read-back. A re-import shows the written values bound to unchanged KN IDs.
-- Scope boundary: The approved plan only. Later exchanges use the same commands.
-- Data and artifact paths: `$DATA_DIR/exchange/vl-itree/`, and the task record.
-- Execution path: Re-plan, confirm the plan equals the approved one, apply, re-import, and compare.
-- Acceptance gates: Every read-back is equal. A second apply is a no-op. KN IDs and bindings are
-  unchanged after the re-import. Any read-only or lost field is in the report.
-- Documentation target: `current/inventree-exchange.md` listed in the
-  [areas index](current.md#areas).
-
-#### counterpart-acceptance-implementation-audit
-
-Verify the owner instance exchange and calibration handoff against its specification and the next consumer.
-
-- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
-- Agent status: RUN NEEDED
-- Requires: `vl-itree-read-acceptance`, `identity-match-calibration`, `vl-itree-write-acceptance`
-- Human prerequisites: `approve-inventree-write-exchange`
-- Dependencies: Group acceptance records and the
-  [audit procedure](../guide/planning-workflow.md#implementation-audits).
-- User-visible outcome: The group has reproducible acceptance evidence and owned follow-up work.
-- Scope boundary: Verify this group's outputs, failure paths and downstream compatibility.
-- Data and artifact paths: Group fixtures, the numbered audit record and the forward plan.
-- Execution path: Reconcile the authorized read and write receipts against the owner-approved
-  fields. Recompute held-out precision with authoritative identifiers masked and
-  verify the calibration decision.
-- Acceptance gates: Reproduce the member gates, run the six audit checks and record each finding
-  with evidence, severity and disposition. Fix blockers before handoff and run `make ci`.
-- Documentation target: [Current-state areas](current.md#areas).
-
-### Space collection and replay -- `space-elt`
+### Space domain model -- `space-model`
 
 #### space-domain-contracts
 
@@ -400,7 +53,10 @@ Canonical space tables must represent the preserved source examples without conf
   Resolve the physical/field-ID boundary between existing SATCOM snapshot projections and
   canonical space tables now. Never register two contracts over the same table or reinterpret
   imported rows as canonical facts. Any required internal rename has an explicit adapter/backfill
-  mapping that preserves all source files, cells and snapshot identifiers.
+  mapping that preserves all source files, cells and snapshot identifiers. Add the
+  `delivery_path_segment`, `maturity_assessment` and `system_band_assignment` tables.
+  Decide whether space ODCS contracts are package resources or load through a reviewed
+  registry path rule for `domains/space/contracts/`.
 - Data and artifact paths: `domains/space/contracts/`, `src/kn/domains/space/`,
   `tests/domains/space/`.
 - Execution path: Write the contracts from the design page, add the missing ontology classes as
@@ -410,8 +66,80 @@ Canonical space tables must represent the preserved source examples without conf
   launches, cataloged and operational status, and recurring and one-time tariff amounts cannot be
   stored in the same field. Reuse the real SATCOM mixture to preserve model versus individual
   spacecraft identity, mass bases, claim qualifiers, financial bases and missing reasons.
+  A band assignment fills exactly one matrix cell, the maturity ladder has no commercial
+  stage, and current and historical-peak maturity stay separate. A reviewed derived IEEE band
+  field places each assignment by its center frequency, with lineage. The
+  `visibility_statistic`, `space_weather_observation` and `space_weather_alert` tables keep
+  geometry, forecasts and observations apart from coverage and from each other.
 - Documentation target: A new `current/space-domain.md` page listed in the
   [areas index](current.md#areas).
+
+#### evidence-scheduled-supersession
+
+A known future change, such as a new tariff, must not hide the value that still applies.
+
+- Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
+- Agent status: CLEAR
+- Dependencies: none.
+- User-visible outcome: Claim reads and canonical selection at an explicit valid time return the
+  value in force at that time, including a scheduled change from the same or another source.
+- Scope boundary: `claims_as_of` and canonical selection at an explicit valid time. Fact
+  projection, `facts_current_idx` and current-view readers stay unchanged. Each successor
+  carries `revision_kind` (`correction` or `scheduled`) from its mapping rule, curated row or
+  review decision; unknown means `correction`.
+- Data and artifact paths: `src/kn/evidence/`, `tests/evidence/`.
+- Execution path: Add failing regressions for every case in [selection at a valid
+  time](../design/spec.md#selection-at-a-valid-time), then filter eligibility by validity before
+  ranking and keep a scheduled successor from retiring its predecessor early.
+- Acceptance gates: Every listed case returns its stated result, including a future-effective
+  claim from another source under `latest_observed`, a corrected effective date and a
+  postponed change. A query without a valid time is unchanged. Two rebuilds select identically.
+- Documentation target: [Evidence model](current/evidence-model.md).
+
+#### evidence-origin-corroboration
+
+Two outlets copying one report must not make a claim look independently confirmed.
+
+- Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
+- Agent status: CLEAR
+- Dependencies: none.
+- User-visible outcome: A fact is corroborated only by independent origins, as the
+  [update policy](../design/spec.md#update-policy) already defines.
+- Scope boundary: Verification state and candidate support in canonical selection. Origins come
+  from cited source, curated citation and reviewed origin-group decisions. Ranking rules and the
+  source rank table stay unchanged.
+- Data and artifact paths: `src/kn/evidence/`, `tests/evidence/`.
+- Execution path: Add failing regressions for syndicated copies under different source IDs and for
+  curated rows citing one source, then count distinct origins instead of source IDs.
+- Acceptance gates: Copies and curated rows citing one origin stay `unreviewed`. Two independent
+  origins give `corroborated`. Reviewed claims stay `verified`. Two rebuilds select identically.
+- Documentation target: [Evidence model](current/evidence-model.md).
+
+#### space-model-implementation-audit
+
+Investigations and space sources both build on the space model and its time semantics.
+
+- Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
+- Agent status: CLEAR
+- Requires: `space-domain-contracts`, `evidence-scheduled-supersession`,
+  `evidence-origin-corroboration`
+- Dependencies: The accepted task records of the group and the [implementation
+  audit](../guide/planning-workflow.md#implementation-audits) checks.
+- User-visible outcome: Space sources and topic investigations consume a verified space model. The
+  audit record gives every check a result and every finding a disposition.
+- Scope boundary: Space contracts, the added tables and derived band field, contract location,
+  selection at a valid time and origin-aware corroboration. Fixes only; new behavior becomes
+  plan tasks.
+- Data and artifact paths: `domains/space/`, `src/kn/domains/space/`, `src/kn/evidence/`,
+  `tests/domains/space/`, `tests/evidence/`, `docs/impl/plan.md`, and the task record.
+- Execution path: Rerun the group's acceptance commands, then work through the audit checks.
+  Rebuild twice and query a scheduled tariff change at dates before and after it takes effect.
+- Acceptance gates: Every group gate reproduces. Every finding has a severity, evidence, and a
+  disposition, no `blocker` is accepted, and every fix starts from a failing regression test.
+  `make ci` passes with the scheduled tasks in the plan.
+- Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
+
+### Space collection and replay -- `space-elt`
 
 #### space-source-terms-review
 
@@ -420,8 +148,9 @@ Space sources need documented terms and limits before any sample is fetched.
 - Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
 - Agent status: CLEAR
 - Research: yes
-- Dependencies: Public documentation for CelesTrak, Launch Library 2, Natural Earth, and the four
-  candidate operators' terms of use.
+- Dependencies: Public documentation for CelesTrak, Launch Library 2, Natural Earth, the four
+  candidate operators, the declared NB-NTN and carrier direct-to-cell providers, the NB-NTN
+  module vendors and the NOAA Space Weather Prediction Center terms of use.
 - User-visible outcome: A terms dossier per pilot source (licence, rate limits, permitted access,
   redistribution, current API edition) and catalogue state `investigating`.
 - Scope boundary: Documentation only; no data endpoints are called.
@@ -455,14 +184,16 @@ Catalog identity and constellation snapshots start from CelesTrak GP data.
 
 - Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
 - Agent status: CLEAR
-- Requires: `authorize-space-source-sampling`, `space-domain-contracts`
+- Requires: `authorize-space-source-sampling`, `space-model-implementation-audit`
 - Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: Sampling authorization with a request budget. The CelesTrak usage policy.
 - User-visible outcome: Selected constellation groups load as orbital element sets, spacecraft
   identities (NORAD and COSPAR as separate identifiers), and membership candidates with snapshot
   counts.
-- Scope boundary: OMM JSON for the authorized groups only. No ephemeris, no coverage, and no
-  operational status from orbit data. Engine improvements found here go into the core.
+- Scope boundary: OMM JSON for the authorized groups only, chosen to cover the systems on the
+  space dossier watch list where CelesTrak publishes a group. No stored ephemeris, no coverage,
+  and no operational status from orbit data; element sets feed only the visibility geometry
+  method. Engine improvements found here go into the core.
 - Data and artifact paths: `domains/space/sources/celestrak_gp.yaml`,
   `src/kn/domains/space/celestrak.py`, `tests/fixtures/space/celestrak_gp/`,
   `$KN_RAW_ARCHIVE_DIR/captures/space/`.
@@ -541,13 +272,83 @@ Service, tariff, and coverage facts need cited operator evidence.
   suites pass.
 - Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
 
+#### space-source-d2d-comparators
+
+Frontier satellite IoT claims need a standards-based comparator with real terms and prices.
+
+- Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
+- Agent status: CLEAR
+- Requires: `space-source-operator-disclosures`
+- Human prerequisites: `authorize-space-source-sampling`
+- Dependencies: Sampling authorization covering the declared NB-NTN and carrier direct-to-cell
+  providers and the NB-NTN module vendors. A curator.
+- User-visible outcome: Cited service terms of declared NB-NTN and carrier direct-to-cell
+  providers and published NB-NTN module prices load as dated comparator observations.
+- Scope boundary: Curated files and permitted page captures only, with the operator-disclosure
+  schema. A declared, dated candidate set with a selection rule and coverage note; no claim of
+  complete market coverage.
+- Data and artifact paths: `domains/space/curation/`,
+  `domains/space/sources/d2d_comparators.yaml`, `tests/fixtures/space/d2d_comparators/`.
+- Execution path: Extend the curated SATCOM schema to direct-to-device services and module
+  offers, with fixture-first tests.
+- Acceptance gates: Module price, energy per message where stated, certification and service terms
+  keep currency, market and date. A missing value records its reason. All earlier suites pass.
+- Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
+
+#### space-source-space-weather
+
+Analysts want issued space weather conditions next to the satellite systems they track.
+
+- Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
+- Agent status: CLEAR
+- Requires: `space-source-d2d-comparators`
+- Human prerequisites: `authorize-space-source-sampling`
+- Dependencies: Sampling authorization with a request budget for the NOAA Space Weather Prediction
+  Center products.
+- User-visible outcome: NOAA G, S and R scales observed and forecast, the planetary K-index, F10.7
+  and alerts load as `space_weather_observation` and `space_weather_alert` rows.
+- Scope boundary: The pinned public product list only. Forecasts are recorded as issued; KN never
+  forecasts and never infers a system outage from an index.
+- Data and artifact paths: `domains/space/sources/noaa_swpc.yaml`, `src/kn/domains/space/`,
+  `tests/fixtures/space/noaa_swpc/`, `$KN_RAW_ARCHIVE_DIR/captures/space/`.
+- Execution path: Follow the onboarding workflow steps 3-4: bounded sample capture, investigation
+  report, config, parser, sanitized fixtures, and failing tests first.
+- Acceptance gates: Forecasts keep issue time and valid interval and never overwrite observations.
+  A later forecast for the same interval is a new claim. A changed product format reports
+  `schema_drift`. A rerun creates no duplicates. All earlier suites pass.
+- Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
+
+#### space-visibility-geometry
+
+Analysts want to know how many satellites of a system are above a usable elevation over a market.
+
+- Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
+- Agent status: CLEAR
+- Requires: `space-source-space-weather`
+- Human prerequisites: `authorize-space-source-sampling`
+- Dependencies: Archived CelesTrak element sets and the pinned Natural Earth edition. The `sgp4`
+  package added under the dependency rules with an updated `uv.lock`.
+- User-visible outcome: `visibility_statistic` rows per system, reviewed market, date and mask,
+  labeled "geometry, not service", with inputs and method version as lineage.
+- Scope boundary: The [visibility geometry](../design/domains/space.md#visibility-geometry)
+  method only. Positions are transient and never stored. No coverage, no availability and no
+  service ranking.
+- Data and artifact paths: `domains/space/dossiers/visibility-markets.yaml`,
+  `src/kn/domains/space/visibility.py`, `tests/domains/space/`.
+- Execution path: Add the market list, propagate with SGP4 over a grid inside each market, and
+  test against an analytic circular-orbit fixture before archived element sets.
+- Acceptance gates: The analytic fixture matches within its declared tolerance. Element sets older
+  than three days give `stale_elements`. No statistic reaches `coverage_observation` or
+  `availability_status`. Two runs with pinned inputs give identical rows.
+- Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
+
 #### space-elt-integration-gate
 
 The space domain must prove its acceptance criteria on archived samples before dashboards.
 
 - Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
 - Agent status: CLEAR
-- Requires: `space-source-operator-disclosures`
+- Requires: `space-visibility-geometry`
 - Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: Archived authorized samples from every pilot source.
 - User-visible outcome: One command rebuilds the space domain from the archive and runs the
@@ -567,9 +368,10 @@ domain.
 
 - Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
 - Agent status: CLEAR
-- Requires: `space-domain-contracts`, `space-source-terms-review`, `space-source-celestrak-gp`,
-  `space-source-launch-library`, `space-source-natural-earth`,
-  `space-source-operator-disclosures`, `space-elt-integration-gate`
+- Requires: `space-model-implementation-audit`, `space-source-terms-review`,
+  `space-source-celestrak-gp`, `space-source-launch-library`, `space-source-natural-earth`,
+  `space-source-operator-disclosures`, `space-source-d2d-comparators`,
+  `space-source-space-weather`, `space-visibility-geometry`, `space-elt-integration-gate`
 - Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
@@ -611,6 +413,428 @@ Scheduled collection of space sources needs maintainer approval after review.
 - Acceptance gates: Every enabled source validates with an approval reference. A rejected source
   stays disabled.
 - Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
+
+### Object dossiers -- `object-dossiers`
+
+#### dossier-profiles
+
+Analysts want to track the same facts for every object of interest without a new design each time.
+
+- Serves: `object-dossiers` -- [Object dossiers](../design/spec.md#object-dossiers)
+- Agent status: CLEAR
+- Execution stage: MODEL
+- Requires: `space-model-implementation-audit`
+- Dependencies: none.
+- User-visible outcome: Reviewed watch lists and dossier profiles declare which objects to track
+  and which fields, matrices, milestones and change windows each entity class shows.
+- Scope boundary: Watch-list and profile formats, validation against registered contracts, a
+  fixture class, and the space system profile with its watch list and space weather context
+  series. The profile compiler emits
+  one SQL projection of typed rows keyed by object, field, dimension and observation keys,
+  with validity intervals. Profiles reference registered fields only and never derive values.
+- Data and artifact paths: `domains/fixture/dossiers/`, `domains/space/dossiers/`,
+  `src/kn/dossiers/`, `tests/dossiers/`.
+- Execution path: Follow the [dossier profile](../design/object-dossiers.md#dossier-profiles)
+  format and validate both profiles through the CLI.
+- Acceptance gates: Unknown field IDs and relations are rejected, and so is a sum over a
+  non-additive field. A matrix places each value in one cell. A second entity class needs only a
+  profile and fixtures. The space watch list names about 25 systems by qualified identifier. An
+  identifier matching no object or several objects is reported, never guessed.
+- Documentation target: `current/object-dossiers.md` listed in the
+  [areas index](current.md#areas).
+
+#### dossier-cli
+
+An analyst needs one object's dossier and its recent changes without waiting for dashboards.
+
+- Serves: `object-dossiers` -- [Object dossiers](../design/spec.md#object-dossiers)
+- Agent status: CLEAR
+- Requires: `dossier-profiles`
+- Dependencies: none.
+- User-visible outcome: `kn dossier show` and `kn dossier changes` render one object's dossier as
+  of a date, with citations, unknown labels and the declared change window.
+- Scope boundary: Queries the compiled dossier projection and renders it in the terminal and as
+  Markdown with the export rights filter. Value explanations reuse `kn lineage`. No Superset.
+- Data and artifact paths: `src/kn/dossiers/`, `src/kn/cli.py`, `tests/dossiers/`,
+  `$DATA_DIR/dossiers/<run-id>/`.
+- Execution path: Render the fixture class and the space system profile from fixtures and replay
+  them at two as-of dates.
+- Acceptance gates: Every shown value cites its claim. A missing value shows its reason and a
+  restricted value shows as restricted. Deployment status categories are never summed. Output is
+  identical across two rebuilds, and a change log lists only changes inside its window.
+- Documentation target: `current/object-dossiers.md` listed in the
+  [areas index](current.md#areas).
+
+#### space-system-crosswalk
+
+A dossier for about 25 satellite systems needs each watched system resolved to one KN ID.
+
+- Serves: `object-dossiers` -- [Object dossiers](../design/spec.md#object-dossiers)
+- Agent status: CLEAR
+- Requires: `dossier-profiles`
+- Dependencies: The imported SATCOM package and reviewed identity decisions by the owner.
+- User-visible outcome: Every system on the space watch list resolves to one constellation KN ID
+  with qualified identifiers, or is reported unresolved with a reason.
+- Scope boundary: Constellation identities and accepted membership through reviewed identity
+  decisions in the domain journal. Watch lists never mint or merge identities.
+- Data and artifact paths: `domains/space/dossiers/`, `src/kn/domains/space/`,
+  `tests/domains/space/`.
+- Execution path: Propose matches for each watched system, record reviewed decisions, and report
+  resolution coverage.
+- Acceptance gates: Resolution coverage is reported per system. An unresolved or ambiguous system
+  stays unresolved and visible. A rebuild keeps every KN ID. A check fails when a watched system
+  with a published CelesTrak group is missing from the CelesTrak source configuration.
+- Documentation target: `current/object-dossiers.md` listed in the
+  [areas index](current.md#areas).
+
+#### object-dossiers-implementation-audit
+
+Every later entity class copies the dossier pattern, so its profiles and rendering must be right.
+
+- Serves: `object-dossiers` -- [Object dossiers](../design/spec.md#object-dossiers)
+- Agent status: CLEAR
+- Requires: `dossier-profiles`, `dossier-cli`, `space-system-crosswalk`
+- Dependencies: The accepted task records of the group and the [implementation
+  audit](../guide/planning-workflow.md#implementation-audits) checks.
+- User-visible outcome: An audited dossier pattern with known limitations and follow-up tasks.
+- Scope boundary: Profiles, watch lists, validation, rendering and rights filtering. Fixes only;
+  new behavior becomes plan tasks.
+- Data and artifact paths: `tests/dossiers/`, `docs/impl/plan.md`, and the task record.
+- Execution path: Rerun the group's acceptance commands, then work through the audit checks.
+- Acceptance gates: Every group gate reproduces. Every finding has a severity, evidence, and a
+  disposition, no `blocker` is accepted, and every fix starts from a failing regression test.
+  `make ci` passes with the scheduled tasks in the plan.
+- Documentation target: `current/object-dossiers.md` listed in the
+  [areas index](current.md#areas).
+
+### Topic investigations and briefs -- `topic-investigations`
+
+#### investigation-contracts
+
+Analysts need to preserve a decision and its criteria as evidence changes.
+
+- Serves: `topic-investigations` -- [Topic investigations](../design/spec.md#topic-investigations)
+- Agent status: CLEAR
+- Execution stage: MODEL
+- Dependencies: none.
+- User-visible outcome: Versioned questions, know-how claims, manifests, reviews and answers
+  replay across profile revisions.
+- Scope boundary: Domain-agnostic contracts in a new `investigation` platform schema, a platform
+  know-how observation contract in the `evidence` schema, and synthetic inputs only. Profiles
+  are reviewed input files and need no registry path rule.
+- Data and artifact paths: `src/kn/contracts/resources/`, `domains/fixture/investigations/`,
+  `domains/space/investigations/`, `tests/investigations/`.
+- Execution path: Compile the [investigation records](../design/topic-investigations.md), add the
+  schema to the platform policy and role bootstrap, validate profiles through the CLI and
+  round-trip fixtures.
+- Acceptance gates: Reject cycles, unknown fields and invalid units, and a know-how claim without
+  applicability or evidence class. Two revisions retain old keys and answers. A third topic
+  over the fixture domain needs only a profile and fixtures.
+- Documentation target: `current/topic-investigations.md` listed in the
+  [areas index](current.md#areas).
+
+#### forecast-ledger
+
+A discovery claim needs dated, scored predictions that cannot be revised after the outcome.
+
+- Serves: `constraint-discovery` -- [Constraint discovery](../design/spec.md#constraint-discovery)
+- Agent status: CLEAR
+- Dependencies: none.
+- User-visible outcome: Reviewed forecasts freeze on merge to the default branch and receive Brier
+  and log scores, reported by forecast class with a calibration table and the frozen reference
+  forecast scored alongside.
+- Scope boundary: Record format, freeze lint and score report. Forecast content is owner work.
+- Data and artifact paths: `discovery/forecasts/`, `src/kn/discovery/`, `tests/discovery/`.
+- Execution path: Follow the [forecast ledger](../design/constraint-discovery.md#forecast-ledger).
+  Lint frozen fields against default-branch history and score resolved forecasts.
+- Acceptance gates: Editing a frozen field fails CI. A forecast without qualifying evidence after
+  its grace period resolves to its frozen negative outcome and is scored. Open and ambiguous
+  forecasts are listed with the unscored share. Scores reproduce. CI fetches the default-branch
+  history and fails closed without it. A forecast merged after its resolution date, a deleted or
+  replaced forecast, and a probability outside 0.01-0.99 are rejected.
+- Documentation target: `current/constraint-discovery.md` listed in the
+  [areas index](current.md#areas).
+
+#### investigation-evidence-review
+
+A pile of mentions hides gaps and repeated reports of one event.
+
+- Serves: `topic-investigations` -- [Topic investigations](../design/spec.md#topic-investigations)
+- Agent status: CLEAR
+- Requires: `investigation-contracts`
+- Dependencies: none.
+- User-visible outcome: Analysts can gather evidence, challenge it and queue missing observations.
+- Scope boundary: Approved archive inputs and curated know-how files only. No live collection.
+  Review and origin-group decisions use the domain decision journals. Curated know-how rows set
+  assertion type `reported`, their evidence class, condition set, action term from `kn vocabulary`
+  and cited capture, or `not_archived` when the site's terms forbid capture.
+- Data and artifact paths: `src/kn/investigations/`, `src/kn/cli.py`, `tests/investigations/`.
+- Execution path: Implement search logs, origin grouping, review history, the gap queue, the
+  contrary-search rule and the source onboarding handoff. Exercise CLI review and replay.
+- Acceptance gates: Copies count once. Denied, failed and empty searches differ. Unresolved
+  identities and unreviewed model output cannot support a decision. A `supported` verdict
+  requires a logged contrary search. Revocation hides historical derivatives. A `not_archived`
+  row is never verified, never canonical and never meets a measured threshold, and withdrawing a
+  cited capture re-evaluates eligibility.
+- Documentation target: `current/topic-investigations.md` listed in the
+  [areas index](current.md#areas).
+
+#### starlink-subset-mapping
+
+A Starlink investigation needs package rows with resolved identity before it can cite them.
+
+- Serves: `topic-investigations` -- [Topic investigations](../design/spec.md#topic-investigations)
+- Agent status: CLEAR
+- Requires: `investigation-contracts`, `space-model-implementation-audit`
+- Dependencies: The imported SATCOM package.
+- User-visible outcome: The Starlink terminal, service and tariff subset of the package becomes
+  reviewable canonical claims that investigations and dossiers can cite.
+- Scope boundary: Mapping through the shared ingestion path with identity decisions in the domain
+  journal. Rows keep the package's `owner_private` rights. No new private intake.
+- Data and artifact paths: `domains/space/sources/`, `src/kn/domains/space/`,
+  `tests/domains/space/`.
+- Execution path: Map the subset with reviewed identity decisions and prove the rights
+  exclusions.
+- Acceptance gates: Source rows stay preserved and are never reinterpreted. Unresolved identities
+  never reach a brief. `owner_private` rows never appear in marts, interchange packages, the
+  Obsidian export or any dashboard bundle.
+- Documentation target: `current/topic-investigations.md` listed in the
+  [areas index](current.md#areas).
+
+#### terminal-dossier-profile
+
+The owner tracks terminal specifications and know-how per model, not per constellation.
+
+- Serves: `object-dossiers` -- [Object dossiers](../design/spec.md#object-dossiers)
+- Agent status: CLEAR
+- Requires: `object-dossiers-implementation-audit`, `starlink-subset-mapping`
+- Dependencies: none.
+- User-visible outcome: A terminal-model watch list and dossier profile show each model's
+  specifications, compatible services and applicable know-how.
+- Scope boundary: A profile, watch list and fixtures over registered fields and know-how claims.
+  No class-specific rendering code.
+- Data and artifact paths: `domains/space/dossiers/`, `tests/dossiers/`.
+- Execution path: Add the terminal-model profile and watch list, then render them through
+  `kn dossier show` at two as-of dates.
+- Acceptance gates: The profile validates and renders with no code change. Applicable know-how
+  shows its verification state and evidence class. Restricted values show as restricted.
+- Documentation target: `current/object-dossiers.md` listed in the
+  [areas index](current.md#areas).
+
+#### investigation-starlink-decisions
+
+Buyers need to separate terminal upgrades, session performance and billing effects.
+
+- Serves: `topic-investigations` -- [Topic investigations](../design/spec.md#topic-investigations)
+- Agent status: CLEAR
+- Requires: `investigation-evidence-review`, `starlink-subset-mapping`,
+  `space-model-implementation-audit`
+- Dependencies: none.
+- User-visible outcome: A dated brief explains terminal and configuration know-how with its
+  applicability and evidence strength, and a tariff calendar for a declared usage scenario.
+- Scope boundary: Fixtures and cited sources. No probing, no test collection and no subscriber
+  actions. Usage scenarios are declared in the reviewed profile. Briefs select at an explicit
+  decision-date valid time.
+- Data and artifact paths: `domains/space/investigations/`, `src/kn/investigations/`,
+  `tests/investigations/`.
+- Execution path: Implement know-how tracking, matched comparisons for measured results that
+  sources publish, line-item calculations and reviewed checklists. Run the [decision
+  cases](../design/domains/space.md#decision-cases).
+- Acceptance gates: All Starlink cases pass, including a known future tariff that leaves the
+  current tariff selected before its effective date. Each charge period uses its own valid
+  time at a fixed decision-date knowledge time. A reported effect never becomes a
+  measured value. A published paired comparison compares latency only on pairs where both arms
+  succeeded and reports reachability per arm. Expired terms keep their exclusions. Explain every
+  operand.
+- Documentation target: `current/topic-investigations.md` listed in the
+  [areas index](current.md#areas).
+
+#### investigation-satellite-io
+
+An isolated link demonstration can look like an affordable end-to-end service.
+
+- Serves: `topic-investigations` -- [Topic investigations](../design/spec.md#topic-investigations)
+- Agent status: CLEAR
+- Requires: `investigation-evidence-review`, `space-model-implementation-audit`
+- Dependencies: none.
+- User-visible outcome: Analysts trace a proposed breakthrough from physical mechanism to useful
+  data at the destination, against a declared standards-based comparator.
+- Scope boundary: Optical, sensor and AI-assisted component fixtures. No inferred deployment. The
+  comparator stays a lead until a source supplies its values.
+- Data and artifact paths: `domains/space/investigations/`, `src/kn/investigations/`,
+  `tests/investigations/`.
+- Execution path: Build path-segment, configuration-bound maturity and cost comparisons. Exercise
+  the [decision cases](../design/domains/space.md#decision-cases) with missing hops and failed
+  trials.
+- Acceptance gates: All frontier cases pass. Simulated and measured effects, current and
+  historical-peak maturity, and one-way and acknowledged delivery stay separate. A comparator
+  without sourced values leaves its threshold unresolved. Zero deliveries never yield a price.
+- Documentation target: `current/topic-investigations.md` listed in the
+  [areas index](current.md#areas).
+
+#### investigation-brief-replay
+
+Analysts need to know which conclusions changed and why.
+
+- Serves: `topic-investigations` -- [Topic investigations](../design/spec.md#topic-investigations)
+- Agent status: CLEAR
+- Requires: `investigation-starlink-decisions`, `investigation-satellite-io`
+- Dependencies: none.
+- User-visible outcome: Dated briefs, explanations and diffs identify the next test and material
+  changes.
+- Scope boundary: Shared evaluation and a repeatable refresh command for manual or scheduled
+  invocation. Investigation run manifests are durable inputs.
+- Data and artifact paths: `src/kn/investigations/`, `tests/investigations/`,
+  `$DATA_DIR/investigations/<run-id>/`.
+- Execution path: Build and diff both profiles through the CLI. Replay late corrections, new
+  matches, conflicting evidence, expiry and interrupted refresh.
+- Acceptance gates: Each verdict reproduces at both time cutoffs. AND and OR questions follow the
+  combination tables. Retries create no duplicate review, and a change from A to B to A to B
+  gives three transitions. Only dependent answers reopen. Dropping and rebuilding the database
+  gives identical answers. Replay across an identity merge and split keeps earlier answers at the
+  manifest's identity-log position. Answers keep their selected claim keys and rule per operand
+  for explanation. A refresh with no new records detects effective dates, expiries and forecast
+  deadlines. A value derived from a restricted operand inherits its restriction.
+- Documentation target: `current/topic-investigations.md` listed in the
+  [areas index](current.md#areas).
+
+#### topic-investigations-implementation-audit
+
+Analysts must be able to reproduce both positive and inconclusive answers.
+
+- Serves: `topic-investigations` -- [Topic investigations](../design/spec.md#topic-investigations)
+- Agent status: CLEAR
+- Requires: `forecast-ledger`, `terminal-dossier-profile`, `investigation-brief-replay`
+- Dependencies: The accepted task records of the group and the [implementation
+  audit](../guide/planning-workflow.md#implementation-audits) checks.
+- User-visible outcome: An audited investigation workflow with known limitations and follow-up
+  tasks.
+- Scope boundary: Investigation contracts, review, intake, replay, rights and the forecast ledger.
+  Fixes only; new behavior becomes plan tasks.
+- Data and artifact paths: `tests/investigations/`, `tests/discovery/`, `docs/impl/plan.md`, and
+  the task record.
+- Execution path: Rerun every group gate and perform all [implementation
+  audit](../guide/planning-workflow.md#implementation-audits) checks. Rebuild both briefs from
+  durable inputs.
+- Acceptance gates: Every group gate reproduces. Every finding has a severity, evidence, and a
+  disposition, no `blocker` is accepted, and every fix starts from a failing regression test.
+  `make ci` passes with the scheduled tasks in the plan.
+- Documentation target: `current/topic-investigations.md` listed in the
+  [areas index](current.md#areas).
+
+### Constraint gaps and forecasts -- `constraint-discovery`
+
+#### constraint-gap-model
+
+Analysts need to notice when independent changes make a rejected opportunity viable.
+
+- Serves: `constraint-discovery` -- [Constraint discovery](../design/spec.md#constraint-discovery)
+- Agent status: CLEAR
+- Requires: `topic-investigations-implementation-audit`
+- Dependencies: none.
+- User-visible outcome: Reviewed mechanism cards and opportunity files compute gaps, statuses and
+  counterfactual answers that explain every operand.
+- Scope boundary: Reviewed mechanisms, opportunities and computed gaps across domains. No
+  automatic promotion and no sensitivity analysis.
+- Data and artifact paths: `discovery/mechanisms/`, `discovery/opportunities/`,
+  `src/kn/discovery/`, `tests/discovery/`.
+- Execution path: Implement the [constraint-gap
+  model](../design/constraint-discovery.md#constraint-gap-model), the five seed cards and both
+  worked examples.
+- Acceptance gates: Seed cards load and validate. Both worked examples give their stated statuses.
+  Each trigger type recomputes only dependents. Queries return identical results across two
+  rebuilds. A label-only analogy is rejected, and a preplanned route stays unresolved for
+  autonomy. Future data cannot alter earlier results.
+- Documentation target: `current/constraint-discovery.md` listed in the
+  [areas index](current.md#areas).
+
+#### discovery-backtest-corpus-terms
+
+A historical backtest needs sources whose terms permit the corpus.
+
+- Serves: `constraint-discovery` -- [Constraint discovery](../design/spec.md#constraint-discovery)
+- Agent status: CLEAR
+- Research: yes
+- Requires: `constraint-gap-model`
+- Dependencies: Public terms of the candidate historical sources.
+- User-visible outcome: A dossier per candidate historical source and an outcome-blind sampling
+  frame for the backtest.
+- Scope boundary: Documentation only; no data endpoints are called.
+- Data and artifact paths: `discovery/backtest/dossiers/`, and the task record.
+- Execution path: Follow the [source onboarding](../guide/source-onboarding.md) dossier template
+  for each candidate source.
+- Acceptance gates: Every candidate has a dossier or a recorded blocker. Prohibitive terms are a
+  valid negative result.
+- Documentation target: `current/constraint-discovery.md` listed in the
+  [areas index](current.md#areas).
+
+#### authorize-discovery-backtest-corpus
+
+The backtest corpus needs the owner's authorization before any sample is fetched.
+
+- Serves: `constraint-discovery` -- [Constraint discovery](../design/spec.md#constraint-discovery)
+- Lane: HUMAN
+- Agent status: HUMAN-GATED
+- Requires: `discovery-backtest-corpus-terms`
+- Dependencies: The corpus dossiers. An agent proposes a request budget per source.
+- User-visible outcome: A recorded approval or decline per source, with budget and scope.
+- Scope boundary: Bounded historical sampling only.
+- Data and artifact paths: `discovery/backtest/dossiers/`, and the task record.
+- Execution path: The owner reviews each dossier and records the decision.
+- Acceptance gates: Every dossier has a recorded decision. A decline is a valid outcome and closes
+  the backtest negative.
+- Documentation target: `current/constraint-discovery.md` listed in the
+  [areas index](current.md#areas).
+
+#### discovery-backtest
+
+Discovery advantage must be measured against a simpler watch on held-out history.
+
+- Serves: `constraint-discovery` -- [Constraint discovery](../design/spec.md#constraint-discovery)
+- Agent status: RUN NEEDED
+- Research: yes
+- Requires: `constraint-gap-model`, `authorize-discovery-backtest-corpus`
+- Human prerequisites: `authorize-discovery-backtest-corpus`
+- Dependencies: Authorized historical samples and an independent judge or a pre-registered
+  rule-based check.
+- User-visible outcome: A reported yield, lead time and false-lead count against a keyword watch
+  at equal total reviewer minutes, or a recorded negative.
+- Scope boundary: Publication-time replay kept apart from knowledge-time results. No advantage
+  claim without independent judgment.
+- Data and artifact paths: `tests/discovery/`, `$DATA_DIR/discovery/<run-id>/`, and the task
+  record.
+- Execution path: Follow the [backtest protocol](../design/constraint-discovery.md#backtest). Run
+  the feasibility gate first.
+- Acceptance gates: Fewer than half of the sampled cases evaluable before their cutoff, a declined
+  authorization or a missing independent judge closes the task negative in the closed-research
+  register. Otherwise report top-K yield, false leads, lead time and unresolved cases, counting
+  setup minutes for both arms. Document versions, both ranking methods, K and horizons are frozen
+  before any outcome is read.
+- Documentation target: `current/constraint-discovery.md` listed in the
+  [areas index](current.md#areas).
+
+#### constraint-discovery-implementation-audit
+
+Discovery claims must trace to frozen forecasts, explained gaps or a recorded backtest.
+
+- Serves: `constraint-discovery` -- [Constraint discovery](../design/spec.md#constraint-discovery)
+- Agent status: CLEAR
+- Requires: `constraint-gap-model`, `discovery-backtest-corpus-terms`, `discovery-backtest`
+- Human prerequisites: `authorize-discovery-backtest-corpus`
+- Dependencies: The accepted task records of the group and the [implementation
+  audit](../guide/planning-workflow.md#implementation-audits) checks.
+- User-visible outcome: An audited discovery workflow with known limitations and follow-up tasks.
+- Scope boundary: Mechanism cards, opportunities, gap computation, forecast scoring and the
+  backtest record. Fixes only; new behavior becomes plan tasks.
+- Data and artifact paths: `tests/discovery/`, `docs/impl/plan.md`, and the task record.
+- Execution path: Rerun every group gate and perform all [implementation
+  audit](../guide/planning-workflow.md#implementation-audits) checks.
+- Acceptance gates: Every [constraint discovery](../design/spec.md#constraint-discovery)
+  evaluation has evidence or a recorded negative. Every finding has a severity, evidence, and a
+  disposition, no `blocker` is accepted, and every fix starts from a failing regression test.
+  `make ci` passes with the scheduled tasks in the plan.
+- Documentation target: `current/constraint-discovery.md` listed in the
+  [areas index](current.md#areas).
 
 ### Evidence vault export -- `obsidian-export`
 
@@ -884,7 +1108,7 @@ Operators need the SATCOM dashboards and map in both languages.
 - Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: A map basemap decision with lawful terms, or the no-basemap fallback.
 - User-visible outcome: The five space dashboards deploy in `en` and `uk`, with freshness
-  indicators, evidence drill-down, and the coverage map.
+  indicators, the space weather panel, evidence drill-down, and the coverage map.
 - Scope boundary: Space content and the operations dashboard. The GDELT section comes in
   `gdelt-watch-dashboard`.
 - Data and artifact paths: `analytics/dashboards/space/`, `tests/dashboards/`,
@@ -944,6 +1168,78 @@ Whether the SATCOM dashboards answer the operator's questions is the owner's jud
 - Execution path: The owner walks the review guide, and the agent schedules any findings.
 - Acceptance gates: An acceptance or a change list is recorded.
 - Documentation target: `current/space-dashboards.md` listed in the
+  [areas index](current.md#areas).
+
+### Dossier and investigation views -- `analyst-views`
+
+#### dossier-dashboard
+
+Analysts want every watched object on one dossier page in both languages.
+
+- Serves: `object-dossiers` -- [Object dossiers](../design/spec.md#object-dossiers)
+- Agent status: CLEAR
+- Requires: `object-dossiers-implementation-audit`, `space-dashboards-implementation-audit`,
+  `topic-investigations-implementation-audit`
+- Human prerequisites: `authorize-space-source-sampling`
+- Dependencies: none.
+- User-visible outcome: One bilingual Superset template keyed by entity class and object ID renders
+  every watched object, starting with the space systems and terminal models.
+- Scope boundary: dbt materializes the compiled dossier projection. One template uses native
+  filters and URL-parameter drill-through, with no Jinja dependency. A new class needs a
+  profile, not dashboard code. No ephemeris-derived views, no visibility geometry and no
+  owner-private values.
+- Data and artifact paths: `analytics/dbt/`, `analytics/dashboards/dossiers/`, `tests/dashboards/`.
+- Execution path: Build the dossier marts, deploy the template in both locales twice and open
+  every watched space system and terminal model.
+- Acceptance gates: The CLI and the dashboard show the same values and labels for the same as-of
+  date. No per-object or per-class copy of the template exists. Deployment status categories are
+  never summed, and restricted fields show their label.
+- Documentation target: `current/object-dossiers.md` listed in the
+  [areas index](current.md#areas).
+
+#### investigation-drill-down
+
+Catalog users need to follow a change through comparisons to permitted evidence.
+
+- Serves: `topic-investigations` -- [Topic investigations](../design/spec.md#topic-investigations)
+- Agent status: CLEAR
+- Requires: `topic-investigations-implementation-audit`, `dossier-dashboard`
+- Human prerequisites: `authorize-space-source-sampling`
+- Dependencies: none.
+- User-visible outcome: Both locales expose the same questions from catalog rows, object dossiers
+  and a standalone gap list.
+- Scope boundary: Read-only analytics and generated Superset views. Discovery records stay
+  CLI-only. Owner-private values show as restricted.
+- Data and artifact paths: `analytics/`, `tests/dashboards/`, `$DATA_DIR/e2e/<run-id>/`.
+- Execution path: Build marts and deploy both bundles twice. Navigate both profiles and return to
+  the overview.
+- Acceptance gates: IDs and filters survive both routes in both locales. Multiple citations
+  preserve counts. Stale, empty and denied views pass the shared book-rights exclusion fixture.
+- Documentation target: `current/topic-investigations.md` listed in the
+  [areas index](current.md#areas).
+
+#### analyst-views-implementation-audit
+
+Dossier and investigation views must show the same answers and restrictions as the CLI.
+
+- Serves: `topic-investigations` -- [Topic investigations](../design/spec.md#topic-investigations)
+- Agent status: CLEAR
+- Requires: `dossier-dashboard`, `investigation-drill-down`
+- Human prerequisites: `authorize-space-source-sampling`
+- Dependencies: The accepted task records of the group and the [implementation
+  audit](../guide/planning-workflow.md#implementation-audits) checks.
+- User-visible outcome: Audited bilingual dossiers and drill-down with known limitations and
+  follow-up tasks.
+- Scope boundary: Views, bundles, rights exclusions and both locales. Fixes only; new behavior
+  becomes plan tasks.
+- Data and artifact paths: `analytics/`, `tests/dashboards/`, `docs/impl/plan.md`, and the task
+  record.
+- Execution path: Rerun the group's acceptance commands, then work through the audit checks.
+- Acceptance gates: Every [object dossiers](../design/spec.md#object-dossiers) and [topic
+  investigations](../design/spec.md#topic-investigations) evaluation passes. Every finding has a
+  severity, evidence, and a disposition, no `blocker` is accepted, and every fix starts from a
+  failing regression test. `make ci` passes with the scheduled tasks in the plan.
+- Documentation target: `current/topic-investigations.md` listed in the
   [areas index](current.md#areas).
 
 ### GDELT collection and correlation -- `gdelt-elt`
@@ -1571,8 +1867,9 @@ organization instead of minting a second one, or every part it sells becomes a s
 - Scope boundary: A versioned `legal-name-v2` normalizer with the legal forms of the studied
   manufacturers' jurisdictions, alias and brand values as organization blocking keys, and a
   profile version bump. Names still never link automatically, and recorded matches keep verifying
-  under their own profile version. No learned matcher; weights wait for
-  `identity-match-calibration`.
+  under their own profile version. No learned matcher. Match weights stay at the declared
+  profile values; the first calibration run left every class review-only
+  ([record 0117](records/0117-object-identity-identity-match-calibration.md)).
 - Data and artifact paths: `src/kn/identity/matching/`,
   `contracts/core/identity/match-profiles/organization.json`, `tests/identity/`, `tests/supply/`.
 - Execution path: Write failing fixtures from the manufacturer spellings in the matrix channels,
@@ -2820,13 +3117,14 @@ Later engines and counterpart adapters will depend on the shared model boundarie
 
 #### bilingual-acceptance-suite
 
-Release needs end-to-end proof that dashboards and maps work in both languages.
+Release needs end-to-end proof that dashboards, investigation drill-down and maps work in
+both languages.
 
 - Serves: `localization` -- [Localization](../design/spec.md#localization)
 - Agent status: CLEAR
-- Requires: `space-dashboards-implementation-audit`, `gdelt-dashboards-implementation-audit`,
-  `microelectronics-dashboards-implementation-audit`, `roboai-dashboards-implementation-audit`,
-  `distedge-dashboards-implementation-audit`
+- Requires: `space-dashboards-implementation-audit`, `analyst-views-implementation-audit`,
+  `gdelt-dashboards-implementation-audit`, `microelectronics-dashboards-implementation-audit`,
+  `roboai-dashboards-implementation-audit`, `distedge-dashboards-implementation-audit`
 - Human prerequisites: `authorize-distedge-sources`, `authorize-gdelt-collection`,
   `authorize-microelectronics-sources`, `authorize-roboai-sources`,
   `authorize-space-source-sampling`
@@ -2899,6 +3197,27 @@ Core Ukrainian terminology needs review by a Ukrainian technical speaker.
 
 ### Security, recovery and performance -- `operations-hardening`
 
+#### core-efficiency-comparison
+
+How much verified work can the core complete within a fixed CPU and memory budget?
+
+- Serves: `operations-hardening` -- [Operations hardening](../design/spec.md#operations-hardening)
+- Agent status: RUN NEEDED
+- Research: yes
+- Dependencies: Local isolated measurements with a recorded resource limit. A Rust
+  toolchain only if profiling shows a contiguous stage set that one worker could own
+  reaching the adoption gate.
+- User-visible outcome: A reproducible decision on optimizing Python or trialing a native stage.
+- Scope boundary: Archived synthetic replay and isolated prototypes only. No production migration.
+- Data and artifact paths: `tests/performance/`, `$DATA_DIR/perf/<run-id>/` and the task record.
+- Execution path: Follow the [comparison protocol](../design/core-efficiency.md). Profile first,
+  optimize the baseline and compare a bounded Rust stage where the measured share warrants it.
+- Acceptance gates: Report parity, paired costs and bottlenecks on both workload shapes. A measured
+  upper bound below the threshold or insufficient end-to-end gain supports retaining Python.
+  Missing measurements cannot qualify a replacement. A latency limit uses at least 1,000
+  samples per workload and implementation and the bootstrap rule in the protocol.
+- Documentation target: [Runtime platform](current/runtime-platform.md) and the task record.
+
 #### provide-target-server-and-backup
 
 Measured operations need the real host and an off-host backup destination.
@@ -2944,7 +3263,7 @@ Security properties need one consolidated, repeatable proof.
 - Serves: `operations-hardening` -- [Operations hardening](../design/spec.md#operations-hardening)
 - Agent status: CLEAR
 - Requires: `reverse-proxy-auth`, `obsidian-export-implementation-audit`,
-  `inventree-exchange-implementation-audit`, `supplier-inquiries-implementation-audit`
+  `supplier-inquiries-implementation-audit`
 - Human prerequisites: `approve-space-source-enablement`, `authorize-space-source-sampling`
 - Dependencies: none.
 - User-visible outcome: `make security` runs the checks for schema isolation, loader DDL denial,
@@ -2973,9 +3292,9 @@ Recovery objectives must be measured, not assumed.
 - Dependencies: The target server, the off-host backup destination, and the archive
   [backup and restore order](current/raw-archive.md#back-up-and-restore).
 - User-visible outcome: Nightly backups of databases, globals, committed archive batches,
-  withdrawal and purge records, decision logs, the identity event log, and the exchange ledger.
-  A written runbook
-  covers recovery with and without the optional fetch-index backup.
+  withdrawal and purge records, decision logs, the identity event log, the exchange ledger and
+  investigation run manifests. A written runbook covers recovery with and without the optional
+  fetch-index backup.
 - Scope boundary: Backup jobs, retention, the restore drill into an isolated instance, and
   achieved RPO and RTO.
 - Data and artifact paths: `deploy/backup/`, `docs/guide/operations-runbook.md`,
@@ -2985,7 +3304,8 @@ Recovery objectives must be measured, not assumed.
   index in its configured root and verify hashes, constraints and dashboard queries. Time the drill
   including index recovery.
 - Acceptance gates: The restore passes its checks with the index backup withheld. The achieved
-  RPO and RTO are recorded against the proposed 24 h and 8 h objectives.
+  RPO and RTO are recorded against the proposed 24 h and 8 h objectives. Restored inputs
+  reproduce the topic investigation answers.
 - Documentation target: `current/operations.md` listed in the [areas index](current.md#areas).
 
 #### performance-gate
@@ -2994,12 +3314,15 @@ The target host must handle the declared load within the memory budget.
 
 - Serves: `operations-hardening` -- [Operations hardening](../design/spec.md#operations-hardening)
 - Agent status: RUN NEEDED
-- Requires: `backup-restore-drill`, `gdelt-dashboards-implementation-audit`
+- Requires: `backup-restore-drill`, `gdelt-dashboards-implementation-audit`,
+  `analyst-views-implementation-audit`, `core-efficiency-comparison`
 - Human prerequisites: `approve-space-source-enablement`, `authorize-gdelt-collection`,
   `authorize-space-source-sampling`, `provide-target-server-and-backup`
 - Dependencies: Access to the target server.
-- User-visible outcome: A measured report covering synthetic load, dashboard and map p95, ingestion
-  memory, disk growth and the scale triggers for the raw archive index.
+- User-visible outcome: A measured report covering synthetic load, dashboard (including the
+  dossier page) and map p95, ingestion
+  memory, target-host validation of the core efficiency decision, disk growth and the
+  scale triggers for the raw archive index.
 - Scope boundary: Synthetic data only (50k catalog rows, 100k articles, 1M observations), with 2
   readers and 1 ingest. Exercise both many small sources across domains and one bulk-heavy source.
 - Data and artifact paths: `tests/performance/`, `$DATA_DIR/perf/<run-id>/`, and the task record.
@@ -3080,14 +3403,18 @@ Leaving the development phase is the owner's decision.
 - Lane: HUMAN
 - Agent status: HUMAN-GATED
 - Requires: `review-ukrainian-terminology`, `review-space-dashboards`,
-  `counterpart-acceptance-implementation-audit`, `model-baseline-implementation-audit`,
-  `localization-implementation-audit`, `operations-hardening-implementation-audit`,
-  `vocabulary-namespace-implementation-audit`
+  `model-baseline-implementation-audit`, `localization-implementation-audit`,
+  `operations-hardening-implementation-audit`, `vocabulary-namespace-implementation-audit`,
+  `constraint-discovery-implementation-audit`
 - Dependencies: The evidence of every capability evaluation, compiled by an agent into a release
   checklist. Through their own prerequisites, these gates cover the bilingual suite, all five
-  domains' dashboards, scheduled ingestion, security, the restore drill, InvenTree exchange with
-  `vl-itree`, and identity calibration. If a newer stable InvenTree release exists at approval,
-  the upgrade check runs on it first, so the joint release ships on the newest stable release.
+  domains' dashboards, scheduled ingestion, security and the restore drill. InvenTree exchange
+  with `vl-itree` and identity calibration closed in the
+  [counterpart acceptance audit](records/0120-inventree-exchange-counterpart-acceptance-implementation-audit.md):
+  the owner catalogue was empty and every match profile stayed review-only
+  ([known limits](current/inventree-exchange.md#known-limits)). If a newer stable InvenTree
+  release exists at approval, the upgrade check runs on it first, so the joint release ships on
+  the newest stable release.
 - User-visible outcome: Approval of the release scope, or a narrowed scope with deferred
   capabilities named.
 - Scope boundary: Release decision only.
@@ -3104,7 +3431,7 @@ After release approval, schema change must preserve data instead of rebuilding.
 - Agent status: CLEAR
 - Research: yes
 - Requires: `approve-release`
-- Human prerequisites: `approve-inventree-write-exchange`, `approve-release`,
+- Human prerequisites: `approve-release`, `authorize-discovery-backtest-corpus`,
   `approve-space-source-enablement`, `authorize-distedge-sources`, `authorize-gdelt-collection`,
   `authorize-microelectronics-sources`, `authorize-roboai-sources`,
   `authorize-space-source-sampling`, `provide-target-server-and-backup`, `review-space-dashboards`,
@@ -3131,7 +3458,7 @@ decision before the first versioned migration ships.
 - Serves: `release-readiness` -- [Release readiness](../design/spec.md#release-readiness)
 - Agent status: CLEAR
 - Requires: `release-migration-mode`
-- Human prerequisites: `approve-inventree-write-exchange`, `approve-release`,
+- Human prerequisites: `approve-release`, `authorize-discovery-backtest-corpus`,
   `approve-space-source-enablement`, `authorize-distedge-sources`, `authorize-gdelt-collection`,
   `authorize-microelectronics-sources`, `authorize-roboai-sources`,
   `authorize-space-source-sampling`, `provide-target-server-and-backup`, `review-space-dashboards`,
@@ -3209,9 +3536,8 @@ Listing every resource is wasteful once the instance can report its own changes.
 
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: CLEAR
-- Requires: `counterpart-acceptance-implementation-audit`
-- Human prerequisites: `approve-inventree-write-exchange`
-- Dependencies: Access to `/api/audit/` for the exchange user on the target release.
+- Dependencies: Access to `/api/audit/` for the exchange user on the target release. The
+  [read import](current/inventree-exchange.md#read-import) it extends is accepted.
 - User-visible outcome: Incremental imports read the InvenTree audit log as a change feed and fetch
   only the changed objects. A periodic full listing catches missed events.
 - Scope boundary: A cursor over audit events per resource and a profile capability flag. No
@@ -3231,7 +3557,6 @@ Verify the incremental inventree updates handoff against its specification and t
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: CLEAR
 - Requires: `inventree-change-feed`
-- Human prerequisites: `approve-inventree-write-exchange`
 - Dependencies: Group acceptance records and the
   [audit procedure](../guide/planning-workflow.md#implementation-audits).
 - User-visible outcome: The group has reproducible acceptance evidence and owned follow-up work.
@@ -3398,6 +3723,49 @@ prompts would be costly to unwind.
   the same model, prompt, and seed reproduces the candidates. Every finding has a severity,
   evidence, and a disposition, no `blocker` is accepted, and every fix starts from a failing
   regression test. `make ci` passes with the scheduled tasks in the plan.
+- Documentation target: `current/ai-extraction.md` listed in the [areas index](current.md#areas).
+
+### Model-assisted triage -- `model-triage`
+
+#### model-assisted-triage (optional)
+
+Reviewer minutes limit how many leads an analyst can check.
+
+- Serves: `constraint-discovery` -- [Constraint discovery](../design/spec.md#constraint-discovery)
+- Agent status: RUN NEEDED
+- Requires: `ai-extraction-implementation-audit`, `constraint-discovery-implementation-audit`
+- Human prerequisites: `authorize-discovery-backtest-corpus`, `authorize-space-source-sampling`
+- Dependencies: The `gpu` profile host that local extraction uses.
+- User-visible outcome: The local model proposes claims, role mappings and counterexamples as
+  candidates with input IDs and model revision.
+- Scope boundary: Candidates only, never evidence. Replay runs without inference.
+- Data and artifact paths: `src/kn/ai/`, `src/kn/discovery/`, `tests/ai/`,
+  `$DATA_DIR/ai/<run-id>/`.
+- Execution path: Compare reviewer minutes per confirmed lead with unassisted review on a
+  randomized split of inputs with separate or counterbalanced reviewers.
+- Acceptance gates: No proposal reaches a canonical value or an opportunity status without
+  review. Replay reproduces without inference. Report the minutes comparison, or a negative
+  result.
+- Documentation target: `current/ai-extraction.md` listed in the [areas index](current.md#areas).
+
+#### model-triage-implementation-audit (optional)
+
+Model proposals must stay candidates that a reviewer accepts or rejects.
+
+- Serves: `constraint-discovery` -- [Constraint discovery](../design/spec.md#constraint-discovery)
+- Agent status: RUN NEEDED
+- Requires: `model-assisted-triage`
+- Human prerequisites: `authorize-discovery-backtest-corpus`, `authorize-space-source-sampling`
+- Dependencies: The accepted task records of the group and the [implementation
+  audit](../guide/planning-workflow.md#implementation-audits) checks.
+- User-visible outcome: Audited model triage with known limitations and follow-up tasks.
+- Scope boundary: Proposal storage, review gating, replay and the minutes comparison. Fixes only;
+  new behavior becomes plan tasks.
+- Data and artifact paths: `src/kn/ai/`, `tests/ai/`, `docs/impl/plan.md`, and the task record.
+- Execution path: Rerun the group's acceptance commands, then work through the audit checks.
+- Acceptance gates: No proposal skipped review. Every finding has a severity, evidence, and a
+  disposition, no `blocker` is accepted, and every fix starts from a failing regression test.
+  `make ci` passes with the scheduled tasks in the plan.
 - Documentation target: `current/ai-extraction.md` listed in the [areas index](current.md#areas).
 
 ### Book knowledge extensions -- `book-extensions`

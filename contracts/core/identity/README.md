@@ -19,7 +19,8 @@ Its local reference catalog defines exact source-anchor comparison. Class profil
 The [supply storage contract](../supply/supply.odcs.json) declares each class's profile in its
 `kn.identity` table metadata. The profiles ship uncalibrated. Keep the exact version and digest of profiles used for durable
 records so the comparator results and probabilities can be reproduced. A calibrated revision
-requires a held-out evaluation reference.
+requires a held-out evaluation reference. `kn identity calibrate` writes that report under
+`$DATA_DIR/identity-eval/<run-id>/` and does not edit the profile files.
 
 The [event schema](event.schema.json) is generated from `kn.identity.events.Event`. Every JSON
 Lines entry carries its sequence, predecessor digest, event digest, UTC instant, actor, reason,

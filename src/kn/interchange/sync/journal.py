@@ -105,15 +105,25 @@ def exchange_journals(data_dir: Path) -> tuple[Journal, ...]:
         raise ValueError(_SYMLINK)
     found = []
     for child in sorted(root.iterdir()):
-        found.append(_child(data_dir, child))
+        journal = _child(data_dir, child)
+        if journal is not None:
+            found.append(journal)
     return tuple(found)
 
 
-def _child(data_dir: Path, child: Path) -> Journal:
+def _child(data_dir: Path, child: Path) -> Journal | None:
+    """A counterpart journal, or None for plans, reports and other exchange artifacts."""
     if child.is_symlink():
         raise ValueError(_SYMLINK)
-    if not child.is_dir() or counterpart(child.name, ("counterpart_id",)):
-        raise ValueError("exchange ledger counterpart directory is invalid")
+    if not child.is_dir():
+        return None
+    ledger = child / JOURNAL_NAME
+    if counterpart(child.name, ("counterpart_id",)):
+        if ledger.exists():
+            raise ValueError("exchange ledger counterpart directory is invalid")
+        return None
+    if not ledger.exists():
+        return None
     return Journal(data_dir, child.name)
 
 

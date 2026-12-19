@@ -42,11 +42,48 @@ class ObjectSnapshot:
 
 
 @dataclass(frozen=True, slots=True)
+class ObservationSnapshot:
+    """One observation of a subject. Readings share the condition set that groups the claims."""
+
+    class_id: str
+    subject_kn_id: str
+    subject_class: str
+    readings: tuple[Reading, ...] = ()
+    revised_at: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class RelationSnapshot:
+    """One relation between two objects in the snapshot."""
+
+    class_id: str
+    source_kn_id: str
+    source_class: str
+    target_kn_id: str
+    target_class: str
+    readings: tuple[Reading, ...] = ()
+    revised_at: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ExportLoss:
+    """An observation or relation the snapshot cannot carry. The reason names no value."""
+
+    reason: str
+    class_id: str | None = None
+    kn_id: str | None = None
+    field_id: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class Snapshot:
-    """Objects read from one repeatable snapshot, at one as-of instant."""
+    """Objects, observations and relations read from one repeatable snapshot."""
 
     as_of: str
     objects: tuple[ObjectSnapshot, ...] = ()
+    observations: tuple[ObservationSnapshot, ...] = ()
+    relations: tuple[RelationSnapshot, ...] = ()
+    omissions: tuple[ExportLoss, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

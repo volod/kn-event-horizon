@@ -12,6 +12,8 @@ TEMPLATE = "parameter_template"
 PARAMETER = "parameter"
 ATTACHMENT = "attachment"
 PART = "part"
+CATEGORY = "part_category"
+TAG = "tag"
 _EXCHANGED_ROLES = ("is_manufacturer", "is_supplier")
 _COMPANY_REFERENCES = ((MANUFACTURER_PART, "manufacturer"), (SUPPLIER_PART, "supplier"))
 

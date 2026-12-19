@@ -103,7 +103,7 @@ the update policies.
 | ID | Severity | Evidence | Disposition |
 | --- | --- | --- | --- |
 | IRI-1 | minor | Attachment and parameter lists embed `user_detail`/`updated_by_detail`, and company lists `email`, `phone`, `contact` (recorded live on 1.7.6) | Accepted: the raw archive keeps the original bytes and is `owner_private`; the fields are never mapped, reported or exported. Listed in the current-state known limits; the group audit reviews it |
-| IRI-2 | major | No loader writes `supply.*` rows; the import and package import write claims | Scheduled: dependency of `interchange-observation-export` |
+| IRI-2 | major | No loader writes `supply.*` rows; the import and package import write claims | Accepted for export: package export reads the claims and does not project `supply.*` rows ([record 0109](0109-data-interchange-interchange-observation-export.md)). Crawlers still need the rows |
 | IRI-3 | major | A packaging edit sent the offer to identity review, because the derived variant was an identity attribute of the offer (`test_an_update_cursor_reads_only_what_changed`) | Fixed: the variant is only a claim; regression `test_a_changed_mpn_asks_once_and_other_edits_do_not` |
 | IRI-4 | major | A withdrawn company page dropped every dependent claim on rebuild | Fixed: references resolve through recorded links; regression `test_a_withdrawn_page_takes_only_its_own_claims` |
 | IRI-5 | major | Closing a failed load as `failed` after identity appends made the next run fail with "previous claim is missing" | Fixed: the attempt stays open and resumes; regression `test_a_refused_ledger_batch_leaves_the_attempt_for_the_next_run` |

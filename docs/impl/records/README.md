@@ -122,8 +122,22 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0105 | `inventree-adapter-profiles` | [InvenTree adapter profiles](0105-inventree-exchange-inventree-adapter-profiles.md) |
 | 0106 | `inventree-read-import` | [InvenTree read import](0106-inventree-exchange-inventree-read-import.md) |
 | 0107 | `adhoc` vl-itree 2.1.0 | [0107-adhoc-vl-itree-2-1-0.md](0107-adhoc-vl-itree-2-1-0.md) |
+| 0108 | `inventree-dev-stack` | [InvenTree development stack](0108-inventree-exchange-inventree-dev-stack.md) |
+| 0109 | `interchange-observation-export` | [Observation export](0109-data-interchange-interchange-observation-export.md) |
+| 0110 | `exchange-observation-bindings` | [Observation bindings](0110-data-interchange-exchange-observation-bindings.md) |
+| 0111 | `inventree-write-export` | [InvenTree write export](0111-inventree-exchange-inventree-write-export.md) |
+| 0112 | `inventree-upgrade-check` | [InvenTree upgrade check](0112-inventree-exchange-inventree-upgrade-check.md) |
+| 0113 | `inventree-exchange-implementation-audit` | [InvenTree exchange audit](0113-inventree-exchange-inventree-exchange-implementation-audit.md) |
+| 0114 | `vl-itree-read-acceptance` | [vl-itree read acceptance](0114-inventree-exchange-vl-itree-read-acceptance.md) |
+| 0115 | `approve-inventree-write-exchange` | [Approve InvenTree write exchange](0115-inventree-exchange-approve-inventree-write-exchange.md) |
+| 0116 | `adhoc` local InvenTree write access | [Local InvenTree write access](0116-inventree-exchange-inventree-write-access.md) |
+| 0117 | `identity-match-calibration` | [Identity match calibration](0117-object-identity-identity-match-calibration.md) |
+| 0118 | `vl-itree-write-acceptance` | [vl-itree write acceptance](0118-inventree-exchange-vl-itree-write-acceptance.md) |
+| 0119 | `inventree-category-tag-import` | [InvenTree category and tag import](0119-inventree-exchange-inventree-category-tag-import.md) |
+| 0120 | `counterpart-acceptance-implementation-audit` | [Counterpart acceptance audit](0120-inventree-exchange-counterpart-acceptance-implementation-audit.md) |
+| 0121 | `adhoc` SATCOM investigations, dossiers and discovery specification | [SATCOM investigations and dossiers](0121-adhoc-satcom-investigations-dossiers-specification.md) |
 
-Next unused sequence is `0108`.
+Next unused sequence is `0121`.
 
 [retention-record]: 0073-ingestion-engine-capture-retention-enforcement.md
 [rebuild-record]: 0074-ingestion-engine-rebuild-from-raw.md

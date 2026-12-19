@@ -87,6 +87,26 @@ def test_a_list_that_changes_between_pages_is_read_again(
     assert instance_site.paths()[PRICES] == 3 + 3, "the pages of the first pass are dropped"
 
 
+def test_a_delete_and_a_create_between_pages_never_lose_a_bound_object(
+    instance: Instance, source: InstanceSource, instance_site: InstanceSite
+) -> None:
+    """The count holds and no object repeats, so the pass counts as complete. The object that
+    moved into the pages already read is skipped for this run; when bound, it is asked for."""
+    prices = instance_site.objects["supplier_price_break"]
+    skipped = prices[3]["pk"]
+
+    def churn() -> None:
+        instance_site.delete("supplier_price_break", prices[0]["pk"])
+        instance_site.add("supplier_price_break", like=prices[-1]["pk"])
+
+    instance_site.before = _on_page(2, PRICES, churn)
+    bound = {"supplier_price_break": frozenset({str(skipped)})}
+    acquired = _acquire(instance, _request(source, 3, bound=bound))
+    listing = next(item for item in acquired.listings if item.resource == "supplier_price_break")
+    assert listing.complete and str(skipped) not in listing.items
+    assert ("supplier_price_break", str(skipped)) in acquired.lookups
+
+
 def test_a_list_that_repeats_one_object_and_hides_another_is_not_complete(
     instance: Instance, source: InstanceSource, instance_site: InstanceSite
 ) -> None:
@@ -117,6 +137,26 @@ def test_only_unbound_objects_are_asked_for_metadata(
     }, "prices, parameters and templates have no binding to check"
     ((lost, reply),) = acquired.lookups.items()
     assert (lost, reply.exchange.status) == (("company", "77"), 404)
+
+
+def test_part_and_offer_reads_ask_for_tags(
+    instance: Instance, source: InstanceSource, instance_site: InstanceSite
+) -> None:
+    bound = {"part": frozenset({"1", "99"}), "supplier_part": frozenset({"1"})}
+    acquired = _acquire(instance, _request(source, bound=bound))
+    parts = next(item for item in acquired.listings if item.resource == "part")
+    offers = next(item for item in acquired.listings if item.resource == "supplier_part")
+    assert parts.items["1"]["tags"] == ["KN-SEED-EVAL"]
+    assert offers.items["1"]["tags"] == ["KN-SEED-OFFER"]
+    asked = {
+        (request.url.path, request.url.params.get("tags"))
+        for request in instance_site.requests
+        if request.url.path in {"/api/part/", "/api/company/part/", "/api/part/99/"}
+    }
+    assert ("/api/part/", "true") in asked
+    assert ("/api/company/part/", "true") in asked
+    assert ("/api/part/99/", "true") in asked
+    assert acquired.lookups["part", "99"].exchange.status == 404
 
 
 def test_a_resource_the_owner_does_not_allow_is_never_listed(
@@ -208,7 +248,7 @@ def test_the_archive_gives_back_what_the_instance_said(
     assert collected.adapter == source.adapter
     assert {name: len(items) for name, items in collected.items.items()} == {
         name: len(items) for name, items in instance_site.objects.items()
-    } | {"tag": 0}
+    }
     price = collected.items["supplier_price_break"]["5"]
     assert str(price.native["price"]) == "0.01", "a price is an exact decimal"
     assert price.pointer.startswith("/results/")
@@ -260,7 +300,10 @@ def test_the_content_token_follows_only_what_kn_reads(
     moved = token("c")
     assert moved != first
     instance_site.metadata["part", 1] = {"kn": {"kn_id": "kn:copied"}}
-    assert token("d") != moved
+    tagged = token("d")
+    assert tagged != moved
+    instance_site.one("part", 1)["tags"] = ["KN-SEED-EVAL", "changed"]
+    assert token("e") != tagged
 
 
 def test_an_empty_ledger_has_no_bound_key() -> None:

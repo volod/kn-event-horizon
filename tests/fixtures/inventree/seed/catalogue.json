@@ -14,7 +14,7 @@
     {"key": "seller-y", "name": "Seed Seller Yttrium", "description": "Synthetic distributor", "is_manufacturer": false, "is_supplier": true, "currency": "EUR"}
   ],
   "parts": [
-    {"key": "r10k", "name": "Seed resistor 10k 0603", "IPN": "KN-SEED-0001", "category": "resistors", "description": "Thick film resistor, 10 kOhm, 1 %"},
+    {"key": "r10k", "name": "Seed resistor 10k 0603", "IPN": "KN-SEED-0001", "category": "resistors", "description": "Thick film resistor, 10 kOhm, 1 %", "tags": ["KN-SEED-EVAL"]},
     {"key": "c100n", "name": "Seed capacitor 100n 0402", "IPN": "KN-SEED-0002", "category": "capacitors", "description": "Ceramic capacitor, 100 nF, X7R"},
     {"key": "mcu", "name": "Seed microcontroller M0", "IPN": "KN-SEED-0003", "category": "semiconductors", "description": "32-bit microcontroller, 64 KiB flash"},
     {"key": "ldo", "name": "Seed regulator 3V3", "IPN": "KN-SEED-0004", "category": "semiconductors", "description": "Low dropout regulator, 3.3 V, 300 mA"}
@@ -31,7 +31,7 @@
     {"key": "mp-ldo", "part": "ldo", "manufacturer": "maker-b", "MPN": "SMB-LDO-33", "description": "Beta regulator"}
   ],
   "supplier_parts": [
-    {"key": "x-r10k", "part": "r10k", "supplier": "seller-x", "manufacturer_part": "mp-r10k", "SKU": "SSX-0001", "packaging": "Cut tape"},
+    {"key": "x-r10k", "part": "r10k", "supplier": "seller-x", "manufacturer_part": "mp-r10k", "SKU": "SSX-0001", "packaging": "Cut tape", "tags": ["KN-SEED-OFFER"]},
     {"key": "y-r10k", "part": "r10k", "supplier": "seller-y", "manufacturer_part": "mp-r10k", "SKU": "SSY-0001", "packaging": "Reel"},
     {"key": "x-c100n", "part": "c100n", "supplier": "seller-x", "manufacturer_part": "mp-c100n", "SKU": "SSX-0002", "packaging": "Cut tape"},
     {"key": "x-mcu", "part": "mcu", "supplier": "seller-x", "manufacturer_part": "mp-mcu", "SKU": "SSX-0003", "packaging": "Tray"},

@@ -125,7 +125,7 @@ def _class_files(documents: tuple[tuple[str, dict[str, object]], ...]) -> dict[s
         grouped.setdefault(class_id, []).append(document)
     files: dict[str, bytes] = {}
     for class_id in sorted(grouped):
-        lines = sorted(grouped[class_id], key=lambda item: str(item["kn_id"]))
+        lines = sorted(grouped[class_id], key=_record_key)
         files[f"classes/{class_id}.jsonl"] = "".join(
             canonical(line) + "\n" for line in lines
         ).encode("ascii")
@@ -177,10 +177,19 @@ def _manifest(
     }
 
 
+def _record_key(item: dict[str, object]) -> tuple[str, str]:
+    """Object id, or subject plus fields, so repeated observations sort stably."""
+    fields = canonical(item.get("fields", []))
+    if "lifecycle" in item and "kn_id" in item:
+        return (str(item["kn_id"]), "")
+    if "subject_kn_id" in item:
+        return (str(item["subject_kn_id"]), fields)
+    return (f"{item.get('source_kn_id')}\n{item.get('target_kn_id')}", fields)
+
+
 def _scope(contract: InterchangeContract, classes: frozenset[str] | None) -> list[str]:
-    """Every object class this export covered, with or without records. The reader exports
-    object classes, so an observation or relation class is never in scope."""
-    covered = {key for key, spec in contract.classes_by_id.items() if spec.kind == "object"}
+    """Every class this export covered, with or without records."""
+    covered = set(contract.classes_by_id)
     return sorted(covered if classes is None else covered & classes)
 
 

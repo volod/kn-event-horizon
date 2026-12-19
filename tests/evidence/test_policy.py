@@ -18,6 +18,7 @@ from kn.evidence.policy import (
     field_policy,
 )
 from kn.evidence.ranking import RankTable
+from kn.sources.ranks import Override
 from tests.contracts.test_references import EXAMPLES, semantic_fixture
 
 
@@ -92,5 +93,8 @@ def test_high_impact_is_optional_and_part_of_the_digest() -> None:
 
 def test_the_reviewed_rank_table_ranks_unlisted_sources_unranked() -> None:
     table = RankTable.read()
-    assert table.overrides == ()
+    assert table.overrides == (
+        Override(source_id="microelectronics:vl-itree", rank="owner_entered"),
+    )
+    assert table.rank("microelectronics:vl-itree", "part.mpn") == "owner_entered"
     assert table.rank("space:row-4", "space.launch.date") == "unranked"

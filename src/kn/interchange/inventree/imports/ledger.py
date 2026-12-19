@@ -56,7 +56,9 @@ class LedgerView:
             for row in rows.bindings
             if row.ended_at is None
         }
-        self.by_object = {(row.resource, row.kn_id): row for row in self.active.values()}
+        self.by_object = {
+            (row.resource, row.kn_id): row for row in self.active.values() if row.series == ""
+        }
 
     def bound_keys(self) -> dict[str, frozenset[str]]:
         found: dict[str, set[str]] = {}
@@ -150,7 +152,8 @@ class _Writer:
         binding = self.active.pop(key, None)
         if binding is None:
             return
-        self.by_object.pop((binding.resource, binding.kn_id), None)
+        if binding.series == "":
+            self.by_object.pop((binding.resource, binding.kn_id), None)
         ended = replace(binding, status=MISSING, ended_at=self.at)
         self.changes.missing.append(ended)
         yield "binding", ended

@@ -11,7 +11,6 @@ from kn.interchange.ledger.checks import (
     digest,
     hashed,
     instant,
-    kn_id,
     member,
     owner,
     plan_status,
@@ -53,6 +52,7 @@ from kn.interchange.ledger.refs import (
     sync_map,
 )
 from kn.interchange.ledger.relations import conflict_problems, receipt_problems
+from kn.interchange.ledger.series import binding_series
 from kn.interchange.model import InterchangeContract
 
 BindingKey = tuple[str, str, str, str]
@@ -96,7 +96,7 @@ def _bindings(rows: tuple[Binding, ...], catalog: InterchangeContract) -> list[C
     found: list[ContractError] = []
     seen: set[BindingKey] = set()
     active_objects: set[tuple[str, str, str]] = set()
-    active_subjects: set[tuple[str, str, str]] = set()
+    active_subjects: set[tuple[str, str, str, str]] = set()
     for index, row in enumerate(rows):
         path: Location = ("bindings", index)
         found.extend(_binding(row, path, catalog))
@@ -115,7 +115,8 @@ def _binding(row: Binding, path: Location, catalog: InterchangeContract) -> list
     found = counterpart(row.counterpart_id, (*path, "counterpart_id"))
     found.extend(mapped_ref(row.resource, row.class_id, catalog, path))
     found.extend(complete(row.counterpart_key, (*path, "counterpart_key")))
-    found.extend(kn_id(row.kn_id, (*path, "kn_id")))
+    spec = catalog.classes_by_id.get(row.class_id)
+    found.extend(binding_series(row, None if spec is None else spec.kind, path))
     found.extend(version(row.binding_version, (*path, "binding_version")))
     found.extend(instant(row.bound_at, (*path, "bound_at")))
     if row.ended_at is not None:
@@ -134,10 +135,10 @@ def _active(
     row: Binding,
     path: Location,
     objects: set[tuple[str, str, str]],
-    subjects: set[tuple[str, str, str]],
+    subjects: set[tuple[str, str, str, str]],
 ) -> list[ContractError]:
     object_key = (row.counterpart_id, row.resource, row.counterpart_key)
-    subject_key = (row.kn_id, row.counterpart_id, row.resource)
+    subject_key = (row.kn_id, row.counterpart_id, row.resource, row.series)
     if object_key in objects or subject_key in subjects:
         return [problem(path, "duplicate_binding", "keep one active binding")]
     objects.add(object_key)

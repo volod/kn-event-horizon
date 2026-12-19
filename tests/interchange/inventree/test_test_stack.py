@@ -147,7 +147,8 @@ def test_the_view_roles_read_the_metadata_of_a_bindable_model(
     stack: dict[str, str], model: str, path: str
 ) -> None:
     with Client(_endpoint(stack, "TOKEN_FILE")) as client:
-        key = next(client.items(path))["pk"]
+        # The seed comes first. Live write tests add objects later, some with a KN binding.
+        key = min(item["pk"] for item in client.items(path))
         assert client.get(f"/api/metadata/{model}/{key}/") == {"metadata": {}}
 
 
@@ -183,14 +184,17 @@ def test_a_list_returns_every_field_that_the_profile_reads(stack: dict[str, str]
         for resource in profile.resources:
             listed = profile.operation(resource.resource, "list")
             assert listed is not None
-            item = next(client.items(resource.endpoint), None)
+            item = next(client.items(resource.endpoint, **resource.query), None)
             if item is None:
                 empty.add(resource.resource)
                 continue
-            read = {*listed.fields, *(field.native for field in resource.mappings)}
+            read = {
+                *listed.fields,
+                *(field.native for field in resource.mappings),
+                *resource.semantic,
+            }
             assert read <= item.keys(), resource.resource
-    # The seed has no tag.
-    assert empty == {"tag"}
+    assert empty == set()
 
 
 def test_the_server_sorts_by_each_update_cursor(stack: dict[str, str]) -> None:

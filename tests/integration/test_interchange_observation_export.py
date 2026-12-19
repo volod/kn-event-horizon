@@ -1,0 +1,303 @@
+"""A full observation export imported into an empty rebuild keeps subjects and provenance."""
+
+from pathlib import Path
+from typing import Any
+
+import pytest
+from sqlalchemy.engine import Connection
+
+from kn.contracts.model import canonical
+from kn.db.rebuild import rebuild
+from kn.evidence.ranking import Audience
+from kn.evidence.read import claims
+from kn.evidence.store import evidence_tables
+from kn.interchange.export.package import build_package
+from kn.interchange.export.query import read_snapshot
+from kn.interchange.import_read import open_package
+from kn.interchange.importer import import_package
+from kn.interchange.load import load
+from kn.interchange.model import CONTRACT_VERSION, InterchangeContract
+from kn.quality.project_root import discover_project_root
+from kn.review.model import digest
+from tests.integration.test_interchange_import import _ready, _settle, _stored
+from tests.interchange.builders import OFFER, ORG, OTHER_PART, PART, _object, attribute
+from tests.interchange.supply_package import FETCHED, PRODUCER
+from tests.interchange.test_package_export import _field
+
+_PRICE = "0.42"
+_LATER = "1.25"
+
+
+def test_an_export_round_trips_each_observation_and_the_substitute(
+    rebuild_connection: Connection, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    data = _ready(rebuild_connection, monkeypatch, tmp_path)
+    contract = load(discover_project_root())
+    records = _records(contract)
+    source = tmp_path / "source.zip"
+    source.write_bytes(_seal(contract, records))
+    imported = import_package(source, data, connection=rebuild_connection, producer=PRODUCER)
+    assert imported["status"] == "imported"
+    assert int(str(imported["claims"])) > 0
+    snapshot = read_snapshot(rebuild_connection, "internal")
+    audience = Audience()
+    first = build_package(
+        snapshot, contract, audience, producer_instance_id=PRODUCER, watermark=None
+    )
+    second = build_package(
+        snapshot, contract, audience, producer_instance_id=PRODUCER, watermark=None
+    )
+    assert first == second
+    _exported(first, records)
+    fresh = tmp_path / "fresh"
+    monkeypatch.setenv("DATA_DIR", str(fresh))
+    monkeypatch.setenv("KN_RAW_ARCHIVE_DIR", str(tmp_path / "archive-fresh"))
+    monkeypatch.setenv("KN_RAW_INDEX_DIR", str(tmp_path / "index-fresh"))
+    _settle(rebuild_connection)
+    rebuild(rebuild_connection, data_dir=fresh)
+    exported = tmp_path / "exported.zip"
+    exported.write_bytes(first)
+    again = import_package(exported, fresh, connection=rebuild_connection, producer=PRODUCER)
+    assert again["status"] == "imported"
+    _rebuilt(rebuild_connection, contract, records)
+
+
+def _exported(payload: bytes, records: tuple[dict[str, Any], ...]) -> None:
+    opened = _documents(payload)
+    offer = next(item for item in opened if item.get("kn_id") == OFFER)
+    assert all(field["field_id"] != "price.unit_price" for field in offer["fields"])
+    for record in records:
+        if "lifecycle" in record:
+            continue
+        found = _same(opened, record)
+        for field in record["fields"]:
+            got = _field(found, str(field["field_id"]))
+            assert got["value"] == field["value"]
+            assert got["provenance"]["claim_key"] == field["provenance"]["claim_key"]
+            assert got["provenance"]["origin_uri"] == field["provenance"]["origin_uri"]
+            assert got["provenance"]["fetched_at"] == field["provenance"]["fetched_at"]
+            assert got.get("conditions") == field.get("conditions")
+    prices = [item for item in opened if item["class"] == "core.price_observation"]
+    assert {_field(item, "price.unit_price")["value"] for item in prices} == {_PRICE, _LATER}
+    stock = next(item for item in opened if item["class"] == "core.stock_observation")
+    assert _field(stock, "stock.quantity")["value"] == 40
+
+
+def _rebuilt(
+    connection: Connection, contract: InterchangeContract, records: tuple[dict[str, Any], ...]
+) -> None:
+    indexed = _index(connection)
+    for record in records:
+        if "lifecycle" in record:
+            continue
+        owner = str(record.get("subject_kn_id") or record["source_kn_id"])
+        for field in record["fields"]:
+            conditions = field.get("conditions") or {}
+            found = indexed[(owner, str(field["field_id"]), canonical(conditions))]
+            assert len(found) == 1
+            claim = found[0]
+            provenance = field["provenance"]
+            assert claim.evidence.origin_uri == provenance["origin_uri"]
+            assert claim.evidence.rights == provenance["licence"]
+            assert claim.evidence.locator.startswith(f"claim:{provenance['claim_key']}/")
+            spec = contract.fields_by_id[str(field["field_id"])]
+            assert _stored(claim.value, field, spec)
+
+
+def _records(contract: InterchangeContract) -> tuple[dict[str, Any], ...]:
+    return (
+        _organization(contract),
+        _part(contract, PART, "LM358DR"),
+        _part(contract, OTHER_PART, "LM358PWR"),
+        _offer(contract),
+        _price(1, _PRICE),
+        _price(100, _LATER),
+        _stock(),
+        _lead(),
+        _parameter(),
+        _substitute(),
+    )
+
+
+def _organization(contract: InterchangeContract) -> dict[str, Any]:
+    _schema, document = _object(
+        contract,
+        "core.organization",
+        ORG,
+        [
+            attribute(contract, "core.organization", "organization.tax_id", "EX123"),
+            attribute(contract, "core.organization", "organization.country", "FI"),
+        ],
+        [_stated("organization.name", "Example Instruments")],
+    )
+    return document
+
+
+def _part(contract: InterchangeContract, kn_id: str, mpn: str) -> dict[str, Any]:
+    _schema, document = _object(
+        contract,
+        "core.manufacturer_part",
+        kn_id,
+        [
+            attribute(contract, "core.manufacturer_part", "part.manufacturer", ORG),
+            attribute(contract, "core.manufacturer_part", "part.mpn", mpn),
+        ],
+        [_stated("part.mpn", mpn)],
+    )
+    return document
+
+
+def _offer(contract: InterchangeContract) -> dict[str, Any]:
+    _schema, document = _object(
+        contract,
+        "core.supplier_offer",
+        OFFER,
+        [
+            attribute(contract, "core.supplier_offer", "offer.supplier", ORG),
+            attribute(contract, "core.supplier_offer", "offer.sku", "296-1395-1-ND"),
+        ],
+        [_stated("offer.sku", "296-1395-1-ND")],
+    )
+    return document
+
+
+def _price(quantity: int, amount: str) -> dict[str, Any]:
+    conditions = {"break_qty": quantity}
+    return _observation(
+        "core.price_observation",
+        OFFER,
+        "core.supplier_offer",
+        [
+            _stated("price.quantity", quantity, conditions=conditions),
+            _stated("price.unit_price", amount, conditions=conditions),
+            _stated("price.currency", "USD", conditions=conditions),
+            _stated("price.customer_class", "list", conditions=conditions),
+            _stated("price.observed_at", FETCHED, conditions=conditions),
+        ],
+    )
+
+
+def _stock() -> dict[str, Any]:
+    return _observation(
+        "core.stock_observation",
+        OFFER,
+        "core.supplier_offer",
+        [
+            _stated("stock.kind", "on_hand"),
+            _stated("stock.quantity", 40),
+            _stated("stock.observed_at", FETCHED),
+        ],
+    )
+
+
+def _lead() -> dict[str, Any]:
+    return _observation(
+        "core.leadtime_observation",
+        OFFER,
+        "core.supplier_offer",
+        [
+            _stated("leadtime.factory_days", 12),
+            _stated("leadtime.observed_at", FETCHED),
+        ],
+    )
+
+
+def _parameter() -> dict[str, Any]:
+    return _observation(
+        "core.parameter_observation",
+        PART,
+        "core.manufacturer_part",
+        [
+            _stated("parameter.field_id", "voltage"),
+            _stated("parameter.raw_value", "3.3"),
+            _stated("parameter.qualifier", "declared"),
+            _stated("parameter.unit", "V"),
+        ],
+    )
+
+
+def _substitute() -> dict[str, Any]:
+    return {
+        "class": "core.substitute_relation",
+        "contract_version": CONTRACT_VERSION,
+        "fields": [
+            _stated("substitute.kind", "drop_in"),
+            _stated("substitute.declared_by", "manufacturer"),
+            _stated("substitute.source_part", PART),
+            _stated("substitute.target_part", OTHER_PART),
+        ],
+        "relation_type": "core.substitute",
+        "source_class": "core.manufacturer_part",
+        "source_kn_id": PART,
+        "target_class": "core.manufacturer_part",
+        "target_kn_id": OTHER_PART,
+    }
+
+
+def _observation(
+    class_id: str, subject: str, subject_class: str, fields: list[dict[str, Any]]
+) -> dict[str, Any]:
+    return {
+        "class": class_id,
+        "contract_version": CONTRACT_VERSION,
+        "fields": fields,
+        "subject_class": subject_class,
+        "subject_kn_id": subject,
+    }
+
+
+def _stated(
+    field_id: str, value: object, *, conditions: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    item: dict[str, Any] = {
+        "change": "added",
+        "field_id": field_id,
+        "provenance": {
+            "claim_key": digest(
+                {"conditions": conditions or {}, "field": field_id, "value": value}
+            ),
+            "fetched_at": FETCHED,
+            "licence": "CC0-1.0",
+            "origin_uri": "https://example.invalid/supply/1",
+            "record_version": "1",
+        },
+        "value": value,
+    }
+    if conditions:
+        item["conditions"] = conditions
+    return item
+
+
+def _seal(contract: InterchangeContract, records: tuple[dict[str, Any], ...]) -> bytes:
+    from kn.interchange.import_read import seal_package
+
+    return seal_package(records, contract, producer=PRODUCER, as_of=FETCHED, rights="permitted")
+
+
+def _documents(payload: bytes) -> list[dict[str, Any]]:
+    from kn.interchange.evolution.chain import load_chain
+    from tests.integration.test_interchange_import import _chain
+
+    opened = open_package(payload, load(discover_project_root()), load_chain(_chain()))
+    return list(opened.records)
+
+
+def _same(records: list[dict[str, Any]], wanted: dict[str, Any]) -> dict[str, Any]:
+    found = [item for item in records if _identity(item) == _identity(wanted)]
+    assert len(found) == 1
+    return found[0]
+
+
+def _identity(record: dict[str, Any]) -> tuple[object, ...]:
+    if "subject_kn_id" in record:
+        marker = canonical([field.get("conditions") for field in record["fields"]])
+        return (record["class"], record["subject_kn_id"], marker)
+    return (record["class"], record.get("source_kn_id"), record.get("target_kn_id"))
+
+
+def _index(connection: Connection) -> dict[tuple[str, str, str], list[Any]]:
+    grouped: dict[tuple[str, str, str], list[Any]] = {}
+    for claim in claims(connection, evidence_tables()):
+        key = (claim.kn_id, claim.field_id, canonical(claim.conditions))
+        grouped.setdefault(key, []).append(claim)
+    return grouped

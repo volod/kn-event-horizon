@@ -1,0 +1,146 @@
+"""Read the current observation and relation claims of one snapshot."""
+
+import json
+import logging
+from collections.abc import Mapping
+from typing import Any
+
+import sqlalchemy as sa
+from sqlalchemy.engine import Connection
+
+from kn.evidence.lineage import instant
+from kn.evidence.model import Claim, Evidence
+from kn.evidence.read import claim
+from kn.evidence.store import evidence_tables
+from kn.interchange.export.model import ExportLoss, ObservationSnapshot, Reading, RelationSnapshot
+from kn.interchange.export.observations import Statement, collect_observations, linked_fields
+from kn.interchange.export.query import _CHANGES, _claim_value, _provenance, _validity
+from kn.interchange.model import FieldSpec, InterchangeContract
+
+_LOG = logging.getLogger(__name__)
+
+
+def read_linked(
+    connection: Connection, contract: InterchangeContract, classes: Mapping[str, str]
+) -> tuple[tuple[ObservationSnapshot, ...], tuple[RelationSnapshot, ...], tuple[ExportLoss, ...]]:
+    """Current claims of known objects, grouped into observation and relation records."""
+    owned = linked_fields(contract)
+    if not owned or not classes:
+        return (), (), ()
+    statements: list[Statement] = []
+    skipped = 0
+    for item in _claims(connection, frozenset(owned), frozenset(classes)):
+        stated = _statement(item, owned[item.field_id], contract.fields_by_id[item.field_id])
+        if stated is None:
+            skipped += 1
+            continue
+        statements.append(stated)
+    if skipped:
+        _LOG.info("skipped %d interchange observation claims", skipped)
+    return collect_observations(statements, classes, contract)
+
+
+def _claims(
+    connection: Connection, field_ids: frozenset[str], kn_ids: frozenset[str]
+) -> list[Claim]:
+    tables = evidence_tables()
+    claims = tables["claims"]
+    newer = claims.alias("newer")
+    query = (
+        sa.select(claims)
+        .where(claims.c.field_id.in_(sorted(field_ids)))
+        .where(claims.c.kn_id.in_(sorted(kn_ids)))
+        .where(
+            ~sa.exists(sa.select(newer.c.claim_key).where(newer.c.supersedes == claims.c.claim_key))
+        )
+        .order_by(claims.c.claim_key)
+    )
+    rows = [dict(row) for row in connection.execute(query).mappings()]
+    if not rows:
+        return []
+    evidence = tables["evidence_records"]
+    evidence_ids = sorted({str(row["evidence_id"]) for row in rows})
+    found = connection.execute(
+        sa.select(evidence).where(evidence.c.evidence_id.in_(evidence_ids))
+    ).mappings()
+    records = {
+        str(row["evidence_id"]): Evidence.model_validate(
+            {name: row[name] for name in Evidence.model_fields}
+        )
+        for row in found
+    }
+    loaded: list[Claim] = []
+    for row in rows:
+        record = records.get(str(row["evidence_id"]))
+        if record is None:
+            continue
+        loaded.append(claim(row, record))
+    return loaded
+
+
+def _statement(item: Claim, class_id: str, spec: FieldSpec) -> Statement | None:
+    change = _CHANGES.get(str(item.change_kind))
+    if change is None:
+        return None
+    row = item.row()
+    evidence = item.evidence
+    changed_at = instant(evidence.fetched_at)
+    validity = _validity({"valid_from": row.get("valid_from"), "valid_to": row.get("valid_to")})
+    reading = _reading(item, row, change, changed_at, validity, spec)
+    return Statement(
+        item.kn_id,
+        class_id,
+        item.field_id,
+        dict(item.conditions),
+        item.record_id,
+        reading,
+    )
+
+
+def _reading(
+    item: Claim,
+    row: dict[str, Any],
+    change: str,
+    changed_at: str,
+    validity: dict[str, Any],
+    spec: FieldSpec,
+) -> Reading:
+    if change == "not_stated":
+        return Reading(field_id=item.field_id, change=change, changed_at=changed_at, **validity)
+    has_value, value, missing = _claim_value(row)
+    if has_value:
+        value = _json_value(spec, value)
+    unit = row.get("normalized_unit")
+    return Reading(
+        field_id=item.field_id,
+        change=change,
+        value=value,
+        has_value=has_value,
+        missing_reason=missing,
+        unit=None if unit is None else str(unit),
+        provenance=_provenance(row, _evidence(item)),
+        rights=str(item.evidence.rights),
+        source_id=str(item.source_id),
+        changed_at=changed_at,
+        **validity,
+    )
+
+
+def _evidence(item: Claim) -> dict[str, object]:
+    evidence = item.evidence
+    return {
+        "fetched_at": evidence.fetched_at,
+        "locator": evidence.locator,
+        "origin_uri": evidence.origin_uri,
+        "rights": evidence.rights,
+    }
+
+
+def _json_value(spec: FieldSpec, value: object) -> object:
+    if spec.value_kind != "json" or not isinstance(value, str):
+        return value
+    try:
+        parsed = json.loads(value)
+    except json.JSONDecodeError:
+        return value
+    return parsed if isinstance(parsed, dict) else value

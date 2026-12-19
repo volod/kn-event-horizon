@@ -2,7 +2,7 @@
 
 Version: 1.0.0
 
-Digest: `655057e62974a0f4d1731df4597654fc33846282993b774d91e0b81950c27d13`
+Digest: `b2ad0157e027e62b176978b95fdc158d0f037139b0467c155e779374e249a501`
 
 Storage schema: `interchange`
 
@@ -37,7 +37,8 @@ Counterpart bindings. An active binding leaves ended_at null.
 | resource | interchange.bindings.resource | string | True | False | Counterpart resource name |
 | class_id | interchange.bindings.class_id | string | True | False | Interchange class id of the bound KN object |
 | counterpart_key | interchange.bindings.counterpart_key | string | True | False | Counterpart object key |
-| kn_id | interchange.bindings.kn_id | string | True | False | KN ID bound to the counterpart object |
+| kn_id | interchange.bindings.kn_id | string | True | False | Subject KN ID; empty when the binding is a parameter template |
+| series | interchange.bindings.series | string | True | False | Observation series or template field; empty for an object |
 | binding_version | interchange.bindings.binding_version | string | True | False | Binding generation |
 | bound_at | interchange.bindings.bound_at | timestamp | True | False | UTC instant the binding was recorded |
 | status | interchange.bindings.status | string | True | False | Binding status |
@@ -163,7 +164,7 @@ Read-back receipts. Columns cover later apply, echo, conflict, loss and verifica
 | approval_id | interchange.receipts.approval_id | string | True | False | Approval that authorized the plan |
 | binding_id | interchange.receipts.binding_id | string | True | False | Binding the receipt addresses |
 | conflict_id | interchange.receipts.conflict_id | string | False | False | Conflict cited by a conflict outcome |
-| kn_id | interchange.receipts.kn_id | string | True | False | KN ID at receipt time |
+| kn_id | interchange.receipts.kn_id | string | True | False | Subject KN ID at receipt time; empty for a parameter template |
 | counterpart_id | interchange.receipts.counterpart_id | string | True | False | Counterpart instance id |
 | resource | interchange.receipts.resource | string | True | False | Counterpart resource name |
 | class_id | interchange.receipts.class_id | string | True | False | Interchange class id of the bound KN object |

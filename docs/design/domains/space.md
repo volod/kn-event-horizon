@@ -11,6 +11,8 @@ planned launch activity, spacecraft, operators, services, commercial availabilit
 The candidate operator and system families are Starlink, Eutelsat OneWeb, SES O3b mPOWER, and
 Telesat Lightspeed. Being named as a candidate says nothing about operational status or coverage.
 Other systems, such as Amazon's constellation, are added only as source access and scope permit.
+The pilot also covers geometric visibility over reviewed markets and space weather awareness,
+described in [visibility geometry](#visibility-geometry) and [space weather](#space-weather).
 
 The pilot implements only the tables below. The full space dictionaries are still loaded. The
 system must work with sparse evidence and clearly labeled unknowns. The map is a market and
@@ -82,6 +84,23 @@ overwritten attribute. `NULL` with a missing reason means unknown, never zero.
 | `coverage_observation` | Service or system, geometry or country, `coverage_kind`, `availability_status`, source method, precision, observation and validity times, claim; geometry nullable when unknown |
 | `regulatory_record` | Administration, filing or licence ID, holder, network, category and exact status, date, jurisdiction; never a deployed capability |
 | `program`, `contract_award` | Identity, parties and roles, stated value with currency and basis, milestone and status, binding status, date; MoU and LoI kept distinct |
+| `delivery_path_segment` | Path ID, ordinal, from and to roles (device, access link, satellite payload, onboard store, inter-satellite link, gateway, network, destination), direction, protocol, acknowledged flag, delay, claim; a missing hop is an explicit gap row |
+| `maturity_assessment` | Subject (component or whole path) and its configuration (model, revision, firmware); stage (simulation, bench, field, orbital demonstration, repeat operation); basis `current` or `historical_peak`; date; claim. Commercial service, independent replication, regulatory permission and scale stay separate questions. A failed replication supersedes `current` but never `historical_peak` |
+| `visibility_statistic` | System, market, date, elevation mask, grid spacing and time step; share of time with at least one satellite above the mask (minimum and median over grid points); satellites in view (minimum, median and maximum); element-set epochs and count; Natural Earth edition; method version; missing reason when inputs are stale or absent. Derived lineage, never a claim of coverage |
+| `space_weather_observation` | Product, index or scale (for example Kp, NOAA G, S and R scales, F10.7), value or level, `observed` or `forecast`, issue time, valid interval, source and evidence |
+| `space_weather_alert` | Product and message ID, message type (watch, warning, alert, summary), scale level, issue time, valid interval, message text where terms permit, evidence |
+| `system_band_assignment` | System; frequency range with unit where known; band concept from a reviewed scheme (ITU Radio Regulations nomenclature or IEEE Std 521-2019 letter bands); medium `radio` or `optical`; role (user terminal, gateway, direct-to-device, telemetry/tracking/command, inter-satellite link, positioning/navigation/timing); use qualifier such as `military`; status `used`, `planned` or `unconfirmed`; basis; validity; claim |
+
+The band-by-role matrix has one row per role and one column per IEEE letter band, plus optical.
+The column is the reviewed derived field `ieee_band`, owned by the space model with lineage. It
+comes from the frequency range's center frequency when the range is known, so a range that
+crosses a band edge lands in one column; otherwise the stated designation maps to its IEEE
+letter band. Dossier profiles only reference this field. ITU nomenclature and the operator's own
+designation are cell tags, never columns. A use qualifier filters the matrix and is never a
+column. A cell shows the strongest status among its assignments.
+
+Operating know-how, such as a configuration that changes a terminal's latency, is a
+[topic investigation](../topic-investigations.md#track-know-how) record, not a space table.
 
 Identity rules:
 
@@ -102,7 +121,8 @@ Identity rules:
 - `availability_status` is separately controlled: `available`, `restricted`, `planned`,
   `waitlist`, `unavailable`, or `unknown`. Regulatory records use their own status vocabulary.
 - Market availability is never inferred from an orbit footprint or an ITU filing. No service-region
-  polygons are generated from orbital elements.
+  polygons are generated from orbital elements. Visibility statistics describe geometry only and
+  never populate `coverage_observation` or `availability_status`.
 - A country polygon represents a reported market condition, not measured RF coverage, and is
   labeled so. When no authorized machine-readable geometry exists, the provider map link is kept.
 - Geometry uses EPSG:4326 with type, range, and `ST_IsValid` checks. Repairs are audited and the
@@ -129,8 +149,10 @@ schedules below are proposals to verify, not permissions.
 | --- | --- | --- | --- |
 | CelesTrak GP | Selected constellation GP records (OMM JSON): catalog ID, epoch, group membership candidates, snapshot counts | At most every 6 h per selected group, one request per update | Honor the usage policy. Use JSON, OMM, or CSV, not fixed-width TLE, for 6-digit catalog numbers. |
 | Launch Library 2 | Agencies, launcher configurations, launch events, pads, manifests | Upcoming launches every 6 h; configurations daily to weekly | The free tier is rate limited (historically about 15 requests per hour); verify. The archive makes history a one-time fetch. |
-| Natural Earth | Reference country polygons with edition | Manual, on new edition | Terms review; required for maps |
+| Natural Earth | Reference country polygons with edition | Manual, on new edition | Terms review; required for maps and visibility markets |
+| NOAA SWPC | NOAA space weather scales (G, S, R) observed and three-day forecast, planetary K-index, F10.7, alerts, watches and warnings | Scales and indices hourly; alerts at most every 15 min; verify | Public JSON products; terms and rate review; product formats change, so pin the product list |
 | Operator disclosures | Public system specs, plans, market availability, dated announcements per provider | Curated; daily to weekly checks only after review | Curated method. Terms usually forbid automated access to commercial sites, and pricing is often address-based, which is excluded. |
+| Direct-to-device comparators | Cited service terms of declared NB-NTN and carrier direct-to-cell providers, published NB-NTN module prices | Curated; checks only after review | Curated method with the operator-disclosure schema; a declared, dated candidate set, never complete market coverage |
 | Space-Track | Catalog identity and status corroboration | Daily if a lawful account is provided | Optional; account required |
 | ESA DISCOS | Launcher and object metadata cross-check | Weekly | Optional; account and terms |
 | UNOOSA register | State registration evidence (not ownership) | Monthly | Optional; document extraction |
@@ -154,13 +176,16 @@ provider disclosure scopes. Synthetic records alone never pass it.
 | `launch_vehicle_comparison` (variant x target orbit x condition) | Manufacturer, provider, performance, status, launch record |
 | `launch_event_daily` (date x provider x family x result) | Counts and trends; planned and actual filters |
 | `satcom_market_geo` (service x market or geometry x as-of x coverage kind) | Validated GeoJSON with source, validity, semantic category |
+| `satcom_visibility_market` (system x market x date x mask) | Geometric visibility statistics with inputs and method version, labeled geometry |
+| `space_weather_daily` (product x scale or index x date x observed or forecast) | Current and forecast levels, alerts and freshness |
 | `public_facilities_geo` (facility x observed time) | Optional map points with public precision |
 | `data_freshness`, `run_quality`, `fact_evidence_lookup` | Last success, staleness, coverage, conflicts, evidence drill-down |
 
 Dashboards:
 
 1. **Global SATCOM Overview.** Known and planned counts, operator and system comparison, catalog
-   trend, launch activity, freshness, and missing-data metrics.
+   trend, launch activity, freshness, and missing-data metrics. A space weather panel shows current
+   NOAA scales, the three-day forecast with its issue time, and recent alerts.
 2. **Service and Tariff Comparison.** Filters for country, customer segment, system, date, and
    currency. A sortable table of rates, stated latency and throughput, subscription and terminal
    costs, data caps, and evidence date. Incompatible conditions are never ranked together.
@@ -171,7 +196,206 @@ Dashboards:
    launch history, and a spacecraft model table with cited evidence.
 5. **Acquisition and Operations.** Source status, lag, run success and rejection, and the review
    queue. GDELT trends are added later.
+6. **System Dossier.** One page per watched satellite system from the generic
+   [object dossier](../object-dossiers.md) template, described in [system dossier](#system-dossier).
 
 The map tile provider is chosen at deployment with lawful terms and attribution, and no secret
 reaches the browser. A no-basemap fallback still shows polygons. Fixture acceptance never requires
 a paid API key.
+
+## System dossier
+
+The public [SATCOM catalog reference](https://satcom.catalog.skylinker.io/) presents one dossier
+per constellation system. It shows filed, authorized and on-orbit counts, shells, a band-by-role
+matrix, vehicle versions, a launch-year grid, milestones, a 30-day change log, service
+availability, orbit and visibility diagrams, space weather, explicit "not announced" labels and an
+as-of date. It has no tariffs, comparisons, terminal specifications or per-field provenance.
+
+KN covers the same ground with the space system profile of the generic
+[object dossiers](../object-dossiers.md). The watch list
+`domains/space/dossiers/constellation-watchlist.yaml` names about 25 systems, including
+broadband, narrowband, IoT and direct-to-device systems. Each watched system resolves to one
+constellation KN ID through reviewed identity decisions, and unresolved systems stay visible. Deep
+service and tariff coverage stays with the four candidate families. Each field shows only what
+approved sources populate, with citation drill-down on every value. A terminal-model profile
+gives each terminal model its own dossier with specifications and applicable know-how.
+
+| Dossier field | Populated by | Reach under the current source plan |
+| --- | --- | --- |
+| On-orbit count, launch-year grid | CelesTrak GP and Launch Library | Every system with a selected CelesTrak group and Launch Library records; the owner chooses the group list |
+| Milestones | `launch_event`; `program` and `contract_award` from operator disclosures | Launches for every reached system; programs for disclosed families |
+| Filed and authorized counts | `regulatory_record` from the optional regulatory registers | "Not loaded" until that source ships |
+| Shells | `orbital_shell` from operator disclosures or regulatory records | Disclosed families |
+| Band-by-role matrix | `system_band_assignment` from operator disclosures and regulatory records | Disclosed families |
+| Vehicle and model versions | `spacecraft_model` from operator disclosures | Disclosed families |
+| Service availability by market | `coverage_observation` from operator disclosures | Disclosed families |
+| Visibility over each reviewed market | `visibility_statistic` from the visibility geometry method | Systems with current CelesTrak element sets and markets on the reviewed list; labeled "geometry, not service" |
+| Space weather today and three-day forecast | `space_weather_observation` and `space_weather_alert` as a profile context series | Every dossier; one global series |
+| 30-day change log | Evidence history for the fields above | Follows those fields |
+
+Orbit diagrams and ascent charts would need stored ephemeris views and stay out of scope. Sellers
+need a source outside the current scope.
+
+Every bundle shows only fields backed by evidence permitted for its audience. Values derived from
+the owner-private SATCOM package show as "restricted" in every bundle and appear only in CLI
+briefs. A field with no permitted evidence shows "not loaded" or "restricted", never a blank or a
+zero. Deployment status categories, such as on orbit, working and operational, are never summed.
+
+## Visibility geometry
+
+The owner-approved derived method answers "how many satellites of this system are above a usable
+elevation over this market, and how often is at least one there?" It describes geometry only. It
+says nothing about service, gateways, licences, capacity or availability, and every view labels it
+"geometry, not service".
+
+- **Markets.** A reviewed list at `domains/space/dossiers/visibility-markets.yaml` names each
+  market by ISO 3166-1 alpha-2 code with its elevation mask (default 25 degrees) and grid spacing.
+  Market geometry is the pinned Natural Earth edition.
+- **Inputs.** The latest CelesTrak GP element set per satellite of a watched system, with an epoch
+  no older than three days before the evaluated date. Older or missing element sets give the
+  missing reason `stale_elements`, never an estimate.
+- **Method.** SGP4 propagation through the `sgp4` package, added with its task under the
+  dependency rules, at a fixed time step over one UTC day for every grid point inside the market.
+  Positions are transient and never stored.
+- **Output.** One `visibility_statistic` row per system, market, date and mask, carrying its inputs
+  and method version as lineage. A new method version recomputes; old rows stay with their version.
+
+The statistics never populate `coverage_observation`, never set `availability_status`, and never
+rank systems by service. A dossier may show them beside reported service availability, each with
+its own label.
+
+## Space weather
+
+Space weather affects satellite drag, radiation exposure, positioning and radio links, so analysts
+want the issued conditions next to the systems they track. KN records what forecasters issue and
+does not forecast.
+
+- **Source.** NOAA Space Weather Prediction Center public products: the NOAA G, S and R scales
+  observed and forecast for three days, the planetary K-index, F10.7 and alerts, watches and
+  warnings. The source goes through onboarding like any other and stays disabled until approved.
+- **Rules.** Every forecast keeps its issue time and valid interval and never overwrites an
+  observation. A later forecast for the same interval is a new claim. Alerts keep their message
+  type and level.
+- **Impact.** An index or alert never implies that a specific system had an outage. A statement
+  such as "severe geomagnetic storms increase drag on low orbits" is a cited know-how claim with
+  its evidence class, linked to the affected systems by review.
+- **Views.** The Global SATCOM Overview shows current scales, the forecast with its issue time and
+  recent alerts. Every dossier shows the same series as a profile context series.
+
+## SATCOM investigations
+
+Link the six dashboards to [topic investigations](../topic-investigations.md) by reviewed subject
+ID. An investigation can span terminals, services, materials and research without duplicating the
+catalog. The following profiles are planned. External links are leads for review only.
+
+### Starlink equipment and operating decisions
+
+Track terminal generations by model, revision, firmware, interfaces, power budget, mobility,
+market and compatible service. Compare announced, orderable, delivered and field-tested status
+separately. Watch manuals, release notes, support policies, carrier offers and authorized field
+reports. Show what changed since the installed configuration and what would justify an upgrade.
+
+Disambiguate direct-to-cell access through a partner carrier, a device-to-satellite radio link,
+a peer application session without a relay, and the provider's internal route. Record endpoints,
+direction, carrier, device class, supported traffic and evidence for each segment. Leave unseen
+segments unknown. [Starlink address policy][ip] is a lead for addressing questions only.
+
+The working hypothesis is the "relay avoidance" mechanism of
+[constraint discovery](../constraint-discovery.md#seed-mechanism-cards). Default IPv4 access
+sits behind carrier-grade NAT, so a peer session often falls back to a relay. A routable IPv6
+prefix, once the router firewall permits it, can allow a direct peer session. The expected saving
+is the relay detour only, because both ends still traverse the ground segment. Practitioner
+write-ups are leads; matched paired tests decide.
+
+Track such know-how as cited records: subject terminal model and firmware, action (for example
+enabling a direct IPv6 peer path), affected quantity, reported effect, conditions and evidence
+class. KN gathers what sources report and never runs or collects tests. When a source publishes
+paired measurements, interpret them with the rules below. No endpoint addresses or account
+identifiers enter a brief.
+
+- Compare IPv4 and IPv6 within the same session mode, then peer and relay within one address
+  family. Mark unreachable combinations explicitly. Record selected transport, session logs,
+  relay region, terminal and router versions, plan, coarse geography, load and time window.
+- Match endpoints, packet size, protocol and test duration. Alternate order across repeated
+  windows. Report attempts, successes, loss, median and p95 RTT, jitter definition and spread
+  across windows. Keep failures in the reachability denominator. Never impute a latency for loss.
+  An attempt succeeds only when the connection is established and its deadline is met. Compare
+  latency only on pairs where both arms succeeded, and report reachability per arm.
+- Predeclare minimum pairs, acceptable loss, required improvement and replication windows.
+  Compute paired savings as baseline minus candidate in milliseconds for each pair, and summarize
+  them by the median of paired differences, never by subtracting arm medians. Report uncertainty and
+  regressions. A faster peer session can justify testing peer mode. Neither ping nor an IPv6
+  address establishes an internal shortcut, an inter-satellite hop or a guaranteed improvement.
+
+For tariff decisions, compare staying, switching, pausing and resuming for a dated usage schedule.
+Check eligibility, region, hardware, commitment, priority, roaming, caps, proration, billing
+cutoff, effective date and reactivation conditions against applicable terms. Fix knowledge time at
+the decision date and evaluate each charge period at its own
+[valid time](../spec.md#selection-at-a-valid-time), so a known future price applies only from its
+effective date. Show a calendar
+with the next decision date and source expiry. Sum equipment, activation, recurring charges,
+usage tiers, pause or change fees and applicable tax once over the same horizon. Explain each
+line in original currency. Suppress ranking if tax basis, eligibility, currency or a required
+charge is unresolved. Present a reviewed checklist with prerequisites, expected effect,
+verification and reversal limits. Leave account actions to the subscriber.
+
+### Emerging satellite input and output
+
+Ask who can now send or receive what, with how much equipment, at what cost and reliability.
+Trace sensor or handset, access link, satellite payload, onboard processing or storage, relay,
+gateway and destination. Record direction, protocol, acknowledged delivery, return channel,
+routing authority and delay per evidenced segment. Compare continuous paths separately from
+store-and-forward delivery. A missing hop remains a gap.
+
+| Lead | What to extract | What would change the decision |
+| --- | --- | --- |
+| [Astrolight portable optical station][optical] | Reported link distance, direction, aperture, acquisition, pointing, weather, useful data and setup crew | Repeated delivered volume per available pass against a fixed station, including failed acquisition, site and backhaul costs |
+| [Hubble Network Bluetooth announcement][sensor] | Radio and firmware changes, transmit power, payload, satellite reception and receiver design | Independent end-to-end delivery rate, revisit delay, energy per delivered message, gateway requirements and service terms |
+| AI-assisted materials or engineering | Candidate material, detector, antenna or optical design, model role, physical mechanism and conventional baseline | Fabricated sample, independent measurement, environmental qualification, manufacturability and integrated link benefit |
+| Standards-based direct-to-device IoT (3GPP NB-NTN, carrier direct-to-cell) | Module cost, energy per delivered message, certification, service terms by market and delivery mode | Becomes the comparator once a source supplies dated values for the same message size and region |
+
+Compare every frontier input or output claim with the best evidenced option in a declared, dated
+candidate set of commercial standards-based paths for the same message size, latency target,
+region and horizon. Record the selection rule and a coverage note, and never claim that the set
+is complete. The curated direct-to-device comparator source supplies dated service terms and
+module prices after its terms review and authorization. Until it loads, thresholds that need its
+values stay unresolved.
+
+Trace the enabling result from simulation through bench, field, orbital demonstration and
+repeat operation. Record maturity per configuration, keeping the current stage and the historical
+peak separate, per component and for the whole path. A failed replication lowers the current
+stage only. Keep independent replication, regulatory permission, commercial service and scale
+as separate questions. Do not infer earlier tests or general availability from a single milestone.
+
+Follow papers, supplementary data, patents, standards, filings, mission reports, independent
+trials and price lists. For an AI-designed detector, for example, connect a measured sensitivity
+change at specified wavelength, bandwidth and noise to a link budget with stated losses.
+Label any projected aperture reduction as modeled until measured. Seek thermal drift, radiation
+damage, yield and integration penalties that could erase it. Track which cost moved from the
+user to the satellite or network. Compare mass, power, specialist labor, setup time and total
+cost per successfully delivered unit at matched range, availability, volume and time horizon.
+Zero deliveries leave unit cost undefined. Show a missing denominator instead of a bargain.
+
+### Decision cases
+
+Use synthetic fixtures with pinned dates. These values are examples, never product claims.
+
+| Input | Required answer |
+| --- | --- |
+| IPv4 relay 95 ms and IPv6 peer 35 ms only | 60 ms observed difference, address-family effect unresolved until a source separates it |
+| Median of paired differences 2 ms in every eligible window, required saving 10 ms | 2 ms saving misses threshold even with adequate samples and loss |
+| A new model announcement and a carrier messaging trial | Neither retail availability nor broadband terminal compatibility follows |
+| Two cycles at 50 each versus two at 35 plus 40 activation, all else equal | Staying costs 100 versus 110. Unknown activation blocks ranking. A future price cannot change today's bill |
+| One optical pass copied by three outlets | One origin, no replication or all-weather availability |
+| Sensor packet received in orbit without destination receipt | Uplink reported, end-to-end delivery and return path unknown |
+| Simulated gain followed by a failed bench replication | Preserve the simulation, reopen the component forecast and dependent cost case, leave unrelated tariffs unchanged |
+| A price of 50 valid from January and a price of 60 valid from March, recorded in February | A February decision uses 50 and a March decision uses 60 |
+| A February decision covering February and March under the same two prices | 110 for the two periods, not 100 |
+| A March price whose effective date a later `correction` moves to April | A March decision uses the January price; an April decision uses the corrected price |
+| IPv6 peer reaches 9 of 10 attempts and IPv4 relay 10 of 10, with paired differences on the 9 shared pairs | Latency compares the 9 shared pairs only; reachability is 90 versus 100 percent and is reported separately |
+| Sensor uplink claim with no sourced NB-NTN comparator values | Comparator threshold unresolved; no ranking against the standards-based path |
+| A practitioner write-up says a direct IPv6 peer path halved game latency on terminal model X | Know-how recorded for model X with its firmware, application and evidence class `practitioner_report`; effect reported, not measured; linked to relay avoidance |
+
+[ip]: https://starlink.com/sk/support/article/1192f3ef-2a17-31d9-261a-a59d215629f4
+[optical]: https://astrolight.com/astrolights-suitcase-sized-alternative-to-large-optical-ground-stations-connects-to-a-satellite-2000-km-away/
+[sensor]: https://www.prweb.com/releases/hubble-network-achieves-first-ever-bluetooth-connection-to-space-302134952.html

@@ -3,6 +3,7 @@
 from datetime import datetime
 from typing import Any
 
+from kn.contracts.model import canonical
 from kn.identity.events import event
 from kn.identity.journal import LockedJournal
 from kn.identity.matching.observe import Key, Observation, Reading
@@ -49,15 +50,40 @@ def field_record(source: SourceKey, field_id: str) -> SourceKey:
 
 
 def record_source(producer: str, record: dict[str, Any]) -> SourceKey:
-    """One source key per object, or per observation of one subject."""
+    """One source key per object, or per observation of one subject and condition set.
+
+    Condition sets are part of the key, so two price breaks of one offer are two records. A
+    later fetch of the same set is a new version of that record. An observation with no
+    conditions keeps the key of its class, owner and target.
+    """
     if "lifecycle" in record and isinstance(record.get("kn_id"), str):
         return object_source(producer, str(record["kn_id"]))
-    identity = {
+    identity: dict[str, Any] = {
         "class": record.get("class"),
         "owner": owner_id(record),
         "target": record.get("target_kn_id"),
     }
+    conditions = _condition_sets(record)
+    if conditions:
+        identity["conditions"] = conditions
     return SourceKey(source=PACKAGE_SOURCE_ID, key=f"{producer}:{digest(identity)}")
+
+
+def _condition_sets(record: dict[str, Any]) -> list[dict[str, Any]]:
+    found: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for field in record.get("fields", []):
+        if not isinstance(field, dict):
+            continue
+        raw = field.get("conditions")
+        if not isinstance(raw, dict) or not raw:
+            continue
+        text = canonical(raw)
+        if text in seen:
+            continue
+        seen.add(text)
+        found.append(dict(raw))
+    return found
 
 
 def owner_id(record: dict[str, Any]) -> str:

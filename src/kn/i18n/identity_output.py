@@ -6,6 +6,8 @@ from kn.i18n import Translator
 
 def identity_result(tr: Translator, result: dict[str, object]) -> str:
     action = result["action"]
+    if action == "calibrate":
+        return _calibration(tr, result)
     if action == "applied":
         return tr.text(
             "cli.identity_applied",
@@ -41,6 +43,32 @@ def identity_result(tr: Translator, result: dict[str, object]) -> str:
     if successors:
         heading += "\n" + tr.text("cli.identity_shown_successors", successors=", ".join(successors))
     return _records(heading, result["holdings"])
+
+
+def _calibration(tr: Translator, result: dict[str, object]) -> str:
+    classes = result["classes"]
+    assert isinstance(classes, dict)
+    lines = [
+        tr.text(
+            "cli.identity_calibrated",
+            run_id=result["run_id"],
+            records=result["records"],
+            path=result["path"],
+        )
+    ]
+    for entity_class, report in classes.items():
+        assert isinstance(report, dict)
+        lines.append(
+            tr.text(
+                "cli.identity_calibration_class",
+                entity_class=entity_class,
+                gate=report["gate"],
+                reason=report["reason"],
+                precision=report["auto_link_precision"],
+                positives=report["held_out_positive_pairs"],
+            )
+        )
+    return "\n".join(lines)
 
 
 def _records(heading: str, records: object) -> str:

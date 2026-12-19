@@ -16,6 +16,7 @@ from kn.engine.quality.report import QualityReport
 from kn.engine.snapshot_state import archive_time, batch_applied, checkpoint_batch, register_batch
 from kn.engine.state import ATTEMPTS, state_table
 from kn.identity.store import lock as identity_lock
+from kn.interchange.inventree.crosswalks import load_crosswalks
 from kn.interchange.inventree.imports import ledger
 from kn.interchange.inventree.imports.batch import Collected
 from kn.interchange.inventree.imports.fingerprint import content_token
@@ -55,7 +56,9 @@ class ImportRun:
 
     def _apply(self, collected: Collected, contracts: tuple[Contract, ...]) -> dict[str, object]:
         current = ledger.view(self.data_dir, self.source.instance_id)
-        token = content_token(collected, current)
+        token = content_token(
+            collected, current, load_crosswalks(self.root, self.source.instance_id)
+        )
         skip = self._skip_status(collected, token)
         if skip is not None:
             return self._finish(skip, self.revision)

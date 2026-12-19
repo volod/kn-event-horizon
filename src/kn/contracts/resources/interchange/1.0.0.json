@@ -94,7 +94,20 @@
               "value": "interchange.bindings.kn_id"
             }
           ],
-          "description": "KN ID bound to the counterpart object"
+          "description": "Subject KN ID; empty when the binding is a parameter template"
+        },
+        {
+          "name": "series",
+          "logicalType": "string",
+          "required": true,
+          "primaryKey": false,
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.bindings.series"
+            }
+          ],
+          "description": "Observation series or template field; empty for an object"
         },
         {
           "name": "binding_version",
@@ -292,6 +305,7 @@
               "interchange.bindings.class_id",
               "interchange.bindings.counterpart_key",
               "interchange.bindings.kn_id",
+              "interchange.bindings.series",
               "interchange.bindings.binding_version",
               "interchange.bindings.bound_at",
               "interchange.bindings.status",
@@ -328,7 +342,8 @@
               "fields": [
                 "kn_id",
                 "counterpart_id",
-                "resource"
+                "resource",
+                "series"
               ],
               "method": "btree",
               "unique": true,
@@ -1978,7 +1993,7 @@
               "value": "interchange.receipts.kn_id"
             }
           ],
-          "description": "KN ID at receipt time"
+          "description": "Subject KN ID at receipt time; empty for a parameter template"
         },
         {
           "name": "counterpart_id",

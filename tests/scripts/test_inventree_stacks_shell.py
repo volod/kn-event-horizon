@@ -14,6 +14,7 @@ from tests.scripts.inventree_shell_support import (
     commit,
     head,
     mode,
+    pin,
     run,
 )
 
@@ -39,11 +40,7 @@ def _stack(tmp_path: Path, name: str = "inventree-test") -> Path:
 
 def _prepared(tmp_path: Path) -> tuple[Path, Path]:
     repo = checkout(tmp_path)
-    result = run(
-        tmp_path,
-        f'kn_inventree_stack_prepare TEST "{repo}"',
-        KN_TEST_PIN_COMMIT=head(repo, RELEASE_TAG),
-    )
+    result = run(tmp_path, "kn_inventree_stack_prepare TEST", **pin(repo))
     assert result.returncode == 0, result.stderr
     return repo, _stack(tmp_path)
 
@@ -73,11 +70,7 @@ def test_a_rerun_takes_the_tagged_files_and_keeps_env_and_data(tmp_path: Path) -
     (stack / ".data" / "volume").mkdir(parents=True)
     (stack / "docker" / "stale.yml").write_text("removed on a rerun\n")
     password = (stack / ".env").read_text()
-    again = run(
-        tmp_path,
-        f'kn_inventree_stack_prepare TEST "{repo}"',
-        KN_TEST_PIN_COMMIT=head(repo, RELEASE_TAG),
-    )
+    again = run(tmp_path, "kn_inventree_stack_prepare TEST", **pin(repo))
 
     assert again.returncode == 0, again.stderr
     assert (stack / ".env").read_text() == password
@@ -97,38 +90,32 @@ def test_a_stack_from_before_its_own_host_name_is_moved_by_preparing_it_again(
     env.write_text(current.replace(site, old))
     refused = run(tmp_path, "kn_inventree_stack_check TEST")
     assert refused.returncode == 1 and "inventree-test-prepare" in refused.stderr
-    script = f'kn_inventree_stack_prepare TEST "{repo}"'
-    moved = run(tmp_path, script, KN_TEST_PIN_COMMIT=head(repo, RELEASE_TAG))
+    script = "kn_inventree_stack_prepare TEST"
+    moved = run(tmp_path, script, **pin(repo))
     assert moved.returncode == 0, moved.stderr
     assert (env.read_text(), mode(env)) == (current, 0o600)
     # A URL that KN did not write is never replaced.
     env.write_text(current.replace(site, "INVENTREE_SITE_URL=https://other.lan:28443"))
-    kept = run(tmp_path, script, KN_TEST_PIN_COMMIT=head(repo, RELEASE_TAG))
+    kept = run(tmp_path, script, **pin(repo))
     assert kept.returncode == 1 and f"must set {site}" in kept.stderr
 
 
 def test_the_test_stack_refuses_another_commit_other_pins_or_a_missing_tag(tmp_path: Path) -> None:
     repo = checkout(tmp_path)
-    script = f'kn_inventree_stack_prepare TEST "{repo}"'
-    moved = run(tmp_path, script, KN_TEST_PIN_COMMIT="0" * 40)
+    script = "kn_inventree_stack_prepare TEST"
+    moved = run(tmp_path, script, **{**pin(repo), "KN_TEST_PIN_COMMIT": "0" * 40})
     assert moved.returncode == 1 and "deploy/versions.yaml pins" in moved.stderr
-    pins = run(
-        tmp_path, script, KN_TEST_PIN_COMMIT=head(repo, RELEASE_TAG), KN_TEST_PINS_STATUS="1"
-    )
+    pins = run(tmp_path, script, **pin(repo), KN_TEST_PINS_STATUS="1")
     assert pins.returncode == 1 and "cannot run as a named KN stack" in pins.stderr
-    missing = run(tmp_path, script, KN_TEST_PIN_TAG="v0.0.1", KN_TEST_PIN_COMMIT="0" * 40)
-    assert missing.returncode == 1 and "fetch --tags" in missing.stderr
+    missing = run(tmp_path, script, **pin(repo), KN_TEST_PIN_TAG="v0.0.1")
+    assert missing.returncode == 1 and "no release tag v0.0.1" in missing.stderr
     assert not (_stack(tmp_path) / ".env").exists()
     assert not list(_stack(tmp_path).parent.glob("release.*"))
 
 
 def test_a_release_without_instance_names_is_refused(tmp_path: Path) -> None:
     repo = checkout(tmp_path, defaults="INVENTREE_DB_HOST_PORT=\n")
-    result = run(
-        tmp_path,
-        f'kn_inventree_stack_prepare TEST "{repo}"',
-        KN_TEST_PIN_COMMIT=head(repo, RELEASE_TAG),
-    )
+    result = run(tmp_path, "kn_inventree_stack_prepare TEST", **pin(repo))
 
     assert result.returncode == 1
     assert "cannot run as a named KN stack" in result.stderr
@@ -140,9 +127,9 @@ def test_the_candidate_is_any_named_release_on_its_own_ports(tmp_path: Path) -> 
     repo = checkout(tmp_path)
     (repo / "docker" / "versions.env").write_text("INVENTREE_TAG=1.8.0\n")
     branch = commit(repo, "candidate")
-    unnamed = run(tmp_path, f'kn_inventree_stack_prepare CANDIDATE "{repo}"')
+    unnamed = run(tmp_path, f'kn_inventree_stack_prepare CANDIDATE "" "{repo}"')
     assert unnamed.returncode == 1 and "RELEASE=" in unnamed.stderr
-    result = run(tmp_path, f'kn_inventree_stack_prepare CANDIDATE "{repo}" HEAD')
+    result = run(tmp_path, f'kn_inventree_stack_prepare CANDIDATE HEAD "{repo}"')
 
     assert result.returncode == 0, result.stderr
     stack = _stack(tmp_path, "inventree-candidate")
@@ -177,19 +164,16 @@ def test_a_named_stack_refuses_to_act_on_another_instance(tmp_path: Path, edited
 
 
 @pytest.mark.parametrize("data_dir", ["inside", "same"])
-def test_a_named_stack_never_overlaps_the_checkout(tmp_path: Path, data_dir: str) -> None:
+def test_a_candidate_never_overlaps_its_local_checkout(tmp_path: Path, data_dir: str) -> None:
     if data_dir == "inside":
         repo = checkout(tmp_path)
         data = repo / "data"
     else:
-        repo = checkout(tmp_path / "data" / "inventree-test")
+        repo = checkout(tmp_path / "data" / "inventree-candidate")
         data = tmp_path / "data"
     launcher = (repo / "scripts" / "itree.sh").read_text()
     result = run(
-        tmp_path,
-        f'kn_inventree_stack_prepare TEST "{repo}"',
-        DATA_DIR=str(data),
-        KN_TEST_PIN_COMMIT=head(repo, RELEASE_TAG),
+        tmp_path, f'kn_inventree_stack_prepare CANDIDATE HEAD "{repo}"', DATA_DIR=str(data)
     )
 
     assert result.returncode == 1
@@ -217,8 +201,8 @@ def test_the_seed_writer_exists_only_in_the_named_stack(tmp_path: Path) -> None:
     foreign = run(tmp_path, "kn_inventree_seed TEST", KN_TEST_PROJECT="docker")
     assert foreign.returncode == 1 and "not a container of kn-inventree-test" in foreign.stderr
     assert not any("exec" in line for line in calls(tmp_path))
-    dev = run(tmp_path, "kn_inventree_seed DEV")
-    assert dev.returncode == 1 and "not a named InvenTree stack" in dev.stderr
+    owner = run(tmp_path, "kn_inventree_seed OWNER")
+    assert owner.returncode == 1 and "not a named InvenTree stack" in owner.stderr
 
     python = tmp_path / "python"
     python.write_text('#!/bin/sh\nprintf "python|%s\\n" "$*" >>"$KN_TEST_CALLS"\n')

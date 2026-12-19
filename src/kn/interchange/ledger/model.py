@@ -2,7 +2,8 @@
 
 `resource` is the counterpart's own resource name, such as `manufacturer_part`, and is part of
 every key. `class_id` is the interchange class of the bound KN object. It is in no key, because
-the binding and the field ID already decide it.
+the binding and the field ID already decide it. `series` is empty for an object, the condition
+digest or field of an observation, and the attribute field of a template that has no KN ID.
 """
 
 from dataclasses import dataclass
@@ -75,6 +76,7 @@ class Binding:
     ended_at: datetime | None
     rights: str
     provenance: Provenance
+    series: str = ""
 
 
 @dataclass(frozen=True)

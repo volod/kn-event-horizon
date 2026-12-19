@@ -99,7 +99,12 @@ class Matcher:
         return self._natural(PART_CLASS, "part.manufacturer", maker, "part.mpn", mpn)
 
     def _part(self, item: Item) -> None:
-        """An internal part stands for the one manufacturer part that it has."""
+        """An internal part stands for the one manufacturer part that it has.
+
+        A copy that carries a KN ID in its metadata is a conflict even when it has no
+        manufacturer part of its own."""
+        if self._copied(item, PART_CLASS):
+            return
         makes = [
             other
             for other in self.collected.items.get(MANUFACTURER_PART, {}).values()
@@ -297,11 +302,7 @@ class Matcher:
         if self._left_out(record, item.capture):
             self._skip(item, LEFT_OUT)
             return None
-        claimed = stated_kn_id(self.collected.metadata.get(key, {}))
-        if claimed is not None and key not in self.resolver.ledger.active and not self.settled:
-            self._skip(item, METADATA_CONFLICT)
-            copy = Bound(item.resource, class_id, item.key, claimed, record, item.capture)
-            self.result.copies.append(copy)
+        if self._copied(item, class_id):
             return None
         found = self.resolver.resolve(
             Claimant(*key, record, class_id, attributes, item.capture, natural)
@@ -311,6 +312,19 @@ class Matcher:
             return None
         self.result.objects[key] = found
         return found
+
+    def _copied(self, item: Item, class_id: str) -> bool:
+        """An unbound object whose metadata names a KN ID: a copy, left out and reported."""
+        key = (item.resource, item.key)
+        claimed = stated_kn_id(self.collected.metadata.get(key, {}))
+        if claimed is None or key in self.resolver.ledger.active or self.settled:
+            return False
+        self._skip(item, METADATA_CONFLICT)
+        record = source_key(self.source_id, *key)
+        self.result.copies.append(
+            Bound(item.resource, class_id, item.key, claimed, record, item.capture)
+        )
+        return True
 
     def _left_out(self, record: SourceKey, capture: Metadata) -> bool:
         return self.settled and delivered(self.resolver.state(), record, capture) is None

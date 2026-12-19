@@ -49,6 +49,7 @@ def intent_row(catalog: InterchangeContract, provenance: Provenance, write: Writ
         contract_version=catalog.version,
         contract_digest=catalog.digest,
         recorded_at=write.recorded_at,
+        scale=write.scale,
     )
 
 

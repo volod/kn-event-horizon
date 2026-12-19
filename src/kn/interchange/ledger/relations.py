@@ -8,13 +8,13 @@ from kn.interchange.ledger.checks import (
     detail,
     hashed,
     instant,
-    kn_id,
     loss,
     object_field,
     outcome,
     problem,
     provenance,
     rights,
+    subject_id,
     sync_state,
     verification,
     version,
@@ -92,7 +92,7 @@ def _conflict(
     found.extend(object_field(row.kind, row.field_id, (*path, "field_id")))
     if row.field_id != OBJECT_FIELD:
         found.extend(field_ref(row.class_id, row.field_id, catalog, (*path, "field_id")))
-    found.extend(kn_id(row.kn_id, (*path, "kn_id")))
+    found.extend(subject_id(row.kn_id, (*path, "kn_id")))
     found.extend(version(row.binding_version, (*path, "binding_version")))
     found.extend(_cited_binding(row, path, bindings))
     found.extend(_other_binding(row, path, bindings))

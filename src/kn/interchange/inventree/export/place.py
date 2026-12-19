@@ -1,0 +1,200 @@
+"""Place each object of a plan in the counterpart: bind the object it already has, or create it.
+
+A create is recorded before it is sent (`creates`). After a stop, the object that the create may
+have made is found by its natural key and bound, so an apply resumes without a second object.
+"""
+
+import logging
+from datetime import datetime
+from typing import Protocol
+
+from kn.interchange.inventree.export.creates import CreateLog
+from kn.interchange.inventree.export.errors import ExportError
+from kn.interchange.inventree.export.model import ExportPlan, ObjectChange, PlanConflict
+from kn.interchange.inventree.mapping import ResourceMapping
+from kn.interchange.inventree.profiles import InventreeProfile
+from kn.interchange.ledger.keys import digest
+from kn.interchange.ledger.model import Binding, Provenance
+from kn.interchange.model import EXPORT_POLICIES
+from kn.interchange.sync.session import Session
+
+logger = logging.getLogger(__name__)
+BINDING_VERSION = "1"
+
+
+class Writer(Protocol):
+    """The counterpart calls apply makes. `write` and `read` use canonical JSON text."""
+
+    def create(self, resource: str, body: dict[str, object]) -> str:
+        """Create one object and return its counterpart key."""
+
+    def write(self, resource: str, key: str, field_id: str, value: str) -> None:
+        """Send one field value."""
+
+    def read(self, resource: str, key: str, field_id: str, intended: str) -> str:
+        """Return the counterpart's current JSON value of the field that `intended` is sent to."""
+
+    def find(self, resource: str, body: dict[str, object], kn_id: str) -> tuple[str, ...]:
+        """Keys of objects that the create `body` may have made, not bound to another KN ID."""
+
+    def metadata(self, model: str, key: str, kn_id: str, version: str) -> None:
+        """Store the KN binding on the object's metadata."""
+
+
+def place(
+    item: ObjectChange,
+    session: Session,
+    writer: Writer,
+    adapter: InventreeProfile,
+    keys: dict[tuple[str, str, str], str],
+    owned: set[tuple[str, str]],
+    at: datetime,
+    origin: str,
+) -> Binding:
+    existing = _stored(session, item)
+    if existing is not None:
+        keys[object_key(item)] = existing.counterpart_key
+        return existing
+    mapping = adapter.resource(item.resource)
+    if item.action == "update" and item.counterpart_key is not None:
+        # The plan found this unbound object by its natural key: bind it, never create another.
+        key = item.counterpart_key
+    else:
+        key = _create(item, _body(item, mapping, keys, owned), session, writer)
+    if mapping is not None and mapping.binding == "metadata" and mapping.model is not None:
+        writer.metadata(mapping.model, key, item.kn_id, BINDING_VERSION)
+    binding = _binding(session, item, key, at, origin)
+    session.bind(binding)
+    keys[object_key(item)] = key
+    return binding
+
+
+def _create(item: ObjectChange, body: dict[str, object], session: Session, writer: Writer) -> str:
+    """Send a create once. After a stop, the object it may have made is found and taken."""
+    log = CreateLog(session.journal.path.parent)
+    if not log.started(item.resource, item.kn_id, item.series):
+        log.begin(item.resource, item.kn_id, item.series)
+        return writer.create(item.resource, body)
+    taken = {
+        row.counterpart_key
+        for row in session.rows().bindings
+        if row.ended_at is None and row.resource == item.resource
+    }
+    found = [key for key in writer.find(item.resource, body, item.kn_id) if key not in taken]
+    if len(found) > 1:
+        raise ExportError("integrity_lost", "several objects may be the one a stopped create made")
+    if found:
+        logger.info("found the object of a stopped create resource=%s", item.resource)
+        return found[0]
+    return writer.create(item.resource, body)
+
+
+def _body(
+    item: ObjectChange,
+    mapping: ResourceMapping | None,
+    keys: dict[tuple[str, str, str], str],
+    owned: set[tuple[str, str]],
+) -> dict[str, object]:
+    body = {key: _resolve(value, keys) for key, value in item.wire.items()}
+    if mapping is None:
+        return body
+    after = {field.field_id: field.after for field in item.fields if field.carrier == "native"}
+    for flag in mapping.fields:
+        if flag.values and (item.resource, flag.field_id) in owned:
+            # A flag KN owns is stated either way, so no server default stands for a KN value.
+            body[flag.native] = after.get(flag.field_id) in flag.values
+    flags = {field.native for field in mapping.fields if field.values}
+    for field in item.fields:
+        if field.carrier == "native" and field.native not in flags:
+            body[field.native] = field.after
+    return body
+
+
+def _resolve(value: object, keys: dict[tuple[str, str, str], str]) -> object:
+    if isinstance(value, dict) and set(value) >= {"resource", "kn_id", "series"}:
+        found = keys.get((str(value["resource"]), str(value["kn_id"]), str(value["series"])))
+        if found is None:
+            raise ExportError("reference", "the plan names an object that is not bound")
+        return int(found) if found.isdecimal() else found
+    return value
+
+
+def bind_conflict(
+    session: Session,
+    plan: ExportPlan,
+    item: PlanConflict,
+    keys: dict[tuple[str, str, str], str],
+    at: datetime,
+    origin: str,
+) -> Binding:
+    current = active_binding(session, item.resource, item.kn_id, item.series)
+    if current is not None:
+        return current
+    change = ObjectChange(
+        item.resource,
+        item.class_id,
+        item.kn_id,
+        item.series,
+        "update",
+        item.counterpart_key,
+        (),
+        {},
+        "owner_private",
+    )
+    binding = _binding(session, change, item.counterpart_key, at, origin)
+    session.bind(binding)
+    keys[object_key(change)] = item.counterpart_key
+    return binding
+
+
+def _binding(session: Session, item: ObjectChange, key: str, at: datetime, origin: str) -> Binding:
+    rights = item.rights if item.rights in EXPORT_POLICIES else "owner_private"
+    return Binding(
+        session.counterpart_id,
+        item.resource,
+        item.class_id,
+        key,
+        item.kn_id,
+        BINDING_VERSION,
+        at,
+        "active",
+        "none",
+        None,
+        None,
+        rights,
+        Provenance(
+            digest({"key": key, "resource": item.resource, "series": item.series}),
+            f"{origin.rstrip('/')}/{item.resource}/{key}",
+            at,
+            rights,
+            BINDING_VERSION,
+        ),
+        item.series,
+    )
+
+
+def _stored(session: Session, item: ObjectChange) -> Binding | None:
+    return active_binding(session, item.resource, item.kn_id, item.series)
+
+
+def active_binding(session: Session, resource: str, kn_id: str, series: str) -> Binding | None:
+    for item in session.rows().bindings:
+        if item.ended_at is None and (item.resource, item.kn_id, item.series) == (
+            resource,
+            kn_id,
+            series,
+        ):
+            return item
+    return None
+
+
+def bound_keys(session: Session) -> dict[tuple[str, str, str], str]:
+    return {
+        (item.resource, item.kn_id, item.series): item.counterpart_key
+        for item in session.rows().bindings
+        if item.ended_at is None
+    }
+
+
+def object_key(item: ObjectChange) -> tuple[str, str, str]:
+    return (item.resource, item.kn_id, item.series)

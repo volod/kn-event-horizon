@@ -69,14 +69,28 @@ def dump(value: object) -> object:
     return value
 
 
+# Facts added after the first journals. An older line that omits one means the default.
+_ADDED: dict[type[object], dict[str, object]] = {
+    Binding: {"series": ""},
+    Intent: {"scale": None},
+}
+
+
 def load_into(cls: type[object], data: dict[str, object]) -> object:
-    """Rebuild one dataclass. A missing or extra field refuses the journal."""
+    """Rebuild one dataclass. A missing or extra field refuses the journal.
+
+    A binding line written before observation series existed omits `series` and is an object
+    binding. An intent written before the counterpart scale existed omits `scale`.
+    """
     if not is_dataclass(cls):
         raise ValueError(_INVALID)
     expected = {item.name for item in fields(cls)}
-    if set(data) != expected:
+    filled = dict(data)
+    for name, default in _ADDED.get(cls, {}).items():
+        filled.setdefault(name, default)
+    if set(filled) != expected:
         raise ValueError(_INVALID)
-    values = {item.name: _coerce(item.type, data[item.name]) for item in fields(cls)}
+    values = {item.name: _coerce(item.type, filled[item.name]) for item in fields(cls)}
     return cls(**values)
 
 
@@ -98,9 +112,13 @@ def _coerce(annotation: object, value: object) -> object:
         return load_into(target, value)
     if target is str and not isinstance(value, str):
         raise ValueError(_INVALID)
-    if target is int and not isinstance(value, int):
-        raise ValueError(_INVALID)
+    _require_int(target, value)
     return value
+
+
+def _require_int(target: object, value: object) -> None:
+    if target is int and (isinstance(value, bool) or not isinstance(value, int)):
+        raise ValueError(_INVALID)
 
 
 def _allows_none(annotation: object) -> bool:

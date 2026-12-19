@@ -19,7 +19,7 @@ real-time tracking or operations system, or an inventory, purchasing, or ERP sys
 
 | Domain ID | Scope | Order |
 | --- | --- | --- |
-| `space` | Launchers, spacecraft, constellations, ground systems, terminals, satellite services, tariffs, coverage, and the industrial ecosystem. Pilot: global SATCOM awareness. | First: ELT, then dashboards |
+| `space` | Launchers, spacecraft, constellations, ground systems, terminals, satellite services, tariffs, coverage, geometric visibility over markets, space weather, and the industrial ecosystem. Pilot: global SATCOM awareness. | First: ELT, then dashboards |
 | `gdelt` | Selective GDELT media signals for cross-domain discovery. A signal, never a factual authority. | Second |
 | `microelectronics` | Low-power sensing, MCU/SoC, FPGA, edge AI, optics, RF, and power electronics. Prospective technology first, product baselines in parallel. | Third |
 | `roboai` | AI and robotics: AI model releases and their lineage, benchmark results under matched settings, robot platforms and components, software and datasets, standards, regulatory categories, and the industrial ecosystem. Availability is kept apart from research and demonstrations. | Fourth |
@@ -118,6 +118,39 @@ plan for 8-16 logical cores and confirm by measurement.
 
 ## Architecture
 
+The [core efficiency study](core-efficiency.md) evaluates bounded compute stages independently
+of orchestration and model choice. Contracts and replay fixtures define equivalent behavior
+across runtimes. Python remains the supported implementation pending end-to-end evidence.
+
+[Topic investigations](#topic-investigations) connect the domain overview to a decision.
+Versioned question profiles in Git select existing domain identities, observations and evidence.
+Review decisions go to the domain decision journals and run manifests to the run layout. dbt
+projects permitted results into analytics for Superset. The CLI uses the same selection and
+explanation rules. A new topic adds a profile and fixtures. New physical quantities or sources go
+through the owning domain contracts and normal source onboarding.
+[Constraint discovery](#constraint-discovery) keeps reviewed mechanisms, opportunities and
+forecasts in Git and computes gaps from the same evidence. [Object dossiers](#object-dossiers)
+render the same fields for every watched object of an entity class from one reviewed profile.
+Operating know-how enters as curated, condition-bound evidence claims, so rights, withdrawal,
+corrections and origin-aware corroboration apply to it unchanged.
+
+```text
+ reviewed Git inputs: profiles, watch lists,      durable runtime inputs: raw archive,
+ dossier profiles, mechanisms, opportunities,     decision journals, identity log,
+ forecasts, curation (including know-how rows)    investigation run manifests
+            |                                                 |
+            +--> evidence model: claims, know-how claims, rights, withdrawal, origins
+                       |  selection at a valid time (explicit revision kind)
+          +------------+---------------------------+
+          v                                        v
+ src/kn/investigations/ (briefs, answers,   src/kn/dossiers/ profile compiler
+ discovery: gaps and forecasts; one         -> one SQL projection of typed, keyed rows
+ recompute and transition engine)               |                    |
+          |                                 kn dossier       dbt materializes the same SQL
+ kn investigate briefs, investigation           |                    v
+ schema (links, derived status, gaps)       kn lineage / "Why this fact?" -> Superset template
+```
+
 ```text
  Git (reviewed)                                   Durable runtime inputs
  contracts, interchange contract versions,        $KN_RAW_ARCHIVE_DIR: captures, tombstones
@@ -154,7 +187,7 @@ plan for 8-16 logical cores and confirm by measurement.
 | Analytics | dbt Core with dbt-postgres in an isolated, pinned tool environment | Reviewed marts, tests, freshness |
 | BI | Apache Superset OSS with `en` and `uk` enabled; own `superset` metadata database | Read-only `analytics` access, dashboards, maps, SQL Lab |
 | Export | Python Markdown and YAML generator | Read-only, allowlisted Obsidian vault ZIP |
-| AI (optional) | `llama.cpp` server with CUDA under a Compose `gpu` profile | Candidate extraction and translation only |
+| AI (optional) | `llama.cpp` server with CUDA under a Compose `gpu` profile | Candidate extraction, translation, role mappings and counterexamples only |
 | Access | Caddy reverse proxy with TLS and authentication on a private network | No public database, Redis, or inference ports |
 | Development | Git, Make, uv, pytest, Ruff, mypy, Docker Compose | English engineering artifacts |
 
@@ -222,8 +255,14 @@ interchange/inventree/instances/ instance profiles (non-secret), such as vl-itre
 domains/<domain>/contracts/      domain ODCS contracts
 domains/<domain>/seeds/          reviewed seed data; seeds/proposals/ holds the converted workbooks
 domains/<domain>/sources/        crawler configurations, one YAML file per source
-domains/<domain>/curation/       analyst-curated observation files with evidence
+domains/<domain>/curation/       analyst-curated observation files with evidence; know-how rows
+                                 under curation/knowhow/
 domains/<domain>/exports/        Obsidian export profiles
+domains/<domain>/investigations/ reviewed topic investigation profiles
+domains/<domain>/dossiers/       watch lists and dossier profiles per entity class
+discovery/mechanisms/            reviewed mechanism cards, independent of domain
+discovery/opportunities/         reviewed opportunity definitions with thresholds and next tests
+discovery/forecasts/             frozen forecasts and appended outcome assessments
 analytics/dbt/                   dbt project with one model folder per domain
 analytics/dashboards/            semantic dashboard definitions and generated locale bundles
 locales/en/, locales/uk/         message catalogs
@@ -241,6 +280,8 @@ exchange/<counterpart>/              append-only exchange ledger: bindings, plan
 exchange/<counterpart>/<run-id>/     dry-run plans, change reports, and loss reports of one run
 interchange/<run-id>/                interchange packages (ZIP) and manifests
 runs/<run-id>/                       run manifests and redacted quarantine samples
+investigations/<run-id>/             regenerated investigation brief artifacts
+dossiers/<run-id>/                   rendered dossiers and change logs
 exports/<profile>/<run-id>/          Obsidian vault ZIP and manifest
 ```
 
@@ -276,8 +317,9 @@ The project has two phases. The switch between them is the
 - There are no handwritten SQL deployment files. Development keeps the same governance mechanism
   that release migrations use, without accumulating revisions for provisional models: a rebuild
   drops the KN schemas and runs the same Alembic upgrade.
-- The raw archive, Git-managed seeds and curation files, decision logs, the identity event log, and
-  the exchange ledger are the durable inputs. The database is a reproducible projection of them.
+- The raw archive, Git-managed seeds, curation, dossier, investigation and discovery files,
+  decision logs, the identity event log, the exchange ledger and investigation run manifests are
+  the durable inputs. The database is a reproducible projection of them.
 - Review decisions re-attach after rebuild by deterministic claim keys. A decision that no longer
   matches is reported as orphaned and is never silently dropped.
 - KN IDs survive every rebuild because they come from the identity event log, not from load order.
@@ -1008,6 +1050,40 @@ Evaluation:
 Negative result: a field with no defensible selection policy stays conflicted with its reason
 recorded. The model never picks a winner arbitrarily.
 
+#### Selection at a valid time
+
+Claim reads and canonical selection accept an explicit valid time. Fact projection, its
+one-current-version index and current-view readers keep the latest-recorded view without a valid
+time. A consumer that compares values over time, such as a topic investigation brief, passes its
+decision date as the valid time.
+
+1. **Eligibility.** At an explicit valid time a claim is eligible only if its own validity covers
+   that time. The filter runs before ranking, so a future-effective claim from any source cannot
+   win before its `valid_from`.
+2. **Revision kind.** Each successor declares `revision_kind`: `correction` or `scheduled`. The
+   mapping rule, the curated row or a review decision sets it; dates alone never decide it. An
+   unknown kind means `correction`.
+3. **Correction and scheduled change.** A `correction` supersedes its predecessor at every valid
+   time. A `scheduled` successor does not retire its predecessor for valid times before the
+   successor's `valid_from`.
+4. **No revival.** After a successor's `valid_to` the predecessor does not return. The value is
+   unknown until another claim covers that time.
+5. **No valid time.** A query without a valid time keeps the latest-recorded behavior.
+
+| Case | Valid time | Selected |
+| --- | --- | --- |
+| A valid from January; B (`scheduled`) valid from March, recorded in February | Mid-February | A |
+| Same | Mid-March | B |
+| A valid from January; B (`correction`) with null `valid_from` | Mid-February | B |
+| A valid from January; B (`correction`) valid from January | Mid-February | B |
+| A valid from January; B (`correction`) moves the effective date to March | Mid-February | None (unknown) |
+| A valid from January; B (`scheduled`) valid from March; C (`correction` of B) valid from April | Mid-March | A |
+| Same | Mid-April | C |
+| A valid from January; B (`scheduled`) valid from March to April | Mid-May | None (unknown) |
+| Row 1 at a knowledge time before B was recorded | Mid-March | A |
+| A valid from January (source 1); C valid from March (source 2, newer data, `latest_observed`) | Mid-February | A |
+| Same | Mid-March | C |
+
 #### Human verification metadata
 
 Every piece of data can be checked by a human without becoming mandatory to check. The shared
@@ -1566,8 +1642,11 @@ input. It records bindings (KN ID to counterpart instance, resource, and key, wi
 and redirect state), per-field sync state, plans, and receipts. Sync state holds the last value KN
 wrote and its hash, the last counterpart value seen and its hash, and the field owner. Each mapped
 export field is owned by `kn` (KN may write it) or by the `counterpart` (KN only reads it). One KN
-object can be bound to several resources of one counterpart, once to each. Ownership is declared
-per counterpart resource, and no field of a resource has two owners.
+object can be bound to several resources of one counterpart, once to each. An observation of that
+object, such as one price break or one parameter, is bound beside that KN ID by the series of its
+conditions, so several observations of one subject each bind once. A parameter template has no KN
+ID. It is bound by the attribute-dictionary field it stands for, and it does not redirect.
+Ownership is declared per counterpart resource, and no field of a resource has two owners.
 
 **Echo suppression.** When an import reads a counterpart value equal to the last value KN wrote to
 that bound field, the value is an echo of KN's own data. It confirms the binding and creates no
@@ -1661,7 +1740,8 @@ the profile's loss report.
 
 **Binding.** The exchange ledger is authoritative. Where the target release exposes model metadata,
 KN also writes its KN ID and binding version under a `kn` key in the object's metadata. A metadata
-KN ID with no matching ledger binding, such as on a duplicated InvenTree part, is a conflict.
+KN ID with no matching ledger binding, such as on an object copied together with its metadata, is a
+conflict. A copy without metadata is found by its natural key.
 
 **Import.** An instance is an `adapter_api` source with `owner_private` rights. Values the owner
 entered in InvenTree take the `owner_entered` source rank, the highest one, so they win over vendor
@@ -1783,13 +1863,24 @@ defines its contracts, rules, and sources. Sources are onboarded in this order:
 3. Natural Earth for reference country boundaries.
 4. Operator disclosures, through the curated method, for at least two of Starlink, Eutelsat
    OneWeb, SES O3b mPOWER, and Telesat Lightspeed.
+5. Direct-to-device comparators, through the curated method, for declared NB-NTN and carrier
+   direct-to-cell services and NB-NTN module prices.
+6. NOAA Space Weather Prediction Center products for space weather scales, indices, forecasts
+   and alerts.
+
+The [visibility geometry method](domains/space.md#visibility-geometry) derives satellites in view
+over each reviewed market from the CelesTrak element sets and Natural Earth boundaries.
 
 Account-based or regulatory sources (Space-Track, ESA DISCOS, UNOOSA, ITU Space Explorer) are
 optional refinements. Other catalogue sources stay candidates for later onboarding through the same
 workflow.
 
 Boundary: public, aggregate awareness only. No real-time tracking, no orbit-derived coverage or
-availability, no address-based availability checks, and no private pricing endpoints.
+availability, no address-based availability checks, and no private pricing endpoints. Visibility
+geometry is a reviewed derived statistic labeled "geometry, not service": it never becomes a
+coverage observation or an availability status, and propagated positions are not stored. Space
+weather is awareness of issued observations, forecasts and alerts; KN never issues its own
+forecast or infers a specific system's outage from an index.
 
 Evaluation:
 
@@ -1800,6 +1891,9 @@ Evaluation:
 - Tariff comparisons keep recurring and one-time amounts, country, currency, customer class, tax
   basis, and date separate.
 - Unknown values display as unknown.
+- Visibility statistics reproduce from pinned element sets, market geometry, mask, grid and method
+  version; a stale element set gives a missing reason, and no statistic reaches coverage.
+- Space weather forecasts keep their issue time and never overwrite observations.
 - A rebuild from the archive reproduces the domain.
 
 Negative result: an inaccessible source gets a documented blocker and either an approved substitute
@@ -1843,11 +1937,14 @@ over the same datasets and filters, and a drift check compares exports with the 
 
 The dashboards are:
 
-- Global SATCOM Overview;
+- Global SATCOM Overview, including a space weather panel;
 - Service and Tariff Comparison;
 - Market Coverage and Availability (map);
 - Launchers, Launches and Satellite Models;
 - Acquisition and Operations (source status, freshness, run quality, review queue).
+
+[Object dossiers](#object-dossiers) add one System Dossier page per watched satellite system,
+following the [space system profile](domains/space.md#system-dossier).
 
 [GDELT dashboards](#gdelt-dashboards) later adds the technology watch section. Every business
 dashboard shows freshness and staleness. Maps use validated PostGIS GeoJSON and work without a paid
@@ -1867,6 +1964,116 @@ Evaluation:
 Negative result: if a Superset chart cannot render mixed layers, synchronized per-layer charts
 replace it. If polygons cannot render, map acceptance is blocked and the chart choice goes to the
 owner.
+
+### Object dossiers
+
+An analyst tracking a technology wants the same facts for every object of interest, such as every
+satellite system, terminal model or chip family, without designing a new page each time. A
+reviewed watch list names the objects of an entity class, and a reviewed dossier profile declares
+the fields, relations, matrices, milestones and change window shown for that class. Follow the
+[object dossier method](object-dossiers.md). The space system profile covers about 25 satellite
+systems as its first use.
+
+A profile compiler turns each profile into one SQL projection of typed rows keyed by object,
+field, dimension and observation keys, with validity intervals. `kn dossier show` and
+`kn dossier changes` query that projection; dbt materializes the same SQL for one generic
+Superset template keyed by entity class and object ID, with native filters and URL-parameter
+drill-through. Value explanations reuse [lineage](#object-identity) and "Why this fact?". A new
+class needs a profile and fixtures, not dashboard code. The terminal-model profile is the
+second real class. Watched systems resolve to KN IDs through reviewed identity decisions.
+
+Boundary: read-only. Profiles reference registered field IDs and relations only and never derive
+values; derived columns such as a frequency band are reviewed fields of the owning domain. A
+watch-list identifier that matches no object or several objects is reported, never guessed.
+Every value carries its claim or missing reason. Values without permitted evidence show as
+"not loaded" or "restricted".
+
+Evaluation:
+
+- A fixture class and the space system profile render from one engine with no class-specific
+  code, in the CLI and in both dashboard locales with the same values and labels.
+- Unknown field IDs, sums over non-additive fields and matrix values landing in two cells are
+  rejected.
+- Every shown value explains to its claim. The change log lists only changes in its window, and
+  output is identical across two rebuilds and at a fixed as-of date.
+
+Negative result: a field that no approved source populates stays visible with its missing reason;
+a class whose profile cannot be validated is not rendered.
+
+### Topic investigations
+
+An analyst following a technology needs to decide what changed, what works under which conditions,
+and what observation could change that decision. A topic investigation is a saved, reviewed
+question profile within a domain. It is distinct from the space ontology's `Mission` class. Keep
+the overview usable without selecting one.
+
+Implement the [investigation method](topic-investigations.md) with both
+[space profiles](domains/space.md#satcom-investigations). Support question and baseline editing
+by reviewed profile revision, evidence gathering and gap review, matched comparisons, dated
+briefs, change detection and bilingual drill-down to permitted evidence and back. Briefs select
+evidence at an explicit [decision-date valid time](#selection-at-a-valid-time).
+
+Operating know-how is knowledge to gather, not an experiment to run. A know-how claim states
+that an action or configuration on a subject changes a quantity under stated conditions, such
+as enabling a direct IPv6 peer path on a satellite terminal model to lower latency. Know-how
+claims use a platform observation contract in the `evidence` schema, so rights, withdrawal,
+corrections and origins apply as for any claim. Analysts add them as curated rows with a cited
+capture, or flagged `not_archived` when the site's terms forbid one. Trust is the claim's
+verification state plus its evidence class. A `not_archived` row is never verified or canonical,
+a reported effect never becomes a measured value, and KN never runs or collects tests.
+
+Boundary: advisory only. No automatic source enablement, active network tests, account changes,
+prediction of deployment, or publication of model inference as verified evidence. Owner-private
+evidence appears only in CLI briefs and shows as restricted in every dashboard bundle. A value
+derived from any restricted operand inherits the most restrictive rights class.
+
+Evaluation:
+
+- Replay both profiles from pinned fixtures. Every conclusion resolves to its inputs, conditions,
+  review and method. A revision preserves the earlier answer. Duplicates generate no new signal.
+- Know-how claims keep their condition set and evidence class. Two copies of one report count as one
+  origin, and a reported effect never satisfies a measured threshold.
+- Pass every [space decision case](domains/space.md#decision-cases) with zero unsupported
+  promotions. A counterexample reopens only affected answers. A third fixture profile reuses
+  the same engine without a schema or dashboard fork.
+- Both locales return identical IDs and preserve date and market through drill-down and return.
+  Withdrawing permission removes protected content from every served surface, including history.
+- Replay pins identity resolution at the manifest's identity-log position, so a later merge or
+  split cannot change an earlier answer. A refresh with no new records detects effective dates,
+  expiries and deadlines.
+
+Negative result: an inconclusive or contradicted answer is useful when the brief identifies
+the limiting evidence and next discriminating check. Missing provenance or leaked data fails.
+
+### Constraint discovery
+
+Analysts need to notice when independent changes make an earlier-rejected opportunity viable, and
+to keep an honest record of what they predicted. Follow the
+[constraint discovery method](constraint-discovery.md). Reviewed mechanism cards describe how
+something might work independently of products and domains. Reviewed opportunity files state the
+thresholds a candidate must cross to beat the best evidenced option in a declared candidate set.
+Gaps recompute from evidence, and frozen forecasts are scored when their outcomes arrive.
+
+Boundary: advisory only. Opportunities, mechanisms and forecasts are reviewed records. No
+automatic promotion. Mechanisms never merge entities or transfer verification. Every frozen
+forecast that reaches an outcome is scored, and none is hidden after resolution.
+
+Evaluation:
+
+- Recover a cross-domain analogy without shared keywords. Reject a same-label decoy and
+  distinguish local adaptation from a fixed central schedule.
+- Explain every opportunity through its thresholds, operands, counterexample and next test.
+  Future observations cannot change earlier rankings.
+- Forecast scores reproduce from the ledger: Brier and log scores by forecast class with a
+  calibration table, the frozen reference forecast scored alongside, and the unscored share.
+  A forecast merged after its resolution date is rejected.
+- A reconstructed-corpus backtest compares yield with a keyword watch at equal total reviewer
+  minutes, including setup for both arms.
+
+Negative result: a backtest that is infeasible, not authorized or not independently judged
+closes negative in the [closed-research register](../impl/future-research.md) with its reason.
+A discovery advantage that does not hold is reported as unproven. Release readiness accepts a
+recorded negative for the backtest, and a narrowed release scope can defer the capability.
 
 ### GDELT ELT
 
@@ -2089,7 +2296,7 @@ Negative result: a comparison that cannot be matched is listed with its missing 
   network. Superset roles are `analyst_read`, `dashboard_author`, and `admin`.
 - **Backups.** Nightly compressed per-database backups plus globals, committed batches and
   withdrawal and purge records from `KN_RAW_ARCHIVE_DIR`, decision logs, the identity event log,
-  the exchange ledger,
+  the exchange ledger, investigation run manifests,
   and Git release artifacts. Rebuild the fetch index in `KN_RAW_INDEX_DIR` after restoring the archive.
   Copies are kept for 7 days daily and 4 weeks weekly. Proposed objectives are RPO <= 24 h and
   RTO <= 8 h, validated by a restore drill. An off-host encrypted destination is required beyond
@@ -2124,6 +2331,9 @@ Non-essential ingestion stops at 80% usage, and non-critical writes stop at 90%.
   Heavy jobs (dbt, export, inference, document extraction) never run concurrently when their
   measured sum breaks headroom.
 
+- **Core efficiency.** Compare equivalent pipelines under the [efficiency
+  protocol](core-efficiency.md#architecture-options-and-experiment). Record a decision including
+  parity, whole-job resource use and adoption costs. Retaining Python is a valid result.
 - **Performance.** On the target server, with 50k catalog rows, 100k article rows, and 1M
   observations, a warm aggregated dashboard and a map of up to 5k features each reach p95 <= 5 s,
   with 2 readers and 1 ingest running. Ingestion stays bounded with no out-of-memory failure.
@@ -2171,9 +2381,11 @@ expand/backfill/contract migration and preservation tests cover the gap.
 ### AI extraction
 
 An optional local `llama.cpp` server with CUDA under the Compose `gpu` profile proposes candidate
-claims and translations from permitted text. The model and quantization are chosen by benchmark
-and licence within the measured 16 GB VRAM. Prompts and schemas are versioned in Git, and the model
-digest, prompt revision, and settings are recorded.
+claims and translations from permitted text. For [constraint discovery](#constraint-discovery)
+it can also propose candidate mechanism role mappings and counterexamples, which stay candidates
+with input IDs and model revision and replay without inference. The model and quantization are
+chosen by benchmark and licence within the measured 16 GB VRAM. Prompts and schemas are
+versioned in Git, and the model digest, prompt revision, and settings are recorded.
 
 The service has no tools, network, SQL, secrets, or write access. Its output is validated for type,
 unit, source span, and uncertainty. Critical facts need human review. Translations are derived text
@@ -2209,16 +2421,16 @@ ready required tasks in written order before optional work.
 | 4 | `runtime-platform` | shipped | Pinned Compose database reaches healthy from empty volumes, keeps data across restart, publishes its port on loopback only, and serves integration tests on the development host | [Runtime platform](../impl/current/runtime-platform.md) |
 | 5 | `data-contracts` | planned | Contracts compile deterministically, invalid contracts fail, drift fails CI, rebuild creates every schema, loaders cannot run DDL; the integrated core/domain baseline passes before release approval | [Compiler and development rebuild](../impl/current/data-contracts.md) |
 | 6 | `ontology-taxonomy` | planned | Every proposal row is classified, identifiers are stable, invalid hierarchies are rejected, SKOS round-trips | [Semantic model, reviewed seeds and SKOS export](../impl/current/ontology-taxonomy.md) |
-| 7 | `evidence-model` | shipped | Conflict, time, provenance, update policy and replay pass; optional version-bound human verification covers every registered dataset | [Evidence contracts, canonical selection, review queue and human verification](../impl/current/evidence-model.md) |
+| 7 | `evidence-model` | planned | Conflict, time, provenance, update policy, selection at a valid time and replay pass; optional version-bound human verification covers every registered dataset | [Evidence contracts, canonical selection, review queue and human verification](../impl/current/evidence-model.md) |
 | 8 | `object-identity` | planned | KN IDs survive rebuilds; lifecycle, matching, partial-update, and lineage fixtures pass; calibrated classes meet the precision gate | [Registry, lifecycle, matching and change tracking](../impl/current/object-identity.md) |
 | 9 | `raw-archive` | shipped | WARC and blob round trips, compatible metadata reads, atomic commit, index recovery, redaction, retention, and integrity checks pass | [Archive, fetch ledger, verification and restore](../impl/current/raw-archive.md) |
 | 10 | `part-supply-model` | shipped | Every vendor coverage group maps or records an exclusion; part, variant, offer, price, and substitute fixtures pass | [Coverage matrix, supply contract and attribute dictionary](../impl/current/part-supply-model.md) |
 | 11 | `source-management` | shipped | Catalogue import, lifecycle decisions, bounded sampling, enablement validation, error mapping and onboarding fixture checks pass; run status matches fixtures | [Catalogue, crawler validation, onboarding and status](../impl/current/source-management.md) |
 | 12 | `ingestion-engine` | planned | Failure-mode fixtures yield declared statuses without cursor jumps; two rebuilds produce identical canonical tables; a prefetched package gives one snapshot from every location; auth profiles, keyed request templates and HTML pages report each failed key with its code and replay from WARC | [HTTP and curated snapshots, replay and checkpoints](../impl/current/ingestion-engine.md) |
 | 13 | `data-interchange` | shipped | Contract diffs enforce version bumps; packages reproduce and round-trip; upgrade chains and three-way sync fixtures pass | [Data interchange](../impl/current/data-interchange.md) |
-| 14 | `inventree-exchange` | planned | The target release imports deterministically; approved plans apply idempotently with read-back; schema drift blocks writes; the upgrade check classifies candidate releases; `vl-itree` passes read and write exchange | - |
+| 14 | `inventree-exchange` | shipped | The target release imports deterministically; approved plans apply idempotently with read-back; schema drift blocks writes; the upgrade check classifies candidate releases; `vl-itree` passes read and write exchange | [Schema registry, adapter profile, read import, write export and upgrade check](../impl/current/inventree-exchange.md) |
 | 15 | `obsidian-export` | planned | Fixture vault verifies hashes and links, excludes restricted rights and secrets, and reproduces identically | - |
-| 16 | `space-elt` | planned | Permitted live samples load; launch, catalog, count, and tariff semantics are never conflated; rebuild reproduces the domain | - |
+| 16 | `space-elt` | planned | Permitted live samples load; launch, catalog, count, and tariff semantics are never conflated; visibility geometry never becomes coverage; space weather forecasts keep their issue time; rebuild reproduces the domain | - |
 | 17 | `orchestration` | planned | Generated flows are deterministic; a scheduled window respects budgets; killed runs retry without duplicates | - |
 | 18 | `space-dashboards` | planned | Bilingual bundles deploy reproducibly with equal filter results; maps render licensed boundaries; SQL Lab stays read-only | - |
 | 19 | `gdelt-elt` | planned | Dictionaries carry edition and checksum; DOC queries handle caps and truncation; signals stay unverified | - |
@@ -2226,7 +2438,7 @@ ready required tasks in written order before optional work.
 | 21 | `microelectronics-elt` | planned | MPN identity, condition-bound observations, and matched-comparison exclusion fixtures pass | - |
 | 22 | `microelectronics-dashboards` | planned | Bilingual comparison bundles never rank incomparable records | - |
 | 23 | `localization` | planned | Dashboard and map keys, formatting, and screenshots pass in `en` and `uk`; text facts retain original language and optional translations | [Catalog core](../impl/current/localization.md) |
-| 24 | `operations-hardening` | planned | Restore drill, performance gate, and security suite pass on the target host with measured objectives | - |
+| 24 | `operations-hardening` | planned | Core efficiency decision, restore drill, performance gate, and security suite pass on the target host with measured objectives | - |
 | 25 | `release-readiness` | planned | Migration mode preserves data, refuses breaking changes and rebuild, freezes the interchange contract, and every evaluation has evidence | - |
 | 26 | `ai-extraction` | planned | Labeled fixtures show zero unsupported published claims within the VRAM budget; ingestion is unaffected without it | - |
 | 27 | `book-sources` | shipped | The pinned fixture package imports with page-and-span evidence and a classified reconciliation, `local-only` has no export audience, repetition is `not_modified`, and hostile packages are refused | [Book sources](../impl/current/book-sources.md) |
@@ -2235,6 +2447,9 @@ ready required tasks in written order before optional work.
 | 30 | `distedge-elt` | planned | Refused content classes are rejected before staging; condition-bound RF observations, allocation history and cited export references pass | - |
 | 31 | `distedge-dashboards` | planned | Bilingual bundles never rank incomparable records, and a jurisdiction switch changes only cited detail | - |
 | 32 | `supplier-inquiries` | planned | RFI, RFP and RFQ fixtures reproduce eligible contact lists, trace answers to requests, protect private replies and exclude expired quotes from current offers | - |
+| 33 | `topic-investigations` | planned | Replay two SATCOM topic investigations with cited decisions, matched comparisons, no unsupported promotions and equal bilingual drill-down | - |
+| 34 | `constraint-discovery` | planned | Constraint gaps recompute and explain from fixtures, frozen forecasts are scored with a proper scoring rule, and a reconstructed-corpus backtest reports yield against a keyword watch or closes negative | - |
+| 35 | `object-dossiers` | planned | Watch lists and dossier profiles render every watched object of a class from one engine in the CLI and both dashboard locales, with cited values, missing reasons and no class-specific code | - |
 
 ## Extending This Specification
 

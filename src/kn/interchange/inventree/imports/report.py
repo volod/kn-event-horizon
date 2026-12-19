@@ -108,17 +108,21 @@ def write_report(
 
 
 def _unmapped(collected: Collected) -> dict[str, dict[str, str]]:
-    """Every native field that the instance sent and KN did not read, with the reason."""
+    """Every native field KN did not read, with the reason.
+
+    The adapter profile names the fields it leaves unmapped. A listing also reports any other
+    field the instance sent. An empty listing still names the profile fields.
+    """
     result: dict[str, dict[str, str]] = {}
     for mapping in collected.adapter.resources:
         items = collected.items.get(mapping.resource, {})
         seen = {name for item in items.values() for name in item.native}
         reasons = {name: entry.reason for entry in mapping.unmapped for name in entry.native}
-        read = {mapping.key, *(item.native for item in mapping.mappings)}
+        read = {mapping.key, *(item.native for item in mapping.mappings), *mapping.semantic}
         if mapping.subject is not None:
             read |= set(mapping.subject.natives)
         result[mapping.resource] = {
             name: reasons.get(name, "Not part of the adapter profile")
-            for name in sorted(seen - read)
+            for name in sorted((seen | set(reasons)) - read)
         }
     return result

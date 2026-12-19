@@ -108,8 +108,13 @@ def _explained(
     mapped = {item.native for item in resource.mappings if item.declared}
     unmapped = [name for item in resource.unmapped for name in item.native]
     subject = () if resource.subject is None else resource.subject.natives
-    yield from _repeated([resource.key, *subject, *unmapped, *mapped], path, "explain a field once")
-    for name in sorted(listed ^ {resource.key, *subject, *unmapped, *mapped}):
+    explained = [resource.key, *subject, *unmapped, *mapped, *resource.semantic]
+    yield from _repeated(explained, path, "explain a field once")
+    known = set(explained)
+    # A semantic field that the list schema does not declare, such as supplier-part tags, is read
+    # without being a listed field.
+    extra = known - listed - set(resource.semantic)
+    for name in sorted((listed - known) | extra):
         yield problem((*path, name), "coverage", "map each listed field or give a reason")
 
 
