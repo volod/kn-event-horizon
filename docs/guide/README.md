@@ -11,3 +11,5 @@
 - [InvenTree instance setup](inventree-instance.md) covers the local `vl-itree` instance and a
   separate InvenTree node, with the KN variables, the owner checklist, the instance profile, and
   access checks.
+- [InvenTree upgrade check](inventree-upgrade.md) covers checking a candidate vl-itree release
+  and promoting it to the joint target.

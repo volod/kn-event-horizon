@@ -36,37 +36,6 @@ archive.
 
 ### InvenTree adapter and upgrade -- `inventree-exchange`
 
-#### inventree-upgrade-check
-
-InvenTree releases arrive on their own schedule. Each candidate must be checked before `vl-itree`
-or the joint target moves to it.
-
-- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
-- Agent status: CLEAR
-- Dependencies: The candidate release image, pulled by tag and digest. The candidate stack exists:
-  `make inventree-candidate-prepare RELEASE=<ref>` and its `up`, `access`, `seed`, `check`, and
-  `down` targets run a vl-itree release as instance `kn-inventree-candidate` beside the test stack
-  ([InvenTree instance setup](../guide/inventree-instance.md#candidate-stack)). The
-  [schema registry](current/inventree-exchange.md#api-schema-registry) captures and compares a
-  schema; the check also reports a change of the token format, which no schema describes.
-- User-visible outcome: `kn inventree upgrade-check --release <tag>` starts the candidate beside
-  the target, seeds it, captures and diffs its schema, runs the import and export suite against
-  it, and writes a compatibility report. The report lists the profile changes needed before
-  `vl-itree` may move.
-- Scope boundary: The command, the report, and the procedure for promoting a candidate to the joint
-  target (new snapshot, new or extended profile, version manifest, and the matching `vl-itree`
-  tag). No change to a live instance.
-- Data and artifact paths: `src/kn/interchange/inventree/upgrade.py`,
-  `$DATA_DIR/exchange/upgrade-check/<run-id>/`, `docs/guide/inventree-upgrade.md`,
-  `tests/interchange/inventree/`.
-- Execution path: Run the check with the target as its own candidate, then with a fixture
-  candidate whose schema carries planted changes.
-- Acceptance gates: The target checked against itself reports `compatible` and a passing suite.
-  The fixture candidate reports each planted change with its class and the affected profile
-  fields. A failing suite blocks promotion.
-- Documentation target: `current/inventree-exchange.md` listed in the
-  [areas index](current.md#areas).
-
 #### inventree-exchange-implementation-audit
 
 InvenTree is an uncontrolled third party, so drift, permission, and partial-failure handling must
@@ -74,11 +43,12 @@ hold before the owner's inventory depends on the adapter.
 
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: CLEAR
-- Requires: `inventree-upgrade-check`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks. The checks run against the
-  test service on the target release. `vl-itree-read-acceptance` and `vl-itree-write-acceptance`
-  stay open and are reviewed for the readiness of their inputs.
+  test service on the target release. The
+  [upgrade check](current/inventree-exchange.md#upgrade-check) is available.
+  `vl-itree-read-acceptance` and `vl-itree-write-acceptance` stay open and are reviewed for the
+  readiness of their inputs.
 - User-visible outcome: Owner instance runs start from a verified adapter. The audit record gives
   every check a result and every finding a disposition. The current-state page lists known
   limitations, and each scheduled finding is a plan task.

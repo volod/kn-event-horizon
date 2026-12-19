@@ -335,7 +335,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 def _operation_exit(command: str, status: object) -> int:
     return int(
-        status in {"purge_required", "undersized", "schema_drift"}
+        status in {"purge_required", "undersized", "schema_drift", "suite_failed", "token_changed"}
         or (command == "source" and status in {"blocked", "failed"})
     )
 

@@ -261,7 +261,8 @@ make inventree-candidate-reset
 
 The targets work like the test stack's, with the candidate's own CA, tokens, and data.
 `inventree-candidate-check` warns when the candidate reports another InvenTree or API version
-than the target.
+than the target. `kn inventree upgrade-check --release <tag>` runs those targets and writes the
+compatibility report ([InvenTree upgrade check](inventree-upgrade.md)).
 
 ## Test runs
 

@@ -1,4 +1,4 @@
-"""Operator entry for `kn inventree probe`, `schema` and `profile`."""
+"""Operator entry for `kn inventree probe`, `schema`, `profile` and `upgrade-check`."""
 
 import argparse
 import os
@@ -32,6 +32,9 @@ from kn.interchange.inventree.snapshots import (
     mapped,
     read_sealed,
 )
+from kn.interchange.inventree.upgrade import add_parser as add_upgrade_parser
+from kn.interchange.inventree.upgrade import upgrade_operation
+from kn.interchange.inventree.upgrade_stack import StackError
 from kn.interchange.ledger.errors import LedgerError
 from kn.interchange.load import load
 from kn.quality.project_root import discover_project_root
@@ -90,6 +93,7 @@ def add_parser(
         "profile_id", nargs="?", metavar="ID", help=translator.text("cli.inventree_mapping_id_help")
     )
     add_export_parsers(actions, translator)
+    add_upgrade_parser(actions, translator)
 
 
 def inventree_operation(args: argparse.Namespace) -> dict[str, object]:
@@ -103,6 +107,8 @@ def inventree_operation(args: argparse.Namespace) -> dict[str, object]:
         data_dir = root / (args.data_dir or os.environ.get("DATA_DIR") or ".data")
         if args.action in {"plan", "apply"}:
             return export_operation(args)
+        if args.action == "upgrade-check":
+            return upgrade_operation(args)
         if args.action == "probe":
             return _probe(root, data_dir, args.instance)
         return _capture(root, data_dir, args.instance)
@@ -118,7 +124,7 @@ def _declared_errors() -> Iterator[None]:
         raise InventreeError(error.reason, error.hint) from error
     except LedgerError as error:
         raise InventreeError("payload_invalid", "the exchange ledger refused a row") from error
-    except (AccessError, ReleaseError) as error:
+    except (AccessError, ReleaseError, StackError) as error:
         raise InventreeError(CONFIGURATION, str(error)) from error
 
 

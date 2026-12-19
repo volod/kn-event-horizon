@@ -5,7 +5,8 @@ exists is the [API schema registry](#api-schema-registry), which tells which Inv
 instance has and whether it still matches the reviewed target, the
 [adapter profile](#adapter-profile) that maps that API to the interchange contract, the
 [read import](#read-import) that turns an instance into KN evidence through `kn source run`, the
-[write export](#write-export) that sends an approved plan back to an instance, access
+[write export](#write-export) that sends an approved plan back to an instance, the
+[upgrade check](#upgrade-check) of a candidate vl-itree release, access
 to InvenTree instances, and KN's own stacks: a development stack, a test stack and a candidate
 stack for the upgrade check, all run from KN's clone of the pinned vl-itree release beside the
 owner's instance, a seed with a synthetic catalogue, one view-only check for any of them or a
@@ -13,15 +14,17 @@ separate node, and the profile template that records what an instance allows. Th
 `vl-itree` instance runs on the same host at `https://inventree.localhost:18443`; the owner runs
 it and KN only reads it. The
 [InvenTree instance setup guide](../../guide/inventree-instance.md) has the steps and variables.
+The [InvenTree upgrade check](../../guide/inventree-upgrade.md) has the promotion procedure.
 Records [0096](../records/0096-adhoc-inventree-dev-instance.md),
 [0098](../records/0098-inventree-exchange-inventree-test-service.md),
 [0101](../records/0101-inventree-exchange-provide-inventree-instance-access.md),
 [0103](../records/0103-inventree-exchange-inventree-schema-registry.md),
 [0105](../records/0105-inventree-exchange-inventree-adapter-profiles.md),
 [0106](../records/0106-inventree-exchange-inventree-read-import.md),
-[0107](../records/0107-adhoc-vl-itree-2-1-0.md), and
-[0108](../records/0108-inventree-exchange-inventree-dev-stack.md), and
-[0111](../records/0111-inventree-exchange-inventree-write-export.md) hold the evidence.
+[0107](../records/0107-adhoc-vl-itree-2-1-0.md),
+[0108](../records/0108-inventree-exchange-inventree-dev-stack.md),
+[0111](../records/0111-inventree-exchange-inventree-write-export.md), and
+[0112](../records/0112-inventree-exchange-inventree-upgrade-check.md) hold the evidence.
 
 ## Pinned counterpart
 
@@ -378,6 +381,39 @@ uv run pytest tests/interchange/inventree/test_write_export.py
 make test-inventree
 ```
 
+## Upgrade check
+
+`kn inventree upgrade-check --release <tag>` starts the candidate stack beside the test stack,
+seeds it, captures and diffs its schema against the reviewed target, reports a token-format
+change, runs the import and export suite, and writes a compatibility report. It never changes a
+live instance or a tracked snapshot. The
+[upgrade guide](../../guide/inventree-upgrade.md) has the promotion procedure.
+
+```bash
+source scripts/shared/common.sh && kn_load_env
+uv run kn inventree upgrade-check --release v2.1.0
+uv run pytest tests/interchange/inventree/test_upgrade_check.py
+```
+
+The report is `$DATA_DIR/exchange/upgrade-check/<run-id>/report.json`. The candidate snapshot
+sits beside it. `status` is `compatible` only when the mapped schema is `matched` or
+`compatible`, the token format matches the target, and the suite passed. Otherwise `status` is
+`schema_drift`, `token_changed`, or `suite_failed`, `promotion` is `blocked`, and the command
+exits with 1. Each mapped change names its class and the affected profile fields.
+
+The suite verifies the seed catalogue with the view-only token, lists every mapped resource,
+refuses a view-only write, and writes one company with the seed token and reads it back. A
+rerun leaves that extra company, because the suite does not delete.
+
+The target `v2.1.0` checked against itself reports `compatible`, digest
+`ca276b5dae77e2db4438d448430aa5389532a61122c8a01da13dc8f9122c082d`, token `v2`, and a passing
+suite. `tests/interchange/inventree/test_upgrade_check.py` plants the schema-change fixtures on
+the target snapshot and checks that a failing suite blocks promotion.
+
+The code is `src/kn/interchange/inventree/upgrade.py`, `upgrade_report.py`, `upgrade_stack.py`,
+and `upgrade_suite.py`. The candidate instance profile is
+`interchange/inventree/instances/kn-inventree-candidate.yaml`.
+
 ## Instance access
 
 | Target | Effect |
@@ -413,6 +449,8 @@ ten resources, no stock. It names the import's parser and the reviewed schema di
 It is the same on every host and holds no path or CA fingerprint.
 `interchange/inventree/instances/kn-inventree-dev.yaml` is the development stack's profile: the
 same resources, parser and schema digest, endpoint `https://inventree-dev.localhost:48443/api/`.
+`interchange/inventree/instances/kn-inventree-candidate.yaml` is the candidate stack's profile,
+endpoint `https://inventree-candidate.localhost:38443/api/`.
 `kn.interchange.inventree.instance` reaches KN's own stacks at the profile's endpoint with the
 stack's CA and token under `$DATA_DIR/inventree-<stack>/secrets/` and reads none of the
 `KN_INVENTREE_*` variables for them, so `kn inventree probe --instance kn-inventree-dev` and
@@ -516,3 +554,7 @@ make test-inventree
   `make test-inventree`.
 - A new volume has a new internal CA and server secret. Access and seed replace a stored token
   that the instance refuses.
+- The upgrade check leaves the candidate stack running and does not delete the company that its
+  suite writes. Stop the stack with `make inventree-candidate-down`. The suite is the seed
+  catalogue, the mapped lists, a refused view-only write, and one seed write with read-back; the
+  full import of an enabled source stays on the test stack.
