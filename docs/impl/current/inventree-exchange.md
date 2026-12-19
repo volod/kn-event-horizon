@@ -13,9 +13,9 @@ owner's instance, a seed with a synthetic catalogue, one access check for any of
 separate node, and the profile template that records what an instance allows. The owner's
 `vl-itree` instance runs on the same host at `https://inventree.localhost:18443`; the owner runs
 it. Its profile is enabled and write-approved, the first read import archived an empty
-catalogue, and `make inventree-write-access` grants the approved write roles on that local
-instance. The [InvenTree instance setup guide](../../guide/inventree-instance.md) has the steps
-and variables.
+catalogue, the approved first write applied that empty plan, and `make inventree-write-access`
+grants the approved write roles on that local instance. The
+[InvenTree instance setup guide](../../guide/inventree-instance.md) has the steps and variables.
 The [InvenTree upgrade check](../../guide/inventree-upgrade.md) has the promotion procedure.
 Records [0096](../records/0096-adhoc-inventree-dev-instance.md),
 [0098](../records/0098-inventree-exchange-inventree-test-service.md),
@@ -30,9 +30,11 @@ Records [0096](../records/0096-adhoc-inventree-dev-instance.md),
 [0113](../records/0113-inventree-exchange-inventree-exchange-implementation-audit.md), the owner
 read acceptance
 [0114](../records/0114-inventree-exchange-vl-itree-read-acceptance.md), the write approval
-[0115](../records/0115-inventree-exchange-approve-inventree-write-exchange.md), and the local
+[0115](../records/0115-inventree-exchange-approve-inventree-write-exchange.md), the local
 write-access grant
-[0116](../records/0116-inventree-exchange-inventree-write-access.md) hold the evidence.
+[0116](../records/0116-inventree-exchange-inventree-write-access.md), and the owner write
+acceptance
+[0118](../records/0118-inventree-exchange-vl-itree-write-acceptance.md) hold the evidence.
 
 ## Pinned counterpart
 
@@ -419,6 +421,15 @@ drifted plan; 429 with `Retry-After`; and the budget. `test_write_export_live.py
 on the test stack with the seed token, checks the read-back, the second apply, a stopped apply that
 resumes with one object, and the refused view-only token. It runs with `make test-inventree`.
 
+The owner's `vl-itree` accepted the first write of
+[record 0118](../records/0118-inventree-exchange-vl-itree-write-acceptance.md). KN held 0 objects
+and the instance held 0 catalogue records, so the re-plan equalled the approved plan
+`c726b913de7189e94f84b437e150c08342f87be28cfe27ce3e5b94d35b8eab6a`: 0 objects, 0 conflicts, 37
+losses, estimate 2. Apply wrote 0 receipts. A second apply was a no-op and left the ledger
+unchanged. The re-import `e15c36a6-54fd-4677-81b9-4acef901f6c9` listed every allowlisted resource
+as empty, used 12 of 500 requests, kept 0 KN IDs and 0 bindings, and listed 50 unmapped native
+fields with reasons. Later exchanges use the same `plan` and `apply` commands.
+
 ```bash
 source scripts/shared/common.sh && kn_load_env
 uv run pytest tests/interchange/inventree/test_write_export.py
@@ -501,7 +512,8 @@ It names the import's parser and the reviewed schema digest, and is
 [record 0114](../records/0114-inventree-exchange-vl-itree-read-acceptance.md).
 It is the same on every host and holds no path or CA fingerprint. The first import of that
 instance listed every allowlisted resource as empty, used 12 of 500 requests, and wrote 81 field
-owners to the exchange ledger. A later listing reads whatever records the owner has entered.
+owners to the exchange ledger. The approved first write applied the empty plan and left that
+ledger unchanged. A later listing reads whatever records the owner has entered.
 `interchange/inventree/instances/kn-inventree-dev.yaml` is the development stack's profile: the
 same resources, parser and schema digest, endpoint `https://inventree-dev.localhost:48443/api/`.
 `interchange/inventree/instances/kn-inventree-candidate.yaml` is the candidate stack's profile,
@@ -632,7 +644,9 @@ make test-inventree
   catalogue, the mapped lists, a refused view-only write, and one seed write with read-back; the
   full import of an enabled source stays on the test stack.
 - The owner's `vl-itree` held no catalogue records on 2026-12-19. The accepted read import
-  archived empty listings. The [identity calibration run](object-identity.md#match-calibration)
-  of [record 0117](../records/0117-object-identity-identity-match-calibration.md) found 0
+  archived empty listings. The approved first write applied that empty plan
+  ([record 0118](../records/0118-inventree-exchange-vl-itree-write-acceptance.md)). The
+  [identity calibration run](object-identity.md#match-calibration) of
+  [record 0117](../records/0117-object-identity-identity-match-calibration.md) found 0
   identifier-bearing records, so every match profile stayed review-only. `LOGIN_ENFORCE_MFA`
   was `false` on that instance.

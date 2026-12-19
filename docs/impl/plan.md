@@ -36,27 +36,6 @@ archive.
 
 ### Owner instance exchange and calibration -- `counterpart-acceptance`
 
-#### vl-itree-write-acceptance
-
-The first write into the owner's inventory must apply exactly as approved and verify itself.
-
-- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
-- Agent status: RUN NEEDED
-- Dependencies: The write approval of
-  [record 0115](records/0115-inventree-exchange-approve-inventree-write-exchange.md), and a
-  write-capable token for the `kn-exchange` user in the environment. Apply keeps the profile's
-  rate limit and budget, and an apply that stops resumes without a second object
-  ([write export](current/inventree-exchange.md#write-export)).
-- User-visible outcome: The approved first plan is applied to `vl-itree` with receipts and
-  read-back. A re-import shows the written values bound to unchanged KN IDs.
-- Scope boundary: The approved plan only. Later exchanges use the same commands.
-- Data and artifact paths: `$DATA_DIR/exchange/vl-itree/`, and the task record.
-- Execution path: Re-plan, confirm the plan equals the approved one, apply, re-import, and compare.
-- Acceptance gates: Every read-back is equal. A second apply is a no-op. KN IDs and bindings are
-  unchanged after the re-import. Any read-only or lost field is in the report.
-- Documentation target: `current/inventree-exchange.md` listed in the
-  [areas index](current.md#areas).
-
 #### inventree-category-tag-import
 
 The owner's part categories and tags say how the owner classifies parts, and an import drops them.
@@ -91,8 +70,9 @@ Verify the owner instance exchange and calibration handoff against its specifica
 
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: RUN NEEDED
-- Requires: `vl-itree-write-acceptance`, `inventree-category-tag-import`
+- Requires: `inventree-category-tag-import`
 - Dependencies: Group acceptance records, the
+  [write acceptance](records/0118-inventree-exchange-vl-itree-write-acceptance.md), the
   [calibration record](records/0117-object-identity-identity-match-calibration.md), and the
   [audit procedure](../guide/planning-workflow.md#implementation-audits).
 - User-visible outcome: The group has reproducible acceptance evidence and owned follow-up work.

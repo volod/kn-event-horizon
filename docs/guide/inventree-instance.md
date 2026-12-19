@@ -69,6 +69,8 @@ The owner runs `vl-itree` from their checkout and follows that repository's docu
 it what a separate node gives: the site URL, the CA, and the `kn-exchange` token
 ([owner checklist](#owner-checklist)). After write approval the token needs the write roles of
 [record 0115](../impl/records/0115-inventree-exchange-approve-inventree-write-exchange.md).
+The first approved plan is applied with `kn inventree apply --plan <id>`
+([record 0118](../impl/records/0118-inventree-exchange-vl-itree-write-acceptance.md)).
 On the development host they stay at the defaults above, and the local grant applies them.
 Grant and check with:
 
