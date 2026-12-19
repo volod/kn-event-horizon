@@ -335,7 +335,8 @@ uv run kn --json source validate interchange/inventree/instances/<id>.yaml
 make inventree-check INSTANCE=<id>
 ```
 
-The profile stays a `candidate`, so it records access and enables no import.
+A new profile stays a `candidate`, so it records access and enables no import. The owner's
+`vl-itree.yaml` is already enabled.
 
 ### Enable the import
 

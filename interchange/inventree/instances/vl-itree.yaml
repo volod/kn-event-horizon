@@ -96,12 +96,24 @@ monitoring:
   expected_records: {min: 0, max: 100000}
 
 rights:
-  # granted, with the review fields, once the source is enabled. Until a review says otherwise,
-  # the export policy of an InvenTree instance is owner_private.
-  permission: pending
+  terms_uri: https://github.com/volod/vl-itree
+  reviewer: source-owner
+  reviewed_at: "2026-12-19T06:20:33Z"
+  licence: Owner permission for private local read import of the vl-itree instance
+  permission: granted
+  export_policy: owner_private
+  retention_days: 365
 
 approval:
-  state: candidate
+  state: enabled
+  approver: source-owner
+  reference: vl-itree-read-acceptance-0114
+
+verification:
+  fixtures:
+    - tests/fixtures/inventree/import-570.json
+  test_report: interchange/inventree/vl-itree-import.xml
+
 
 exchange:
   # Reading only. Writing needs the owner's separate approval and its write_approval_reference.

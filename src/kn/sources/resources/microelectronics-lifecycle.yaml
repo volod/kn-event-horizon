@@ -1,3 +1,29 @@
 format: kn.source-catalogue.lifecycle.v1
-registrations: []
-decisions: []
+registrations:
+- source_id: microelectronics:vl-itree
+  label: Local vl-itree InvenTree
+  priority: P2
+  cadence: On demand
+  access_notes:
+    input: Owner InvenTree instance, read-only over verified TLS
+  approver: source-owner
+  reference: vl-itree-read-acceptance-0114
+  date: '2026-12-19'
+decisions:
+- source_id: microelectronics:vl-itree
+  state: investigating
+  approver: source-owner
+  reference: vl-itree-read-acceptance-0114
+  date: '2026-12-19'
+- source_id: microelectronics:vl-itree
+  state: approved
+  approver: source-owner
+  reference: vl-itree-read-acceptance-0114
+  date: '2026-12-19'
+  reason: Private read import of the owner's vl-itree instance under the access decision of record 0101. The owner approved importing the instance as it stands, including an empty catalogue.
+- source_id: microelectronics:vl-itree
+  state: enabled
+  approver: source-owner
+  reference: vl-itree-read-acceptance-0114
+  date: '2026-12-19'
+  profile: interchange/inventree/instances/vl-itree.yaml

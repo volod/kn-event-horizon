@@ -36,38 +36,6 @@ archive.
 
 ### Owner instance exchange and calibration -- `counterpart-acceptance`
 
-#### vl-itree-read-acceptance
-
-The owner's instance must import correctly on the target release before any write is proposed.
-
-- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
-- Agent status: RUN NEEDED
-- Dependencies: The owner's local `vl-itree` instance is up, and
-  `make inventree-check INSTANCE=vl-itree` passes
-  ([InvenTree instance setup](../guide/inventree-instance.md#the-owners-instance)). It holds
-  no data yet, so the owner enters or approves the records to import first. The
-  [read import](current/inventree-exchange.md#read-import) runs once the profile is enabled as
-  [Enable the import](../guide/inventree-instance.md#enable-the-import) describes: the catalogue
-  registration and decisions under the owner's access decision of
-  [record 0101](records/0101-inventree-exchange-provide-inventree-instance-access.md), and the
-  `owner_entered` rank override. The first run reads the metadata of every object, so the request
-  budget needs about one request per object besides the pages. The
-  [adapter audit](records/0113-inventree-exchange-inventree-exchange-implementation-audit.md)
-  found `vl-itree` on 1.7.6 with view-only access and its profile still a `candidate`.
-- User-visible outcome: An archived schema capture and a read-only import of `vl-itree`, with the
-  reviewed instance profile, and a report of losses, unmapped resources, identity matches, and
-  update-policy outcomes.
-- Scope boundary: Read-only capture and import within a request budget. No writes.
-- Data and artifact paths: `interchange/inventree/instances/vl-itree.yaml`, `$KN_RAW_ARCHIVE_DIR`,
-  `$DATA_DIR/exchange/vl-itree/<run-id>/`, and the task record.
-- Execution path: Probe, confirm the target digest, capture, and import. Then replay the import
-  without network.
-- Acceptance gates: The probe matches the target snapshot digest over verified TLS. The replay gives
-  identical KN objects. Every unmapped native field is listed with a reason. The request count stays
-  within the budget.
-- Documentation target: `current/inventree-exchange.md` listed in the
-  [areas index](current.md#areas).
-
 #### approve-inventree-write-exchange
 
 Writing KN knowledge into the owner's inventory is the owner's authorization.
@@ -75,9 +43,11 @@ Writing KN knowledge into the owner's inventory is the owner's authorization.
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Lane: HUMAN
 - Agent status: HUMAN-GATED
-- Requires: `vl-itree-read-acceptance`
-- Dependencies: An agent prepares a dry-run plan against `vl-itree` with its loss report and
-  conflicts, and proposes the export profile and field ownership. On InvenTree 1.7.6 only staff
+- Dependencies: The accepted [read import](current/inventree-exchange.md#read-import) of
+  [record 0114](records/0114-inventree-exchange-vl-itree-read-acceptance.md). An agent prepares a
+  dry-run plan against `vl-itree` with its loss report and conflicts, and proposes the export
+  profile and field ownership. The owner's instance currently holds no catalogue records, so a
+  dry run of current KN knowledge reports no counterpart objects. On InvenTree 1.7.6 only staff
   may create parameter templates, so an export profile that writes parameters needs a staff
   account or templates that the owner creates first
   ([write export](current/inventree-exchange.md#write-export)).
@@ -99,9 +69,12 @@ Match probabilities mean something only after they are measured on real records.
 - Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
 - Agent status: RUN NEEDED
 - Research: yes
-- Requires: `vl-itree-read-acceptance`
-- Dependencies: Archived authorized samples that carry authoritative identifiers, starting with the
-  `vl-itree` read import and the first vendor sources. Owner-labeled pairs are optional. The
+- Dependencies: Archived authorized samples that carry authoritative identifiers. The
+  [vl-itree read import](current/inventree-exchange.md#read-import) of
+  [record 0114](records/0114-inventree-exchange-vl-itree-read-acceptance.md) archived an empty
+  catalogue, so that archive currently holds no identifier-bearing records. Calibration starts
+  from owner records on `vl-itree` once they exist, or from the first vendor sources.
+  Owner-labeled pairs are optional. The
   [match resolution](current/object-identity.md#match-resolution) gates, including the veto by a
   disagreeing discriminating attribute, define which held-out pairs count as automatic links.
 - User-visible outcome: A calibration report per class gives precision and recall at both
@@ -174,7 +147,7 @@ Verify the owner instance exchange and calibration handoff against its specifica
 
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: RUN NEEDED
-- Requires: `vl-itree-read-acceptance`, `identity-match-calibration`, `vl-itree-write-acceptance`,
+- Requires: `identity-match-calibration`, `vl-itree-write-acceptance`,
   `inventree-category-tag-import`
 - Human prerequisites: `approve-inventree-write-exchange`
 - Dependencies: Group acceptance records and the

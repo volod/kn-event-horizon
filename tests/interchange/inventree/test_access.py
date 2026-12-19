@@ -53,7 +53,9 @@ def test_the_template_is_a_valid_read_only_candidate_without_secrets() -> None:
 def test_the_checked_in_instance_is_read_only_and_fits_any_host() -> None:
     config = load_crawler_config(PROJECT_ROOT / INSTANCES / "vl-itree.yaml")
     access = config["access"]
-    assert config["approval"] == {"state": "candidate"}
+    assert config["approval"]["state"] == "enabled"
+    assert config["rights"]["permission"] == "granted"
+    assert config["rights"]["export_policy"] == "owner_private"
     assert config["exchange"] == {"direction": "import", "field_ownership": []}
     assert access["endpoints"] == ["https://inventree.localhost:18443/api/"]
     assert "stock" not in access["adapter"]["resources"]

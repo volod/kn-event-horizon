@@ -29,7 +29,7 @@ def owner_shell(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return owner
 
 
-def test_the_development_profile_is_a_read_only_candidate_like_the_owners() -> None:
+def test_the_development_profile_is_a_read_only_candidate() -> None:
     dev = load_crawler_config(PROJECT_ROOT / INSTANCES / "kn-inventree-dev.yaml")
     owner = load_crawler_config(PROJECT_ROOT / INSTANCES / "vl-itree.yaml")
     assert dev["approval"] == {"state": "candidate"}

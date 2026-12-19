@@ -553,7 +553,10 @@ Rejected origins, blank keys and bad hashes fail with a hint that does not echo 
 takes an exclusive lock, fsyncs the file and its parent directories, and refuses a symlink on
 the path. Directories are mode `0700` and the file is mode `0600`. A trailing line without a
 newline refuses further appends. An exact duplicate line is skipped. A missing `exchange`
-directory is an empty replay.
+directory is an empty replay. Rebuild and `kn lineage` read only those directories that hold
+`ledger-v1.jsonl` under a valid counterpart id. Plans, upgrade-check reports and other files
+under `$DATA_DIR/exchange/` are left alone. A ledger under a name that is not a counterpart id
+is refused.
 
 Kinds are `binding`, `owner`, `sync`, `plan`, `operation`, `approval`, `conflict`, `receipt`,
 `intent` and `claim`. Fold keeps the latest row for each SQL natural key. `claim` and `intent` stay

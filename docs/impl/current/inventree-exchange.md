@@ -12,7 +12,8 @@ stack for the upgrade check, all run from KN's clone of the pinned vl-itree rele
 owner's instance, a seed with a synthetic catalogue, one view-only check for any of them or a
 separate node, and the profile template that records what an instance allows. The owner's
 `vl-itree` instance runs on the same host at `https://inventree.localhost:18443`; the owner runs
-it and KN only reads it. The
+it and KN only reads it. Its profile is enabled, and the first read import archived an empty
+catalogue. The
 [InvenTree instance setup guide](../../guide/inventree-instance.md) has the steps and variables.
 The [InvenTree upgrade check](../../guide/inventree-upgrade.md) has the promotion procedure.
 Records [0096](../records/0096-adhoc-inventree-dev-instance.md),
@@ -24,8 +25,10 @@ Records [0096](../records/0096-adhoc-inventree-dev-instance.md),
 [0107](../records/0107-adhoc-vl-itree-2-1-0.md),
 [0108](../records/0108-inventree-exchange-inventree-dev-stack.md),
 [0111](../records/0111-inventree-exchange-inventree-write-export.md),
-[0112](../records/0112-inventree-exchange-inventree-upgrade-check.md), and the implementation audit
-[0113](../records/0113-inventree-exchange-inventree-exchange-implementation-audit.md) hold the
+[0112](../records/0112-inventree-exchange-inventree-upgrade-check.md), the implementation audit
+[0113](../records/0113-inventree-exchange-inventree-exchange-implementation-audit.md), and the
+owner read acceptance
+[0114](../records/0114-inventree-exchange-vl-itree-read-acceptance.md) hold the
 evidence.
 
 ## Pinned counterpart
@@ -299,7 +302,9 @@ that content. JSON output adds `exchange` (bindings, echoes, loaded and skipped 
 duplicate keys) and `report`, the path of `$DATA_DIR/exchange/<instance>/<run-id>/report.json`. The
 report lists every skipped object and unread value by key and reason, the listing counts, which
 listings were complete, the allowlisted resources that are not mapped, and every native field that
-KN does not read with its reason. Its presence also tells a replay that the import reached its end.
+KN does not read with its reason. An empty listing still names the adapter profile's unmapped
+fields, so the report stays complete when the instance holds no objects. Its presence also tells a
+replay that the import reached its end.
 
 **Replay and rebuild.** A rebuild replays each `inventree-import` manifest in capture order with the
 profiles it holds. A replay of an import that ended loads exactly the records it loaded, asks the
@@ -479,9 +484,12 @@ The [instance profile template](../../guide/templates/inventree-instance.yaml) i
 `adapter_api` candidate for `kn source validate`: site URL, CA fingerprint, request budget,
 read-only direction, and the resource allowlist, which includes `supplier_price_break`.
 `interchange/inventree/instances/vl-itree.yaml` is the profile of the owner's instance: read-only,
-ten resources, no stock. It names the import's parser and the reviewed schema digest, and stays a
-`candidate`, so it enables no import until the owner's catalogue decision and rank override exist.
-It is the same on every host and holds no path or CA fingerprint.
+ten resources, no stock. It names the import's parser and the reviewed schema digest, and is
+`enabled` under the catalogue decision and `owner_entered` rank of
+[record 0114](../records/0114-inventree-exchange-vl-itree-read-acceptance.md).
+It is the same on every host and holds no path or CA fingerprint. The first import of that
+instance listed every allowlisted resource as empty, used 12 of 500 requests, and wrote 81 field
+owners to the exchange ledger. A later listing reads whatever records the owner has entered.
 `interchange/inventree/instances/kn-inventree-dev.yaml` is the development stack's profile: the
 same resources, parser and schema digest, endpoint `https://inventree-dev.localhost:48443/api/`.
 `interchange/inventree/instances/kn-inventree-candidate.yaml` is the candidate stack's profile,
@@ -609,3 +617,6 @@ make test-inventree
   suite writes. Stop the stack with `make inventree-candidate-down`. The suite is the seed
   catalogue, the mapped lists, a refused view-only write, and one seed write with read-back; the
   full import of an enabled source stays on the test stack.
+- The owner's `vl-itree` held no catalogue records on 2026-12-19. The accepted read import
+  archived empty listings, and identity calibration still needs identifier-bearing records from
+  that instance or from vendor sources. `LOGIN_ENFORCE_MFA` was `false` on that instance.
