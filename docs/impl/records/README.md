@@ -135,6 +135,7 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0118 | `vl-itree-write-acceptance` | [vl-itree write acceptance](0118-inventree-exchange-vl-itree-write-acceptance.md) |
 | 0119 | `inventree-category-tag-import` | [InvenTree category and tag import](0119-inventree-exchange-inventree-category-tag-import.md) |
 | 0120 | `counterpart-acceptance-implementation-audit` | [Counterpart acceptance audit](0120-inventree-exchange-counterpart-acceptance-implementation-audit.md) |
+| 0121 | `adhoc` SATCOM investigations, dossiers and discovery specification | [SATCOM investigations and dossiers](0121-adhoc-satcom-investigations-dossiers-specification.md) |
 
 Next unused sequence is `0121`.
 
