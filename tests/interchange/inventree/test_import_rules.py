@@ -4,6 +4,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -15,6 +16,7 @@ from kn.interchange.inventree.imports import ledger
 from kn.interchange.inventree.imports.binding_key import stated_kn_id
 from kn.interchange.inventree.imports.ledger import COPIED_METADATA, Bound, LedgerView
 from kn.interchange.inventree.imports.pages import updated_at
+from kn.interchange.inventree.imports.report import _unmapped
 from kn.interchange.inventree.imports.scope import in_scope
 from kn.interchange.inventree.imports.source import admit, require_owner_rank, reviewed_adapter
 from kn.interchange.inventree.imports.wire import wire_value
@@ -123,10 +125,17 @@ def test_the_tracked_profiles_name_the_reviewed_adapter() -> None:
     owner = load_crawler_config(ROOT / "interchange/inventree/instances/vl-itree.yaml")
     for config in (template, owner):
         assert reviewed_adapter(ROOT, config, CONTRACT) == target_profile()
-    # The owner has not enabled the import, so no rank makes its values win yet.
-    assert owner["approval"] == {"state": "candidate"}
-    with pytest.raises(CrawlerConfigError, match="sourceRank"):
-        require_owner_rank("microelectronics:vl-itree")
+    assert owner["approval"]["state"] == "enabled"
+    assert owner["approval"]["reference"] == "vl-itree-read-acceptance-0114"
+    require_owner_rank("microelectronics:vl-itree")
+
+
+def test_an_empty_listing_lists_every_profile_unmapped_field() -> None:
+    adapter = target_profile()
+    found = _unmapped(SimpleNamespace(adapter=adapter, items={}))
+    for mapping in adapter.resources:
+        expected = {name: entry.reason for entry in mapping.unmapped for name in entry.native}
+        assert found[mapping.resource] == expected
 
 
 @pytest.mark.parametrize(

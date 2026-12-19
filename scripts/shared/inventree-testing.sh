@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # Test runs against a named InvenTree stack: the seed account and catalogue, and the lifecycle of
-# a run. Source common.sh, inventree.sh, inventree-local.sh and inventree-stacks.sh, and run
-# kn_load_env first. Guide: docs/guide/inventree-instance.md, "Test runs".
+# a run. Source common.sh, inventree.sh, inventree-local.sh, inventree-release.sh and
+# inventree-stacks.sh, and run kn_load_env first. Guide: docs/guide/inventree-instance.md, "Test runs".
 
 # The test-only writer. It exists only in named stacks; kn_inventree_seed refuses any other. It is
 # staff because InvenTree 1.7.6 lets only staff create parameter templates; never superuser.
@@ -21,7 +21,7 @@ kn_inventree_stack_running() {
 }
 
 # kn_inventree_stack_server PROFILE: the server container, after checking that it belongs to the
-# named stack's Compose project, so that nothing runs in the development or owner stack.
+# named stack's Compose project, so that nothing runs in another stack, such as the owner's.
 kn_inventree_stack_server() {
   local instance dir server project
   instance="$(kn_inventree_named "$1")" || return 1

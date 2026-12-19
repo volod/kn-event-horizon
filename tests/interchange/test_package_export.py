@@ -108,14 +108,14 @@ def test_a_class_filter_keeps_only_the_named_classes() -> None:
 
 def test_the_scope_names_every_class_the_export_covered_even_without_records() -> None:
     contract = load(discover_project_root())
-    objects = sorted(key for key, spec in contract.classes_by_id.items() if spec.kind == "object")
+    covered = sorted(contract.classes_by_id)
     full = _manifest(
         build_package(
             _snapshot(), contract, _AUDIENCE, producer_instance_id="fixture", watermark=None
         )
     )
-    assert full["scope"]["classes"] == objects
-    assert {item["class"] for item in full["files"]} < set(objects)
+    assert full["scope"]["classes"] == covered
+    assert {item["class"] for item in full["files"]} < set(covered)
     empty = _manifest(
         build_package(
             Snapshot(as_of=AS_OF),
@@ -126,7 +126,7 @@ def test_the_scope_names_every_class_the_export_covered_even_without_records() -
             classes=frozenset({"core.organization", "core.price_observation", "core.unknown"}),
         )
     )
-    assert empty["scope"]["classes"] == ["core.organization"]
+    assert empty["scope"]["classes"] == ["core.organization", "core.price_observation"]
     assert empty["files"] == []
 
 

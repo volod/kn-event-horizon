@@ -1,0 +1,254 @@
+"""A dry-run export plan. Its ID is the digest of its canonical document."""
+
+from dataclasses import dataclass
+from typing import Any
+
+from kn.interchange.ledger.keys import digest
+
+# Companies and templates first, then parts the later objects point at, then those objects.
+ORDER = (
+    "company",
+    "parameter_template",
+    "part_category",
+    "part",
+    "manufacturer_part",
+    "supplier_part",
+    "supplier_price_break",
+    "parameter",
+    "attachment",
+)
+OWNER_EDIT = "owner_edit"
+TIED_RANK = "tied_rank"
+NO_PART = "no bound part; part creation is off"
+NO_CATEGORY = "category creation is off"
+NOT_OURS = "the counterpart object was not created by KN"
+CREATE_OFF = "the adapter profile does not create this resource"
+PROBE_REQUESTS = 2
+
+
+@dataclass(frozen=True, slots=True)
+class FieldChange:
+    """One KN-owned field. `before` is the counterpart value, or None when creating."""
+
+    field_id: str
+    native: str
+    owner: str
+    before: object
+    after: object
+    scale: int | None
+    carrier: str
+
+
+@dataclass(frozen=True, slots=True)
+class ObjectChange:
+    """One create or update. `wire` holds API values that are not interchange fields."""
+
+    resource: str
+    class_id: str
+    kn_id: str
+    series: str
+    action: str
+    counterpart_key: str | None
+    fields: tuple[FieldChange, ...]
+    wire: dict[str, object]
+    rights: str
+
+
+@dataclass(frozen=True, slots=True)
+class PlanConflict:
+    """A KN-owned field that apply records and does not overwrite."""
+
+    resource: str
+    class_id: str
+    kn_id: str
+    series: str
+    counterpart_key: str
+    field_id: str
+    kn_value: object
+    counterpart_value: object
+    reason: str
+    scale: int | None
+
+
+@dataclass(frozen=True, slots=True)
+class Blocked:
+    """An object the plan does not write, and why. The reason does not include the value."""
+
+    resource: str
+    kn_id: str
+    series: str
+    reason: str
+
+
+@dataclass(frozen=True, slots=True)
+class ExportPlan:
+    """The dry-run document `kn inventree plan` stores."""
+
+    instance: str
+    export_profile: str
+    adapter_profile: str
+    schema_digest: str
+    contract_version: str
+    contract_digest: str
+    objects: tuple[ObjectChange, ...]
+    conflicts: tuple[PlanConflict, ...]
+    blocked: tuple[Blocked, ...]
+    losses: tuple[dict[str, str], ...]
+    excluded_rights: int
+    estimate: dict[str, int]
+
+    def document(self) -> dict[str, Any]:
+        """The canonical body. The plan ID is its digest, so the body does not carry the ID."""
+        return {
+            "adapter_profile": self.adapter_profile,
+            "blocked": [_blocked(item) for item in self.blocked],
+            "conflicts": [_conflict(item) for item in self.conflicts],
+            "contract_digest": self.contract_digest,
+            "contract_version": self.contract_version,
+            "estimate": dict(self.estimate),
+            "excluded_rights": self.excluded_rights,
+            "export_profile": self.export_profile,
+            "instance": self.instance,
+            "losses": [dict(item) for item in self.losses],
+            "objects": [_object(item) for item in self.objects],
+            "schema_digest": self.schema_digest,
+        }
+
+    @property
+    def plan_id(self) -> str:
+        return digest(self.document())
+
+
+def plan_from_document(document: dict[str, Any]) -> ExportPlan:
+    """The plan a stored document describes. The caller has already checked its digest."""
+    objects = tuple(_load_object(item) for item in document["objects"])
+    conflicts = tuple(_load_conflict(item) for item in document["conflicts"])
+    blocked = tuple(
+        Blocked(item["resource"], item["kn_id"], item["series"], item["reason"])
+        for item in document["blocked"]
+    )
+    losses = tuple(dict(item) for item in document["losses"])
+    return ExportPlan(
+        str(document["instance"]),
+        str(document["export_profile"]),
+        str(document["adapter_profile"]),
+        str(document["schema_digest"]),
+        str(document["contract_version"]),
+        str(document["contract_digest"]),
+        objects,
+        conflicts,
+        blocked,
+        losses,
+        int(document["excluded_rights"]),
+        {str(key): int(value) for key, value in document["estimate"].items()},
+    )
+
+
+def _load_object(item: dict[str, Any]) -> ObjectChange:
+    return ObjectChange(
+        item["resource"],
+        item["class_id"],
+        item["kn_id"],
+        item["series"],
+        item["action"],
+        item["counterpart_key"],
+        tuple(_load_field(field) for field in item["fields"]),
+        dict(item["wire"]),
+        item["rights"],
+    )
+
+
+def _load_field(item: dict[str, Any]) -> FieldChange:
+    return FieldChange(
+        item["field_id"],
+        item["native"],
+        item["owner"],
+        item["before"],
+        item["after"],
+        item["scale"],
+        item["carrier"],
+    )
+
+
+def _load_conflict(item: dict[str, Any]) -> PlanConflict:
+    return PlanConflict(
+        item["resource"],
+        item["class_id"],
+        item["kn_id"],
+        item["series"],
+        item["counterpart_key"],
+        item["field_id"],
+        item["kn_value"],
+        item["counterpart_value"],
+        item["reason"],
+        item["scale"],
+    )
+
+
+def estimate_for(
+    objects: tuple[ObjectChange, ...], conflicts: tuple[PlanConflict, ...], metadata: int
+) -> dict[str, int]:
+    """Requests apply sends: a probe, each create or field write, its read-back, and the metadata
+    calls (`metadata`, a read and a write for each binding stored on an object)."""
+    field_count = sum(len(item.fields) for item in objects)
+    creates = sum(item.action == "create" for item in objects)
+    writes = field_count + creates
+    reads = field_count + len(conflicts)
+    total = PROBE_REQUESTS + writes + reads + metadata
+    return {
+        "metadata": metadata,
+        "probe": PROBE_REQUESTS,
+        "reads": reads,
+        "total": total,
+        "writes": writes,
+    }
+
+
+def _object(item: ObjectChange) -> dict[str, object]:
+    return {
+        "action": item.action,
+        "class_id": item.class_id,
+        "counterpart_key": item.counterpart_key,
+        "fields": [_field(field) for field in item.fields],
+        "kn_id": item.kn_id,
+        "resource": item.resource,
+        "rights": item.rights,
+        "series": item.series,
+        "wire": item.wire,
+    }
+
+
+def _field(item: FieldChange) -> dict[str, object]:
+    return {
+        "after": item.after,
+        "before": item.before,
+        "carrier": item.carrier,
+        "field_id": item.field_id,
+        "native": item.native,
+        "owner": item.owner,
+        "scale": item.scale,
+    }
+
+
+def _conflict(item: PlanConflict) -> dict[str, object]:
+    return {
+        "class_id": item.class_id,
+        "counterpart_key": item.counterpart_key,
+        "counterpart_value": item.counterpart_value,
+        "field_id": item.field_id,
+        "kn_id": item.kn_id,
+        "kn_value": item.kn_value,
+        "reason": item.reason,
+        "resource": item.resource,
+        "scale": item.scale,
+        "series": item.series,
+    }
+
+
+def _blocked(item: Blocked) -> dict[str, str]:
+    return {
+        "kn_id": item.kn_id,
+        "reason": item.reason,
+        "resource": item.resource,
+        "series": item.series,
+    }

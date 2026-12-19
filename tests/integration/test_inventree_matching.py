@@ -256,6 +256,32 @@ def test_a_copied_part_is_a_conflict_and_changes_nothing(
     assert active["6"] == bound["manufacturer_part", "4"], "the second object takes over"
 
 
+def test_a_part_copy_with_a_bound_kn_id_and_no_manufacturer_part_is_a_conflict(
+    import_engine: sa.Engine,
+    instance_profile: ProfileFile,
+    instance_site: InstanceSite,
+    imported: Runner,
+) -> None:
+    imported()
+    bound = {
+        (row.resource, row.counterpart_key): row.kn_id
+        for row in current_ledger(instance_profile).bindings
+    }
+    before = signature(import_engine)
+    # A copy that carries the metadata but none of the manufacturer parts, as a data import makes.
+    copied = instance_site.add("part", like=1, IPN="KN-COPY-0001", name="Copied part")
+    block = {"kn": {"kn_id": bound["part", "1"], "binding_version": "1"}}
+    instance_site.metadata["part", copied["pk"]] = block
+    result = imported()
+    assert result["status"] == "partial"
+    assert result["exchange"]["duplicates"] == [f"part:{copied['pk']}"]
+    assert objects(import_engine) == before["objects"]
+    rows = current_ledger(instance_profile)
+    assert [(row.counterpart_key, row.other_counterpart_key) for row in rows.conflicts] == [
+        (str(copied["pk"]), "1")
+    ]
+
+
 def test_a_name_match_waits_for_a_person_and_then_loads(
     import_engine: sa.Engine,
     instance_profile: ProfileFile,

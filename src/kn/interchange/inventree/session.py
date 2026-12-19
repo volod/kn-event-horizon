@@ -10,6 +10,7 @@ import time
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from decimal import Decimal
 from types import TracebackType
 from typing import Any, Protocol, Self
 from urllib.parse import urlencode
@@ -39,7 +40,15 @@ HEADERS = {
 }
 OK_ONLY = frozenset({200})
 OK_OR_ABSENT = frozenset({200, 404})
+# A create answers 201. A patch or a read answers 200.
+WRITTEN = frozenset({200, 201})
 RETRIED = frozenset({"transient_network", "rate_limited"})
+# A create that timed out or failed on the server may have landed, so only a refusal before the
+# work (429) is sent again. A read or a field update gives the same result when repeated.
+REPEATABLE = frozenset({"GET", "PATCH"})
+REFUSED = "rate_limited"
+BAD_REQUEST = 400
+LOCKED = 409
 MAX_RETRIES = 4
 # A longer Retry-After ends the run; the next one starts after the pause.
 MAX_WAIT_SECONDS = 120.0
@@ -139,24 +148,50 @@ class Connection:
     ) -> Reply:
         """One GET. `absent` also accepts HTTP 404 as the answer that an object does not exist."""
         url = self.instance.url + path + (f"?{urlencode(params)}" if params else "")
-        headers = {"Authorization": f"Token {self._token}"} if authenticated else {}
         accepted = OK_OR_ABSENT if absent else OK_ONLY
+        return self._send("GET", url, None, authenticated=authenticated, accepted=accepted)
+
+    def submit(self, method: str, path: str, body: Mapping[str, object] | None = None) -> Reply:
+        """One JSON write or read. A transient failure is retried when a budget is set."""
+        content = (
+            None
+            if body is None
+            else json.dumps(body, ensure_ascii=True, default=_encode).encode("ascii")
+        )
+        return self._send(
+            method, self.instance.url + path, content, authenticated=True, accepted=WRITTEN
+        )
+
+    def _send(
+        self,
+        method: str,
+        url: str,
+        content: bytes | None,
+        *,
+        authenticated: bool,
+        accepted: frozenset[int],
+    ) -> Reply:
+        headers = {"Authorization": f"Token {self._token}"} if authenticated else {}
         for retry in range(MAX_RETRIES + 1):
             self._reserve()
             try:
-                reply = _exchange(self._http, self.instance, url, headers, accepted)
+                reply = _exchange(
+                    self._http, self.instance, method, url, headers, content, accepted
+                )
             except InstanceError as error:
-                if self.usage is None or error.code not in RETRIED or retry == MAX_RETRIES:
+                if self.usage is None or retry == MAX_RETRIES or not _retried(method, error):
                     raise
                 self.usage.defer(max(error.retry_after, backoff(retry)))
             else:
-                if self.usage is not None:
-                    self.usage.received(len(reply.body))
-                if authenticated and self._token.encode("utf-8") in reply.body:
-                    hint = "the instance repeats the token in an answer"
-                    raise InstanceError("payload_invalid", hint)
-                return reply
+                return self._checked(reply, authenticated)
         raise AssertionError("unreachable")
+
+    def _checked(self, reply: Reply, authenticated: bool) -> Reply:
+        if self.usage is not None:
+            self.usage.received(len(reply.body))
+        if authenticated and self._token.encode("utf-8") in reply.body:
+            raise InstanceError("payload_invalid", "the instance repeats the token in an answer")
+        return reply
 
     def _reserve(self) -> None:
         if self.usage is None:
@@ -165,6 +200,12 @@ class Connection:
             if delay > MAX_WAIT_SECONDS:
                 raise InstanceError("rate_limited", "the instance asks for a longer pause")
             time.sleep(delay)
+
+
+def _retried(method: str, error: InstanceError) -> bool:
+    if error.code not in RETRIED:
+        return False
+    return error.code == REFUSED or method in REPEATABLE
 
 
 def probe(instance: Instance, usage: Usage | None = None) -> Probe:
@@ -195,26 +236,30 @@ def _json(reply: Reply) -> Any:
 def _exchange(
     http: httpx.HTTPTransport,
     instance: Instance,
+    method: str,
     url: str,
     extra: dict[str, str],
+    content: bytes | None,
     accepted: frozenset[int],
 ) -> Reply:
     """One request. A refused one carries the pause that the answer asks for."""
     deadline = time.monotonic() + instance.timeout_seconds
+    headers = {**HEADERS, **extra}
+    if content is not None:
+        headers["Content-Type"] = JSON_MEDIA
     request = httpx.Request(
-        "GET",
+        method,
         url,
-        headers={**HEADERS, **extra},
+        headers=headers,
+        content=content,
         extensions={"timeout": httpx.Timeout(instance.timeout_seconds).as_dict()},
     )
     try:
         response = http.handle_request(request)
         try:
             if response.status_code not in accepted:
-                failure = response_failure(response.status_code)
-                hint = f"GET {request.url.path} answered {response.status_code}"
                 pause = retry_after(response.headers.get("retry-after", "")) or 0.0
-                raise InstanceError(failure.code, hint, pause)
+                raise _refused(request, response.status_code, pause)
             body = _body(response, instance, deadline)
         finally:
             response.close()
@@ -234,6 +279,23 @@ def _exchange(
         ),
         body,
     )
+
+
+def _refused(request: httpx.Request, status: int, pause: float) -> InstanceError:
+    """The declared code of a refused request. The hint names the call, never the answer."""
+    hint = f"{request.method} {request.url.path} answered {status}"
+    if status == LOCKED:
+        return InstanceError("permission_denied", f"{hint}: the object is locked", pause)
+    code = response_failure(status).code
+    if status == BAD_REQUEST and request.method != "GET":
+        hint += "; the instance refused the values, as it does for a locked part's parameters"
+    return InstanceError(code, hint, pause)
+
+
+def _encode(value: object) -> str:
+    if isinstance(value, Decimal):
+        return format(value, "f")
+    raise TypeError(type(value))
 
 
 def _body(response: httpx.Response, instance: Instance, deadline: float) -> bytes:

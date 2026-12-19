@@ -59,7 +59,7 @@ def capture(
     """
     run_id = str(uuid4())
     found = probe(instance, usage)
-    _archive(archive, instance, run_id, found)
+    archive_probe(archive, instance, run_id, found)
     snapshot = found.snapshot()
     path = root / snapshot_path(snapshot.api_version)
     stored = load_stored(root, snapshot.api_version)
@@ -76,7 +76,7 @@ def capture(
     return Captured(run_id, found, snapshot, path, status, comparison)
 
 
-def _archive(archive: Archive, instance: Instance, run_id: str, found: Probe) -> None:
+def archive_probe(archive: Archive, instance: Instance, run_id: str, found: Probe) -> None:
     """Commit both responses in one batch. The archive drops the Authorization header."""
     key = BatchKey(
         domain=instance.source_id.partition(":")[0],

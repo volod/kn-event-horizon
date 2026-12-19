@@ -197,7 +197,7 @@ def test_small_pages_give_the_same_import(
     assert (result["status"], result["claim_count"]) == ("success", 130)
     assert instance_site.paths()["/api/company/price-break/"] == 5
     queries = {tuple(sorted(r.url.params)) for r in instance_site.requests if r.url.params}
-    assert queries == {("limit", "offset")}
+    assert queries == {("limit", "offset"), ("limit", "offset", "tags")}
 
 
 def test_an_update_cursor_reads_only_what_changed(

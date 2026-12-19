@@ -3,7 +3,8 @@
 A resource is bound to one KN object through its interchange class. The exchange ledger keys a field
 owner by resource and field ID, so each mapped field names its default owner. Records that a
 resource also yields, such as the availability of an offer, are read only: the ledger has no
-binding for them.
+binding for them. Categories and tags have no interchange field: `semantic` names the native
+fields that an import reads as concepts and entity tags.
 """
 
 from typing import Literal, Self
@@ -133,6 +134,10 @@ class ResourceMapping(Frozen):
     metadata: tuple[FieldId, ...] = ()
     derived: tuple[Derived, ...] = ()
     unmapped: tuple[Unmapped, ...] = ()
+    # Native fields KN reads as concepts, tags, or the objects they classify.
+    semantic: tuple[Text, ...] = ()
+    # Extra list query parameters, such as tags=true.
+    query: dict[Text, Text] = Field(default_factory=dict)
 
     @property
     def class_id(self) -> str | None:

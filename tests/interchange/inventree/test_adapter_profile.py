@@ -368,6 +368,33 @@ def test_the_ledger_accepts_every_default_owner(tmp_path: Path) -> None:
     assert not any(isinstance(i, FieldOwner) and i.field_id.startswith("stock.") for i in owners)
 
 
+def test_categories_and_tags_are_semantic_reads() -> None:
+    profile = target_profile()
+    part = profile.resource("part")
+    category = profile.resource("part_category")
+    tag = profile.resource("tag")
+    offer = profile.resource("supplier_part")
+    assert part is not None and category is not None and tag is not None and offer is not None
+    assert part.semantic == ("category", "tags")
+    assert category.semantic == (
+        "name",
+        "description",
+        "parent",
+        "level",
+        "pathstring",
+        "structural",
+    )
+    assert tag.semantic == ("name", "slug")
+    assert offer.semantic == ("tags",)
+    unmapped = {
+        name for resource in profile.resources for item in resource.unmapped for name in item.native
+    }
+    assert "category" not in unmapped
+    assert not any(
+        item.resource in {"part_category", "tag"} and item.unmapped for item in profile.resources
+    )
+
+
 def test_the_profile_marks_what_a_schema_diff_cannot_check() -> None:
     assert target_profile().undeclared == (
         "supplier_part.available",

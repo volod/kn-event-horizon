@@ -42,6 +42,8 @@ MODELS = {
     "part": "part",
     "attachment": "attachment",
 }
+# InvenTree 1.7.6 omits tags on parts and supplier parts unless the request asks for them.
+TAGGED = frozenset({"part", "supplier_part"})
 
 
 class InstanceSite:
@@ -99,9 +101,10 @@ class InstanceSite:
         if path in ENDPOINTS:
             return self._page(ENDPOINTS[path], request)
         parent, _, key = path.rstrip("/").rpartition("/")
-        for item in self.objects[ENDPOINTS[parent + "/"]]:
+        resource = ENDPOINTS[parent + "/"]
+        for item in self.objects[resource]:
             if item["pk"] == int(key):
-                return _json(item)
+                return _json(_shown(resource, item, request))
         return _json({"detail": "No object matches the given query."}, 404)
 
     def _page(self, resource: str, request: httpx.Request) -> httpx.Response:
@@ -112,8 +115,19 @@ class InstanceSite:
         start, size = int(query["offset"]), int(query["limit"])
         more = start + size < len(items)
         following = str(request.url.copy_set_param("offset", str(start + size))) if more else None
-        page = {"count": len(items), "next": following, "results": items[start : start + size]}
+        page = {
+            "count": len(items),
+            "next": following,
+            "results": [_shown(resource, item, request) for item in items[start : start + size]],
+        }
         return _json(page)
+
+
+def _shown(resource: str, item: Json, request: httpx.Request) -> Json:
+    shown = dict(item)
+    if resource in TAGGED and request.url.params.get("tags") != "true":
+        shown.pop("tags", None)
+    return shown
 
 
 def _json(value: Any, status: int = 200) -> httpx.Response:

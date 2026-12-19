@@ -1,9 +1,15 @@
 """Turn selected readings into interchange records. A loss never carries the rejected value."""
 
+from decimal import Decimal
 from typing import Any
 
 from kn.interchange.errors import InterchangeError
-from kn.interchange.export.model import ObjectSnapshot, Reading
+from kn.interchange.export.model import (
+    ObjectSnapshot,
+    ObservationSnapshot,
+    Reading,
+    RelationSnapshot,
+)
 from kn.interchange.model import CONTRACT_VERSION, PURPOSES, FieldSpec, InterchangeContract
 from kn.interchange.records import record_problems
 from kn.interchange.values import provenance_problems, value_problems, verification_problems
@@ -57,6 +63,44 @@ def object_document(
     if verification is not None:
         document["verification"] = verification
     found = record_problems(document, "object_record", contract)
+    if found:
+        raise InterchangeError(found)
+    return document
+
+
+def observation_document(
+    item: ObservationSnapshot, fields: list[dict[str, Any]], contract: InterchangeContract
+) -> dict[str, Any]:
+    """One observation record. Fields that cannot be carried are already losses."""
+    document: dict[str, Any] = {
+        "class": item.class_id,
+        "contract_version": CONTRACT_VERSION,
+        "fields": fields,
+        "subject_class": item.subject_class,
+        "subject_kn_id": item.subject_kn_id,
+    }
+    found = record_problems(document, "observation_record", contract)
+    if found:
+        raise InterchangeError(found)
+    return document
+
+
+def relation_document(
+    item: RelationSnapshot, fields: list[dict[str, Any]], contract: InterchangeContract
+) -> dict[str, Any]:
+    """One relation record. The class supplies the relation type."""
+    spec = contract.classes_by_id[item.class_id]
+    document: dict[str, Any] = {
+        "class": item.class_id,
+        "contract_version": CONTRACT_VERSION,
+        "fields": fields,
+        "relation_type": spec.relation_type,
+        "source_class": item.source_class,
+        "source_kn_id": item.source_kn_id,
+        "target_class": item.target_class,
+        "target_kn_id": item.target_kn_id,
+    }
+    found = record_problems(document, "relation_record", contract)
     if found:
         raise InterchangeError(found)
     return document
@@ -156,6 +200,8 @@ def _missing(reading: Reading, reason: str) -> dict[str, Any]:
 
 def _value(reading: Reading, spec: FieldSpec) -> Any:
     value = reading.value
+    if spec.value_kind == "decimal" and isinstance(value, Decimal):
+        return format(value.normalize(), "f")
     if spec.value_kind == "decimal" and not isinstance(value, str):
         return format(value, "f")
     if spec.value_kind == "integer" and not isinstance(value, bool) and not isinstance(value, int):

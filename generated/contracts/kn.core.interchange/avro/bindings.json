@@ -50,6 +50,14 @@
     },
     {
       "kn.extensions": {
+        "fieldId": "interchange.bindings.series"
+      },
+      "kn.fieldId": "interchange.bindings.series",
+      "name": "series",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
         "fieldId": "interchange.bindings.binding_version"
       },
       "kn.fieldId": "interchange.bindings.binding_version",
@@ -179,7 +187,7 @@
       "type": "string"
     }
   ],
-  "kn.contractDigest": "655057e62974a0f4d1731df4597654fc33846282993b774d91e0b81950c27d13",
+  "kn.contractDigest": "b2ad0157e027e62b176978b95fdc158d0f037139b0467c155e779374e249a501",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {
@@ -192,6 +200,7 @@
         "interchange.bindings.class_id",
         "interchange.bindings.counterpart_key",
         "interchange.bindings.kn_id",
+        "interchange.bindings.series",
         "interchange.bindings.binding_version",
         "interchange.bindings.bound_at",
         "interchange.bindings.status",
@@ -224,7 +233,8 @@
         "fields": [
           "kn_id",
           "counterpart_id",
-          "resource"
+          "resource",
+          "series"
         ],
         "method": "btree",
         "name": "bindings_active_subject_idx",

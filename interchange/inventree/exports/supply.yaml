@@ -1,0 +1,4 @@
+# Default export profile. Part and category creation stay off until the owner enables them.
+profile_id: supply
+create_parts: false
+create_categories: false

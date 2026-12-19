@@ -146,6 +146,12 @@
         "fieldId": "interchange.bindings.rights"
       }
     },
+    "series": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "interchange.bindings.series"
+      }
+    },
     "status": {
       "enum": [
         "active",
@@ -172,6 +178,7 @@
     "class_id",
     "counterpart_key",
     "kn_id",
+    "series",
     "binding_version",
     "bound_at",
     "status",
@@ -195,6 +202,7 @@
         "interchange.bindings.class_id",
         "interchange.bindings.counterpart_key",
         "interchange.bindings.kn_id",
+        "interchange.bindings.series",
         "interchange.bindings.binding_version",
         "interchange.bindings.bound_at",
         "interchange.bindings.status",
@@ -227,7 +235,8 @@
         "fields": [
           "kn_id",
           "counterpart_id",
-          "resource"
+          "resource",
+          "series"
         ],
         "method": "btree",
         "name": "bindings_active_subject_idx",

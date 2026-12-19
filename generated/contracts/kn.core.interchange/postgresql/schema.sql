@@ -25,6 +25,7 @@ CREATE TABLE interchange.bindings (
 	class_id TEXT NOT NULL,
 	counterpart_key TEXT NOT NULL,
 	kn_id TEXT NOT NULL,
+	series TEXT NOT NULL,
 	binding_version TEXT NOT NULL,
 	bound_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	status TEXT NOT NULL,
@@ -233,7 +234,7 @@ COMMENT ON COLUMN interchange.approvals.record_version IS 'Record version of the
 
 CREATE UNIQUE INDEX bindings_active_object_idx ON interchange.bindings USING btree (counterpart_id, resource, counterpart_key) WHERE ended_at IS NULL;
 
-CREATE UNIQUE INDEX bindings_active_subject_idx ON interchange.bindings USING btree (kn_id, counterpart_id, resource) WHERE ended_at IS NULL;
+CREATE UNIQUE INDEX bindings_active_subject_idx ON interchange.bindings USING btree (kn_id, counterpart_id, resource, series) WHERE ended_at IS NULL;
 
 COMMENT ON TABLE interchange.bindings IS 'Counterpart bindings. An active binding leaves ended_at null.';
 
@@ -247,7 +248,9 @@ COMMENT ON COLUMN interchange.bindings.class_id IS 'Interchange class id of the 
 
 COMMENT ON COLUMN interchange.bindings.counterpart_key IS 'Counterpart object key';
 
-COMMENT ON COLUMN interchange.bindings.kn_id IS 'KN ID bound to the counterpart object';
+COMMENT ON COLUMN interchange.bindings.kn_id IS 'Subject KN ID; empty when the binding is a parameter template';
+
+COMMENT ON COLUMN interchange.bindings.series IS 'Observation series or template field; empty for an object';
 
 COMMENT ON COLUMN interchange.bindings.binding_version IS 'Binding generation';
 
@@ -457,7 +460,7 @@ COMMENT ON COLUMN interchange.receipts.binding_id IS 'Binding the receipt addres
 
 COMMENT ON COLUMN interchange.receipts.conflict_id IS 'Conflict cited by a conflict outcome';
 
-COMMENT ON COLUMN interchange.receipts.kn_id IS 'KN ID at receipt time';
+COMMENT ON COLUMN interchange.receipts.kn_id IS 'Subject KN ID at receipt time; empty for a parameter template';
 
 COMMENT ON COLUMN interchange.receipts.counterpart_id IS 'Counterpart instance id';
 

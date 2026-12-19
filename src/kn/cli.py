@@ -30,6 +30,7 @@ from kn.i18n import Translator
 from kn.i18n.output import render_result
 from kn.i18n.parser import OperatorParser, parse_json_option
 from kn.identity import operator
+from kn.identity.calibration.run import calibrate
 from kn.identity.journal import Journal
 from kn.identity.lifecycle_reviews import Change, Reclassification, ReviewDetails
 from kn.identity.model import Assignment, Merge, Restore, Retire, SourceKey, Split
@@ -212,9 +213,14 @@ def _identity_arguments(
         "retire": tr.text("cli.identity_retire_help"),
         "restore": tr.text("cli.identity_restore_help"),
         "reclassify": tr.text("cli.identity_reclassify_help"),
+        "calibrate": tr.text("cli.identity_calibrate_help"),
     }
     for action, description in descriptions.items():
         command = actions.add_parser(action, help=description, description=description)
+        if action == "calibrate":
+            command.add_argument("--samples", type=Path, help=tr.text("cli.identity_samples_help"))
+            command.add_argument("--run-id", help=tr.text("cli.identity_run_help"))
+            continue
         command.add_argument("kn_id", metavar="KN_ID", help=tr.text("cli.identity_id_help"))
         if action in {"show", "resolve", "history"}:
             continue
@@ -335,7 +341,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 def _operation_exit(command: str, status: object) -> int:
     return int(
-        status in {"purge_required", "undersized", "schema_drift"}
+        status in {"purge_required", "undersized", "schema_drift", "suite_failed", "token_changed"}
         or (command == "source" and status in {"blocked", "failed"})
     )
 
@@ -478,6 +484,12 @@ def _journal(args: argparse.Namespace) -> Journal:
 
 def _identity(args: argparse.Namespace, translator: Translator) -> dict[str, object]:
     journal = _journal(args)
+    if args.action == "calibrate":
+        return calibrate(
+            data_dir=journal.data_dir,
+            run_id=args.run_id,
+            sample_path=args.samples,
+        )
     if args.action in {"show", "resolve", "history"}:
         return inspect(journal, args.action, args.kn_id)
     details = ReviewDetails.model_validate(

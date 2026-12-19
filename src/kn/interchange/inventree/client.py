@@ -93,9 +93,9 @@ class Client:
             raise ClientError(f"{method} {path}: HTTP {response.status_code} {response.text[:500]}")
         return response.json()
 
-    def get(self, path: str) -> dict[str, Any]:
+    def get(self, path: str, **filters: str | int) -> dict[str, Any]:
         """GET one object."""
-        result: dict[str, Any] = self._call("GET", path)
+        result: dict[str, Any] = self._call("GET", path, params=filters)
         return result
 
     def info(self) -> dict[str, Any]:
@@ -122,4 +122,9 @@ class Client:
     def create(self, path: str, body: dict[str, Any]) -> dict[str, Any]:
         """POST a new object and return it."""
         result: dict[str, Any] = self._call("POST", path, json=body)
+        return result
+
+    def update(self, path: str, body: dict[str, Any]) -> dict[str, Any]:
+        """PATCH an object and return it."""
+        result: dict[str, Any] = self._call("PATCH", path, json=body)
         return result

@@ -1,10 +1,13 @@
 # Object Identity
 
 The identity storage contract, durable journal, deterministic replay with incremental writes,
-reviewed lifecycle commands, profile-driven matcher, field-level partial-update tracking and the
-[lineage lookup](#lineage-lookup) are available and passed the
+reviewed lifecycle commands, profile-driven matcher, field-level partial-update tracking,
+[match calibration](#match-calibration) and the [lineage lookup](#lineage-lookup) are available
+and passed the
 [object identity audit](../records/0049-object-identity-object-identity-implementation-audit.md).
-Real-record calibration remains in the [plan](../plan.md).
+The first authorized calibration run left every class review-only; see
+[record 0117](../records/0117-object-identity-identity-match-calibration.md) and the
+[closed-research register](../future-research.md).
 
 ## Operator lifecycle commands
 
@@ -23,6 +26,7 @@ projection.
 | `identity retire KN_ID` | Retire the object and close its current links. |
 | `identity restore KN_ID` | Return a retired object without a successor to the active state. Closed links remain historical. |
 | `identity reclassify KN_ID ENTITY_CLASS --anchor-source SOURCE --anchor-key KEY` | Retire the old ID and mint a new-class successor in one event. Use an anchoring source key that has never minted an object. Current holdings move to the successor. |
+| `identity calibrate [--samples PATH] [--run-id ID]` | Measure each class profile on held-out authorized samples and write `$DATA_DIR/identity-eval/<run-id>/`. |
 
 Each mutation requires `--request-id`, `--performed-at` (an ISO 8601 instant with offset),
 `--reason` and `--evidence` (a supporting reference). Review the displayed proposal on the
@@ -213,6 +217,35 @@ version, reruns the comparators on the recorded inputs, and reproduces the score
 Exact shortcuts record the matched identifier or source key, with a weight and score of zero and
 a probability of one. The pure `matching.resolve.resolve` API computes a decision over a supplied
 state without writing.
+
+## Match calibration
+
+`kn identity calibrate` writes a per-class report under `$DATA_DIR/identity-eval/<run-id>/`.
+Without `--samples`, the run reads the identity journal and the latest archived InvenTree import
+of each enabled source. `--samples` takes a JSON Lines file of calibration samples. The report
+gives precision and recall at the review and link thresholds, auto-link precision and recall
+under the [match resolution](#match-resolution) gates, and calibration error in ten probability
+bands. Fitted Fellegi-Sunter weights are scored on held-out folds and recorded beside the
+shipped profile; the run never rewrites a profile. A class meets the gate only when auto-link
+precision is at least 0.99 on at least 200 held-out positive pairs. Marking a profile
+`calibrated` remains a reviewed profile edit that cites the report.
+
+Ground truth is a pair that shares an authoritative identifier, or a reviewer `same_as` label.
+Those identifiers are masked before scoring. Records that carry identifiers and belong to
+different proven components are negatives. The InvenTree development, test and candidate stacks
+are synthetic and are not calibration samples.
+
+A journal identifier names its object, not the record that stated it, so a journal sample carries
+the authoritative identifiers of the object its record links to. An object that holds or ever held
+a `scored_match` link gives none of its records an identifier: that link was decided by the scores
+under measurement, and its record may have brought identifiers of its own. Such records stay in
+the run as unlabeled samples. An archived InvenTree listing gives each record its own natural key
+instead (`tests/identity/test_calibration_journal.py`, `tests/identity/test_calibration.py`).
+
+The run `0117-identity-match-calibration` replayed the enabled `vl-itree` imports and the empty
+identity journal. Live `vl-itree` still held 0 objects in every allowlisted resource, so every
+class had 0 held-out positive pairs and stayed `review_only`. Exact authoritative keys still
+link. See [record 0117](../records/0117-object-identity-identity-match-calibration.md).
 
 ## Partial-update tracking
 
@@ -501,6 +534,16 @@ and the [evidence model audit](../records/0053-evidence-model-evidence-model-imp
   After a split with several successors, fact refresh leaves its claims unattributed. Lineage
   reports `claim_successor_missing` to an unrestricted audience when no direct link places a legacy
   claim or when a recorded parent link and any replacement link fail to identify a successor.
+- No class profile is calibrated. The authorized archives currently hold no identifier-bearing
+  records, so scored matches stay in review. Reopen calibration when an enabled source supplies
+  at least 200 held-out positive pairs for a class whose records keep scorable attributes after
+  masking.
+- An InvenTree listing cannot calibrate manufacturer parts, supplier offers, orderable variants or
+  document references. Their samples hold only the attributes of their natural key (manufacturer
+  and MPN, supplier and SKU, part and packaging, URI), which masking removes, so nothing is left
+  to score. Their keys are scoped to company records of one instance, so positive pairs come only
+  from duplicates inside that instance. Organizations keep their name and domain. Reopen when a
+  source supplies identity attributes beyond those keys, such as package code or GTIN.
 
 Acceptance evidence is retained in
 [record 0033](../records/0033-object-identity-identity-registry-contracts.md),
@@ -512,5 +555,7 @@ Acceptance evidence is retained in
 [record 0047](../records/0047-object-identity-object-lineage-lookup.md),
 [record 0048](../records/0048-object-identity-identity-incremental-writes.md),
 [record 0049](../records/0049-object-identity-object-identity-implementation-audit.md),
-[record 0066](../records/0066-object-identity-tracked-claim-times-and-sets.md) and
-[record 0075](../records/0075-object-identity-fragment-claims-follow-splits.md).
+[record 0066](../records/0066-object-identity-tracked-claim-times-and-sets.md),
+[record 0075](../records/0075-object-identity-fragment-claims-follow-splits.md),
+[record 0117](../records/0117-object-identity-identity-match-calibration.md) and
+[record 0120](../records/0120-inventree-exchange-counterpart-acceptance-implementation-audit.md).

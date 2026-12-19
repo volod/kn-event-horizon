@@ -97,6 +97,35 @@ def test_database_refuses_a_second_active_binding_and_a_changed_replay(
         )
         assert connection.scalar(sa.select(sa.func.count()).select_from(bindings)) == 6
         probe.rollback()
+    series = "a" * 64
+    with connection.begin_nested() as probe:
+        connection.execute(
+            bindings.insert().values(
+                **{
+                    **active,
+                    "binding_id": "e" * 64,
+                    "binding_version": "4",
+                    "counterpart_key": "break:1",
+                    "series": series,
+                }
+            )
+        )
+        with (
+            pytest.raises(IntegrityError, match="bindings_active_subject_idx"),
+            connection.begin_nested(),
+        ):
+            connection.execute(
+                bindings.insert().values(
+                    **{
+                        **active,
+                        "binding_id": "f" * 64,
+                        "binding_version": "5",
+                        "counterpart_key": "break:2",
+                        "series": series,
+                    }
+                )
+            )
+        probe.rollback()
     owners = tables["field_owners"]
     owner = dict(connection.execute(sa.select(owners).limit(1)).mappings().one())
     with pytest.raises(IntegrityError), connection.begin_nested():

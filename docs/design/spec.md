@@ -118,6 +118,17 @@ plan for 8-16 logical cores and confirm by measurement.
 
 ## Architecture
 
+The [core efficiency study](core-efficiency.md) evaluates bounded compute stages independently
+of orchestration and model choice. Contracts and replay fixtures define equivalent behavior
+across runtimes. Python remains the supported implementation pending end-to-end evidence.
+
+[Topic missions](#topic-missions) connect the domain overview to a decision. Versioned question
+profiles in Git select existing domain identities, observations and evidence. The engine records
+review decisions and input manifests alongside the evidence they interpret. dbt projects
+permitted results into analytics for Superset. The CLI uses the same selection and explanation
+rules. A new topic adds a profile and fixtures. New physical quantities or sources go through
+the owning domain contracts and normal source onboarding.
+
 ```text
  Git (reviewed)                                   Durable runtime inputs
  contracts, interchange contract versions,        $KN_RAW_ARCHIVE_DIR: captures, tombstones
@@ -1566,8 +1577,11 @@ input. It records bindings (KN ID to counterpart instance, resource, and key, wi
 and redirect state), per-field sync state, plans, and receipts. Sync state holds the last value KN
 wrote and its hash, the last counterpart value seen and its hash, and the field owner. Each mapped
 export field is owned by `kn` (KN may write it) or by the `counterpart` (KN only reads it). One KN
-object can be bound to several resources of one counterpart, once to each. Ownership is declared
-per counterpart resource, and no field of a resource has two owners.
+object can be bound to several resources of one counterpart, once to each. An observation of that
+object, such as one price break or one parameter, is bound beside that KN ID by the series of its
+conditions, so several observations of one subject each bind once. A parameter template has no KN
+ID. It is bound by the attribute-dictionary field it stands for, and it does not redirect.
+Ownership is declared per counterpart resource, and no field of a resource has two owners.
 
 **Echo suppression.** When an import reads a counterpart value equal to the last value KN wrote to
 that bound field, the value is an echo of KN's own data. It confirms the binding and creates no
@@ -1661,7 +1675,8 @@ the profile's loss report.
 
 **Binding.** The exchange ledger is authoritative. Where the target release exposes model metadata,
 KN also writes its KN ID and binding version under a `kn` key in the object's metadata. A metadata
-KN ID with no matching ledger binding, such as on a duplicated InvenTree part, is a conflict.
+KN ID with no matching ledger binding, such as on an object copied together with its metadata, is a
+conflict. A copy without metadata is found by its natural key.
 
 **Import.** An instance is an `adapter_api` source with `owner_private` rights. Values the owner
 entered in InvenTree take the `owner_entered` source rank, the highest one, so they win over vendor
@@ -1867,6 +1882,42 @@ Evaluation:
 Negative result: if a Superset chart cannot render mixed layers, synchronized per-layer charts
 replace it. If polygons cannot render, map acceptance is blocked and the chart choice goes to the
 owner.
+
+### Topic missions
+
+An analyst following a technology needs to decide what changed, what works under which conditions,
+and what observation could change that decision. A mission is a saved investigation within a
+domain, distinct from a spacecraft mission. Keep the overview usable without selecting one.
+
+Implement the [investigation method](topic-missions.md) with both
+[space profiles](domains/space.md#satcom-investigations). Support question and baseline editing
+by reviewed profile revision, evidence gathering and gap review, matched comparisons, dated
+briefs, change detection and bilingual drill-down to permitted evidence and back.
+
+Support discovery in both directions between evidence and abstract mechanisms. Follow the
+[mechanism method](topic-missions.md#discover-mechanisms-across-domains) to surface combinations
+that could remove a constraint, compare competing explanations and test predictions over time.
+Mechanisms can span missions without merging entities or transferring verification.
+
+Boundary: advisory only. No automatic source enablement, active network tests, account changes,
+prediction of deployment, or publication of model inference as verified evidence.
+
+Evaluation:
+
+- Recover a cross-domain analogy without shared keywords. Reject a same-label decoy and
+  distinguish local adaptation from a fixed central schedule. Explain every proposed opportunity
+  through its constraints, counterexample and next test. Future observations cannot affect
+  earlier rankings. Compare yield against keyword discovery at equal review cost.
+- Replay both profiles from pinned fixtures. Every conclusion resolves to its inputs, conditions,
+  review and method. A revision preserves the earlier answer. Duplicates generate no new signal.
+- Pass every [space decision case](domains/space.md#decision-cases) with zero unsupported
+  promotions. A counterexample reopens only affected answers. A third fixture profile reuses
+  the same engine without a schema or dashboard fork.
+- Both locales return identical IDs and preserve date and market through drill-down and return.
+  Withdrawing permission removes protected content from every served surface, including history.
+
+Negative result: an inconclusive or contradicted hypothesis is useful when the brief identifies
+the limiting evidence and next discriminating check. Missing provenance or leaked data fails.
 
 ### GDELT ELT
 
@@ -2124,6 +2175,9 @@ Non-essential ingestion stops at 80% usage, and non-critical writes stop at 90%.
   Heavy jobs (dbt, export, inference, document extraction) never run concurrently when their
   measured sum breaks headroom.
 
+- **Core efficiency.** Compare equivalent pipelines under the [efficiency
+  protocol](core-efficiency.md#architecture-options-and-experiment). Record a decision including
+  parity, whole-job resource use and adoption costs. Retaining Python is a valid result.
 - **Performance.** On the target server, with 50k catalog rows, 100k article rows, and 1M
   observations, a warm aggregated dashboard and a map of up to 5k features each reach p95 <= 5 s,
   with 2 readers and 1 ingest running. Ingestion stays bounded with no out-of-memory failure.
@@ -2216,7 +2270,7 @@ ready required tasks in written order before optional work.
 | 11 | `source-management` | shipped | Catalogue import, lifecycle decisions, bounded sampling, enablement validation, error mapping and onboarding fixture checks pass; run status matches fixtures | [Catalogue, crawler validation, onboarding and status](../impl/current/source-management.md) |
 | 12 | `ingestion-engine` | planned | Failure-mode fixtures yield declared statuses without cursor jumps; two rebuilds produce identical canonical tables; a prefetched package gives one snapshot from every location; auth profiles, keyed request templates and HTML pages report each failed key with its code and replay from WARC | [HTTP and curated snapshots, replay and checkpoints](../impl/current/ingestion-engine.md) |
 | 13 | `data-interchange` | shipped | Contract diffs enforce version bumps; packages reproduce and round-trip; upgrade chains and three-way sync fixtures pass | [Data interchange](../impl/current/data-interchange.md) |
-| 14 | `inventree-exchange` | planned | The target release imports deterministically; approved plans apply idempotently with read-back; schema drift blocks writes; the upgrade check classifies candidate releases; `vl-itree` passes read and write exchange | - |
+| 14 | `inventree-exchange` | shipped | The target release imports deterministically; approved plans apply idempotently with read-back; schema drift blocks writes; the upgrade check classifies candidate releases; `vl-itree` passes read and write exchange | [Schema registry, adapter profile, read import, write export and upgrade check](../impl/current/inventree-exchange.md) |
 | 15 | `obsidian-export` | planned | Fixture vault verifies hashes and links, excludes restricted rights and secrets, and reproduces identically | - |
 | 16 | `space-elt` | planned | Permitted live samples load; launch, catalog, count, and tariff semantics are never conflated; rebuild reproduces the domain | - |
 | 17 | `orchestration` | planned | Generated flows are deterministic; a scheduled window respects budgets; killed runs retry without duplicates | - |
@@ -2226,7 +2280,7 @@ ready required tasks in written order before optional work.
 | 21 | `microelectronics-elt` | planned | MPN identity, condition-bound observations, and matched-comparison exclusion fixtures pass | - |
 | 22 | `microelectronics-dashboards` | planned | Bilingual comparison bundles never rank incomparable records | - |
 | 23 | `localization` | planned | Dashboard and map keys, formatting, and screenshots pass in `en` and `uk`; text facts retain original language and optional translations | [Catalog core](../impl/current/localization.md) |
-| 24 | `operations-hardening` | planned | Restore drill, performance gate, and security suite pass on the target host with measured objectives | - |
+| 24 | `operations-hardening` | planned | Core efficiency decision, restore drill, performance gate, and security suite pass on the target host with measured objectives | - |
 | 25 | `release-readiness` | planned | Migration mode preserves data, refuses breaking changes and rebuild, freezes the interchange contract, and every evaluation has evidence | - |
 | 26 | `ai-extraction` | planned | Labeled fixtures show zero unsupported published claims within the VRAM budget; ingestion is unaffected without it | - |
 | 27 | `book-sources` | shipped | The pinned fixture package imports with page-and-span evidence and a classified reconciliation, `local-only` has no export audience, repetition is `not_modified`, and hostile packages are refused | [Book sources](../impl/current/book-sources.md) |
@@ -2235,6 +2289,7 @@ ready required tasks in written order before optional work.
 | 30 | `distedge-elt` | planned | Refused content classes are rejected before staging; condition-bound RF observations, allocation history and cited export references pass | - |
 | 31 | `distedge-dashboards` | planned | Bilingual bundles never rank incomparable records, and a jurisdiction switch changes only cited detail | - |
 | 32 | `supplier-inquiries` | planned | RFI, RFP and RFQ fixtures reproduce eligible contact lists, trace answers to requests, protect private replies and exclude expired quotes from current offers | - |
+| 33 | `topic-missions` | planned | Replay cross-domain mechanism discovery and two SATCOM investigations with cited decisions, matched comparisons, no unsupported promotions and equal bilingual drill-down | - |
 
 ## Extending This Specification
 

@@ -7,6 +7,12 @@ from kn.i18n import Translator
 
 def inventree_result(translator: Translator, result: dict[str, object]) -> str:
     """The versions and the status, or the class of a diff, with the changes that explain it."""
+    if result.get("status") == "planned":
+        return translator.text("cli.inventree_plan", **result)
+    if result.get("status") == "applied":
+        return translator.text("cli.inventree_applied", **result)
+    if "promotion" in result:
+        return _upgrade(translator, result)
     if "counts" in result:
         return _profile(translator, result)
     if "from_version" in result:
@@ -62,6 +68,42 @@ def import_lines(translator: Translator, result: dict[str, object]) -> Iterator[
 
 def _counts(values: dict[str, int]) -> str:
     return ", ".join(f"{name} {count}" for name, count in values.items())
+
+
+def _upgrade(translator: Translator, result: dict[str, object]) -> str:
+    """The candidate's status, then each schema change and the profile work it needs."""
+    suite = result["suite"]
+    assert isinstance(suite, dict)
+    passed = (
+        translator.text("cli.inventree_suite_passed")
+        if suite["passed"]
+        else translator.text("cli.inventree_suite_failed")
+    )
+    lines = [
+        translator.text("cli.inventree_upgrade", **{**result, "suite": passed}),
+    ]
+    changes = result["changes"]
+    assert isinstance(changes, list)
+    for change in changes:
+        fields = ", ".join(change["profile_fields"]) or translator.text("cli.inventree_no_profile")
+        lines.append(
+            translator.text(
+                "cli.inventree_upgrade_change",
+                classification=change["classification"],
+                item=change["key"],
+                change=change["change"],
+                fields=fields,
+            )
+        )
+        if change["classification"] != "compatible":
+            lines.append(
+                translator.text(
+                    "cli.inventree_upgrade_profile",
+                    fields=fields,
+                    action=change["action"],
+                )
+            )
+    return "\n".join(lines)
 
 
 def _profile(translator: Translator, result: dict[str, object]) -> str:

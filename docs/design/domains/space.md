@@ -175,3 +175,92 @@ Dashboards:
 The map tile provider is chosen at deployment with lawful terms and attribution, and no secret
 reaches the browser. A no-basemap fallback still shows polygons. Fixture acceptance never requires
 a paid API key.
+
+## SATCOM investigations
+
+Keep the [catalog reference](https://satcom.catalog.skylinker.io/) at the awareness level.
+Link the five dashboards to [topic missions](../topic-missions.md) by reviewed subject ID.
+A mission can span terminals, services, materials and research without duplicating the catalog.
+The following profiles are planned. External links are leads for review only.
+
+### Starlink equipment and operating decisions
+
+Track terminal generations by model, revision, firmware, interfaces, power budget, mobility,
+market and compatible service. Compare announced, orderable, delivered and field-tested status
+separately. Watch manuals, release notes, support policies, carrier offers and authorized field
+reports. Show what changed since the installed configuration and what would justify an upgrade.
+
+Disambiguate direct-to-cell access through a partner carrier, a device-to-satellite radio link,
+a peer application session without a relay, and the provider's internal route. Record endpoints,
+direction, carrier, device class, supported traffic and evidence for each segment. Leave unseen
+segments unknown. [Starlink address policy][ip] is a lead for addressing questions only.
+
+For a pair of terminals, ask whether IPv6 lowers round-trip time enough to change the application
+choice. Request anonymized paired reports from consenting operators. No endpoint addresses or
+account identifiers enter the brief.
+
+- Compare IPv4 and IPv6 within the same session mode, then peer and relay within one address
+  family. Mark unreachable combinations explicitly. Record selected transport, session logs,
+  relay region, terminal and router versions, plan, coarse geography, load and time window.
+- Match endpoints, packet size, protocol and test duration. Alternate order across repeated
+  windows. Report attempts, successes, loss, median and p95 RTT, jitter definition and spread
+  across windows. Keep failures in the reachability denominator. Never impute a latency for loss.
+- Predeclare minimum pairs, acceptable loss, required improvement and replication windows.
+  Compute paired savings as baseline minus candidate in milliseconds. Report uncertainty and
+  regressions. A faster peer session can justify testing peer mode. Neither ping nor an IPv6
+  address establishes an internal shortcut, an inter-satellite hop or a guaranteed improvement.
+
+For tariff decisions, compare staying, switching, pausing and resuming for a dated usage schedule.
+Check eligibility, region, hardware, commitment, priority, roaming, caps, proration, billing
+cutoff, effective date and reactivation conditions against applicable terms. Show a calendar
+with the next decision date and source expiry. Sum equipment, activation, recurring charges,
+usage tiers, pause or change fees and applicable tax once over the same horizon. Explain each
+line in original currency. Suppress ranking if tax basis, eligibility, currency or a required
+charge is unresolved. Present a reviewed checklist with prerequisites, expected effect,
+verification and reversal limits. Leave account actions to the subscriber.
+
+### Emerging satellite input and output
+
+Ask who can now send or receive what, with how much equipment, at what cost and reliability.
+Trace sensor or handset, access link, satellite payload, onboard processing or storage, relay,
+gateway and destination. Record direction, protocol, acknowledged delivery, return channel,
+routing authority and delay per evidenced segment. Compare continuous paths separately from
+store-and-forward delivery. A missing hop remains a gap.
+
+| Lead | What to extract | What would change the decision |
+| --- | --- | --- |
+| [Astrolight portable optical station][optical] | Reported link distance, direction, aperture, acquisition, pointing, weather, useful data and setup crew | Repeated delivered volume per available pass against a fixed station, including failed acquisition, site and backhaul costs |
+| [Hubble Network Bluetooth announcement][sensor] | Radio and firmware changes, transmit power, payload, satellite reception and receiver design | Independent end-to-end delivery rate, revisit delay, energy per delivered message, gateway requirements and service terms |
+| AI-assisted materials or engineering | Candidate material, detector, antenna or optical design, model role, physical mechanism and conventional baseline | Fabricated sample, independent measurement, environmental qualification, manufacturability and integrated link benefit |
+
+Trace the enabling result from simulation through bench, field, orbital demonstration and
+repeat operation. Record the highest evidenced stage per component and separately for the
+whole path. Keep independent replication, regulatory permission, commercial service and scale
+as separate questions. Do not infer earlier tests or general availability from a single milestone.
+
+Follow papers, supplementary data, patents, standards, filings, mission reports, independent
+trials and price lists. For an AI-designed detector, for example, connect a measured sensitivity
+change at specified wavelength, bandwidth and noise to a link budget with stated losses.
+Label any projected aperture reduction as modeled until measured. Seek thermal drift, radiation
+damage, yield and integration penalties that could erase it. Track which cost moved from the
+user to the satellite or network. Compare mass, power, specialist labor, setup time and total
+cost per successfully delivered unit at matched range, availability, volume and time horizon.
+Zero deliveries leave unit cost undefined. Show a missing denominator instead of a bargain.
+
+### Decision cases
+
+Use synthetic fixtures with pinned dates. These values are examples, never product claims.
+
+| Input | Required answer |
+| --- | --- |
+| IPv4 relay 95 ms and IPv6 peer 35 ms only | 60 ms observed difference, address-family effect unresolved, request matched peer tests |
+| Matched peer medians 40 and 38 ms in every eligible window, required saving 10 ms | 2 ms saving misses threshold even with adequate samples and loss |
+| A new model announcement and a carrier messaging trial | Neither retail availability nor broadband terminal compatibility follows |
+| Two cycles at 50 each versus two at 35 plus 40 activation, all else equal | Staying costs 100 versus 110. Unknown activation blocks ranking. A future price cannot change today's bill |
+| One optical pass copied by three outlets | One origin, no replication or all-weather availability |
+| Sensor packet received in orbit without destination receipt | Uplink reported, end-to-end delivery and return path unknown |
+| Simulated gain followed by a failed bench replication | Preserve the simulation, reopen the component forecast and dependent cost case, leave unrelated tariffs unchanged |
+
+[ip]: https://starlink.com/sk/support/article/1192f3ef-2a17-31d9-261a-a59d215629f4
+[optical]: https://astrolight.com/astrolights-suitcase-sized-alternative-to-large-optical-ground-stations-connects-to-a-satellite-2000-km-away/
+[sensor]: https://www.prweb.com/releases/hubble-network-achieves-first-ever-bluetooth-connection-to-space-302134952.html

@@ -1,0 +1,175 @@
+"""Apply one approved plan: place objects in dependency order, then read every write back.
+
+A second apply finds the receipts and sends nothing. A counterpart edit is observed and
+reviewed; it is not written over. An apply that stopped resumes (`place`).
+"""
+
+import logging
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import datetime
+
+from kn.evidence.reviews import ReviewItem
+from kn.interchange.inventree.export.model import (
+    ExportPlan,
+    FieldChange,
+    PlanConflict,
+)
+from kn.interchange.inventree.export.place import (
+    Writer,
+    bind_conflict,
+    bound_keys,
+    place,
+)
+from kn.interchange.inventree.export.review import review_items
+from kn.interchange.inventree.profiles import InventreeProfile
+from kn.interchange.ledger.keys import value_text
+from kn.interchange.ledger.model import Binding, FieldOwner, Receipt
+from kn.interchange.sync.compare import snapshot
+from kn.interchange.sync.model import Observation, Write
+from kn.interchange.sync.session import Session
+
+logger = logging.getLogger(__name__)
+__all__ = ["ApplyResult", "Writer", "apply_plan"]
+_OWNER_RANK = "owner_entered"
+_KN_RANK = "first_party"
+_TIED = "owner_entered"
+
+
+@dataclass(frozen=True, slots=True)
+class ApplyResult:
+    """What one apply changed, recorded, or left as it was."""
+
+    plan_id: str
+    receipts: tuple[Receipt, ...]
+    claims: int
+    skipped: int
+
+
+class _Calls:
+    """The sync session's counterpart for one field write, delegated to the writer."""
+
+    def __init__(self, writer: Writer, intended: str) -> None:
+        self.writer = writer
+        self.intended = intended
+
+    def write(self, resource: str, key: str, field_id: str, value: str) -> None:
+        self.writer.write(resource, key, field_id, value)
+
+    def read(self, resource: str, key: str, field_id: str) -> str:
+        return self.writer.read(resource, key, field_id, self.intended)
+
+
+def apply_plan(
+    plan: ExportPlan,
+    *,
+    session: Session,
+    writer: Writer,
+    adapter: InventreeProfile,
+    owners: tuple[FieldOwner, ...],
+    at: datetime,
+    origin: str,
+    record_reviews: Callable[[tuple[ReviewItem, ...]], None],
+) -> ApplyResult:
+    """Run the plan once. A later call with the same plan does not send it again."""
+    _own(session, owners, plan)
+    owned = {(row.resource, row.field_id) for row in owners if row.owner == "kn"}
+    keys = _shared(writer, bound_keys(session))
+    claims = _conflicts(plan, session, keys, at, origin)
+    receipts: list[Receipt] = []
+    skipped = 0
+    for item in plan.objects:
+        binding = place(item, session, writer, adapter, keys, owned, at, origin)
+        for field in item.fields:
+            if _done(session, binding, field):
+                skipped += 1
+                continue
+            calls = _Calls(writer, value_text(field.after))
+            receipts.append(session.perform(calls, _write(binding, field, at)))
+    items = review_items(plan.conflicts, at)
+    record_reviews(items)
+    logger.info(
+        "applied inventree plan %s receipts=%s claims=%s skipped=%s",
+        plan.plan_id,
+        len(receipts),
+        claims,
+        skipped,
+    )
+    return ApplyResult(plan.plan_id, tuple(receipts), claims, skipped)
+
+
+def _shared(
+    writer: Writer, keys: dict[tuple[str, str, str], str]
+) -> dict[tuple[str, str, str], str]:
+    """A writer that holds `keys` sees bindings created later in this apply."""
+    shared = getattr(writer, "keys", None)
+    if not isinstance(shared, dict):
+        return keys
+    shared.clear()
+    shared.update(keys)
+    return shared
+
+
+def _own(session: Session, owners: tuple[FieldOwner, ...], plan: ExportPlan) -> None:
+    needed = {(item.resource, field.field_id) for item in plan.objects for field in item.fields}
+    needed.update((item.resource, item.field_id) for item in plan.conflicts)
+    for owner in owners:
+        if (owner.resource, owner.field_id) in needed:
+            session.own(owner)
+
+
+def _conflicts(
+    plan: ExportPlan,
+    session: Session,
+    keys: dict[tuple[str, str, str], str],
+    at: datetime,
+    origin: str,
+) -> int:
+    count = 0
+    for item in plan.conflicts:
+        binding = bind_conflict(session, plan, item, keys, at, origin)
+        session.observe(_observation(binding, item, at))
+        count += 1
+    return count
+
+
+def _write(binding: Binding, field: FieldChange, at: datetime) -> Write:
+    before = snapshot("0", None) if field.before is None else snapshot("1", field.before)
+    return Write(
+        binding,
+        field.field_id,
+        "kn",
+        before,
+        snapshot("2", field.after),
+        at,
+        binding.rights,
+        field.scale,
+    )
+
+
+def _observation(binding: Binding, item: PlanConflict, at: datetime) -> Observation:
+    tied = item.reason != "owner_edit"
+    return Observation(
+        binding,
+        item.field_id,
+        item.kn_value,
+        item.kn_value,
+        item.counterpart_value,
+        None if tied else item.kn_value,
+        _OWNER_RANK,
+        _TIED if tied else _KN_RANK,
+        at,
+        item.scale,
+    )
+
+
+def _done(session: Session, binding: Binding, field: FieldChange) -> bool:
+    """The latest receipt of this field read the planned value back."""
+    target = (binding.resource, binding.counterpart_key, field.field_id)
+    latest = None
+    for receipt in session.rows().receipts:
+        if (receipt.resource, receipt.counterpart_key, receipt.field_id) == target:
+            latest = receipt
+    if latest is None or latest.outcome != "read_back_equal" or latest.written is None:
+        return False
+    return latest.written.value == value_text(field.after)

@@ -74,6 +74,13 @@ def kn_id(value: str, path: Location) -> list[ContractError]:
     return []
 
 
+def subject_id(value: str, path: Location) -> list[ContractError]:
+    """A subject KN ID, or empty when the row cites a parameter template."""
+    if value == "":
+        return []
+    return kn_id(value, path)
+
+
 def digest(value: str, path: Location) -> list[ContractError]:
     if _HASH.fullmatch(value) is None:
         return [problem(path, "hash", "use a SHA-256 hex digest")]
