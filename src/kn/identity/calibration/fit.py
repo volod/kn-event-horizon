@@ -4,11 +4,10 @@ import math
 from collections import defaultdict
 from collections.abc import Iterable
 
+from kn.identity.calibration.measure import SCORE_ID
 from kn.identity.calibration.model import CHANCE_MAX, CHANCE_MIN, LAPLACE, Pair
 from kn.identity.matching.scoring import prepare, score
 from kn.identity.profiles import Attribute, Profile
-
-SCORE_ID = "kn:019b76da-a800-7000-8000-000000000001"
 
 
 def fit_profile(profile: Profile, pairs: Iterable[Pair]) -> Profile:

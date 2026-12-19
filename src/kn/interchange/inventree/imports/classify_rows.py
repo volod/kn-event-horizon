@@ -1,5 +1,6 @@
 """Rows of one import's analyst crosswalks, native tags and classification tags."""
 
+import logging
 from collections.abc import Mapping
 
 from kn.contracts.diagnostics import ContractError
@@ -10,6 +11,7 @@ from kn.interchange.inventree.imports.batch import Collected, Item
 from kn.interchange.inventree.imports.matched import Matched
 from kn.interchange.inventree.imports.native import (
     CATEGORIES,
+    ORIGIN,
     TAGS,
     concept_id,
     namespace_id,
@@ -20,6 +22,7 @@ from kn.interchange.inventree.imports.scope import CATEGORY, PART, SUPPLIER_PART
 from kn.semantic.structure import Snapshot
 from kn.semantic.terms import normalized_label
 
+_LOG = logging.getLogger(__name__)
 TAG_METHOD = "InvenTree tag"
 CLASS_METHOD = "reviewed analyst crosswalk"
 UNREVIEWED = "unreviewed"
@@ -40,7 +43,7 @@ def assignments(
     extra: Snapshot = {"terms": [], "concept_mappings": [], "entity_tags": []}
     evidence: list[Evidence] = []
     known = {row["id"] for row in native["concepts"]}
-    targets = {row["id"] for row in previous.get("concepts", [])}
+    targets = _classification_concepts(previous)
     paths = _paths(collected)
     for item in crosswalks:
         _apply_crosswalk(
@@ -67,14 +70,21 @@ def _apply_crosswalk(
     adapter_digest: str,
 ) -> None:
     category = paths.get(item.pathstring)
-    if category is None:
-        return
     source_id = collected.key.source_id
-    native_id = concept_id(source_id, CATEGORIES, category)
-    if native_id not in known:
+    native_id = None if category is None else concept_id(source_id, CATEGORIES, category)
+    if category is None or native_id not in known:
+        _LOG.warning(
+            "reviewed crosswalk %r of %s names no listed category; it classifies nothing",
+            item.pathstring,
+            source_id,
+        )
         return
     if item.target_id not in targets:
-        raise ContractError(("crosswalks", item.pathstring), "crosswalk", "map to a stored concept")
+        raise ContractError(
+            ("crosswalks", item.pathstring),
+            "crosswalk",
+            "map to a stored concept of a KN classification scheme",
+        )
     native = collected.items[CATEGORY][category]
     proof = _evidence(native, source_id, f"{native.pointer}/pathstring", adapter_digest)
     evidence.append(proof)
@@ -202,6 +212,12 @@ def _evidence(item: Item, source_id: str, locator: str, adapter_digest: str) -> 
         contract_digest=adapter_digest,
         recorded_at=capture.fetched_at,
     )
+
+
+def _classification_concepts(previous: Snapshot) -> set[str]:
+    """Stored concepts of KN classification schemes: any origin except a source's own `native`."""
+    native = {row["id"] for row in previous.get("concept_schemes", []) if row["origin"] == ORIGIN}
+    return {row["id"] for row in previous.get("concepts", []) if row["scheme_id"] not in native}
 
 
 def _paths(collected: Collected) -> dict[str, str]:

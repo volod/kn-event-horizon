@@ -235,6 +235,13 @@ Those identifiers are masked before scoring. Records that carry identifiers and 
 different proven components are negatives. The InvenTree development, test and candidate stacks
 are synthetic and are not calibration samples.
 
+A journal identifier names its object, not the record that stated it, so a journal sample carries
+the authoritative identifiers of the object its record links to. An object that holds or ever held
+a `scored_match` link gives none of its records an identifier: that link was decided by the scores
+under measurement, and its record may have brought identifiers of its own. Such records stay in
+the run as unlabeled samples. An archived InvenTree listing gives each record its own natural key
+instead (`tests/identity/test_calibration_journal.py`, `tests/identity/test_calibration.py`).
+
 The run `0117-identity-match-calibration` replayed the enabled `vl-itree` imports and the empty
 identity journal. Live `vl-itree` still held 0 objects in every allowlisted resource, so every
 class had 0 held-out positive pairs and stayed `review_only`. Exact authoritative keys still
@@ -529,7 +536,14 @@ and the [evidence model audit](../records/0053-evidence-model-evidence-model-imp
   claim or when a recorded parent link and any replacement link fail to identify a successor.
 - No class profile is calibrated. The authorized archives currently hold no identifier-bearing
   records, so scored matches stay in review. Reopen calibration when an enabled source supplies
-  at least 200 held-out positive pairs for a class.
+  at least 200 held-out positive pairs for a class whose records keep scorable attributes after
+  masking.
+- An InvenTree listing cannot calibrate manufacturer parts, supplier offers, orderable variants or
+  document references. Their samples hold only the attributes of their natural key (manufacturer
+  and MPN, supplier and SKU, part and packaging, URI), which masking removes, so nothing is left
+  to score. Their keys are scoped to company records of one instance, so positive pairs come only
+  from duplicates inside that instance. Organizations keep their name and domain. Reopen when a
+  source supplies identity attributes beyond those keys, such as package code or GTIN.
 
 Acceptance evidence is retained in
 [record 0033](../records/0033-object-identity-identity-registry-contracts.md),
@@ -542,5 +556,6 @@ Acceptance evidence is retained in
 [record 0048](../records/0048-object-identity-identity-incremental-writes.md),
 [record 0049](../records/0049-object-identity-object-identity-implementation-audit.md),
 [record 0066](../records/0066-object-identity-tracked-claim-times-and-sets.md),
-[record 0075](../records/0075-object-identity-fragment-claims-follow-splits.md) and
-[record 0117](../records/0117-object-identity-identity-match-calibration.md).
+[record 0075](../records/0075-object-identity-fragment-claims-follow-splits.md),
+[record 0117](../records/0117-object-identity-identity-match-calibration.md) and
+[record 0120](../records/0120-inventree-exchange-counterpart-acceptance-implementation-audit.md).

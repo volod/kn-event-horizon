@@ -20,6 +20,9 @@ NAMESPACE_FIELDS: dict[str, tuple[str, ...]] = {
     "document.uri": ("document.uri",),
     "document.sha256": ("document.sha256",),
 }
+# Without a blocking key that both records state, each record is compared with the next records in
+# record-ID order, so a class without blocking keys still yields a bounded negative set.
+UNBLOCKED_NEIGHBOURS = 4
 
 
 def latest(samples: Iterable[Sample]) -> tuple[Sample, ...]:
@@ -95,11 +98,10 @@ def _negative_candidates(profile: Profile, rows: list[Sample]) -> list[tuple[Sam
     buckets, remaining = _blocking_buckets(profile, rows, prepared)
     if remaining:
         return _blocked_pairs(profile, buckets, prepared)
-    window = 5
     return [
         (left, right)
         for index, left in enumerate(rows)
-        for right in rows[index + 1 : index + window]
+        for right in rows[index + 1 : index + 1 + UNBLOCKED_NEIGHBOURS]
     ]
 
 

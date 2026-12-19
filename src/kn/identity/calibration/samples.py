@@ -1,4 +1,10 @@
-"""Load calibration samples from JSON Lines or from the identity journal."""
+"""Load calibration samples from JSON Lines or from the identity journal.
+
+Identifier events name the object, not the record that stated them, so a record shares the
+authoritative identifiers of its object. A scored match decides a link from the very scores under
+calibration, and its record can bring its own identifiers to the object. An object that ever held a
+scored link therefore gives no record any ground-truth identifier.
+"""
 
 import json
 from pathlib import Path
@@ -6,8 +12,10 @@ from pathlib import Path
 from kn.identity.calibration.model import Sample, parse_instant
 from kn.identity.journal import Journal
 from kn.identity.matching.observe import Key
-from kn.identity.model import Attribute, Identifier, SourceKey
+from kn.identity.model import Attribute, Identifier, Link, SourceKey
 from kn.identity.state import State
+
+SCORED_MATCH = "scored_match"
 
 
 def load_samples(path: Path) -> tuple[Sample, ...]:
@@ -31,6 +39,7 @@ def samples_from_journal(journal: Journal) -> tuple[Sample, ...]:
 
 def samples_from_state(state: State) -> tuple[Sample, ...]:
     rows: list[Sample] = []
+    scored = _scored_owners(state)
     for record in state.records.values():
         holding = state.record_link(record)
         if holding is None:
@@ -41,6 +50,8 @@ def samples_from_state(state: State) -> tuple[Sample, ...]:
         latest = max(versions, key=lambda item: (item.observed_at, item.version))
         owner = state.resolve(holding.kn_id)[0]
         attributes, identifiers = _holdings(state, owner, record)
+        if owner in scored:
+            identifiers = ()
         rows.append(
             Sample(
                 entity_class=state.objects[owner].entity_class,
@@ -52,6 +63,16 @@ def samples_from_state(state: State) -> tuple[Sample, ...]:
             )
         )
     return tuple(rows)
+
+
+def _scored_owners(state: State) -> frozenset[str]:
+    """Objects that hold, or held before a merge or unlink, a link decided by a scored match."""
+    owners: set[str] = set()
+    for holding in state.holdings.values():
+        payload = holding.event.payload
+        if isinstance(payload, Link) and payload.method == SCORED_MATCH:
+            owners.update(state.resolve(holding.kn_id))
+    return frozenset(owners)
 
 
 def _holdings(

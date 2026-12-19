@@ -1,7 +1,9 @@
 # InvenTree Exchange
 
-The [InvenTree exchange](../../design/spec.md#inventree-exchange) capability is planned. What
-exists is the [API schema registry](#api-schema-registry), which tells which InvenTree API an
+The [InvenTree exchange](../../design/spec.md#inventree-exchange) capability is shipped; the
+[counterpart acceptance audit](../records/0120-inventree-exchange-counterpart-acceptance-implementation-audit.md)
+closed it. What exists is the [API schema registry](#api-schema-registry), which tells which
+InvenTree API an
 instance has and whether it still matches the reviewed target, the
 [adapter profile](#adapter-profile) that maps that API to the interchange contract, the
 [read import](#read-import) that turns an instance into KN evidence through `kn source run`,
@@ -342,9 +344,15 @@ verification `unreviewed`.
 
 `interchange/inventree/crosswalks.yaml` holds reviewed analyst crosswalks. A row names the
 instance, the category path string, the target KN concept, the method and the review reference.
-An import never infers a mapping from a name. Only a mapped category classifies its parts: those
-parts get an entity tag of the target concept with method `reviewed analyst crosswalk`. An
-unmapped category classifies nothing. The reviewed file currently has no row. Adding a row
+An instance has at most one row per path string, and the target must be a stored concept of a KN
+classification scheme: a scheme of any origin but `native`. A file that breaks either rule is
+refused with `E_CONTRACT`. An import never infers a mapping from a name. Only a mapped category
+classifies its parts: the parts filed directly in it get an entity tag of the target concept with
+method `reviewed analyst crosswalk`. Parts in its subcategories need a row of their own. An
+unmapped category classifies nothing. A row whose path the instance no longer lists, for example
+after the owner renamed or moved the category, classifies nothing and logs a warning that names
+the path; its earlier mapping and classification tags are removed. The reviewed file currently has
+no row. Adding a row
 changes the content token, so the next import is not `not_modified`. A rebuild or a replay of an
 archive that is not already applied writes the native schemes, tags and any current crosswalk
 again. Replaying an already applied archive run stays `skipped`.
@@ -363,7 +371,7 @@ The code is `src/kn/interchange/inventree/imports/`: `source.py` (admission), `a
 source scripts/shared/common.sh && kn_load_env
 uv run pytest tests/interchange/inventree/test_import_reading.py \
   tests/interchange/inventree/test_import_rules.py \
-  tests/interchange/inventree/test_native.py
+  tests/interchange/inventree/test_native.py tests/interchange/inventree/test_crosswalks.py
 kn_db_test_env && uv run pytest tests/integration/test_inventree_import.py \
   tests/integration/test_inventree_matching.py tests/integration/test_inventree_run.py \
   tests/integration/test_inventree_categories.py
@@ -688,7 +696,12 @@ make test-inventree
   full import of an enabled source stays on the test stack.
 - The owner's `vl-itree` held no catalogue records on 2026-12-19. The accepted read import
   archived empty listings. The approved first write applied that empty plan
-  ([record 0118](../records/0118-inventree-exchange-vl-itree-write-acceptance.md)). The
+  ([record 0118](../records/0118-inventree-exchange-vl-itree-write-acceptance.md)), so no receipt,
+  read-back, binding or identity match exists from the owner's instance yet. Those paths run on
+  the test stack, on the same release with the same code, in `make test-inventree`. The
+  [audit](../records/0120-inventree-exchange-counterpart-acceptance-implementation-audit.md)
+  accepted the capability on that evidence. The first plan with objects for `vl-itree` is its
+  first real write, and apply verifies every read-back itself. The
   [identity calibration run](object-identity.md#match-calibration) of
   [record 0117](../records/0117-object-identity-identity-match-calibration.md) found 0
   identifier-bearing records, so every match profile stayed review-only. `LOGIN_ENFORCE_MFA`

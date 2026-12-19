@@ -34,29 +34,6 @@ archive.
 
 ## Implementation Tasks
 
-### Owner instance exchange and calibration -- `counterpart-acceptance`
-
-#### counterpart-acceptance-implementation-audit
-
-Verify the owner instance exchange and calibration handoff against its specification and the next consumer.
-
-- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
-- Agent status: RUN NEEDED
-- Dependencies: Group acceptance records, the
-  [category and tag import](records/0119-inventree-exchange-inventree-category-tag-import.md), the
-  [write acceptance](records/0118-inventree-exchange-vl-itree-write-acceptance.md), the
-  [calibration record](records/0117-object-identity-identity-match-calibration.md), and the
-  [audit procedure](../guide/planning-workflow.md#implementation-audits).
-- User-visible outcome: The group has reproducible acceptance evidence and owned follow-up work.
-- Scope boundary: Verify this group's outputs, failure paths and downstream compatibility.
-- Data and artifact paths: Group fixtures, the numbered audit record and the forward plan.
-- Execution path: Reconcile the authorized read and write receipts against the owner-approved
-  fields. Recompute held-out precision with authoritative identifiers masked and
-  verify the calibration decision.
-- Acceptance gates: Reproduce the member gates, run the six audit checks and record each finding
-  with evidence, severity and disposition. Fix blockers before handoff and run `make ci`.
-- Documentation target: [Current-state areas](current.md#areas).
-
 ### Space collection and replay -- `space-elt`
 
 #### space-domain-contracts
@@ -2757,14 +2734,17 @@ Leaving the development phase is the owner's decision.
 - Lane: HUMAN
 - Agent status: HUMAN-GATED
 - Requires: `review-ukrainian-terminology`, `review-space-dashboards`,
-  `counterpart-acceptance-implementation-audit`, `model-baseline-implementation-audit`,
-  `localization-implementation-audit`, `operations-hardening-implementation-audit`,
-  `vocabulary-namespace-implementation-audit`
+  `model-baseline-implementation-audit`, `localization-implementation-audit`,
+  `operations-hardening-implementation-audit`, `vocabulary-namespace-implementation-audit`
 - Dependencies: The evidence of every capability evaluation, compiled by an agent into a release
   checklist. Through their own prerequisites, these gates cover the bilingual suite, all five
-  domains' dashboards, scheduled ingestion, security, the restore drill, InvenTree exchange with
-  `vl-itree`, and identity calibration. If a newer stable InvenTree release exists at approval,
-  the upgrade check runs on it first, so the joint release ships on the newest stable release.
+  domains' dashboards, scheduled ingestion, security and the restore drill. InvenTree exchange
+  with `vl-itree` and identity calibration closed in the
+  [counterpart acceptance audit](records/0120-inventree-exchange-counterpart-acceptance-implementation-audit.md):
+  the owner catalogue was empty and every match profile stayed review-only
+  ([known limits](current/inventree-exchange.md#known-limits)). If a newer stable InvenTree
+  release exists at approval, the upgrade check runs on it first, so the joint release ships on
+  the newest stable release.
 - User-visible outcome: Approval of the release scope, or a narrowed scope with deferred
   capabilities named.
 - Scope boundary: Release decision only.
@@ -2886,8 +2866,8 @@ Listing every resource is wasteful once the instance can report its own changes.
 
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: CLEAR
-- Requires: `counterpart-acceptance-implementation-audit`
-- Dependencies: Access to `/api/audit/` for the exchange user on the target release.
+- Dependencies: Access to `/api/audit/` for the exchange user on the target release. The
+  [read import](current/inventree-exchange.md#read-import) it extends is accepted.
 - User-visible outcome: Incremental imports read the InvenTree audit log as a change feed and fetch
   only the changed objects. A periodic full listing catches missed events.
 - Scope boundary: A cursor over audit events per resource and a profile capability flag. No

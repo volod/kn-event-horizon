@@ -134,8 +134,9 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0117 | `identity-match-calibration` | [Identity match calibration](0117-object-identity-identity-match-calibration.md) |
 | 0118 | `vl-itree-write-acceptance` | [vl-itree write acceptance](0118-inventree-exchange-vl-itree-write-acceptance.md) |
 | 0119 | `inventree-category-tag-import` | [InvenTree category and tag import](0119-inventree-exchange-inventree-category-tag-import.md) |
+| 0120 | `counterpart-acceptance-implementation-audit` | [Counterpart acceptance audit](0120-inventree-exchange-counterpart-acceptance-implementation-audit.md) |
 
-Next unused sequence is `0120`.
+Next unused sequence is `0121`.
 
 [retention-record]: 0073-ingestion-engine-capture-retention-enforcement.md
 [rebuild-record]: 0074-ingestion-engine-rebuild-from-raw.md

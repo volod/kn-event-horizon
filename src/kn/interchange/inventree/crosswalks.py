@@ -4,9 +4,9 @@ No mapping is inferred from a name. An instance with no reviewed file classifies
 """
 
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Self
 
-from pydantic import Field, ValidationError
+from pydantic import Field, ValidationError, model_validator
 
 from kn.contracts.diagnostics import ContractError
 from kn.contracts.document import read_document
@@ -29,6 +29,13 @@ class Crosswalk(Frozen):
 class CrosswalkFile(Frozen):
     format: Annotated[str, Field(pattern=r"^kn\.inventree\.crosswalks\.v1$")]
     crosswalks: tuple[Crosswalk, ...] = ()
+
+    @model_validator(mode="after")
+    def one_row_per_category(self) -> Self:
+        keys = [(item.instance, item.pathstring) for item in self.crosswalks]
+        if len(keys) != len(set(keys)):
+            raise ValueError("a category has more than one reviewed crosswalk")
+        return self
 
 
 def load_crosswalks(root: Path, instance_id: str) -> tuple[Crosswalk, ...]:

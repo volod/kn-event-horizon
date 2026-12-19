@@ -120,12 +120,15 @@ and live `vl-itree` still listed 0 objects in every allowlisted resource. Every 
 review-only. Exact authoritative keys still link. The calibration command, masked pair sets and
 held-out report remain available. See
 [record 0117](records/0117-object-identity-identity-match-calibration.md) and
-[match calibration](current/object-identity.md#match-calibration).
+[match calibration](current/object-identity.md#match-calibration). The
+[counterpart acceptance audit](records/0120-inventree-exchange-counterpart-acceptance-implementation-audit.md)
+recomputed the run with the same result. It found that masking leaves InvenTree listings scorable
+attributes only for organizations, and it fixed journal samples that counted scored links as proven.
 
 ### Reopening condition
 
 An enabled source archive or the identity journal holds at least 200 held-out positive pairs
-for a class after authoritative identifiers are masked.
+for a class whose records keep scorable attributes after authoritative identifiers are masked.
 
 ### Do not re-run
 
@@ -133,3 +136,7 @@ for a class after authoritative identifiers are masked.
   are fixtures, not authorized owner or vendor records.
 - Treating an empty owner catalogue as a passed precision gate -- 0 held-out positive pairs
   cannot meet the 200-pair requirement.
+- Calibrating manufacturer parts, offers, variants or documents from InvenTree listings alone --
+  masking removes every attribute those samples hold.
+- Counting a record linked by `scored_match` as proven -- its identifiers come from the decision
+  under measurement.
