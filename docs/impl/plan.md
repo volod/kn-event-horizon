@@ -599,6 +599,159 @@ Whether the SATCOM dashboards answer the operator's questions is the owner's jud
 - Documentation target: `current/space-dashboards.md` listed in the
   [areas index](current.md#areas).
 
+### Topic investigations and evidence drill-down -- `topic-missions`
+
+#### mission-contracts
+
+Analysts need to preserve a decision and its criteria as evidence changes.
+
+- Serves: `topic-missions` -- [Topic missions](../design/spec.md#topic-missions)
+- Agent status: CLEAR
+- Execution stage: MODEL
+- Dependencies: none.
+- User-visible outcome: Versioned questions, manifests, reviews and answers replay across profile
+  revisions.
+- Scope boundary: Shared contracts and synthetic inputs only.
+- Data and artifact paths: `src/kn/contracts/`, `domains/space/missions/`, `tests/missions/`.
+- Execution path: Compile the [mission records](../design/topic-missions.md), validate profiles
+  through the CLI and round-trip fixtures.
+- Acceptance gates: Reject cycles, unknown fields and invalid units. Two revisions retain old keys
+  and answers. A third topic needs only a profile and fixtures.
+- Documentation target: `current/topic-missions.md` listed in the [areas index](current.md#areas).
+
+#### mission-evidence-review
+
+A pile of mentions hides gaps and repeated reports of one event.
+
+- Serves: `topic-missions` -- [Topic missions](../design/spec.md#topic-missions)
+- Agent status: CLEAR
+- Requires: `mission-contracts`
+- Dependencies: none.
+- User-visible outcome: Analysts can gather evidence, challenge it and queue missing observations.
+- Scope boundary: Approved archive inputs and authorized local reports only. No live collection.
+- Data and artifact paths: `src/kn/missions/`, `src/kn/cli.py`, `tests/missions/`.
+- Execution path: Implement search logs, origin grouping, review history, gap queue and source
+  onboarding handoff. Exercise CLI review and replay.
+- Acceptance gates: Copies count once. Denied, failed and empty searches differ. Unresolved
+  identities and unreviewed model output cannot support a decision. Revocation hides historical
+  derivatives.
+- Documentation target: `current/topic-missions.md` listed in the [areas index](current.md#areas).
+
+#### mission-starlink-decisions
+
+Buyers need to separate terminal upgrades, session performance and billing effects.
+
+- Serves: `topic-missions` -- [Topic missions](../design/spec.md#topic-missions)
+- Agent status: CLEAR
+- Requires: `mission-evidence-review`
+- Dependencies: none.
+- User-visible outcome: A dated comparison explains eligible configurations, paired results and a
+  tariff calendar.
+- Scope boundary: Synthetic operating reports and terms. No probing or subscriber actions.
+- Data and artifact paths: `domains/space/missions/`, `src/kn/missions/`, `tests/missions/`.
+- Execution path: Implement matched comparisons, line-item calculations and reviewed checklists.
+  Run the [decision cases](../design/domains/space.md#decision-cases).
+- Acceptance gates: All Starlink cases pass. Loss, missing pairs, a billing boundary and expired
+  terms retain their exclusions. Explain every operand.
+- Documentation target: `current/topic-missions.md` listed in the [areas index](current.md#areas).
+
+#### mission-satellite-io
+
+An isolated link demonstration can look like an affordable end-to-end service.
+
+- Serves: `topic-missions` -- [Topic missions](../design/spec.md#topic-missions)
+- Agent status: CLEAR
+- Requires: `mission-evidence-review`
+- Dependencies: none.
+- User-visible outcome: Analysts trace a proposed breakthrough from physical mechanism to
+  useful data at the destination.
+- Scope boundary: Optical, sensor and AI-assisted component fixtures. No inferred deployment.
+- Data and artifact paths: `domains/space/missions/`, `src/kn/missions/`, `tests/missions/`.
+- Execution path: Build segment, maturity and cost comparisons. Exercise the [decision
+  cases](../design/domains/space.md#decision-cases) with missing hops and failed trials.
+- Acceptance gates: All frontier cases pass. Separate simulated and measured effects, component
+  and system maturity, one-way and acknowledged delivery. Zero deliveries never yield a price.
+- Documentation target: `current/topic-missions.md` listed in the [areas index](current.md#areas).
+
+#### mission-mechanism-discovery
+
+Analysts need to recognize the same mechanism in unfamiliar systems and test new combinations.
+
+- Serves: `topic-missions` -- [Topic missions](../design/spec.md#topic-missions)
+- Agent status: CLEAR
+- Requires: `mission-evidence-review`
+- Dependencies: none.
+- User-visible outcome: Trace a detail to a mechanism, analogous systems, competing explanations
+  and a ranked experiment, then return to each supporting or opposing observation.
+- Scope boundary: Reviewed role mappings and hypotheses across domains. No automatic promotion.
+- Data and artifact paths: `src/kn/missions/`, `tests/missions/`, `domains/space/missions/`.
+- Execution path: Implement versioned mechanisms, transfer constraints, opportunity queues and
+  time-split evaluation. Replay the [autonomous network
+  case](../design/topic-missions.md#worked-example-of-self-organizing-autonomous-networks).
+- Acceptance gates: Recover the mesh analogy, reject a label-only match and keep a preplanned
+  route unresolved for autonomy. Compare top K with a keyword baseline. Future data, hidden
+  neighbors and duplicate stories cannot alter earlier results. Report ties and zero yield.
+- Documentation target: `current/topic-missions.md` listed in the [areas index](current.md#areas).
+
+#### mission-brief-replay
+
+Analysts need to know which conclusions changed and why.
+
+- Serves: `topic-missions` -- [Topic missions](../design/spec.md#topic-missions)
+- Agent status: CLEAR
+- Requires: `mission-starlink-decisions`, `mission-satellite-io`, `mission-mechanism-discovery`
+- Dependencies: none.
+- User-visible outcome: Dated briefs, explanations and diffs identify the next test and material
+  changes.
+- Scope boundary: Shared evaluation and repeatable refresh command for manual or scheduled
+  invocation.
+- Data and artifact paths: `src/kn/missions/`, `tests/missions/`, `$DATA_DIR/missions/<run-id>/`.
+- Execution path: Build and diff both profiles through the CLI. Replay late corrections, new
+  matches, conflicting evidence, expiry and interrupted refresh.
+- Acceptance gates: Each verdict reproduces at both time cutoffs. Retries create no duplicate
+  review. Only dependent answers reopen. Missing evidence produces an explicit gap.
+- Documentation target: `current/topic-missions.md` listed in the [areas index](current.md#areas).
+
+#### mission-drill-down
+
+Catalog users need to follow a change through comparisons to permitted evidence.
+
+- Serves: `topic-missions` -- [Topic missions](../design/spec.md#topic-missions)
+- Agent status: CLEAR
+- Requires: `mission-brief-replay`, `space-dashboards-implementation-audit`
+- Human prerequisites: `authorize-space-source-sampling`
+- Dependencies: none.
+- User-visible outcome: Both locales expose the same questions from catalog rows and a standalone
+  gap list.
+- Scope boundary: Read-only analytics and generated Superset views.
+- Data and artifact paths: `analytics/`, `tests/dashboards/`, `$DATA_DIR/e2e/<run-id>/`.
+- Execution path: Build marts and deploy both bundles twice. Navigate both profiles, traverse
+  mechanism and opportunity links and return to the overview.
+- Acceptance gates: IDs and filters survive both routes in both locales. Multiple citations
+  preserve counts. Stale, empty and denied views pass the shared book-rights exclusion fixture.
+- Documentation target: `current/topic-missions.md` listed in the [areas index](current.md#areas).
+
+#### topic-missions-implementation-audit
+
+Analysts must be able to reproduce both positive and inconclusive answers.
+
+- Serves: `topic-missions` -- [Topic missions](../design/spec.md#topic-missions)
+- Agent status: CLEAR
+- Requires: `mission-drill-down`
+- Human prerequisites: `authorize-space-source-sampling`
+- Dependencies: Accepted group task records.
+- User-visible outcome: Audited mission workflow with known limitations and follow-up tasks.
+- Scope boundary: All mission contracts, review, replay, rights and dashboard paths. Fixes only.
+- Data and artifact paths: `tests/missions/`, `tests/dashboards/`, `docs/impl/plan.md` and the
+  task record.
+- Execution path: Rerun every group gate and perform all [implementation
+  audit](../guide/planning-workflow.md#implementation-audits) checks. Rebuild both briefs from
+  durable inputs.
+- Acceptance gates: Every specification evaluation passes. Record severity, evidence and
+  disposition for each finding. No accepted blocker. Regression tests precede fixes. `make ci`
+  passes.
+- Documentation target: `current/topic-missions.md` listed in the [areas index](current.md#areas).
+
 ### GDELT collection and correlation -- `gdelt-elt`
 
 #### gdelt-domain-contracts
@@ -2474,11 +2627,11 @@ Later engines and counterpart adapters will depend on the shared model boundarie
 
 #### bilingual-acceptance-suite
 
-Release needs end-to-end proof that dashboards and maps work in both languages.
+Release needs end-to-end proof that dashboards, mission drill-down and maps work in both languages.
 
 - Serves: `localization` -- [Localization](../design/spec.md#localization)
 - Agent status: CLEAR
-- Requires: `space-dashboards-implementation-audit`, `gdelt-dashboards-implementation-audit`,
+- Requires: `topic-missions-implementation-audit`, `gdelt-dashboards-implementation-audit`,
   `microelectronics-dashboards-implementation-audit`, `roboai-dashboards-implementation-audit`,
   `distedge-dashboards-implementation-audit`
 - Human prerequisites: `authorize-distedge-sources`, `authorize-gdelt-collection`,
@@ -2552,6 +2705,24 @@ Core Ukrainian terminology needs review by a Ukrainian technical speaker.
 - Documentation target: `current/localization.md` listed in the [areas index](current.md#areas).
 
 ### Security, recovery and performance -- `operations-hardening`
+
+#### core-efficiency-comparison
+
+How much verified work can the core complete within a fixed CPU and memory budget?
+
+- Serves: `operations-hardening` -- [Operations hardening](../design/spec.md#operations-hardening)
+- Agent status: RUN NEEDED
+- Research: yes
+- Dependencies: Local isolated measurements with a recorded resource limit and Rust toolchain.
+- User-visible outcome: A reproducible decision on optimizing Python or trialing a native stage.
+- Scope boundary: Archived synthetic replay and isolated prototypes only. No production migration.
+- Data and artifact paths: `tests/performance/`, `$DATA_DIR/perf/<run-id>/` and the task record.
+- Execution path: Follow the [comparison protocol](../design/core-efficiency.md). Profile first,
+  optimize the baseline and compare a bounded Rust stage where the measured share warrants it.
+- Acceptance gates: Report parity, paired costs and bottlenecks on both workload shapes. A measured
+  upper bound below the threshold or insufficient end-to-end gain supports retaining Python.
+  Missing measurements cannot qualify a replacement.
+- Documentation target: [Runtime platform](current/runtime-platform.md) and the task record.
 
 #### provide-target-server-and-backup
 
@@ -2648,12 +2819,14 @@ The target host must handle the declared load within the memory budget.
 
 - Serves: `operations-hardening` -- [Operations hardening](../design/spec.md#operations-hardening)
 - Agent status: RUN NEEDED
-- Requires: `backup-restore-drill`, `gdelt-dashboards-implementation-audit`
+- Requires: `backup-restore-drill`, `gdelt-dashboards-implementation-audit`,
+  `core-efficiency-comparison`
 - Human prerequisites: `approve-space-source-enablement`, `authorize-gdelt-collection`,
   `authorize-space-source-sampling`, `provide-target-server-and-backup`
 - Dependencies: Access to the target server.
 - User-visible outcome: A measured report covering synthetic load, dashboard and map p95, ingestion
-  memory, disk growth and the scale triggers for the raw archive index.
+  memory, target-host validation of the core efficiency decision, disk growth and the
+  scale triggers for the raw archive index.
 - Scope boundary: Synthetic data only (50k catalog rows, 100k articles, 1M observations), with 2
   readers and 1 ingest. Exercise both many small sources across domains and one bulk-heavy source.
 - Data and artifact paths: `tests/performance/`, `$DATA_DIR/perf/<run-id>/`, and the task record.

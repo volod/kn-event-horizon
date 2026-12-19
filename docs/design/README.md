@@ -13,6 +13,9 @@ lives in the [InvenTree exchange](integrations/inventree.md) and
 The [human verification design](human-verification.md) defines the planned shared optional
 timestamp, reviewer, content-version and replay model across application data.
 
+The [topic mission method](topic-missions.md) connects catalog entries to focused investigations,
+starting with [SATCOM](domains/space.md#satcom-investigations).
+
 The registry identifies specification owners. The [forward plan](../impl/plan.md) orders
 delivery groups, their audits and downstream consumers.
 `make lint-spec-plan` checks their agreement.
