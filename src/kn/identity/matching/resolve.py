@@ -66,7 +66,8 @@ def _exact(state: State, incoming: Observation, entity_class: str) -> Decision |
     return None
 
 
-def _can_link(profile: Profile, ranked: tuple[Candidate, ...]) -> bool:
+def can_link(profile: Profile, ranked: tuple[Candidate, ...]) -> bool:
+    """True when a calibrated profile may auto-link the leading candidate."""
     best = ranked[0]
     if not profile.calibrated or best.probability < profile.link_threshold:
         return False
@@ -126,7 +127,7 @@ def _scored(state: State, profile: Profile, incoming: Observation) -> Decision:
         for kn_id, views in current_attributes(state, possible, incoming.observed_at).items()
     }
     blocked = _blocked(profile, left, right)
-    if blocked and _can_link(profile, blocked):
+    if blocked and can_link(profile, blocked):
         return Decision("scored_match", "link", blocked, blocked[0].kn_id)
     if aliases:
         known = {item.kn_id for item in blocked}

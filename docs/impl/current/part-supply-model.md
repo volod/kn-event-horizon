@@ -109,8 +109,8 @@ collide:
   calibrated. A known SKU that names another variant goes to review, because the variant
   discriminates.
 
-Profiles still ship uncalibrated, so every scored match waits for review until
-[`identity-match-calibration`](../plan.md#identity-match-calibration) passes.
+Profiles still ship uncalibrated, so every scored match waits for review. The first
+[calibration run](object-identity.md#match-calibration) left every class review-only.
 
 Quantity columns store the registry's normalized unit: `physical.length`, `width` and `height` in
 `m`, `physical.weight` in `kg`, `physical.peak_reflow_temp` in `K`, and

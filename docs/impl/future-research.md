@@ -105,3 +105,31 @@ or a representative workload shows the current metadata encoding exceeding its b
   fields in the Avro envelope. The parser and data contracts interpret the original source bytes.
 - Using Iceberg snapshot history as the only evidence retention mechanism. Snapshot expiry can
   release the files those snapshots alone protect.
+
+## `identity-match-calibration` -- held-out precision of match profiles
+
+### Question
+
+Can any class match profile reach 0.99 auto-link precision on at least 200 held-out positive
+pairs from authorized real records, so that scored matches may link automatically?
+
+### Answer
+
+No. The enabled `vl-itree` imports and the identity journal held 0 identifier-bearing records,
+and live `vl-itree` still listed 0 objects in every allowlisted resource. Every class stayed
+review-only. Exact authoritative keys still link. The calibration command, masked pair sets and
+held-out report remain available. See
+[record 0117](records/0117-object-identity-identity-match-calibration.md) and
+[match calibration](current/object-identity.md#match-calibration).
+
+### Reopening condition
+
+An enabled source archive or the identity journal holds at least 200 held-out positive pairs
+for a class after authoritative identifiers are masked.
+
+### Do not re-run
+
+- Calibrating on the synthetic InvenTree development, test or candidate seed -- those catalogues
+  are fixtures, not authorized owner or vendor records.
+- Treating an empty owner catalogue as a passed precision gate -- 0 held-out positive pairs
+  cannot meet the 200-pair requirement.

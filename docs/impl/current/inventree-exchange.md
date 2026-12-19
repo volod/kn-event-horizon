@@ -632,5 +632,7 @@ make test-inventree
   catalogue, the mapped lists, a refused view-only write, and one seed write with read-back; the
   full import of an enabled source stays on the test stack.
 - The owner's `vl-itree` held no catalogue records on 2026-12-19. The accepted read import
-  archived empty listings, and identity calibration still needs identifier-bearing records from
-  that instance or from vendor sources. `LOGIN_ENFORCE_MFA` was `false` on that instance.
+  archived empty listings. The [identity calibration run](object-identity.md#match-calibration)
+  of [record 0117](../records/0117-object-identity-identity-match-calibration.md) found 0
+  identifier-bearing records, so every match profile stayed review-only. `LOGIN_ENFORCE_MFA`
+  was `false` on that instance.

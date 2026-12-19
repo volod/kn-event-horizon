@@ -36,36 +36,6 @@ archive.
 
 ### Owner instance exchange and calibration -- `counterpart-acceptance`
 
-#### identity-match-calibration
-
-Match probabilities mean something only after they are measured on real records.
-
-- Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
-- Agent status: RUN NEEDED
-- Research: yes
-- Dependencies: Archived authorized samples that carry authoritative identifiers. The
-  [vl-itree read import](current/inventree-exchange.md#read-import) of
-  [record 0114](records/0114-inventree-exchange-vl-itree-read-acceptance.md) archived an empty
-  catalogue, so that archive currently holds no identifier-bearing records. Calibration starts
-  from owner records on `vl-itree` once they exist, or from the first vendor sources.
-  Owner-labeled pairs are optional. The
-  [match resolution](current/object-identity.md#match-resolution) gates, including the veto by a
-  disagreeing discriminating attribute, define which held-out pairs count as automatic links.
-- User-visible outcome: A calibration report per class gives precision and recall at both
-  thresholds and the calibration error per probability band. Profiles that meet the gate are marked
-  `calibrated` and may auto-link.
-- Scope boundary: Ground truth comes from pairs proven by authoritative identifiers, with those
-  identifiers masked, plus reviewer decisions. Weights and thresholds change only through reviewed
-  profile edits. No learned matcher.
-- Data and artifact paths: `contracts/core/identity/match-profiles/`,
-  `$DATA_DIR/identity-eval/<run-id>/`, `tests/identity/`, and the task record.
-- Execution path: Replay the archived samples, build masked pair sets, and fit and evaluate weights
-  on held-out folds.
-- Acceptance gates: Each calibrated class reaches at least 0.99 precision at the link threshold on
-  at least 200 held-out positive pairs. A class that misses the gate stays review-only. That is a
-  valid negative result, recorded in the closed-research register.
-- Documentation target: `current/object-identity.md` listed in the [areas index](current.md#areas).
-
 #### vl-itree-write-acceptance
 
 The first write into the owner's inventory must apply exactly as approved and verify itself.
@@ -121,9 +91,9 @@ Verify the owner instance exchange and calibration handoff against its specifica
 
 - Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
 - Agent status: RUN NEEDED
-- Requires: `identity-match-calibration`, `vl-itree-write-acceptance`,
-  `inventree-category-tag-import`
-- Dependencies: Group acceptance records and the
+- Requires: `vl-itree-write-acceptance`, `inventree-category-tag-import`
+- Dependencies: Group acceptance records, the
+  [calibration record](records/0117-object-identity-identity-match-calibration.md), and the
   [audit procedure](../guide/planning-workflow.md#implementation-audits).
 - User-visible outcome: The group has reproducible acceptance evidence and owned follow-up work.
 - Scope boundary: Verify this group's outputs, failure paths and downstream compatibility.
@@ -1325,8 +1295,9 @@ organization instead of minting a second one, or every part it sells becomes a s
 - Scope boundary: A versioned `legal-name-v2` normalizer with the legal forms of the studied
   manufacturers' jurisdictions, alias and brand values as organization blocking keys, and a
   profile version bump. Names still never link automatically, and recorded matches keep verifying
-  under their own profile version. No learned matcher; weights wait for
-  `identity-match-calibration`.
+  under their own profile version. No learned matcher. Match weights stay at the declared
+  profile values; the first calibration run left every class review-only
+  ([record 0117](records/0117-object-identity-identity-match-calibration.md)).
 - Data and artifact paths: `src/kn/identity/matching/`,
   `contracts/core/identity/match-profiles/organization.json`, `tests/identity/`, `tests/supply/`.
 - Execution path: Write failing fixtures from the manufacturer spellings in the matrix channels,
