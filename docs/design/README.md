@@ -12,6 +12,8 @@ lives in the [InvenTree exchange](integrations/inventree.md) and
 [book-ocr](integrations/book-ocr.md) design pages.
 The [human verification design](human-verification.md) defines the planned shared optional
 timestamp, reviewer, content-version and replay model across application data.
+The [identifier design](identifiers.md) applies the kn-ontology identifier specification to KN's
+keys, storage, lake files, journals and migration.
 
 The [topic investigation method](topic-investigations.md) connects catalog entries to focused
 investigations, starting with [SATCOM](domains/space.md#satcom-investigations). The

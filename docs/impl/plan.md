@@ -78,6 +78,318 @@ Investigations and space sources both build on the space model and its time sema
   `make ci` passes with the scheduled tasks in the plan.
 - Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
 
+### Compact keys and digest display -- `compact-keys`
+
+#### digest-display-policy
+
+Operator lines print full 64-character digests that nobody reads, and the contract golden lines
+change on every contract edit.
+
+- Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
+- Agent status: CLEAR
+- Dependencies: [Record 0124](records/0124-adhoc-compact-key-study.md) states the display policy.
+- User-visible outcome: `kn contract lint` and `kn contract compile` human lines name each
+  contract and version without its digest, and `--json` keeps the full digest. InvenTree probe,
+  capture and upgrade lines show a 12-character digest prefix. Values an operator types back as
+  input stay complete.
+- Scope boundary: Human message templates in both locales, their renderers and golden fixtures.
+  JSON output, stored values, manifests and receipts keep full digests. No prefix input resolution.
+- Data and artifact paths: `src/kn/i18n/`, `tests/i18n/`, `tests/e2e/fixtures/cli.json`.
+- Execution path: Add failing regressions that these human lines carry no 64-hex value and that
+  JSON output still does. Then change `cli.contract_ok`, `cli.inventree_probe`,
+  `cli.inventree_captured` and `cli.inventree_upgrade` through one shared abbreviation helper.
+- Acceptance gates: The contract golden lines carry no digest, and a contract edit no longer
+  changes them. In both locales the probe, capture and upgrade fixtures show exactly the first 12
+  lowercase hexadecimal characters of each display-only digest. `--json` output and values an
+  operator types back keep the full digest, and a displayed abbreviation is refused as command
+  input. Both locale catalogs pass their checks. `make ci` passes.
+- Documentation target: [Data contracts](current/data-contracts.md) and
+  [InvenTree exchange](current/inventree-exchange.md).
+
+#### exact-decimal-key-input
+
+Two distinct exact decimals can share one key, because the canonical decimal text is rounded before
+hashing.
+
+- Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
+- Agent status: CLEAR
+- Dependencies: [Record 0124](records/0124-adhoc-compact-key-study.md) finding F-8. Observed:
+  `decimal_text` in `src/kn/supply/rows.py` calls `Decimal.normalize()`, which rounds at the context
+  precision of 28 digits. `12345678901234567890.123456789012345671` and `...672` both become
+  `12345678901234567890.12345679`. `src/kn/interchange/export/render.py` and
+  `src/kn/evidence/lineage.py` also call `normalize()`. `src/kn/review/targets.py` uses
+  `str(Decimal)` and `src/kn/review/model.py` uses a third rule. Impact: distinct `NUMERIC(38,18)`
+  values in identifying supply parameters and conditions can merge under one key.
+- User-visible outcome: Every identifying decimal uses one exact formatter that never rounds and
+  writes each value in one canonical text.
+- Scope boundary: First freeze and test the existing decimal, record-key and review-version codecs,
+  with fixtures and a historical reader that reproduces the prior values. Then add one shared
+  formatter with the specification's decimal grammar for new derivation, and use it in records,
+  supply rows and parameters, lineage, interchange rendering and review targets. Produce a migration
+  report for every changed key and review target, and treat formerly rounded collisions as unresolved
+  until equivalence is verified. A normal rebuild alone does not carry historical approvals,
+  provenance or references. Non-identifying display formatting is out of scope.
+- Data and artifact paths: `src/kn/`, `tests/`.
+- Execution path: Add a failing regression with the two values above at several context
+  precisions, then route every identifying decimal through the formatter.
+- Acceptance gates: The historical reader reproduces every prior key and review version in the
+  fixtures. The two values give different canonical text and keys at every context precision.
+  `1.50`, `1.5` and `1.500` give one text, `100.000` gives `100`, and every zero gives `0`. No new
+  identifying path calls `Decimal.normalize()` or `str(Decimal)`. The migration report lists every
+  changed key. `make ci` passes.
+- Documentation target: [Data contracts](current/data-contracts.md).
+
+#### uuid7-integer-timestamp
+
+A minted KN ID can carry the wrong millisecond, and a pre-1970 instant mints an ID instead of being
+refused.
+
+- Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
+- Agent status: CLEAR
+- Dependencies: [Record 0124](records/0124-adhoc-compact-key-study.md) finding F-9. Observed:
+  `new_id` in `src/kn/identity/journal.py` computes `int(occurred_at.timestamp() * 1000)`, which
+  gives 1000 for `1970-01-01T00:00:01.001Z` and 0 for `1969-12-31T23:59:59.999999Z`. Impact: the
+  timestamp in new KN IDs can be off by one millisecond, and pre-epoch instants are accepted.
+- User-visible outcome: New KN IDs carry the exact millisecond of their instant, and a pre-1970
+  instant is refused. Every minted ID keeps its value.
+- Scope boundary: UUIDv7 timestamp arithmetic and range checks. Existing IDs and the journal format
+  are unchanged.
+- Data and artifact paths: `src/kn/identity/`, `tests/identity/`.
+- Execution path: Add failing regressions for the two instants above, then compute milliseconds
+  with integer arithmetic on a UTC `timedelta`.
+- Acceptance gates: `1970-01-01T00:00:01.001Z` gives 1001, the pre-1970 instant is refused, IDs
+  minted in one millisecond are distinct, and replaying the existing identity journal gives the same
+  KN IDs. No code orders events by UUIDv7 value. `make ci` passes.
+- Documentation target: [Object identity](current/object-identity.md).
+
+#### key-independent-tie-breaks
+
+Some selections break ties by key value, so a change of key scheme would change which record wins.
+
+- Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
+- Agent status: CLEAR
+- Dependencies: [Record 0124](records/0124-adhoc-compact-key-study.md) finding F-10. Observed:
+  - `_correction_successor` in `src/kn/evidence/supersession.py` takes the minimum of
+    `(recorded_at, key)`;
+  - offer series in `src/kn/supply/series.py` and declarations in `src/kn/supply/declarations.py`
+    order readings by `(observed_at, key)`;
+  - `src/kn/evidence/candidates.py` ends candidate orders in the claim key while building tolerance
+    groups;
+  - `src/kn/identity/tracking/writer.py` finds a preceding claim by `ORDER BY claim_key LIMIT 1`;
+  - `src/kn/identity/tracking/changes.py` orders versions by text, and
+    `src/kn/identity/tracking/delivery.py` falls back to the fetch ID as the version.
+- User-visible outcome: A winner, successor or current reading is chosen by a declared rule, a
+  causal order, or an explicit conflict, and stays the same under any key scheme.
+- Scope boundary: Every selection, ordering or tie-break that decides meaning from a key, in
+  evidence, supply, review and identity code. Sorting by key for deterministic output stays.
+- Data and artifact paths: `src/kn/`, `tests/`.
+- Execution path: Inventory the historical outcomes that depended on these orders. Add failing
+  fixtures with tied timestamps and tolerance groups of values `0, 1, 2` at tolerance 1, and rerun
+  them with every key replaced by a different random key. Then give each rule a declared tie-break,
+  a causal order, or an explicit conflict.
+- Acceptance gates: Every fixture gives the same winners, successors, readings, groups and conflicts
+  under the original and the replaced keys. The reviewed key-independent baseline is recorded, and
+  every departure from the original outcomes is listed for binding or adjudication. A search for
+  key comparisons in selection code finds only output ordering. `make ci` passes.
+- Documentation target: [Evidence model](current/evidence-model.md) and
+  [Part and supply model](current/part-supply-model.md).
+
+#### compact-key-contract
+
+Every content-derived key is 64 characters of text that does not show its kind. Modules validate it
+with at least 15 separate patterns. Keys are derived from whatever columns a record has, so a new or
+renamed column changes them. Foreign keys compare these wide text values.
+
+- Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
+- Agent status: CLEAR
+- Execution stage: MODEL
+- Requires: `exact-decimal-key-input`
+- Dependencies: The kn-ontology `v3.0.0` key scheme at the ref that book-ocr `v3.0.0` pins, from
+  kn-ontology's `key-scheme-release` and book-ocr's `shared-key-release` tasks. The
+  [identifier design](../design/identifiers.md) and
+  [record 0124](records/0124-adhoc-compact-key-study.md). Use ODCS-native physical types and string
+  formats where they suffice. A new KN extension family needs a specification amendment first.
+- User-visible outcome: Contracts and the compiler state identity explicitly:
+  - Every key, digest and identifier column declares one role from the identifier design: content
+    key, operation key, opaque ID, archive identity, version digest, integrity digest, hash link,
+    journal event identity, logical or source-native ID.
+  - Every content key has a registered KN kind with an explicit recipe of `kn.fieldId` values and a
+    layout.
+  - The compiler generates the storage profile: `uuid`, `bytea` of 32, JSON Schema patterns, a named
+    Avro `fixed` of 16, Pydantic key types and Elasticsearch `keyword`.
+  - It also generates the definite kind, version and variant checks, a non-deferrable unique
+    constraint for `ON CONFLICT`, and a foreign key for each reference within one contract unless a
+    recorded reason exempts it.
+- Scope boundary: A resolvable dependency set. KN's development dependency pins book-ocr `v1.0.0`,
+  which pins kn-ontology `v1.0.0`. So historical package fixtures and validators are frozen first,
+  and then the development pin moves to book-ocr `v3.0.0`, or historical producers move to
+  separately resolved fixture environments. The scope also covers kn-ontology as a runtime
+  dependency at book-ocr's ref, KN's registry extension with field-to-member mappings, role
+  declarations on the registered contracts, compiler support, and kn-ontology's types in place of
+  the parallel 64-hex patterns. Also the staged-fetch kind, and typed association tables or declared
+  nested references for keys now held in free JSON. KN calls kn-ontology's key module and does not
+  reimplement it. Existing inventoried derivations stay as explicit transitional allowances.
+  Physical types and producers change in `compact-key-adoption`. Source-native IDs, including
+  qualified book-ocr IDs and `urn:sha256:` origins, archive layout and book-ocr pins are out of
+  scope.
+- Data and artifact paths: `pyproject.toml`, `uv.lock`, `src/kn/`, `src/kn/contracts/`,
+  `src/kn/contracts/resources/`, `contracts/`, `generated/contracts/`, `tests/contracts/`.
+- Execution path: Classify every column in the record's contract scan and write each KN recipe. Add
+  failing compiler fixtures for each role, each generated check with its null case, each foreign
+  key, and a planted new column that must not change a key. Then route every content-key derivation
+  and 64-hex check through kn-ontology.
+- Acceptance gates: The dependency set resolves, and frozen historical fixtures still verify. For a
+  kind whose canonical bytes match its legacy bytes, a legacy key and its original content give the
+  same key. kn-ontology validates KN's registry extension, and every `kn.fieldId` binding is complete
+  and unique. A generated check refuses a non-RFC variant whose version extraction is null, and an
+  optional key column accepts NULL. A new descriptive column leaves every key unchanged. Lint names
+  any column without a role or kind, any reference without a foreign key or a recorded reason, and
+  any key derivation that is neither in kn-ontology nor an inventoried transitional allowance.
+  `kn contract compile --check` and `make ci` pass.
+- Documentation target: [Data contracts](current/data-contracts.md).
+
+#### compact-key-adoption
+
+Registered tables still store 64-character keys and UUIDs as text, so every key index and
+reference is two to four times wider than needed, and a misplaced reference goes unnoticed.
+
+- Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
+- Agent status: CLEAR
+- Requires: `compact-key-contract`, `key-independent-tie-breaks`, `uuid7-integer-timestamp`
+- Dependencies: [Record 0124](records/0124-adhoc-compact-key-study.md). The book-ocr `v3.0.0`
+  package contract digests and the kn-ontology and book-ocr migration tools. The accepted
+  `vl-itree` exchange ledger and the local decision journals are read and verified, never
+  rewritten.
+- User-visible outcome: Every registered schema stores keys as native `uuid` and digests as 32
+  bytes, with the generated checks and foreign keys. Exports carry text forms. Commands accept the
+  legacy 64-hex form through the crosswalk. Journals, ledgers, interchange packages, and book
+  packages at schema `2.0.0`, `2.1.0` and `3.0.0` replay to equivalent rows and decisions.
+- Scope boundary: The switch covers these parts:
+  - registered contracts with their producers and consumers;
+  - `kn.interchange` 0.2.0, with claim provenance as a discriminated reference and a lossless
+    upgrade step from 0.1.0;
+  - the book-ocr `3.0.0` re-pin, with readers for package schema `2.0.0` (book-ocr `1.0.0`,
+    kn-ontology `1.0.0`) and `2.1.0` (book-ocr `2.0.0`, kn-ontology `2.0.0`) under a historical
+    compatibility matrix, and a registered key in place of the 16-digit checksum namespace;
+  - staged book fetch references;
+  - the fetch ledger's binary version;
+  - review and identity command input;
+  - the crosswalk, with legacy statuses for purged claims, set-item keys and foreign identities, and
+    the migration bindings of the identifier design;
+  - removal of every transitional derivation allowance.
+
+  Integrity digests, hash links, journal event identities, archive files and pinned contract digests
+  keep their values. KN IDs and archive record and fetch IDs keep their values. No internal
+  serials.
+- Data and artifact paths: `src/kn/evidence/`, `src/kn/supply/`, `src/kn/identity/`,
+  `src/kn/review/`, `src/kn/interchange/`, `src/kn/books/`, `src/kn/archive/`, `src/kn/domains/`,
+  `src/kn/contracts/resources/`, `generated/`, `interchange/`, `tests/`,
+  `$DATA_DIR/compact-keys/<run-id>/`.
+- Execution path: First add failing regressions that replay into the new keys:
+  - a pre-change decision journal;
+  - an exchange ledger;
+  - a 0.1.0 interchange package;
+  - book packages at schema `2.0.0` and `2.1.0` with a staged decision;
+  - a withdrawn claim kept without full content, and a foreign claim key without a crosswalk.
+
+  Add a reference of the wrong kind that the database refuses, and a review whose target text
+  changed. Switch contracts and producers together. Rebuild the development database twice, and
+  compare semantic results by natural key before and after. Measure heap and index bytes of keyed
+  tables before and after on the same fixture load.
+- Acceptance gates: All of these hold:
+  - Two rebuilds give identical keys, rows and decisions.
+  - The crosswalk gives every legacy key a status and, where resolved, a verified key, with no
+    ambiguous entry resolved by choice. Purged and foreign identities keep their legacy
+    representation, and no dependent key is fabricated.
+  - A 0.1.0 package upgrades losslessly, with an unresolved provenance reference where no crosswalk
+    exists.
+  - Archive-only and ledger-backed replay agree before and after the ledger version change.
+  - Claims, selections, winners, conflicts, supersession paths, review outcomes, lineage, identity
+    assignments and exchange bindings match the reviewed key-independent baseline.
+  - The changed-target review turns stale.
+  - The database refuses different content under one key, a key of the wrong kind, and a dangling
+    reference that a foreign key covers.
+  - The record lists key index bytes before and after.
+  - The interchange version-bump gate, `make ci` and `make ci-local` pass.
+- Documentation target: [Data contracts](current/data-contracts.md),
+  [Evidence model](current/evidence-model.md), [Object identity](current/object-identity.md),
+  [Data interchange](current/data-interchange.md) and [Book sources](current/book-sources.md).
+
+#### internal-surrogate-evaluation
+
+Whether internal serial surrogates or range partitions pay for themselves on KN's real tables is
+unmeasured. The first measurements used temporary tables without WAL, concurrency, or full conflict
+checks.
+
+- Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
+- Agent status: RUN NEEDED
+- Execution stage: MODEL
+- Research: yes
+- Requires: `compact-key-adoption`
+- Dependencies: [Record 0124](records/0124-adhoc-compact-key-study.md): surrogates saved about 6
+  percent of combined bytes on synthetic keys, and day-bucketed keys inserted 5.6 times faster than
+  random ones under memory pressure. A local scale load with a recorded resource limit.
+- User-visible outcome: A per-table decision, from measured fan-out and volume, on internal
+  `bigint` surrogates, on range partitions for layout T tables, and on moving repeated digests to a
+  dictionary table or onto the run row.
+- Scope boundary: A surrogate stays inside one contract, and never appears in exports, journals,
+  packages, dbt sources or rebuild comparisons; cross-contract references keep KN IDs. Partitions
+  follow the identifier design's rules. Covers the set-based writes a surrogate needs and the
+  round-trip share of `write_row`. Production changes only follow for tables that pass the gate.
+- Data and artifact paths: `tests/performance/`, `$DATA_DIR/perf-keys/<run-id>/` and the task
+  record.
+- Execution path: Load representative fixtures scaled to at least 10 million claims and their
+  dependent rows into logged tables, with conflict checks on and two concurrent writers. Record
+  references per parent, WAL bytes, CPU, and warm and cold cache timings. Over at least five
+  alternating paired runs, compare per table family:
+  - the plain layout;
+  - surrogates;
+  - monthly range partitions for layout T tables.
+
+  Report as the [comparison protocol](../design/core-efficiency.md) describes.
+- Acceptance gates: A table family qualifies only if a change cuts its heap and index bytes, or its
+  load CPU, by at least 25 percent. Load CPU and WAL may regress by at most 5 percent, and
+  natural-key reads must stay within 5 percent at p95. A qualifying family gets an implementation
+  task before the group audit, added to its `Requires`. Otherwise close negative in the
+  [closed-research register](future-research.md) with the measured ratios and the volume that would
+  reopen it.
+- Documentation target: [Data contracts](current/data-contracts.md) and the task record.
+
+#### compact-keys-implementation-audit
+
+Later contracts and domain pipelines will copy whichever key and digest conventions this group
+leaves.
+
+- Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
+- Agent status: CLEAR
+- Requires: `digest-display-policy`, `exact-decimal-key-input`, `uuid7-integer-timestamp`,
+  `key-independent-tie-breaks`, `compact-key-adoption`, `internal-surrogate-evaluation`
+- Dependencies: The accepted task records of the group and the [implementation
+  audit](../guide/planning-workflow.md#implementation-audits) checks.
+- User-visible outcome: Key and digest roles are verified end to end, and every finding has a
+  disposition before the development baseline freezes.
+- Scope boundary: Key roles, derivation, legacy conversion, generated types, display policy,
+  journal and ledger replay, and any adopted surrogates. Fixes only; new behavior becomes plan
+  tasks.
+- Data and artifact paths: `src/kn/`, `generated/`, `tests/`, `docs/impl/plan.md` and the task
+  record.
+- Execution path: Rerun the group's acceptance commands and the identifier design's corner cases.
+  Plant a 64-hex value in a content key column, a column without a role, a key of the wrong kind, a
+  surrogate in an export, a truncated integrity digest, a tie decided by key and a migrated review
+  with a changed target. Then complete the six checks.
+- Acceptance gates: Every group gate reproduces. The record holds the complete gate matrix for the
+  shared and KN-specific gates and corner cases:
+  - G7 covers required and optional checks, concurrent identical and conflicting writes, and the
+    first and last partition bounds;
+  - G8 covers each adopted engine and both fetch-ledger versions;
+  - G9 covers restore, withdrawal, purge, re-ingestion and audience filtering;
+  - G10 records the declared budgets and the measured logged-table writes with full validation,
+    including the no-surrogate outcome.
+
+  Every finding has a severity, evidence and a disposition, no `blocker` is accepted, and every fix
+  starts from a failing regression test. `make ci` and `make ci-local` pass.
+- Documentation target: [Data contracts](current/data-contracts.md).
+
 ### Space collection and replay -- `space-elt`
 
 #### space-source-terms-review
@@ -2992,8 +3304,8 @@ Release evaluation needs one integrated rebuild and backfill across the complete
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
 - Execution stage: MODEL
-- Requires: `space-elt-implementation-audit`, `gdelt-elt-implementation-audit`,
-  `microelectronics-elt-implementation-audit`,
+- Requires: `compact-keys-implementation-audit`, `space-elt-implementation-audit`,
+  `gdelt-elt-implementation-audit`, `microelectronics-elt-implementation-audit`,
   `roboai-elt-implementation-audit`, `distedge-elt-implementation-audit`,
   `supplier-inquiries-implementation-audit`
 - Human prerequisites: `authorize-distedge-sources`, `authorize-gdelt-collection`,

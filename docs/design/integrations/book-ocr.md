@@ -41,6 +41,17 @@ earlier packages and update the source profile to the current contract and finge
 | `review/summary.json` | Import quality result | Queue entries and open markers per page, checked against the corpus markers |
 | `corpus/scan-condition-<source-sha256>.json` | First-copy links and import quality | One record matching the manifest source and page count. The report lists repeated pages, first-copy locators, missing printed pages and chapters, and other defects. |
 
+This table describes package schema `2.0.0`. With book-ocr `3.0.0`, the
+[identifier design](../identifiers.md) changes three things:
+
+- the `doc=` locator carries the `book` document key, without the `.md` suffix;
+- the scheme namespace uses a registered key of the source in place of the 16-digit checksum
+  prefix;
+- `ontology/book.ttl` names concepts by key.
+
+`compact-key-adoption` migrates stored book identifiers through the kn-ontology and book-ocr
+migration tools.
+
 ## Classification
 
 | Row | `accepted` | `duplicate` | `needs_mapping` | `rejected` |

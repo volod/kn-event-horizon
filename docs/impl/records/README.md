@@ -138,8 +138,9 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0121 | `adhoc` SATCOM investigations, dossiers and discovery specification | [SATCOM investigations and dossiers](0121-adhoc-satcom-investigations-dossiers-specification.md) |
 | 0122 | `space-domain-contracts` | [Space domain contracts](0122-space-model-space-domain-contracts.md) |
 | 0123 | `evidence-scheduled-supersession` | [Scheduled supersession](0123-evidence-model-evidence-scheduled-supersession.md) |
+| 0124 | `adhoc` compact key and digest study | [Compact key study](0124-adhoc-compact-key-study.md) |
 
-Next unused sequence is `0124`.
+Next unused sequence is `0125`.
 
 [retention-record]: 0073-ingestion-engine-capture-retention-enforcement.md
 [rebuild-record]: 0074-ingestion-engine-rebuild-from-raw.md

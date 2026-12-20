@@ -634,6 +634,24 @@ Several contracts may share a KN schema, every table in a KN schema belongs to a
 contract, and a contract outside the platform schemas is refused before database access. SQL foreign
 keys stay within one contract; contracts refer to each other by stable field IDs and KN IDs, whose
 integrity the owning engines check.
+Identifying values follow the kn-ontology `3.0.0` identifier specification, which KN's [identifier
+design](identifiers.md) applies to its stores. A content key is a 16-byte UUIDv8 of a registered
+kind, derived through kn-ontology's key module from an explicit recipe that maps each `kn.fieldId`
+to a canonical member name, and stored as a native `uuid`. KN registers its kinds in its range,
+`0x200` to `0x3FF`, and pins the registry snapshot that derived them. Append-heavy kinds whose
+recipe already holds a retained, immutable identifying instant use the day-bucketed layout T, so
+B-tree inserts and lake files stay local. KN IDs (UUIDv7, written `kn:<uuid>`) and archive record
+and fetch IDs (name-based UUIDv5, never used for precedence) keep their values and are stored as
+`uuid`. Integrity digests, version digests, identity digests, and journal hash links are full
+SHA-256 values stored as 32 bytes. Source-native identifiers keep their form. Every key column
+declares its role and accepted kinds. The compiler checks each key column's kind code, version, and
+variant, with checks that stay definite for required and optional columns. It adds a foreign key for
+each reference within one contract unless the contract records why its target can be absent. An
+authoritative table is unpartitioned or partitioned on its key column, so uniqueness stays global.
+No decision, winner, or grouping depends on a key value. Exports, journals, packages, and rebuild
+comparisons use the text forms of these keys, and a migration keeps a decision only through a
+verified binding. An internal serial surrogate stays inside one contract, and only where a measured
+gate admits it.
 PostgreSQL deployment is `alembic upgrade head`: Python Alembic revisions over contract-generated
 SQLAlchemy metadata, whose environment converges a shared Python role/extension policy on every
 run. Every database statement is a SQLAlchemy or Alembic construct; there are no handwritten SQL
