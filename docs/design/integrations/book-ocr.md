@@ -17,17 +17,21 @@ checkout, and no book content is committed to either repository.
 
 | Release | Pinned by | Package contract | Schema digest |
 | --- | --- | --- | --- |
-| `v3.0.0` (`34ae664`) | `pyproject.toml`, `uv.lock` | `book-ocr.knowledge-package` `3.0.0` | `701576427ccd1c9676c6818189206ddd14e693123fc8e749ae432d28ee5aaef4` |
+| `v3.1.0` (`9778c6b`) | `pyproject.toml`, `uv.lock` | `book-ocr.knowledge-package` `3.0.0` | `701576427ccd1c9676c6818189206ddd14e693123fc8e749ae432d28ee5aaef4` |
 
 `kn.books.contract.PINNED_CONTRACTS` holds every member contract digest of that release, and
-`KEY_REGISTRY_SHA256` the digest of the kind registry its keys were derived under. A new package
-version or a changed digest is refused until KN reviews it, which reopens the consumer acceptance on
-both sides. KN reads that one version: book-ocr ships no migration tool and no reader of an earlier
-package, so the owner writes an earlier package again from its recovery run. The runtime reads the
-`kn-ontology.*` members by schema identity and resolves their tagged page locators against the
-package citation sidecars. Update the source profile to the current contract and fingerprint with
-the package.
-[Published contract digests](https://github.com/volod/book-ocr/blob/v3.0.0/docs/releases/3.0.0.md#contracts-a-consumer-pins)
+`KEY_REGISTRY_SHA256` the digest of the kind registry its keys were derived under, which is the
+SHA-256 of the release's
+[key registry manifest](https://github.com/volod/book-ocr/blob/v3.1.0/registry/key-registry.json).
+Release `3.1.0` changed none of these digests, so KN reads packages of `3.0.0` and `3.1.0` alike.
+
+A new package version or a changed digest is refused until KN reviews it, which reopens the consumer
+acceptance on both sides. KN reads that one version: book-ocr ships no migration tool and no reader
+of an earlier package, so the owner writes an earlier package again from its recovery run. The
+runtime reads the `kn-ontology.*` members by schema identity and resolves their tagged page locators
+against the package citation sidecars. Update the source profile to the current contract and
+fingerprint with the package.
+[Published contract digests](https://github.com/volod/book-ocr/blob/v3.1.0/docs/releases/3.0.0.md#contracts-a-consumer-pins)
 
 ## Keys and publication history
 
@@ -107,7 +111,8 @@ review.
 
 ## Dependency order
 
-The published `v3.0.0` package feeds staged import and the shared prefetched archive path.
+The published `v3.1.0` fixture package feeds staged import and the shared prefetched archive path.
+[Release 3.1.0 re-pin](../../impl/records/0126-adhoc-book-ocr-v3-1-repin.md)
 [Release 3.0.0 re-pin](../../impl/records/0125-adhoc-book-ocr-v3-repin.md)
 [Release re-pin](../../impl/records/0077-book-sources-book-ocr-release-repin.md)
 [Scan-condition acceptance](../../impl/records/0078-book-sources-book-package-scan-condition.md)

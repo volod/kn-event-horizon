@@ -140,8 +140,9 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0123 | `evidence-scheduled-supersession` | [Scheduled supersession](0123-evidence-model-evidence-scheduled-supersession.md) |
 | 0124 | `adhoc` compact key and digest study | [Compact key study](0124-adhoc-compact-key-study.md) |
 | 0125 | `adhoc` book-ocr 3.0.0 re-pin | [book-ocr 3.0.0 re-pin](0125-adhoc-book-ocr-v3-repin.md) |
+| 0126 | `adhoc` book-ocr 3.1.0 re-pin | [book-ocr 3.1.0 re-pin](0126-adhoc-book-ocr-v3-1-repin.md) |
 
-Next unused sequence is `0126`.
+Next unused sequence is `0127`.
 
 [retention-record]: 0073-ingestion-engine-capture-retention-enforcement.md
 [rebuild-record]: 0074-ingestion-engine-rebuild-from-raw.md

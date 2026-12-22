@@ -110,8 +110,8 @@ wheels = [
 
 [[package]]
 name = "book-ocr"
-version = "3.0.0"
-source = { git = "https://github.com/volod/book-ocr?tag=v3.0.0#34ae664e0eb5878661a5fb34fc262e86fe1787fb" }
+version = "3.1.0"
+source = { git = "https://github.com/volod/book-ocr?tag=v3.1.0#9778c6b99bdabe39c1d16e28ae624e01792eebdd" }
 dependencies = [
     { name = "anyascii" },
     { name = "httpx" },
@@ -986,7 +986,7 @@ contract-tools = ">=3.12,<3.15"
 requires-dist = [
     { name = "alembic", specifier = ">=1.17,<2" },
     { name = "babel", specifier = ">=2.17,<3" },
-    { name = "book-ocr", marker = "extra == 'dev'", git = "https://github.com/volod/book-ocr?tag=v3.0.0" },
+    { name = "book-ocr", marker = "extra == 'dev'", git = "https://github.com/volod/book-ocr?tag=v3.1.0" },
     { name = "complexipy", marker = "extra == 'dev'", specifier = "==6.0.0" },
     { name = "fastavro", marker = "extra == 'dev'", specifier = ">=1.12,<2" },
     { name = "fastwarc", marker = "extra == 'dev'", specifier = ">=2.0.1,<3" },
@@ -1022,8 +1022,8 @@ contract-tools = [{ name = "datacontract-cli", marker = "python_full_version >= 
 
 [[package]]
 name = "kn-ontology"
-version = "3.0.0"
-source = { git = "https://github.com/volod/kn-ontology?rev=v3.0.0#9f34ba29ec751d6ab5348c85dd0289cd51e8714f" }
+version = "3.1.0"
+source = { git = "https://github.com/volod/kn-ontology?rev=v3.1.0#0366c34bb818b46e25a6844917cab058f7062fb6" }
 dependencies = [
     { name = "pydantic" },
     { name = "pyyaml" },

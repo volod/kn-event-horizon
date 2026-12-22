@@ -636,7 +636,7 @@ Several contracts may share a KN schema, every table in a KN schema belongs to a
 contract, and a contract outside the platform schemas is refused before database access. SQL foreign
 keys stay within one contract; contracts refer to each other by stable field IDs and KN IDs, whose
 integrity the owning engines check.
-Identifying values follow the kn-ontology `3.0.0` identifier specification, which KN's [identifier
+Identifying values follow the kn-ontology `3.1.0` identifier specification, which KN's [identifier
 design](identifiers.md) applies to its stores. A content key is a 16-byte UUIDv8 of a registered
 kind, derived through kn-ontology's key module from an explicit recipe that maps each `kn.fieldId`
 to a canonical member name, and stored as a native `uuid`. KN registers its kinds in its range,

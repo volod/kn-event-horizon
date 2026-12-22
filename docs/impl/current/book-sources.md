@@ -5,7 +5,8 @@ stages it for review with page-and-span evidence for every document and a reconc
 that classifies every proposed concept, typed term, open proposal, mapping, and relation. The
 contract is in the [book-ocr integration design](../../design/integrations/book-ocr.md).
 
-KN reads schema `3.0.0` from book-ocr `v3.0.0` and refuses every other version. Use the current
+KN reads package schema `3.0.0`, which book-ocr `3.0.0` and `3.1.0` write, and refuses every other
+version. KN pins the `v3.1.0` release. Use the current
 [book source template](../../guide/templates/book-source.yaml) to pin its schema fingerprint and
 list the identity members. book-ocr has no migration tool: write an earlier package again from its
 recovery run with `book-ocr package`, after building its review queue again. Every document,
@@ -247,7 +248,8 @@ whole-scan import, archive verification, and unchanged retry.
   staged fixture and six-page pilot. The [scan-condition record](../records/0078-book-sources-book-package-scan-condition.md)
   records the repeated-page, gap, and replay checks. The
   [3.0.0 re-pin](../records/0125-adhoc-book-ocr-v3-repin.md) records the staged fixture and the
-  whole merged handbook.
+  whole merged handbook. The [3.1.0 re-pin](../records/0126-adhoc-book-ocr-v3-1-repin.md) records
+  the unchanged digests and the published key registry manifest.
 
 ## Known limitations
 

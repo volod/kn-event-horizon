@@ -1,6 +1,6 @@
 # Identifier Design
 
-This page is normative for KN. It applies the kn-ontology `3.0.0` identifier specification
+This page is normative for KN. It applies the kn-ontology `3.1.0` identifier specification
 (`docs/design/identifiers.md` in the kn-ontology repository) to KN's tables, exports, journals, and
 lake files. The [data contracts](spec.md#data-contracts) section owns the promise; this page fixes
 the details. [Record 0124](../impl/records/0124-adhoc-compact-key-study.md) holds the measurements,
@@ -38,11 +38,13 @@ compiler refuses duplicate canonical names and missing or ambiguous field bindin
 declares types, normalizers, collection kinds, references with their scope, and the attribute
 policy.
 
-kn-ontology `3.0.0` has no recipe type for an archive UUIDv5: its opaque type accepts UUIDv7 only. A
-recipe that embeds a fetch reference declares a discriminated union of a string alternative for the
-archive form and a reference to the staged-fetch kind. KN accepts only the lowercase
-`urn:uuid:<uuid>` form of an RFC-variant UUIDv5 before it derives a key, because the string type
-would give another spelling another key.
+A recipe that embeds a fetch reference declares a discriminated union of two alternatives:
+kn-ontology's `archive` type with the prefix `urn:uuid:` for an archive fetch ID, and a reference to
+the staged-fetch kind. The `archive` type accepts only the lowercase `urn:uuid:<uuid>` form of an
+RFC-variant UUIDv5 and refuses every other spelling, version, or variant as `type.union`, so KN adds
+no check of its own. A recipe that embeds an archive record ID uses the same type. A registry with an
+`archive` recipe declares schema `kn-ontology.key-registry` `1.1.0`, which kn-ontology `3.1.0` and
+later read.
 
 `Record.key` in `src/kn/evidence/records.py` currently hashes every column except the `FIRST_SEEN`,
 `MUTABLE`, and omitted-null sets. That rule is replaced, because a new or renamed column would change
@@ -197,8 +199,9 @@ KN has no release and no data to keep, so it changes its identifiers in place:
   stored key. Suppression works on that key, and no other key is derived from it.
 - The registry snapshot digest is recorded with the installed contracts. KN's registry extends the
   core registry and book-ocr's kinds, so it is a verified superset of a book package's snapshot. A
-  package carries only that snapshot's digest. KN therefore keeps the reviewed manifest in its own
-  resources, reads it by the pinned digest, and refuses any other digest until it is reviewed.
+  package carries only that snapshot's digest. KN therefore keeps the reviewed manifest, which
+  book-ocr publishes as `registry/key-registry.json`, in its own resources, reads it by the pinned
+  digest, and refuses any other digest until it is reviewed.
 
 This holds until the first release. After it, a change of key scheme is a reviewed migration under
 the [release phase](spec.md#development-and-release-phases) rules.
@@ -236,5 +239,5 @@ the specification that KN owns, to tests.
 | Archive IDs in the fetch ledger | Equality only; no precedence rule uses them |
 | Two sources with one native ID | Distinct qualified IDs and distinct content keys |
 | A book package of another schema version | Refused; written again from its run |
-| An archive fetch ID in upper case or of another UUID version, in key input | Refused before derivation |
+| An archive fetch ID in upper case or of another UUID version, in key input | Refused by the recipe's `archive` type (`type.union`) |
 | Two concurrent writers of conflicting records | One row and one reported conflict |

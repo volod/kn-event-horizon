@@ -198,10 +198,10 @@ renamed column changes them. Foreign keys compare these wide text values.
 - Agent status: CLEAR
 - Execution stage: MODEL
 - Requires: `exact-decimal-key-input`
-- Dependencies: The published kn-ontology `v3.0.0`, which book-ocr `v3.0.0` and KN's development
-  dependency already pin. [Record 0125](records/0125-adhoc-book-ocr-v3-repin.md) checked that its
-  registry carries KN's kinds and lists the interface limits. The
-  [identifier design](../design/identifiers.md) and
+- Dependencies: The published kn-ontology `v3.1.0`, which book-ocr `v3.1.0` and KN's development
+  dependency already pin. [Record 0126](records/0126-adhoc-book-ocr-v3-1-repin.md) checked its
+  `archive` recipe type with KN archive IDs, and its registry with KN kinds over the book-ocr
+  manifest. The [identifier design](../design/identifiers.md) and
   [record 0124](records/0124-adhoc-compact-key-study.md). Use ODCS-native physical types and string
   formats where they suffice. A new KN extension family needs a specification amendment first.
 - User-visible outcome: Contracts and the compiler state identity explicitly:
@@ -215,18 +215,20 @@ renamed column changes them. Foreign keys compare these wide text values.
   - It also generates the definite kind, version and variant checks, a non-deferrable unique
     constraint for `ON CONFLICT`, and a foreign key for each reference within one contract unless a
     recorded reason exempts it.
-- Scope boundary: kn-ontology `v3.0.0` as a runtime dependency, KN's registry extension with
+- Scope boundary: kn-ontology `v3.1.0` as a runtime dependency, KN's registry extension with
   field-to-member mappings, role declarations on the registered contracts, compiler support, and
   kn-ontology's types in place of the parallel 64-hex patterns. The extension composes over
-  book-ocr's kinds, read from a reviewed snapshot manifest in KN's resources by the pinned digest,
-  because the runtime never imports book-ocr and a package carries only the digest. The book import
-  then derives every document, part and publication key it verifies, in place of the key patterns in
-  `src/kn/books/contract.py`. Also the staged-fetch kind, the archive form of a fetch reference in
-  key input, and typed association tables or declared nested references for keys now held in free
-  JSON. KN calls kn-ontology's key module and does not reimplement it. Existing inventoried
-  derivations stay as explicit transitional allowances. Physical types and producers change in
-  `compact-key-adoption`. Source-native IDs, including qualified book-ocr IDs and `urn:sha256:`
-  origins, archive layout and book-ocr pins are out of scope.
+  book-ocr's kinds, read from a reviewed copy of its published `registry/key-registry.json` in KN's
+  resources by the pinned digest, because the runtime never imports book-ocr and a package carries
+  only the digest. The book import then derives every document, part and publication key it
+  verifies, in place of the key patterns in `src/kn/books/contract.py`. Patterns come from
+  kn-ontology's `key_pattern` over KN's merged registry. Also the staged-fetch kind, the `archive`
+  recipe type for archive IDs in key input, and typed association tables or declared nested
+  references for keys now held in free JSON. KN calls kn-ontology's key module and does not
+  reimplement it. Existing inventoried derivations stay as explicit transitional allowances.
+  Physical types and producers change in `compact-key-adoption`. Source-native IDs, including
+  qualified book-ocr IDs and `urn:sha256:` origins, archive layout and book-ocr pins are out of
+  scope.
 - Data and artifact paths: `pyproject.toml`, `uv.lock`, `src/kn/`, `src/kn/contracts/`,
   `src/kn/contracts/resources/`, `contracts/`, `generated/contracts/`, `tests/contracts/`,
   `tests/books/`.
@@ -238,7 +240,7 @@ renamed column changes them. Foreign keys compare these wide text values.
 - Acceptance gates: The dependency set resolves to one kn-ontology, and the vendored book-ocr
   manifest has the digest that `KEY_REGISTRY_SHA256` pins. The book package with the underivable key
   is refused before staging, and the fixture package still imports. The upper-case fetch ID is
-  refused before derivation. kn-ontology validates KN's registry extension, and
+  refused by its recipe's `archive` type. kn-ontology validates KN's registry extension, and
   every `kn.fieldId` binding is complete and unique. A generated check refuses a non-RFC variant
   whose version extraction is null, and an optional key column accepts NULL. A new descriptive
   column leaves every key unchanged. Lint names any column without a role or kind, any reference
