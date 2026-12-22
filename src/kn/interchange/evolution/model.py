@@ -1,4 +1,4 @@
-"""Comparison snapshots, semantic versions, and upgrade-chain records."""
+"""Comparison snapshots, semantic versions, and change reports."""
 
 import re
 from dataclasses import dataclass
@@ -114,26 +114,6 @@ class ContractView(Frozen):
     version: str
     fields: dict[str, FieldView] = Field(default_factory=dict)
     classes: dict[str, ClassView] = Field(default_factory=dict)
-
-
-class FieldRename(Frozen):
-    source: str
-    target: str
-
-
-class UpgradeStep(Frozen):
-    """A pure rename from one contract version to the next."""
-
-    from_version: str
-    to_version: str
-    renames: tuple[FieldRename, ...] = ()
-
-
-class UpgradeChain(Frozen):
-    """The supported path to `current`. An empty step list supports only that version."""
-
-    current: str
-    steps: tuple[UpgradeStep, ...] = ()
 
 
 @dataclass(frozen=True)

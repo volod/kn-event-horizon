@@ -178,7 +178,7 @@ def test_a_parent_relink_takes_later_fragment_claims_to_the_new_object(
     assert reopened.path.read_bytes() == original_bytes
 
 
-def test_a_legacy_fragment_claim_with_no_recorded_parent_remains_a_gap(tmp_path: Path) -> None:
+def test_a_fragment_claim_with_no_recorded_parent_is_a_gap(tmp_path: Path) -> None:
     journal, kn_id = linked_journal(tmp_path)
     claims = MemoryClaims()
     item = delivery(price("0.90"), fetch=1, record=FRAGMENT, parent=RECORD)

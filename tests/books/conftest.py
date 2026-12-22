@@ -94,6 +94,23 @@ def rewrite_member(package: Path, member: str, data: bytes) -> None:
     (package / MANIFEST).write_text(json.dumps(manifest), encoding="utf-8")
 
 
+def rewrite_document(package: Path, member: str, data: bytes) -> None:
+    """Change a document and the text digest that the publication history records for it."""
+    rewrite_member(package, member, data)
+    key = Path(member).stem
+
+    def restate(record: dict[str, Any]) -> None:
+        row = next(item for item in record["publications"] if item["revision"] == key)
+        row["text_sha256"] = hashlib.sha256(data).hexdigest()
+
+    edit_json(package, history_member(package), restate)
+
+
+def history_member(package: Path) -> str:
+    path = next(package.glob("corpus/publication-history-*.json"))
+    return path.relative_to(package).as_posix()
+
+
 def zip_of(directory: Path, target: Path) -> Path:
     with zipfile.ZipFile(target, "w") as archive:
         for path in sorted(directory.rglob("*")):

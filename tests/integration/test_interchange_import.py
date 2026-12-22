@@ -22,7 +22,6 @@ from kn.evidence.values import (
 )
 from kn.identity.journal import Journal
 from kn.identity.model import SourceKey
-from kn.interchange.evolution.chain import load_chain
 from kn.interchange.import_model import PACKAGE_SOURCE_ID
 from kn.interchange.import_read import open_package, seal_package
 from kn.interchange.import_values import fetched_at
@@ -36,7 +35,6 @@ from tests.interchange.supply_package import FETCHED as SUPPLY_AT
 from tests.interchange.supply_package import LATER, PRODUCER, part_delta, supply_package
 from tests.supply.fixtures import PART as SUPPLY_PART
 
-_CHAIN = Path(__file__).parents[1] / "fixtures" / "interchange" / "evolution" / "chain.json"
 _OTHER = "kn:019b76da-a800-7000-8000-0000000000b1"
 _LEI = "5493001KJTIIGC8Y1R12"
 _LATER = "2026-02-15T12:00:00Z"
@@ -58,7 +56,7 @@ def test_supply_package_round_trip_is_idempotent_and_replays(
     assert first["status"] == "imported"
     assert first["same_producer"] is True
     assert int(str(first["claims"])) > 0
-    opened = open_package(payload, contract, load_chain(_chain()))
+    opened = open_package(payload, contract)
     _compare(rebuild_connection, contract, opened.records, policies(supply_contract()))
     _same_ids(data, opened.records)
     journal = _journal(data)
@@ -111,29 +109,6 @@ def test_other_producer_stays_private_and_links_by_identifier(
     )
     import_package(second_path, data, connection=rebuild_connection, producer=PRODUCER)
     assert Journal(data).state().link_owner(_source("other-host", _OTHER)) == local
-
-
-def test_older_package_imports_through_the_fixture_chain(
-    rebuild_connection: Connection, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    data = _ready(rebuild_connection, monkeypatch, tmp_path)
-    contract = load(discover_project_root())
-    record = _part(contract)
-    record["contract_version"] = "0.0.1"
-    record["fields"][0]["field_id"] = "part.mpn_code"
-    path = tmp_path / "old.zip"
-    path.write_bytes(_legacy(record))
-    imported = import_package(
-        path,
-        data,
-        connection=rebuild_connection,
-        producer=PRODUCER,
-        chain=load_chain(_CHAIN),
-    )
-    assert imported["same_producer"] is True
-    found = _index(rebuild_connection)[(PART, "part.mpn")][0]
-    assert isinstance(found.value, TextValue)
-    assert found.value.text == "LM358DR"
 
 
 def _ready(connection: Connection, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
@@ -295,12 +270,6 @@ def _sealed(
     return seal_package((record,), contract, producer="other-host", as_of=as_of, rights="permitted")
 
 
-def _legacy(record: dict[str, Any]) -> bytes:
-    from tests.interchange.test_package_import import _legacy as legacy
-
-    return legacy(record, "0.0.1")
-
-
 def _source(producer: str, kn_id: str) -> SourceKey:
     return SourceKey(source=PACKAGE_SOURCE_ID, key=f"{producer}:{kn_id}")
 
@@ -367,10 +336,6 @@ def _journal(data: Path) -> int:
     if not path.is_file():
         return 0
     return len([line for line in path.read_bytes().splitlines() if line])
-
-
-def _chain() -> Path:
-    return discover_project_root() / "contracts" / "interchange" / "upgrades" / "chain.json"
 
 
 def _owner(record: dict[str, Any]) -> str:

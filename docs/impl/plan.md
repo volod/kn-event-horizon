@@ -122,21 +122,16 @@ hashing.
   values in identifying supply parameters and conditions can merge under one key.
 - User-visible outcome: Every identifying decimal uses one exact formatter that never rounds and
   writes each value in one canonical text.
-- Scope boundary: First freeze and test the existing decimal, record-key and review-version codecs,
-  with fixtures and a historical reader that reproduces the prior values. Then add one shared
-  formatter with the specification's decimal grammar for new derivation, and use it in records,
-  supply rows and parameters, lineage, interchange rendering and review targets. Produce a migration
-  report for every changed key and review target, and treat formerly rounded collisions as unresolved
-  until equivalence is verified. A normal rebuild alone does not carry historical approvals,
-  provenance or references. Non-identifying display formatting is out of scope.
+- Scope boundary: One shared formatter with the specification's decimal grammar, used in records,
+  supply rows and parameters, lineage, interchange rendering and review targets. It replaces the
+  three rules in place. Keys and review versions that change are not mapped to their earlier values.
+  Non-identifying display formatting is out of scope.
 - Data and artifact paths: `src/kn/`, `tests/`.
 - Execution path: Add a failing regression with the two values above at several context
   precisions, then route every identifying decimal through the formatter.
-- Acceptance gates: The historical reader reproduces every prior key and review version in the
-  fixtures. The two values give different canonical text and keys at every context precision.
-  `1.50`, `1.5` and `1.500` give one text, `100.000` gives `100`, and every zero gives `0`. No new
-  identifying path calls `Decimal.normalize()` or `str(Decimal)`. The migration report lists every
-  changed key. `make ci` passes.
+- Acceptance gates: The two values give different canonical text and keys at every context precision.
+  `1.50`, `1.5` and `1.500` give one text, `100.000` gives `100`, and every zero gives `0`. No
+  identifying path calls `Decimal.normalize()` or `str(Decimal)`. `make ci` passes.
 - Documentation target: [Data contracts](current/data-contracts.md).
 
 #### uuid7-integer-timestamp
@@ -183,14 +178,13 @@ Some selections break ties by key value, so a change of key scheme would change 
 - Scope boundary: Every selection, ordering or tie-break that decides meaning from a key, in
   evidence, supply, review and identity code. Sorting by key for deterministic output stays.
 - Data and artifact paths: `src/kn/`, `tests/`.
-- Execution path: Inventory the historical outcomes that depended on these orders. Add failing
-  fixtures with tied timestamps and tolerance groups of values `0, 1, 2` at tolerance 1, and rerun
-  them with every key replaced by a different random key. Then give each rule a declared tie-break,
-  a causal order, or an explicit conflict.
+- Execution path: Add failing fixtures with tied timestamps and tolerance groups of values `0, 1, 2`
+  at tolerance 1, and rerun them with every key replaced by a different random key. Then give each
+  rule a declared tie-break, a causal order, or an explicit conflict.
 - Acceptance gates: Every fixture gives the same winners, successors, readings, groups and conflicts
-  under the original and the replaced keys. The reviewed key-independent baseline is recorded, and
-  every departure from the original outcomes is listed for binding or adjudication. A search for
-  key comparisons in selection code finds only output ordering. `make ci` passes.
+  under the original and the replaced keys, and the record keeps them as the key-independent
+  baseline. A search for key comparisons in selection code finds only output ordering. `make ci`
+  passes.
 - Documentation target: [Evidence model](current/evidence-model.md) and
   [Part and supply model](current/part-supply-model.md).
 
@@ -204,8 +198,9 @@ renamed column changes them. Foreign keys compare these wide text values.
 - Agent status: CLEAR
 - Execution stage: MODEL
 - Requires: `exact-decimal-key-input`
-- Dependencies: The kn-ontology `v3.0.0` key scheme at the ref that book-ocr `v3.0.0` pins, from
-  kn-ontology's `key-scheme-release` and book-ocr's `shared-key-release` tasks. The
+- Dependencies: The published kn-ontology `v3.0.0`, which book-ocr `v3.0.0` and KN's development
+  dependency already pin. [Record 0125](records/0125-adhoc-book-ocr-v3-repin.md) checked that its
+  registry carries KN's kinds and lists the interface limits. The
   [identifier design](../design/identifiers.md) and
   [record 0124](records/0124-adhoc-compact-key-study.md). Use ODCS-native physical types and string
   formats where they suffice. A new KN extension family needs a specification amendment first.
@@ -220,32 +215,35 @@ renamed column changes them. Foreign keys compare these wide text values.
   - It also generates the definite kind, version and variant checks, a non-deferrable unique
     constraint for `ON CONFLICT`, and a foreign key for each reference within one contract unless a
     recorded reason exempts it.
-- Scope boundary: A resolvable dependency set. KN's development dependency pins book-ocr `v1.0.0`,
-  which pins kn-ontology `v1.0.0`. So historical package fixtures and validators are frozen first,
-  and then the development pin moves to book-ocr `v3.0.0`, or historical producers move to
-  separately resolved fixture environments. The scope also covers kn-ontology as a runtime
-  dependency at book-ocr's ref, KN's registry extension with field-to-member mappings, role
-  declarations on the registered contracts, compiler support, and kn-ontology's types in place of
-  the parallel 64-hex patterns. Also the staged-fetch kind, and typed association tables or declared
-  nested references for keys now held in free JSON. KN calls kn-ontology's key module and does not
-  reimplement it. Existing inventoried derivations stay as explicit transitional allowances.
-  Physical types and producers change in `compact-key-adoption`. Source-native IDs, including
-  qualified book-ocr IDs and `urn:sha256:` origins, archive layout and book-ocr pins are out of
-  scope.
+- Scope boundary: kn-ontology `v3.0.0` as a runtime dependency, KN's registry extension with
+  field-to-member mappings, role declarations on the registered contracts, compiler support, and
+  kn-ontology's types in place of the parallel 64-hex patterns. The extension composes over
+  book-ocr's kinds, read from a reviewed snapshot manifest in KN's resources by the pinned digest,
+  because the runtime never imports book-ocr and a package carries only the digest. The book import
+  then derives every document, part and publication key it verifies, in place of the key patterns in
+  `src/kn/books/contract.py`. Also the staged-fetch kind, the archive form of a fetch reference in
+  key input, and typed association tables or declared nested references for keys now held in free
+  JSON. KN calls kn-ontology's key module and does not reimplement it. Existing inventoried
+  derivations stay as explicit transitional allowances. Physical types and producers change in
+  `compact-key-adoption`. Source-native IDs, including qualified book-ocr IDs and `urn:sha256:`
+  origins, archive layout and book-ocr pins are out of scope.
 - Data and artifact paths: `pyproject.toml`, `uv.lock`, `src/kn/`, `src/kn/contracts/`,
-  `src/kn/contracts/resources/`, `contracts/`, `generated/contracts/`, `tests/contracts/`.
+  `src/kn/contracts/resources/`, `contracts/`, `generated/contracts/`, `tests/contracts/`,
+  `tests/books/`.
 - Execution path: Classify every column in the record's contract scan and write each KN recipe. Add
   failing compiler fixtures for each role, each generated check with its null case, each foreign
-  key, and a planted new column that must not change a key. Then route every content-key derivation
-  and 64-hex check through kn-ontology.
-- Acceptance gates: The dependency set resolves, and frozen historical fixtures still verify. For a
-  kind whose canonical bytes match its legacy bytes, a legacy key and its original content give the
-  same key. kn-ontology validates KN's registry extension, and every `kn.fieldId` binding is complete
-  and unique. A generated check refuses a non-RFC variant whose version extraction is null, and an
-  optional key column accepts NULL. A new descriptive column leaves every key unchanged. Lint names
-  any column without a role or kind, any reference without a foreign key or a recorded reason, and
-  any key derivation that is neither in kn-ontology nor an inventoried transitional allowance.
-  `kn contract compile --check` and `make ci` pass.
+  key, and a planted new column that must not change a key. Add a book package whose document key
+  does not derive from its text, and an archive fetch ID in upper case. Then route every content-key
+  derivation and 64-hex check through kn-ontology.
+- Acceptance gates: The dependency set resolves to one kn-ontology, and the vendored book-ocr
+  manifest has the digest that `KEY_REGISTRY_SHA256` pins. The book package with the underivable key
+  is refused before staging, and the fixture package still imports. The upper-case fetch ID is
+  refused before derivation. kn-ontology validates KN's registry extension, and
+  every `kn.fieldId` binding is complete and unique. A generated check refuses a non-RFC variant
+  whose version extraction is null, and an optional key column accepts NULL. A new descriptive
+  column leaves every key unchanged. Lint names any column without a role or kind, any reference
+  without a foreign key or a recorded reason, and any key derivation that is neither in kn-ontology
+  nor an inventoried transitional allowance. `kn contract compile --check` and `make ci` pass.
 - Documentation target: [Data contracts](current/data-contracts.md).
 
 #### compact-key-adoption
@@ -256,28 +254,24 @@ reference is two to four times wider than needed, and a misplaced reference goes
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
 - Requires: `compact-key-contract`, `key-independent-tie-breaks`, `uuid7-integer-timestamp`
-- Dependencies: [Record 0124](records/0124-adhoc-compact-key-study.md). The book-ocr `v3.0.0`
-  package contract digests and the kn-ontology and book-ocr migration tools. The accepted
-  `vl-itree` exchange ledger and the local decision journals are read and verified, never
-  rewritten.
+- Dependencies: [Record 0124](records/0124-adhoc-compact-key-study.md). KN has no release and no
+  data to keep, so the switch replaces the 64-hex forms and leaves no reader of them.
 - User-visible outcome: Every registered schema stores keys as native `uuid` and digests as 32
-  bytes, with the generated checks and foreign keys. Exports carry text forms. Commands accept the
-  legacy 64-hex form through the crosswalk. Journals, ledgers, interchange packages, and book
-  packages at schema `2.0.0`, `2.1.0` and `3.0.0` replay to equivalent rows and decisions.
+  bytes, with the generated checks and foreign keys. Exports and commands use text forms. Journals,
+  ledgers, interchange packages and archived book packages written with the new keys replay to
+  identical rows and decisions.
 - Scope boundary: The switch covers these parts:
   - registered contracts with their producers and consumers;
-  - `kn.interchange` 0.2.0, with claim provenance as a discriminated reference and a lossless
-    upgrade step from 0.1.0;
-  - the book-ocr `3.0.0` re-pin, with readers for package schema `2.0.0` (book-ocr `1.0.0`,
-    kn-ontology `1.0.0`) and `2.1.0` (book-ocr `2.0.0`, kn-ontology `2.0.0`) under a historical
-    compatibility matrix, and a registered key in place of the 16-digit checksum namespace;
+  - `kn.interchange` 0.1.0, changed in place, with claim provenance as a reference to the
+    producer instance, key and record version;
+  - the key of a KN source kind in place of the 16-digit checksum in the book scheme namespace;
   - staged book fetch references;
-  - the fetch ledger's binary version;
+  - the fetch ledger's binary key columns, in place of its text columns;
   - review and identity command input;
-  - the crosswalk, with legacy statuses for purged claims, set-item keys and foreign identities, and
-    the migration bindings of the identifier design;
-  - removal of every transitional derivation allowance.
+  - removal of every transitional derivation allowance and every 64-hex key pattern.
 
+  A crosswalk, a migration tool and any reader of the 64-hex forms are out of scope, as the
+  [identifier design](../design/identifiers.md#durable-inputs) states.
   Integrity digests, hash links, journal event identities, archive files and pinned contract digests
   keep their values. KN IDs and archive record and fetch IDs keep their values. No internal
   serials.
@@ -285,32 +279,30 @@ reference is two to four times wider than needed, and a misplaced reference goes
   `src/kn/review/`, `src/kn/interchange/`, `src/kn/books/`, `src/kn/archive/`, `src/kn/domains/`,
   `src/kn/contracts/resources/`, `generated/`, `interchange/`, `tests/`,
   `$DATA_DIR/compact-keys/<run-id>/`.
-- Execution path: First add failing regressions that replay into the new keys:
-  - a pre-change decision journal;
-  - an exchange ledger;
-  - a 0.1.0 interchange package;
-  - book packages at schema `2.0.0` and `2.1.0` with a staged decision;
-  - a withdrawn claim kept without full content, and a foreign claim key without a crosswalk.
+- Execution path: First add failing regressions that write and replay with the new keys:
+  - a decision journal and an exchange ledger;
+  - an interchange package, with a claim from another producer;
+  - an archived book package with its proposals and relation review items;
+  - a withdrawn claim kept without full content.
 
-  Add a reference of the wrong kind that the database refuses, and a review whose target text
-  changed. Switch contracts and producers together. Rebuild the development database twice, and
-  compare semantic results by natural key before and after. Measure heap and index bytes of keyed
-  tables before and after on the same fixture load.
+  Add a journal, a ledger and command input that hold a 64-hex key, a reference of the wrong kind
+  that the database refuses, and a review whose target text changed. Switch contracts and producers
+  together, and rewrite the fixtures. Rebuild the development database twice from the fixture inputs.
+  Measure heap and index bytes of keyed tables before and after on the same fixture load.
 - Acceptance gates: All of these hold:
   - Two rebuilds give identical keys, rows and decisions.
-  - The crosswalk gives every legacy key a status and, where resolved, a verified key, with no
-    ambiguous entry resolved by choice. Purged and foreign identities keep their legacy
-    representation, and no dependent key is fabricated.
-  - A 0.1.0 package upgrades losslessly, with an unresolved provenance reference where no crosswalk
-    exists.
-  - Archive-only and ledger-backed replay agree before and after the ledger version change.
+  - A 64-hex key in a journal, ledger, package or command is refused with a named error, and no code
+    path reads, maps or translates one.
+  - A claim key from another producer round-trips as that producer's reference and is never replaced
+    by a local key.
+  - Archive-only and ledger-backed replay agree.
   - Claims, selections, winners, conflicts, supersession paths, review outcomes, lineage, identity
     assignments and exchange bindings match the reviewed key-independent baseline.
   - The changed-target review turns stale.
   - The database refuses different content under one key, a key of the wrong kind, and a dangling
     reference that a foreign key covers.
   - The record lists key index bytes before and after.
-  - The interchange version-bump gate, `make ci` and `make ci-local` pass.
+  - `make ci` and `make ci-local` pass.
 - Documentation target: [Data contracts](current/data-contracts.md),
   [Evidence model](current/evidence-model.md), [Object identity](current/object-identity.md),
   [Data interchange](current/data-interchange.md) and [Book sources](current/book-sources.md).
@@ -368,20 +360,20 @@ leaves.
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Key and digest roles are verified end to end, and every finding has a
   disposition before the development baseline freezes.
-- Scope boundary: Key roles, derivation, legacy conversion, generated types, display policy,
-  journal and ledger replay, and any adopted surrogates. Fixes only; new behavior becomes plan
+- Scope boundary: Key roles, derivation, generated types, display policy, journal and ledger
+  replay, and any adopted surrogates. Fixes only; new behavior becomes plan
   tasks.
 - Data and artifact paths: `src/kn/`, `generated/`, `tests/`, `docs/impl/plan.md` and the task
   record.
 - Execution path: Rerun the group's acceptance commands and the identifier design's corner cases.
   Plant a 64-hex value in a content key column, a column without a role, a key of the wrong kind, a
-  surrogate in an export, a truncated integrity digest, a tie decided by key and a migrated review
-  with a changed target. Then complete the six checks.
+  surrogate in an export, a truncated integrity digest, a tie decided by key and a review with a
+  changed target. Search for any reader of a 64-hex key. Then complete the six checks.
 - Acceptance gates: Every group gate reproduces. The record holds the complete gate matrix for the
   shared and KN-specific gates and corner cases:
   - G7 covers required and optional checks, concurrent identical and conflicting writes, and the
     first and last partition bounds;
-  - G8 covers each adopted engine and both fetch-ledger versions;
+  - G8 covers each adopted engine and the fetch ledger;
   - G9 covers restore, withdrawal, purge, re-ingestion and audience filtering;
   - G10 records the declared budgets and the measured logged-table writes with full validation,
     including the no-surrogate outcome.
@@ -3690,7 +3682,7 @@ After release approval, schema change must preserve data instead of rebuilding.
 - Dependencies: The release approval and its scope.
 - User-visible outcome: Contracts at `1.0.0` and versioned migrations generated from contract
   diffs. Destructive-change refusal, dataset versions, and the released-environment guard on
-  rebuild are active. The interchange contract is frozen at `1.0.0` with its upgrade chain.
+  rebuild are active. The interchange contract is frozen at `1.0.0`.
 - Scope boundary: Release verification of the SQLAlchemy/Alembic governance against the full
   generated model, then baseline and guard. No feature work.
 - Data and artifact paths: `contracts/`, `migrations/`, `src/kn/db/`, `tests/integration/`.

@@ -10,7 +10,7 @@ from tests.archive.committed import restore_committed
 from tests.archive.independent import manifests, read_segment
 
 
-def test_records_committed_by_an_earlier_release_still_read(tmp_path: Path) -> None:
+def test_frozen_records_of_the_current_format_read_identically(tmp_path: Path) -> None:
     root = tmp_path / "archive"
     expected = restore_committed("committed-v1", root)
     archive = Archive(root)
@@ -43,4 +43,4 @@ def test_an_independent_reader_accepts_the_committed_records(tmp_path: Path) -> 
                 assert {row["version"] for row in records} == {"WARC/1.1"}
                 assert all(row["block_ok"] for row in records)
                 read += 1
-    assert read == 3
+    assert read == 2

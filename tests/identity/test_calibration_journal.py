@@ -13,6 +13,7 @@ from kn.identity.model import (
     Identifier,
     Link,
     Match,
+    MatchTrace,
     Mint,
     Payload,
     SourceKey,
@@ -101,6 +102,13 @@ def _scored(events: list[Event], kn_id: str, record: SourceKey) -> None:
             candidates=(candidate,),
             decision="link",
             selected=kn_id,
+            trace=MatchTrace(
+                request_digest=DIGEST,
+                source_version="1",
+                route="scored_match",
+                prior=0.5,
+                followup_count=1,
+            ),
         ),
     )
     _append(

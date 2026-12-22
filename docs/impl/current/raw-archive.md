@@ -60,16 +60,16 @@ identical payload bytes, and the same access, expiry, and deletion scope. A requ
 redaction or had omitted headers falls back to a full response when submitted without
 `revisit_of`.
 
-Use `Archive.batch(key)` to open a committed manifest by `BatchKey`.
-Use `Archive.metadata(record_or_fetch_id)` for a metadata-only read and
+Use `Archive.batch(key)` to open a committed manifest by `BatchKey`. Use
+`Archive.metadata(record_or_fetch_id)` for a metadata-only read and
 `Archive.replay(record_or_fetch_id, binary_output)` to verify and write the retained body.
-`Archive.iter_metadata()` yields retained metadata ordered by UTC capture time and fetch ID.
-Readers project version 1 metadata into version 2 with `decoded_size=None`. Other metadata
-versions are rejected. `Archive.configured()` uses the ledger when configured. An explicit
-`Archive(root, index_root=...)` can opt in, and `Archive.configured(use_index=False)` forces
-archive-only operation. ID lookup uses the index to find the batch, confirms the ID against its
-committed manifest, and applies current tombstones before reading. A missing row or unreadable
-index falls back to committed manifests. `Archive.iter_metadata()` always reads from the archive.
+`Archive.iter_metadata()` yields retained metadata ordered by UTC capture time and fetch ID. Readers
+accept capture metadata version 2 and reject every other version. `Archive.configured()` uses the
+ledger when configured. An explicit `Archive(root, index_root=...)` can opt in, and
+`Archive.configured(use_index=False)` forces archive-only operation. ID lookup uses the index to
+find the batch, confirms the ID against its committed manifest, and applies current tombstones
+before reading. A missing row or unreadable index falls back to committed manifests.
+`Archive.iter_metadata()` always reads from the archive.
 
 ## Rebuild and query the fetch ledger
 
@@ -186,17 +186,14 @@ accepts every segment.
 
 `tests/fixtures/archive/committed-v1/` holds uncompressed records, descriptors and tombstones
 written by the audited release, with the metadata and replay digests that it read back.
-`tests/archive/test_committed.py` compresses each record into its own member, rebuilds the
-archive, and requires the current code to read it identically. Never regenerate it. Add a new
-fixture directory for a new format version. Records are stored as `<role>.warc.txt` and blob
-bodies as `blob.txt`, so `make fixture-check` scans them as text. The `.gitattributes` entry keeps
-the CRLF framing of the records unchanged.
+`tests/archive/test_committed.py` compresses each record into its own member, rebuilds the archive,
+and requires the current code to read it identically. The fixture holds the current format only, and
+a reviewed format change replaces it. Records are stored as `<role>.warc.txt` and blob bodies as
+`blob.txt`, so `make fixture-check` scans them as text. The `.gitattributes` entry keeps the CRLF
+framing of the records unchanged.
 
 ## Known limitations
 
-- Purges performed by older code have only version 1 tombstones. A restored legacy tombstone
-  continues to suppress reads. Apply the known purge again with the current code to create its
-  durable purge record.
 - Read-time checks reapply the current default redaction. If a later release treats another
   query parameter or header value as a credential, older captures that hold one stop reading with
   `capture_redaction` or a related code. Withdraw and purge them, then fetch again. The

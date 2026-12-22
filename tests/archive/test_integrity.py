@@ -80,18 +80,11 @@ def test_redaction_precedes_persistence_and_errors(tmp_path: Path) -> None:
     assert marker.encode() not in gzip.decompress(inferred_path.read_bytes())
 
 
-def test_legacy_and_current_descriptors_and_unknown_versions(tmp_path: Path) -> None:
+@pytest.mark.parametrize("version", [1, 99])
+def test_another_descriptor_version_is_refused(tmp_path: Path, version: int) -> None:
     archive = Archive(tmp_path)
-    legacy = archive.commit(batch("legacy"), [capture(backend="blob")], limits=LIMITS)
-    current = archive.commit(batch("current"), [capture(backend="blob")], limits=LIMITS)
-    rewrite_descriptor(tmp_path, "legacy", {"schema_version": 1})
-    first = BytesIO()
-    second = BytesIO()
-    assert archive.replay(legacy.captures[0].record_id, first).decoded_size is None
-    assert archive.replay(current.captures[0].record_id, second).decoded_size == len(SAMPLE)
-    assert first.getvalue() == second.getvalue() == SAMPLE
-    assert archive.verify()["captures"] == 2
-    rewrite_descriptor(tmp_path, "legacy", {"schema_version": 99})
+    archive.commit(batch("other"), [capture(backend="blob")], limits=LIMITS)
+    rewrite_descriptor(tmp_path, "other", {"schema_version": version})
     with pytest.raises(ArchiveError, match="capture_schema_version"):
         archive.verify()
 
@@ -135,27 +128,3 @@ def test_warc_member_integrity_even_when_container_hash_matches(tmp_path: Path) 
     manifest_path.write_text(json.dumps(manifest), encoding="ascii")
     with pytest.raises(ArchiveError, match="warc_gzip"):
         archive.verify()
-
-
-def test_legacy_warc_metadata_is_read_without_rewriting(tmp_path: Path) -> None:
-    from unittest.mock import patch
-
-    from kn.archive.model import Document, Metadata, encode
-
-    def legacy(document: Document) -> bytes:
-        if isinstance(document, Metadata):
-            data = document.model_dump(mode="json", exclude={"decoded_size"})
-            data["schema_version"] = 1
-            return json.dumps(data, ensure_ascii=True).encode("ascii")
-        return encode(document)
-
-    archive = Archive(tmp_path)
-    with patch("kn.archive.writer.encode", side_effect=legacy):
-        older = archive.commit(batch("legacy"), [capture()], limits=LIMITS).captures[0]
-    newer = archive.commit(batch("newer"), [capture()], limits=LIMITS).captures[0]
-    older_path = committed_path(tmp_path, batch("legacy"), older.payload_path)
-    proof = older_path.read_bytes()
-    assert archive.metadata(older.record_id).decoded_size is None
-    assert archive.metadata(newer.record_id).decoded_size == len(SAMPLE)
-    assert archive.verify()["captures"] == 2
-    assert older_path.read_bytes() == proof

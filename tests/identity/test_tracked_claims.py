@@ -119,7 +119,7 @@ def test_accumulate_tracks_members_and_removes_only_the_records_support(tmp_path
 
 
 @pytest.mark.parametrize("replay_existing", [True, False], ids=["replay", "regenerate"])
-def test_legacy_v1_tracking_bytes_and_evidence_keys_are_stable(
+def test_tracking_bytes_and_evidence_keys_match_the_golden_journal(
     tmp_path: Path, replay_existing: bool
 ) -> None:
     original = (Path(__file__).parent / "data" / "tracking-v1.jsonl").read_bytes()
@@ -178,7 +178,7 @@ def test_member_precision_changes_and_reappearance_supersede_previous_claim(tmp_
     assert d.published == day.published
 
 
-def test_first_set_supersedes_legacy_scalar_and_establishes_set_mode(tmp_path: Path) -> None:
+def test_first_set_supersedes_a_scalar_and_establishes_set_mode(tmp_path: Path) -> None:
     journal, _ = linked_journal(tmp_path)
     claims = MemoryClaims()
     scalar = Statement(

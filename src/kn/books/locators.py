@@ -1,9 +1,9 @@
 """Page-and-span evidence locators from the package's citation sidecars.
 
 A locator names a PDF page and a character span of a projected document:
-`page=<n>;chars=<start>-<end>;doc=<doc-id>`. A span that touches an uncertainty marker is
+`page=<n>;chars=<start>-<end>;doc=<book-key>`. A span that touches an uncertainty marker is
 refused as evidence, and so is a span that leaves its block or names another page. Pages and
-offsets are JSON integers, and a document ID must survive a locator round trip.
+offsets are JSON integers. A document is named by its `book` key, never by its file name.
 """
 
 import re
@@ -12,7 +12,8 @@ from collections.abc import Iterator
 from dataclasses import dataclass, replace
 from typing import Any
 
-from kn.books.contract import CITATIONS_SUFFIX, CORPUS_DIRECTORY, DOCUMENT_SUFFIX, MARKER
+from kn.books.contract import CITATIONS_SUFFIX, CORPUS_DIRECTORY, MARKER
+from kn.books.members import document_id
 from kn.books.package import BookPackage
 from kn.engine.packages.files import PackageError
 from kn.evidence.vocabulary import LocatorKind
@@ -52,14 +53,6 @@ def _integer(value: object) -> int:
     if type(value) is not int:
         raise TypeError("pages and offsets are integers")
     return value
-
-
-def _locatable(doc_id: str) -> bool:
-    probe = Span(doc_id, 1, 0, 1)
-    try:
-        return parse_locator(probe.locator()) == probe
-    except ValueError:
-        return False
 
 
 @dataclass(frozen=True, slots=True)
@@ -130,10 +123,8 @@ def corpus_index(package: BookPackage) -> dict[str, Document]:
     page_count = int(package.manifest["source"]["page_count"])
     documents: dict[str, Document] = {}
     for path in package.members("document"):
-        doc_id = path.removeprefix(CORPUS_DIRECTORY)
-        if not _locatable(doc_id):
-            raise PackageError("citation_document", path)
-        citations = CORPUS_DIRECTORY + doc_id.removesuffix(DOCUMENT_SUFFIX) + CITATIONS_SUFFIX
+        doc_id = document_id(path)
+        citations = CORPUS_DIRECTORY + doc_id + CITATIONS_SUFFIX
         if package.roles.get(citations) != "citations":
             raise PackageError("missing_citations", path)
         try:

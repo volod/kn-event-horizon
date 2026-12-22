@@ -67,15 +67,7 @@
           "type": "string"
         },
         "record": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/SourceKey"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
+          "$ref": "#/$defs/SourceKey"
         }
       },
       "required": [
@@ -84,7 +76,8 @@
         "original",
         "normalized",
         "normalizer",
-        "profile_digest"
+        "profile_digest",
+        "record"
       ],
       "title": "Attribute",
       "type": "object"
@@ -602,15 +595,7 @@
           "title": "Selected"
         },
         "trace": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/MatchTrace"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
+          "$ref": "#/$defs/MatchTrace"
         }
       },
       "required": [
@@ -618,7 +603,8 @@
         "profile_digest",
         "profile_version",
         "candidates",
-        "decision"
+        "decision",
+        "trace"
       ],
       "title": "Match",
       "type": "object"

@@ -38,6 +38,12 @@ compiler refuses duplicate canonical names and missing or ambiguous field bindin
 declares types, normalizers, collection kinds, references with their scope, and the attribute
 policy.
 
+kn-ontology `3.0.0` has no recipe type for an archive UUIDv5: its opaque type accepts UUIDv7 only. A
+recipe that embeds a fetch reference declares a discriminated union of a string alternative for the
+archive form and a reference to the staged-fetch kind. KN accepts only the lowercase
+`urn:uuid:<uuid>` form of an RFC-variant UUIDv5 before it derives a key, because the string type
+would give another spelling another key.
+
 `Record.key` in `src/kn/evidence/records.py` currently hashes every column except the `FIRST_SEEN`,
 `MUTABLE`, and omitted-null sets. That rule is replaced, because a new or renamed column would change
 keys. `compact-key-contract` produces the reviewed recipe list, one entry per kind.
@@ -53,8 +59,8 @@ is derived after it, in dependency order, within one transaction.
 Identifying decimals use the specification's exact grammar. `decimal_text` in
 `src/kn/supply/rows.py`, `src/kn/interchange/export/render.py`, and `src/kn/evidence/lineage.py`
 call `Decimal.normalize()`. It rounds at the context precision of 28 digits, so two distinct
-`NUMERIC(38,18)` values can share a key. `exact-decimal-key-input` freezes the current codecs for
-history first, then adds one exact formatter.
+`NUMERIC(38,18)` values can share a key. `exact-decimal-key-input` replaces them with one exact
+formatter.
 
 ## Meaning independent of keys
 
@@ -69,10 +75,8 @@ and are replaced by `key-independent-tie-breaks`:
 | `src/kn/identity/tracking/writer.py` | Preceding claim by `ORDER BY claim_key LIMIT 1` |
 | `src/kn/identity/tracking/changes.py`, `src/kn/identity/tracking/delivery.py` | Version order by text, with the fetch ID as the fallback version |
 
-Historical outcomes that depended on these orders are inventoried before re-keying. A verified
-decision is kept through its recorded order or a migration binding. An outcome without independent
-evidence becomes an unresolved historical conflict. Migration equivalence compares against the
-reviewed key-independent baseline and reports departures from the original outcomes separately.
+The replaced rules are not kept. Their fixtures give the same outcomes under any key scheme, and
+those outcomes are the key-independent baseline that `compact-key-adoption` compares against.
 
 ## PostgreSQL
 
@@ -123,13 +127,11 @@ Physical choices beyond that are gated by measurement:
 ## Lake files
 
 - **Fetch ledger.** The Parquet fetch ledger stores record and fetch IDs as unannotated 16-byte
-  fixed values and digests as 32-byte fixed values, in a new ledger version. The reader keeps reading
-  the current text version. Archive-only and ledger-backed replay agree before and after the
-  upgrade.
+  fixed values and digests as 32-byte fixed values. They replace the text columns, and
+  `kn raw reindex` rebuilds the ledger from the archive. Archive-only and ledger-backed replay agree.
 - **Replay order.** Archive and ledger replay order by `(fetched_at, fetch_id)` today. Archive IDs
-  never decide precedence, partition ranges, or winners. The historical codec may reproduce that
-  enumeration for compatibility, and new replay order uses a declared capture order with explicit
-  tie handling.
+  never decide precedence, partition ranges, or winners, so replay uses a declared capture order
+  with explicit tie handling.
 - **Iceberg.** An Iceberg table, when KN adopts one, follows the specification's storage profile and
   lake publication protocol. Keys use `uuid` once the engine matrix passes, otherwise unannotated
   `fixed[16]`. Archive IDs are `fixed[16]`, digests are `fixed[32]`, and the content key is the
@@ -155,18 +157,11 @@ Physical choices beyond that are gated by measurement:
   never `format: uuid`.
 - Elasticsearch uses `keyword` fields holding the text form.
 - Avro uses a named `fixed` of 16 per kind for keys and a named `fixed` of 32 for digests.
-- Interchange `0.2.0` carries claim provenance as a discriminated reference with these fields:
-  - the producer instance;
-  - the identifier codec, legacy or registered;
-  - the identifier;
-  - the record version.
-
-  The `0.1.0` upgrade keeps a legacy provenance reference losslessly and unresolved. A verified
-  producer-scoped crosswalk may translate it. Import never derives an originating producer's claim
-  key from the receiving node's local claim.
-- Commands accept the text form. During migration they also accept a legacy 64-hex key that the
-  crosswalk resolves; any other legacy input is refused with an error code that names it as legacy.
-  Human output follows `digest-display-policy`, and a displayed abbreviation is refused as input.
+- The interchange contract carries claim provenance as a reference with the producer instance, the
+  claim key and the record version. Import keeps another producer's key as that producer's, and
+  never derives it from the receiving node's local claim.
+- Commands accept the text form only. A 64-hex key or a displayed abbreviation is refused as input.
+  Human output follows `digest-display-policy`.
 
 ## Identity writers
 
@@ -182,45 +177,31 @@ including embedded KN IDs, source identities, provenance, and identifying instan
 minted KN IDs or separate captures can give different keys to observations of the same underlying
 content until identity resolution binds them.
 
-## Journals and migration
+## Durable inputs
 
-KN migrates by the specification's stages, and keeps every historical record verifiable:
+KN has no release and no data to keep, so it changes its identifiers in place:
 
-- Trusted journals and archive objects keep their bytes, identifiers, and codecs. Each journal is
-  verified with its historical codec before any record is translated, and new entries cite new keys.
-- Embedded legacy identifiers are inventoried, including withdrawal receipts, set-item hashes,
-  source-record identities, and journal payload references. Each is translated through a scoped
-  crosswalk or interpreted by a historical adapter.
-- The first rebuild under the new registry derives each record's legacy and new keys from the same
-  content where the original identifying material exists. Records whose input embeds a changed key
-  are re-derived along the whole chain.
-- Each crosswalk entry has the specification's fields and status, and a verified key where it
-  resolves. Some identities cannot be reconstructed: a purged claim kept by
-  `src/kn/engine/claim_withdrawals.py` without its full content, a set-item key in historical identity
-  events whose values are gone, and a foreign interchange claim key without its identifying fields.
-  Each such identity keeps its legacy representation with a status, and an unresolved dependency
-  blocks every new key that needs it. Suppression and reference resolution work on those legacy
-  identities without recovering purged content.
-- Decisions keep their effect only through migration bindings with a registered equivalence
-  verifier. That covers reviews, human verification decisions, exchange approvals, and bindings.
-  Anything else turns stale; no approval is recomputed. A corrected exchange payload keeps its
-  operation key but gets a new payload version, so an approval bound to the old payload is stale.
-  Receipts are accepted only for the exact payload version attempted.
-- Migration acceptance compares claims, selections, winners, conflicts, supersession paths, review
-  outcomes, lineage, identity assignments, and exchange bindings against the reviewed
-  key-independent baseline.
-- Book packages are read by their own pins under a historical compatibility matrix: schema `2.0.0`
-  from book-ocr `1.0.0` with kn-ontology `1.0.0`, which KN pins today; schema `2.1.0` from book-ocr
-  `2.0.0`; and `3.0.0`. Book proposals and decisions migrate through the kn-ontology and book-ocr
-  migration tools.
+- One key scheme exists at a time. No crosswalk, migration tool, codec or reader of the 64-hex keys
+  is written, and no stored decision is translated.
+- A journal, exchange ledger or package that cites a 64-hex key is refused with an error that names
+  it. A development deployment starts new journals, exports its packages again, and rebuilds its
+  database.
+- Archive objects keep their bytes, and archive record and fetch IDs keep their values, because the
+  switch does not change their format. KN IDs keep their form.
+- Book packages are read at schema `3.0.0` only. The owner writes any other package again from its
+  recovery run. Its concepts, terms, mappings, and documents have new keys, so it is imported as a
+  new package and every proposal is classified again.
 - The scheme namespace in `src/kn/books/schemes.py` uses the first 16 hex digits of the source
-  checksum. It changes to a registered key of the source, and the old namespace maps through the
-  crosswalk.
-- KN IDs and archive record and fetch IDs keep their values; their embedded dependencies still go
-  through the crosswalk.
-- The registry snapshot digest is recorded with the installed contracts. A reader accepts a verified
-  compatible superset, such as a book package's snapshot, and an incompatible snapshot is a
-  migration.
+  checksum. book-ocr registers no kind for a source, so it changes to the key of a KN kind.
+- A withdrawn claim kept by `src/kn/engine/claim_withdrawals.py` without its full content keeps its
+  stored key. Suppression works on that key, and no other key is derived from it.
+- The registry snapshot digest is recorded with the installed contracts. KN's registry extends the
+  core registry and book-ocr's kinds, so it is a verified superset of a book package's snapshot. A
+  package carries only that snapshot's digest. KN therefore keeps the reviewed manifest in its own
+  resources, reads it by the pinned digest, and refuses any other digest until it is reviewed.
+
+This holds until the first release. After it, a change of key scheme is a reviewed migration under
+the [release phase](spec.md#development-and-release-phases) rules.
 
 ## Corner cases
 
@@ -230,17 +211,18 @@ the specification that KN owns, to tests.
 | Case | Required behavior |
 | --- | --- |
 | Two rebuilds from the same archive and journals | Identical keys, rows, and decisions |
-| A rebuild under an incompatible registry snapshot | Reported as a migration with a crosswalk, never a silent difference |
-| A book package pinned to a compatible superset snapshot | Accepted after verification |
+| A rebuild under an incompatible registry snapshot | Refused, never a silent difference |
+| A book package under another registry snapshot | Refused until KN reviews and keeps that manifest; a compatible one is then accepted |
+| A book document whose key does not derive from its part and text | Refused before staging |
 | Two `NUMERIC(38,18)` values that differ in the 38th digit | Different keys |
 | Two corrections recorded at the same instant | The declared rule or an explicit conflict decides, never the key |
 | Values `0, 1, 2` with tolerance 1 in candidate grouping | Grouping invariant under key substitution |
-| A preceding claim chosen by key order | Replaced by a declared rule; historical outcomes bound or reported |
+| A preceding claim chosen by key order | Replaced by a declared rule |
 | Two KN IDs merged | Claim keys keep the KN ID they were derived with; reads follow the redirect |
 | Evidence withdrawn, then the same content captured again | The new capture derives its own keys and stays ineligible until every applicable suppression scope allows it |
-| A purged claim without full content | Legacy representation with a status; no new key fabricated |
-| A foreign interchange claim key without a crosswalk | Kept as typed legacy provenance |
-| A `local-only` book claim and an unrestricted export | Neither the claim, its key, nor its crosswalk entry is exported |
+| A purged claim without full content | Keeps its stored key; no other key is derived from it |
+| A claim key from another producer in an interchange package | Kept as that producer's reference |
+| A `local-only` book claim and an unrestricted export | Neither the claim nor its key is exported |
 | An exchange operation retried unchanged | Same operation key; the ledger resumes it |
 | An exchange operation with a corrected payload | Same operation key, new payload version; the old approval is stale |
 | An InvenTree part bound to a KN object | The binding holds the KN ID and the native InvenTree key, never a derived key of the part |
@@ -248,10 +230,11 @@ the specification that KN owns, to tests.
 | An optional key column holding NULL | Accepted |
 | A reference column given a key of another kind | Refused by the generated check, or by validation in a lake |
 | A staged book import and an archive-backed import | Two fetch reference forms, both accepted by the column check |
-| A legacy 64-hex key in command input | Resolved through the crosswalk, or refused with an error code naming it as legacy |
-| A review whose target text changed during migration | Stale; not carried over |
+| A 64-hex key in a journal, ledger, package, or command input | Refused with a named error |
+| A review whose target text changed | Stale |
 | A layout T table partitioned by month | Primary key and foreign keys on the key alone; the last day routes without wraparound |
-| Archive IDs in the fetch ledger | Equality and the historical enumeration only; no new precedence rule uses them |
+| Archive IDs in the fetch ledger | Equality only; no precedence rule uses them |
 | Two sources with one native ID | Distinct qualified IDs and distinct content keys |
-| A `2.1.0` book package | Read by its own pins and migrated with a status per identifier |
+| A book package of another schema version | Refused; written again from its run |
+| An archive fetch ID in upper case or of another UUID version, in key input | Refused before derivation |
 | Two concurrent writers of conflicting records | One row and one reported conflict |

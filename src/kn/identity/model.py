@@ -103,7 +103,7 @@ class Merge(Frozen):
     kind: Literal["merged"] = "merged"
     kn_id: KnId
     survivor: KnId
-    # Preserve the canonical representation and hash of earlier v1 reviewed merges.
+    # The identifier both objects share, when a reviewed merge names one.
     authoritative: Identifier | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
@@ -143,8 +143,7 @@ class Attribute(Frozen):
     normalized: Text
     normalizer: Text
     profile_digest: Digest
-    # The contributing source record. Earlier v1 events omit it and keep their hashes.
-    record: SourceKey | None = Field(default=None, exclude_if=lambda value: value is None)
+    record: SourceKey
 
 
 class ItemHash(Frozen):
@@ -155,7 +154,7 @@ class ItemHash(Frozen):
 class FieldHash(Frozen):
     field_id: Text
     digest: Digest
-    # An empty tuple represents a stated empty set; omit this member for legacy scalars.
+    # An empty tuple represents a stated empty set; a scalar field omits this member.
     items: tuple[ItemHash, ...] | None = Field(default=None, exclude_if=lambda value: value is None)
 
     @model_validator(mode="after")
@@ -184,7 +183,7 @@ class Version(Frozen):
     fetch_id: Text
     archive_record_id: Text
     code_digest: Digest
-    # Only fragments using a parent's link record it. Omission preserves earlier v1 hashes.
+    # Only fragments using a parent's link record it.
     parent_link_id: Digest | None = Field(default=None, exclude_if=lambda value: value is None)
 
     @model_validator(mode="after")
@@ -220,6 +219,7 @@ class MatchTrace(Frozen):
 
 
 class Match(Frozen):
+    # A review decision carries both, so that accepting it needs no other input.
     review_observation: Text | None = Field(default=None, exclude_if=lambda value: value is None)
     review_profile: Text | None = Field(default=None, exclude_if=lambda value: value is None)
     kind: Literal["match_recorded"] = "match_recorded"
@@ -229,8 +229,7 @@ class Match(Frozen):
     candidates: tuple[Candidate, ...]
     decision: MatchDecision
     selected: KnId | None = None
-    # Earlier events must retain their canonical v1 bytes and hashes.
-    trace: MatchTrace | None = Field(default=None, exclude_if=lambda value: value is None)
+    trace: MatchTrace
 
 
 Change = Literal["added", "changed", "unchanged", "emptied", "not_stated", "removed"]

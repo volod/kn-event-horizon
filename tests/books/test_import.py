@@ -10,10 +10,17 @@ import pytest
 from kn.books import import_book_package
 from kn.books.contract import PINNED_CONTRACTS
 from kn.books.locators import parse_locator
+from kn.books.package import read_book_package
 from kn.engine.packages.files import PackageError
 from kn.review.model import utc
 from kn.sources.config.schema import CrawlerConfigError
-from tests.books.conftest import refusal, rewrite_member, write_source, zip_of
+from tests.books.conftest import (
+    refusal,
+    rewrite_document,
+    rewrite_member,
+    write_source,
+    zip_of,
+)
 
 STATUSES = {"accepted", "duplicate", "needs_mapping", "rejected"}
 
@@ -139,7 +146,7 @@ def test_a_member_whose_digest_disagrees_is_refused(
 def test_an_undeclared_marker_is_refused(package_dir: Path, source: Path, tmp_path: Path) -> None:
     document = next((package_dir / "corpus").glob("*.md"))
     text = document.read_text(encoding="utf-8")
-    rewrite_member(
+    rewrite_document(
         package_dir,
         f"corpus/{document.name}",
         (text + "{{book-ocr-marker:unresolved:p0001-b0001:0-1}}").encode(),
@@ -219,3 +226,12 @@ def test_a_source_that_is_not_a_reviewed_book_profile_is_refused(
         import_book_package(fixture_zip, source, tmp_path / "data")
     if rule is not None:
         assert error.value.diagnostic()["rule"] == rule
+
+
+def test_a_parser_that_is_not_the_package_adapter_is_refused(
+    fixture_zip: Path, source: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("kn.domains.space.books.parse", read_book_package)
+    with pytest.raises(CrawlerConfigError) as error:
+        import_book_package(fixture_zip, source, tmp_path / "data")
+    assert error.value.diagnostic()["rule"] == "parserUnavailable"

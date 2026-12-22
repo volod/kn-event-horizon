@@ -53,7 +53,7 @@ def participants(event: Event) -> Iterator[str]:
         yield payload.successor.kn_id
     elif isinstance(payload, Match):
         yield from (candidate.kn_id for candidate in payload.candidates)
-        if payload.trace is not None and payload.trace.minted_id is not None:
+        if payload.trace.minted_id is not None:
             yield payload.trace.minted_id
 
 

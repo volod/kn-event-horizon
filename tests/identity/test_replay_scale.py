@@ -14,6 +14,7 @@ from kn.identity.model import (
     Identifier,
     Link,
     Match,
+    MatchTrace,
     Mint,
     Payload,
     SourceKey,
@@ -55,6 +56,14 @@ def _payloads(number: int) -> list[Payload]:
             profile_version="1.0.0",
             candidates=(),
             decision="mint",
+            trace=MatchTrace(
+                request_digest=f"{number:064x}",
+                source_version="1",
+                route="no_match",
+                prior=0.5,
+                minted_id=kn_id,
+                followup_count=4,
+            ),
         ),
         Mint(kn_id=kn_id, entity_class="core.organization", anchor=record),
         Link(record=record, kn_id=kn_id, method="minted"),
@@ -73,6 +82,7 @@ def _payloads(number: int) -> list[Payload]:
             normalized=f"fixture {number}",
             normalizer="legal-name-v1",
             profile_digest=DIGEST,
+            record=record,
         ),
     ]
 

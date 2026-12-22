@@ -67,6 +67,7 @@ def registry(config: Profile, rows: list[dict]):
                     normalized=raw,
                     normalizer="identity-v1",
                     profile_digest=config.digest,
+                    record=SourceKey(source="fixture:known", key=kn_id),
                 ),
             )
         if "lei" in row:

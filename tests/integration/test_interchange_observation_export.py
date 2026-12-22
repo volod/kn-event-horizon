@@ -275,10 +275,7 @@ def _seal(contract: InterchangeContract, records: tuple[dict[str, Any], ...]) ->
 
 
 def _documents(payload: bytes) -> list[dict[str, Any]]:
-    from kn.interchange.evolution.chain import load_chain
-    from tests.integration.test_interchange_import import _chain
-
-    opened = open_package(payload, load(discover_project_root()), load_chain(_chain()))
+    opened = open_package(payload, load(discover_project_root()))
     return list(opened.records)
 
 

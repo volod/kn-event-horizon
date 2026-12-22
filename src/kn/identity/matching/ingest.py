@@ -69,7 +69,6 @@ def record(
         raise ValueError(PENDING_MATCH)
     match = resolve(locked.state, profile, incoming)
     trace = match.trace
-    assert trace is not None
     minted = new_id(incoming.observed_at) if match.decision == "mint" else None
     target = match.selected or minted
     planned = _plan(locked.state, profile, incoming, target, minted)
@@ -101,7 +100,6 @@ def _resume(
     locked: LockedJournal, entry: Event, match: Match, profile: Profile, incoming: Observation
 ) -> Receipt:
     trace = match.trace
-    assert trace is not None
     target = match.selected or trace.minted_id
     planned = _plan(locked.state, profile, incoming, target, trace.minted_id, before=entry.sequence)
     if trace.followup_count != planned.count:
@@ -132,7 +130,6 @@ def _effect_events(entry: Event, match: Match, planned: Followups) -> tuple[Even
 
 def _effects(match_id: str, match: Match, planned: Followups) -> Iterator[Payload]:
     trace = match.trace
-    assert trace is not None
     if planned.mint is not None:
         yield planned.mint
     if planned.bind:

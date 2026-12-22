@@ -139,8 +139,7 @@ def _latest_readings(state: State, candidates: Iterable[str], at: datetime) -> R
         payload, when = item.event.payload, item.event.occurred_at
         if not isinstance(payload, Attribute):
             continue
-        origin = record_key(payload.record) if payload.record is not None else None
-        key = (item.kn_id, origin, payload.field_id)
+        key = (item.kn_id, record_key(payload.record), payload.field_id)
         distance = (when > at, abs(when - at))
         closest = readings.get(key)
         if closest is None or distance < closest[0]:

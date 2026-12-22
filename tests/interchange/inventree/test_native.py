@@ -46,7 +46,7 @@ def _capture() -> Metadata:
         http=None,
         request_sha256=None,
         revisit_of=None,
-        decoded_size=None,
+        decoded_size=2,
     )
 
 

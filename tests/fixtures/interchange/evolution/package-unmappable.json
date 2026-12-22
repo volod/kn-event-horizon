@@ -1,1 +1,0 @@
-{"contract_version":"0.1.0","records":[{"class":"core.manufacturer_part","fields":[{"field_id":"part.mpn","value":"LM358"},{"field_id":"physical.weight","unit":"g","value":"1"}],"kn_id":"kn:019b76da-a800-7000-8000-0000000000a4"}]}

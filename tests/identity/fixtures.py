@@ -14,6 +14,7 @@ from kn.identity.model import (
     Identifier,
     Link,
     Match,
+    MatchTrace,
     Merge,
     Mint,
     Reclassify,
@@ -76,6 +77,7 @@ def history() -> tuple[Event, ...]:
             normalized="fixture ltd",
             normalizer="casefold-v1",
             profile_digest=DIGEST,
+            record=KEY,
         )
     )
     version = add(
@@ -105,6 +107,9 @@ def history() -> tuple[Event, ...]:
             profile_version="1.0.0",
             decision="link",
             selected=B,
+            trace=MatchTrace(
+                request_digest=DIGEST, source_version="1", route="scored_match", prior=0.5
+            ),
             candidates=(
                 Candidate(
                     kn_id=B,

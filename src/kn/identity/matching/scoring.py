@@ -116,7 +116,7 @@ def verify_match(profile: Profile, match: Match) -> None:
     """Verify a match against the exact profile used to produce it."""
     if (match.profile_digest, match.profile_version) != (profile.digest, profile.version):
         raise ValueError("match requires the recorded profile version and digest")
-    if match.trace is not None and match.trace.prior != profile.prior:
+    if match.trace.prior != profile.prior:
         raise ValueError("recorded prior does not match the profile")
     for candidate in match.candidates:
         verify_candidate(profile, candidate)

@@ -94,7 +94,7 @@ Status: accepted.
 ## Handoff
 
 The task left the plan. `interchange-package-import` now requires only `interchange-package-export`
-and names the [upgrade chain](../current/data-interchange.md#upgrade-chain).
+and names the [upgrade chain](../current/data-interchange.md#schema-evolution).
 `data-interchange-implementation-audit` no longer requires this task.
 
 `data-interchange` stays `planned`. Package export, import, and three-way sync were still open.

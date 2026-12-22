@@ -12,8 +12,6 @@ import pytest
 from kn.contracts.exports import artifact_json
 from kn.interchange import package_files
 from kn.interchange.errors import InterchangeError
-from kn.interchange.evolution.chain import load_chain
-from kn.interchange.evolution.model import UpgradeChain
 from kn.interchange.export.package import verify_bytes, verify_package
 from kn.interchange.import_read import open_package, seal_package
 from kn.interchange.load import load
@@ -112,7 +110,7 @@ def test_a_member_larger_than_the_limit_is_refused_before_it_is_read(
 
 
 def _open(payload: bytes, contract: InterchangeContract) -> object:
-    return open_package(payload, contract, _chain())
+    return open_package(payload, contract)
 
 
 def _verify(payload: bytes, contract: InterchangeContract) -> object:
@@ -151,11 +149,6 @@ def _rezip(members: dict[str, bytes], manifest: dict[str, Any]) -> bytes:
 
 def _contract() -> InterchangeContract:
     return load(discover_project_root())
-
-
-def _chain() -> UpgradeChain:
-    root = discover_project_root()
-    return load_chain(root / "contracts" / "interchange" / "upgrades" / "chain.json")
 
 
 def test_a_record_line_with_a_duplicate_key_is_refused() -> None:

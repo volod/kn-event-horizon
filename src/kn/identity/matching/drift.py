@@ -10,7 +10,7 @@ from kn.identity.state import State
 
 
 def guard(state: State, profile: Profile, incoming: Observation, match: Match) -> Match:
-    if match.selected is None or match.trace is None or match.trace.route != "existing_link":
+    if match.selected is None or match.trace.route != "existing_link":
         return match
     fields = {attribute.field_id for attribute in profile.attributes if attribute.discriminating}
     new = prepare(profile, {reading.field_id: reading.value for reading in incoming.attributes})

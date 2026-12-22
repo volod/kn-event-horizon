@@ -17,7 +17,6 @@ from tests.archive.fixtures import (
     batch,
     capture,
     committed_path,
-    rewrite_descriptor,
 )
 
 if TYPE_CHECKING:
@@ -38,8 +37,7 @@ def test_full_reindex_recovery_and_archive_only_replay(
 ) -> None:
     archive, ledger = archives
     warc = archive.commit(batch("warc"), [capture(http=HttpExchange("GET", 200))], limits=LIMITS)
-    blob = archive.commit(batch("legacy"), [capture(backend="blob")], limits=LIMITS)
-    rewrite_descriptor(archive.root, "legacy", {"schema_version": 1})
+    blob = archive.commit(batch("blob"), [capture(backend="blob")], limits=LIMITS)
     other = batch("other", domain="gdelt", source="events")
     archive.commit(other, [capture(fetched_at=AT + timedelta(days=1))], limits=LIMITS)
     archive.commit(batch(source="catalog"), [capture(backend="blob")], limits=LIMITS)
@@ -65,9 +63,9 @@ def test_full_reindex_recovery_and_archive_only_replay(
 
 def _assert_mixed_metadata(rows: list[LedgerRow], blob_id: str, warc_id: str) -> None:
     by_id = {row.record_id: row for row in rows}
-    legacy = by_id[blob_id].capture
-    assert legacy is not None
-    assert legacy.decoded_size is None and legacy.offset is None
+    blob = by_id[blob_id].capture
+    assert blob is not None
+    assert blob.decoded_size == len(SAMPLE) and blob.offset is None
     response = by_id[warc_id].capture
     assert response is not None
     assert response.offset == 0 and response.length is not None

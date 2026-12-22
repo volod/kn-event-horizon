@@ -1,4 +1,4 @@
-"""Planted locator hazards: marker text, non-integer offsets, and unlocatable documents."""
+"""Planted locator hazards: marker text, non-integer offsets, and documents without a key."""
 
 import hashlib
 import json
@@ -51,7 +51,7 @@ def test_a_block_over_a_marker_never_puts_marker_text_in_evidence(
     rows = json.loads((Path(result["report"]).parent / "evidence.json").read_bytes())
     for row in rows:
         span = parse_locator(row["locator"])
-        text = (package_dir / "corpus" / span.doc_id).read_text(encoding="utf-8")
+        text = (package_dir / "corpus" / f"{span.doc_id}.md").read_text(encoding="utf-8")
         tokens = [(found.start(), found.end()) for found in MARKER.finditer(text)]
         assert not any(start < span.end and span.start < end for start, end in tokens), span
 
@@ -97,7 +97,7 @@ def test_a_page_or_offset_that_is_not_an_integer_is_refused(
     assert refusal(package_dir, source, tmp_path) == ("member_shape", name)
 
 
-def test_a_document_name_that_cannot_be_a_locator_is_refused(
+def test_a_document_that_is_not_named_by_its_key_is_refused(
     package_dir: Path, source: Path, tmp_path: Path
 ) -> None:
     old = first_sidecar(package_dir).removesuffix(".citations.json")
@@ -112,7 +112,7 @@ def test_a_document_name_that_cannot_be_a_locator_is_refused(
         (package_dir / before).rename(package_dir / after)
     sidecar = package_dir / f"{new}.citations.json"
     record = json.loads(sidecar.read_bytes())
-    record["doc_id"] = "spaced name.md"
+    record["doc_id"] = "spaced name"
     sidecar.write_text(json.dumps(record), encoding="utf-8")
     manifest = json.loads((package_dir / "manifest.json").read_bytes())
     for item in manifest["members"]:
@@ -121,7 +121,7 @@ def test_a_document_name_that_cannot_be_a_locator_is_refused(
             data = (package_dir / item["path"]).read_bytes()
             item["sha256"], item["size_bytes"] = hashlib.sha256(data).hexdigest(), len(data)
     (package_dir / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
-    assert refusal(package_dir, source, tmp_path) == ("citation_document", f"{new}.md")
+    assert refusal(package_dir, source, tmp_path) == ("document_key", f"{new}.md")
 
 
 def test_a_document_without_its_citations_is_refused(

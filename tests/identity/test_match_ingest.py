@@ -4,18 +4,21 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
 
 from kn.contracts.model import canonical
 from kn.identity.events import Event
 from kn.identity.journal import Journal, LockedJournal
+from kn.identity.match_records import check_match
 from kn.identity.matching.ingest import Receipt, record
 from kn.identity.matching.observe import Observation
+from kn.identity.matching.resolve import resolve
 from kn.identity.matching.scoring import verify_match
-from kn.identity.model import Link, Match, Mint, Retire, SourceKey, Unlink
+from kn.identity.model import Attribute, Link, Match, Mint, Retire, SourceKey, Unlink
 from kn.identity.profiles import Profile
 from kn.identity.queries import inspect
-from tests.identity.fixtures import NOW, A
-from tests.identity.test_matching import observation, profile
+from tests.identity.fixtures import NOW, A, history
+from tests.identity.test_matching import IDS, observation, profile, registry
 from tests.identity.test_state import append
 
 
@@ -223,3 +226,27 @@ def test_existing_record_identity_attribute_drift_opens_review(tmp_path: Path) -
     assert [candidate.kn_id for candidate in result.match.candidates] == [first.kn_id]
     assert result.match.review_observation is not None
     assert result.match.review_profile is not None
+
+
+@pytest.mark.parametrize("missing", ["review_observation", "review_profile"])
+def test_a_review_match_without_its_inputs_is_refused(missing: str) -> None:
+    known = {"attributes": {"organization.name": "Fixture"}}
+    config = profile()
+    state = registry(config, [known])
+    stored = {"review_observation": "{}", "review_profile": "{}", missing: None}
+    match = resolve(state, config, observation({}, aliases=(IDS[0],)))
+    assert match.decision == "review"
+    with pytest.raises(ValueError, match="stores its observation and profile"):
+        check_match(match.model_copy(update=stored), state.active)
+
+
+@pytest.mark.parametrize(("kind", "member"), [(Attribute, "record"), (Match, "trace")])
+def test_an_event_without_its_record_or_trace_is_refused(
+    kind: type[Attribute] | type[Match], member: str
+) -> None:
+    payload = next(item.payload for item in history() if isinstance(item.payload, kind))
+    document = payload.model_dump(mode="json")
+    assert kind.model_validate(document) == payload
+    del document[member]
+    with pytest.raises(ValidationError, match=member):
+        kind.model_validate(document)

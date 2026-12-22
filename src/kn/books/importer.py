@@ -106,6 +106,7 @@ def _package_summary(package: BookPackage) -> dict[str, Any]:
         "language": manifest["language"],
         "source": manifest["source"],
         "members": len(package.roles) + 1,
+        "publication_history": package.history.summary(),
     }
 
 

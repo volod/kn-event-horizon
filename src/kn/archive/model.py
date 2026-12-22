@@ -136,7 +136,7 @@ class Metadata(Document):
     http: HttpMetadata | None
     request_sha256: Digest | None
     revisit_of: RecordID | None
-    decoded_size: ByteCount | None
+    decoded_size: ByteCount
 
 
 class ObjectInfo(Document):
@@ -222,9 +222,6 @@ def decode_metadata(raw: bytes) -> Metadata:
     if not isinstance(data, dict):
         raise ArchiveError("capture_metadata")
     version = data.get("schema_version")
-    if type(version) is int and version == 1 and "decoded_size" not in data:
-        data.update(schema_version=2, decoded_size=None)
-        return decode(Metadata, json.dumps(data).encode("ascii"), "capture_metadata")
     if type(version) is not int or version != 2:
         raise ArchiveError("capture_schema_version")
     return decode(Metadata, raw, "capture_metadata")

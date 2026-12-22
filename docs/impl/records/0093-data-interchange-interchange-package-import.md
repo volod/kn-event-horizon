@@ -9,7 +9,7 @@ A package must come back into KN as evidence, with its identity and provenance i
 
 - Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
 - Agent status: CLEAR
-- Dependencies: The [upgrade chain](current/data-interchange.md#upgrade-chain).
+- Dependencies: The [upgrade chain](current/data-interchange.md#schema-evolution).
 - User-visible outcome: `kn interchange import <package>` commits the original ZIP as a blob
   capture and loads it through the engine. KN IDs resolve directly for the same producer, and
   identifiers and attributes resolve them for other producers. Each imported claim cites the

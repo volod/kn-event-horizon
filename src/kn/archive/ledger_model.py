@@ -91,7 +91,7 @@ class LedgerCapture(Document):
     mime_type: str | None
     payload_sha256: Digest
     payload_size: ByteCount
-    decoded_size: ByteCount | None
+    decoded_size: ByteCount
     config_sha256: Digest
     code_sha256: Digest
 

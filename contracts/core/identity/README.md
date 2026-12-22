@@ -26,11 +26,10 @@ The [event schema](event.schema.json) is generated from `kn.identity.events.Even
 Lines entry carries its sequence, predecessor digest, event digest, UTC instant, actor, reason,
 evidence, optional decision reference and discriminated payload. A match event also records the
 profile digest and version, candidates, comparator evidence, weights, score, probability and
-decision. New matches carry a trace with the request digest, source version, route, prior,
-expected follow-up count and minted ID if applicable. Attribute events written by the matcher
-name their contributing source record, so matching keeps one view of evidence per record. Earlier
-events without either optional field keep their canonical bytes and hashes. Tests compare both
-schemas with their Python models.
+decision. Every match carries a trace with the request digest, source version, route, prior,
+expected follow-up count and minted ID if applicable. A review match also carries its
+observation and profile. Every attribute event names its contributing source record, so matching
+keeps one view of evidence per record. Tests compare both schemas with their Python models.
 
 Partial-update tracking appends a version and its change set, or a `record_seen` sighting of an
 already recorded version in a later fetch. Each field change's hashes must agree with its class:
