@@ -7,11 +7,11 @@ empty value is stated empty and never becomes a zero or a default.
 
 from collections.abc import Mapping
 from datetime import datetime
-from decimal import Decimal
 from typing import Any
 
 from pydantic import ValidationError
 
+from kn.engine.mapping.fields import mapped_fields, pointer
 from kn.engine.mapping.model import (
     Context,
     InvalidRecord,
@@ -20,13 +20,13 @@ from kn.engine.mapping.model import (
     Problem,
     RelationRef,
 )
-from kn.engine.mapping.rules import FieldRule, MappingRules
-from kn.engine.mapping.values import native_text, typed_value
+from kn.engine.mapping.rules import MappingRules
+from kn.engine.mapping.values import native_text
 from kn.evidence.records import Time
 from kn.identity.matching.observe import Key, Observation, Reading
 from kn.identity.model import SourceKey
 from kn.identity.tracking import mapping as tracking
-from kn.identity.tracking.delivery import Delivery, SetItem, SetStatement, Statement
+from kn.identity.tracking.delivery import Delivery
 
 _CLAIM_TIMES = ("event", "published", "valid_from", "valid_to")
 
@@ -49,7 +49,7 @@ def map_record(
         if entity_class is None:
             problems.append(Problem("class_unmapped"))
     times, updated = _times(rules, native, problems)
-    statements, sets = _fields(rules, row, times, problems)
+    statements, sets = mapped_fields(rules, row, times, problems)
     relations = tuple(_relations(rules, context.source_id, row, problems))
     observation_inputs = _identity(rules, native, problems)
     try:
@@ -93,10 +93,6 @@ def map_record(
     return MappedRecord(row.locator, entity_class, observation, delivery, relations)
 
 
-def pointer(base: str, name: str) -> str:
-    return f"{base}/{name.replace('~', '~0').replace('/', '~1')}"
-
-
 def _times(
     rules: MappingRules, native: Mapping[str, Any], problems: list[Problem]
 ) -> tuple[dict[str, Time], datetime | None]:
@@ -120,87 +116,6 @@ def _times(
         problems.append(Problem("time_invalid"))
         del times["valid_from"], times["valid_to"]
     return times, updated
-
-
-def _fields(
-    rules: MappingRules, row: NativeRecord, times: dict[str, Time], problems: list[Problem]
-) -> tuple[list[Statement], list[SetStatement]]:
-    statements: list[Statement] = []
-    sets: list[SetStatement] = []
-    for rule in rules.fields:
-        if rule.native not in row.fields:
-            continue
-        value = row.fields[rule.native]
-        locator = pointer(row.locator, rule.native)
-        try:
-            if rule.many:
-                sets.append(_set(rules, rule, row, value, locator, times))
-            elif tracking.is_empty(value):
-                original = value if isinstance(value, str) else None
-                statements.append(
-                    Statement(field_id=rule.field_id, original_value=original, locator=locator)
-                )
-            else:
-                reading = _reading(rules, rule, row, value, locator, times)
-                statements.append(Statement(field_id=rule.field_id, **reading))
-        except (ValueError, ArithmeticError):
-            problems.append(Problem("value_invalid", rule.native))
-    return statements, sets
-
-
-def _set(
-    rules: MappingRules,
-    rule: FieldRule,
-    row: NativeRecord,
-    value: object,
-    locator: str,
-    times: dict[str, Time],
-) -> SetStatement:
-    if value is None:
-        value = []
-    if not isinstance(value, list):
-        raise ValueError("value_invalid")
-    items: dict[str, SetItem] = {}
-    for index, member in enumerate(value):
-        if tracking.is_empty(member):
-            raise ValueError("value_invalid")
-        item = SetItem(**_reading(rules, rule, row, member, f"{locator}/{index}", times))
-        items.setdefault(item.item_key, item)
-    return SetStatement(field_id=rule.field_id, locator=locator, items=tuple(items.values()))
-
-
-def _reading(
-    rules: MappingRules,
-    rule: FieldRule,
-    row: NativeRecord,
-    value: object,
-    locator: str,
-    times: dict[str, Time],
-) -> dict[str, Any]:
-    typed = typed_value(
-        rule.kind,
-        value,
-        language=row.language,
-        unit=rule.unit,
-        codes=rules.codes.get(rule.native),
-    )
-    return {
-        "value": typed,
-        "original_value": _original(value),
-        "original_unit": rule.unit.symbol if rule.unit is not None else None,
-        "locator": locator,
-        **times,
-    }
-
-
-def _original(value: object) -> str:
-    if isinstance(value, bool):
-        return "true" if value else "false"
-    if isinstance(value, float):
-        return repr(value)
-    if isinstance(value, str | int | Decimal):
-        return str(value)
-    raise ValueError("value_invalid")
 
 
 def _relations(

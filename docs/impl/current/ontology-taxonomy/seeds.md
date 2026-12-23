@@ -63,11 +63,11 @@ A proposal edit does not change the next rebuild until its reviewed files are up
 
 | Domain | Entity classes | Relation types | Schemes | Concepts | Total terms |
 | --- | --- | --- | --- | --- | --- |
-| Space | 33 | 32 | 5 | 231 | 301 |
+| Space | 46 | 34 | 5 | 231 | 316 |
 | GDELT | 28 | 42 | 5 | 110 | 185 |
 | Microelectronics | 27 | 58 | 6 | 179 | 339 |
 
-The reconciliation covers 1,173 rows: 612 accepted, one duplicate, 477 needing mapping, and 83
+The reconciliation covers 1,173 rows: 613 accepted, one duplicate, 476 needing mapping, and 83
 rejected. Rejected rows comprise 56 explanatory note rows and 27 example/template rows. The latter
 are retained in the fixture, including the energy template's unevaluated formulas. No entity, claim,
 observation, or entity tag is created from an example.
@@ -93,9 +93,10 @@ observation, or entity tag is created from an example.
   Cardinalities are normalized; an unspecified cardinality stays unconstrained `many_to_many`.
   Native extracted relations require `extracted` evidence; other relations require `primary`.
   Original evidence instructions and error guards remain in the seed or reconciliation.
-- Space adds 12 explicit `kb_extension` classes, including model/configuration, evidence claim,
+- Space adds 25 explicit `kb_extension` classes, including model/configuration, evidence claim,
   financial/deployment observation, opportunity and compatibility concepts needed by the pilot,
-  plus generic asset/system/network/material/software endpoints. Their definitions are local
+  plus generic asset/system/network/material/software endpoints and the canonical table classes
+  named on the [space domain model](../space-domain.md). Their definitions are local
   import decisions, anchored to the proposal ontology; no pilot data rows become seed entities.
 
 All 16 schemes have [publication or local-vocabulary reviews](verification.md): four schemes or
@@ -106,7 +107,7 @@ rows. The [text reference](text.md) describes nullable definitions and translati
 
 ## Unmapped rows and ownership
 
-The 477 pending rows remain available in the reconciliation and the original proposals:
+The 476 pending rows remain available in the reconciliation and the original proposals:
 
 - Source management owns 188 source, coverage, watchlist and ingestion rows. The
   [catalogue](../source-management.md) now includes 119 candidate entries. The remaining 69
@@ -120,8 +121,8 @@ The 477 pending rows remain available in the reconciliation and the original pro
   in `microelectronics-domain-contracts`; prose is not an executable comparison policy.
 - 61 GDELT actor/geography, GCAM, field and ingestion-order rows need dictionary or domain-contract
   mapping in `gdelt-source-dictionaries` and `gdelt-domain-contracts`.
-- Two space relations need mapping: regulatory `Activity` is not a defined entity class, and an
-  EUSPA segment is a concept rather than a class. `space-domain-contracts` owns that distinction.
+- One space relation still needs mapping: an EUSPA segment is a concept rather than a class.
+  Regulatory `licenses` now maps to Organization and Facility. `Activity` is not an entity class.
 
 ## Rebuild and verification
 

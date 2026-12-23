@@ -1,0 +1,345 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "authorized_count": {
+      "anyOf": [
+        {
+          "maximum": 9223372036854775807,
+          "minimum": -9223372036854775808,
+          "type": "integer",
+          "x-kn": {
+            "fieldId": "space.constellation.authorized_count",
+            "updatePolicy": {
+              "emptyValueHandling": "review",
+              "freshnessSeconds": 86400,
+              "minimumEvidenceClass": "secondary",
+              "minimumSourceRank": "third_party",
+              "mode": "latest_observed",
+              "priorityCriteria": [
+                "source_rank",
+                "evidence_class",
+                "data_time"
+              ],
+              "timeBasis": "observed",
+              "valueTolerance": 0
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "fact_digest": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.constellation.fact_digest"
+      }
+    },
+    "kn_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.constellation.kn_id"
+      }
+    },
+    "lifecycle": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.constellation.lifecycle",
+            "updatePolicy": {
+              "emptyValueHandling": "review",
+              "freshnessSeconds": 86400,
+              "minimumEvidenceClass": "secondary",
+              "minimumSourceRank": "third_party",
+              "mode": "latest_observed",
+              "priorityCriteria": [
+                "source_rank",
+                "evidence_class",
+                "data_time"
+              ],
+              "timeBasis": "observed",
+              "valueTolerance": 0
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "native_system_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.constellation.native_system_id",
+            "updatePolicy": {
+              "emptyValueHandling": "review",
+              "freshnessSeconds": 0,
+              "minimumEvidenceClass": "secondary",
+              "minimumSourceRank": "third_party",
+              "mode": "fixed",
+              "priorityCriteria": [
+                "source_rank",
+                "evidence_class",
+                "data_time"
+              ],
+              "timeBasis": "published",
+              "valueTolerance": 0
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "observed_count": {
+      "anyOf": [
+        {
+          "maximum": 9223372036854775807,
+          "minimum": -9223372036854775808,
+          "type": "integer",
+          "x-kn": {
+            "fieldId": "space.constellation.observed_count",
+            "updatePolicy": {
+              "emptyValueHandling": "review",
+              "freshnessSeconds": 86400,
+              "minimumEvidenceClass": "secondary",
+              "minimumSourceRank": "third_party",
+              "mode": "latest_observed",
+              "priorityCriteria": [
+                "source_rank",
+                "evidence_class",
+                "data_time"
+              ],
+              "timeBasis": "observed",
+              "valueTolerance": 0
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "orbit_class": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.constellation.orbit_class",
+            "updatePolicy": {
+              "emptyValueHandling": "review",
+              "freshnessSeconds": 0,
+              "minimumEvidenceClass": "secondary",
+              "minimumSourceRank": "third_party",
+              "mode": "priority",
+              "priorityCriteria": [
+                "source_rank",
+                "evidence_class",
+                "data_time"
+              ],
+              "timeBasis": "published",
+              "valueTolerance": 0
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "parent_program_kn_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.constellation.parent_program_kn_id",
+            "updatePolicy": {
+              "emptyValueHandling": "review",
+              "freshnessSeconds": 0,
+              "minimumEvidenceClass": "secondary",
+              "minimumSourceRank": "third_party",
+              "mode": "priority",
+              "priorityCriteria": [
+                "source_rank",
+                "evidence_class",
+                "data_time"
+              ],
+              "timeBasis": "published",
+              "valueTolerance": 0
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "planned_count": {
+      "anyOf": [
+        {
+          "maximum": 9223372036854775807,
+          "minimum": -9223372036854775808,
+          "type": "integer",
+          "x-kn": {
+            "fieldId": "space.constellation.planned_count",
+            "updatePolicy": {
+              "emptyValueHandling": "review",
+              "freshnessSeconds": 86400,
+              "minimumEvidenceClass": "secondary",
+              "minimumSourceRank": "third_party",
+              "mode": "latest_observed",
+              "priorityCriteria": [
+                "source_rank",
+                "evidence_class",
+                "data_time"
+              ],
+              "timeBasis": "observed",
+              "valueTolerance": 0
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "projected_at": {
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.constellation.projected_at"
+      }
+    },
+    "service_tags": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.constellation.service_tags",
+            "updatePolicy": {
+              "emptyValueHandling": "review",
+              "freshnessSeconds": 0,
+              "minimumEvidenceClass": "secondary",
+              "minimumSourceRank": "third_party",
+              "mode": "accumulate",
+              "priorityCriteria": [
+                "source_rank",
+                "evidence_class",
+                "data_time"
+              ],
+              "timeBasis": "published",
+              "valueTolerance": 0
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "system_name": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.constellation.system_name",
+            "updatePolicy": {
+              "emptyValueHandling": "review",
+              "freshnessSeconds": 0,
+              "minimumEvidenceClass": "secondary",
+              "minimumSourceRank": "third_party",
+              "mode": "priority",
+              "priorityCriteria": [
+                "source_rank",
+                "evidence_class",
+                "data_time"
+              ],
+              "timeBasis": "published",
+              "valueTolerance": 0
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "kn_id",
+    "projected_at",
+    "fact_digest"
+  ],
+  "type": "object",
+  "x-kn": {
+    "entityClass": "space.ontology.Constellation_Fleet",
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "space.constellation.kn_id",
+        "space.constellation.native_system_id",
+        "space.constellation.system_name",
+        "space.constellation.lifecycle",
+        "space.constellation.orbit_class",
+        "space.constellation.service_tags",
+        "space.constellation.parent_program_kn_id",
+        "space.constellation.planned_count",
+        "space.constellation.authorized_count",
+        "space.constellation.observed_count",
+        "space.constellation.projected_at",
+        "space.constellation.fact_digest"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "identity": {
+      "attributes": [
+        {
+          "authority": "source_qualified",
+          "comparator": "normalized_exact",
+          "fieldId": "space.constellation.native_system_id",
+          "normalizer": "upper-identifier-v1"
+        },
+        {
+          "authority": "weak",
+          "comparator": "graded_string",
+          "fieldId": "space.constellation.system_name",
+          "normalizer": "legal-name-v1"
+        }
+      ],
+      "externalKeys": [
+        {
+          "authority": "authoritative",
+          "fields": [
+            "kn_id"
+          ],
+          "namespace": "kn"
+        }
+      ],
+      "matchProfile": "identity.space_constellation",
+      "sourceRecordKey": [
+        "kn_id"
+      ],
+      "strategy": "uuidv7"
+    },
+    "lineageRefs": [
+      {
+        "dataset": "kn.core.evidence.canonical_facts",
+        "mapping": "space.canonical-projection-v1"
+      }
+    ],
+    "temporalProfile": {
+      "asOf": "knowledge_time",
+      "nullSemantics": "unknown",
+      "recordedTime": "projected_at"
+    }
+  }
+}

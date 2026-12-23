@@ -3,8 +3,8 @@
 The semantic meta-model and [reviewed vocabulary seeds](ontology-taxonomy/seeds.md) are available.
 The packaged ODCS
 contract `src/kn/contracts/resources/semantic/1.0.0.json` defines `kn.core.semantic` in the `semantic`
-schema and is registered after governance and SATCOM in the [deployment
-set](data-contracts.md#deployment-set). Source installations and wheels use the same contract.
+schema and is registered after governance, SATCOM and the canonical space model in the
+[deployment set](data-contracts.md#deployment-set). Source installations and wheels use the same contract.
 `make contract-compile` writes its 62 review artifacts to
 `generated/contracts/kn.core.semantic/`; `make contract-check` detects drift.
 Normal database upgrades and development rebuilds deploy it through the shared Alembic baseline.

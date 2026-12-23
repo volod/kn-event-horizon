@@ -89,7 +89,7 @@ Status: accepted.
 ## Handoff
 
 The task left the plan. `interchange-package-import` no longer requires it. Its dependency is the
-[upgrade chain](../current/data-interchange.md#upgrade-chain).
+[upgrade chain](../current/data-interchange.md#schema-evolution).
 `data-interchange-implementation-audit` requires `exchange-binding-ledger` and
 `interchange-package-import`.
 

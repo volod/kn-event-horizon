@@ -88,7 +88,7 @@ class State:
     sightings: dict[tuple[str, str], int] = field(default_factory=dict)
     positions: dict[str, int] = field(default_factory=dict)
     requests: dict[str, Event] = field(default_factory=dict)
-    last_traced: Event | None = None
+    last_match: Event | None = None
     reviewed: list[Event] = field(default_factory=list)
     # Every event that cites a decision, so restoring reviews does not scan the whole history.
     decided: list[Event] = field(default_factory=list)
@@ -177,9 +177,9 @@ class State:
         return [self.holdings[key] for key in self.identifier_keys.get((namespace, value), ())]
 
     def pending_match(self) -> Event | None:
-        """The latest traced match while any of its recorded follow-up events is missing."""
-        entry = self.last_traced
-        if entry is None or not isinstance(match := entry.payload, Match) or match.trace is None:
+        """The latest match while any of its recorded follow-up events is missing."""
+        entry = self.last_match
+        if entry is None or not isinstance(match := entry.payload, Match):
             return None
         complete = len(self.events) >= entry.sequence + match.trace.followup_count
         return None if complete else entry
@@ -227,7 +227,7 @@ class State:
             self._identifier(payload, event)
         elif isinstance(payload, Attribute):
             self.active(payload.kn_id)
-            if payload.record is not None and payload.record.record_id not in self.records:
+            if payload.record.record_id not in self.records:
                 raise ValueError("attribute must cite a known source record")
             self._hold(event, payload.kn_id)
             self.attributes.add(event.event_id, payload)
@@ -293,9 +293,8 @@ class State:
         check_match(payload, self.active)
         self.record(payload.record)
         self.matches[event.event_id] = payload
-        if payload.trace is not None:
-            self.requests.setdefault(payload.trace.request_digest, event)
-            self.last_traced = event
+        self.requests.setdefault(payload.trace.request_digest, event)
+        self.last_match = event
 
 
 def replay(events: Iterable[Event], *, track_after: int | None = None) -> State:

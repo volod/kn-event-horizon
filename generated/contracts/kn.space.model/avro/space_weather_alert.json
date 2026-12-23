@@ -1,0 +1,263 @@
+{
+  "fields": [
+    {
+      "kn.extensions": {
+        "fieldId": "space.space_weather_alert.alert_id"
+      },
+      "kn.fieldId": "space.space_weather_alert.alert_id",
+      "name": "alert_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.space_weather_alert.product"
+      },
+      "kn.fieldId": "space.space_weather_alert.product",
+      "name": "product",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.space_weather_alert.message_id"
+      },
+      "kn.fieldId": "space.space_weather_alert.message_id",
+      "name": "message_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "watch",
+          "warning",
+          "alert",
+          "summary"
+        ],
+        "fieldId": "space.space_weather_alert.message_type"
+      },
+      "kn.fieldId": "space.space_weather_alert.message_type",
+      "name": "message_type",
+      "type": "string"
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.space_weather_alert.scale_level"
+      },
+      "kn.fieldId": "space.space_weather_alert.scale_level",
+      "name": "scale_level",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.space_weather_alert.issue_time"
+      },
+      "kn.fieldId": "space.space_weather_alert.issue_time",
+      "name": "issue_time",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.space_weather_alert.valid_from"
+      },
+      "kn.fieldId": "space.space_weather_alert.valid_from",
+      "name": "valid_from",
+      "type": [
+        "null",
+        {
+          "logicalType": "timestamp-micros",
+          "type": "long"
+        }
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.space_weather_alert.valid_to"
+      },
+      "kn.fieldId": "space.space_weather_alert.valid_to",
+      "name": "valid_to",
+      "type": [
+        "null",
+        {
+          "logicalType": "timestamp-micros",
+          "type": "long"
+        }
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.space_weather_alert.message_text"
+      },
+      "kn.fieldId": "space.space_weather_alert.message_text",
+      "name": "message_text",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.space_weather_alert.claim_id"
+      },
+      "kn.fieldId": "space.space_weather_alert.claim_id",
+      "name": "claim_id",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "enum": [
+          "source_empty",
+          "not_found",
+          "not_disclosed",
+          "requires_vendor_quote",
+          "cannot_verify",
+          "not_applicable",
+          "stale_elements",
+          "login",
+          "country_not_offered",
+          "no_advertised_value",
+          "source_blocked"
+        ],
+        "fieldId": "space.space_weather_alert.missing_reason"
+      },
+      "kn.fieldId": "space.space_weather_alert.missing_reason",
+      "name": "missing_reason",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.space_weather_alert.source_id"
+      },
+      "kn.fieldId": "space.space_weather_alert.source_id",
+      "name": "source_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.space_weather_alert.source_version_id"
+      },
+      "kn.fieldId": "space.space_weather_alert.source_version_id",
+      "name": "source_version_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.space_weather_alert.evidence_id"
+      },
+      "kn.fieldId": "space.space_weather_alert.evidence_id",
+      "name": "evidence_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "declared",
+          "observed",
+          "derived",
+          "reported"
+        ],
+        "fieldId": "space.space_weather_alert.assertion_type"
+      },
+      "kn.fieldId": "space.space_weather_alert.assertion_type",
+      "name": "assertion_type",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.space_weather_alert.observed_at"
+      },
+      "kn.fieldId": "space.space_weather_alert.observed_at",
+      "name": "observed_at",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.space_weather_alert.recorded_at"
+      },
+      "kn.fieldId": "space.space_weather_alert.recorded_at",
+      "name": "recorded_at",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    }
+  ],
+  "kn.contractDigest": "985487dad7a3ad5d4b9b5443f5341aeb4e4f6b9f0353f24f63adfc32d493a8e4",
+  "kn.contractVersion": "1.0.0",
+  "kn.extensions": {
+    "evidence": {
+      "assertionField": "assertion_type",
+      "minimumClass": "secondary",
+      "referenceFields": [
+        "evidence_id",
+        "source_version_id",
+        "observed_at"
+      ],
+      "required": true
+    },
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "space.space_weather_alert.alert_id",
+        "space.space_weather_alert.product",
+        "space.space_weather_alert.message_id",
+        "space.space_weather_alert.message_type",
+        "space.space_weather_alert.scale_level",
+        "space.space_weather_alert.issue_time",
+        "space.space_weather_alert.valid_from",
+        "space.space_weather_alert.valid_to",
+        "space.space_weather_alert.message_text",
+        "space.space_weather_alert.claim_id",
+        "space.space_weather_alert.missing_reason",
+        "space.space_weather_alert.source_id",
+        "space.space_weather_alert.source_version_id",
+        "space.space_weather_alert.evidence_id",
+        "space.space_weather_alert.assertion_type",
+        "space.space_weather_alert.observed_at",
+        "space.space_weather_alert.recorded_at"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "index": [
+      {
+        "fields": [
+          "product",
+          "message_id"
+        ],
+        "method": "btree",
+        "name": "space_weather_alert_message_idx",
+        "unique": true
+      }
+    ],
+    "temporalProfile": {
+      "asOf": "bitemporal",
+      "nullSemantics": "unknown",
+      "observedTime": "observed_at",
+      "recordedTime": "recorded_at"
+    }
+  },
+  "name": "space_weather_alert",
+  "namespace": "kn.space",
+  "type": "record"
+}

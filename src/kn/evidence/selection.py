@@ -24,6 +24,7 @@ from kn.evidence.policy import Criteria, UpdatePolicy
 from kn.evidence.ranking import EXCLUSION_CRITERIA, Assessed, Context, assess
 from kn.evidence.records import Record, json_object
 from kn.evidence.reviews import ReviewItem
+from kn.evidence.supersession import eligible, retired
 from kn.evidence.vocabulary import Criterion, FactOutcome, Outcome
 
 SELECTOR = "selection:canonical-v1"
@@ -111,17 +112,18 @@ def select(
     context: Context,
     knowledge_from: datetime,
     previous: Selection | None = None,
-    retired: Collection[str] = (),
+    retired_keys: Collection[str] = (),
+    valid_time: datetime | None = None,
 ) -> Selection | None:
     """The fact version the claims give from `knowledge_from`; None when none is eligible.
 
     Pass every claim KN had recorded by then for the subject, including superseded ones, and in
-    `retired` the keys of those that a claim of another subject superseded by then.
+    `retired_keys` the keys of those that a claim of another subject superseded by then.
+    `valid_time` keeps the value in force at that instant; None keeps latest-recorded selection.
     """
     known = _known(subject, claims)
-    superseded = {claim.supersedes for claim in known.values() if claim.supersedes}
-    superseded.update(retired)
-    current = [known[key] for key in sorted(known) if key not in superseded]
+    superseded = retired(known, valid_time, retired_keys)
+    current = eligible((known[key] for key in sorted(known)), valid_time, superseded)
     visible = [item for item in assess(current, policy, context) if item.exclusion != "rights"]
     plan = planned(visible, known, policy, context)
     if plan is None:

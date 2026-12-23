@@ -1,0 +1,67 @@
+{
+  "_meta": {
+    "contract_digest": "985487dad7a3ad5d4b9b5443f5341aeb4e4f6b9f0353f24f63adfc32d493a8e4",
+    "contract_version": "1.0.0",
+    "decimal_encoding": "exact base-10 strings"
+  },
+  "date_detection": false,
+  "dynamic": "strict",
+  "numeric_detection": false,
+  "properties": {
+    "antenna_type": {
+      "type": "keyword"
+    },
+    "compatible_systems": {
+      "type": "keyword"
+    },
+    "data_rates": {
+      "type": "keyword"
+    },
+    "dimensions": {
+      "type": "keyword"
+    },
+    "environment": {
+      "type": "keyword"
+    },
+    "fact_digest": {
+      "type": "keyword"
+    },
+    "kn_id": {
+      "type": "keyword"
+    },
+    "lifecycle": {
+      "type": "keyword"
+    },
+    "manufacturer_kn_id": {
+      "type": "keyword"
+    },
+    "mass_basis": {
+      "type": "keyword"
+    },
+    "mass_kg": {
+      "type": "keyword"
+    },
+    "mobility": {
+      "type": "keyword"
+    },
+    "model_or_mpn": {
+      "type": "keyword"
+    },
+    "peak_power_w": {
+      "type": "keyword"
+    },
+    "power_conditions": {
+      "type": "keyword"
+    },
+    "projected_at": {
+      "format": "strict_date_time",
+      "type": "date"
+    },
+    "rf_bands": {
+      "type": "keyword"
+    },
+    "typical_power_w": {
+      "type": "keyword"
+    }
+  }
+}

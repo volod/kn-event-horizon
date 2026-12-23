@@ -71,13 +71,13 @@ def stated_time(item: Native, value: str) -> Time:
     """
     try:
         if "format" in item:
-            parsed = datetime.strptime(value, item["format"])
+            parsed = _as_written(value, item["format"])
             precision: TimePrecision = next(
                 (level for code, level in _DIRECTIVES if code in item["format"]), "year"
             )
         elif len(value) in _PARTIAL:
             pattern, precision = _PARTIAL[len(value)]
-            parsed = datetime.strptime(value, pattern)
+            parsed = _as_written(value, pattern)
         else:
             parsed = datetime.fromisoformat(value)
             precision = _iso_precision(value)
@@ -88,6 +88,11 @@ def stated_time(item: Native, value: str) -> Time:
         return Time(at=parsed, precision=precision)
     except (ValueError, OverflowError, ZoneInfoNotFoundError):
         raise ValueError("time_invalid") from None
+
+
+def _as_written(value: str, pattern: str) -> datetime:
+    """Parse the text; the caller applies the declared time zone when it states no offset."""
+    return datetime.strptime(value, pattern)  # noqa: DTZ007
 
 
 def _iso_precision(value: str) -> TimePrecision:

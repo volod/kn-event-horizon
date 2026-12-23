@@ -247,7 +247,7 @@ src/kn/domains/<domain>/         reviewed domain parsers and mapping helpers
 contracts/core/                  core ODCS contracts: system, semantic, identity, evidence, supply,
                                  interchange ledger, export
 contracts/core/identity/match-profiles/   reviewed match profiles per entity class
-contracts/interchange/<version>/ versioned KN interchange contract and its upgrade steps
+contracts/interchange/<version>/ versioned KN interchange contract (ODCS, semantic versions)
 src/kn/db/                      Python platform policy and Alembic schema governance
 interchange/inventree/schemas/<api-version>/   normalized InvenTree schema snapshots and digests
 interchange/inventree/profiles/  adapter profiles, one per supported API version range
@@ -327,11 +327,13 @@ The project has two phases. The switch between them is the
   records differently from the log, the difference is reported as identity drift and becomes a
   review candidate. A mint during rebuild is logged and reported.
 - **Boundary exception.** The development-phase rule covers KN's own storage schemas only. The
-  [interchange contract](#data-interchange) has semantic versions from `0.1.0`. Its changes are
-  classified by a contract diff, and each breaking change ships an upgrade step from the previous
-  version. External adapter profiles, such as the [InvenTree profiles](#inventree-exchange), each
-  declare the counterpart API versions they support. This code is required because counterpart
-  systems change versions on their own schedule. Storage versions evolve independently.
+  [interchange contract](#data-interchange) has semantic versions, and version `0.1.0` is also
+  updated in place until the first release, with no reader of an earlier form.
+  External adapter profiles, such as the [InvenTree profiles](#inventree-exchange), each declare the
+  counterpart API versions they support. This code is required because counterpart systems change
+  versions on their own schedule. Storage versions evolve independently.
+- KN keeps no reader, codec, alias or migration of a replaced development format, in the archive,
+  journals, ledgers, packages or tables. A format change replaces the code and its fixtures.
 - The ontology, taxonomy, and source-catalogue "data migrations" are the idempotent seed loads
   that every rebuild runs, using deterministic identifiers.
 - Rebuild is refused in an environment marked as released.
@@ -339,8 +341,8 @@ The project has two phases. The switch between them is the
 **Release phase** (after release approval):
 
 - Storage contracts stabilize at `1.0.0`, and datasets retain their versions and digests. The
-  interchange contract is frozen at `1.0.0`, and later breaking changes need a new major version
-  with an upgrade step and a deprecation window.
+  interchange contract is frozen at `1.0.0`. A later breaking change needs a new major version and a
+  reviewed plan for packages of the previous one.
 - Schema changes go through reviewed, versioned migrations generated from the contract diff. The
   migration tool is Alembic over contract-generated SQLAlchemy metadata. Release readiness verifies
   its safety on the full model. Destructive changes and incompatible releases are refused by default.
@@ -475,7 +477,7 @@ changing the environment contract.
 ## Project identity
 
 The `kn-event-horizon` distribution installs the `kn` import package and two commands: `kn`, the
-operator command, and `kn-plan`, the plan summary. The package exposes typed distribution,
+operator command, and `kn-plan`, the plan summary and task brief. The package exposes typed distribution,
 import-package, and version metadata. The `kn info` command provides a minimal installed-path smoke
 test and the seam where later operator subcommands attach.
 
@@ -634,6 +636,23 @@ Several contracts may share a KN schema, every table in a KN schema belongs to a
 contract, and a contract outside the platform schemas is refused before database access. SQL foreign
 keys stay within one contract; contracts refer to each other by stable field IDs and KN IDs, whose
 integrity the owning engines check.
+Identifying values follow the kn-ontology `3.1.0` identifier specification, which KN's [identifier
+design](identifiers.md) applies to its stores. A content key is a 16-byte UUIDv8 of a registered
+kind, derived through kn-ontology's key module from an explicit recipe that maps each `kn.fieldId`
+to a canonical member name, and stored as a native `uuid`. KN registers its kinds in its range,
+`0x200` to `0x3FF`, and pins the registry snapshot that derived them. Append-heavy kinds whose
+recipe already holds a retained, immutable identifying instant use the day-bucketed layout T, so
+B-tree inserts and lake files stay local. KN IDs (UUIDv7, written `kn:<uuid>`) and archive record
+and fetch IDs (name-based UUIDv5, never used for precedence) keep their values and are stored as
+`uuid`. Integrity digests, version digests, identity digests, and journal hash links are full
+SHA-256 values stored as 32 bytes. Source-native identifiers keep their form. Every key column
+declares its role and accepted kinds. The compiler checks each key column's kind code, version, and
+variant, with checks that stay definite for required and optional columns. It adds a foreign key for
+each reference within one contract unless the contract records why its target can be absent. An
+authoritative table is unpartitioned or partitioned on its key column, so uniqueness stays global.
+No decision, winner, or grouping depends on a key value. Exports, journals, packages, and rebuild
+comparisons use the text forms of these keys. An internal serial surrogate stays inside one
+contract, and only where a measured gate admits it.
 PostgreSQL deployment is `alembic upgrade head`: Python Alembic revisions over contract-generated
 SQLAlchemy metadata, whose environment converges a shared Python role/extension policy on every
 run. Every database statement is a SQLAlchemy or Alembic construct; there are no handwritten SQL
@@ -941,9 +960,9 @@ Capture metadata has an explicit KN schema version. Use a JSON metadata record l
 capture, or a JSON descriptor in the committed blob batch. Store the archive record ID, fetch ID,
 run, domain, source, redacted origin URI, UTC fetch time, status and MIME type where applicable,
 payload SHA-256 and byte count, crawler configuration digest and code digest. Keep the metadata
-needed to interpret each version documented. Readers project supported older versions into the
-current model with explicit defaults and reject unsupported versions. Replay source payloads using
-the current parser and data contracts. Native schema evolution needs no archive rewrite.
+needed to interpret it documented. Readers accept the current version and reject every other. Replay
+source payloads using the current parser and data contracts. Native schema evolution needs no
+archive rewrite.
 
 `kn raw reindex` derives the Parquet fetch ledger under `$KN_RAW_INDEX_DIR` from committed
 batches and tombstones. The ledger has a versioned logical schema and includes an archive locator
@@ -1535,9 +1554,12 @@ schema digests. `kn book import` admits it as `kn source run` admits a source: a
 configuration with its rights review and evidence. It then:
 
 - verifies every member against the manifest, refuses a missing, changed, or unlisted member, a
-  link or unsafe path, a contract digest KN has not reviewed, and a member that records another
-  class than the manifest, before anything is staged;
-- keeps every document's evidence as a PDF page and character span, with origin
+  link or unsafe path, a contract or key registry digest KN has not reviewed, and a member that
+  records another class or book than the manifest, before anything is staged;
+- holds the corpus to the package's publication history: each part's publications form one chain,
+  and the documents are exactly the current publications, with the recorded text digests and keys;
+- keeps every document's evidence as a PDF page and character span of the document its `book` key
+  names, with origin
   `urn:sha256:<book>`, the capture time, the importer's code digest, and the citation contract
   digest; a span that touches an uncertainty marker is refused as evidence;
 - stages the book's ontology as a `native`, `unverified` concept scheme and classifies every
@@ -1551,6 +1573,9 @@ configuration with its rights review and evidence. It then:
   operator's declaration, and KN's own export policy still decides;
 - reports the book's open review work (queue entries and open markers per page) as a quality
   result, never a silent drop.
+
+KN reads the package version of its pinned release only. A package of another version is refused,
+and the owner writes it again from its recovery run.
 
 The same package under the same configuration and code is `not_modified`, whether it arrives as a
 directory or a rebuilt ZIP. A book-ocr review decision is a transcription decision about the
@@ -1576,7 +1601,7 @@ Interchange separates three layers so that a change in one is absorbed by one ma
 ```text
 KN storage schemas          KN interchange contract           counterpart adapter profiles
 (rebuild-evolved,     <-->  (semantic versions from     <-->  (one per counterpart API
- internal only)              0.1.0, upgrade steps)             version range, e.g. InvenTree)
+ internal only)              0.1.0)                            version range, e.g. InvenTree)
 ```
 
 Adapters never read KN tables directly. KN tables hold counterpart-shaped data only in the raw
@@ -1610,17 +1635,13 @@ deletes anything by omission.
 | --- | --- | --- |
 | Compatible | Documentation; a constraint clarification that accepts the same packages | Patch |
 | Additive | New optional field or class; new value in an open enum; rename that keeps the field ID and an alias; deprecation | Minor |
-| Breaking | Removal; type, unit, or meaning change; optional to required; closed enum narrowed | Major (minor while `0.x`), plus an upgrade step |
+| Breaking | Removal; type, unit, or meaning change; optional to required; closed enum narrowed | Major (minor while `0.x`) |
 
-CI fails when a version bump is smaller than its classification. An upgrade step in
-`contracts/interchange/upgrades/` is a pure data transformation with fixtures. Readers accept any
-supported version by chaining steps. Fields and classes from a newer minor are kept as extension
-data: a reader keeps them on the record and round-trips them, and an import keeps them in the
-archived package without a claim, so a later reader version can replay them. A newer major is
-refused with a diagnostic. During development every version
-with an upgrade chain to the current one is supported. After release the current and previous
-majors are supported for a declared deprecation window. An export may target an older supported
-version only when every exported field maps back. Otherwise it is refused with a loss report.
+CI fails when a version bump is smaller than its classification. A reader accepts its own version
+and a newer minor. It reports the fields and classes that the newer minor added and keeps them in the
+archived package without a claim, so a later reader version can replay them. An older version and a
+newer major are refused with a diagnostic, and the producer exports the package again. KN has no
+upgrade steps and writes only the current version.
 
 **External schema evolution.** Counterpart API schemas are captured and normalized into schema
 facts: resource, operation, method, field, type, format, required, read-only, nullable, enum,
@@ -1677,15 +1698,14 @@ Evaluation:
 - A full package and its delta give the same current facts whichever is imported first, and a
   repeated import adds nothing. A package with a member, hash, or count that disagrees with its
   manifest is refused by validation and import.
-- A `0.1.0` fixture package read through the upgrade chain equals a current export of the same
-  data. Unknown newer-minor fields round-trip, and a newer major is refused.
+- Unknown fields and classes of a newer minor are reported and stay in the archived package. An older
+  version and a newer major are refused.
 - Restricted-rights fields are absent and counted as excluded in the manifest.
 - Snapshot diff fixtures classify each external change type correctly.
 - Three-way fixtures cover every sync state, and the ledger replays to identical bindings. An
   echoed value creates no claim, including one that differs only by rounding, unit, or whitespace.
 
-Negative result: a change that no upgrade step can carry without loss needs a new major version
-with a documented loss report. A counterpart version whose diff breaks a mapped field gets a new
+Negative result: a counterpart version whose diff breaks a mapped field gets a new
 profile, or it stays blocked for that field with the report.
 
 ### InvenTree exchange
@@ -2363,9 +2383,8 @@ Obsidian export, localization, and operations hardening.
   contract diffs; no handwritten SQL deployment scripts.
 - **Baseline.** Freeze the existing editable development contracts and baseline at `1.0.0`.
   Dataset version and digest recording already exists; later versions get separate revisions.
-- **Interchange freeze.** The interchange contract is frozen at `1.0.0` with an upgrade chain from
-  every development version that has been exchanged. The joint release names its target InvenTree
-  release, and `vl-itree` pins the same image tag.
+- **Interchange freeze.** The interchange contract is frozen at `1.0.0`. The joint release names its
+  target InvenTree release, and `vl-itree` pins the same image tag.
 - **Switch.** The environment is marked released, which refuses rebuild.
 - **Checklist.** Every capability's evaluation has evidence.
 
@@ -2427,7 +2446,7 @@ ready required tasks in written order before optional work.
 | 10 | `part-supply-model` | shipped | Every vendor coverage group maps or records an exclusion; part, variant, offer, price, and substitute fixtures pass | [Coverage matrix, supply contract and attribute dictionary](../impl/current/part-supply-model.md) |
 | 11 | `source-management` | shipped | Catalogue import, lifecycle decisions, bounded sampling, enablement validation, error mapping and onboarding fixture checks pass; run status matches fixtures | [Catalogue, crawler validation, onboarding and status](../impl/current/source-management.md) |
 | 12 | `ingestion-engine` | planned | Failure-mode fixtures yield declared statuses without cursor jumps; two rebuilds produce identical canonical tables; a prefetched package gives one snapshot from every location; auth profiles, keyed request templates and HTML pages report each failed key with its code and replay from WARC | [HTTP and curated snapshots, replay and checkpoints](../impl/current/ingestion-engine.md) |
-| 13 | `data-interchange` | shipped | Contract diffs enforce version bumps; packages reproduce and round-trip; upgrade chains and three-way sync fixtures pass | [Data interchange](../impl/current/data-interchange.md) |
+| 13 | `data-interchange` | shipped | Contract diffs enforce version bumps; packages reproduce and round-trip; three-way sync fixtures pass | [Data interchange](../impl/current/data-interchange.md) |
 | 14 | `inventree-exchange` | shipped | The target release imports deterministically; approved plans apply idempotently with read-back; schema drift blocks writes; the upgrade check classifies candidate releases; `vl-itree` passes read and write exchange | [Schema registry, adapter profile, read import, write export and upgrade check](../impl/current/inventree-exchange.md) |
 | 15 | `obsidian-export` | planned | Fixture vault verifies hashes and links, excludes restricted rights and secrets, and reproduces identically | - |
 | 16 | `space-elt` | planned | Permitted live samples load; launch, catalog, count, and tariff semantics are never conflated; visibility geometry never becomes coverage; space weather forecasts keep their issue time; rebuild reproduces the domain | - |

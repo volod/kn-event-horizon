@@ -137,14 +137,14 @@ Pydantic, wire and engine artifacts under `generated/contracts/kn.core.identity/
 A `record_seen` event has no table of its own. Its `lifecycle_events` row keeps the sighting, and
 `source_records.last_seen` is the latest observed time of the record's versions and sightings.
 
-The [wire contracts](../../../contracts/core/identity/README.md) bind immutable Pydantic payloads,
-a closed versioned event envelope and match profiles. New match events carry an optional trace
-field for compatibility with existing v1 event hashes. It records the source version, request
-digest, route, prior, expected follow-up count and minted KN ID when applicable. Attribute events
-that the matcher writes name their contributing source record in another optional field. The SQL
-`attributes` table does not project it; `lifecycle_events.event_json` keeps it. The SQL match ID
-identifies the corresponding `lifecycle_events` row. `kn identity history KN_ID` includes matches
-involving that object as a candidate or mint target.
+The [wire contracts](../../../contracts/core/identity/README.md) bind immutable Pydantic payloads, a
+closed versioned event envelope and match profiles. Every match event carries a trace. It records
+the source version, request digest, route, prior, expected follow-up count and minted KN ID when
+applicable. A review match also carries its observation and profile. Every attribute event names its
+contributing source record. The SQL `attributes` table does not project it;
+`lifecycle_events.event_json` keeps it. The SQL match ID identifies the corresponding
+`lifecycle_events` row. `kn identity history KN_ID` includes matches involving that object as a
+candidate or mint target.
 
 Objects and source records declare `kn.identity`; the local `identity.anchor-v1` reference describes
 exact anchor uniqueness, without supplying a class's scored profile. Every table declares shared
@@ -281,7 +281,8 @@ updated time field, and `fetch` otherwise.
 Versions of one record order by the numeric source version or the source updated time, then fetch
 time, then version text. A source without a version gets one version per fetch. Each field hash
 covers the typed value, original value, original unit, conditions and any stated times with their
-precision. An empty statement hashes alike whatever its original text. A set member key hashes
+precision. A `scheduled` revision kind is part of that hash; `correction` and an omitted kind
+hash alike. An empty statement hashes alike whatever its original text. A set member key hashes
 its normalized typed value and conditions. Original text, unit conversion rule, times and locators
 do not affect member identity. Each set hash binds the ordered list of member keys and their
 reading hashes, so source list order has no effect. Partial versions compare stated fields or
@@ -290,7 +291,7 @@ members with their latest claims:
 | Class | Condition | Evidence rows |
 | --- | --- | --- |
 | `added` | First claim for a field or member | New claim |
-| `changed` | Reading hash changed, or a removed member reappears | New claim superseding the record's previous claim |
+| `changed` | Reading hash changed, or a removed member reappears | New claim superseding the record's previous claim, keeping the reading's `revision_kind` |
 | `unchanged` | The same hash as the previous claim | Confirmation of that claim with the new version, fetch and observed time |
 | `emptied` | A scalar field is stated empty after a value | New `source_empty` claim superseding the previous one |
 | `removed` | A stated set omits a previously supported member | New `source_empty` claim superseding only this record's claim for the member |
@@ -305,7 +306,7 @@ The change set records scalar fields and member-level changes. It is a journal e
 version, which carries the fetch ID, archive record ID and code digest. A set field hash nests its
 member hashes, including an empty list for a stated empty set. Claims cite the version and change
 set. Set claims also store the member as `source_item_key` so retries and confirmations address the
-exact claim. Scalar deliveries with no stated times keep their existing v1 event and claim hashes.
+exact claim.
 A delivery whose content equals the current version without a new source version, or a repeat
 of a recorded source version in another fetch, appends a
 `record_seen` event instead of a version. It advances `last_seen` and confirms the current claims.
@@ -323,12 +324,11 @@ reuses its journaled version and change set and completes the evidence rows. A r
 new and keeps the claims the version already made, even after a split or parent relink. A recorded
 source version delivered again with different content is refused, as is a missing previous claim.
 
-The parent link is in the canonical lifecycle event payload. Earlier v1 entries omit it and keep
-their original bytes and hashes. Split assignments still name links, identifiers and attributes.
-The fragment claim retains its recorded KN ID and resolves under the successor that inherited its
-parent link. If the recorded link has no terminal owner, placement can use a replacement link for
-the parent when a terminal successor holds it. Lineage and
-[fact refresh](evidence-model.md#fact-projection) use the same placement.
+The parent link is in the canonical lifecycle event payload. Split assignments still name links,
+identifiers and attributes. The fragment claim retains its recorded KN ID and resolves under the
+successor that inherited its parent link. If the recorded link has no terminal owner, placement can
+use a replacement link for the parent when a terminal successor holds it. Lineage and [fact
+refresh](evidence-model.md#fact-projection) use the same placement.
 
 Replay checks that change-set hashes are consistent with their class and match their version's
 field or member hashes. It requires every stated member to have a matching change and validates
@@ -432,7 +432,7 @@ applied request returns the original event even after later transitions. If only
 written, the same request can finish against the same identity head. If the head has advanced,
 inspect the current state and submit a newly reviewed request. A decision by itself never changes
 ownership. A changed identity head between terminal confirmation and submission refuses the
-operation. Historical opaque references from earlier v1 journal entries remain readable.
+operation.
 
 ## Rebuild and verification
 
@@ -530,9 +530,9 @@ and the [evidence model audit](../records/0053-evidence-model-evidence-model-imp
   with source count.
 - An alias that names a retired object is ignored, and the record resolves as if it carried no
   alias. Reopen this when a counterpart import returns retired KN IDs.
-- An earlier v1 fragment version without `parent_link_id` supplies no durable parent relationship.
+- A fragment version without `parent_link_id` supplies no durable parent relationship.
   After a split with several successors, fact refresh leaves its claims unattributed. Lineage
-  reports `claim_successor_missing` to an unrestricted audience when no direct link places a legacy
+  reports `claim_successor_missing` to an unrestricted audience when no direct link places the
   claim or when a recorded parent link and any replacement link fail to identify a successor.
 - No class profile is calibrated. The authorized archives currently hold no identifier-bearing
   records, so scored matches stay in review. Reopen calibration when an enabled source supplies

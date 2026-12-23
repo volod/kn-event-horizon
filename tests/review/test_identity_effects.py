@@ -26,11 +26,13 @@ def test_accepting_a_candidate_cannot_ignore_an_authoritative_key_owned_elsewher
         ],
     )
     incoming = observation({}, lei="00000000000000000042", aliases=(A,))
+    resolved = resolve(state, config, incoming)
     match = Match(
         record=incoming.record,
         profile_digest=config.digest,
         profile_version=config.version,
-        candidates=resolve(state, config, incoming).candidates,
+        candidates=resolved.candidates,
+        trace=resolved.trace,
         decision="review",
         review_observation=canonical(incoming.model_dump(mode="json")),
         review_profile=canonical(config.model_dump(mode="json")),
@@ -114,7 +116,13 @@ def test_pending_identity_choice_cannot_replace_a_newer_observation():
         Reviewer("person:fixture", "human", True, frozenset({"workflow"})),
         NOW,
     )
-    latest = resolve(state, config, observation({}, version="2", aliases=(A,)))
+    newer = observation({}, version="2", aliases=(A,))
+    latest = resolve(state, config, newer).model_copy(
+        update={
+            "review_observation": canonical(newer.model_dump(mode="json")),
+            "review_profile": canonical(config.model_dump(mode="json")),
+        }
+    )
     state.apply(
         event(
             latest,

@@ -13,12 +13,11 @@ from sqlalchemy.engine import Connection
 from kn.contracts.model import canonical
 from kn.evidence.read import claims
 from kn.evidence.store import evidence_tables
-from kn.interchange.evolution.chain import load_chain
 from kn.interchange.import_read import open_package, seal_package
 from kn.interchange.importer import import_package
 from kn.interchange.load import load
 from kn.quality.project_root import discover_project_root
-from tests.integration.test_interchange_import import _chain, _ready, _settle, _signature
+from tests.integration.test_interchange_import import _ready, _settle, _signature
 from tests.interchange.supply_package import FETCHED as SUPPLY_AT
 from tests.interchange.supply_package import LATER, PRODUCER, part_delta, supply_package
 
@@ -48,7 +47,7 @@ def _packages(tmp_path: Path) -> tuple[Path, Path]:
     contract = load(discover_project_root())
     built = supply_package(contract)
     full = seal_package(built.records, contract, producer=PRODUCER, as_of=SUPPLY_AT)
-    opened = open_package(full, contract, load_chain(_chain()))
+    opened = open_package(full, contract)
     delta = seal_package(
         (part_delta(opened.records, LATER),),
         contract,

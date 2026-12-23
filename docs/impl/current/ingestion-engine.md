@@ -172,7 +172,7 @@ record. The core has no source-specific branches.
 | Mapping | Effect |
 | --- | --- |
 | `record_key`, `version_field` | The [tracker's mapping helpers](object-identity.md#partial-update-tracking) build the source record key and version. |
-| `fields` | `type` is `text` (default), `number` (default with a `unit`), `boolean`, `date` (`YYYY`, `YYYY-MM` or `YYYY-MM-DD`) or `concept` (default for a coded field). `cardinality: many` maps a JSON list to an item set; repeated items count once. |
+| `fields` | `type` is `text` (default), `number` (default with a `unit`), `boolean`, `date` (`YYYY`, `YYYY-MM` or `YYYY-MM-DD`) or `concept` (default for a coded field). `cardinality: many` maps a JSON list to an item set; repeated items count once. Optional `revision_kind` is `correction` or `scheduled` and is copied onto a successor claim. A curated or native row may state `revision_kind` for every mapped field; that row value overrides the field rule. Dates alone never decide the kind. |
 | `fields[].unit` | Converts exactly to the quantity's normalized unit and records `original_unit`, `normalized_unit` and the conversion rule, such as `g-to-kg`, or `identity`. |
 | `codes` | Maps a native code of a concept field to a concept ID. A code without a mapping stays the exact source string with language `zxx`. Each batch counts the mapping types it used. |
 | `classes` | Maps the record's native class to an entity class, which selects the parser's identity profile for that class. |

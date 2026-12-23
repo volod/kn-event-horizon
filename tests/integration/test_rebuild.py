@@ -11,6 +11,7 @@ from kn.db.governance import verify
 from kn.db.platform import SCHEMAS
 from kn.db.rebuild import rebuild
 from kn.db.statements import SetRole
+from kn.domains.space.contract import space_contract
 from kn.domains.space.satcom import SATCOM_CONTRACT
 from tests.integration.harness import ScratchSchemas
 
@@ -49,9 +50,10 @@ def test_rebuild_from_empty_is_identical_and_loads_seeds_as_loader(
     rebuild(connection)
     first = catalog(connection)
     verify(connection)
-    assert set(sa.inspect(connection).get_table_names(schema="space")) == {
-        table.name for table in load_contract(SATCOM_CONTRACT).tables
+    expected = {table.name for table in load_contract(SATCOM_CONTRACT).tables} | {
+        table.name for table in space_contract().tables
     }
+    assert set(sa.inspect(connection).get_table_names(schema="space")) == expected
     assert set(SCHEMAS) <= set(sa.inspect(connection).get_schema_names())
     rebuild(connection)
     assert catalog(connection) == first

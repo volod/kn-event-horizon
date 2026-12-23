@@ -105,6 +105,7 @@ def rebuild_and_probe(
     except BaseException as error:
         both.abort()
         results.put((label, repr(error)))
+        raise
     finally:
         engine.dispose()
 

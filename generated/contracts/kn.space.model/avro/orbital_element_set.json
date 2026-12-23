@@ -1,0 +1,366 @@
+{
+  "fields": [
+    {
+      "kn.extensions": {
+        "fieldId": "space.orbital_element_set.element_set_id"
+      },
+      "kn.fieldId": "space.orbital_element_set.element_set_id",
+      "name": "element_set_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.orbital_element_set.catalog_id"
+      },
+      "kn.fieldId": "space.orbital_element_set.catalog_id",
+      "name": "catalog_id",
+      "type": "string"
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.orbital_element_set.spacecraft_kn_id"
+      },
+      "kn.fieldId": "space.orbital_element_set.spacecraft_kn_id",
+      "name": "spacecraft_kn_id",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.orbital_element_set.epoch"
+      },
+      "kn.fieldId": "space.orbital_element_set.epoch",
+      "name": "epoch",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.orbital_element_set.received_at"
+      },
+      "kn.fieldId": "space.orbital_element_set.received_at",
+      "name": "received_at",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.orbital_element_set.mean_motion"
+      },
+      "kn.fieldId": "space.orbital_element_set.mean_motion",
+      "name": "mean_motion",
+      "type": [
+        "null",
+        {
+          "logicalType": "decimal",
+          "precision": 38,
+          "scale": 18,
+          "type": "bytes"
+        }
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.orbital_element_set.eccentricity"
+      },
+      "kn.fieldId": "space.orbital_element_set.eccentricity",
+      "name": "eccentricity",
+      "type": [
+        "null",
+        {
+          "logicalType": "decimal",
+          "precision": 38,
+          "scale": 18,
+          "type": "bytes"
+        }
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.orbital_element_set.inclination_deg",
+        "units": {
+          "conversionRule": "identity",
+          "normalizedUnit": "deg",
+          "originalUnit": "deg",
+          "quantityType": "angle"
+        }
+      },
+      "kn.fieldId": "space.orbital_element_set.inclination_deg",
+      "name": "inclination_deg",
+      "type": [
+        "null",
+        {
+          "logicalType": "decimal",
+          "precision": 38,
+          "scale": 18,
+          "type": "bytes"
+        }
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.orbital_element_set.raan_deg",
+        "units": {
+          "conversionRule": "identity",
+          "normalizedUnit": "deg",
+          "originalUnit": "deg",
+          "quantityType": "angle"
+        }
+      },
+      "kn.fieldId": "space.orbital_element_set.raan_deg",
+      "name": "raan_deg",
+      "type": [
+        "null",
+        {
+          "logicalType": "decimal",
+          "precision": 38,
+          "scale": 18,
+          "type": "bytes"
+        }
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.orbital_element_set.arg_perigee_deg",
+        "units": {
+          "conversionRule": "identity",
+          "normalizedUnit": "deg",
+          "originalUnit": "deg",
+          "quantityType": "angle"
+        }
+      },
+      "kn.fieldId": "space.orbital_element_set.arg_perigee_deg",
+      "name": "arg_perigee_deg",
+      "type": [
+        "null",
+        {
+          "logicalType": "decimal",
+          "precision": 38,
+          "scale": 18,
+          "type": "bytes"
+        }
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.orbital_element_set.mean_anomaly_deg",
+        "units": {
+          "conversionRule": "identity",
+          "normalizedUnit": "deg",
+          "originalUnit": "deg",
+          "quantityType": "angle"
+        }
+      },
+      "kn.fieldId": "space.orbital_element_set.mean_anomaly_deg",
+      "name": "mean_anomaly_deg",
+      "type": [
+        "null",
+        {
+          "logicalType": "decimal",
+          "precision": 38,
+          "scale": 18,
+          "type": "bytes"
+        }
+      ]
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.orbital_element_set.frame"
+      },
+      "kn.fieldId": "space.orbital_element_set.frame",
+      "name": "frame",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.orbital_element_set.time_system"
+      },
+      "kn.fieldId": "space.orbital_element_set.time_system",
+      "name": "time_system",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.orbital_element_set.theory"
+      },
+      "kn.fieldId": "space.orbital_element_set.theory",
+      "name": "theory",
+      "type": "string"
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.orbital_element_set.claim_id"
+      },
+      "kn.fieldId": "space.orbital_element_set.claim_id",
+      "name": "claim_id",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "enum": [
+          "source_empty",
+          "not_found",
+          "not_disclosed",
+          "requires_vendor_quote",
+          "cannot_verify",
+          "not_applicable",
+          "stale_elements",
+          "login",
+          "country_not_offered",
+          "no_advertised_value",
+          "source_blocked"
+        ],
+        "fieldId": "space.orbital_element_set.missing_reason"
+      },
+      "kn.fieldId": "space.orbital_element_set.missing_reason",
+      "name": "missing_reason",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.orbital_element_set.source_id"
+      },
+      "kn.fieldId": "space.orbital_element_set.source_id",
+      "name": "source_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.orbital_element_set.source_version_id"
+      },
+      "kn.fieldId": "space.orbital_element_set.source_version_id",
+      "name": "source_version_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.orbital_element_set.evidence_id"
+      },
+      "kn.fieldId": "space.orbital_element_set.evidence_id",
+      "name": "evidence_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "declared",
+          "observed",
+          "derived",
+          "reported"
+        ],
+        "fieldId": "space.orbital_element_set.assertion_type"
+      },
+      "kn.fieldId": "space.orbital_element_set.assertion_type",
+      "name": "assertion_type",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.orbital_element_set.observed_at"
+      },
+      "kn.fieldId": "space.orbital_element_set.observed_at",
+      "name": "observed_at",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.orbital_element_set.recorded_at"
+      },
+      "kn.fieldId": "space.orbital_element_set.recorded_at",
+      "name": "recorded_at",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    }
+  ],
+  "kn.contractDigest": "985487dad7a3ad5d4b9b5443f5341aeb4e4f6b9f0353f24f63adfc32d493a8e4",
+  "kn.contractVersion": "1.0.0",
+  "kn.extensions": {
+    "evidence": {
+      "assertionField": "assertion_type",
+      "minimumClass": "secondary",
+      "referenceFields": [
+        "evidence_id",
+        "source_version_id",
+        "observed_at"
+      ],
+      "required": true
+    },
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "space.orbital_element_set.element_set_id",
+        "space.orbital_element_set.catalog_id",
+        "space.orbital_element_set.spacecraft_kn_id",
+        "space.orbital_element_set.epoch",
+        "space.orbital_element_set.received_at",
+        "space.orbital_element_set.mean_motion",
+        "space.orbital_element_set.eccentricity",
+        "space.orbital_element_set.inclination_deg",
+        "space.orbital_element_set.raan_deg",
+        "space.orbital_element_set.arg_perigee_deg",
+        "space.orbital_element_set.mean_anomaly_deg",
+        "space.orbital_element_set.frame",
+        "space.orbital_element_set.time_system",
+        "space.orbital_element_set.theory",
+        "space.orbital_element_set.claim_id",
+        "space.orbital_element_set.missing_reason",
+        "space.orbital_element_set.source_id",
+        "space.orbital_element_set.source_version_id",
+        "space.orbital_element_set.evidence_id",
+        "space.orbital_element_set.assertion_type",
+        "space.orbital_element_set.observed_at",
+        "space.orbital_element_set.recorded_at"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "index": [
+      {
+        "fields": [
+          "catalog_id",
+          "epoch",
+          "source_id"
+        ],
+        "method": "btree",
+        "name": "orbital_element_set_catalog_epoch_idx",
+        "unique": true
+      }
+    ],
+    "temporalProfile": {
+      "asOf": "bitemporal",
+      "nullSemantics": "unknown",
+      "observedTime": "observed_at",
+      "recordedTime": "recorded_at"
+    }
+  },
+  "name": "orbital_element_set",
+  "namespace": "kn.space",
+  "type": "record"
+}

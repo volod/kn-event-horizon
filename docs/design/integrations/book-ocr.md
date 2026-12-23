@@ -17,29 +17,68 @@ checkout, and no book content is committed to either repository.
 
 | Release | Pinned by | Package contract | Schema digest |
 | --- | --- | --- | --- |
-| `v1.0.0` (`a245dc9`) | `pyproject.toml`, `uv.lock` | `book-ocr.knowledge-package` `2.0.0` | `b707afb6c51e4cd6033e44ed0cc0d5533b43dafd97686fa5f681d8a73bb14771` |
+| `v3.1.0` (`9778c6b`) | `pyproject.toml`, `uv.lock` | `book-ocr.knowledge-package` `3.0.0` | `701576427ccd1c9676c6818189206ddd14e693123fc8e749ae432d28ee5aaef4` |
 
-`kn.books.contract.PINNED_CONTRACTS` holds every member contract digest of that release. A new
-package version or a changed digest is refused until KN reviews it, which reopens the consumer
-acceptance on both sides. The runtime reads the `kn-ontology.*` members by schema identity
-and resolves their tagged page locators against the package citation sidecars. Re-publish
-earlier packages and update the source profile to the current contract and fingerprint.
-[Published contract digests](https://github.com/volod/book-ocr/blob/v1.0.0/docs/releases/1.0.0.md#contracts-a-consumer-pins)
+`kn.books.contract.PINNED_CONTRACTS` holds every member contract digest of that release, and
+`KEY_REGISTRY_SHA256` the digest of the kind registry its keys were derived under, which is the
+SHA-256 of the release's
+[key registry manifest](https://github.com/volod/book-ocr/blob/v3.1.0/registry/key-registry.json).
+Release `3.1.0` changed none of these digests, so KN reads packages of `3.0.0` and `3.1.0` alike.
+
+A new package version or a changed digest is refused until KN reviews it, which reopens the consumer
+acceptance on both sides. KN reads that one version: book-ocr ships no migration tool and no reader
+of an earlier package, so the owner writes an earlier package again from its recovery run. The
+runtime reads the `kn-ontology.*` members by schema identity and resolves their tagged page locators
+against the package citation sidecars. Update the source profile to the current contract and
+fingerprint with the package.
+[Published contract digests](https://github.com/volod/book-ocr/blob/v3.1.0/docs/releases/3.0.0.md#contracts-a-consumer-pins)
+
+## Keys and publication history
+
+Every identifier in a package is a key of the [shared scheme](../identifiers.md). KN keeps the keys
+as source-native values, qualified by the book's checksum, and derives none of them:
+
+| Key | Names | Read from |
+| --- | --- | --- |
+| `book` | One exact text of a document part | Document file names, citation sidecars, evidence spans |
+| `bdoc` | A document part under one segmentation | Metadata sidecars, publication history |
+| `bpub` | One publication of a text in a named history | Metadata sidecars, publication history |
+| `c`, `entity`, `q`, `m` | Concept, typed term, open proposal, and mapping | Ontology, graph, and mapping records |
+
+The publication history lists every part, every publication with its predecessor, and the current
+publications. KN refuses a package unless:
+
+- every part has one first publication, no predecessor has two successors, and each predecessor is
+  an earlier publication of the same part;
+- every segmentation descriptor the history names is present, matches its digest, describes the
+  same source, and holds the part, and no other descriptor is present;
+- a current publication is its part's latest and belongs to the current segmentation;
+- the documents are exactly the current publications, and each one's bytes and metadata sidecar
+  give the text digest and keys of its publication.
+
+A corrected text is a new `book` key, so its evidence locators and evidence IDs are new. The history
+in the later package names the text it replaced. `compact-key-contract` adds the check that each key
+derives from its fields; until then KN checks a key's kind and format.
 
 ## Package members and KN targets
 
 | Member | KN target | Rule |
 | --- | --- | --- |
-| `manifest.json` | Snapshot identity and package profile | Kind, schema, version, and pinned digests checked; every other member listed with SHA-256 and size; the class is one of `local-only`, `redistributable` |
-| `corpus/<doc>.md` with `.citations.json` | Evidence rows | `locator_kind: page`, locator `page=<n>;chars=<start>-<end>;doc=<doc-id>`, origin `urn:sha256:<book>`, fetch and record time = capture time, contract digest = `llb.pdf-citations`; spans split around markers, and an undeclared marker refuses the package |
-| `corpus/<doc>.md.metadata.json` | Rights check | Records the manifest's class and names the manifest's book |
+| `manifest.json` | Snapshot identity and package profile | Kind, schema, version, and pinned digests checked; every other member listed with SHA-256 and size; the class is one of `local-only`, `redistributable`; the key registry digest is the pinned one |
+| `corpus/<doc>.md` with `.citations.json` | Evidence rows | `locator_kind: page`, locator `page=<n>;chars=<start>-<end>;doc=<book-key>`, with the document key and no `.md`, origin `urn:sha256:<book>`, fetch and record time = capture time, contract digest = `llb.pdf-citations`; spans split around markers, and an undeclared marker refuses the package |
+| `corpus/<doc>.md.metadata.json` | Rights and history check | Records the manifest's class, names the manifest's book and citation, and names the document's current publication |
+| `corpus/publication-history-<source-sha256>.json`, `corpus/segmentation-<sha256>.json` | Verification, and counts in the import report | The rules in [keys and publication history](#keys-and-publication-history) |
+| `identity/document_identity.json`, `identity/content_anchors.json` | Book check; kept in the archived package | Name the manifest's source; the identity record's citation equals the manifest's |
 | `corpus/<doc>.md.references.json` | Kept in the archived package | Printed cross-references; not imported yet |
 | `ontology/ontology.json` | Concept scheme proposal | Namespace `<domain>.book_<first 16 hex of the book digest>`, origin `native`, `unverified`; concepts and open proposals classified |
-| `ontology/book.ttl` | Consistency check | One scheme with the class as `dcterms:accessRights`; its concepts equal the record's concepts and typed terms |
+| `ontology/book.ttl` | Consistency check | One scheme with the class as `dcterms:accessRights`; its concepts, named `urn:book-ocr:ontology:<key>`, equal the record's concepts and typed terms |
 | `ontology/mappings.json` | Mapping candidates | Never accepted on import |
 | `ontology/graph.json` | Typed terms and relation candidates | `entity` nodes are identity questions; only `asserted` edges become reported relation candidates |
 | `review/summary.json` | Import quality result | Queue entries and open markers per page, checked against the corpus markers |
-| `corpus/scan-condition-<source-sha256>.json` | First-copy links and import quality | One record matching the manifest source and page count. The report lists repeated pages, first-copy locators, missing printed pages and chapters, and other defects. |
+| `corpus/scan-condition-<source-sha256>.json` | First-copy links and import quality | One record matching the manifest source, citation, and page count. The report lists repeated pages, first-copy locators, missing printed pages and chapters, and other defects. |
+
+The scheme namespace keeps the 16-digit checksum prefix until `compact-key-adoption` replaces it
+with the key of a KN kind.
 
 ## Classification
 
@@ -72,7 +111,9 @@ review.
 
 ## Dependency order
 
-The published `v1.0.0` package feeds staged import and the shared prefetched archive path.
+The published `v3.1.0` fixture package feeds staged import and the shared prefetched archive path.
+[Release 3.1.0 re-pin](../../impl/records/0126-adhoc-book-ocr-v3-1-repin.md)
+[Release 3.0.0 re-pin](../../impl/records/0125-adhoc-book-ocr-v3-repin.md)
 [Release re-pin](../../impl/records/0077-book-sources-book-ocr-release-repin.md)
 [Scan-condition acceptance](../../impl/records/0078-book-sources-book-package-scan-condition.md)
 

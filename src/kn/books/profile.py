@@ -14,7 +14,6 @@ from kn.books.contract import (
     PACKAGE_VERSION,
     PINNED_CONTRACTS,
 )
-from kn.books.package import read_book_package
 from kn.books.rights import BookPolicy
 from kn.engine.packages.adapter import PackageAdapter
 from kn.engine.packages.files import PackageLimits
@@ -118,17 +117,15 @@ def profile_summary(profile: BookSourceProfile) -> dict[str, Any]:
 
 
 def _check_parser(parse: dict[str, Any]) -> None:
-    """Accept the book adapter and existing profiles that name the shared reader."""
+    """The parser is a package adapter that replays with the book options."""
     module, _, name = parse["entry_point"].partition(":")
     try:
         parser = getattr(import_module(module), name, None)
     except ImportError:
         parser = None
-    if parser is not read_book_package and not (
-        isinstance(parser, PackageAdapter) and parser.configure is book_replay_options
-    ):
+    if not isinstance(parser, PackageAdapter) or parser.configure is not book_replay_options:
         raise CrawlerConfigError(
-            ("parse", "entry_point"), "parserUnavailable", "name the shared book package reader"
+            ("parse", "entry_point"), "parserUnavailable", "name the book package adapter"
         )
 
 

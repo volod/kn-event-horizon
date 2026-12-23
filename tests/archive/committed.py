@@ -1,9 +1,9 @@
-"""Rebuild an archive committed by an earlier release from its frozen, uncompressed records.
+"""Rebuild a committed archive from its frozen, uncompressed records.
 
 `committed-v1` holds the records, descriptors and tombstones that the release audited in record
 0057 wrote, and what that release read back from them. Records are `<role>.warc.txt` and blob
-bodies `blob.txt`, so the fixture check scans them as text. Never regenerate a frozen fixture: add
-a new directory for a new format version, so every older one keeps proving that it still reads.
+bodies `blob.txt`, so the fixture check scans them as text. The fixture holds the current format
+only. Replace it when a reviewed change moves the format; an unplanned change fails against it.
 """
 
 import gzip

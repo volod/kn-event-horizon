@@ -16,22 +16,21 @@ def check_match(payload: Match, active: Callable[[str], object]) -> None:
         raise ValueError("only link decisions select a candidate")
     if payload.selected is not None and payload.selected not in keys:
         raise ValueError("selected match must be a candidate")
-    if payload.trace is not None and (payload.decision == "mint") != (
-        payload.trace.minted_id is not None
-    ):
+    if (payload.decision == "mint") != (payload.trace.minted_id is not None):
         raise ValueError("persisted mint decisions require exactly one new KN ID")
-    if payload.trace is not None and (
-        (payload.decision == "review" and payload.trace.followup_count != 0)
-        or (payload.decision == "mint" and payload.trace.followup_count < 2)
+    if (payload.decision == "review" and payload.trace.followup_count != 0) or (
+        payload.decision == "mint" and payload.trace.followup_count < 2
     ):
         raise ValueError("match followup count contradicts the decision")
+    if payload.decision == "review" and not (payload.review_observation and payload.review_profile):
+        raise ValueError("a review decision stores its observation and profile")
 
 
 def check_match_link(payload: Link, match: Match, anchor: SourceKey) -> None:
     """``anchor`` is the anchoring record of the linked object."""
-    if match.trace is not None and MATCH_LINK_METHODS.get(match.trace.route) != payload.method:
+    if MATCH_LINK_METHODS.get(match.trace.route) != payload.method:
         raise ValueError("link method must match the recorded resolution route")
-    if payload.method == "minted" and match.decision == "mint" and match.trace is not None:
+    if payload.method == "minted" and match.decision == "mint":
         if match.trace.minted_id != payload.kn_id or anchor != payload.record:
             raise ValueError("minted link must use the recorded source anchor and KN ID")
         score, probability = None, None

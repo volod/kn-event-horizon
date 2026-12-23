@@ -1,0 +1,182 @@
+{
+  "comparator": {
+    "exact": {
+      "description": "kn.identity.matching.comparators"
+    },
+    "graded_string": {
+      "description": "kn.identity.matching.comparators"
+    },
+    "normalized_exact": {
+      "description": "kn.identity.matching.comparators"
+    }
+  },
+  "conversionRule": {
+    "identity": {
+      "description": "kn.engine.mapping.units"
+    }
+  },
+  "dataset": {
+    "kn.core.evidence.canonical_facts": {
+      "description": "Selected claim versions."
+    },
+    "kn.space.satcom": {
+      "description": "SATCOM snapshot projection; never a canonical space fact."
+    },
+    "kn.space.model": {
+      "description": "Canonical space tables owned by this contract."
+    }
+  },
+  "entityClass": {
+    "space.kb_extension.SpacecraftModel": {
+      "description": "Space ontology class."
+    },
+    "space.kb_extension.TariffPlan": {
+      "description": "Space ontology class."
+    },
+    "space.ontology.Constellation_Fleet": {
+      "description": "Space ontology class."
+    },
+    "space.ontology.Contract_Award": {
+      "description": "Space ontology class."
+    },
+    "space.ontology.Facility": {
+      "description": "Space ontology class."
+    },
+    "space.ontology.Launch_Event": {
+      "description": "Space ontology class."
+    },
+    "space.ontology.Launch_Vehicle": {
+      "description": "Space ontology class."
+    },
+    "space.ontology.Licence_Regulatory_Filing": {
+      "description": "Space ontology class."
+    },
+    "space.ontology.Organization": {
+      "description": "Space ontology class."
+    },
+    "space.ontology.Program": {
+      "description": "Space ontology class."
+    },
+    "space.ontology.Service": {
+      "description": "Space ontology class."
+    },
+    "space.ontology.Spacecraft": {
+      "description": "Space ontology class."
+    },
+    "space.ontology.Terminal_User_Equipment": {
+      "description": "Space ontology class."
+    }
+  },
+  "mapping": {
+    "space.canonical-projection-v1": {
+      "description": "Current canonical facts of a space object projected to its typed row."
+    },
+    "space.ieee-band-v1": {
+      "description": "Reviewed IEEE letter band from center frequency or stated designation."
+    },
+    "space.satcom-snapshot-v1": {
+      "description": "Preserve SATCOM snapshot rows; do not reinterpret them as canonical facts."
+    },
+    "space.visibility-geometry-v1": {
+      "description": "Derived geometric visibility from element sets; never a coverage claim."
+    }
+  },
+  "matchProfile": {
+    "identity.space_constellation": {
+      "description": "domains/space/contracts/match-profiles/space_constellation.json"
+    },
+    "identity.space_contract_award": {
+      "description": "domains/space/contracts/match-profiles/space_contract_award.json"
+    },
+    "identity.space_facility": {
+      "description": "domains/space/contracts/match-profiles/space_facility.json"
+    },
+    "identity.space_launch_event": {
+      "description": "domains/space/contracts/match-profiles/space_launch_event.json"
+    },
+    "identity.space_launch_vehicle": {
+      "description": "domains/space/contracts/match-profiles/space_launch_vehicle.json"
+    },
+    "identity.space_organization": {
+      "description": "domains/space/contracts/match-profiles/space_organization.json"
+    },
+    "identity.space_program": {
+      "description": "domains/space/contracts/match-profiles/space_program.json"
+    },
+    "identity.space_regulatory_record": {
+      "description": "domains/space/contracts/match-profiles/space_regulatory_record.json"
+    },
+    "identity.space_service": {
+      "description": "domains/space/contracts/match-profiles/space_service.json"
+    },
+    "identity.space_spacecraft": {
+      "description": "domains/space/contracts/match-profiles/space_spacecraft.json"
+    },
+    "identity.space_spacecraft_model": {
+      "description": "domains/space/contracts/match-profiles/space_spacecraft_model.json"
+    },
+    "identity.space_tariff_plan": {
+      "description": "domains/space/contracts/match-profiles/space_tariff_plan.json"
+    },
+    "identity.space_terminal_model": {
+      "description": "domains/space/contracts/match-profiles/space_terminal_model.json"
+    }
+  },
+  "normalizer": {
+    "casefold-v1": {
+      "description": "kn.identity.matching.normalizers"
+    },
+    "identifier-v1": {
+      "description": "kn.identity.matching.normalizers"
+    },
+    "identity-v1": {
+      "description": "kn.identity.matching.normalizers"
+    },
+    "legal-name-v1": {
+      "description": "kn.identity.matching.normalizers"
+    },
+    "upper-identifier-v1": {
+      "description": "kn.identity.matching.normalizers"
+    }
+  },
+  "quantityType": {
+    "angle": {
+      "description": "kn.engine.mapping.units"
+    },
+    "frequency": {
+      "description": "kn.engine.mapping.units"
+    },
+    "length": {
+      "description": "kn.engine.mapping.units"
+    },
+    "mass": {
+      "description": "kn.engine.mapping.units"
+    },
+    "power": {
+      "description": "kn.engine.mapping.units"
+    },
+    "time": {
+      "description": "kn.engine.mapping.units"
+    }
+  },
+  "unit": {
+    "Hz": {
+      "description": "kn.engine.mapping.units"
+    },
+    "W": {
+      "description": "kn.engine.mapping.units"
+    },
+    "deg": {
+      "description": "kn.engine.mapping.units"
+    },
+    "kg": {
+      "description": "kn.engine.mapping.units"
+    },
+    "m": {
+      "description": "kn.engine.mapping.units"
+    },
+    "s": {
+      "description": "kn.engine.mapping.units"
+    }
+  }
+}

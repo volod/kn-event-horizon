@@ -9,7 +9,7 @@ from pydantic import Field, JsonValue, model_validator
 from kn.evidence.model import Evidence
 from kn.evidence.records import SourceString, Time, validity
 from kn.evidence.values import Missing, TextValue, Value
-from kn.evidence.vocabulary import AssertionType, EvidenceClass, LocatorKind
+from kn.evidence.vocabulary import AssertionType, EvidenceClass, LocatorKind, RevisionKind
 from kn.identity.model import FieldHash, ItemHash, SourceKey, Version, item_hash_digest
 from kn.review.model import Digest, Frozen, Instant, Text, digest
 
@@ -31,6 +31,7 @@ class Reading(Frozen):
     published: Time | None = None
     valid_from: Time | None = None
     valid_to: Time | None = None
+    revision_kind: RevisionKind | None = None
 
     @model_validator(mode="after")
     def _tracker_owns_empty(self) -> Self:
@@ -46,6 +47,8 @@ class Reading(Frozen):
         """The field hash: an empty statement hashes alike whatever its original text."""
         times = self.model_dump(mode="json", include=_TIMES, exclude_none=True)
         context = {"conditions": self.conditions, "unit": self.original_unit, **times}
+        if self.revision_kind == "scheduled":
+            context["revision_kind"] = self.revision_kind
         if self.value is None:
             return digest({**context, "empty": True})
         value = self.value.model_dump(mode="json")

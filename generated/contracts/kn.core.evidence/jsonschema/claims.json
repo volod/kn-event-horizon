@@ -814,6 +814,27 @@
         "fieldId": "evidence.claims.recorded_at"
       }
     },
+    "revision_kind": {
+      "anyOf": [
+        {
+          "enum": [
+            "correction",
+            "scheduled"
+          ],
+          "type": "string",
+          "x-kn": {
+            "enum": [
+              "correction",
+              "scheduled"
+            ],
+            "fieldId": "evidence.claims.revision_kind"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "source_id": {
       "type": "string",
       "x-kn": {
@@ -1106,6 +1127,7 @@
         "evidence.claims.change_set_id",
         "evidence.claims.change_kind",
         "evidence.claims.supersedes",
+        "evidence.claims.revision_kind",
         "evidence.claims.decision_ref",
         "evidence.claims.evidence_id",
         "evidence.claims.fetch_id",

@@ -1,0 +1,65 @@
+{
+  "_meta": {
+    "contract_digest": "985487dad7a3ad5d4b9b5443f5341aeb4e4f6b9f0353f24f63adfc32d493a8e4",
+    "contract_version": "1.0.0",
+    "decimal_encoding": "exact base-10 strings"
+  },
+  "date_detection": false,
+  "dynamic": "strict",
+  "numeric_detection": false,
+  "properties": {
+    "assertion_type": {
+      "type": "keyword"
+    },
+    "claim_id": {
+      "type": "keyword"
+    },
+    "evidence_id": {
+      "type": "keyword"
+    },
+    "index_or_scale": {
+      "type": "keyword"
+    },
+    "issue_time": {
+      "format": "strict_date_time",
+      "type": "date"
+    },
+    "kind": {
+      "type": "keyword"
+    },
+    "missing_reason": {
+      "type": "keyword"
+    },
+    "observation_id": {
+      "type": "keyword"
+    },
+    "observed_at": {
+      "format": "strict_date_time",
+      "type": "date"
+    },
+    "product": {
+      "type": "keyword"
+    },
+    "recorded_at": {
+      "format": "strict_date_time",
+      "type": "date"
+    },
+    "source_id": {
+      "type": "keyword"
+    },
+    "source_version_id": {
+      "type": "keyword"
+    },
+    "valid_from": {
+      "format": "strict_date_time",
+      "type": "date"
+    },
+    "valid_to": {
+      "format": "strict_date_time",
+      "type": "date"
+    },
+    "value_or_level": {
+      "type": "keyword"
+    }
+  }
+}

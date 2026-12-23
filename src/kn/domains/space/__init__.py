@@ -1,1 +1,1 @@
-"""Space-domain datasets and source adapters."""
+"""Space-domain datasets, canonical model contracts, and source adapters."""

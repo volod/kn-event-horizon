@@ -84,6 +84,7 @@ class BookProjection:
                 "scheme": scheme,
                 "rows": rows,
                 "quality": book.quality,
+                "publication_history": book.package.history.summary(),
             },
         )
         return {"report": str(report), "evidence_count": len(evidence), "review_count": len(items)}

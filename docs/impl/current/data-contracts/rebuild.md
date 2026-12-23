@@ -35,9 +35,10 @@ rebuild and an upgrade of an empty database therefore use one mechanism. Revisio
 `0002_identity_checkpoint` installs the internal identity checkpoint and its invalidation trigger
 through typed DDL. The generated `postgresql/schema.sql` is a review artifact. Archived source
 `schema.sql` files are never used for deployment. The current set holds governance and source catalogue
-tables in `system`, 31 SATCOM tables in `space`, 18 semantic tables in `semantic`, 12 tables in
-`evidence` including the human decision log, and ten [identity tables](../object-identity.md).
-The other five schemas have no contracted datasets.
+tables in `system`, 31 SATCOM tables and 29 canonical tables in `space`, 18 semantic tables in
+`semantic`, 12 tables in `evidence` including the human decision log, and ten
+[identity tables](../object-identity.md). Supply and interchange hold their own contracted
+datasets. The remaining schemas have no contracted datasets.
 `rebuild()` and `upgrade()` accept another validated set, which the integration tests use for
 fixture contracts in `space` and `semantic`.
 

@@ -5,9 +5,12 @@ stages it for review with page-and-span evidence for every document and a reconc
 that classifies every proposed concept, typed term, open proposal, mapping, and relation. The
 contract is in the [book-ocr integration design](../../design/integrations/book-ocr.md).
 
-KN reads schema `2.0.0` from book-ocr `v1.0.0`. Use the current
-[book source template](../../guide/templates/book-source.yaml) to pin its schema fingerprint.
-Re-publish candidate packages from their recovery runs before importing them with the new profile.
+KN reads package schema `3.0.0`, which book-ocr `3.0.0` and `3.1.0` write, and refuses every other
+version. KN pins the `v3.1.0` release. Use the current
+[book source template](../../guide/templates/book-source.yaml) to pin its schema fingerprint and
+list the identity members. book-ocr has no migration tool: write an earlier package again from its
+recovery run with `book-ocr package`, after building its review queue again. Every document,
+concept, and mapping ID is new, so it imports as a new package.
 
 ## Run and replay an enabled book source
 
@@ -63,7 +66,7 @@ The command writes `$DATA_DIR/book-import/<source-id>/<import-key>/`:
 
 | File | Holds |
 | --- | --- |
-| `import.json` | Import key, snapshot identity, manifest SHA-256, code digest, source and package summary, rights, scheme row, document and evidence counts, row counts by kind and status, and the quality result |
+| `import.json` | Import key, snapshot identity, manifest SHA-256, code digest, source and package summary with publication history counts, rights, scheme row, document and evidence counts, row counts by kind and status, and the quality result |
 | `evidence.json` | One `kn.evidence.model.Evidence` row per resolvable span, with its deterministic `evidence_id` |
 | `reconciliation.json` | The scheme row and every classified row with its reason, KN term ID, resolved locators, and refused locators |
 
@@ -87,10 +90,13 @@ refuses before it commits an archive blob.
 | `directory_entry` | A ZIP folder entry that carries data or another file type; an empty folder entry holds no member |
 | `archive_size`, `unpacked_size`, `too_many_files`, `archive_invalid` | Declared limits and broken archives |
 | `missing_member`, `unlisted_member`, `member_digest`, `member_role` | The manifest disagrees with the files |
-| `package_version`, `contract_drift`, `unknown_licence`, `source_digest` | A package KN has not reviewed |
+| `package_version`, `contract_drift`, `key_registry`, `unknown_licence`, `source_digest` | A package KN has not reviewed. `key_registry` means its keys were derived under another kind registry |
 | `member_licence`, `licence_mismatch`, `rights_exceed_licence` | Class and rights disagree |
-| `source_mismatch` | A record or document metadata member names another book (`source_sha256`, `payload_digest`, or `source_uri`) |
-| `missing_citations`, `citation_document`, `citation_page`, `citation_span`, `citation_marker`, `undeclared_marker` | Citation sidecars that cannot back a locator, including a document name that a locator cannot carry |
+| `source_mismatch` | A record, identity, anchors, scan-condition, or document metadata member names another book by its checksum or citation |
+| `document_key` | A document file is not named by a `book` key |
+| `history_source`, `history_segmentation`, `history_chain`, `history_current` | A publication history or segmentation descriptor that disagrees with the manifest, its digest, or itself |
+| `history_document` | A document is not a current publication, or its bytes or metadata name another one |
+| `missing_citations`, `citation_document`, `citation_page`, `citation_span`, `citation_marker`, `undeclared_marker` | Citation sidecars that cannot back a locator |
 | `scan_condition_source`, `scan_condition_counts`, `scan_condition_page`, `scan_condition_duplicate`, `scan_condition_gap` | A scan-condition record that disagrees with the manifest or itself |
 | `skos_mismatch`, `member_json`, `member_encoding`, `member_shape` | Members that do not parse or disagree with each other. `member_shape` names the member with a missing field or a page, offset, or count that is not an integer |
 | `document_count`, `duplicate_proposal` | The document count is outside `quality.expected_volume`, or two proposals share a kind and book ID |
@@ -123,6 +129,15 @@ An unavailable or ambiguous first-copy block leaves that citation refused.
 The report lists missing printed ranges and the chapters in those gaps. A scan-condition
 member is required, even for a clean scan. KN refuses a record for a different source or page
 count, an out-of-range page, or a broken first-copy link before staging the package.
+
+## Publication history
+
+A package holds one publication history for its source. KN verifies its chains and segmentation
+descriptors, and requires the corpus to be exactly its current documents
+([rules](../../design/integrations/book-ocr.md#keys-and-publication-history)). `import.json` and the
+archived reconciliation report the history ID, the current segmentation digest, and the number of
+publications and current documents. More publications than current documents means that the package
+continues an earlier one.
 
 ## Export exclusion
 
@@ -170,9 +185,11 @@ yet; their plan tasks and audits rerun this fixture.
 | Module | Role |
 | --- | --- |
 | `kn.engine.packages.files` | Dataset-neutral directory and ZIP reader with limits, and the snapshot identity; SATCOM uses the same identity |
-| `kn.books.contract` | Pinned contract digests, fixed members, classes, and the marker token |
+| `kn.books.contract` | Pinned contract and key registry digests, fixed members, classes, key formats, and the marker token |
 | `kn.books.profile` | Book source admission on top of `load_runtime_config`, and the options both paths check |
-| `kn.books.package` | Manifest header, member, digest, role, contract, class, and book checks |
+| `kn.books.package` | Manifest header, class, and book checks, and the order of verification |
+| `kn.books.members` | Member path, digest, role, sidecar, and contract checks |
+| `kn.books.history` | Publication history and segmentation verification, and the corpus check against it |
 | `kn.books.scan_condition` | Scan-condition verification and first-copy links |
 | `kn.books.locators` | Citation index, integer pages and offsets, evidence spans split around every overlapping marker, and first-copy span resolution |
 | `kn.books.schemes` | Classification, with each malformed row named by its member |
@@ -196,6 +213,10 @@ checkout copy uses a dedicated local PostgreSQL database and archive. With the d
 bash .data/book-import/0079-approval/kn-local.sh source status local-sources/new-smad.yaml
 ```
 
+That deployment holds a schema `2.0.0` package and runs its own checkout at `dfa6255`, which reads
+it. Moving it to the current reader needs a `3.0.0` package from its recovery run, an updated
+profile, and the owner's enabled decision for that profile.
+
 The [approval record](../records/0079-book-sources-approve-book-source.md) records the enabled
 whole-scan import, archive verification, and unchanged retry.
 
@@ -210,6 +231,9 @@ whole-scan import, archive verification, and unchanged retry.
   overlapping marker blocks and non-integer offsets. They also cover unlocatable documents, other
   books' metadata, and missing manifest fields. Vocabulary changes, concurrent imports, and per-page
   quality complete the set. The audit record maps each specification clause to its test.
+- `tests/books/test_release_pins.py` compares every pin and key format with the installed release and
+  plants members of another book. `tests/books/test_publication_history.py` plants unsound histories,
+  descriptors, documents, and packages of other releases.
 - `tests/books/test_archive_load.py` runs the CLI against disposable PostgreSQL. It compares
   retained members, evidence IDs, review items, and proposal keys after replay and rebuild.
   It also tests invalid packages, blob tampering, configuration changes, and retry.
@@ -222,11 +246,19 @@ whole-scan import, archive verification, and unchanged retry.
   records the archive and rebuild checks after the shared-engine audit.
 - The [release re-pin](../records/0077-book-sources-book-ocr-release-repin.md) records the
   staged fixture and six-page pilot. The [scan-condition record](../records/0078-book-sources-book-package-scan-condition.md)
-  records the repeated-page, gap, and replay checks.
+  records the repeated-page, gap, and replay checks. The
+  [3.0.0 re-pin](../records/0125-adhoc-book-ocr-v3-repin.md) records the staged fixture and the
+  whole merged handbook. The [3.1.0 re-pin](../records/0126-adhoc-book-ocr-v3-1-repin.md) records
+  the unchanged digests and the published key registry manifest.
 
 ## Known limitations
 
 - Book packages use local locations.
+- KN checks a book key's kind and format, not its derivation from its fields, so a producer defect
+  that gives a well-formed but wrong key is not detected. `compact-key-contract` adds the check.
+- A capture of another package version stops `kn source replay` and `kn db rebuild` with
+  `package_projection`. The [owner-approved source](#owner-approved-local-reference-source) is such
+  a capture and stays with its own checkout.
 - A development rebuild reprojects every retained capture with the current code and reviewed
   vocabulary, as for every source. After a vocabulary change, an older capture's rebuilt
   reconciliation can classify a row differently from its live run. Its evidence IDs and proposal
@@ -238,7 +270,8 @@ whole-scan import, archive verification, and unchanged retry.
   `duplicate_proposal`. The pinned graph contract does not forbid them, but no fixture or recovered
   book has one. A book-ocr package that carries one reopens this.
 - The reader holds the package in memory. The whole recovered book (an 80 MiB ZIP with 3,435
-  members) peaked at 410 MiB resident during `kn source run` and 415 MiB during a rebuild.
+  members) peaked at 410 MiB resident during `kn source run` and 415 MiB during a rebuild. A
+  staged import of a later `3.0.0` package of the same book peaked at 479 MiB.
 - The Obsidian export and analytics marts do not exist yet. Interchange packages pass the shared
   fixture. The exclusion is proven on today's rights-filtered paths and must pass again in each
   later export's own suite.

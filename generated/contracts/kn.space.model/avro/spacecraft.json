@@ -1,0 +1,346 @@
+{
+  "fields": [
+    {
+      "kn.extensions": {
+        "fieldId": "space.spacecraft.kn_id"
+      },
+      "kn.fieldId": "space.spacecraft.kn_id",
+      "name": "kn_id",
+      "type": "string"
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.spacecraft.model_kn_id",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "priority",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "published",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "space.spacecraft.model_kn_id",
+      "name": "model_kn_id",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.spacecraft.norad_id",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "fixed",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "published",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "space.spacecraft.norad_id",
+      "name": "norad_id",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.spacecraft.cospar_id",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "fixed",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "published",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "space.spacecraft.cospar_id",
+      "name": "cospar_id",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.spacecraft.launch_event_kn_id",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "priority",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "published",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "space.spacecraft.launch_event_kn_id",
+      "name": "launch_event_kn_id",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "enum": [
+          "cataloged",
+          "uncataloged",
+          "unknown"
+        ],
+        "fieldId": "space.spacecraft.catalog_status",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 86400,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "latest_observed",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "space.spacecraft.catalog_status",
+      "name": "catalog_status",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "enum": [
+          "operational",
+          "not_operational",
+          "unknown"
+        ],
+        "fieldId": "space.spacecraft.operational_status",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 86400,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "latest_observed",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "space.spacecraft.operational_status",
+      "name": "operational_status",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.spacecraft.lifecycle",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 86400,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "latest_observed",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "observed",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "space.spacecraft.lifecycle",
+      "name": "lifecycle",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.spacecraft.commissioning_date",
+        "partialDate": true,
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "priority",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "published",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "space.spacecraft.commissioning_date",
+      "name": "commissioning_date",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.spacecraft.decay_date",
+        "partialDate": true,
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "priority",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "published",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "space.spacecraft.decay_date",
+      "name": "decay_date",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.spacecraft.projected_at"
+      },
+      "kn.fieldId": "space.spacecraft.projected_at",
+      "name": "projected_at",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.spacecraft.fact_digest"
+      },
+      "kn.fieldId": "space.spacecraft.fact_digest",
+      "name": "fact_digest",
+      "type": "string"
+    }
+  ],
+  "kn.contractDigest": "985487dad7a3ad5d4b9b5443f5341aeb4e4f6b9f0353f24f63adfc32d493a8e4",
+  "kn.contractVersion": "1.0.0",
+  "kn.extensions": {
+    "entityClass": "space.ontology.Spacecraft",
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "space.spacecraft.kn_id",
+        "space.spacecraft.model_kn_id",
+        "space.spacecraft.norad_id",
+        "space.spacecraft.cospar_id",
+        "space.spacecraft.launch_event_kn_id",
+        "space.spacecraft.catalog_status",
+        "space.spacecraft.operational_status",
+        "space.spacecraft.lifecycle",
+        "space.spacecraft.commissioning_date",
+        "space.spacecraft.decay_date",
+        "space.spacecraft.projected_at",
+        "space.spacecraft.fact_digest"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "identity": {
+      "attributes": [
+        {
+          "authority": "source_qualified",
+          "comparator": "normalized_exact",
+          "fieldId": "space.spacecraft.norad_id",
+          "normalizer": "upper-identifier-v1"
+        },
+        {
+          "authority": "source_qualified",
+          "comparator": "normalized_exact",
+          "fieldId": "space.spacecraft.cospar_id",
+          "normalizer": "upper-identifier-v1"
+        }
+      ],
+      "externalKeys": [
+        {
+          "authority": "authoritative",
+          "fields": [
+            "kn_id"
+          ],
+          "namespace": "kn"
+        }
+      ],
+      "matchProfile": "identity.space_spacecraft",
+      "sourceRecordKey": [
+        "kn_id"
+      ],
+      "strategy": "uuidv7"
+    },
+    "lineageRefs": [
+      {
+        "dataset": "kn.core.evidence.canonical_facts",
+        "mapping": "space.canonical-projection-v1"
+      }
+    ],
+    "temporalProfile": {
+      "asOf": "knowledge_time",
+      "nullSemantics": "unknown",
+      "recordedTime": "projected_at"
+    }
+  },
+  "name": "spacecraft",
+  "namespace": "kn.space",
+  "type": "record"
+}

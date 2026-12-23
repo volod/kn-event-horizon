@@ -212,8 +212,7 @@ def _identifier(holding: Holding) -> dict[str, Any]:
 def _attribute(holding: Holding) -> dict[str, Any]:
     payload = holding.event.payload
     assert isinstance(payload, Attribute)
-    record_id = None if payload.record is None else payload.record.record_id
-    return {**_held(holding, "attribute_id"), "record_id": record_id}
+    return {**_held(holding, "attribute_id"), "record_id": payload.record.record_id}
 
 
 def _link(holding: Holding) -> dict[str, Any]:
@@ -252,7 +251,7 @@ def _match(entry: Event, match: Match, candidates: list[dict[str, Any]]) -> dict
         "profile_digest": match.profile_digest,
         "profile_version": match.profile_version,
         "candidates": candidates,
-        "trace": None if match.trace is None else match.trace.model_dump(mode="json"),
+        "trace": match.trace.model_dump(mode="json"),
         "recorded_at": entry.model_dump(mode="json")["occurred_at"],
         "actor": entry.actor,
         "decision_ref": entry.decision_ref,

@@ -5,9 +5,10 @@ from pathlib import Path
 
 from kn.db.connection import engine_from_env
 from kn.i18n import Translator
+from kn.identity.events import REVIEW_REF
 from kn.identity.journal import Journal
 from kn.identity.lifecycle import submit
-from kn.identity.lifecycle_reviews import PURPOSE, REVIEW_REF, Change, ReviewDetails
+from kn.identity.lifecycle_reviews import PURPOSE, Change, ReviewDetails
 from kn.identity.state import PENDING_MATCH
 from kn.review.authorization import AuthorizationError, authorize
 from kn.review.journal import Journal as ReviewJournal

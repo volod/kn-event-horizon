@@ -1,0 +1,122 @@
+{
+  "fields": [
+    {
+      "kn.extensions": {
+        "fieldId": "space.spacecraft_identifier.kn_id"
+      },
+      "kn.fieldId": "space.spacecraft_identifier.kn_id",
+      "name": "kn_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "cospar",
+          "norad",
+          "manufacturer"
+        ],
+        "fieldId": "space.spacecraft_identifier.scheme",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "accumulate",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "published",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "space.spacecraft_identifier.scheme",
+      "name": "scheme",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.spacecraft_identifier.value",
+        "updatePolicy": {
+          "emptyValueHandling": "review",
+          "freshnessSeconds": 0,
+          "minimumEvidenceClass": "secondary",
+          "minimumSourceRank": "third_party",
+          "mode": "accumulate",
+          "priorityCriteria": [
+            "source_rank",
+            "evidence_class",
+            "data_time"
+          ],
+          "timeBasis": "published",
+          "valueTolerance": 0
+        }
+      },
+      "kn.fieldId": "space.spacecraft_identifier.value",
+      "name": "value",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.spacecraft_identifier.projected_at"
+      },
+      "kn.fieldId": "space.spacecraft_identifier.projected_at",
+      "name": "projected_at",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.spacecraft_identifier.fact_digest"
+      },
+      "kn.fieldId": "space.spacecraft_identifier.fact_digest",
+      "name": "fact_digest",
+      "type": "string"
+    }
+  ],
+  "kn.contractDigest": "985487dad7a3ad5d4b9b5443f5341aeb4e4f6b9f0353f24f63adfc32d493a8e4",
+  "kn.contractVersion": "1.0.0",
+  "kn.extensions": {
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "space.spacecraft_identifier.kn_id",
+        "space.spacecraft_identifier.scheme",
+        "space.spacecraft_identifier.value",
+        "space.spacecraft_identifier.projected_at",
+        "space.spacecraft_identifier.fact_digest"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "index": [
+      {
+        "fields": [
+          "scheme",
+          "value"
+        ],
+        "method": "btree",
+        "name": "spacecraft_identifier_scheme_value_idx",
+        "unique": true
+      }
+    ],
+    "lineageRefs": [
+      {
+        "dataset": "kn.core.evidence.canonical_facts",
+        "mapping": "space.canonical-projection-v1"
+      }
+    ],
+    "temporalProfile": {
+      "asOf": "knowledge_time",
+      "nullSemantics": "unknown",
+      "recordedTime": "projected_at"
+    }
+  },
+  "name": "spacecraft_identifier",
+  "namespace": "kn.space",
+  "type": "record"
+}

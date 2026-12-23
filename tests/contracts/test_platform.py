@@ -6,6 +6,8 @@ import pytest
 import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 
+from kn.contracts.registry import registered_contracts
+from kn.contracts.sqlalchemy import Geometry, deployment_metadata
 from kn.db import governance, platform, verification
 
 
@@ -152,6 +154,15 @@ def test_contract_verification_refuses_missing_marker_and_digest_drift(
     tables.assert_called_once_with(conn, contracts)
 
 
+def _geometry_specs() -> list[str]:
+    return [
+        column.type.get_col_spec()
+        for table in deployment_metadata(registered_contracts()).tables.values()
+        for column in table.columns
+        if isinstance(column.type, Geometry)
+    ]
+
+
 def test_structural_drift_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
     context = MagicMock()
     monkeypatch.setattr(verification.MigrationContext, "configure", lambda *a, **k: context)
@@ -160,7 +171,13 @@ def test_structural_drift_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
     with pytest.raises(ValueError, match="structure"):
         verification.verify_structure(connection())
     diff.return_value = []
-    verification.verify_structure(connection())
+    matched = connection()
+    matched.scalar.side_effect = _geometry_specs()
+    verification.verify_structure(matched)
+    drifted = connection()
+    drifted.scalar.side_effect = ["geometry(Geometry,4326)", *_geometry_specs()[1:]]
+    with pytest.raises(ValueError, match="structure"):
+        verification.verify_structure(drifted)
 
 
 def test_privilege_refusal_always_rolls_back_probe_tables(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -1,0 +1,506 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "anyOf": [
+        {
+          "allOf": [
+            {
+              "properties": {
+                "recurring_amount": {
+                  "not": {
+                    "type": "null"
+                  }
+                }
+              },
+              "required": [
+                "recurring_amount"
+              ]
+            },
+            {
+              "properties": {
+                "recurring_cadence": {
+                  "not": {
+                    "type": "null"
+                  }
+                }
+              },
+              "required": [
+                "recurring_cadence"
+              ]
+            }
+          ]
+        },
+        {
+          "not": {
+            "anyOf": [
+              {
+                "properties": {
+                  "recurring_amount": {
+                    "not": {
+                      "type": "null"
+                    }
+                  }
+                },
+                "required": [
+                  "recurring_amount"
+                ]
+              },
+              {
+                "properties": {
+                  "recurring_cadence": {
+                    "not": {
+                      "type": "null"
+                    }
+                  }
+                },
+                "required": [
+                  "recurring_cadence"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "properties": {
+    "activation_cost": {
+      "anyOf": [
+        {
+          "pattern": "^-?0*[0-9]{1,20}(?:\\.[0-9]{1,18}0*)?$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.tariff_observation.activation_cost"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "assertion_type": {
+      "enum": [
+        "declared",
+        "observed",
+        "derived",
+        "reported"
+      ],
+      "type": "string",
+      "x-kn": {
+        "enum": [
+          "declared",
+          "observed",
+          "derived",
+          "reported"
+        ],
+        "fieldId": "space.tariff_observation.assertion_type"
+      }
+    },
+    "availability_conditions": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.tariff_observation.availability_conditions"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "claim_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.tariff_observation.claim_id"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "currency": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.tariff_observation.currency"
+      }
+    },
+    "customer_class": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.tariff_observation.customer_class"
+      }
+    },
+    "data_allowance": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.tariff_observation.data_allowance"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "equipment_cost": {
+      "anyOf": [
+        {
+          "pattern": "^-?0*[0-9]{1,20}(?:\\.[0-9]{1,18}0*)?$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.tariff_observation.equipment_cost"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "evidence_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.tariff_observation.evidence_id"
+      }
+    },
+    "fair_use_policy": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.tariff_observation.fair_use_policy"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "financial_basis": {
+      "anyOf": [
+        {
+          "enum": [
+            "credit_facility",
+            "contract_value",
+            "list_price",
+            "subsidy",
+            "unknown"
+          ],
+          "type": "string",
+          "x-kn": {
+            "enum": [
+              "credit_facility",
+              "contract_value",
+              "list_price",
+              "subsidy",
+              "unknown"
+            ],
+            "fieldId": "space.tariff_observation.financial_basis"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "market": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.tariff_observation.market"
+      }
+    },
+    "missing_reason": {
+      "anyOf": [
+        {
+          "enum": [
+            "source_empty",
+            "not_found",
+            "not_disclosed",
+            "requires_vendor_quote",
+            "cannot_verify",
+            "not_applicable",
+            "stale_elements",
+            "login",
+            "country_not_offered",
+            "no_advertised_value",
+            "source_blocked"
+          ],
+          "type": "string",
+          "x-kn": {
+            "enum": [
+              "source_empty",
+              "not_found",
+              "not_disclosed",
+              "requires_vendor_quote",
+              "cannot_verify",
+              "not_applicable",
+              "stale_elements",
+              "login",
+              "country_not_offered",
+              "no_advertised_value",
+              "source_blocked"
+            ],
+            "fieldId": "space.tariff_observation.missing_reason"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "observation_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.tariff_observation.observation_id"
+      }
+    },
+    "observed_at": {
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.tariff_observation.observed_at"
+      }
+    },
+    "plan_kn_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.tariff_observation.plan_kn_id"
+      }
+    },
+    "priority_tier": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.tariff_observation.priority_tier"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "promotion": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.tariff_observation.promotion"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "rate_limits": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.tariff_observation.rate_limits"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "recorded_at": {
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.tariff_observation.recorded_at"
+      }
+    },
+    "recurring_amount": {
+      "anyOf": [
+        {
+          "pattern": "^-?0*[0-9]{1,20}(?:\\.[0-9]{1,18}0*)?$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.tariff_observation.recurring_amount"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "recurring_cadence": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.tariff_observation.recurring_cadence"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "service_kn_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.tariff_observation.service_kn_id"
+      }
+    },
+    "source_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.tariff_observation.source_id"
+      }
+    },
+    "source_version_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.tariff_observation.source_version_id"
+      }
+    },
+    "tax_inclusion": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.tariff_observation.tax_inclusion"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "term": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.tariff_observation.term"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "valid_from": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.tariff_observation.valid_from"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "valid_to": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.tariff_observation.valid_to"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "observation_id",
+    "plan_kn_id",
+    "service_kn_id",
+    "market",
+    "customer_class",
+    "currency",
+    "source_id",
+    "source_version_id",
+    "evidence_id",
+    "assertion_type",
+    "observed_at",
+    "recorded_at"
+  ],
+  "type": "object",
+  "x-kn": {
+    "evidence": {
+      "assertionField": "assertion_type",
+      "minimumClass": "secondary",
+      "referenceFields": [
+        "evidence_id",
+        "source_version_id",
+        "observed_at"
+      ],
+      "required": true
+    },
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "space.tariff_observation.observation_id",
+        "space.tariff_observation.plan_kn_id",
+        "space.tariff_observation.service_kn_id",
+        "space.tariff_observation.market",
+        "space.tariff_observation.customer_class",
+        "space.tariff_observation.currency",
+        "space.tariff_observation.recurring_amount",
+        "space.tariff_observation.recurring_cadence",
+        "space.tariff_observation.data_allowance",
+        "space.tariff_observation.fair_use_policy",
+        "space.tariff_observation.rate_limits",
+        "space.tariff_observation.priority_tier",
+        "space.tariff_observation.activation_cost",
+        "space.tariff_observation.equipment_cost",
+        "space.tariff_observation.tax_inclusion",
+        "space.tariff_observation.promotion",
+        "space.tariff_observation.term",
+        "space.tariff_observation.availability_conditions",
+        "space.tariff_observation.valid_from",
+        "space.tariff_observation.valid_to",
+        "space.tariff_observation.financial_basis",
+        "space.tariff_observation.claim_id",
+        "space.tariff_observation.missing_reason",
+        "space.tariff_observation.source_id",
+        "space.tariff_observation.source_version_id",
+        "space.tariff_observation.evidence_id",
+        "space.tariff_observation.assertion_type",
+        "space.tariff_observation.observed_at",
+        "space.tariff_observation.recorded_at"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "presence": [
+      {
+        "fields": [
+          "recurring_amount",
+          "recurring_cadence"
+        ],
+        "name": "recurring_pair",
+        "rule": "all_or_none"
+      }
+    ],
+    "temporalProfile": {
+      "asOf": "bitemporal",
+      "nullSemantics": "unknown",
+      "observedTime": "observed_at",
+      "recordedTime": "recorded_at"
+    }
+  }
+}

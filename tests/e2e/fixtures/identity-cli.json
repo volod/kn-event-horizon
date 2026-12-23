@@ -1,7 +1,7 @@
 {
   "history": {
     "exit_code": 0,
-    "stderr": "Identity history for kn:019b76da-a800-7000-8000-000000000006\n{\"actor\":\"engine:fixture\",\"decision_ref\":\"decision:fixture\",\"event_id\":\"67972ae5f640f8be6a37b340da15843716afb67caf04cb45c0e410faf73314aa\",\"evidence\":\"archive:fixture\",\"occurred_at\":\"2026-01-01T00:00:00Z\",\"payload\":{\"kind\":\"reclassified\",\"kn_id\":\"kn:019b76da-a800-7000-8000-000000000005\",\"successor\":{\"anchor\":{\"key\":\"new-class\",\"source\":\"fixture:anchor\"},\"entity_class\":\"core.manufacturer\",\"kind\":\"minted\",\"kn_id\":\"kn:019b76da-a800-7000-8000-000000000006\"}},\"previous\":\"5b930ee25d1823c15b31487e1709917e78042b2125de14745c7af5cd030cbfe8\",\"reason\":\"Fixture history\",\"schema_version\":1,\"sequence\":20}\n",
+    "stderr": "Identity history for kn:019b76da-a800-7000-8000-000000000006\n{\"actor\":\"engine:fixture\",\"decision_ref\":\"decision:fixture\",\"event_id\":\"80b6370e55cb49c692ccf4aaca1a6b25de95e948d1dc9215a85d04319655e105\",\"evidence\":\"archive:fixture\",\"occurred_at\":\"2026-01-01T00:00:00Z\",\"payload\":{\"kind\":\"reclassified\",\"kn_id\":\"kn:019b76da-a800-7000-8000-000000000005\",\"successor\":{\"anchor\":{\"key\":\"new-class\",\"source\":\"fixture:anchor\"},\"entity_class\":\"core.manufacturer\",\"kind\":\"minted\",\"kn_id\":\"kn:019b76da-a800-7000-8000-000000000006\"}},\"previous\":\"4b6549996c67ab939dd603f631dab9a9e745e2ced44f929402138af7e23d3611\",\"reason\":\"Fixture history\",\"schema_version\":1,\"sequence\":20}\n",
     "stdout": ""
   },
   "resolve": {

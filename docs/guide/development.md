@@ -44,9 +44,13 @@ include the resulting `uv.lock` change.
 
 `make ci` is the required fast gate. GitHub Actions runs its explicit alias, `make ci-github`, on
 Python 3.12 and 3.13 after `uv sync --locked --extra dev`. It checks formatting, Ruff rules, mypy,
-complexity, shell scripts, fixture sanitization, documentation links, specification and plan
-integrity, message catalogs, and tests. `make catalog-check` checks interface key coverage and
-CLI literals. See the [localization verification](../impl/current/localization.md#verification).
+complexity, shell scripts, fixture sanitization, Markdown style, documentation links, specification
+and plan integrity, message catalogs, and tests. `make catalog-check` checks interface key coverage
+and CLI literals. See the [localization verification](../impl/current/localization.md#verification).
+Ruff also refuses `print()` (`T20`), an `except` that swallows every exception (`BLE`), and dates
+without a time zone (`DTZ`). mypy runs in strict mode; `pyproject.toml` names the third-party
+packages whose untyped functions it accepts.
+
 Tests run in three tiers. See
 [where tests run](../impl/current/runtime-platform.md#where-tests-run).
 
@@ -88,9 +92,11 @@ with one message that names the fix.
 See the [fixture procedure](source-onboarding.md#4-build-and-sanitize-fixtures) for supported
 formats, diagnostic rules, and manual review.
 
-`make quality` adds branch coverage, Markdown style, and source/wheel builds. Run it before release
-or after changing project infrastructure. `make quality-report` reports files over the 250-line soft
-limit without turning cohesion into a numeric failure.
+`make quality` adds branch coverage and source/wheel builds. Run it before release or after changing
+project infrastructure. `make coverage` measures the unit and database integration tests together,
+without the `heavy` ones, and requires 90%. It uses the database like the local tiers.
+`make quality-report` reports files over the 250-line soft limit without turning cohesion into a
+numeric failure.
 
 ## Direct uv commands
 
@@ -170,6 +176,22 @@ open prerequisites, then select required before optional work in written order. 
 verify external inputs and authorization. The [contract workflow](schema-first-development.md)
 describes the per-group fixture and integrated release checks.
 
+`make plan-task TASK=<id>` (or `kn-plan task <id>`) prints what is needed to start one open task,
+so that nobody has to read the whole plan and specification. `plan_brief.py` renders it from the
+current files:
+
+- the plan text before the first task section, which holds the rules for every task;
+- the task in full, with its line range in the plan;
+- the open tasks of its delivery group, in full when the task is the group's audit;
+- the open tasks it requires and the tasks that must be updated when it is accepted;
+- the specification section that `Serves` links. A section over 10,000 characters that has
+  subsections is printed up to the first one, followed by the line range of each;
+- the other project links in the task, and its existing record or the next unused record name.
+
+The brief goes to standard output. An unknown ID exits with status 1 and names close matches. A plan
+with integrity findings is still printed, with a warning. `markdown_sections.py` splits a document
+into headings and line ranges for this command and for the link check.
+
 `make lint-spec-plan` also runs `research_register.py` over the
 [closed-research register](../impl/future-research.md). It reports, with the register line:
 
@@ -186,10 +208,22 @@ forward-language check does not read the register, which records history by desi
 `make plan-status` does not read it either. Reviewers judge whether a reopening condition is a
 number or a change in the world.
 
+`make format-md` uses `markdown_format.py` to rewrap long paragraphs in the Markdown files that
+differ from the last commit, including new ones. `make format` and `make lint-md` run it, so
+`make ci` does too. It never opens unchanged files, so a clean checkout such as the one in GitHub
+Actions is only checked.
+
+When a paragraph, list item, or quotation has a line over 100 characters, the whole paragraph is
+wrapped again. Lines break only between words, and each code span and link stays on one line when it
+fits. Everything else keeps its lines: paragraphs that fit, headings, tables, code, and blank lines.
+A file is written only when the rendered document stays the same; otherwise the command logs a
+warning and the lint reports the long line.
+
 `make lint-doc-links` uses `doc_links.py` to validate relative links and heading anchors before a
-Git commit is required. Fixtures in `tests/quality/` exercise the failure cases of every check,
-including invalid task graphs, cross-lane scheduling, and refused register shapes, rather than only
-asserting that the repository passes.
+Git commit is required. It follows links that wrap over lines and ignores fenced code. Fixtures in
+`tests/quality/` exercise the failure cases of every check, including invalid task graphs,
+cross-lane scheduling, and refused register shapes, rather than only asserting that the repository
+passes.
 
 ## Agent instructions
 

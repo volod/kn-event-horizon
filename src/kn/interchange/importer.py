@@ -21,8 +21,6 @@ from kn.evidence.store import evidence_tables
 from kn.identity import store
 from kn.identity.journal import Journal
 from kn.interchange.errors import InterchangeError, problem
-from kn.interchange.evolution.chain import load_chain
-from kn.interchange.evolution.model import UpgradeChain
 from kn.interchange.import_identity import (
     finish_lifecycle,
     inactive_ids,
@@ -56,7 +54,6 @@ def import_package(
     *,
     connection: Connection | None = None,
     producer: str | None = None,
-    chain: UpgradeChain | None = None,
 ) -> dict[str, object]:
     """Commit the original ZIP and load it. A second call of the same bytes adds no claims."""
     if path.is_symlink() or not path.is_file():
@@ -66,7 +63,6 @@ def import_package(
         data_dir,
         connection=connection,
         producer=producer,
-        chain=chain,
     )
 
 
@@ -76,15 +72,13 @@ def import_bytes(
     *,
     connection: Connection | None = None,
     producer: str | None = None,
-    chain: UpgradeChain | None = None,
     commit: bool = True,
     record_id: str | None = None,
     fetch_id: str | None = None,
 ) -> dict[str, object]:
     """Load package bytes. Replay passes the capture ids and does not write the blob again."""
-    root = discover_project_root()
-    contract = load(root)
-    opened = open_package(payload, contract, chain or load_chain(_chain_path(root)))
+    contract = load(discover_project_root())
+    opened = open_package(payload, contract)
     local = producer or os.environ.get("KN_INSTANCE_ID", "local")
     package_producer = str(opened.manifest.get("producer_instance_id"))
     if commit:
@@ -281,7 +275,3 @@ def _commit(payload: bytes, opened: OpenedPackage, contract_digest: str) -> tupl
     manifest = archive.commit(batch, (capture,), limits=Limits(len(payload), len(payload)))
     entry = next(item for item in manifest.captures if item.key == PACKAGE_KEY)
     return entry.record_id, entry.fetch_id
-
-
-def _chain_path(root: Path) -> Path:
-    return root / "contracts" / "interchange" / "upgrades" / "chain.json"

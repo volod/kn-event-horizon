@@ -1,0 +1,28 @@
+{
+  "_meta": {
+    "contract_digest": "985487dad7a3ad5d4b9b5443f5341aeb4e4f6b9f0353f24f63adfc32d493a8e4",
+    "contract_version": "1.0.0",
+    "decimal_encoding": "exact base-10 strings"
+  },
+  "date_detection": false,
+  "dynamic": "strict",
+  "numeric_detection": false,
+  "properties": {
+    "fact_digest": {
+      "type": "keyword"
+    },
+    "kn_id": {
+      "type": "keyword"
+    },
+    "projected_at": {
+      "format": "strict_date_time",
+      "type": "date"
+    },
+    "scheme": {
+      "type": "keyword"
+    },
+    "value": {
+      "type": "keyword"
+    }
+  }
+}

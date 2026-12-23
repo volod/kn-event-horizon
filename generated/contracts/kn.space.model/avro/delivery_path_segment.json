@@ -1,0 +1,284 @@
+{
+  "fields": [
+    {
+      "kn.extensions": {
+        "fieldId": "space.delivery_path_segment.segment_id"
+      },
+      "kn.fieldId": "space.delivery_path_segment.segment_id",
+      "name": "segment_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.delivery_path_segment.path_id"
+      },
+      "kn.fieldId": "space.delivery_path_segment.path_id",
+      "name": "path_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.delivery_path_segment.ordinal"
+      },
+      "kn.fieldId": "space.delivery_path_segment.ordinal",
+      "name": "ordinal",
+      "type": "long"
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "device",
+          "access_link",
+          "satellite_payload",
+          "onboard_store",
+          "inter_satellite_link",
+          "gateway",
+          "network",
+          "destination"
+        ],
+        "fieldId": "space.delivery_path_segment.from_role"
+      },
+      "kn.fieldId": "space.delivery_path_segment.from_role",
+      "name": "from_role",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "device",
+          "access_link",
+          "satellite_payload",
+          "onboard_store",
+          "inter_satellite_link",
+          "gateway",
+          "network",
+          "destination"
+        ],
+        "fieldId": "space.delivery_path_segment.to_role"
+      },
+      "kn.fieldId": "space.delivery_path_segment.to_role",
+      "name": "to_role",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.delivery_path_segment.direction"
+      },
+      "kn.fieldId": "space.delivery_path_segment.direction",
+      "name": "direction",
+      "type": "string"
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.delivery_path_segment.protocol"
+      },
+      "kn.fieldId": "space.delivery_path_segment.protocol",
+      "name": "protocol",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.delivery_path_segment.acknowledged"
+      },
+      "kn.fieldId": "space.delivery_path_segment.acknowledged",
+      "name": "acknowledged",
+      "type": [
+        "null",
+        "boolean"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.delivery_path_segment.delay_s",
+        "units": {
+          "conversionRule": "identity",
+          "normalizedUnit": "s",
+          "originalUnit": "s",
+          "quantityType": "time"
+        }
+      },
+      "kn.fieldId": "space.delivery_path_segment.delay_s",
+      "name": "delay_s",
+      "type": [
+        "null",
+        {
+          "logicalType": "decimal",
+          "precision": 38,
+          "scale": 18,
+          "type": "bytes"
+        }
+      ]
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.delivery_path_segment.gap"
+      },
+      "kn.fieldId": "space.delivery_path_segment.gap",
+      "name": "gap",
+      "type": "boolean"
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.delivery_path_segment.claim_id"
+      },
+      "kn.fieldId": "space.delivery_path_segment.claim_id",
+      "name": "claim_id",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "enum": [
+          "source_empty",
+          "not_found",
+          "not_disclosed",
+          "requires_vendor_quote",
+          "cannot_verify",
+          "not_applicable",
+          "stale_elements",
+          "login",
+          "country_not_offered",
+          "no_advertised_value",
+          "source_blocked"
+        ],
+        "fieldId": "space.delivery_path_segment.missing_reason"
+      },
+      "kn.fieldId": "space.delivery_path_segment.missing_reason",
+      "name": "missing_reason",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.delivery_path_segment.source_id"
+      },
+      "kn.fieldId": "space.delivery_path_segment.source_id",
+      "name": "source_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.delivery_path_segment.source_version_id"
+      },
+      "kn.fieldId": "space.delivery_path_segment.source_version_id",
+      "name": "source_version_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.delivery_path_segment.evidence_id"
+      },
+      "kn.fieldId": "space.delivery_path_segment.evidence_id",
+      "name": "evidence_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "declared",
+          "observed",
+          "derived",
+          "reported"
+        ],
+        "fieldId": "space.delivery_path_segment.assertion_type"
+      },
+      "kn.fieldId": "space.delivery_path_segment.assertion_type",
+      "name": "assertion_type",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.delivery_path_segment.observed_at"
+      },
+      "kn.fieldId": "space.delivery_path_segment.observed_at",
+      "name": "observed_at",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.delivery_path_segment.recorded_at"
+      },
+      "kn.fieldId": "space.delivery_path_segment.recorded_at",
+      "name": "recorded_at",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    }
+  ],
+  "kn.contractDigest": "985487dad7a3ad5d4b9b5443f5341aeb4e4f6b9f0353f24f63adfc32d493a8e4",
+  "kn.contractVersion": "1.0.0",
+  "kn.extensions": {
+    "evidence": {
+      "assertionField": "assertion_type",
+      "minimumClass": "secondary",
+      "referenceFields": [
+        "evidence_id",
+        "source_version_id",
+        "observed_at"
+      ],
+      "required": true
+    },
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "space.delivery_path_segment.segment_id",
+        "space.delivery_path_segment.path_id",
+        "space.delivery_path_segment.ordinal",
+        "space.delivery_path_segment.from_role",
+        "space.delivery_path_segment.to_role",
+        "space.delivery_path_segment.direction",
+        "space.delivery_path_segment.protocol",
+        "space.delivery_path_segment.acknowledged",
+        "space.delivery_path_segment.delay_s",
+        "space.delivery_path_segment.gap",
+        "space.delivery_path_segment.claim_id",
+        "space.delivery_path_segment.missing_reason",
+        "space.delivery_path_segment.source_id",
+        "space.delivery_path_segment.source_version_id",
+        "space.delivery_path_segment.evidence_id",
+        "space.delivery_path_segment.assertion_type",
+        "space.delivery_path_segment.observed_at",
+        "space.delivery_path_segment.recorded_at"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "index": [
+      {
+        "fields": [
+          "path_id",
+          "ordinal"
+        ],
+        "method": "btree",
+        "name": "delivery_path_segment_path_ordinal_idx",
+        "unique": true
+      }
+    ],
+    "temporalProfile": {
+      "asOf": "bitemporal",
+      "nullSemantics": "unknown",
+      "observedTime": "observed_at",
+      "recordedTime": "recorded_at"
+    }
+  },
+  "name": "delivery_path_segment",
+  "namespace": "kn.space",
+  "type": "record"
+}

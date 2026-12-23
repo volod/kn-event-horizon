@@ -27,6 +27,7 @@ from kn.identity.model import (
     Identifier,
     Link,
     Match,
+    MatchTrace,
     Merge,
     Mint,
     Payload,
@@ -157,6 +158,11 @@ def _offers(journal: Journal, claims: MemoryClaims) -> list[Record]:
             profile_version="1.0.0",
             candidates=(Candidate(kn_id=X1, features=(feature,), score=2.0, probability=0.7),),
             decision="review",
+            review_observation="{}",
+            review_profile="{}",
+            trace=MatchTrace(
+                request_digest=PROFILE, source_version="1", route="no_match", prior=0.5
+            ),
         ),
         T0,
     )

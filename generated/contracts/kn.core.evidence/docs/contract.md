@@ -2,7 +2,7 @@
 
 Version: 1.0.0
 
-Digest: `753ddd4d1c310c7d62390428a96507352a86f0cbdf99dfcf5dba4c1979fc7a61`
+Digest: `fea5bee227c1db2a3e931a1f7c503ba78b083316eab5d0db9009d65adf96a37d`
 
 Storage schema: `evidence`
 
@@ -97,6 +97,7 @@ Immutable claims about KN objects with claim-level provenance.
 | change_set_id | evidence.claims.change_set_id | string | False | False | Identity change set that produced the claim, when tracked |
 | change_kind | evidence.claims.change_kind | string | True | False | Change that produced the claim |
 | supersedes | evidence.claims.supersedes | string | False | False | Earlier claim of the same record and field |
+| revision_kind | evidence.claims.revision_kind | string | False | False | Whether a successor corrects its predecessor or schedules a later change; null means correction |
 | decision_ref | evidence.claims.decision_ref | string | False | False | Review decision that produced an owner-entered claim |
 | evidence_id | evidence.claims.evidence_id | string | True | False | Evidence that carries the full provenance |
 | fetch_id | evidence.claims.fetch_id | string | True | False | Fetch ID of the evidence |

@@ -59,6 +59,7 @@ from tests.integration.review_fixtures import (
     seed_reviews,
 )
 from tests.integration.semantic_fixtures import native_rows, text_fixture
+from tests.integration.space_fixtures import assert_space_snapshot, seed_space_fixture
 from tests.integration.supply_fixtures import assert_supply_snapshot, seed_supply_fixture
 from tests.semantic.conftest import REFERENCES
 
@@ -69,6 +70,7 @@ FIXTURE_OWNERS = {
     CONTRACT_ID,
     "kn.system.dataset_imports",
     "kn.space.satcom",
+    "kn.space.model",
     "kn.core.semantic",
     "kn.core.human_verification",
     "kn.core.identity",
@@ -281,6 +283,7 @@ def test_registered_model_fixture_rebuild_is_lossless_and_repeatable(
         assert seed_evidence_fixture(connection) > 0
         _drain_references(connection, evidence)
         assert seed_supply_fixture(connection) > 0
+        assert seed_space_fixture(connection) > 0
         _seed_ledger(connection, contracts)
         capture = raw_archive.metadata(manifest.captures[0].record_id)
         seed_ingestion_fixture(connection, capture)
@@ -298,6 +301,7 @@ def test_registered_model_fixture_rebuild_is_lossless_and_repeatable(
         _assert_dataset_snapshot(snapshot, dataset_blob)
         assert_ingestion_snapshot(snapshot, capture)
         assert_supply_snapshot(snapshot)
+        assert_space_snapshot(snapshot)
         assert_ledger_snapshot(snapshot)
         _assert_semantic(snapshot, semantic, semantic_fixture)
         assert snapshot[TABLE_NAME] == sorted(

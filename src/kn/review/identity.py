@@ -49,10 +49,8 @@ def _context(state: State, match_id: str) -> tuple[Observation, Profile]:
     match = state.matches.get(match_id)
     if match is None:
         raise TargetUnavailable("missing", "identity match disappeared")
-    if not match.review_observation or not match.review_profile:
-        raise ValueError(
-            "legacy match lacks observations; resolve a fresh delivery before accepting"
-        )
+    if match.review_observation is None or match.review_profile is None:
+        raise ValueError("only a review match can be accepted")
     incoming = Observation.model_validate_json(match.review_observation)
     profile = Profile.model_validate_json(match.review_profile)
     if profile.digest != match.profile_digest or incoming.record != match.record:

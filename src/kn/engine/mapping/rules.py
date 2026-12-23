@@ -15,6 +15,7 @@ from kn.contracts.model import Contract
 from kn.contracts.physical import extensions
 from kn.engine.mapping.units import Unit, unit
 from kn.engine.mapping.values import ValueKind
+from kn.evidence.vocabulary import RevisionKind
 from kn.sources.config.schema import CrawlerConfigError
 
 # Claim time slots of each declared semantics; `updated_at` orders record versions instead.
@@ -43,6 +44,7 @@ class FieldRule:
     kind: ValueKind
     unit: Unit | None
     many: bool
+    revision_kind: RevisionKind | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -133,8 +135,17 @@ def _field(
         _refuse((*location, "type"), "use number for a unit and concept for coded fields")
     if entry["field_id"] in declared:
         _contract_bound(location, kind, converter, *declared[entry["field_id"]])
+    revision = entry.get("revision_kind")
+    if revision is not None and revision not in {"correction", "scheduled"}:
+        _refuse((*location, "revision_kind"), "use correction or scheduled")
+    declared_kind = cast(RevisionKind | None, revision)
     return FieldRule(
-        entry["native"], entry["field_id"], kind, converter, entry.get("cardinality") == "many"
+        entry["native"],
+        entry["field_id"],
+        kind,
+        converter,
+        entry.get("cardinality") == "many",
+        declared_kind,
     )
 
 

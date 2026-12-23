@@ -1,0 +1,381 @@
+{
+  "fields": [
+    {
+      "kn.extensions": {
+        "fieldId": "space.visibility_statistic.statistic_id"
+      },
+      "kn.fieldId": "space.visibility_statistic.statistic_id",
+      "name": "statistic_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.visibility_statistic.system_kn_id"
+      },
+      "kn.fieldId": "space.visibility_statistic.system_kn_id",
+      "name": "system_kn_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.visibility_statistic.market"
+      },
+      "kn.fieldId": "space.visibility_statistic.market",
+      "name": "market",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.visibility_statistic.statistic_date",
+        "partialDate": true
+      },
+      "kn.fieldId": "space.visibility_statistic.statistic_date",
+      "name": "statistic_date",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.visibility_statistic.elevation_mask_deg",
+        "units": {
+          "conversionRule": "identity",
+          "normalizedUnit": "deg",
+          "originalUnit": "deg",
+          "quantityType": "angle"
+        }
+      },
+      "kn.fieldId": "space.visibility_statistic.elevation_mask_deg",
+      "name": "elevation_mask_deg",
+      "type": {
+        "logicalType": "decimal",
+        "precision": 38,
+        "scale": 18,
+        "type": "bytes"
+      }
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.visibility_statistic.grid_spacing_deg",
+        "units": {
+          "conversionRule": "identity",
+          "normalizedUnit": "deg",
+          "originalUnit": "deg",
+          "quantityType": "angle"
+        }
+      },
+      "kn.fieldId": "space.visibility_statistic.grid_spacing_deg",
+      "name": "grid_spacing_deg",
+      "type": {
+        "logicalType": "decimal",
+        "precision": 38,
+        "scale": 18,
+        "type": "bytes"
+      }
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.visibility_statistic.time_step_s",
+        "units": {
+          "conversionRule": "identity",
+          "normalizedUnit": "s",
+          "originalUnit": "s",
+          "quantityType": "time"
+        }
+      },
+      "kn.fieldId": "space.visibility_statistic.time_step_s",
+      "name": "time_step_s",
+      "type": {
+        "logicalType": "decimal",
+        "precision": 38,
+        "scale": 18,
+        "type": "bytes"
+      }
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.visibility_statistic.share_min"
+      },
+      "kn.fieldId": "space.visibility_statistic.share_min",
+      "name": "share_min",
+      "type": [
+        "null",
+        {
+          "logicalType": "decimal",
+          "precision": 38,
+          "scale": 18,
+          "type": "bytes"
+        }
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.visibility_statistic.share_median"
+      },
+      "kn.fieldId": "space.visibility_statistic.share_median",
+      "name": "share_median",
+      "type": [
+        "null",
+        {
+          "logicalType": "decimal",
+          "precision": 38,
+          "scale": 18,
+          "type": "bytes"
+        }
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.visibility_statistic.sats_min"
+      },
+      "kn.fieldId": "space.visibility_statistic.sats_min",
+      "name": "sats_min",
+      "type": [
+        "null",
+        "long"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.visibility_statistic.sats_median"
+      },
+      "kn.fieldId": "space.visibility_statistic.sats_median",
+      "name": "sats_median",
+      "type": [
+        "null",
+        {
+          "logicalType": "decimal",
+          "precision": 38,
+          "scale": 18,
+          "type": "bytes"
+        }
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.visibility_statistic.sats_max"
+      },
+      "kn.fieldId": "space.visibility_statistic.sats_max",
+      "name": "sats_max",
+      "type": [
+        "null",
+        "long"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.visibility_statistic.element_set_epochs"
+      },
+      "kn.fieldId": "space.visibility_statistic.element_set_epochs",
+      "name": "element_set_epochs",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.visibility_statistic.element_set_count"
+      },
+      "kn.fieldId": "space.visibility_statistic.element_set_count",
+      "name": "element_set_count",
+      "type": [
+        "null",
+        "long"
+      ]
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.visibility_statistic.natural_earth_edition"
+      },
+      "kn.fieldId": "space.visibility_statistic.natural_earth_edition",
+      "name": "natural_earth_edition",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.visibility_statistic.method_version"
+      },
+      "kn.fieldId": "space.visibility_statistic.method_version",
+      "name": "method_version",
+      "type": "string"
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.visibility_statistic.claim_id"
+      },
+      "kn.fieldId": "space.visibility_statistic.claim_id",
+      "name": "claim_id",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "enum": [
+          "source_empty",
+          "not_found",
+          "not_disclosed",
+          "requires_vendor_quote",
+          "cannot_verify",
+          "not_applicable",
+          "stale_elements",
+          "login",
+          "country_not_offered",
+          "no_advertised_value",
+          "source_blocked"
+        ],
+        "fieldId": "space.visibility_statistic.missing_reason"
+      },
+      "kn.fieldId": "space.visibility_statistic.missing_reason",
+      "name": "missing_reason",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.visibility_statistic.source_id"
+      },
+      "kn.fieldId": "space.visibility_statistic.source_id",
+      "name": "source_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.visibility_statistic.source_version_id"
+      },
+      "kn.fieldId": "space.visibility_statistic.source_version_id",
+      "name": "source_version_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.visibility_statistic.evidence_id"
+      },
+      "kn.fieldId": "space.visibility_statistic.evidence_id",
+      "name": "evidence_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "declared",
+          "observed",
+          "derived",
+          "reported"
+        ],
+        "fieldId": "space.visibility_statistic.assertion_type"
+      },
+      "kn.fieldId": "space.visibility_statistic.assertion_type",
+      "name": "assertion_type",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.visibility_statistic.observed_at"
+      },
+      "kn.fieldId": "space.visibility_statistic.observed_at",
+      "name": "observed_at",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.visibility_statistic.recorded_at"
+      },
+      "kn.fieldId": "space.visibility_statistic.recorded_at",
+      "name": "recorded_at",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    }
+  ],
+  "kn.contractDigest": "985487dad7a3ad5d4b9b5443f5341aeb4e4f6b9f0353f24f63adfc32d493a8e4",
+  "kn.contractVersion": "1.0.0",
+  "kn.extensions": {
+    "evidence": {
+      "assertionField": "assertion_type",
+      "minimumClass": "secondary",
+      "referenceFields": [
+        "evidence_id",
+        "source_version_id",
+        "observed_at"
+      ],
+      "required": true
+    },
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "space.visibility_statistic.statistic_id",
+        "space.visibility_statistic.system_kn_id",
+        "space.visibility_statistic.market",
+        "space.visibility_statistic.statistic_date",
+        "space.visibility_statistic.elevation_mask_deg",
+        "space.visibility_statistic.grid_spacing_deg",
+        "space.visibility_statistic.time_step_s",
+        "space.visibility_statistic.share_min",
+        "space.visibility_statistic.share_median",
+        "space.visibility_statistic.sats_min",
+        "space.visibility_statistic.sats_median",
+        "space.visibility_statistic.sats_max",
+        "space.visibility_statistic.element_set_epochs",
+        "space.visibility_statistic.element_set_count",
+        "space.visibility_statistic.natural_earth_edition",
+        "space.visibility_statistic.method_version",
+        "space.visibility_statistic.claim_id",
+        "space.visibility_statistic.missing_reason",
+        "space.visibility_statistic.source_id",
+        "space.visibility_statistic.source_version_id",
+        "space.visibility_statistic.evidence_id",
+        "space.visibility_statistic.assertion_type",
+        "space.visibility_statistic.observed_at",
+        "space.visibility_statistic.recorded_at"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "index": [
+      {
+        "fields": [
+          "system_kn_id",
+          "market",
+          "statistic_date",
+          "elevation_mask_deg",
+          "method_version"
+        ],
+        "method": "btree",
+        "name": "visibility_statistic_grain_idx",
+        "unique": true
+      }
+    ],
+    "lineageRefs": [
+      {
+        "dataset": "kn.space.model",
+        "mapping": "space.visibility-geometry-v1"
+      }
+    ],
+    "temporalProfile": {
+      "asOf": "bitemporal",
+      "nullSemantics": "unknown",
+      "observedTime": "observed_at",
+      "recordedTime": "recorded_at"
+    }
+  },
+  "name": "visibility_statistic",
+  "namespace": "kn.space",
+  "type": "record"
+}

@@ -119,10 +119,12 @@ mapping:
   # type is text (default), number (default with a unit), boolean, date (YYYY, YYYY-MM or
   # YYYY-MM-DD) or concept (default for coded fields). cardinality: many maps a JSON list to a
   # set of items. A unit comes from the engine units table and converts to its normalized unit.
+  # revision_kind is correction or scheduled and applies to a successor of the same field.
   fields:
     - {native: name, field_id: example.record.name}
     # - {native: height, field_id: example.record.height, unit: km}
     # - {native: tags, field_id: example.record.tags, cardinality: many}
+    # - {native: tariff, field_id: example.record.tariff, revision_kind: scheduled}
   # Keep native codes quoted, such as "001". An unlisted code stays the source's string.
   # codes: [{native: category, code: "001", concept: example.concept, mapping_type: exactMatch}]
   # The parser reports each record's native class; a record of an unlisted class is quarantined.

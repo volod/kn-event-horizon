@@ -1,0 +1,82 @@
+{
+  "_meta": {
+    "contract_digest": "985487dad7a3ad5d4b9b5443f5341aeb4e4f6b9f0353f24f63adfc32d493a8e4",
+    "contract_version": "1.0.0",
+    "decimal_encoding": "exact base-10 strings"
+  },
+  "date_detection": false,
+  "dynamic": "strict",
+  "numeric_detection": false,
+  "properties": {
+    "arg_perigee_deg": {
+      "type": "keyword"
+    },
+    "assertion_type": {
+      "type": "keyword"
+    },
+    "catalog_id": {
+      "type": "keyword"
+    },
+    "claim_id": {
+      "type": "keyword"
+    },
+    "eccentricity": {
+      "type": "keyword"
+    },
+    "element_set_id": {
+      "type": "keyword"
+    },
+    "epoch": {
+      "format": "strict_date_time",
+      "type": "date"
+    },
+    "evidence_id": {
+      "type": "keyword"
+    },
+    "frame": {
+      "type": "keyword"
+    },
+    "inclination_deg": {
+      "type": "keyword"
+    },
+    "mean_anomaly_deg": {
+      "type": "keyword"
+    },
+    "mean_motion": {
+      "type": "keyword"
+    },
+    "missing_reason": {
+      "type": "keyword"
+    },
+    "observed_at": {
+      "format": "strict_date_time",
+      "type": "date"
+    },
+    "raan_deg": {
+      "type": "keyword"
+    },
+    "received_at": {
+      "format": "strict_date_time",
+      "type": "date"
+    },
+    "recorded_at": {
+      "format": "strict_date_time",
+      "type": "date"
+    },
+    "source_id": {
+      "type": "keyword"
+    },
+    "source_version_id": {
+      "type": "keyword"
+    },
+    "spacecraft_kn_id": {
+      "type": "keyword"
+    },
+    "theory": {
+      "type": "keyword"
+    },
+    "time_system": {
+      "type": "keyword"
+    }
+  }
+}

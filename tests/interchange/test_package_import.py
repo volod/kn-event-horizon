@@ -1,4 +1,4 @@
-"""Package import refuses a forbidden licence and upgrades an older package before use."""
+"""Package import refuses a forbidden licence and another contract version before use."""
 
 import hashlib
 from pathlib import Path
@@ -9,8 +9,6 @@ from kn.contracts.exports import artifact_json
 from kn.contracts.model import canonical
 from kn.evidence.ranking import RankTable
 from kn.interchange.errors import InterchangeError
-from kn.interchange.evolution.chain import load_chain
-from kn.interchange.evolution.model import UpgradeChain
 from kn.interchange.export.query import _provenance
 from kn.interchange.import_identity import load_profiles
 from kn.interchange.import_load import plan_import
@@ -26,7 +24,6 @@ from tests.interchange.builders import FETCHED, ORG, PART, attribute, not_stated
 from tests.interchange.supply_package import PRODUCER, supply_package
 from tests.supply.fixtures import PART as SUPPLY_PART
 
-_FIXTURES = Path(__file__).parents[1] / "fixtures" / "interchange" / "evolution"
 _DIGEST = "a" * 64
 
 
@@ -52,7 +49,7 @@ def test_export_reads_claim_key_and_version_from_the_locator() -> None:
 
 def test_not_stated_field_is_omitted_from_the_plan() -> None:
     contract = load(discover_project_root())
-    opened = open_package(_sealed(_part(contract)), contract, _chain())
+    opened = open_package(_sealed(_part(contract)), contract)
     planned = plan_import(
         opened,
         contract,
@@ -93,29 +90,31 @@ def test_forbidden_field_licence_is_refused_before_the_archive(
     assert not (tmp_path / "archive").exists()
 
 
-def test_newer_major_is_refused() -> None:
-    payload = _legacy(_part(load(discover_project_root())), "1.0.0")
-    with pytest.raises(InterchangeError, match="refuse a newer major version"):
-        open_package(payload, load(discover_project_root()), _chain())
+@pytest.mark.parametrize(
+    ("version", "hint"),
+    [("1.0.0", "refuse a newer major version"), ("0.0.1", "refuse an older version")],
+)
+def test_another_major_or_older_version_is_refused(version: str, hint: str) -> None:
+    contract = load(discover_project_root())
+    with pytest.raises(InterchangeError) as error:
+        open_package(_at_version(_part(contract), version), contract)
+    assert (error.value.rule, error.value.hint) == ("version", hint)
+    assert version not in str(error.value)
 
 
-def test_older_package_renames_part_mpn_code() -> None:
+def test_a_malformed_field_of_a_newer_minor_is_refused() -> None:
     contract = load(discover_project_root())
     record = _part(contract)
-    record["contract_version"] = "0.0.1"
-    record["fields"][0]["field_id"] = "part.mpn_code"
-    opened = open_package(_legacy(record, "0.0.1"), contract, load_chain(_FIXTURES / "chain.json"))
-    field_ids = [field["field_id"] for field in opened.records[0]["fields"]]
-    assert "part.mpn" in field_ids
-    assert "part.mpn_code" not in field_ids
-    assert opened.records[0]["contract_version"] == CONTRACT_VERSION
+    record["fields"].append({"change": "added", "value": "later"})
+    with pytest.raises(InterchangeError):
+        open_package(_at_version(record, "0.2.0"), contract)
 
 
 def test_newer_minor_extension_is_reported_and_not_kept() -> None:
     contract = load(discover_project_root())
     record = _part(contract)
     record["fields"].append({"change": "added", "field_id": "part.future_code", "value": "later"})
-    opened = open_package(_legacy(record, "0.2.0"), contract, _chain())
+    opened = open_package(_at_version(record, "0.2.0"), contract)
     assert opened.extensions == ("part.future_code",)
     field_ids = [field["field_id"] for field in opened.records[0]["fields"]]
     assert "part.future_code" not in field_ids
@@ -124,13 +123,15 @@ def test_newer_minor_extension_is_reported_and_not_kept() -> None:
 def test_newer_minor_record_of_an_unknown_class_is_reported_and_not_kept() -> None:
     contract = load(discover_project_root())
     future = {"class": "core.future_class", "fields": [], "kn_id": ORG}
-    payload = _legacy(_part(contract), "0.2.0", extra=future)
-    opened = open_package(payload, contract, _chain())
+    payload = _at_version(_part(contract), "0.2.0", extra=future)
+    opened = open_package(payload, contract)
     assert [record["class"] for record in opened.records] == ["core.manufacturer_part"]
     assert opened.extensions == ("class:core.future_class",)
     with pytest.raises(InterchangeError, match="use a known class"):
-        current = _legacy(_part(contract), CONTRACT_VERSION, extra=future, digest=contract.digest)
-        open_package(current, contract, _chain())
+        current = _at_version(
+            _part(contract), CONTRACT_VERSION, extra=future, digest=contract.digest
+        )
+        open_package(current, contract)
 
 
 def test_supply_fixture_package_opens() -> None:
@@ -141,7 +142,7 @@ def test_supply_fixture_package_opens() -> None:
     assert built.accepted == built.cells
     assert built.cells > 0
     try:
-        opened = open_package(_sealed(*built.records), contract, _chain())
+        opened = open_package(_sealed(*built.records), contract)
     except InterchangeError as error:
         hints = [f"{item.path}: {item.hint}" for item in error.diagnostics[:8]]
         raise AssertionError("; ".join(hints)) from error
@@ -175,7 +176,7 @@ def _sealed(*records: dict[str, object], rights: str = "permitted") -> bytes:
     )
 
 
-def _legacy(
+def _at_version(
     record: dict[str, object],
     version: str,
     *,
@@ -213,11 +214,6 @@ def _legacy(
     return zip_members(
         {path: line, LOSS_NAME: loss, MANIFEST_NAME: artifact_json(manifest).encode("ascii")}
     )
-
-
-def _chain() -> UpgradeChain:
-    root = discover_project_root()
-    return load_chain(root / "contracts" / "interchange" / "upgrades" / "chain.json")
 
 
 def _archive(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

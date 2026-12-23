@@ -25,6 +25,29 @@ SPACE_EXTENSIONS = {
     "DeploymentObservation": "A dated deployment observation, distinct from a spacecraft model.",
     "Opportunity": "A prospective opportunity; not an award or contract.",
     "Compatibility": "A scoped compatibility assertion requiring evidence.",
+    "TariffPlan": "A named tariff offer with identity across price changes.",
+    "TariffObservation": "A dated tariff reading; recurring and one-time amounts stay separate.",
+    "CoverageObservation": (
+        "A reported coverage or availability observation, never visibility geometry."
+    ),
+    "ServiceMetric": "A contextual service metric with qualifier and conditions.",
+    "OrbitalElementSet": "An append-only orbital element set; never an ephemeris or coverage.",
+    "OrbitalShell": "An orbital shell of a constellation, with regulatory or deployed basis.",
+    "LaunchPerformance": (
+        "A payload-capacity observation for one vehicle, orbit and recovery scenario."
+    ),
+    "DeliveryPathSegment": "One hop of a delivery path; a missing hop is an explicit gap.",
+    "MaturityAssessment": (
+        "A configuration-bound maturity assessment; current and historical peak stay separate."
+    ),
+    "VisibilityStatistic": (
+        "A geometric visibility statistic over a market; never a coverage claim."
+    ),
+    "SpaceWeatherObservation": "An issued space-weather index or scale, observed or forecast.",
+    "SpaceWeatherAlert": "An issued space-weather watch, warning, alert or summary.",
+    "SystemBandAssignment": (
+        "One frequency assignment whose derived IEEE band fills one matrix cell."
+    ),
 }
 SPACE_ALIASES = {
     "Component": "Component_Subsystem",
@@ -128,8 +151,13 @@ def endpoints(value: str, classes: dict[str, str]) -> list[str] | None:
 def import_relation(builder: SeedBuilder, row: Proposal) -> tuple[list[str], str]:
     values = row.values
     classes = class_ids(builder)
-    sources = endpoints(required_text(values, "allowed_from", "from"), classes)
-    targets = endpoints(required_text(values, "allowed_to", "to"), classes)
+    allowed_from = required_text(values, "allowed_from", "from")
+    allowed_to = required_text(values, "allowed_to", "to")
+    # Activity is not an entity class; a licence attaches to an organization or facility.
+    if builder.domain == "space" and values.get("relation") == "licenses":
+        allowed_to = "Organization / Facility"
+    sources = endpoints(allowed_from, classes)
+    targets = endpoints(allowed_to, classes)
     if not sources or not targets:
         return (
             [],

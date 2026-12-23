@@ -44,9 +44,10 @@ class ScanCondition(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
 
     schema_id: Literal["book-ocr.scan-condition"]
-    schema_version: Literal["1.0.0"]
+    schema_version: Literal["2.0.0"]
     kind: Literal["book-ocr-scan-condition"]
     source_sha256: str
+    document_citation: Annotated[str, Field(min_length=1)]
     page_count: Page
     licence: str
     counts: dict[str, int] = Field(default_factory=dict)

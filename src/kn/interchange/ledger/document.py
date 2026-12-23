@@ -9,18 +9,17 @@ from typing import Any
 from kn.interchange.ledger.model import (
     ACTIONS,
     APPROVAL_DECISIONS,
-    ATTRIBUTIONS,
     BINDING_STATUSES,
     CONFLICT_KINDS,
     LOSS_KINDS,
     OWNERS,
     PLAN_STATUSES,
-    PURPOSES,
     RECEIPT_OUTCOMES,
     REDIRECT_STATES,
     RIGHTS,
     SYNC_STATES,
 )
+from kn.interchange.model import ATTRIBUTIONS, PURPOSES
 
 CONTRACT_ID = "kn.core.interchange"
 SCHEMA = "interchange"

@@ -16,6 +16,10 @@
       "path": "satcom/1.0.0.json"
     },
     {
+      "path": "space/1.0.0.json",
+      "references": "space/references.json"
+    },
+    {
       "path": "semantic/1.0.0.json"
     },
     {

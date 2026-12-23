@@ -14,7 +14,7 @@ distribution, the import package, and the commands. It serves the
 | Distribution | `kn-event-horizon` (`pyproject.toml`) |
 | Import package | `kn` (`src/kn/`) |
 | Operator command | `kn` -> `kn.cli:main` |
-| Plan summary command | `kn-plan` -> `kn.quality.plan_summary:main` |
+| Plan command | `kn-plan` -> `kn.quality.plan_summary:main` |
 | Shell helper prefix | `kn_` in `scripts/shared/common.sh` |
 
 The README and the `pyproject.toml` description use the same project description.
@@ -28,7 +28,9 @@ The README and the `pyproject.toml` description use the same project description
   `Project: kn-event-horizon <version> (kn)` in English.
   [Localization](localization.md) describes English help and diagnostics and the JSON interface.
   Operator subcommands attach to `build_parser()`.
-- `kn-plan --root <path>` prints the same plan summary as `make plan-status`.
+- `kn-plan --root <path>` prints the same plan summary as `make plan-status`. `kn-plan task <id>`
+  prints one open task with the context to start it, as `make plan-task TASK=<id>` does; see
+  [documentation checks](../../guide/development.md#documentation-checks).
 
 ## Verification
 
@@ -37,6 +39,7 @@ The README and the `pyproject.toml` description use the same project description
 | Installed import | `make doctor` | prints `kn-event-horizon` |
 | Installed CLI | `make run` | logs `Project: kn-event-horizon 0.1.0 (kn)` |
 | Plan command | `.venv/bin/kn-plan` | the plan summary, same as `make plan-status` |
+| Task brief | `make plan-task TASK=<id>` | the task, its group, dependencies and specification section |
 | API and command tests | `make test` | `tests/test_metadata.py` and `tests/test_cli.py` pass |
 | Distribution build | `make build` | `kn_event_horizon-<version>.tar.gz` and a `py3-none-any` wheel |
 

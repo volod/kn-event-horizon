@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "profile_id": "identity.space_launch_vehicle",
+  "version": "1.0.0",
+  "entity_class": "space.ontology.Launch_Vehicle",
+  "blocking_keys": [
+    [
+      "space.launch_vehicle.family"
+    ],
+    [
+      "space.launch_vehicle.variant"
+    ]
+  ],
+  "attributes": [
+    {
+      "field_id": "space.launch_vehicle.family",
+      "normalizer": "upper-identifier-v1",
+      "comparator": "normalized_exact",
+      "authority": "source_qualified",
+      "discriminating": true,
+      "agreements": [
+        {
+          "outcome": "agree",
+          "m": 0.98,
+          "u": 0.01
+        },
+        {
+          "outcome": "disagree",
+          "m": 0.02,
+          "u": 0.99
+        }
+      ]
+    },
+    {
+      "field_id": "space.launch_vehicle.variant",
+      "normalizer": "upper-identifier-v1",
+      "comparator": "normalized_exact",
+      "authority": "source_qualified",
+      "discriminating": true,
+      "agreements": [
+        {
+          "outcome": "agree",
+          "m": 0.98,
+          "u": 0.01
+        },
+        {
+          "outcome": "disagree",
+          "m": 0.02,
+          "u": 0.99
+        }
+      ]
+    }
+  ],
+  "prior": 0.1,
+  "review_threshold": 0.35,
+  "link_threshold": 0.94,
+  "minimum_margin": 0.06,
+  "calibrated": false
+}

@@ -60,6 +60,11 @@ class Task:
         return value.strip().upper() if value else None
 
     @property
+    def is_group_audit(self) -> bool:
+        """Report whether the task is the closing audit of its delivery group."""
+        return self.identifier == f"{self.group}-implementation-audit"
+
+    @property
     def execution_stage(self) -> str:
         """Describe the type of work independently of its scheduling priority."""
         return self.fields.get("execution stage", DELIVERY_STAGE).strip().upper()

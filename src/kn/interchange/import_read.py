@@ -1,4 +1,4 @@
-"""Open a package ZIP, upgrade it, and refuse a forbidden licence before any write."""
+"""Open a package ZIP, check its version, and refuse a forbidden licence before any write."""
 
 import hashlib
 from collections.abc import Mapping, Sequence
@@ -7,8 +7,7 @@ from typing import Any
 from kn.contracts.exports import artifact_json
 from kn.contracts.model import canonical
 from kn.interchange.errors import InterchangeError, problem
-from kn.interchange.evolution.model import UpgradeChain, parse_version
-from kn.interchange.evolution.package import read_package
+from kn.interchange.evolution.model import parse_version
 from kn.interchange.import_model import FORBIDDEN, PACKAGE_CODE, OpenedPackage
 from kn.interchange.model import (
     CONTRACT_VERSION,
@@ -27,10 +26,8 @@ from kn.interchange.package_files import (
 from kn.interchange.validate import validate
 
 
-def open_package(
-    payload: bytes, contract: InterchangeContract, chain: UpgradeChain
-) -> OpenedPackage:
-    """Upgrade an older package, then validate it. A forbidden licence is refused."""
+def open_package(payload: bytes, contract: InterchangeContract) -> OpenedPackage:
+    """Validate a package of the current version or a newer minor. A forbidden licence is refused."""
     frame = read_frame(payload)
     manifest = frame.manifest
     records = [parse_object(line) for line in frame.lines()]
@@ -40,11 +37,9 @@ def open_package(
         validate(manifest, "package_manifest", contract)
         validate(frame.loss_report, "loss_report", contract)
     else:
-        skipped: tuple[str, ...] = ()
-        if parse_version(version) > parse_version(contract.version):
-            records, skipped = _known_classes(records, contract)
-        records, extensions = _upgrade(records, version, contract, chain)
-        extensions = (*skipped, *extensions)
+        _newer_minor(version, contract)
+        records, skipped = _known_classes(records, contract)
+        extensions = (*skipped, *_unknown_fields(records, contract))
     prepared = tuple(_prepare(record, contract, extensions) for record in records)
     for record in prepared:
         name = document_name(contract, str(record.get("class")))
@@ -93,23 +88,17 @@ def seal_package(
     return zip_members(members)
 
 
-def _upgrade(
-    records: list[dict[str, Any]],
-    version: str,
-    contract: InterchangeContract,
-    chain: UpgradeChain,
-) -> tuple[list[dict[str, Any]], tuple[str, ...]]:
-    document = {"contract_version": version, "records": _with_identity(records)}
-    read = read_package(
-        document,
-        reader=contract.version,
-        chain=chain,
-        known_fields=set(contract.fields_by_id),
-    )
-    upgraded = read.document.get("records")
-    if not isinstance(upgraded, list):
-        raise InterchangeError([problem(("records",), "package", "list package records")])
-    return [item for item in upgraded if isinstance(item, dict)], read.extensions
+def _newer_minor(version: str, contract: InterchangeContract) -> None:
+    """Refuse an older version and a newer major. The hint never repeats the version."""
+    found, current = parse_version(version), parse_version(contract.version)
+    if found.major > current.major:
+        raise InterchangeError(
+            [problem(("contract_version",), "version", "refuse a newer major version")]
+        )
+    if found < current:
+        raise InterchangeError(
+            [problem(("contract_version",), "version", "refuse an older version")]
+        )
 
 
 def _known_classes(
@@ -125,6 +114,20 @@ def _known_classes(
     return kept, skipped
 
 
+def _unknown_fields(
+    records: list[dict[str, Any]], contract: InterchangeContract
+) -> tuple[str, ...]:
+    """Field IDs a newer minor added. Validation refuses a malformed field later."""
+    found = []
+    for record in records:
+        fields = record.get("fields")
+        for field in fields if isinstance(fields, list) else ():
+            field_id = field.get("field_id") if isinstance(field, dict) else None
+            if isinstance(field_id, str) and field_id not in contract.fields_by_id:
+                found.append(field_id)
+    return tuple(found)
+
+
 def _prepare(
     record: dict[str, Any], contract: InterchangeContract, extensions: tuple[str, ...]
 ) -> dict[str, Any]:
@@ -138,9 +141,6 @@ def _prepare(
             for field in fields
             if not isinstance(field, dict) or field.get("field_id") not in skip
         ]
-    spec = contract.classes_by_id.get(str(cleaned.get("class")))
-    if spec is not None and spec.kind != "object":
-        cleaned.pop("kn_id", None)
     return cleaned
 
 
@@ -208,21 +208,6 @@ def _authoritative(record: dict[str, Any]) -> set[tuple[str, str]]:
         if isinstance(namespace, str) and isinstance(native, str):
             found.add((namespace, native))
     return found
-
-
-def _with_identity(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """The upgrade reader names every record with a kn: id. Observations borrow their subject."""
-    adapted: list[dict[str, Any]] = []
-    for record in records:
-        if isinstance(record.get("kn_id"), str):
-            adapted.append(record)
-            continue
-        copy = dict(record)
-        subject = record.get("subject_kn_id") or record.get("source_kn_id")
-        if isinstance(subject, str):
-            copy["kn_id"] = subject
-        adapted.append(copy)
-    return adapted
 
 
 def _jsonl(records: Sequence[Mapping[str, Any]]) -> bytes:

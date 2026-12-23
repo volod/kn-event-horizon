@@ -1,0 +1,219 @@
+{
+  "fields": [
+    {
+      "kn.extensions": {
+        "fieldId": "space.maturity_assessment.assessment_id"
+      },
+      "kn.fieldId": "space.maturity_assessment.assessment_id",
+      "name": "assessment_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.maturity_assessment.subject_kn_id"
+      },
+      "kn.fieldId": "space.maturity_assessment.subject_kn_id",
+      "name": "subject_kn_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.maturity_assessment.configuration"
+      },
+      "kn.fieldId": "space.maturity_assessment.configuration",
+      "name": "configuration",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "simulation",
+          "bench",
+          "field",
+          "orbital_demonstration",
+          "repeat_operation"
+        ],
+        "fieldId": "space.maturity_assessment.stage"
+      },
+      "kn.fieldId": "space.maturity_assessment.stage",
+      "name": "stage",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "current",
+          "historical_peak"
+        ],
+        "fieldId": "space.maturity_assessment.basis"
+      },
+      "kn.fieldId": "space.maturity_assessment.basis",
+      "name": "basis",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.maturity_assessment.assessed_on",
+        "partialDate": true
+      },
+      "kn.fieldId": "space.maturity_assessment.assessed_on",
+      "name": "assessed_on",
+      "type": "string"
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.maturity_assessment.claim_id"
+      },
+      "kn.fieldId": "space.maturity_assessment.claim_id",
+      "name": "claim_id",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "enum": [
+          "source_empty",
+          "not_found",
+          "not_disclosed",
+          "requires_vendor_quote",
+          "cannot_verify",
+          "not_applicable",
+          "stale_elements",
+          "login",
+          "country_not_offered",
+          "no_advertised_value",
+          "source_blocked"
+        ],
+        "fieldId": "space.maturity_assessment.missing_reason"
+      },
+      "kn.fieldId": "space.maturity_assessment.missing_reason",
+      "name": "missing_reason",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.maturity_assessment.source_id"
+      },
+      "kn.fieldId": "space.maturity_assessment.source_id",
+      "name": "source_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.maturity_assessment.source_version_id"
+      },
+      "kn.fieldId": "space.maturity_assessment.source_version_id",
+      "name": "source_version_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.maturity_assessment.evidence_id"
+      },
+      "kn.fieldId": "space.maturity_assessment.evidence_id",
+      "name": "evidence_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "declared",
+          "observed",
+          "derived",
+          "reported"
+        ],
+        "fieldId": "space.maturity_assessment.assertion_type"
+      },
+      "kn.fieldId": "space.maturity_assessment.assertion_type",
+      "name": "assertion_type",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.maturity_assessment.observed_at"
+      },
+      "kn.fieldId": "space.maturity_assessment.observed_at",
+      "name": "observed_at",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.maturity_assessment.recorded_at"
+      },
+      "kn.fieldId": "space.maturity_assessment.recorded_at",
+      "name": "recorded_at",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    }
+  ],
+  "kn.contractDigest": "985487dad7a3ad5d4b9b5443f5341aeb4e4f6b9f0353f24f63adfc32d493a8e4",
+  "kn.contractVersion": "1.0.0",
+  "kn.extensions": {
+    "evidence": {
+      "assertionField": "assertion_type",
+      "minimumClass": "secondary",
+      "referenceFields": [
+        "evidence_id",
+        "source_version_id",
+        "observed_at"
+      ],
+      "required": true
+    },
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "space.maturity_assessment.assessment_id",
+        "space.maturity_assessment.subject_kn_id",
+        "space.maturity_assessment.configuration",
+        "space.maturity_assessment.stage",
+        "space.maturity_assessment.basis",
+        "space.maturity_assessment.assessed_on",
+        "space.maturity_assessment.claim_id",
+        "space.maturity_assessment.missing_reason",
+        "space.maturity_assessment.source_id",
+        "space.maturity_assessment.source_version_id",
+        "space.maturity_assessment.evidence_id",
+        "space.maturity_assessment.assertion_type",
+        "space.maturity_assessment.observed_at",
+        "space.maturity_assessment.recorded_at"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "index": [
+      {
+        "fields": [
+          "subject_kn_id",
+          "configuration",
+          "basis",
+          "assessed_on"
+        ],
+        "method": "btree",
+        "name": "maturity_assessment_subject_basis_idx",
+        "unique": true
+      }
+    ],
+    "temporalProfile": {
+      "asOf": "bitemporal",
+      "nullSemantics": "unknown",
+      "observedTime": "observed_at",
+      "recordedTime": "recorded_at"
+    }
+  },
+  "name": "maturity_assessment",
+  "namespace": "kn.space",
+  "type": "record"
+}

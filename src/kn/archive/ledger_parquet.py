@@ -43,7 +43,7 @@ _SCHEMA = pa.schema(
                     pa.field("mime_type", _TEXT),
                     pa.field("payload_sha256", _TEXT, nullable=False),
                     pa.field("payload_size", _INT, nullable=False),
-                    pa.field("decoded_size", _INT),
+                    pa.field("decoded_size", _INT, nullable=False),
                     pa.field("config_sha256", _TEXT, nullable=False),
                     pa.field("code_sha256", _TEXT, nullable=False),
                 ]

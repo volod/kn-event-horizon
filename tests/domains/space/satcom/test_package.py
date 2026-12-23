@@ -16,7 +16,7 @@ from kn.domains.space.satcom import SATCOM_CONTRACT
 from kn.domains.space.satcom.archive import archive
 from kn.domains.space.satcom.importer import import_package
 from kn.domains.space.satcom.package import CSV_DIRECTORY, read_package
-from kn.domains.space.satcom.validation import cell
+from kn.engine.packages.cells import cell
 
 
 def mutate(source: Path, table: str, field: str, value: str, duplicate: bool = False) -> None:

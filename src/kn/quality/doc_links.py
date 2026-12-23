@@ -7,41 +7,20 @@ from collections.abc import Iterator, Sequence
 from pathlib import Path
 from urllib.parse import unquote
 
+from kn.quality.markdown_sections import read_sections
 from kn.quality.project_root import discover_project_root
 
 _LOG = logging.getLogger(__name__)
 
-_LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
-_HEADING = re.compile(r"^(#{1,6}) (.+)$")
+_LINK = re.compile(r"\[(?:[^\]\n]|\n(?!\s*\n))*\]\(\s*([^)\s]+)\s*\)")
+"""An inline link. Its text may wrap over lines but not continue past a blank line."""
 _EXTERNAL = ("http://", "https://", "mailto:", "/")
 _ROOT_DOCS = ("README.md", "AGENTS.md", "CLAUDE.md", "GEMINI.md")
 
 
-def heading_anchor(title: str) -> str:
-    """Return the common Git-host slug for one heading."""
-    text = title.replace("`", "").strip().lower()
-    return re.sub(r"\s", "-", re.sub(r"[^\w\s-]", "", text))
-
-
 def anchors(path: Path) -> set[str]:
     """Return every heading fragment, including numbered duplicate fragments."""
-    found: set[str] = set()
-    fenced = False
-    for line in path.read_text(encoding="utf-8").splitlines():
-        if line.lstrip().startswith("```"):
-            fenced = not fenced
-            continue
-        matched = _HEADING.match(line) if not fenced else None
-        if not matched:
-            continue
-        base = heading_anchor(matched.group(2))
-        anchor = base
-        repeat = 0
-        while anchor in found:
-            repeat += 1
-            anchor = f"{base}-{repeat}"
-        found.add(anchor)
-    return found
+    return {section.anchor for section in read_sections(path)}
 
 
 def documentation_files(project_root: Path) -> list[Path]:
@@ -56,17 +35,28 @@ def documentation_files(project_root: Path) -> list[Path]:
     return sorted(set(files))
 
 
-def relative_links(document: Path) -> Iterator[tuple[int, str]]:
-    """Yield non-external link targets outside fenced code blocks."""
+def _without_fences(text: str) -> str:
+    """Blank the fenced code blocks and keep the line numbers."""
     fenced = False
-    for number, line in enumerate(document.read_text(encoding="utf-8").splitlines(), 1):
-        if line.lstrip().startswith("```"):
-            fenced = not fenced
-        if fenced:
-            continue
-        for target in _LINK.findall(line):
-            if not target.startswith(_EXTERNAL):
-                yield number, unquote(target.strip("<>"))
+    kept: list[str] = []
+    for line in text.splitlines():
+        fence = line.lstrip().startswith("```")
+        kept.append("" if fenced or fence else line)
+        fenced ^= fence
+    return "\n".join(kept)
+
+
+def relative_links(text: str) -> Iterator[tuple[int, str]]:
+    """Yield the line and target of each non-external link outside fenced code blocks."""
+    prose = _without_fences(text)
+    for link in _LINK.finditer(prose):
+        if not link[1].startswith(_EXTERNAL):
+            yield prose.count("\n", 0, link.start(1)) + 1, unquote(link[1].strip("<>"))
+
+
+def link_targets(text: str) -> list[str]:
+    """Return the non-external link targets in Markdown text."""
+    return [target for _, target in relative_links(text)]
 
 
 def _landing_failure(
@@ -90,7 +80,7 @@ def broken_links(project_root: Path) -> list[str]:
     findings: list[str] = []
     known_anchors: dict[Path, set[str]] = {}
     for document in documentation_files(project_root):
-        for number, target in relative_links(document):
+        for number, target in relative_links(document.read_text(encoding="utf-8")):
             failure = _landing_failure(document, target, known_anchors)
             if failure:
                 relative = document.relative_to(project_root)

@@ -102,7 +102,7 @@ def items(
 def identity_item(event: Event) -> Item:
     match = event.payload
     assert isinstance(match, Match)
-    kind = "identity_drift" if match.trace and match.trace.route == "conflict" else "identity_match"
+    kind = "identity_drift" if match.trace.route == "conflict" else "identity_match"
     candidates = tuple(sorted(candidate.kn_id for candidate in match.candidates))
     # A no-candidate quarantine is still reviewable as an accept/reject workflow item.
     choices = candidates or (event.event_id,)

@@ -99,7 +99,7 @@ def capture(number: int = 1) -> Metadata:
         http=None,
         request_sha256=None,
         revisit_of=None,
-        decoded_size=None,
+        decoded_size=1,
     )
 
 

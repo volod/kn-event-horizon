@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "profile_id": "identity.space_terminal_model",
+  "version": "1.0.0",
+  "entity_class": "space.ontology.Terminal_User_Equipment",
+  "blocking_keys": [
+    [
+      "space.terminal_model.manufacturer_kn_id"
+    ],
+    [
+      "space.terminal_model.model_or_mpn"
+    ]
+  ],
+  "attributes": [
+    {
+      "field_id": "space.terminal_model.manufacturer_kn_id",
+      "normalizer": "upper-identifier-v1",
+      "comparator": "normalized_exact",
+      "authority": "source_qualified",
+      "discriminating": true,
+      "agreements": [
+        {
+          "outcome": "agree",
+          "m": 0.98,
+          "u": 0.01
+        },
+        {
+          "outcome": "disagree",
+          "m": 0.02,
+          "u": 0.99
+        }
+      ]
+    },
+    {
+      "field_id": "space.terminal_model.model_or_mpn",
+      "normalizer": "upper-identifier-v1",
+      "comparator": "normalized_exact",
+      "authority": "source_qualified",
+      "discriminating": true,
+      "agreements": [
+        {
+          "outcome": "agree",
+          "m": 0.98,
+          "u": 0.01
+        },
+        {
+          "outcome": "disagree",
+          "m": 0.02,
+          "u": 0.99
+        }
+      ]
+    }
+  ],
+  "prior": 0.1,
+  "review_threshold": 0.35,
+  "link_threshold": 0.94,
+  "minimum_margin": 0.06,
+  "calibrated": false
+}

@@ -484,6 +484,7 @@
               "evidence.claims.change_set_id",
               "evidence.claims.change_kind",
               "evidence.claims.supersedes",
+              "evidence.claims.revision_kind",
               "evidence.claims.decision_ref",
               "evidence.claims.evidence_id",
               "evidence.claims.fetch_id",
@@ -812,6 +813,26 @@
           "description": "Earlier claim of the same record and field",
           "logicalType": "string",
           "name": "supersedes",
+          "primaryKey": false,
+          "required": false
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.enum",
+              "value": [
+                "correction",
+                "scheduled"
+              ]
+            },
+            {
+              "property": "kn.fieldId",
+              "value": "evidence.claims.revision_kind"
+            }
+          ],
+          "description": "Whether a successor corrects its predecessor or schedules a later change; null means correction",
+          "logicalType": "string",
+          "name": "revision_kind",
           "primaryKey": false,
           "required": false
         },

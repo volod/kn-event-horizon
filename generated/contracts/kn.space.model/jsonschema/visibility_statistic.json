@@ -1,0 +1,375 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "assertion_type": {
+      "enum": [
+        "declared",
+        "observed",
+        "derived",
+        "reported"
+      ],
+      "type": "string",
+      "x-kn": {
+        "enum": [
+          "declared",
+          "observed",
+          "derived",
+          "reported"
+        ],
+        "fieldId": "space.visibility_statistic.assertion_type"
+      }
+    },
+    "claim_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.visibility_statistic.claim_id"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "element_set_count": {
+      "anyOf": [
+        {
+          "maximum": 9223372036854775807,
+          "minimum": -9223372036854775808,
+          "type": "integer",
+          "x-kn": {
+            "fieldId": "space.visibility_statistic.element_set_count"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "element_set_epochs": {
+      "anyOf": [
+        {
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.visibility_statistic.element_set_epochs"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "elevation_mask_deg": {
+      "pattern": "^-?0*[0-9]{1,20}(?:\\.[0-9]{1,18}0*)?$",
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.visibility_statistic.elevation_mask_deg",
+        "units": {
+          "conversionRule": "identity",
+          "normalizedUnit": "deg",
+          "originalUnit": "deg",
+          "quantityType": "angle"
+        }
+      }
+    },
+    "evidence_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.visibility_statistic.evidence_id"
+      }
+    },
+    "grid_spacing_deg": {
+      "pattern": "^-?0*[0-9]{1,20}(?:\\.[0-9]{1,18}0*)?$",
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.visibility_statistic.grid_spacing_deg",
+        "units": {
+          "conversionRule": "identity",
+          "normalizedUnit": "deg",
+          "originalUnit": "deg",
+          "quantityType": "angle"
+        }
+      }
+    },
+    "market": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.visibility_statistic.market"
+      }
+    },
+    "method_version": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.visibility_statistic.method_version"
+      }
+    },
+    "missing_reason": {
+      "anyOf": [
+        {
+          "enum": [
+            "source_empty",
+            "not_found",
+            "not_disclosed",
+            "requires_vendor_quote",
+            "cannot_verify",
+            "not_applicable",
+            "stale_elements",
+            "login",
+            "country_not_offered",
+            "no_advertised_value",
+            "source_blocked"
+          ],
+          "type": "string",
+          "x-kn": {
+            "enum": [
+              "source_empty",
+              "not_found",
+              "not_disclosed",
+              "requires_vendor_quote",
+              "cannot_verify",
+              "not_applicable",
+              "stale_elements",
+              "login",
+              "country_not_offered",
+              "no_advertised_value",
+              "source_blocked"
+            ],
+            "fieldId": "space.visibility_statistic.missing_reason"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "natural_earth_edition": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.visibility_statistic.natural_earth_edition"
+      }
+    },
+    "observed_at": {
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.visibility_statistic.observed_at"
+      }
+    },
+    "recorded_at": {
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.visibility_statistic.recorded_at"
+      }
+    },
+    "sats_max": {
+      "anyOf": [
+        {
+          "maximum": 9223372036854775807,
+          "minimum": -9223372036854775808,
+          "type": "integer",
+          "x-kn": {
+            "fieldId": "space.visibility_statistic.sats_max"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "sats_median": {
+      "anyOf": [
+        {
+          "pattern": "^-?0*[0-9]{1,20}(?:\\.[0-9]{1,18}0*)?$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.visibility_statistic.sats_median"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "sats_min": {
+      "anyOf": [
+        {
+          "maximum": 9223372036854775807,
+          "minimum": -9223372036854775808,
+          "type": "integer",
+          "x-kn": {
+            "fieldId": "space.visibility_statistic.sats_min"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "share_median": {
+      "anyOf": [
+        {
+          "pattern": "^-?0*[0-9]{1,20}(?:\\.[0-9]{1,18}0*)?$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.visibility_statistic.share_median"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "share_min": {
+      "anyOf": [
+        {
+          "pattern": "^-?0*[0-9]{1,20}(?:\\.[0-9]{1,18}0*)?$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "space.visibility_statistic.share_min"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "source_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.visibility_statistic.source_id"
+      }
+    },
+    "source_version_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.visibility_statistic.source_version_id"
+      }
+    },
+    "statistic_date": {
+      "pattern": "^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$",
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.visibility_statistic.statistic_date",
+        "partialDate": true
+      }
+    },
+    "statistic_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.visibility_statistic.statistic_id"
+      }
+    },
+    "system_kn_id": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.visibility_statistic.system_kn_id"
+      }
+    },
+    "time_step_s": {
+      "pattern": "^-?0*[0-9]{1,20}(?:\\.[0-9]{1,18}0*)?$",
+      "type": "string",
+      "x-kn": {
+        "fieldId": "space.visibility_statistic.time_step_s",
+        "units": {
+          "conversionRule": "identity",
+          "normalizedUnit": "s",
+          "originalUnit": "s",
+          "quantityType": "time"
+        }
+      }
+    }
+  },
+  "required": [
+    "statistic_id",
+    "system_kn_id",
+    "market",
+    "statistic_date",
+    "elevation_mask_deg",
+    "grid_spacing_deg",
+    "time_step_s",
+    "natural_earth_edition",
+    "method_version",
+    "source_id",
+    "source_version_id",
+    "evidence_id",
+    "assertion_type",
+    "observed_at",
+    "recorded_at"
+  ],
+  "type": "object",
+  "x-kn": {
+    "evidence": {
+      "assertionField": "assertion_type",
+      "minimumClass": "secondary",
+      "referenceFields": [
+        "evidence_id",
+        "source_version_id",
+        "observed_at"
+      ],
+      "required": true
+    },
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "space.visibility_statistic.statistic_id",
+        "space.visibility_statistic.system_kn_id",
+        "space.visibility_statistic.market",
+        "space.visibility_statistic.statistic_date",
+        "space.visibility_statistic.elevation_mask_deg",
+        "space.visibility_statistic.grid_spacing_deg",
+        "space.visibility_statistic.time_step_s",
+        "space.visibility_statistic.share_min",
+        "space.visibility_statistic.share_median",
+        "space.visibility_statistic.sats_min",
+        "space.visibility_statistic.sats_median",
+        "space.visibility_statistic.sats_max",
+        "space.visibility_statistic.element_set_epochs",
+        "space.visibility_statistic.element_set_count",
+        "space.visibility_statistic.natural_earth_edition",
+        "space.visibility_statistic.method_version",
+        "space.visibility_statistic.claim_id",
+        "space.visibility_statistic.missing_reason",
+        "space.visibility_statistic.source_id",
+        "space.visibility_statistic.source_version_id",
+        "space.visibility_statistic.evidence_id",
+        "space.visibility_statistic.assertion_type",
+        "space.visibility_statistic.observed_at",
+        "space.visibility_statistic.recorded_at"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "index": [
+      {
+        "fields": [
+          "system_kn_id",
+          "market",
+          "statistic_date",
+          "elevation_mask_deg",
+          "method_version"
+        ],
+        "method": "btree",
+        "name": "visibility_statistic_grain_idx",
+        "unique": true
+      }
+    ],
+    "lineageRefs": [
+      {
+        "dataset": "kn.space.model",
+        "mapping": "space.visibility-geometry-v1"
+      }
+    ],
+    "temporalProfile": {
+      "asOf": "bitemporal",
+      "nullSemantics": "unknown",
+      "observedTime": "observed_at",
+      "recordedTime": "recorded_at"
+    }
+  }
+}

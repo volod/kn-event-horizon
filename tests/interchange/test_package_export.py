@@ -202,6 +202,9 @@ def _snapshot() -> Snapshot:
     return contract_snapshot
 
 
+_ANCHORS = {ORG: "org", FAMILY: "family", SUCCESSOR: "successor", PART: "part"}
+
+
 def _history() -> tuple[object, ...]:
     result: list[object] = []
 
@@ -218,10 +221,10 @@ def _history() -> tuple[object, ...]:
             )
         )
 
-    add(_mint(ORG, "core.organization", "org"), EARLY)
-    add(_mint(FAMILY, "core.product_family", "family"), EARLY)
-    add(_mint(SUCCESSOR, "core.product_family", "successor"), EARLY)
-    add(_mint(PART, "core.manufacturer_part", "part"), EARLY)
+    add(_mint(ORG, "core.organization"), EARLY)
+    add(_mint(FAMILY, "core.product_family"), EARLY)
+    add(_mint(SUCCESSOR, "core.product_family"), EARLY)
+    add(_mint(PART, "core.manufacturer_part"), EARLY)
     add(_name(ORG, "organization.name", "Example Instruments", "legal-name-v1"), EARLY)
     add(_name(FAMILY, "family.manufacturer", ORG, "identifier-v1"), EARLY)
     add(_name(FAMILY, "family.name", "LM358", "casefold-v1"), EARLY)
@@ -234,8 +237,9 @@ def _history() -> tuple[object, ...]:
     return tuple(result)
 
 
-def _mint(kn_id: str, class_id: str, key: str) -> Mint:
-    return Mint(kn_id=kn_id, entity_class=class_id, anchor=SourceKey(source="fixture", key=key))
+def _mint(kn_id: str, class_id: str) -> Mint:
+    anchor = SourceKey(source="fixture", key=_ANCHORS[kn_id])
+    return Mint(kn_id=kn_id, entity_class=class_id, anchor=anchor)
 
 
 def _name(kn_id: str, field_id: str, value: str, normalizer: str) -> Attribute:
@@ -246,6 +250,7 @@ def _name(kn_id: str, field_id: str, value: str, normalizer: str) -> Attribute:
         normalized=value,
         normalizer=normalizer,
         profile_digest=PROFILE,
+        record=SourceKey(source="fixture", key=_ANCHORS[kn_id]),
     )
 
 

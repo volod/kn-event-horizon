@@ -22,6 +22,7 @@ from tests.evidence.selection_fixtures import policy
 from tests.identity.tracking_fixtures import (
     ACTOR,
     DOCUMENTS,
+    PACKAGE,
     RECORD,
     T0,
     MemoryClaims,
@@ -118,7 +119,7 @@ def test_accumulate_tracks_members_and_removes_only_the_records_support(tmp_path
 
 
 @pytest.mark.parametrize("replay_existing", [True, False], ids=["replay", "regenerate"])
-def test_legacy_v1_tracking_bytes_and_evidence_keys_are_stable(
+def test_tracking_bytes_and_evidence_keys_match_the_golden_journal(
     tmp_path: Path, replay_existing: bool
 ) -> None:
     original = (Path(__file__).parent / "data" / "tracking-v1.jsonl").read_bytes()
@@ -177,7 +178,7 @@ def test_member_precision_changes_and_reappearance_supersede_previous_claim(tmp_
     assert d.published == day.published
 
 
-def test_first_set_supersedes_legacy_scalar_and_establishes_set_mode(tmp_path: Path) -> None:
+def test_first_set_supersedes_a_scalar_and_establishes_set_mode(tmp_path: Path) -> None:
     journal, _ = linked_journal(tmp_path)
     claims = MemoryClaims()
     scalar = Statement(
@@ -191,6 +192,29 @@ def test_first_set_supersedes_legacy_scalar_and_establishes_set_mode(tmp_path: P
         track(journal, claims, delivery(scalar, fetch=3))
     assert len(journal.read()) == 6
     assert track(journal, claims, delivery(scalar, fetch=1))[2] == 0
+
+
+def test_a_scheduled_successor_keeps_its_revision_kind(tmp_path: Path) -> None:
+    journal, _ = linked_journal(tmp_path)
+    claims = MemoryClaims()
+    first = Statement(
+        field_id=PACKAGE,
+        locator="/package",
+        value=TextValue(text="A", language="und"),
+        valid_from=Time(at=T0, precision="day"),
+    )
+    later = Statement(
+        field_id=PACKAGE,
+        locator="/package",
+        value=TextValue(text="B", language="und"),
+        valid_from=Time(at=T0 + timedelta(days=30), precision="day"),
+        revision_kind="scheduled",
+    )
+    track(journal, claims, delivery(first, fetch=1))
+    _, (successor,), _ = track(journal, claims, delivery(later, fetch=2))
+    assert isinstance(successor, Claim)
+    assert successor.revision_kind == "scheduled"
+    assert successor.supersedes is not None
 
 
 def test_delivery_refuses_ambiguous_sets_and_invalid_times() -> None:

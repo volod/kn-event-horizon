@@ -2,25 +2,24 @@
 
 The interchange contract `kn.interchange` at version `0.1.0` is the early adapter boundary. It is
 ODCS, and `kn.interchange` compiles it to JSON Schema only. `kn interchange diff` classifies
-contract changes and normalized counterpart schema snapshots. Upgrade steps chain an older package
-to `0.1.0`. `kn interchange export` writes one verified ZIP from a snapshot.
-`kn interchange import` loads that ZIP back through the engine, and
-`kn interchange validate` checks a ZIP against the version it declares. The registered
-contract `kn.core.interchange` stores bindings, plans and receipts. The exchange journal under
-`$DATA_DIR/exchange/<counterpart>/` records sync decisions, and rebuild loads them into that
-schema. The [data interchange](../../design/spec.md#data-interchange) capability is shipped.
-Records [0088](../records/0088-data-interchange-interchange-contract.md),
+contract changes and normalized counterpart schema snapshots. `kn interchange export` writes one
+verified ZIP from a snapshot. `kn interchange import` loads that ZIP back through the engine, and
+`kn interchange validate` checks a ZIP against the version it declares. The registered contract
+`kn.core.interchange` stores bindings, plans and receipts. The exchange journal under
+`$DATA_DIR/exchange/<counterpart>/` records sync decisions, and rebuild loads them into that schema.
+The [data interchange](../../design/spec.md#data-interchange) capability is shipped. Records
+[0088](../records/0088-data-interchange-interchange-contract.md),
 [0089](../records/0089-data-interchange-interchange-schema-evolution.md),
 [0090](../records/0090-data-interchange-exchange-ledger-contracts.md),
 [0091](../records/0091-data-interchange-interchange-package-export.md),
 [0092](../records/0092-data-interchange-exchange-binding-ledger.md) and
-[0093](../records/0093-data-interchange-interchange-package-import.md) hold the acceptance
-evidence, and the [implementation audit](../records/0094-data-interchange-data-interchange-implementation-audit.md)
-holds the audit findings. Record
-[0104](../records/0104-data-interchange-exchange-binding-resources.md) added the counterpart
-resource to the ledger keys. Record
-[0110](../records/0110-data-interchange-exchange-observation-bindings.md) binds each observation
-of one subject, and a parameter template, and stores the counterpart scale on the write intent.
+[0093](../records/0093-data-interchange-interchange-package-import.md) hold the acceptance evidence,
+and the [implementation
+audit](../records/0094-data-interchange-data-interchange-implementation-audit.md) holds the audit
+findings. Record [0104](../records/0104-data-interchange-exchange-binding-resources.md) added the
+counterpart resource to the ledger keys. Record
+[0110](../records/0110-data-interchange-exchange-observation-bindings.md) binds each observation of
+one subject, and a parameter template, and stores the counterpart scale on the write intent.
 
 `kn contract compile` and the storage registry do not include this contract. The storage profile
 requires `physicalType: table`, so `kn.contracts.loader.load_contract` refuses the interchange
@@ -288,7 +287,7 @@ the source id is `interchange:package`, and the capture key is `package`. The or
 `urn:sha256:<zip-sha256>`. The run id is that digest. Retention access is the manifest rights
 profile, and the deletion scope is `interchange.package`. `config_sha256` is the loaded contract
 digest. `code_sha256` is the SHA-256 of the bytes `kn.interchange.import 0.1.0` followed by a
-newline. An older package is upgraded in memory. The stored blob stays the original bytes.
+newline. The stored blob is the original bytes.
 Committing those same bytes again returns the existing capture.
 
 Rebuild replays a capture with that batch id and MIME type through the same load and does not
@@ -339,12 +338,12 @@ Observations and relations are imported and exported. Their subject or source mu
 in the same package or already known locally. An object value must name an object the import has
 minted or that already exists. Selection refuses an unknown KN ID.
 
-Import uses the [upgrade chain](#upgrade-chain). The committed chain has no steps, so a package
-older than `0.1.0` fails until a step is committed. A newer major is refused. A newer minor is
-accepted. Field IDs absent from the catalog, and records of a class the catalog does not have
+A package older than `0.1.0` is refused with rule `version` and hint `refuse an older version`. A
+newer major is refused with hint `refuse a newer major version`. A newer minor or patch is accepted.
+Field IDs absent from the catalog, and records of a class the catalog does not have
 (`class:<class-id>`), are counted in `extensions` and are not stored. The archived package keeps
-them, so a rebuild with a later reader replays them. A current-version package with an unknown
-class is refused.
+them, so a rebuild with a later reader replays them. A current-version package with an unknown class
+is refused.
 
 Text output is `Interchange package <run-id>: <records> records, <claims> claims.` The claim
 count is the number of new claim rows, so a repeat reports 0. JSON status is `imported`. A
@@ -395,34 +394,6 @@ Interchange 0.1.0 to 0.2.0: additive. Required bump minor, actual minor.
 
 JSON uses status `classified` or `undersized`. `changes` lists `key`, `change`, and
 `classification`.
-
-### Upgrade chain
-
-`contracts/interchange/upgrades/chain.json` names the current version and the rename steps that
-reach it. `0.1.0` is the only committed contract version, so the chain has no steps. A second
-version exists only as a fixture under `tests/fixtures/interchange/evolution/`. One step looks
-like this:
-
-```json
-{
-  "from_version": "0.0.1",
-  "to_version": "0.1.0",
-  "renames": [{"source": "part.mpn_code", "target": "part.mpn"}]
-}
-```
-
-`load_chain` refuses a step that does not lead to the current version, with hint
-`connect each step to the current version`. A reader at the current version returns that package
-unchanged. An older package is rewritten by
-chaining steps until the current version. A newer minor, or a newer patch of the same major, is
-accepted. Field IDs absent from the reader catalog stay on the record and round-trip in canonical
-JSON. A newer major is refused with rule `version` and hint `refuse a newer major version`. The
-hint does not repeat the rejected version.
-
-Export to an older supported version keeps a field only when the reverse renames land on a field
-in that version. Any other field is refused. The loss report uses kind `unrepresentable`, reason
-`field does not map to the target version`, and the current contract version. No package bytes are
-returned.
 
 ### Counterpart schema facts
 
@@ -656,8 +627,8 @@ uv run pytest tests/integration/test_exchange_sync.py
   references. Both limits are the version `0.1.0` subject rules.
 - Foreign verification does not create local acceptance.
 - The contract is not a message bus, and no deletion is propagated.
-- The committed upgrade chain supports `0.1.0` only. A later contract version needs a step in
-  `contracts/interchange/upgrades/chain.json` and a directory under `contracts/interchange/`.
+- KN reads and writes version `0.1.0` only, apart from the newer minors that import accepts. An older
+  package has no upgrade path, and its producer exports it again.
 - Two observations that share a subject, a class and a condition set are one record. A second
   statement of the same field keeps the later fetch. Readings that must stay apart need different
   conditions. A condition key the wire cannot carry is exported as `series`, the digest of the
@@ -666,16 +637,13 @@ uv run pytest tests/integration/test_exchange_sync.py
   requires its blocking key.
 - Schema diffs read fixture snapshots. The registered ledger stores authored sync state. Version
   agreement is a replay rule, and PostgreSQL keeps the authored columns.
-- A field stated by an older package that arrives after a newer one stays engine history, as the
+- A field stated by an earlier package that arrives after a later one stays engine history, as the
   [object identity](object-identity.md#known-limitations) limit for late versions describes. The
   current facts agree with an in-order import, and a rebuild replays packages in fetch order.
   Reopen when the engine claims late versions (finding DIA-08).
 - `kn interchange diff` classifies a field newly allowed on another class as breaking, because a
   reader at the older version refuses that field on that class. Reopen when readers keep a known
   field on a new class as extension data (finding DIA-15).
-- Export to an older version is the library function `export_version`. The CLI and
-  `kn interchange validate` use the current version only, the only committed one. Reopen when a
-  second version is committed (finding DIA-16).
 - Import evidence is secondary. A field that requires primary evidence stays a claim and is not
   a canonical fact. A high-impact field, other than an accumulate field, stays unresolved with
   reason `review_pending` until primary evidence or a review decision.

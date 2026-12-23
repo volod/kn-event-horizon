@@ -18,7 +18,7 @@ Existing source verification labels retain their meanings and grant no human tim
 
 The registered `kn.core.evidence` ODCS contract,
 [`resources/evidence/claims/1.0.0.json`](../../../src/kn/contracts/resources/evidence/claims/1.0.0.json),
-shares the `evidence` schema with `kn.core.human_verification`. It defines 12 tables and 158
+shares the `evidence` schema with `kn.core.human_verification`. It defines 12 tables and 159
 fields at development version `1.0.0`.
 `make contract-compile` writes its reviewed artifacts under
 [`generated/contracts/kn.core.evidence/`](../../../generated/contracts/kn.core.evidence/docs/contract.md).
@@ -26,7 +26,7 @@ fields at development version `1.0.0`.
 | Table | Key | Holds |
 | --- | --- | --- |
 | `evidence_records` | `evidence_id` | Source, fetch and archive record IDs, redacted origin URI, fetch time, locator kind and locator, rights, licensed excerpt, code and contract digests, curator |
-| `claims` | `claim_key` | KN ID, stable field ID, conditions, source record and version, optional source item key, change set and kind, predecessor, decision reference, provenance copy, original value and unit, one typed value or missing reason, unit conversion, assertion type, evidence class, extraction confidence, imported source label, event/published/valid times with precision, observed and recorded times |
+| `claims` | `claim_key` | KN ID, stable field ID, conditions, source record and version, optional source item key, change set and kind, predecessor, optional `revision_kind` (`correction` or `scheduled`), decision reference, provenance copy, original value and unit, one typed value or missing reason, unit conversion, assertion type, evidence class, extraction confidence, imported source label, event/published/valid times with precision, observed and recorded times |
 | `claim_evidence_status` | `claim_key` | Claim identity, source record and version, field and optional set item, availability, withdrawn archive record ID and UTC withdrawal time |
 | `claim_confirmations` | `confirmation_id` | Re-observation of an unchanged claim: source version, evidence, fetch, observed time |
 | `aliases` | `alias_id` | Weak alias with language, normalized key and normalizer, citing its claim; not unique |
@@ -74,14 +74,17 @@ evidence row's. Validation refuses:
 - decimals PostgreSQL would round or overflow (scale 18, 20 integer digits) and confidences
   outside 0 to 1 with at most four places;
 - a `source_empty` reason without `change_kind: emptied`, a changed or emptied claim without its
-  predecessor, a decided claim without its review decision, evidence from another source, and an
-  empty or reversed validity interval.
+  predecessor, an added claim that names a predecessor, a decided claim without its review
+  decision, a `revision_kind` other than `correction` or `scheduled`, evidence from another
+  source, and an empty or reversed validity interval. A decided claim may name a predecessor.
 
 Keys are the shared `content_version` digest of the identifying columns. Recording times are
 first-seen columns outside the key, so rerunning the same raw record with the same code yields the
 same evidence ID and claim key. Any change to code digest, locator, source version, conditions or
 value gives a new key. A tracked set claim also binds its `source_item_key` in the claim key.
-Scalar claim keys and record review target hashes retain their original format. The item key is
+A null `revision_kind` is omitted from the claim key, so existing keys stay unchanged; an
+explicit `correction` or `scheduled` value is part of the key. Scalar claim keys and record
+review target hashes retain their original format. The item key is
 available as a field review target. A confirmation is keyed by claim, source version and fetch.
 Claim writes register the claim
 identity in `claim_evidence_status`. Its status defaults to `available`. A
@@ -102,13 +105,21 @@ inserts and then reads back each row.
 `kn.evidence.asof` returns deterministic SQLAlchemy selects:
 
 - `claims_as_of(claims, knowledge_time, valid_time)`: claims recorded by the knowledge time that
-  no successor recorded by then supersedes, ordered by KN ID, field ID and key;
+  are in force at the valid time, ordered by KN ID, field ID and key;
 - `facts_as_of(facts, knowledge_time, valid_time)`: the fact version whose half-open knowledge
   interval holds the time;
 - `relations_as_of(relations, knowledge_time, valid_time)`: assertions open at the time.
 
-A null knowledge time gives the current view. A null valid time applies no validity filter. A null
-validity bound is unknown or open and never excludes a row.
+A null knowledge time gives the current view. A null valid time applies no validity filter and
+keeps latest-recorded supersession: any recorded successor retires its predecessor. At an
+explicit valid time a claim is returned only when its own validity covers that instant. A
+`correction` successor, or a successor whose `revision_kind` is null, retires its predecessor at
+every valid time. A `scheduled` successor retires its predecessor only from the `valid_from` of
+the head of its correction chain, so a postponed change leaves the prior value in force. After a
+successor's `valid_to` the predecessor does not return. A null validity bound is unknown or open
+and never excludes a row. Fact projection, `facts_current_idx` and current-view readers keep the
+latest-recorded view. Existing development databases need the
+[development rebuild](data-contracts/rebuild.md) to install nullable `revision_kind`.
 
 ## Multilingual text
 
@@ -141,15 +152,18 @@ review items and decision events; decision IDs bind the canonical event. The
 
 ## Canonical selection
 
-`kn.evidence.selection.select(subject, claims, policy, context, knowledge_from, previous, retired)`
+`kn.evidence.selection.select(subject, claims, policy, context, knowledge_from, previous, retired, valid_time)`
 returns the fact version, its review items and one explained outcome per evaluated claim, or None
 when no claim is eligible. A `Subject` is a KN ID, stable field ID and canonical condition set; the
 `Context` supplies the rank table, audience, accepted reviews and an optional redirect resolver.
 Selection evaluates every claim of the subject at once with total orders over claim content, so
-the input or arrival order never changes a value. Claims that a recorded claim supersedes are
-history; they are not evaluated. `retired` names claims that a claim of another subject
-superseded, such as a correction that moved the value to another condition set. An emptied claim
-states no value, so it may carry another condition set than the predecessor it follows.
+the input or arrival order never changes a value. Without a valid time, claims that a recorded
+claim supersedes are history and are not evaluated. With an explicit `valid_time`, eligibility
+uses the same scheduled-supersession and validity rules as `claims_as_of`, and the validity
+filter runs before ranking, so a future-effective claim from any source cannot win before its
+`valid_from`. `retired` names claims that a claim of another subject superseded, such as a
+correction that moved the value to another condition set. An emptied claim states no value, so
+it may carry another condition set than the predecessor it follows.
 
 Ranks come from `kn.evidence.ranking.RankTable.read()`, which reads the reviewed
 [rank table](../../../contracts/core/policies/source-ranks.yaml). A `field_group` override applies
@@ -548,10 +562,14 @@ These include the accepted and scheduled findings of the
 - `tests/evidence/` checks contract enums against the Python vocabularies, wire validators for a
   row of every table, deterministic keys, refused provenance and value cases, multilingual
   fallback without fact duplication, retired-concept reporting, policy digests and
-  version-bound verification.
+  version-bound verification. `test_valid_time.py` checks every
+  [selection-at-a-valid-time](../../design/spec.md#selection-at-a-valid-time) case, unknown
+  `revision_kind`, a query without a valid time, arrival order and a decided scheduled successor.
 - `tests/integration/test_evidence.py` checks database rejections, no-op re-inserts, tampered
   rows, provenance lookups, permuted as-of views, one current fact and no active duplicate
-  relation. `test_evidence_verification.py` checks stored-claim targets, stale content and
+  relation. `test_evidence_valid_time.py` checks that `claims_as_of` keeps a scheduled
+  predecessor until the change starts, applies a corrected effective date and follows a
+  postponed change. `test_evidence_verification.py` checks stored-claim targets, stale content and
   unreviewed changed or labeled claims, including numeric fields with new units or conditions.
   The combined model baseline loads every evidence table as the evidence loader.
 - `tests/evidence/test_selection.py`, `test_candidates.py`, `test_selection_modes.py` and
@@ -591,5 +609,6 @@ Acceptance evidence and task counts are retained in
 [record 0044](../records/0044-evidence-model-evidence-claim-contracts.md),
 [record 0046](../records/0046-object-identity-canonical-fact-selection.md),
 [record 0051](../records/0051-evidence-model-human-verification-projections.md),
-[record 0052](../records/0052-evidence-model-review-queue-cli.md) and the
-[implementation audit, record 0053](../records/0053-evidence-model-evidence-model-implementation-audit.md).
+[record 0052](../records/0052-evidence-model-review-queue-cli.md), the
+[implementation audit, record 0053](../records/0053-evidence-model-evidence-model-implementation-audit.md)
+and [record 0123](../records/0123-evidence-model-evidence-scheduled-supersession.md).

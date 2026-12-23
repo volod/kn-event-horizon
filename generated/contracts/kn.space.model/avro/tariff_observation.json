@@ -1,0 +1,427 @@
+{
+  "fields": [
+    {
+      "kn.extensions": {
+        "fieldId": "space.tariff_observation.observation_id"
+      },
+      "kn.fieldId": "space.tariff_observation.observation_id",
+      "name": "observation_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.tariff_observation.plan_kn_id"
+      },
+      "kn.fieldId": "space.tariff_observation.plan_kn_id",
+      "name": "plan_kn_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.tariff_observation.service_kn_id"
+      },
+      "kn.fieldId": "space.tariff_observation.service_kn_id",
+      "name": "service_kn_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.tariff_observation.market"
+      },
+      "kn.fieldId": "space.tariff_observation.market",
+      "name": "market",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.tariff_observation.customer_class"
+      },
+      "kn.fieldId": "space.tariff_observation.customer_class",
+      "name": "customer_class",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.tariff_observation.currency"
+      },
+      "kn.fieldId": "space.tariff_observation.currency",
+      "name": "currency",
+      "type": "string"
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.tariff_observation.recurring_amount"
+      },
+      "kn.fieldId": "space.tariff_observation.recurring_amount",
+      "name": "recurring_amount",
+      "type": [
+        "null",
+        {
+          "logicalType": "decimal",
+          "precision": 38,
+          "scale": 18,
+          "type": "bytes"
+        }
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.tariff_observation.recurring_cadence"
+      },
+      "kn.fieldId": "space.tariff_observation.recurring_cadence",
+      "name": "recurring_cadence",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.tariff_observation.data_allowance"
+      },
+      "kn.fieldId": "space.tariff_observation.data_allowance",
+      "name": "data_allowance",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.tariff_observation.fair_use_policy"
+      },
+      "kn.fieldId": "space.tariff_observation.fair_use_policy",
+      "name": "fair_use_policy",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.tariff_observation.rate_limits"
+      },
+      "kn.fieldId": "space.tariff_observation.rate_limits",
+      "name": "rate_limits",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.tariff_observation.priority_tier"
+      },
+      "kn.fieldId": "space.tariff_observation.priority_tier",
+      "name": "priority_tier",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.tariff_observation.activation_cost"
+      },
+      "kn.fieldId": "space.tariff_observation.activation_cost",
+      "name": "activation_cost",
+      "type": [
+        "null",
+        {
+          "logicalType": "decimal",
+          "precision": 38,
+          "scale": 18,
+          "type": "bytes"
+        }
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.tariff_observation.equipment_cost"
+      },
+      "kn.fieldId": "space.tariff_observation.equipment_cost",
+      "name": "equipment_cost",
+      "type": [
+        "null",
+        {
+          "logicalType": "decimal",
+          "precision": 38,
+          "scale": 18,
+          "type": "bytes"
+        }
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.tariff_observation.tax_inclusion"
+      },
+      "kn.fieldId": "space.tariff_observation.tax_inclusion",
+      "name": "tax_inclusion",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.tariff_observation.promotion"
+      },
+      "kn.fieldId": "space.tariff_observation.promotion",
+      "name": "promotion",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.tariff_observation.term"
+      },
+      "kn.fieldId": "space.tariff_observation.term",
+      "name": "term",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.tariff_observation.availability_conditions"
+      },
+      "kn.fieldId": "space.tariff_observation.availability_conditions",
+      "name": "availability_conditions",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.tariff_observation.valid_from"
+      },
+      "kn.fieldId": "space.tariff_observation.valid_from",
+      "name": "valid_from",
+      "type": [
+        "null",
+        {
+          "logicalType": "timestamp-micros",
+          "type": "long"
+        }
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.tariff_observation.valid_to"
+      },
+      "kn.fieldId": "space.tariff_observation.valid_to",
+      "name": "valid_to",
+      "type": [
+        "null",
+        {
+          "logicalType": "timestamp-micros",
+          "type": "long"
+        }
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "enum": [
+          "credit_facility",
+          "contract_value",
+          "list_price",
+          "subsidy",
+          "unknown"
+        ],
+        "fieldId": "space.tariff_observation.financial_basis"
+      },
+      "kn.fieldId": "space.tariff_observation.financial_basis",
+      "name": "financial_basis",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "space.tariff_observation.claim_id"
+      },
+      "kn.fieldId": "space.tariff_observation.claim_id",
+      "name": "claim_id",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "enum": [
+          "source_empty",
+          "not_found",
+          "not_disclosed",
+          "requires_vendor_quote",
+          "cannot_verify",
+          "not_applicable",
+          "stale_elements",
+          "login",
+          "country_not_offered",
+          "no_advertised_value",
+          "source_blocked"
+        ],
+        "fieldId": "space.tariff_observation.missing_reason"
+      },
+      "kn.fieldId": "space.tariff_observation.missing_reason",
+      "name": "missing_reason",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.tariff_observation.source_id"
+      },
+      "kn.fieldId": "space.tariff_observation.source_id",
+      "name": "source_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.tariff_observation.source_version_id"
+      },
+      "kn.fieldId": "space.tariff_observation.source_version_id",
+      "name": "source_version_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.tariff_observation.evidence_id"
+      },
+      "kn.fieldId": "space.tariff_observation.evidence_id",
+      "name": "evidence_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "enum": [
+          "declared",
+          "observed",
+          "derived",
+          "reported"
+        ],
+        "fieldId": "space.tariff_observation.assertion_type"
+      },
+      "kn.fieldId": "space.tariff_observation.assertion_type",
+      "name": "assertion_type",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.tariff_observation.observed_at"
+      },
+      "kn.fieldId": "space.tariff_observation.observed_at",
+      "name": "observed_at",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "space.tariff_observation.recorded_at"
+      },
+      "kn.fieldId": "space.tariff_observation.recorded_at",
+      "name": "recorded_at",
+      "type": {
+        "logicalType": "timestamp-micros",
+        "type": "long"
+      }
+    }
+  ],
+  "kn.contractDigest": "985487dad7a3ad5d4b9b5443f5341aeb4e4f6b9f0353f24f63adfc32d493a8e4",
+  "kn.contractVersion": "1.0.0",
+  "kn.extensions": {
+    "evidence": {
+      "assertionField": "assertion_type",
+      "minimumClass": "secondary",
+      "referenceFields": [
+        "evidence_id",
+        "source_version_id",
+        "observed_at"
+      ],
+      "required": true
+    },
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "space.tariff_observation.observation_id",
+        "space.tariff_observation.plan_kn_id",
+        "space.tariff_observation.service_kn_id",
+        "space.tariff_observation.market",
+        "space.tariff_observation.customer_class",
+        "space.tariff_observation.currency",
+        "space.tariff_observation.recurring_amount",
+        "space.tariff_observation.recurring_cadence",
+        "space.tariff_observation.data_allowance",
+        "space.tariff_observation.fair_use_policy",
+        "space.tariff_observation.rate_limits",
+        "space.tariff_observation.priority_tier",
+        "space.tariff_observation.activation_cost",
+        "space.tariff_observation.equipment_cost",
+        "space.tariff_observation.tax_inclusion",
+        "space.tariff_observation.promotion",
+        "space.tariff_observation.term",
+        "space.tariff_observation.availability_conditions",
+        "space.tariff_observation.valid_from",
+        "space.tariff_observation.valid_to",
+        "space.tariff_observation.financial_basis",
+        "space.tariff_observation.claim_id",
+        "space.tariff_observation.missing_reason",
+        "space.tariff_observation.source_id",
+        "space.tariff_observation.source_version_id",
+        "space.tariff_observation.evidence_id",
+        "space.tariff_observation.assertion_type",
+        "space.tariff_observation.observed_at",
+        "space.tariff_observation.recorded_at"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "presence": [
+      {
+        "fields": [
+          "recurring_amount",
+          "recurring_cadence"
+        ],
+        "name": "recurring_pair",
+        "rule": "all_or_none"
+      }
+    ],
+    "temporalProfile": {
+      "asOf": "bitemporal",
+      "nullSemantics": "unknown",
+      "observedTime": "observed_at",
+      "recordedTime": "recorded_at"
+    }
+  },
+  "name": "tariff_observation",
+  "namespace": "kn.space",
+  "type": "record"
+}

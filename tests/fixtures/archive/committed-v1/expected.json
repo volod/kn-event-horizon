@@ -1,38 +1,5 @@
 {
  "captures": {
-  "urn:uuid:45fe05d7-cb83-5fad-a069-4e0d7e04e06b": {
-   "metadata": {
-    "batch": {
-     "batch_id": "legacy",
-     "domain": "space",
-     "run_id": "run-1",
-     "source_id": "space:example"
-    },
-    "code_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-    "config_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    "decoded_size": null,
-    "fetch_id": "urn:uuid:45fe05d7-cb83-5fad-a069-4e0d7e04e06b",
-    "fetched_at": "2026-01-02T03:04:05Z",
-    "http": null,
-    "key": "legacy-blob",
-    "kind": "blob",
-    "mime_type": null,
-    "origin_uri": "urn:kn:fixture:legacy-blob",
-    "payload_sha256": "9752bf35a407326f9e02c5b4cbf8f479e8ca8d4eb566e39a907abe7de0d837bc",
-    "payload_size": 66,
-    "record_id": "urn:uuid:ff0a03ef-d2d3-51be-97f6-6fc8bb75cf12",
-    "request_sha256": null,
-    "retention": {
-     "access": "internal",
-     "deletion_scope": "fixture",
-     "expires_at": null
-    },
-    "revisit_of": null,
-    "schema_version": 2,
-    "status": null
-   },
-   "replay_sha256": "9752bf35a407326f9e02c5b4cbf8f479e8ca8d4eb566e39a907abe7de0d837bc"
-  },
   "urn:uuid:5691ac0f-cde5-5252-9098-31054932556a": {
    "metadata": {
     "batch": {
@@ -65,39 +32,6 @@
     "status": null
    },
    "replay_sha256": "57ff29a3598108e1cb0b8ad7fa019083397ef44c87eca58027c818fdd9988f5d"
-  },
-  "urn:uuid:7f38543f-0e6d-589e-b9c0-a0e4786062b6": {
-   "metadata": {
-    "batch": {
-     "batch_id": "legacy",
-     "domain": "space",
-     "run_id": "run-1",
-     "source_id": "space:example"
-    },
-    "code_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-    "config_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    "decoded_size": null,
-    "fetch_id": "urn:uuid:7f38543f-0e6d-589e-b9c0-a0e4786062b6",
-    "fetched_at": "2026-01-02T03:04:05Z",
-    "http": null,
-    "key": "legacy-resource",
-    "kind": "resource",
-    "mime_type": "application/json",
-    "origin_uri": "file:///curated/sample.json",
-    "payload_sha256": "9752bf35a407326f9e02c5b4cbf8f479e8ca8d4eb566e39a907abe7de0d837bc",
-    "payload_size": 66,
-    "record_id": "urn:uuid:3551056d-f282-5d70-97cd-705aaabf051b",
-    "request_sha256": null,
-    "retention": {
-     "access": "internal",
-     "deletion_scope": "fixture",
-     "expires_at": null
-    },
-    "revisit_of": null,
-    "schema_version": 2,
-    "status": null
-   },
-   "replay_sha256": "9752bf35a407326f9e02c5b4cbf8f479e8ca8d4eb566e39a907abe7de0d837bc"
   },
   "urn:uuid:b4e6c293-ec17-5e29-a8d9-5427a558c425": {
    "metadata": {
@@ -205,14 +139,12 @@
   }
  },
  "coverage": {
-  "covered_captures": 6,
+  "covered_captures": 4,
   "partitions": 2,
-  "published_retained": 5,
+  "published_retained": 3,
   "schema_version": 1
  },
  "replay_order": [
-  "urn:uuid:45fe05d7-cb83-5fad-a069-4e0d7e04e06b",
-  "urn:uuid:7f38543f-0e6d-589e-b9c0-a0e4786062b6",
   "urn:uuid:d46c72b1-c6f5-5afd-9c00-822a89ace5fe",
   "urn:uuid:5691ac0f-cde5-5252-9098-31054932556a",
   "urn:uuid:b4e6c293-ec17-5e29-a8d9-5427a558c425"
@@ -221,8 +153,8 @@
   "09d8ff3d-7023-583b-a2af-a109746ccf60"
  ],
  "verify": {
-  "batches": 3,
-  "captures": 5,
+  "batches": 2,
+  "captures": 3,
   "status": "verified",
   "tombstones": 1
  }

@@ -4,6 +4,17 @@
 
 Paste the original plan task in a fenced block, or state the scope of the direct request.
 
+## Failure cases
+
+For a planned task that changes code, fill in the
+[failure cases](../../guide/planning-workflow.md#failure-cases) before coding. Name the case, the
+promised result and its test, or say why the area does not apply. Otherwise remove this section.
+
+- Order and time:
+- Recovery:
+- Bad input:
+- Scale:
+
 ## Implementation and decisions
 
 Summarize the change and any material tradeoffs or authorized scope changes.
@@ -13,6 +24,15 @@ Summarize the change and any material tradeoffs or authorized scope changes.
 Record the status as open or accepted. List commands or artifacts, their results, and any gate
 that still needs evidence. For research, explain how a negative result meets the declared gate and
 link the question's section in the [closed-research register](../future-research.md).
+
+## Task review
+
+For a task that changes code, name the reviewed revision, the reviewer model when known and the
+verdict of the [task review](../../guide/task-review.md). List each finding, or state that there
+were none. Otherwise give the reason that no review applies.
+
+| ID | Severity | Finding and reproduction | Disposition |
+| --- | --- | --- | --- |
 
 ## Handoff
 
