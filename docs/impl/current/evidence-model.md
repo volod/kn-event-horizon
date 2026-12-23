@@ -155,7 +155,8 @@ review items and decision events; decision IDs bind the canonical event. The
 `kn.evidence.selection.select(subject, claims, policy, context, knowledge_from, previous, retired, valid_time)`
 returns the fact version, its review items and one explained outcome per evaluated claim, or None
 when no claim is eligible. A `Subject` is a KN ID, stable field ID and canonical condition set; the
-`Context` supplies the rank table, audience, accepted reviews and an optional redirect resolver.
+`Context` supplies the rank table, audience, accepted reviews, origin-group decisions and an
+optional redirect resolver.
 Selection evaluates every claim of the subject at once with total orders over claim content, so
 the input or arrival order never changes a value. Without a valid time, claims that a recorded
 claim supersedes are history and are not evaluated. With an explicit `valid_time`, eligibility
@@ -174,8 +175,16 @@ and an unlisted source is `unranked`. A claim named by an accepted review select
 
 [Curated observations](ingestion-engine.md#curated-observations) use the reviewed catalogue ID in
 their evidence's `cited_source_id` for ranking, same-source time comparisons and corroboration.
-A direct claim and a curated copy from its publisher count as one source for corroboration.
+A direct claim and a curated copy from its publisher count as one origin for corroboration.
 A curated citation without a resolved catalogue ID is `unranked`.
+
+Corroboration counts independent origins, not distinct source IDs. `kn.evidence.origins` takes a
+claim's default origin from its curated citation when present, otherwise from its cited source.
+A reviewed origin-group decision in `Context.origins` assigns claims that copy one report to one
+shared origin. Claims of one source stay one origin, and a grouped claim joins every other claim
+of that source in the same candidate. Ranking, same-source data-time comparisons and the source
+rank table still use source IDs. `history` replays selection at origin-group recording times, so a
+later grouping or revocation does not rewrite earlier fact versions.
 
 A claim is eligible when its evidence rights are permitted for the `Audience` (`internal` permits
 all), it is not a signal (`gdelt:` sources) or an `extracted_candidate`, whatever the policy
@@ -221,11 +230,11 @@ opens an `owner_override` item until a review accepts the owner claim. The fact 
 urgent open item: conflict, fixed change, empty claim, then high impact.
 
 Verification is `disputed` for an open conflict, fixed change or empty-claim review, `verified` when
-the selected claim is the one an accepted review chose, `corroborated` for support from two or
-more sources, and `unreviewed` otherwise. Source labels and human verification timestamps never
-rank, verify or resolve a claim. Applied review outcomes give each claim the time of the latest
-active decision about it, whatever order storage returns the events in. A claim rejected in one
-review item stays ineligible, even if another item later accepts it, until that rejection is
+the selected claim is the one an accepted review chose, `corroborated` for support from two or more
+independent origins, and `unreviewed` otherwise. Source labels and human verification timestamps
+never rank, verify or resolve a claim. Applied review outcomes give each claim the time of the
+latest active decision about it, whatever order storage returns the events in. A claim rejected in
+one review item stays ineligible, even if another item later accepts it, until that rejection is
 revoked or superseded.
 
 `previous` explains the change: `filled` when the previous version had no selected value,
@@ -538,8 +547,10 @@ These include the accepted and scheduled findings of the
   [lineage lookup](object-identity.md#lineage-lookup) reports stored facts under superseded KN IDs
   as `fact_subject_superseded`. Use `refresh(..., replace_history=True)` to replace those histories
   from the stored claims after a merge or split.
-- Corroboration counts distinct effective source IDs. Syndicated copies under different source IDs
-  are not detected.
+- Fact refresh currently supplies no origin-group decisions. Selection applies `Context.origins`
+  when a caller provides reviewed assignments. Persistence of those decisions in a domain journal
+  belongs to investigation evidence review. Until then, two outlets with different source IDs
+  corroborate unless a caller groups them.
 - A fact version's outcome, deciding criterion and runner-up describe it when it opened, so they
   can differ between arrival orders that end in the same canonical value, items and members. A
   later claim that changes nothing else adds an outcome row instead of a new version, so every
@@ -572,14 +583,18 @@ These include the accepted and scheduled findings of the
   postponed change. `test_evidence_verification.py` checks stored-claim targets, stale content and
   unreviewed changed or labeled claims, including numeric fields with new units or conditions.
   The combined model baseline loads every evidence table as the evidence loader.
-- `tests/evidence/test_selection.py`, `test_candidates.py`, `test_selection_modes.py` and
-  `test_projection.py` check every outcome, mode and verification state of the update policy:
+- `tests/evidence/test_selection.py`, `test_candidates.py`, `test_selection_modes.py`,
+  `test_projection.py` and `test_origins.py` check every outcome, mode and verification state of
+  the update policy:
   fill, replace, ignore, owner override, support by a higher-ranked source, repetition,
   same-source revisions, equal-rank conflict, stale prices, fixed-field review and ties, accepted
   challengers, empty claims and equal-rank retractions, high-impact gating, eligibility, audiences,
   tolerance chains, reviewed representatives, merge survivors, distinct entity classes and every
   arrival permutation of two five-claim sets in all four modes, one with an equal-rank
-  disagreement, a unit mismatch and a retraction.
+  disagreement, a unit mismatch and a retraction. `test_origins.py` checks that grouped copies and
+  curated rows citing one origin stay `unreviewed`, two independent origins corroborate, reviewed
+  claims stay `verified`, ranking still uses source IDs, and a later origin group does not rewrite
+  earlier versions.
   `test_projection_corrections.py` checks corrections and retractions across condition sets and
   that decisions about other claims add no replay. `tests/integration/test_evidence_selection.py`
   writes histories to PostgreSQL, checks as-of views and closed versions, idempotent rewrites and
@@ -611,4 +626,5 @@ Acceptance evidence and task counts are retained in
 [record 0051](../records/0051-evidence-model-human-verification-projections.md),
 [record 0052](../records/0052-evidence-model-review-queue-cli.md), the
 [implementation audit, record 0053](../records/0053-evidence-model-evidence-model-implementation-audit.md)
-and [record 0123](../records/0123-evidence-model-evidence-scheduled-supersession.md).
+[record 0123](../records/0123-evidence-model-evidence-scheduled-supersession.md) and
+[record 0127](../records/0127-evidence-model-evidence-origin-corroboration.md).

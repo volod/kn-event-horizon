@@ -21,6 +21,7 @@ from sqlalchemy.engine import Connection
 
 from kn.evidence.facts import CanonicalFact, SelectionOutcome
 from kn.evidence.model import Claim
+from kn.evidence.origins import origin_times
 from kn.evidence.policy import UpdatePolicy
 from kn.evidence.ranking import Context, Resolve, Reviews, ReviewSnapshot
 from kn.evidence.records import Record
@@ -103,22 +104,31 @@ def history(
 ) -> list[Version]:
     """Fact versions in knowledge order; a version ends when the next starts or nothing applies.
 
-    Selection is replayed at every claim recording time, every time a decision about these claims
-    changes and every time a claim of another subject supersedes one of them (`successors`). A
-    claim that changes nothing a version states (an ignored claim, a new runner-up) adds its
-    outcome to that version.
+    Selection is replayed at every claim recording time, every time a decision or origin-group
+    assignment about these claims changes and every time a claim of another subject supersedes
+    one of them (`successors`). A claim that changes nothing a version states (an ignored claim,
+    a new runner-up) adds its outcome to that version.
     """
     known = list(claims)
     keys = {claim.key for claim in known}
     retiring = {key: at for key, at in (superseded or {}).items() if key in keys}
     recorded = {claim.recorded_at for claim in known} | set(retiring.values())
     removed = {key: at for key, at in (withdrawn or {}).items() if key in keys}
-    times = sorted(recorded | set(removed.values()) | _review_times(context.reviews, known))
+    times = sorted(
+        recorded
+        | set(removed.values())
+        | _review_times(context.reviews, known)
+        | origin_times(context.origins, known)
+    )
     versions: list[Version] = []
     current: Selection | None = None
     for instant in times:
         visible = _visible_claims(known, instant, removed)
-        at = replace(context, reviews=context.reviews.at(instant))
+        at = replace(
+            context,
+            reviews=context.reviews.at(instant),
+            origins=context.origins.at(instant),
+        )
         retired = frozenset(key for key, time in retiring.items() if time <= instant)
         result = select(subject, visible, policy, at, instant, current, retired)
         arrived = {claim.key for claim in visible if claim.recorded_at == instant}

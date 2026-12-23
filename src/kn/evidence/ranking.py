@@ -15,6 +15,7 @@ from typing import Literal, Self
 from pydantic import Field
 
 from kn.evidence.model import Claim
+from kn.evidence.origins import Origins
 from kn.evidence.policy import EVIDENCE_ORDER, RANK_ORDER, Criteria, UpdatePolicy
 from kn.evidence.values import Missing, ObjectValue, Value
 from kn.evidence.vocabulary import Criterion
@@ -160,11 +161,12 @@ type Resolve = Callable[[str], tuple[str, ...]]
 
 @dataclass(frozen=True)
 class Context:
-    """Ranks, audience and reviews; `resolve` maps a KN ID to its terminal successors."""
+    """Ranks, audience, reviews and origins; `resolve` maps a KN ID to its terminal successors."""
 
     ranks: RankTable = field(default_factory=RankTable)
     audience: Audience = field(default_factory=Audience)
     reviews: Reviews = field(default_factory=Reviews)
+    origins: Origins = field(default_factory=Origins)
     resolve: Resolve | None = None
 
 

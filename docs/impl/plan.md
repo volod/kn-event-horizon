@@ -36,34 +36,15 @@ archive.
 
 ### Space domain model -- `space-model`
 
-#### evidence-origin-corroboration
-
-Two outlets copying one report must not make a claim look independently confirmed.
-
-- Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
-- Agent status: CLEAR
-- Dependencies: none.
-- User-visible outcome: A fact is corroborated only by independent origins, as the
-  [update policy](../design/spec.md#update-policy) already defines.
-- Scope boundary: Verification state and candidate support in canonical selection. Origins come
-  from cited source, curated citation and reviewed origin-group decisions. Ranking rules and the
-  source rank table stay unchanged.
-- Data and artifact paths: `src/kn/evidence/`, `tests/evidence/`.
-- Execution path: Add failing regressions for syndicated copies under different source IDs and for
-  curated rows citing one source, then count distinct origins instead of source IDs.
-- Acceptance gates: Copies and curated rows citing one origin stay `unreviewed`. Two independent
-  origins give `corroborated`. Reviewed claims stay `verified`. Two rebuilds select identically.
-- Documentation target: [Evidence model](current/evidence-model.md).
-
 #### space-model-implementation-audit
 
 Investigations and space sources both build on the space model and its time semantics.
 
 - Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
 - Agent status: CLEAR
-- Requires: `evidence-origin-corroboration`
-- Dependencies: The accepted task records of the group and the [implementation
-  audit](../guide/planning-workflow.md#implementation-audits) checks.
+- Dependencies: The accepted task records of the group, including
+  [record 0127](records/0127-evidence-model-evidence-origin-corroboration.md), and the
+  [implementation audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Space sources and topic investigations consume a verified space model. The
   audit record gives every check a result and every finding a disposition.
 - Scope boundary: Space contracts, the added tables and derived band field, contract location,
