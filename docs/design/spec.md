@@ -477,7 +477,7 @@ changing the environment contract.
 ## Project identity
 
 The `kn-event-horizon` distribution installs the `kn` import package and two commands: `kn`, the
-operator command, and `kn-plan`, the plan summary. The package exposes typed distribution,
+operator command, and `kn-plan`, the plan summary and task brief. The package exposes typed distribution,
 import-package, and version metadata. The `kn info` command provides a minimal installed-path smoke
 test and the seam where later operator subcommands attach.
 

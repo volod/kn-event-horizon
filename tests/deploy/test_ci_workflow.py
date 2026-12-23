@@ -5,7 +5,12 @@ from typing import Any
 
 import yaml
 
-from tests.conftest import DEV_SELECTION, LOCAL_SELECTION, UNIT_SELECTION
+from tests.conftest import (
+    COVERAGE_SELECTION,
+    DEV_SELECTION,
+    LOCAL_SELECTION,
+    UNIT_SELECTION,
+)
 from tests.deploy.make_dry_run import ROOT, pytest_commands
 
 WORKFLOW = yaml.safe_load((ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
@@ -54,3 +59,8 @@ def test_the_development_gate_adds_the_integration_tests_that_are_not_heavy() ->
 
 def test_the_local_gate_adds_the_local_only_tests() -> None:
     assert _pytest_selections("ci-local") == [UNIT_SELECTION, LOCAL_SELECTION]
+
+
+def test_coverage_measures_the_unit_and_integration_tests_together() -> None:
+    assert _pytest_selections("coverage") == [COVERAGE_SELECTION]
+    assert _pytest_selections("quality") == [COVERAGE_SELECTION]

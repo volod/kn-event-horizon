@@ -13,11 +13,13 @@ PYTEST_CACHE := -o "cache_dir=$(DATA_ROOT)/cache/pytest"
 # Three test tiers. GitHub Actions runs only the lightweight unit tests (make ci). Development adds
 # the database integration tests that are not heavy (make ci-dev). The full suite adds the tests
 # that need large memory or a long run time (heavy) and the Jena check (make ci-local).
+# Coverage measures every test that is not heavy (make coverage, make quality).
 # tests/conftest.py defines the same expressions, and tests/deploy/test_ci_workflow.py checks that
 # they agree.
 UNIT_TESTS := not integration and not heavy
 DEV_TESTS := integration and not heavy
 LOCAL_TESTS := integration or heavy
+COVERAGE_TESTS := not heavy
 # Tests run in parallel processes (pytest-xdist). With auto, tests/worker_sizing.py sizes the count
 # from the CPUs, the available memory and, for database runs, the server's free connections and
 # lock table; a number overrides it, and PYTEST_WORKERS=0 runs one process.
@@ -43,7 +45,7 @@ export MYPY_CACHE_DIR := $(DATA_ROOT)/cache/mypy
 
 .PHONY: help bootstrap venv lock run doctor format format-check lint typecheck test coverage \
 	test-integration test-heavy ci-dev ci-local skos-reference-tools skos-reference-check \
-	complexity-gate shell-lint-gate fixture-check lint-md lint-doc-links lint-spec-plan plan-status \
+	complexity-gate shell-lint-gate fixture-check format-md lint-md lint-doc-links lint-spec-plan plan-status plan-task \
 	ci-checks ci ci-github build quality code-quality quality-report \
 	db-up db-down db-reset db-verify
 
@@ -74,9 +76,10 @@ doctor: ## Verify required tools, files, and the installed package
 	@"$(PY)" -c 'import kn; print(kn.project_info().distribution)'
 	@"$(PY)" -m kn.quality.prerequisites --root "$(PROJECT_ROOT)" --data-dir "$(DATA_ROOT)"
 
-format: ## Format production code and tests with Ruff
+format: ## Format production code and tests with Ruff, and changed Markdown
 	@"$(VENV)/bin/ruff" format src tests
 	@"$(VENV)/bin/ruff" check --fix src tests
+	@$(MAKE) --no-print-directory format-md
 
 format-check: ## Check Python formatting without changing files
 	@"$(VENV)/bin/ruff" format --check src tests
@@ -90,8 +93,8 @@ typecheck: ## Run mypy over production code
 test: ## Run the lightweight unit tests in parallel, the set that GitHub Actions runs
 	@"$(PY)" -m pytest $(PYTEST_CACHE) $(PARALLEL) -m "$(UNIT_TESTS)"
 
-coverage: ## Run the lightweight unit tests and enforce the coverage floor
-	@"$(PY)" -m pytest $(PYTEST_CACHE) $(PARALLEL) -m "$(UNIT_TESTS)" --cov=kn --cov-report=term-missing
+coverage: ## Run the unit and integration tests that are not heavy and enforce the coverage floor (starts the database if needed)
+	@$(LOCAL_PYTEST) -m "$(COVERAGE_TESTS)" --cov=kn --cov-report=term-missing
 
 test-integration: ## Run the database integration tests that are not heavy, in parallel (starts the database if needed)
 	@$(LOCAL_PYTEST) -m "$(DEV_TESTS)"
@@ -121,8 +124,12 @@ shell-lint-gate: ## Check every tracked shell script with bash and ShellCheck
 	@find scripts -type f -name '*.sh' -print0 | \
 		xargs -0 -r "$(VENV)/bin/shellcheck" -x -P SCRIPTDIR -S warning
 
-lint-md: ## Lint repository Markdown and then validate relative links
-	@"$(PY)" -m pymarkdown scan -r README.md AGENTS.md CLAUDE.md GEMINI.md docs
+format-md: ## Format the Markdown files that differ from the last commit
+	@"$(PY)" -m kn.quality.markdown_format --root "$(PROJECT_ROOT)"
+
+lint-md: format-md ## Format changed Markdown, lint all of it, and then validate relative links
+	@find README.md AGENTS.md CLAUDE.md GEMINI.md docs -name '*.md' -print0 | \
+		xargs -0 -n 8 -P 4 "$(PY)" -m pymarkdown scan
 	@$(MAKE) --no-print-directory lint-doc-links
 
 lint-doc-links: ## Check that relative Markdown links and anchors resolve
@@ -135,10 +142,14 @@ lint-spec-plan: ## Check capability registry, plan tasks, and the closed-researc
 plan-status: ## Count tasks by lane/status and show declared priority
 	@"$(PY)" -m kn.quality.plan_summary --root "$(PROJECT_ROOT)"
 
+plan-task: ## Print one open task with its rules, dependencies and specification section (TASK=<id>)
+	@test -n "$(TASK)" || { echo "ERROR: set TASK=<task id>"; exit 1; }
+	@"$(PY)" -m kn.quality.plan_summary --root "$(PROJECT_ROOT)" task "$(TASK)"
+
 fixture-check: ## Check test fixture files for credentials and personal data
 	@"$(PY)" -m kn.quality.fixture_sanitization --root "$(PROJECT_ROOT)"
 
-ci-checks: catalog-check contract-check format-check lint typecheck complexity-gate shell-lint-gate fixture-check lint-doc-links lint-spec-plan
+ci-checks: catalog-check contract-check format-check lint typecheck complexity-gate shell-lint-gate fixture-check lint-md lint-spec-plan
 
 ci: ci-checks test ## Run the required gate: checks and lightweight unit tests
 
@@ -164,7 +175,7 @@ skos-reference-check: ## Validate every SKOS export with the pinned Apache Jena 
 build: ## Build source and wheel distributions
 	@source "$(PROJECT_ROOT)/scripts/shared/common.sh"; kn_load_env; uv build
 
-quality: ci-checks coverage lint-md build ## Run the full local quality suite
+quality: ci-checks coverage build ## Run the full local quality suite
 
 code-quality: quality ## Alias for the full local quality suite
 

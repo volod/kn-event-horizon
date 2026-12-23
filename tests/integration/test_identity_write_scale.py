@@ -1,5 +1,6 @@
 """Measure the normal PostgreSQL submit path after a bulk journal replay."""
 
+import logging
 from pathlib import Path
 from statistics import median
 from time import perf_counter
@@ -18,6 +19,8 @@ from tests.identity.fixtures import NOW
 from tests.identity.test_matching import profile
 from tests.identity.test_replay_scale import _next, _payloads
 
+_LOG = logging.getLogger(__name__)
+
 SIZES = (5_000, 50_000)
 SAMPLES = 5
 MAX_RATIO = 2
@@ -25,7 +28,10 @@ MAX_RATIO = 2
 
 @pytest.mark.heavy
 @pytest.mark.serial
-def test_postgresql_submit_cost_stays_flat(rebuild_connection: Connection, tmp_path: Path) -> None:
+def test_postgresql_submit_cost_stays_flat(
+    rebuild_connection: Connection, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO, logger=__name__)
     connection = rebuild_connection
     config = profile()
     journal = Journal(tmp_path)
@@ -70,10 +76,13 @@ def test_postgresql_submit_cost_stays_flat(rebuild_connection: Connection, tmp_p
             else:
                 cold = elapsed
         timings.append(median(samples))
-        print(
-            f"{size} objects: cold {cold:.6f}s, warm median {timings[-1]:.6f}s, samples {samples}",
-            flush=True,
+        _LOG.info(
+            "%d objects: cold %.6fs, warm median %.6fs, samples %s",
+            size,
+            cold,
+            timings[-1],
+            samples,
         )
     ratio = timings[1] / timings[0]
-    print(f"50,000/5,000 submit ratio: {ratio:.3f}", flush=True)
+    _LOG.info("50,000/5,000 submit ratio: %.3f", ratio)
     assert ratio <= MAX_RATIO

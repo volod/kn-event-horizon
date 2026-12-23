@@ -127,8 +127,8 @@ that `tests/integration/harness.py` reads:
 Selection, skips, and failures:
 
 - `tests/conftest.py` marks `integration` every test under `tests/integration/` and every test that
-  uses the `integration_database` fixture, directly or through another fixture. `make test` and
-  `make coverage`, and so `make ci`, deselect it (see [Where tests run](#where-tests-run)), so the
+  uses the `integration_database` fixture, directly or through another fixture. `make test`, and so
+  `make ci`, deselects it (see [Where tests run](#where-tests-run)), so the
   unit suite never connects, even when the variables are set.
 - Without `KN_TEST_DATABASE_URL`, the integration tests skip with the reason
   `no integration database configured: KN_TEST_DATABASE_URL is not set`. The pytest options include
@@ -194,17 +194,18 @@ on Python 3.12 and 3.13, and no job starts a service or a job container.
 
 | Marker | Meaning | Runs in |
 | --- | --- | --- |
-| none | A lightweight unit test | `make test`, `make coverage`, `make ci`, `make ci-github` (GitHub Actions), `make ci-dev`, `make ci-local` |
-| `integration` | Needs the integration database. Set by directory and by fixture use | `make test-integration` and `make ci-dev` (unless also `heavy`), `make ci-local` |
+| none | A lightweight unit test | `make test`, `make ci`, `make ci-github` (GitHub Actions), `make ci-dev`, `make ci-local`, `make coverage` |
+| `integration` | Needs the integration database. Set by directory and by fixture use | `make test-integration`, `make ci-dev` and `make coverage` (unless also `heavy`), `make ci-local` |
 | `heavy` | Needs large memory or a long run time, about 10 seconds or more for one test. Set by `@pytest.mark.heavy` | `make test-heavy`, `make ci-local` |
 | `inventree` | Needs the seeded InvenTree test stack. Set by `@pytest.mark.inventree`, which also adds `integration` and `heavy`; skips without the stack's variables | `make test-inventree`, which starts and stops the stack ([InvenTree exchange](inventree-exchange.md#kn-stacks)) |
 
 The unit selection is `-m "not integration and not heavy"`, the development selection
-`-m "integration and not heavy"`, and the local-only selection `-m "integration or heavy"`.
-`tests/conftest.py` defines them as `UNIT_SELECTION`, `DEV_SELECTION`, and `LOCAL_SELECTION`, and
-the `Makefile` as `UNIT_TESTS`, `DEV_TESTS`, and `LOCAL_TESTS`. `tests/deploy/test_ci_workflow.py`
-reads the targets with `make -n` and checks that they agree, that `make ci-github` runs only the
-unit selection, and that the workflow runs only `uv sync` and `make ci-github`.
+`-m "integration and not heavy"`, the local-only selection `-m "integration or heavy"`, and the
+coverage selection `-m "not heavy"`. `tests/conftest.py` defines them as `UNIT_SELECTION`,
+`DEV_SELECTION`, `LOCAL_SELECTION`, and `COVERAGE_SELECTION`, and the `Makefile` as `UNIT_TESTS`,
+`DEV_TESTS`, `LOCAL_TESTS`, and `COVERAGE_TESTS`. `tests/deploy/test_ci_workflow.py` reads the
+targets with `make -n` and checks that they agree, that `make ci-github` runs only the unit
+selection, and that the workflow runs only `uv sync` and `make ci-github`.
 
 Every tier runs in parallel processes through pytest-xdist, the integration tests each on a
 database of its own ([Parallel runs](#parallel-runs)). `PYTEST_WORKERS=<n>` sets the worker count
@@ -213,13 +214,13 @@ and `PYTEST_WORKERS=0` runs one process with the same results.
 A plan gate that names CI for a test that needs a service, large memory, or a long run time is met
 by `make ci-local` on the development host.
 
-The local test targets (`make test-integration`, `make test-heavy`, `make ci-dev`, `make ci-local`)
-leave the services as they found them. When the database is not running, the run starts it with
-`make db-up` and stops it with `make db-down` when it ends, also after a failure or Ctrl-C
-(`kn_with_test_database` in `scripts/shared/common.sh`). A database that was already running stays
-up. The harness refuses a database whose schema `public` holds tables that no extension owns, such
-as the InvenTree database published on the same host: integration tests drop and rebuild schemas
-and run only against the KN database.
+The local test targets (`make test-integration`, `make test-heavy`, `make coverage`, `make ci-dev`,
+`make ci-local`) leave the services as they found them. When the database is not running, the run
+starts it with `make db-up` and stops it with `make db-down` when it ends, also after a failure or
+Ctrl-C (`kn_with_test_database` in `scripts/shared/common.sh`). A database that was already running
+stays up. The harness refuses a database whose schema `public` holds tables that no extension owns,
+such as the InvenTree database published on the same host: integration tests drop and rebuild
+schemas and run only against the KN database.
 
 ### Parallel runs
 

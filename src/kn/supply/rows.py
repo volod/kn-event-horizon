@@ -5,10 +5,10 @@ from typing import Annotated, Any, ClassVar, Self
 
 from pydantic import AfterValidator, Field, StringConstraints, model_validator
 
-from kn.contracts.sqlalchemy import PARTIAL_DATE
+from kn.contracts.sqlalchemy import INTEGER_MAX, PARTIAL_DATE
 from kn.evidence.records import NUMBER_INTEGER_DIGITS, NUMBER_SCALE, Record, exact
 from kn.evidence.vocabulary import AssertionType
-from kn.review.model import INTEGER_MAX, Frozen, Instant, Text
+from kn.review.model import Frozen, Instant, Text
 
 # ISO 3166-1 alpha-2 codes; `EU` names the Union where a regulation applies to it as a whole.
 Country = Annotated[str, StringConstraints(strict=True, pattern=r"^[A-Z]{2}$")]

@@ -69,9 +69,12 @@ CLEAR=121, HUMAN-GATED=13, RUN NEEDED=14; DELIVERY=149, MODEL=8. Priority agent 
 
 Commands:
 
-- `uv run pytest tests/evidence/test_valid_time.py tests/engine/test_mapping.py tests/engine/test_mapping_admission.py tests/identity/test_tracked_claims.py`: passed
-- `uv run pytest tests/integration/test_evidence.py tests/integration/test_evidence_valid_time.py tests/integration/test_lineage_cli.py tests/integration/test_rebuild.py`: passed
-- `KN_ENVIRONMENT=development make db-rebuild` twice, then the scheduled claim query above: identical keys
+- `uv run pytest tests/evidence/test_valid_time.py tests/engine/test_mapping.py
+  tests/engine/test_mapping_admission.py tests/identity/test_tracked_claims.py`: passed
+- `uv run pytest tests/integration/test_evidence.py tests/integration/test_evidence_valid_time.py
+  tests/integration/test_lineage_cli.py tests/integration/test_rebuild.py`: passed
+- `KN_ENVIRONMENT=development make db-rebuild` twice, then the scheduled claim query above:
+  identical keys
 - `make db-verify`: Database schemas and roles verified
 - `make ci`: 2579 passed
 

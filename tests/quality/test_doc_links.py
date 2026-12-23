@@ -4,9 +4,9 @@ from kn.quality.doc_links import (
     anchors,
     broken_links,
     documentation_files,
-    heading_anchor,
     main,
 )
+from kn.quality.markdown_sections import heading_anchor
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
@@ -48,6 +48,33 @@ def test_external_and_fenced_links_are_ignored(tmp_path: Path) -> None:
         tmp_path,
         "README.md",
         "# Root\n\n[web](https://example.com)\n\n```text\n[x](gone.md)\n```\n",
+    )
+
+    assert broken_links(tmp_path) == []
+
+
+def test_wrapped_links_are_checked_and_reported_at_the_target_line(tmp_path: Path) -> None:
+    _write(
+        tmp_path,
+        "README.md",
+        "# Root\n\n- see [a long\n  title](docs/gone.md) and [another\n  one](docs/topic.md#old)\n"
+        "- see [a split target](\n  gone.md\n  )\n",
+    )
+    _write(tmp_path, "docs/topic.md", "# Current heading\n")
+
+    assert broken_links(tmp_path) == [
+        "README.md:4: missing file -> docs/gone.md",
+        "README.md:5: missing anchor -> docs/topic.md#old",
+        "README.md:7: missing file -> gone.md",
+    ]
+
+
+def test_link_text_does_not_continue_past_a_blank_line_or_a_fence(tmp_path: Path) -> None:
+    _write(
+        tmp_path,
+        "README.md",
+        "# Root\n\nan open [bracket\n\ntext](gone.md)\n\n"
+        "an open [bracket\n```text\ncode\n```\ntext](gone.md)\n",
     )
 
     assert broken_links(tmp_path) == []

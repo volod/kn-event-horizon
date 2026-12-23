@@ -157,6 +157,45 @@ refused.
   KN IDs. No code orders events by UUIDv7 value. `make ci` passes.
 - Documentation target: [Object identity](current/object-identity.md).
 
+#### identity-reference-check-scale
+
+Saving one identity record gets slower as the registry grows, because its reference check takes
+longer with more objects.
+
+- Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
+- Agent status: CLEAR
+- Dependencies: The integration database. Observed on a computer with 12 CPUs and 15 GB of memory:
+  - `tests/integration/test_identity_write_scale.py` fails its limit of 2. Three runs with other
+    programs closed give ratios of 2.5, 2.2 and 2.5 between 50,000 and 5,000 objects, with warm
+    medians near 19 ms and 8 ms.
+  - One profiled run puts most of the growth in the two `SET CONSTRAINTS` statements of
+    `_check_references` in `src/kn/identity/store.py`: 1.4 ms per submit at 5,000 objects and
+    13.2 ms at 50,000. The slow constraint and its cause are unknown.
+  - [Record 0099](records/0099-parallel-db-tests-parallel-integration-tests.md) has a ratio of 1.47
+    for the same test on a larger computer with 64 GB of memory.
+
+  Impact: each submit costs more as objects are added, and `make ci-local` fails.
+- User-visible outcome: The cost of saving one identity record stays flat as the registry grows, on
+  a small and on a large computer.
+- Scope boundary: The reference check of the normal submit path, with the indexes, statistics and
+  query plans it uses. The same constraints are checked in the same transaction. The test's sizes,
+  sample count and limit stay unchanged. Key types change in `compact-key-adoption`.
+- Data and artifact paths: `src/kn/identity/`, `src/kn/db/`, `src/kn/contracts/resources/`,
+  `generated/contracts/`, `tests/integration/`, and the task record.
+- Execution path: Run the test three times on the unchanged code, alone and in one process, and
+  record the computer, the PostgreSQL settings, both medians and the ratio next to the values above.
+  Time each foreign key separately at both sizes and capture the plan of its check, to find which
+  constraint reads more rows and why. Add a failing regression that counts the rows or blocks the
+  check reads instead of time, so that it gives the same result on every computer. Then fix the
+  cause.
+- Acceptance gates: The record names the constraint and the cause with its plans before and after.
+  At 50,000 objects no reference check of a submit scans a table that grows with the registry, and
+  the new regression fails without the fix. `test_identity_write_scale.py` passes three runs in a
+  row. A dangling reference is still refused in the submit transaction, and two rebuilds give
+  identical rows. If the unchanged code meets the limit on the computer used, the row-count
+  regression still decides whether the fix is needed. `make ci` and `make ci-local` pass.
+- Documentation target: [Object identity](current/object-identity.md).
+
 #### key-independent-tie-breaks
 
 Some selections break ties by key value, so a change of key scheme would change which record wins.
@@ -255,7 +294,8 @@ reference is two to four times wider than needed, and a misplaced reference goes
 
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
-- Requires: `compact-key-contract`, `key-independent-tie-breaks`, `uuid7-integer-timestamp`
+- Requires: `compact-key-contract`, `key-independent-tie-breaks`, `uuid7-integer-timestamp`,
+  `identity-reference-check-scale`
 - Dependencies: [Record 0124](records/0124-adhoc-compact-key-study.md). KN has no release and no
   data to keep, so the switch replaces the 64-hex forms and leaves no reader of them.
 - User-visible outcome: Every registered schema stores keys as native `uuid` and digests as 32
@@ -357,7 +397,8 @@ leaves.
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
 - Requires: `digest-display-policy`, `exact-decimal-key-input`, `uuid7-integer-timestamp`,
-  `key-independent-tie-breaks`, `compact-key-adoption`, `internal-surrogate-evaluation`
+  `identity-reference-check-scale`, `key-independent-tie-breaks`, `compact-key-adoption`,
+  `internal-surrogate-evaluation`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Key and digest roles are verified end to end, and every finding has a

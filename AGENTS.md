@@ -39,20 +39,26 @@ Tool-specific files contain only integration-specific routing.
 - Add or update tests with every behavior change. A bug fix includes a failing regression case.
 - Keep tests deterministic and network-free unless a task explicitly declares an external run.
 - `make ci` is the required gate: format check, lint, typing, tests, complexity, shell lint,
-  documentation links, and spec-plan integrity.
+  Markdown lint, documentation links, and spec-plan integrity.
 - GitHub Actions runs only `make ci-github`: lightweight unit tests without a service endpoint,
   large memory, or a long run time. Mark tests that need those `integration` or `heavy`; they run
   locally with `make ci-local`, which also meets a plan gate that names CI for them.
-- `make quality` adds coverage, Markdown lint, and a package build. Fix findings at their source;
-  do not weaken checks to fit new code.
-- Use `make format` to apply formatting. Fix Markdown findings by hand.
+- `make quality` adds coverage and a package build. Fix findings at their source; do not
+  weaken checks to fit new code.
+- Use `make format` to apply formatting. `make lint-md` and `make ci` first wrap long paragraphs in
+  changed Markdown files; do not wrap them by hand. Fix the findings that remain.
 
 ## Start work
 
 - Inspect `git status --short` and read the relevant specification, current docs, and tests.
-- For a named plan task, check its dependencies and acceptance gates and open a numbered
+- For a named plan task, run `make plan-task TASK=<id>` first. It prints the task with the plan
+  rules, dependencies and specification section, so do not read the whole plan or specification.
+  Check its dependencies and acceptance gates and open a numbered
   [task record](docs/guide/planning-workflow.md#record-file-naming) before editing. When asked to
   pick work, use `make plan-status` and check any external or manual dependencies.
+- For a planned task that changes code, list its
+  [failure cases](docs/guide/planning-workflow.md#failure-cases) in the record before coding and
+  write their tests first.
 - Fixes and maintenance can start directly when the request defines the scope. For new capabilities
   or changes to product promises, follow the [planning workflow](docs/guide/planning-workflow.md)
   before implementation.
@@ -60,6 +66,9 @@ Tool-specific files contain only integration-specific routing.
 ## Finish work
 
 - Review the diff against the requested scope and check the normal entry point and failure paths.
+- Before accepting a plan task that changes code, start the independent
+  [task review](docs/guide/task-review.md) in a fresh subagent. This is a standing request from the
+  project owner; do not ask again. Fix confirmed findings before the task leaves the plan.
 - Update the narrowest [current-state page](docs/impl/current.md) for changes to available behavior.
   Keep verification methods and durable findings there. Tooling and checks that come with the
   template are described in the [development guide](docs/guide/development.md).

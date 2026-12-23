@@ -42,19 +42,21 @@ make plan-status
 | `make test-integration` | Run the database integration tests that are not heavy; a database the run starts is stopped when it ends |
 | `make test-heavy` | Run the heavy tests (long runs, scale, large memory) |
 | `make test-inventree` | Run the InvenTree tests on the seeded test stack; a stack the run starts is stopped when it ends ([setup](docs/guide/inventree-instance.md#test-runs)) |
-| `make coverage` | Run tests with the coverage gate |
-| `make format` | Apply Ruff formatting |
+| `make coverage` | Run the unit and database integration tests that are not heavy with the coverage gate |
+| `make format` | Apply Ruff formatting and format changed Markdown |
+| `make format-md` | Rewrap long paragraphs in the Markdown files that differ from the last commit |
 | `make ci` | Minimal tier: run the required checks and unit tests, the GitHub Actions gate |
 | `make ci-dev` | Development tier: run `make ci` and the integration tests that are not heavy |
 | `make ci-local` | Full tier: run `make ci`, every local-only test (database and heavy tests), and `make skos-reference-check` |
 | `make skos-reference-tools` | Install the pinned Java 21 runtime and Apache Jena that `make skos-reference-check` runs |
 | `make skos-reference-check` | Validate every SKOS export with the pinned Apache Jena RIOT |
-| `make quality` | Run CI checks, coverage, Markdown lint, and package build |
+| `make quality` | Run CI checks, coverage, and package build |
 | `make db-up` | Start the local PostgreSQL and PostGIS service on `127.0.0.1:15432` and wait until it is healthy |
 | `make db-down` | Stop the database service and keep its data |
 | `make db-reset` | Delete the local database volume and start from empty |
 | `make db-verify` | Probe the database schemas, roles, and privileges |
 | `make plan-status` | Count tasks and show lane priorities after checking open-task prerequisites |
+| `make plan-task TASK=<id>` | Print one open task with its rules, dependencies, and specification section |
 | `make lint-spec-plan` | Check the capability registry, plan, and closed-research register |
 | `make lint-doc-links` | Check relative Markdown files and anchors |
 | `make quality-report` | Report files over the soft size limit |

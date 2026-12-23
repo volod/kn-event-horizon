@@ -81,7 +81,7 @@ def test_models_handle_python_reserved_names_dates_and_timestamp(tmp_path: Path)
     }
     assert model(**values).model_dump(by_alias=True) == values
     with pytest.raises(ValidationError):
-        model(**{**values, "model_dump": datetime(2026, 1, 1)})
+        model(**{**values, "model_dump": values["model_dump"].replace(tzinfo=None)})
     assert "TIMESTAMP WITH TIME ZONE" in artifacts(contract)["postgresql/schema.sql"]
 
 

@@ -4,8 +4,9 @@ The documentation lifecycle keeps product intent, future work, and available beh
 
 ## Choose the work contract
 
-- For a named plan task, read the owning specification and current-state page, verify its
-  prerequisites, and open a [task record](../impl/records/README.md) before implementation.
+- For a named plan task, run `make plan-task TASK=<id>`, which prints the task and its owning
+  specification section. Read the current-state page, verify the prerequisites, and open a
+  [task record](../impl/records/README.md) before implementation.
 - For an ordinary fix or maintenance request, use the request and the existing specification as
   the contract. Create a record when the work needs a durable handoff.
 - Before opening a research task, check the
@@ -185,6 +186,26 @@ Copy the [record template](../impl/records/template.md), add the new file to the
 sequence order, and advance the next unused sequence in the same change. Keep each assigned
 number for the life of its record. The index (`README.md`) and `template.md` are unnumbered.
 
+## Failure cases
+
+A planned task that changes code under `src/` or `scripts/` lists its failure cases in the task
+record before coding. Read the task, its specification section and the code it touches first. Give
+each area at least one concrete case with the promised result and the test that shows it, or one
+line on why it does not apply:
+
+- **Order and time.** Input arrives reordered, late, twice or at the same time.
+- **Recovery.** The work is interrupted, retried, rerun or rebuilt.
+- **Bad input.** Data is empty, partial, malformed or oversized.
+- **Scale.** The history or the batch grows, and work repeats over all of it.
+
+Take the promised result from the task or the specification. If neither gives one, settle it before
+coding, and ask the owner when it changes a product promise. Write these tests first and check that
+each one fails for the expected reason. A case that the current code already handles keeps its test.
+Add cases found during implementation to the list.
+
+The [task review](task-review.md) checks the same areas without reading the list, so the list does
+not replace it.
+
 ## Completion transition
 
 Before reporting completion:
@@ -192,18 +213,20 @@ Before reporting completion:
 1. Capture the initial counts with `make plan-status` before editing the plan.
 2. Run the declared acceptance checks. Record exact commands, results, and any outstanding gate.
    A declared research negative can satisfy acceptance when the evidence supports it.
-3. Update current-state docs with interfaces, locations, verification methods, and durable findings.
-4. For a research task that closes negative, add its section to the
+3. For a task that changes code, run the [task review](task-review.md) in a fresh subagent and
+   resolve its findings while the task is still in the plan.
+4. Update current-state docs with interfaces, locations, verification methods, and durable findings.
+5. For a research task that closes negative, add its section to the
    [closed-research register](../impl/future-research.md) in the same change that removes the task
    from the plan, and link the section from the record. A task that reopened a closed question
    rewrites or removes that section as described in [Closed research](#closed-research).
-5. Remove the accepted task and its ID from downstream `Requires` fields. Refresh the
+6. Remove the accepted task and its ID from downstream `Requires` fields. Refresh the
    `Human prerequisites` lists of affected agent tasks using their remaining dependency chains.
    Add links to current facts in `Dependencies` where useful. Mark a newly available capability
    `shipped` and link its current documentation.
-6. Run `make ci` on the resulting tree, including documentation links and spec-plan integrity.
+7. Run `make ci` on the resulting tree, including Markdown lint and spec-plan integrity.
    Capture the final counts and close the record when all gates pass.
-7. Review the diff and report verification, count changes, affected capabilities, and open gates.
+8. Review the diff and report verification, count changes, affected capabilities, and open gates.
 
 Keep routine run evidence in the record and durable implementation facts in current state.
 

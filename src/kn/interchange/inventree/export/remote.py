@@ -4,8 +4,8 @@ from collections.abc import Iterator, Mapping
 from decimal import Decimal
 from typing import Any
 
-from kn.interchange.inventree.export.build import Remote
 from kn.interchange.inventree.export.model import ORDER
+from kn.interchange.inventree.export.shapes import Remote
 from kn.interchange.inventree.imports.pages import parse
 from kn.interchange.inventree.mapping import FieldMapping, ResourceMapping
 from kn.interchange.inventree.profiles import InventreeProfile

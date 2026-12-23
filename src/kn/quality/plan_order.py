@@ -51,7 +51,7 @@ def _group_findings(tasks: list[Task]) -> list[str]:
 def _audit_findings(group: str, members: list[Task], by_id: dict[str, Task]) -> list[str]:
     findings: list[str] = []
     audit = members[-1]
-    if audit.identifier != f"{group}-implementation-audit":
+    if not audit.is_group_audit:
         findings.append(f"`{group}`: end the group with its implementation audit")
     if any(task.optional != audit.optional for task in members):
         findings.append(f"`{group}`: separate required and optional delivery groups")
