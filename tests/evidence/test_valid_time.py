@@ -120,6 +120,32 @@ def test_a_corrected_schedule_and_a_postponed_change_keep_the_prior_value() -> N
     assert _selected(claims, MID_APR) == "12"
 
 
+def test_a_scheduled_change_with_two_corrections_starts_at_the_earliest_one() -> None:
+    """Every current correction of a scheduled change can start it, as `claims_as_of` reads it."""
+    first = _claim("10", valid_from=JAN, recorded=JAN)
+    scheduled = _successor(first, "12", revision_kind="scheduled", recorded=FEB, valid_from=MAR)
+    postponed = _successor(
+        scheduled,
+        "12",
+        revision_kind="correction",
+        recorded=FEB + timedelta(days=5),
+        valid_from=APR,
+    )
+    backdated = _claim(
+        "11",
+        valid_from=JAN,
+        recorded=FEB + timedelta(days=9),
+        supersedes=scheduled.key,
+        change_kind="changed",
+        revision_kind="correction",
+        source_version_id=scheduled.source_version_id[:-1] + "3",
+    )
+    claims = [first, scheduled, postponed, backdated]
+    assert _selected(claims, MID_FEB) == "11"
+    assert _selected(claims, MID_APR) == "12"
+    assert _selected(list(reversed(claims)), MID_FEB) == "11"
+
+
 def test_a_predecessor_does_not_revive_after_a_scheduled_successor_ends() -> None:
     first = _claim("10", valid_from=JAN, recorded=JAN)
     second = _successor(

@@ -20,6 +20,11 @@ KN_ENVIRONMENT=development make db-rebuild
 registered contract. `satcom_boundary_problems()` refuses a shared table name or field ID.
 `make ci` runs both through `tests/domains/space`. They fail when a reviewed column, type,
 field ID or selection policy differs, or when SATCOM and canonical space share a table or ID.
+The same suite regenerates the contract, its reference catalog and the 13 match profiles from
+the table specs with `kn.domains.space.odcs.contract_document()`, `references_document()` and
+`kn.domains.space.profiles.profile_document()`, and requires the committed bytes. An edit to an
+enum, required flag, presence rule, index, unit or policy parameter therefore fails until
+`write_reviewed()` and `write_profiles()` regenerate the files.
 
 ## Storage contract
 
@@ -64,16 +69,25 @@ is false. A source spacecraft-model row may carry NORAD and COSPAR IDs; those ID
 ## Band, maturity, visibility and weather
 
 `system_band_assignment.ieee_band` is the reviewed derived matrix column. A known frequency
-range uses its center, so a range that crosses a band edge lands in one column. Otherwise the
-stated designation maps to its IEEE letter band. Optical assignments fill `optical`. Lineage
-records `space.ieee-band-v1`. One assignment fills exactly one role-by-band cell.
+range uses its center, so a range that crosses a band edge lands in one column. A center outside
+the reviewed bands, from 3 MHz to 110 GHz, gives `unknown` with method `center_frequency`; the
+stated designation never overrides a known range. A bound of zero or less, or a high bound below
+the low bound, is refused. Without a range the stated designation maps to its IEEE letter band.
+Optical assignments fill `optical`. Lineage records `space.ieee-band-v1`. One assignment fills
+exactly one role-by-band cell. PostgreSQL requires both frequency bounds or neither; `ieee_band`
+and `assignment_cell()` check the rest before a write.
 
 The maturity ladder is `simulation`, `bench`, `field`, `orbital_demonstration` and
-`repeat_operation`. Current and historical-peak assessments stay separate rows.
+`repeat_operation`. Current and historical-peak assessments stay separate rows. The storage key
+is subject, configuration, basis and assessment date, and `maturity_pair_problems()` uses the
+same key, so a failed replication adds a later `current` row and leaves `historical_peak`
+unchanged.
 
 `visibility_statistic` stores geometric visibility. `space_weather_observation` stores observed
-or forecast indices. `space_weather_alert` stores issued watches, warnings, alerts and
-summaries. None of these tables writes coverage or availability.
+or forecast indices. Its key includes `kind` and `issue_time`, so an observation and a forecast
+of one interval, and a later forecast for that interval, are separate rows.
+`space_weather_alert` stores issued watches, warnings, alerts and summaries. None of these tables
+writes coverage or availability.
 
 ## Identity and seeds
 
@@ -89,6 +103,10 @@ Reviewed space seeds add the missing `kb_extension` classes for the new tables. 
 
 `one_of_each()` writes one representative row of every canonical table. The combined
 [model baseline](data-contracts/model-baseline.md) replays those rows with the SATCOM mixture.
+`kn.domains.space.store.write()` inserts rows in the caller's transaction. A repeated row is a
+no-op. A different row under a stored key fails the whole batch with `ValueError`, so a second
+reading never silently replaces or loses the first. PostgreSQL compares the values, so a
+geometry given as EWKT, such as `SRID=4326;POINT(30.5234 50.4501)`, repeats as a no-op.
 The real SATCOM sample keeps model versus individual identity, mass bases, claim qualifiers
 including `min`, `typical`, `max` and `nominal`, financial bases and missing reasons.
 
@@ -96,12 +114,21 @@ including `min`, `typical`, `max` and `nominal`, financial bases and missing rea
 
 - `uv run pytest tests/domains/space`: contract binding, SATCOM boundary, separate fields,
   IEEE placement, maturity bases, derived lineage, SATCOM mixture meanings and seed decisions.
-- `tests/integration/test_space_model.py`: fixture insert, idempotent rewrite, presence and
-  enum refusals on PostgreSQL.
+- `tests/integration/test_space_model.py`: fixture insert, idempotent rewrite, refusal of
+  changed content and of a moved point, a geometry round trip, separate weather observations
+  and forecasts, and presence and enum refusals on PostgreSQL.
 - `make model-baseline`: two rebuilds with one row of every registered table, including the
   29 canonical space tables.
 - `make seed-check`: reviewed space seeds match the staged proposal conversion.
 
 Known limitations: no source loader or fact projection writes canonical space rows yet.
-Match profiles stay uncalibrated. Geometry fixtures currently store null; PostGIS checks still
-apply when a later writer supplies WKT.
+Match profiles stay uncalibrated. Representative fixtures store null geometry; the facility
+round trip covers a point, and PostGIS type, SRID and `ST_IsValid` checks apply to every writer.
+Observation keys such as `observation_id` are free text, so each loader must derive them
+deterministically for a rerun to stay a no-op. Each observation row has one `missing_reason`; a
+reading with one known and one unknown amount keeps the unknown as null without its own reason.
+Database commands log SQLAlchemy's `Did not recognize type 'geometry'` warning and Alembic's
+`Couldn't determine database type` lines for `facility.geometry` and
+`coverage_observation.geometry`. Structural verification compares geometry types and SRIDs
+separately, so the noise hides no drift. Reopen when an operator job needs warning-free
+database output.

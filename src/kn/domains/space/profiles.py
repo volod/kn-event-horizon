@@ -1,10 +1,10 @@
 """Uncalibrated match profiles for canonical space object classes."""
 
-import json
 from pathlib import Path
 from typing import Any
 
-from kn.domains.space.odcs import REVIEWED
+from kn.domains.space.model import Table
+from kn.domains.space.odcs import REVIEWED, encoded
 from kn.domains.space.schema import TABLES, field_id
 from kn.domains.space.vocab import IDENTITY_WEAK
 from kn.quality.project_root import discover_project_root
@@ -55,13 +55,17 @@ def _attribute(table: str, name: str) -> dict[str, Any]:
     }
 
 
+def profile_name(table: Table) -> str:
+    """The reviewed profile file name: the match profile ID without its `identity.` prefix."""
+    if not table.match_profile:
+        raise ValueError(f"{table.name} has no match profile")
+    return table.match_profile.split(".", 1)[1] + ".json"
+
+
 def write_profiles(root: Path | None = None) -> None:
     project = root or discover_project_root()
     directory = project / REVIEWED / "match-profiles"
     directory.mkdir(parents=True, exist_ok=True)
     for table in TABLES:
-        if not table.match_profile:
-            continue
-        name = table.match_profile.split(".", 1)[1] + ".json"
-        payload = json.dumps(profile_document(table.name), ensure_ascii=True, indent=2) + "\n"
-        (directory / name).write_text(payload, encoding="ascii")
+        if table.match_profile:
+            (directory / profile_name(table)).write_bytes(encoded(profile_document(table.name)))

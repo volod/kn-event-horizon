@@ -1,8 +1,10 @@
 """Reviewed IEEE letter-band placement for `system_band_assignment.ieee_band`.
 
 The derived field belongs to the space model. A known frequency range uses its center, so a
-range that crosses a band edge lands in one column. Otherwise the stated designation maps to
-its IEEE letter band. Optical assignments fill the optical column.
+range that crosses a band edge lands in one column; a center outside the reviewed bands is
+`unknown`, and the designation never overrides it. Frequencies must be positive. Without a
+range the stated designation maps to its IEEE letter band. Optical assignments fill the optical
+column.
 """
 
 from decimal import Decimal
@@ -65,12 +67,12 @@ def ieee_band(
     if medium == "optical":
         return "optical", METHOD_OPTICAL
     if low_hz is not None and high_hz is not None:
+        if low_hz <= 0:
+            raise ValueError("frequency range bounds must be positive")
         if high_hz < low_hz:
             raise ValueError("frequency range high bound is below the low bound")
-        center = (low_hz + high_hz) / 2
-        placed = _from_center(center)
-        if placed != "unknown":
-            return placed, METHOD_CENTER
+        # A known range decides alone: a center outside the reviewed bands stays unknown.
+        return _from_center((low_hz + high_hz) / 2), METHOD_CENTER
     if designation:
         mapped = DESIGNATIONS.get(designation.strip().casefold())
         if mapped:

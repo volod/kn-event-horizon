@@ -102,13 +102,14 @@ def write_reviewed(root: Path | None = None) -> None:
     reviewed = project / REVIEWED
     reviewed.mkdir(parents=True, exist_ok=True)
     PACKAGED.mkdir(parents=True, exist_ok=True)
-    contract = _encoded(contract_document())
-    references = _encoded(references_document())
+    contract = encoded(contract_document())
+    references = encoded(references_document())
     (reviewed / "space.odcs.json").write_bytes(contract)
     (reviewed / "references.json").write_bytes(references)
     (PACKAGED / "1.0.0.json").write_bytes(contract)
     (PACKAGED / "references.json").write_bytes(references)
 
 
-def _encoded(value: object) -> bytes:
+def encoded(value: object) -> bytes:
+    """The committed bytes of a reviewed JSON document: ASCII, two-space indent, final newline."""
     return (json.dumps(value, ensure_ascii=True, indent=2) + "\n").encode("ascii")

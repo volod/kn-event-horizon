@@ -115,7 +115,9 @@ keeps latest-recorded supersession: any recorded successor retires its predecess
 explicit valid time a claim is returned only when its own validity covers that instant. A
 `correction` successor, or a successor whose `revision_kind` is null, retires its predecessor at
 every valid time. A `scheduled` successor retires its predecessor only from the `valid_from` of
-the head of its correction chain, so a postponed change leaves the prior value in force. After a
+the head of its correction chain, so a postponed change leaves the prior value in force. When two
+corrections supersede one scheduled claim, each branch ends in its own head and the earliest
+start among them retires the predecessor. After a
 successor's `valid_to` the predecessor does not return. A null validity bound is unknown or open
 and never excludes a row. Fact projection, `facts_current_idx` and current-view readers keep the
 latest-recorded view. Existing development databases need the
@@ -156,15 +158,17 @@ review items and decision events; decision IDs bind the canonical event. The
 returns the fact version, its review items and one explained outcome per evaluated claim, or None
 when no claim is eligible. A `Subject` is a KN ID, stable field ID and canonical condition set; the
 `Context` supplies the rank table, audience, accepted reviews, origin-group decisions and an
-optional redirect resolver.
-Selection evaluates every claim of the subject at once with total orders over claim content, so
-the input or arrival order never changes a value. Without a valid time, claims that a recorded
-claim supersedes are history and are not evaluated. With an explicit `valid_time`, eligibility
-uses the same scheduled-supersession and validity rules as `claims_as_of`, and the validity
-filter runs before ranking, so a future-effective claim from any source cannot win before its
-`valid_from`. `retired` names claims that a claim of another subject superseded, such as a
-correction that moved the value to another condition set. An emptied claim states no value, so
-it may carry another condition set than the predecessor it follows.
+optional redirect resolver. Selection evaluates every claim of the subject at once with total orders
+over claim content, so the input or arrival order never changes a value. Without a valid time,
+claims that a recorded claim supersedes are history and are not evaluated. With an explicit
+`valid_time`, eligibility uses the same scheduled-supersession and validity rules as `claims_as_of`,
+and the validity filter runs before ranking, so a future-effective claim from any source cannot win
+before its `valid_from`. `tests/integration/test_evidence_valid_time.py` checks that `claims_as_of`
+and `select` evaluate the same claims, including a scheduled change with two corrections. `retired`
+names claims that a claim of another subject superseded, such as a correction that moved the value
+to another condition set; they are retired at every valid time, so a caller that selects at a valid
+time passes only keys that a successor has retired by then. An emptied claim states no value, so it
+may carry another condition set than the predecessor it follows.
 
 Ranks come from `kn.evidence.ranking.RankTable.read()`, which reads the reviewed
 [rank table](../../../contracts/core/policies/source-ranks.yaml). A `field_group` override applies
