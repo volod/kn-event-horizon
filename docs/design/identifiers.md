@@ -58,11 +58,8 @@ in for the instant. Every other kind uses layout P. A key input names an embedde
 `kn:<uuid>`, a content key by its text form, and a digest as hex. A record that embeds another key
 is derived after it, in dependency order, within one transaction.
 
-Identifying decimals use the specification's exact grammar. `decimal_text` in
-`src/kn/supply/rows.py`, `src/kn/interchange/export/render.py`, and `src/kn/evidence/lineage.py`
-call `Decimal.normalize()`. It rounds at the context precision of 28 digits, so two distinct
-`NUMERIC(38,18)` values can share a key. `exact-decimal-key-input` replaces them with one exact
-formatter.
+Identifying decimals use the specification's exact grammar through one formatter that never
+rounds, described under [identifying decimals](../impl/current/data-contracts.md#identifying-decimals).
 
 ## Meaning independent of keys
 

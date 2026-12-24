@@ -19,7 +19,7 @@ from pydantic import (
     model_validator,
 )
 
-from kn.contracts.model import LogicalType, canonical
+from kn.contracts.model import LogicalType, canonical, decimal_text
 from kn.contracts.sqlalchemy import INTEGER_MAX, INTEGER_MIN
 from kn.evidence.vocabulary import ReviewKind
 
@@ -75,10 +75,7 @@ class KeyPart(Frozen):
                 raise ValueError("use an exact decimal key") from None
             if not number.is_finite() or abs(number.adjusted()) > 38:
                 raise ValueError("use a finite bounded decimal key")
-            if number.is_zero():
-                return "0"
-            result = format(number, "f")
-            return result.rstrip("0").rstrip(".") if "." in result else result
+            return decimal_text(number)
         return value
 
     def native(self) -> str | int | bool | date | datetime | Decimal:

@@ -2,7 +2,9 @@
 
 from collections.abc import Iterator
 from datetime import datetime, timedelta
+from decimal import Decimal
 
+from kn.contracts.model import decimal_text
 from kn.identity.state import State
 from kn.interchange.inventree.crosswalks import Crosswalk
 from kn.interchange.inventree.imports.batch import Collected
@@ -82,4 +84,18 @@ def _natives(mapping: ResourceMapping) -> Iterator[str]:
 def _text(value: object) -> object:
     if isinstance(value, list):
         return [_text(item) for item in value]
+    if isinstance(value, Decimal):
+        return _decimal(value)
     return value if value is None or isinstance(value, str | bool | int) else str(value)
+
+
+def _decimal(value: Decimal) -> str:
+    try:
+        return decimal_text(value)
+    except ValueError:
+        # Too long to write out. Import ignores it as a value; its exact parts still mark a change.
+        sign, digits, exponent = value.as_tuple()
+        if not isinstance(exponent, int):
+            raise
+        coefficient = "".join(map(str, digits)).rstrip("0")
+        return f"{'-' if sign else ''}{coefficient}E{exponent + len(digits) - len(coefficient)}"

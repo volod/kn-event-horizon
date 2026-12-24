@@ -36,33 +36,35 @@ archive.
 
 ### Compact keys and digest display -- `compact-keys`
 
-#### exact-decimal-key-input
+#### exact-unit-conversion
 
-Two distinct exact decimals can share one key, because the canonical decimal text is rounded before
-hashing.
+A unit conversion rounds a reading at the active decimal context, so two distinct exact readings can
+store one normalized value and share one key.
 
-- Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
+- Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
 - Agent status: CLEAR
-- Dependencies: [Record 0124](records/0124-adhoc-compact-key-study.md) finding F-8. Observed:
-  `decimal_text` in `src/kn/supply/rows.py` calls `Decimal.normalize()`, which rounds at the context
-  precision of 28 digits. `12345678901234567890.123456789012345671` and `...672` both become
-  `12345678901234567890.12345679`. `src/kn/interchange/export/render.py` and
-  `src/kn/evidence/lineage.py` also call `normalize()`. `src/kn/review/targets.py` uses
-  `str(Decimal)` and `src/kn/review/model.py` uses a third rule. Impact: distinct `NUMERIC(38,18)`
-  values in identifying supply parameters and conditions can merge under one key.
-- User-visible outcome: Every identifying decimal uses one exact formatter that never rounds and
-  writes each value in one canonical text.
-- Scope boundary: One shared formatter with the specification's decimal grammar, used in records,
-  supply rows and parameters, lineage, interchange rendering and review targets. It replaces the
-  three rules in place. Keys and review versions that change are not mapped to their earlier values.
-  Non-identifying display formatting is out of scope.
-- Data and artifact paths: `src/kn/`, `tests/`.
-- Execution path: Add a failing regression with the two values above at several context
-  precisions, then route every identifying decimal through the formatter.
-- Acceptance gates: The two values give different canonical text and keys at every context precision.
-  `1.50`, `1.5` and `1.500` give one text, `100.000` gives `100`, and every zero gives `0`. No
-  identifying path calls `Decimal.normalize()` or `str(Decimal)`. `make ci` passes.
-- Documentation target: [Data contracts](current/data-contracts.md).
+- Dependencies: [Record 0132](records/0132-data-contracts-exact-decimal-key-input.md), discovered
+  work D-1. Observed: `Unit.convert` in `src/kn/engine/mapping/units.py` and `_number` in
+  `src/kn/interchange/inventree/imports/wire.py` compute `number * factor + offset` under the
+  ambient context of 28 digits. With the identity rule `V`, `12345678901234567890.123456789012345671`
+  and `...672` both become `12345678901234567890.123456790000000000`, and `NumberValue` accepts the
+  rounded value because it fits the column scale. InvenTree `physical.height` in `nm` turns both
+  into `12345678901.23456789012345679`. The units module promises that a conversion never rounds.
+  Supply parameter `value_min`, `value_typ`, `value_max`, dimension and curve texts, claim normalized
+  numbers, condition comparisons and InvenTree imported quantities use these conversions.
+- User-visible outcome: A conversion is exact at any context precision, or it is refused with the
+  existing rounding diagnostic.
+- Scope boundary: Unit conversion arithmetic in the mapping engine and the InvenTree wire reader,
+  and their callers' refusal paths. Unit tables, rules and the decimal text stay unchanged.
+- Data and artifact paths: `src/kn/engine/mapping/`, `src/kn/supply/`,
+  `src/kn/interchange/inventree/imports/`, `tests/`.
+- Execution path: Add a failing regression with the two values above through the identity rule and
+  a scaling rule at context precisions 1, 6, 28 and 60, in both conversion paths. Then route both
+  through one conversion that cannot round silently.
+- Acceptance gates: The two values give distinct normalized numbers, parameter value texts,
+  observation keys and InvenTree wire values at every context precision. A conversion whose exact
+  result exceeds the claim scale is refused as before. `make ci` passes.
+- Documentation target: [Evidence model](current/evidence-model.md).
 
 #### uuid7-integer-timestamp
 
@@ -166,7 +168,7 @@ renamed column changes them. Foreign keys compare these wide text values.
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
 - Execution stage: MODEL
-- Requires: `exact-decimal-key-input`
+- Requires: `exact-unit-conversion`
 - Dependencies: The published kn-ontology `v3.1.0`, which book-ocr `v3.1.0` and KN's development
   dependency already pin. [Record 0126](records/0126-adhoc-book-ocr-v3-1-repin.md) checked its
   `archive` recipe type with KN archive IDs, and its registry with KN kinds over the book-ocr
@@ -326,7 +328,7 @@ leaves.
 
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
-- Requires: `exact-decimal-key-input`, `uuid7-integer-timestamp`, `identity-reference-check-scale`,
+- Requires: `exact-unit-conversion`, `uuid7-integer-timestamp`, `identity-reference-check-scale`,
   `key-independent-tie-breaks`, `compact-key-adoption`, `internal-surrogate-evaluation`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.

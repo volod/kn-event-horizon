@@ -27,11 +27,6 @@ def _amount(value: Decimal) -> Decimal:
     return exact(value, NUMBER_SCALE, NUMBER_INTEGER_DIGITS)
 
 
-def decimal_text(value: Decimal) -> str:
-    """The shortest exact text of a decimal for canonical JSON, without padded zeros."""
-    return format(value.normalize(), "f")
-
-
 # An exact decimal that PostgreSQL stores unchanged; never a float.
 Amount = Annotated[Decimal, Field(strict=True), AfterValidator(_amount)]
 NonNegativeAmount = Annotated[Decimal, Field(strict=True, ge=0), AfterValidator(_amount)]
