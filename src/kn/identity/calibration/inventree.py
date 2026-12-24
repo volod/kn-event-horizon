@@ -23,7 +23,7 @@ def samples_from_archive(
     except ArchiveError:
         return ()
     latest = _latest_imports(found, source_ids)
-    for source_id, (_at, run_id) in sorted(latest.items()):
+    for source_id, run_id in sorted(latest.items()):
         key = next(
             manifest.batch
             for _directory, manifest in found
@@ -42,8 +42,9 @@ def samples_from_archive(
 
 def _latest_imports(
     found: Sequence[tuple[Path, Manifest]], source_ids: frozenset[str] | None
-) -> dict[str, tuple[datetime, str]]:
-    latest: dict[str, tuple[datetime, str]] = {}
+) -> dict[str, str]:
+    """Each source's import that captured last, then started last; a run ID never decides."""
+    latest: dict[str, tuple[tuple[datetime, datetime], list[str]]] = {}
     for _directory, manifest in found:
         batch = manifest.batch
         if batch.batch_id != IMPORT_BATCH:
@@ -51,7 +52,12 @@ def _latest_imports(
         if source_ids is not None and batch.source_id not in source_ids:
             continue
         previous = latest.get(batch.source_id)
-        stamp = (manifest.last_capture_at, batch.run_id)
-        if previous is None or stamp > previous:
-            latest[batch.source_id] = stamp
-    return latest
+        times = (manifest.last_capture_at, manifest.first_capture_at)
+        if previous is None or times > previous[0]:
+            latest[batch.source_id] = (times, [batch.run_id])
+        elif times == previous[0]:
+            previous[1].append(batch.run_id)
+    shared = sorted(source_id for source_id, (_, run_ids) in latest.items() if len(run_ids) > 1)
+    if shared:
+        raise ValueError(f"the newest archived imports of {shared[0]} share their capture times")
+    return {source_id: run_ids[0] for source_id, (_, run_ids) in latest.items()}

@@ -13,7 +13,8 @@ from kn.evidence.vocabulary import AssertionType, EvidenceClass, LocatorKind, Re
 from kn.identity.model import FieldHash, ItemHash, SourceKey, Version, item_hash_digest
 from kn.review.model import Digest, Frozen, Instant, Text, digest
 
-# Versions of one record order by this basis, then by fetch time, then by version text.
+# Versions of one record order by this basis, then by fetch time, then by journal position. Except
+# under `fetch`, the version text that the source stated comes before the journal position.
 type Ordering = Literal["version", "updated", "fetch"]
 _NUMERIC = re.compile(r"[0-9]+")
 _TIMES = {"event", "published", "valid_from", "valid_to"}

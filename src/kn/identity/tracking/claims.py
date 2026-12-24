@@ -1,5 +1,6 @@
 """Claims and confirmations that a planned change set implies."""
 
+from collections.abc import Sequence
 from typing import Protocol
 
 from kn.evidence.model import Claim, Confirmation
@@ -22,10 +23,10 @@ CLAIM_KINDS: dict[Change, ChangeKind] = {
 
 
 class ClaimIndex(Protocol):
-    def claim(
+    def stored_claims(
         self, record_id: str, field_id: str, version_id: str, item_key: str | None
-    ) -> str | None:
-        """The stored claim a record version made for a scalar field or set member."""
+    ) -> Sequence[str]:
+        """Every stored claim a record version made for a scalar field or set member."""
         ...
 
 
@@ -60,10 +61,7 @@ def evidence_rows(
             continue
         if change.change not in CLAIM_KINDS:
             continue
-        if (
-            claims.claim(record_id, change.field_id, tracked.version_id, change.item_key)
-            is not None
-        ):
+        if _stored(claims, record_id, change, tracked.version_id) is not None:
             continue
         item = removals[change.field_id] if change.change == "removed" else stated[change.slot]
         result.append(_claim(tracked, delivery, claims, change, item, recorded_at))
@@ -109,9 +107,17 @@ def _claim(
     )
 
 
+def _stored(claims: ClaimIndex, record_id: str, change: FieldChange, version_id: str) -> str | None:
+    """The one claim a version made for a slot; tracking writes no second one, so two are refused."""
+    keys = claims.stored_claims(record_id, change.field_id, version_id, change.item_key)
+    if len(keys) > 1:
+        raise ValueError(f"a record version holds several claims for {change.field_id}")
+    return keys[0] if keys else None
+
+
 def _previous(claims: ClaimIndex, record_id: str, change: FieldChange, baseline: Fields) -> str:
     known = baseline.previous(change)
-    key = claims.claim(record_id, change.field_id, known.version_id, change.item_key)
+    key = _stored(claims, record_id, change, known.version_id)
     if key is None:
         raise ValueError(
             f"the record's previous claim for {change.field_id} is missing; "

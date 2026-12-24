@@ -3,12 +3,14 @@
 Readings never overwrite each other. Within one series (an offer's price break, stock kind or
 lead time) the newest reading known at the as-of time is the candidate. It is `current` while its
 age is within the freshness threshold and `stale` past it, with its age, never current. Older
-readings are `superseded`. The threshold is the source's own, as its monitoring schedule declares
+readings are `superseded`. Readings that share the newest observed time and state the same content
+share that label. When they state different content, no declared rule prefers one, so each of them
+is a `conflict` until a later reading settles the series. The threshold is the source's own, as its monitoring schedule declares
 it, or else the field's `kn.updatePolicy` freshness in the supply contract.
 """
 
 from collections import defaultdict
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from datetime import datetime
 from typing import Literal
 
@@ -16,7 +18,7 @@ from kn.review.model import Frozen, utc
 from kn.supply.contract import policies, supply_contract
 from kn.supply.observations import LeadTime, PriceBreak, SeriesRow, StockReading
 
-type Freshness = Literal["current", "stale", "superseded"]
+type Freshness = Literal["current", "stale", "superseded", "conflict"]
 # The field whose selection policy declares each series' default freshness threshold.
 POLICY_FIELDS: Mapping[type[SeriesRow], str] = {
     PriceBreak: "price.unit_price",
@@ -47,16 +49,27 @@ def label(
     for reading in readings:
         if reading.observed_at <= moment and reading.recorded_at <= moment:
             series[reading.series_key()].append(reading)
-    labelled: list[Labelled] = []
-    for rows in series.values():
-        rows.sort(key=lambda row: (row.observed_at, row.key))
-        newest = rows[-1]
-        for row in rows:
-            age = int((moment - row.observed_at).total_seconds())
-            threshold = (thresholds or {}).get(row.source_id, default_freshness(type(row)))
-            state: Freshness = (
-                "superseded" if row is not newest else "current" if age <= threshold else "stale"
-            )
-            labelled.append(Labelled(reading=row, label=state, age_seconds=age))
+    labelled = [
+        item for rows in series.values() for item in _labelled(rows, moment, thresholds or {})
+    ]
+    # The key only fixes the output order of readings observed together.
     labelled.sort(key=lambda item: (item.reading.observed_at, item.reading.key))
     return tuple(labelled)
+
+
+def _labelled(
+    rows: list[SeriesRow], moment: datetime, thresholds: Mapping[str, int]
+) -> Iterator[Labelled]:
+    """The labels of one series; its newest observed time holds one statement or a conflict."""
+    newest = max(row.observed_at for row in rows)
+    latest = [row.content() for row in rows if row.observed_at == newest]
+    conflicting = any(content != latest[0] for content in latest)
+    for row in rows:
+        age = int((moment - row.observed_at).total_seconds())
+        threshold = thresholds.get(row.source_id, default_freshness(type(row)))
+        state: Freshness = "current" if age <= threshold else "stale"
+        if row.observed_at < newest:
+            state = "superseded"
+        elif conflicting:
+            state = "conflict"
+        yield Labelled(reading=row, label=state, age_seconds=age)

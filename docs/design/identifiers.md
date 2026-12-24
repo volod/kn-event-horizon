@@ -63,19 +63,21 @@ rounds, described under [identifying decimals](../impl/current/data-contracts.md
 
 ## Meaning independent of keys
 
-No KN decision compares keys, directly or indirectly. These current uses decide meaning from keys
-and are replaced by `key-independent-tie-breaks`:
+No KN decision compares keys, directly or indirectly. A key only fixes the order of output. Evidence,
+supply, review and identity code decide ties by these rules:
 
-| Code | Use of the key |
+| Decision | Rule |
 | --- | --- |
-| `src/kn/evidence/supersession.py` | Correction successor by `(recorded_at, key)` |
-| `src/kn/supply/series.py`, `src/kn/supply/declarations.py` | Current reading and declaration by `(observed_at, key)` |
-| `src/kn/evidence/candidates.py` | Candidate order ending in the claim key, used while building tolerance groups |
-| `src/kn/identity/tracking/writer.py` | Preceding claim by `ORDER BY claim_key LIMIT 1` |
-| `src/kn/identity/tracking/changes.py`, `src/kn/identity/tracking/delivery.py` | Version order by text, with the fetch ID as the fallback version |
+| Correction successors of one claim | Every branch head counts, and the earliest start retires the predecessor |
+| Claims of equal rank, review and data time | The declared tie-break over what the claims state, then journal position, in `src/kn/evidence/ties.py` |
+| Supply readings or declared origins at one observed time | Equal content agrees, and different content is a conflict |
+| Preceding claim of a record version | The version's only claim for the field or set member; several are refused |
+| Record versions at one time | The version text where the source declares an order, then journal position |
 
-The replaced rules are not kept. Their fixtures give the same outcomes under any key scheme, and
-those outcomes are the key-independent baseline that `compact-key-adoption` compares against.
+The fixtures in the `test_key_independence.py` files give the same outcomes under any key scheme.
+Those outcomes are the key-independent baseline that `compact-key-adoption` compares against.
+Interchange export and archive replay still decide some ties by key, which
+`interchange-key-independent-order` replaces.
 
 ## PostgreSQL
 
@@ -220,7 +222,7 @@ the specification that KN owns, to tests.
 | Two `NUMERIC(38,18)` values that differ in the 38th digit | Different keys |
 | Two corrections recorded at the same instant | The declared rule or an explicit conflict decides, never the key |
 | Values `0, 1, 2` with tolerance 1 in candidate grouping | Grouping invariant under key substitution |
-| A preceding claim chosen by key order | Replaced by a declared rule |
+| Several claims of one record version for one field | Refused by name; no key order picks one |
 | Two KN IDs merged | Claim keys keep the KN ID they were derived with; reads follow the redirect |
 | Evidence withdrawn, then the same content captured again | The new capture derives its own keys and stays ineligible until every applicable suppression scope allows it |
 | A purged claim without full content | Keeps its stored key; no other key is derived from it |

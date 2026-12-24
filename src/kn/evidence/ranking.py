@@ -6,7 +6,7 @@ an unlisted source is `unranked`. Claims a review decision accepted rank as `own
 Signals and AI candidates are never eligible, whatever the field's minimums say.
 """
 
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -161,13 +161,17 @@ type Resolve = Callable[[str], tuple[str, ...]]
 
 @dataclass(frozen=True)
 class Context:
-    """Ranks, audience, reviews and origins; `resolve` maps a KN ID to its terminal successors."""
+    """Ranks, audience, reviews and origins; `resolve` maps a KN ID to its terminal successors.
+
+    `positions` gives the journal position of each record version, which orders equal claims.
+    """
 
     ranks: RankTable = field(default_factory=RankTable)
     audience: Audience = field(default_factory=Audience)
     reviews: Reviews = field(default_factory=Reviews)
     origins: Origins = field(default_factory=Origins)
     resolve: Resolve | None = None
+    positions: Mapping[str, int] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -180,6 +184,8 @@ class Assessed:
     table_rank: Rank
     reviewed: bool
     exclusion: Exclusion | None
+    # Where the identity journal holds the claim's record version; None when it is not there.
+    position: int | None = None
 
     @property
     def key(self) -> str:
@@ -222,7 +228,15 @@ def _assess(claim: Claim, policy: UpdatePolicy, context: Context) -> Assessed:
     )
     exclusion = _exclusion(claim, criteria, policy, context)
     value = _survivor(claim.value, context.resolve)
-    return Assessed(claim, value, criteria, table_rank, reviewed, exclusion)
+    return Assessed(
+        claim,
+        value,
+        criteria,
+        table_rank,
+        reviewed,
+        exclusion,
+        context.positions.get(claim.source_version_id),
+    )
 
 
 def _survivor(value: Value, resolve: Resolve | None) -> Value:

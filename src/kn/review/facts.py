@@ -59,7 +59,9 @@ def refresh(
     grouped, _ = subjects(stored, state.resolve, split_owner=partial(fragment_successor, state))
     superseded = successors(stored)
     reviews = accepted_reviews(applied(connection))
-    context = Context(ranks=RankTable.read(), reviews=reviews, resolve=state.resolve)
+    context = Context(
+        ranks=RankTable.read(), reviews=reviews, resolve=state.resolve, positions=state.positions
+    )
     for subject, values in grouped.items():
         policy = policies.get(subject.field_id)
         if policy is not None and (scope is None or (subject.kn_id, subject.field_id) in scope):

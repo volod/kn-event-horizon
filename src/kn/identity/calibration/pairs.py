@@ -26,13 +26,14 @@ UNBLOCKED_NEIGHBOURS = 4
 
 
 def latest(samples: Iterable[Sample]) -> tuple[Sample, ...]:
+    """The newest sample of each record; of samples observed together, the last one listed.
+
+    A record without a source version holds a fetch ID there, so the version text never decides.
+    """
     chosen: dict[str, Sample] = {}
     for item in samples:
         previous = chosen.get(item.record_id)
-        if previous is None or (item.observed_at, item.version) >= (
-            previous.observed_at,
-            previous.version,
-        ):
+        if previous is None or item.observed_at >= previous.observed_at:
             chosen[item.record_id] = item
     return tuple(chosen[key] for key in sorted(chosen))
 

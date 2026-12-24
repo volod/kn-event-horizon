@@ -11,7 +11,7 @@ flagged.
 from dataclasses import dataclass, field
 from typing import Literal
 
-from kn.evidence.candidates import Candidate, agree, difference, group, outranks, rank
+from kn.evidence.candidates import Candidate, agree, difference, group, order, outranks, rank
 from kn.evidence.model import Claim
 from kn.evidence.modes import Opened, Plan, accumulate, fixed, ranked
 from kn.evidence.policy import UpdatePolicy
@@ -70,8 +70,10 @@ def _empties(
     policy: UpdatePolicy,
     context: Context,
 ) -> _Empties:
+    """Effects in claim order, so the strongest empty claim explains a cleared or held field."""
     result = _Empties()
-    for empty in (item for item in visible if item.empty):
+    empties = [item for item in visible if item.empty]
+    for empty in sorted(empties, key=lambda item: order(item, policy)):
         retracted = _predecessor(empty, known, policy, context)
         effect, criterion = _effect(empty, leader, retracted, policy)
         if effect in {"restore", "hold"}:

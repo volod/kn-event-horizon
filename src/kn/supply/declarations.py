@@ -12,7 +12,7 @@ from typing import Any, ClassVar, Literal, Self
 from pydantic import model_validator
 
 from kn.identity.model import KnId
-from kn.review.model import Text
+from kn.review.model import Frozen, Text
 from kn.supply.rows import Country, Declared, PartialDate
 
 type LifecycleStatus = Literal[
@@ -159,20 +159,31 @@ class OrganizationControl(Declared):
         }
 
 
+class DeclaredOrigin(Frozen):
+    """The origin that the newest declarations state, or the countries on which they differ."""
+
+    country: Country | None = None
+    conflicting: tuple[Country, ...] = ()
+
+
 def declared_origin(
     declarations: Iterable[TradeDeclaration], subject_kn_id: str, jurisdiction: str
-) -> str | None:
-    """The newest declared country of origin in one jurisdiction; None when none is declared.
+) -> DeclaredOrigin:
+    """The newest declared country of origin in one jurisdiction.
 
     Only declarations count. An organization's legal seat, a brand or a distributor's region is
-    never read, so an undeclared origin stays unknown.
+    never read, so an undeclared origin stays unknown. Declarations that share the newest observed
+    time and name different countries are a conflict, and none of them is the origin.
     """
     stated = [
-        item
+        (item.observed_at, item.country_of_origin)
         for item in declarations
         if item.subject_kn_id == subject_kn_id
         and item.jurisdiction == jurisdiction
         and item.country_of_origin is not None
     ]
-    newest = max(stated, key=lambda item: (item.observed_at, item.key), default=None)
-    return None if newest is None else newest.country_of_origin
+    newest = max((at for at, _ in stated), default=None)
+    countries = tuple(sorted({country for at, country in stated if at == newest}))
+    if len(countries) == 1:
+        return DeclaredOrigin(country=countries[0])
+    return DeclaredOrigin(conflicting=countries)

@@ -229,6 +229,23 @@ A candidate ranks by its best claim, so repetition and confirmations add no rank
 strength a reviewed claim represents its candidate. Object values follow merge redirects before
 they are compared.
 
+No selection compares keys. Claims that rank, review and data time leave equal follow the declared
+tie-break of `kn.evidence.ties`: the lowest value (a number within its unit, otherwise the text),
+then the source ID, the newest observed time, the rest of the statement, such as its original value,
+stated times and origin URI, then the journal position of the claim's record version, and the
+locator within one version. Claim keys, KN IDs, version IDs, record keys, digests, archive IDs and
+recording times take no part: a package import builds record keys, version names and locators from
+the producer's keys, so none of them orders claims of different versions. The tie-break decides
+which agreeing claim a fact cites, how a tolerance chain is grouped and the order in which tied
+candidates are shown, and it never settles a conflict: at tolerance 1, equal-rank values `0`, `1`
+and `2` give the groups `0, 1` and `2`, which conflict under `priority` and are two members under
+`accumulate`. The strongest empty claim, in the same order, explains a cleared or held field. Fact
+refresh passes the journal positions as `Context.positions`. Two cases leave claims interchangeable,
+and the fact cites one of them: claims with equal statements selected without positions, and
+different objects that one version states with the same locator and original value.
+`tests/evidence/test_key_independence.py` reruns selections with every key replaced and checks the
+same outcomes.
+
 | Mode | Rule as implemented |
 | --- | --- |
 | `priority` | Declared `priorityCriteria` order of source rank and evidence class. Data time decides tied candidates only when one source states all of them and every time is known. Otherwise the tie is a `conflict` with a `fact_conflict` item and no selected claim. |
@@ -255,7 +272,8 @@ Verification is `disputed` for an open conflict, fixed change or empty-claim rev
 the selected claim is the one an accepted review chose, `corroborated` for support from two or more
 independent origins, and `unreviewed` otherwise. Source labels and human verification timestamps
 never rank, verify or resolve a claim. Applied review outcomes give each claim the time of the
-latest active decision about it, whatever order storage returns the events in. A claim rejected in
+latest active decision about it, whatever order storage returns the events in and whatever their
+IDs are. A claim rejected in
 one review item stays ineligible, even if another item later accepts it, until that rejection is
 revoked or superseded.
 

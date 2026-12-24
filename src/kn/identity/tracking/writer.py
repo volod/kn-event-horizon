@@ -1,6 +1,6 @@
 """Durable entry point: journal the version and change set, then write claims in one transaction."""
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -33,22 +33,17 @@ class SqlClaims:
         self.connection = connection
         self.table = table
 
-    def claim(
+    def stored_claims(
         self, record_id: str, field_id: str, version_id: str, item_key: str | None
-    ) -> str | None:
+    ) -> Sequence[str]:
         table = self.table
-        query = (
-            sa.select(table.c.claim_key)
-            .where(
-                table.c.source_version_id == version_id,
-                table.c.record_id == record_id,
-                table.c.field_id == field_id,
-                table.c.source_item_key == item_key,
-            )
-            .order_by(table.c.claim_key)
-            .limit(1)
+        query = sa.select(table.c.claim_key).where(
+            table.c.source_version_id == version_id,
+            table.c.record_id == record_id,
+            table.c.field_id == field_id,
+            table.c.source_item_key == item_key,
         )
-        return self.connection.scalar(query)
+        return self.connection.scalars(query).all()
 
 
 def track(

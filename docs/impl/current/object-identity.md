@@ -279,14 +279,18 @@ fields a record states, with null, blank, empty list and empty object values mar
 updated time field, and `fetch` otherwise.
 
 Versions of one record order by the numeric source version or the source updated time, then fetch
-time, then version text. A source without a version gets one version per fetch. Each field hash
-covers the typed value, original value, original unit, conditions and any stated times with their
-precision. A `scheduled` revision kind is part of that hash; `correction` and an omitted kind
-hash alike. An empty statement hashes alike whatever its original text. A set member key hashes
-its normalized typed value and conditions. Original text, unit conversion rule, times and locators
-do not affect member identity. Each set hash binds the ordered list of member keys and their
-reading hashes, so source list order has no effect. Partial versions compare stated fields or
-members with their latest claims:
+time, then the version text that the source stated, then journal position. Under `fetch` ordering
+the version text takes no part, because it is a name that KN gave: a fetch ID, or for a package
+import a digest. Two such versions at one instant follow the journal. Under `updated` ordering, a
+stated version comes after an unversioned one. A record version holds at most one claim per field
+and set member. If the evidence tables hold several, the delivery is refused before the journal
+changes. Each field hash covers the typed value, original value, original unit, conditions and any
+stated times with their precision. A `scheduled` revision kind is part of that hash; `correction`
+and an omitted kind hash alike. An empty statement hashes alike whatever its original text. A set
+member key hashes its normalized typed value and conditions. Original text, unit conversion rule,
+times and locators do not affect member identity. Each set hash binds the ordered list of member
+keys and their reading hashes, so source list order has no effect. Partial versions compare stated
+fields or members with their latest claims:
 
 | Class | Condition | Evidence rows |
 | --- | --- | --- |

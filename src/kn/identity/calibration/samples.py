@@ -47,7 +47,8 @@ def samples_from_state(state: State) -> tuple[Sample, ...]:
         versions = [state.versions[key] for key in state.record_versions.get(record.record_id, ())]
         if not versions:
             continue
-        latest = max(versions, key=lambda item: (item.observed_at, item.version))
+        # Versions observed together keep their journal order: the last one is the latest.
+        latest = max(reversed(versions), key=lambda item: item.observed_at)
         owner = state.resolve(holding.kn_id)[0]
         attributes, identifiers = _holdings(state, owner, record)
         if owner in scored:

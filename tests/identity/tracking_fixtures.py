@@ -89,18 +89,15 @@ class MemoryClaims:
         self.claims: dict[str, Claim] = {}
         self.confirmations: dict[str, Confirmation] = {}
 
-    def claim(
+    def stored_claims(
         self, record_id: str, field_id: str, version_id: str, item_key: str | None
-    ) -> str | None:
-        return next(
-            (
-                key
-                for key, item in sorted(self.claims.items())
-                if (item.record_id, item.field_id, item.source_version_id, item.source_item_key)
-                == (record_id, field_id, version_id, item_key)
-            ),
-            None,
-        )
+    ) -> list[str]:
+        return [
+            key
+            for key, item in self.claims.items()
+            if (item.record_id, item.field_id, item.source_version_id, item.source_item_key)
+            == (record_id, field_id, version_id, item_key)
+        ]
 
     def store(self, rows: tuple[Record, ...]) -> int:
         added = 0

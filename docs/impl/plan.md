@@ -67,6 +67,66 @@ Some selections break ties by key value, so a change of key scheme would change 
 - Documentation target: [Evidence model](current/evidence-model.md) and
   [Part and supply model](current/part-supply-model.md).
 
+#### interchange-key-independent-order
+
+An export or a first load can pick a different value for the same data when keys change, because
+some ties are still broken by a record ID, an event ID, a fact key or a fetch ID.
+
+- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
+- Agent status: CLEAR
+- Dependencies: [Record 0138](records/0138-evidence-model-key-independent-tie-breaks.md), discovered
+  work D-1 and D-2, and the replay order rule of the
+  [identifier design](../design/identifiers.md#lake-files). Observed:
+  - `_later` in `src/kn/interchange/export/observations.py` picks the greater `record_id` when two
+    current statements share their change time.
+  - `_rows` in `src/kn/interchange/export/query.py` orders `identity.attributes` by event ID, and
+    `_table_attributes` keeps the last row, so an older reading can be exported.
+  - `_object_fields` in `src/kn/interchange/inventree/export/choose.py` keeps the last reading of a
+    field, and readings of one field under several condition sets arrive in `fact_key` order.
+  - `iter_metadata` in `src/kn/archive/__init__.py`, `LedgerRow.order` and `kn.archive.ledger` order
+    captures of one instant by fetch ID. `_groups` in `src/kn/interchange/import_load.py` orders
+    deliveries by version text, which can be a fetch ID.
+- User-visible outcome: Exports, replays and first loads give the same values under any key scheme,
+  and a tie that no rule decides is reported.
+- Scope boundary: Every selection or load order that decides meaning from a key in the interchange,
+  archive, engine and book code. Sorting by key for deterministic output stays.
+- Data and artifact paths: `src/kn/interchange/`, `src/kn/archive/`, `src/kn/engine/`,
+  `src/kn/books/`, `tests/`.
+- Execution path: Add failing fixtures for each observed case and rerun them under replaced keys
+  with `tests/key_schemes.py`. Search the scoped packages for further uses. Then give each a declared
+  rule, a causal order or an explicit conflict, and give archive replay a declared capture order.
+- Acceptance gates: Every fixture gives the same exported values, conflicts and current versions
+  under the original and the replaced keys. Archive-only and ledger-backed replay give the same order
+  for captures of one instant. A search for key comparisons in the scoped packages finds only output
+  ordering. `make ci` passes.
+- Documentation target: [Data interchange](current/data-interchange.md) and
+  [Raw archive](current/raw-archive.md).
+
+#### same-instant-fact-projection
+
+A second value of a record that was fetched at the same instant as the first cannot be loaded.
+
+- Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
+- Agent status: CLEAR
+- Dependencies: [Record 0138](records/0138-evidence-model-key-independent-tie-breaks.md), discovered
+  work D-4. Observed: claims are recorded at their fetch time, so that a replay reproduces them. The
+  history then selects both claims at one instant, the fact version stored by the first load is not
+  in it, and `write` in `src/kn/evidence/projection.py` refuses with "stored fact versions differ
+  from the projection". The journal already holds the new version by then.
+- User-visible outcome: A package that corrects a value of the same capture, and two captures of one
+  record at one instant, load and give the later journaled value, as a rebuild would.
+- Scope boundary: Fact history and its stored versions for claims recorded at one instant. A stored
+  version that no claim or decision explains is still refused.
+- Data and artifact paths: `src/kn/evidence/projection.py`, `src/kn/review/facts.py`,
+  `src/kn/engine/loader.py`, `tests/evidence/`, `tests/integration/`.
+- Execution path: Add failing database tests that load two values with one fetch time in two loads,
+  through the engine and through two packages. Decide how a history represents an instant whose
+  selection changed between loads, then change the projection.
+- Acceptance gates: Both loads succeed, the current fact is the later journaled value, and a rebuild
+  gives the same facts and versions. Knowledge history never shows two versions of a fact in force at
+  one instant. A stored version that the claims do not explain is refused. `make ci` passes.
+- Documentation target: [Evidence model](current/evidence-model.md).
+
 #### out-of-range-instants
 
 A timestamp whose UTC value falls outside the calendar crashes a command with a traceback instead of
@@ -222,7 +282,8 @@ reference is two to four times wider than needed, and a misplaced reference goes
 
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
-- Requires: `compact-key-contract`, `key-independent-tie-breaks`
+- Requires: `compact-key-contract`, `key-independent-tie-breaks`,
+  `interchange-key-independent-order`
 - Dependencies: [Record 0124](records/0124-adhoc-compact-key-study.md). KN has no release and no
   data to keep, so the switch replaces the 64-hex forms and leaves no reader of them.
 - User-visible outcome: Every registered schema stores keys as native `uuid` and digests as 32
@@ -323,8 +384,10 @@ leaves.
 
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
-- Requires: `key-independent-tie-breaks`, `out-of-range-instants`, `record-index-check`,
-  `batch-reference-check-cost`, `compact-key-adoption`, `internal-surrogate-evaluation`
+- Requires: `key-independent-tie-breaks`, `interchange-key-independent-order`,
+  `same-instant-fact-projection`,
+  `out-of-range-instants`, `record-index-check`, `batch-reference-check-cost`,
+  `compact-key-adoption`, `internal-surrogate-evaluation`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Key and digest roles are verified end to end, and every finding has a
