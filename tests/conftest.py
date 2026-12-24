@@ -89,6 +89,12 @@ def isolate_integration_archive(
         monkeypatch.setenv("KN_RAW_INDEX_DIR", "")
 
 
+@pytest.fixture(autouse=True)
+def default_diagnostic_level(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Run `kn` at its default diagnostic level; a local .env may set LOG_LEVEL."""
+    monkeypatch.delenv("LOG_LEVEL", raising=False)
+
+
 @pytest.fixture(scope="session")
 def integration_database() -> Iterator[IntegrationDatabase]:
     """This process's database, checked once per session. Skips when none is configured.

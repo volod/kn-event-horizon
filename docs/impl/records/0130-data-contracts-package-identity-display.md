@@ -79,7 +79,7 @@ prefix; `--json` kept `snapshot_identity` whole.
 
 | Note and evidence | Outcome |
 | --- | --- |
-| Domain INFO logs share stderr with operator lines, because `kn.cli.main` configures the root logger at INFO with `%(message)s`. A repeated real book import printed `book package <64 hex> is unchanged` (from `kn.books.importer`) above the abbreviated `cli.book_ok` line, and under `--json` the same text line preceded the JSON object on stderr. `kn.interchange.export.package` and `kn.interchange.importer` log full package digests the same way. Outside the six templates this task names. Capability: localization (CLI and machine output), book sources | Forward task [`operator-stream-diagnostics`](../plan.md#operator-stream-diagnostics) in `compact-keys` |
+| Domain INFO logs share stderr with operator lines, because `kn.cli.main` configures the root logger at INFO with `%(message)s`. A repeated real book import printed `book package <64 hex> is unchanged` (from `kn.books.importer`) above the abbreviated `cli.book_ok` line, and under `--json` the same text line preceded the JSON object on stderr. `kn.interchange.export.package` and `kn.interchange.importer` log full package digests the same way. Outside the six templates this task names. Capability: localization (CLI and machine output), book sources | Forward task `operator-stream-diagnostics` in `compact-keys`, accepted in [record 0131](0131-localization-operator-stream-diagnostics.md) |
 
 ## Acceptance evidence
 

@@ -29,6 +29,7 @@ from kn.evidence.ranking import DEFAULT_AUDIENCE
 from kn.i18n import Translator
 from kn.i18n.output import render_result
 from kn.i18n.parser import OperatorParser, parse_json_option
+from kn.i18n.stream import SILENT_LEVEL, LogLevelError, diagnostic_level, operator_stream
 from kn.identity import operator
 from kn.identity.calibration.run import calibrate
 from kn.identity.journal import Journal
@@ -283,11 +284,21 @@ def _review_arguments(
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the selected command with English text or machine-readable JSON."""
-    logging.basicConfig(level=logging.INFO, format="%(message)s")
     arguments = list(sys.argv[1:] if argv is None else argv)
     translator = Translator()
     json_output, remaining = parse_json_option(arguments, translator)
     args = build_parser(translator, json_output=json_output).parse_args(remaining)
+    try:
+        level = diagnostic_level(os.environ)
+    except LogLevelError:
+        with operator_stream(SILENT_LEVEL):
+            _report_error(translator.text("cli.log_level_error"), "E_INPUT", json_output)
+        return 1
+    with operator_stream(level):
+        return _execute(args, translator, json_output)
+
+
+def _execute(args: argparse.Namespace, translator: Translator, json_output: bool) -> int:
     try:
         result = _run(args, translator)
     except SQLAlchemyError:

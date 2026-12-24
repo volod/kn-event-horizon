@@ -75,6 +75,7 @@
   "cli.imported": "SATCOM {import_id}: imported; archive {archive}",
   "cli.info": "Project: {distribution} {version} ({package})",
   "cli.info_help": "show the installed project identity",
+  "cli.log_level_error": "E_INPUT: LOG_LEVEL must be DEBUG, INFO, WARNING, ERROR or CRITICAL; WARN and FATAL are aliases.",
   "cli.input_error": "E_INPUT: operation failed; check input files, options, and configuration.",
   "cli.json_help": "emit machine-readable JSON with stable keys",
   "cli.options": "options",

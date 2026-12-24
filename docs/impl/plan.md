@@ -36,34 +36,6 @@ archive.
 
 ### Compact keys and digest display -- `compact-keys`
 
-#### operator-stream-diagnostics
-
-Domain diagnostics print beside operator lines: a repeated book import prints its full
-64-character identity above the abbreviated line, and `--json` stderr then holds a text line before
-the JSON object.
-
-- Serves: `localization` -- [Localization](../design/spec.md#localization)
-- Agent status: CLEAR
-- Dependencies: [Record 0130](records/0130-data-contracts-package-identity-display.md) discovered
-  work. Observed: `kn.cli.main` calls `logging.basicConfig(level=logging.INFO, format="%(message)s")`,
-  so INFO records of domain loggers share stderr with `kn.operator` lines. A repeated
-  `kn --json book import` writes `book package <64 hex> is unchanged` and then the JSON result to
-  stderr. `kn.interchange.export.package` and `kn.interchange.importer` log full package digests
-  the same way, and `.env.example` sets `LOG_LEVEL=INFO`, which `kn` does not read.
-- User-visible outcome: With `--json`, stderr holds exactly one JSON document per command. A human
-  run prints only operator lines at the default level, and domain diagnostics stay available as
-  structured English logs at a level the operator chooses.
-- Scope boundary: The `kn` logging setup and the domain INFO records emitted inside `kn` commands.
-  Operator message text, JSON keys and stored values do not change. No new log store.
-- Data and artifact paths: `src/kn/cli.py`, `src/kn/`, `tests/`.
-- Execution path: Add failing regressions that a repeated `kn --json book import` and a fixture
-  `kn --json interchange export` give stderr that parses as one JSON document, then route domain
-  diagnostics away from the operator stream.
-- Acceptance gates: Both regressions pass. The human repeat of `kn book import` prints exactly its
-  `cli.book_ok` line. A chosen diagnostic level shows the book record as structured English JSON.
-  `make ci` passes.
-- Documentation target: [Localization](current/localization.md).
-
 #### exact-decimal-key-input
 
 Two distinct exact decimals can share one key, because the canonical decimal text is rounded before
@@ -354,9 +326,8 @@ leaves.
 
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
-- Requires: `operator-stream-diagnostics`, `exact-decimal-key-input`, `uuid7-integer-timestamp`,
-  `identity-reference-check-scale`, `key-independent-tie-breaks`, `compact-key-adoption`,
-  `internal-surrogate-evaluation`
+- Requires: `exact-decimal-key-input`, `uuid7-integer-timestamp`, `identity-reference-check-scale`,
+  `key-independent-tie-breaks`, `compact-key-adoption`, `internal-surrogate-evaluation`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Key and digest roles are verified end to end, and every finding has a
