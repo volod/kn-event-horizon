@@ -171,8 +171,8 @@ The deployment's identity journal is the single minting authority for KN IDs. It
 milliseconds by exact integer arithmetic from the declared UTC minting instant and refuses negative
 or unrepresentable values. It never reuses an issued ID and keeps IDs from one millisecond distinct.
 No order or decision depends on UUIDv7 order; the journal's durable sequence defines event order.
-`new_id` in `src/kn/identity/journal.py` multiplies a float, which turns 1.001 s into 1000 ms and a
-pre-1970 instant into 0. `uuid7-integer-timestamp` fixes it, and every minted ID keeps its value.
+Every minted ID keeps its value. See
+[durable journal and minting](../impl/current/object-identity.md#durable-journal-and-minting).
 
 Two KN nodes derive equal content keys only when the full canonical identifying input is equal,
 including embedded KN IDs, source identities, provenance, and identifying instants. Independently

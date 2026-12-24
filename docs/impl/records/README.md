@@ -142,8 +142,16 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0125 | `adhoc` book-ocr 3.0.0 re-pin | [book-ocr 3.0.0 re-pin](0125-adhoc-book-ocr-v3-repin.md) |
 | 0126 | `adhoc` book-ocr 3.1.0 re-pin | [book-ocr 3.1.0 re-pin](0126-adhoc-book-ocr-v3-1-repin.md) |
 | 0127 | `evidence-origin-corroboration` | [Origin-aware corroboration](0127-evidence-model-evidence-origin-corroboration.md) |
+| 0128 | `space-model-implementation-audit` | [Space model audit](0128-space-elt-space-model-implementation-audit.md) |
+| 0129 | `digest-display-policy` | [Digest display policy](0129-data-contracts-digest-display-policy.md) |
+| 0130 | `package-identity-display` | [Package identity display](0130-data-contracts-package-identity-display.md) |
+| 0131 | `operator-stream-diagnostics` | [Operator stream diagnostics](0131-localization-operator-stream-diagnostics.md) |
+| 0132 | `exact-decimal-key-input` | [Exact decimal key input](0132-data-contracts-exact-decimal-key-input.md) |
+| 0133 | `exact-unit-conversion` | [Exact unit conversion](0133-evidence-model-exact-unit-conversion.md) |
+| 0134 | `exact-tolerance-comparison` | [Exact tolerance comparison](0134-evidence-model-exact-tolerance-comparison.md) |
+| 0135 | `uuid7-integer-timestamp` | [UUIDv7 integer timestamp](0135-object-identity-uuid7-integer-timestamp.md) |
 
-Next unused sequence is `0128`.
+Next unused sequence is `0136`.
 
 [retention-record]: 0073-ingestion-engine-capture-retention-enforcement.md
 [rebuild-record]: 0074-ingestion-engine-rebuild-from-raw.md

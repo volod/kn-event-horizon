@@ -36,29 +36,6 @@ archive.
 
 ### Compact keys and digest display -- `compact-keys`
 
-#### uuid7-integer-timestamp
-
-A minted KN ID can carry the wrong millisecond, and a pre-1970 instant mints an ID instead of being
-refused.
-
-- Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
-- Agent status: CLEAR
-- Dependencies: [Record 0124](records/0124-adhoc-compact-key-study.md) finding F-9. Observed:
-  `new_id` in `src/kn/identity/journal.py` computes `int(occurred_at.timestamp() * 1000)`, which
-  gives 1000 for `1970-01-01T00:00:01.001Z` and 0 for `1969-12-31T23:59:59.999999Z`. Impact: the
-  timestamp in new KN IDs can be off by one millisecond, and pre-epoch instants are accepted.
-- User-visible outcome: New KN IDs carry the exact millisecond of their instant, and a pre-1970
-  instant is refused. Every minted ID keeps its value.
-- Scope boundary: UUIDv7 timestamp arithmetic and range checks. Existing IDs and the journal format
-  are unchanged.
-- Data and artifact paths: `src/kn/identity/`, `tests/identity/`.
-- Execution path: Add failing regressions for the two instants above, then compute milliseconds
-  with integer arithmetic on a UTC `timedelta`.
-- Acceptance gates: `1970-01-01T00:00:01.001Z` gives 1001, the pre-1970 instant is refused, IDs
-  minted in one millisecond are distinct, and replaying the existing identity journal gives the same
-  KN IDs. No code orders events by UUIDv7 value. `make ci` passes.
-- Documentation target: [Object identity](current/object-identity.md).
-
 #### identity-reference-check-scale
 
 Saving one identity record gets slower as the registry grows, because its reference check takes
@@ -129,6 +106,57 @@ Some selections break ties by key value, so a change of key scheme would change 
 - Documentation target: [Evidence model](current/evidence-model.md) and
   [Part and supply model](current/part-supply-model.md).
 
+#### out-of-range-instants
+
+A timestamp whose UTC value falls outside the calendar crashes a command with a traceback instead of
+being refused as bad input.
+
+- Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
+- Agent status: CLEAR
+- Dependencies: [Record 0135](records/0135-object-identity-uuid7-integer-timestamp.md), discovered
+  work D-1. Observed: `utc` in `src/kn/review/model.py` lets the `OverflowError` of `astimezone`
+  escape, and Pydantic turns only `ValueError` into a validation error.
+  - `kn identity retire` with `--performed-at 0001-01-01T00:00:00+01:00` ends in a traceback, while
+    `1969-02-30T00:00:00Z` gives `E_INPUT`.
+  - A timestamp `KeyPart` and the export watermark in `src/kn/interchange/export/select.py` raise
+    `OverflowError` for the same value and for `9999-12-31T23:59:59-01:00`.
+  - `instant_problems` in `src/kn/interchange/values.py` reports no problem for the first value.
+- User-visible outcome: Every command and package check refuses such a timestamp with its normal
+  input error.
+- Scope boundary: Conversion of a stated instant to UTC in review, identity, evidence and
+  interchange input. Accepted timestamps and their stored form stay unchanged.
+- Data and artifact paths: `src/kn/review/`, `src/kn/interchange/`, `tests/`.
+- Execution path: Add failing regressions with both values through the CLI, a `KeyPart`, the
+  watermark and a package import. Then refuse the value in `utc` and in the package timestamp check.
+- Acceptance gates: Both values are refused with `E_INPUT` on the command line, with a validation
+  error in models and with a named problem in packages, and no journal or table changes. The first
+  and last representable UTC instants are still accepted. `make ci` passes.
+- Documentation target: [Evidence model](current/evidence-model.md) and
+  [Data interchange](current/data-interchange.md).
+
+#### record-index-check
+
+A task record can be missing from the records index, and the index can name a sequence number that is
+already used, without any check noticing.
+
+- Serves: `documentation-integrity` --
+  [Documentation and planning integrity](../design/spec.md#documentation-and-planning-integrity)
+- Agent status: CLEAR
+- Dependencies: [Record 0135](records/0135-object-identity-uuid7-integer-timestamp.md), discovered
+  work D-2. Observed: the index ended at 0127 and named `0128` as unused while records 0128 to 0134
+  existed, and `make ci` passed.
+- User-visible outcome: A reader finds every task record from the index, and the next sequence number
+  is always free.
+- Scope boundary: The record files, the index rows and the next unused sequence. Record content is
+  out of scope.
+- Data and artifact paths: `src/kn/quality/`, `tests/quality/`, `docs/impl/records/README.md`.
+- Execution path: Add failing fixtures for a missing row, a row without a file, a duplicate or
+  misordered sequence and a stale next sequence. Then add the check to `make lint-spec-plan` and
+  reuse the sequence rule of `src/kn/quality/plan_brief.py`.
+- Acceptance gates: Each fixture gives a finding with the record name, the current index passes, and
+  `make plan-task` and the index name the same next sequence. `make ci` passes.
+- Documentation target: [Development guide](../guide/development.md).
+
 #### compact-key-contract
 
 Every content-derived key is 64 characters of text that does not show its kind. Modules validate it
@@ -195,8 +223,7 @@ reference is two to four times wider than needed, and a misplaced reference goes
 
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
-- Requires: `compact-key-contract`, `key-independent-tie-breaks`, `uuid7-integer-timestamp`,
-  `identity-reference-check-scale`
+- Requires: `compact-key-contract`, `key-independent-tie-breaks`, `identity-reference-check-scale`
 - Dependencies: [Record 0124](records/0124-adhoc-compact-key-study.md). KN has no release and no
   data to keep, so the switch replaces the 64-hex forms and leaves no reader of them.
 - User-visible outcome: Every registered schema stores keys as native `uuid` and digests as 32
@@ -297,8 +324,8 @@ leaves.
 
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
-- Requires: `uuid7-integer-timestamp`, `identity-reference-check-scale`, `key-independent-tie-breaks`,
-  `compact-key-adoption`, `internal-surrogate-evaluation`
+- Requires: `identity-reference-check-scale`, `key-independent-tie-breaks`, `out-of-range-instants`,
+  `record-index-check`, `compact-key-adoption`, `internal-surrogate-evaluation`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Key and digest roles are verified end to end, and every finding has a

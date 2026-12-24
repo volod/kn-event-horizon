@@ -352,6 +352,12 @@ original ID; a changed class for the same anchor refuses. IDs display as `kn:<uu
 first-sight UTC milliseconds and use 74 random bits. IDs are never derived from labels. Numeric
 looking record keys retain leading zeroes, and the source is part of their identity.
 
+`new_id` computes the milliseconds with integer arithmetic and drops any smaller fraction. An
+instant before 1970 or without a UTC offset is refused with `ValueError` before any identity event
+or review decision is written. Replay never recomputes an ID, so an ID in the journal keeps its
+value even when its timestamp differs from its event's millisecond. The journal sequence defines
+event order; no code orders events by ID.
+
 ## Replay and integrity
 
 `kn.identity.store.apply(connection, journal, write)` acquires the identity transaction advisory
@@ -444,7 +450,8 @@ a replay or seed failure restores the complete previous SQL state. Raw replay re
 
 `tests/identity/` covers every event kind, invalid transitions, namespace validity, typed schemas,
 profile structure, source key preservation, authoritative merge proof, terminal authorization,
-journal damage, retries and concurrent minting.
+journal damage, retries and concurrent minting. `test_minting.py` covers exact milliseconds, refused
+instants, distinct IDs within one millisecond and unchanged replay of existing IDs.
 `tests/integration/test_identity.py` and `test_identity_database.py` check repeated replay, complete
 database-drop recovery through the CLI, concurrent SQL writers, caught SQL errors,
 pending replay, malformed-log rebuild rollback, SQL/log disagreement and the partial index.
