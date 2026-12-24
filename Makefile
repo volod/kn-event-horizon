@@ -1,6 +1,10 @@
 # KN Event Horizon developer entrypoints.
 SHELL := /bin/bash
 PROJECT_ROOT := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
+
+# Owner helpers come first: in their argument mode (HUMAN_MODE) no other target may exist.
+include $(PROJECT_ROOT)/make/human.mk
+ifeq ($(HUMAN_MODE),)
 VENV := $(PROJECT_ROOT)/.venv
 PY := $(VENV)/bin/python
 PYTHON_VERSION ?= 3.12
@@ -45,7 +49,7 @@ export MYPY_CACHE_DIR := $(DATA_ROOT)/cache/mypy
 
 .PHONY: help bootstrap venv lock run doctor format format-check lint typecheck test coverage \
 	test-integration test-heavy ci-dev ci-local skos-reference-tools skos-reference-check \
-	complexity-gate shell-lint-gate fixture-check format-md lint-md lint-doc-links lint-spec-plan plan-status plan-task \
+	complexity-gate shell-lint-gate fixture-check format-md lint-md lint-doc-links lint-spec-plan plan-status plan-task plan-prompt plan-diff \
 	ci-checks ci ci-github build quality code-quality quality-report \
 	db-up db-down db-reset db-verify
 
@@ -139,12 +143,18 @@ lint-spec-plan: ## Check capability registry, plan tasks, and the closed-researc
 	@"$(PY)" -m kn.quality.plan_integrity --root "$(PROJECT_ROOT)"
 	@"$(PY)" -m kn.quality.research_register --root "$(PROJECT_ROOT)"
 
-plan-status: ## Count tasks by lane/status and show declared priority
+plan-status: ## Count tasks by lane/status and show priority and next-task prompts
 	@"$(PY)" -m kn.quality.plan_summary --root "$(PROJECT_ROOT)"
 
 plan-task: ## Print one open task with its rules, dependencies and specification section (TASK=<id>)
 	@test -n "$(TASK)" || { echo "ERROR: set TASK=<task id>"; exit 1; }
 	@"$(PY)" -m kn.quality.plan_summary --root "$(PROJECT_ROOT)" task "$(TASK)"
+
+plan-prompt: ## Print only the next task prompt for an agent CLI (LANE=agent|human)
+	@"$(PY)" -m kn.quality.plan_summary --root "$(PROJECT_ROOT)" prompt "$(or $(LANE),agent)"
+
+plan-diff: ## List plan tasks removed, added and changed since BASE (default: where the branch left main)
+	@"$(PY)" -m kn.quality.plan_summary --root "$(PROJECT_ROOT)" diff $(if $(BASE),"$(BASE)")
 
 fixture-check: ## Check test fixture files for credentials and personal data
 	@"$(PY)" -m kn.quality.fixture_sanitization --root "$(PROJECT_ROOT)"
@@ -358,3 +368,5 @@ seed-import: ## Stage deterministic vocabulary seeds, fixtures, and row reconcil
 seed-check: ## Reconcile proposals and compare staged outputs with checked-in reviewed content
 	@source "$(PROJECT_ROOT)/scripts/shared/common.sh"; kn_load_env; \
 		"$(VENV)/bin/kn" vocabulary import-proposals --check --data-dir "$(DATA_ROOT)"
+
+endif

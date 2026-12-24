@@ -8,7 +8,7 @@ import pytest
 from tests.deploy.make_dry_run import ROOT, pytest_commands
 
 # The files that make needs to resolve DATA_DIR in a copy of the project.
-PROJECT_FILES = ("Makefile", "scripts/shared/common.sh")
+PROJECT_FILES = ("Makefile", "make/human.mk", "scripts/shared/common.sh")
 CACHE_OPTION = "cache_dir="
 
 

@@ -99,8 +99,7 @@ def read_registry(spec: Path) -> list[Capability]:
     return capabilities
 
 
-def _plan_content(plan: Path) -> str:
-    content = plan.read_text(encoding="utf-8")
+def _plan_content(content: str) -> str:
     return re.sub(
         r"(?m)^- (?:Requires|Human prerequisites):[^\n]*(?:\n  [^\n]+)+",
         lambda match: " ".join(line.strip() for line in match.group().splitlines()),
@@ -110,12 +109,17 @@ def _plan_content(plan: Path) -> str:
 
 def read_tasks(plan: Path) -> list[Task]:
     """Read tasks in document order with their lane, group, and metadata."""
+    return parse_tasks(plan.read_text(encoding="utf-8"))
+
+
+def parse_tasks(content: str) -> list[Task]:
+    """Parse tasks from plan text, such as a revision read from Git."""
     tasks: list[Task] = []
     section = ""
     group = ""
     current: Task | None = None
     fenced = False
-    for line in _plan_content(plan).splitlines():
+    for line in _plan_content(content).splitlines():
         if line.lstrip().startswith("```"):
             fenced = not fenced
             continue

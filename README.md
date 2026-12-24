@@ -29,7 +29,8 @@ make plan-status
 ```
 
 `make run` calls `kn info`, which reports the installed distribution, version, and import package.
-`make plan-status` (or `kn-plan`) counts open work and shows the next task in each lane.
+`make plan-status` (or `kn-plan`) counts open work, shows the next task in each lane, and prints a
+session prompt for it. `make agent` starts an interactive agent session on the next agent task.
 
 ## Daily commands
 
@@ -55,8 +56,15 @@ make plan-status
 | `make db-down` | Stop the database service and keep its data |
 | `make db-reset` | Delete the local database volume and start from empty |
 | `make db-verify` | Probe the database schemas, roles, and privileges |
-| `make plan-status` | Count tasks and show lane priorities after checking open-task prerequisites |
+| `make plan-status` | Count tasks, show lane priorities, and print a session prompt for each ready lane |
 | `make plan-task TASK=<id>` | Print one open task with its rules, dependencies, and specification section |
+| `make plan-prompt LANE=agent` | Print only the session prompt for the next agent or human task |
+| `make gitnew <slug>` | Owner helper: update the default branch, delete merged branches and start the next numbered branch |
+| `make agent` | Owner helper: start an agent session on the next plan task (`A=codex`, `L=human`) |
+| `make review` | Owner helper: map the branch changes, task records and plan tasks for review |
+| `make trace <term>` / `make ask "<question>"` | Owner helpers: find where something appears, or ask a read-only agent with cited evidence |
+| `make gitct "<task name>"` | Owner helper: commit the whole tree as `<PREFIX> \| implemented <task name>`, push after confirmation and print the pull request link |
+| `make plan-diff` | List plan tasks removed, added and changed since the branch left `main` |
 | `make lint-spec-plan` | Check the capability registry, plan, and closed-research register |
 | `make lint-doc-links` | Check relative Markdown files and anchors |
 | `make quality-report` | Report files over the soft size limit |
