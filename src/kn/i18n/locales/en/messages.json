@@ -6,7 +6,7 @@
   "cli.commands": "commands",
   "cli.contract_diagnostic": "E_CONTRACT: {path}: {rule}: {hint}.",
   "cli.contract_help": "validate or compile open data contracts",
-  "cli.contract_ok": "Contract {contract_id} {version} {digest}",
+  "cli.contract_ok": "Contract {contract_id} {version}",
   "cli.contract_source_help": "ODCS YAML or JSON file (default: every registered contract)",
   "cli.interchange_after_help": "later contract snapshot or catalog directory",
   "cli.interchange_audience_help": "audience whose rights the package keeps",

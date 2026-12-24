@@ -78,6 +78,14 @@ snapshot whose content does not match its digest is refused.
 maps, and the digest it was reviewed against. A snapshot counts as reviewed only when a profile
 covers its API version and digest.
 
+**Displayed digest.** The human lines of `kn inventree probe`, `kn inventree schema capture` and
+`kn inventree upgrade-check` show the first 12 hexadecimal characters of the schema digest, enough
+to compare two snapshots by eye. `--json` output, the stored snapshot and the upgrade report keep
+the full 64-character digest. A profile's `schema_digest` takes the full value from `--json` or the
+snapshot; a displayed prefix there is refused with `E_CONTRACT` at `$/schema_digest`, and no
+command resolves a prefix. `tests/i18n/test_digest_display.py` holds the regressions
+([record 0129](../records/0129-data-contracts-digest-display-policy.md)).
+
 | Status | Meaning | Schema allows | Exit |
 | --- | --- | --- | --- |
 | `matched` (probe) | A profile covers this API version and digest. `profile` names it | read, write | 0 |

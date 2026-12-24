@@ -28,7 +28,13 @@ def render_result(translator: Translator, command: str, result: dict[str, object
     if command == "contract":
         contracts = result.get("contracts", [result])
         assert isinstance(contracts, list)
-        return "\n".join(translator.text("cli.contract_ok", **item) for item in contracts)
+        # Human lines name each contract without its digest; `--json` keeps the full value.
+        return "\n".join(
+            translator.text(
+                "cli.contract_ok", contract_id=item["contract_id"], version=item["version"]
+            )
+            for item in contracts
+        )
     if command == "vocabulary":
         if result["status"] == "exported":
             return translator.text("cli.skos_ok", **result)

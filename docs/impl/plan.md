@@ -36,31 +36,31 @@ archive.
 
 ### Compact keys and digest display -- `compact-keys`
 
-#### digest-display-policy
+#### package-identity-display
 
-Operator lines print full 64-character digests that nobody reads, and the contract golden lines
-change on every contract edit.
+SATCOM and book import lines still print full 64-character package identities that an operator
+only compares by eye.
 
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
-- Dependencies: [Record 0124](records/0124-adhoc-compact-key-study.md) states the display policy.
-- User-visible outcome: `kn contract lint` and `kn contract compile` human lines name each
-  contract and version without its digest, and `--json` keeps the full digest. InvenTree probe,
-  capture and upgrade lines show a 12-character digest prefix. Values an operator types back as
-  input stay complete.
-- Scope boundary: Human message templates in both locales, their renderers and golden fixtures.
-  JSON output, stored values, manifests and receipts keep full digests. No prefix input resolution.
-- Data and artifact paths: `src/kn/i18n/`, `tests/i18n/`, `tests/e2e/fixtures/cli.json`.
-- Execution path: Add failing regressions that these human lines carry no 64-hex value and that
-  JSON output still does. Then change `cli.contract_ok`, `cli.inventree_probe`,
-  `cli.inventree_captured` and `cli.inventree_upgrade` through one shared abbreviation helper.
-- Acceptance gates: The contract golden lines carry no digest, and a contract edit no longer
-  changes them. In both locales the probe, capture and upgrade fixtures show exactly the first 12
-  lowercase hexadecimal characters of each display-only digest. `--json` output and values an
-  operator types back keep the full digest, and a displayed abbreviation is refused as command
-  input. Both locale catalogs pass their checks. `make ci` passes.
+- Dependencies: [Record 0129](records/0129-data-contracts-digest-display-policy.md) discovered work.
+  Observed: `cli.validated`, `cli.imported`, `cli.already_imported`, `cli.satcom_fetched` and
+  `cli.satcom_not_modified` print the SATCOM `import_id`, and `cli.book_ok` prints the book
+  `snapshot_identity`, each a full SHA-256 value. The shared helper `kn.i18n.display.display_digest`
+  and the policy in [record 0124](records/0124-adhoc-compact-key-study.md) decision 5 already exist.
+- User-visible outcome: SATCOM and book human lines show a 12-character identity prefix, and
+  `--json` keeps the full value.
+- Scope boundary: The human templates and renderers of these six messages and their tests. Paths an
+  operator types back, such as the staging directory, JSON output, manifests and stored values keep
+  their full form. No prefix input resolution.
+- Data and artifact paths: `src/kn/i18n/`, `tests/i18n/`, `tests/e2e/`.
+- Execution path: Add failing regressions that these human lines carry no 64-hex identity outside a
+  path and that `--json` still does, then route each identity through `display_digest`.
+- Acceptance gates: Each of the six lines shows exactly the first 12 lowercase hexadecimal characters
+  of its identity, and a printed path is unchanged. `--json` output keeps the full identity. The
+  catalog check and `make ci` pass.
 - Documentation target: [Data contracts](current/data-contracts.md) and
-  [InvenTree exchange](current/inventree-exchange.md).
+  [Book sources](current/book-sources.md).
 
 #### exact-decimal-key-input
 
@@ -352,7 +352,7 @@ leaves.
 
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
-- Requires: `digest-display-policy`, `exact-decimal-key-input`, `uuid7-integer-timestamp`,
+- Requires: `package-identity-display`, `exact-decimal-key-input`, `uuid7-integer-timestamp`,
   `identity-reference-check-scale`, `key-independent-tie-breaks`, `compact-key-adoption`,
   `internal-surrogate-evaluation`
 - Dependencies: The accepted task records of the group and the [implementation

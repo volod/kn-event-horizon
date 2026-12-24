@@ -83,6 +83,11 @@ It does not resolve ontology, policy, vocabulary, mapping or dataset references.
 [toolchain reference](data-contracts/toolchain.md) lists extension shapes, diagnostics, parser
 limits, and the pinned external tool's verification command.
 
+The human lines of `kn contract lint` and `kn contract compile` name each contract and its version,
+such as `Contract kn.system.governance 1.0.0`, without its digest, so a contract edit does not
+change them. `--json` output, manifests and the installed contract record keep the full 64-character
+digest ([record 0129](../records/0129-data-contracts-digest-display-policy.md)).
+
 The compiler accepts supplied JSON or YAML contracts and resolves local reference catalogs before
 producing SQLAlchemy metadata, generated PostgreSQL DDL, strict Pydantic models, JSON Schema, Avro,
 Elasticsearch mappings, dbt sources and contract documentation. The
