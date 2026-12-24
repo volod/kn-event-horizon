@@ -33,12 +33,13 @@ def exact(value: Decimal, scale: int, integer_digits: int) -> Decimal:
     """Quantize to the column scale; refuse values PostgreSQL would round or overflow."""
     if not value.is_finite():
         raise ValueError("use a finite decimal")
+    # Checked first: a quantized result past the precision below would signal, not refuse.
+    if not value.is_zero() and value.adjusted() >= integer_digits:
+        raise ValueError(f"use at most {integer_digits} integer digits")
     with localcontext(prec=scale + integer_digits + 2):
         result = value.quantize(Decimal(1).scaleb(-scale))
     if result != value:
         raise ValueError(f"use at most {scale} fractional digits; values are never rounded")
-    if not result.is_zero() and result.adjusted() >= integer_digits:
-        raise ValueError(f"use at most {integer_digits} integer digits")
     return result
 
 

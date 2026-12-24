@@ -5,7 +5,7 @@ zeros, as a JSON number, rounded to the counterpart's declared scale, or in anot
 same quantity. Text can come back with its whitespace trimmed or collapsed. Each of these is the
 same value, so it confirms the binding and creates no claim. Rounding is an echo only when the
 caller declares the counterpart's scale: without one, a coarser number could be a person's edit.
-Unit conversion uses the exact engine unit table. Any other kind keeps canonical JSON equality.
+Unit conversion uses the exact engine unit table and its exact conversion. Any other kind keeps canonical JSON equality.
 """
 
 from decimal import Decimal, InvalidOperation
@@ -85,7 +85,10 @@ def _quantity(value: dict[object, object], unit: str | None) -> Decimal | None:
     known = UNITS.get(symbol)
     if known is None or known.normalized != unit:
         return None
-    return number * known.factor + known.offset
+    try:
+        return known.to_normalized(number)
+    except ValueError:
+        return None
 
 
 def _finite(text: str) -> Decimal | None:

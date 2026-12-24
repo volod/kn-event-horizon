@@ -563,11 +563,11 @@ its adapter profile declares:
 - Equal canonical JSON is an echo for every kind.
 - `text` and `enum`: equal after trimming and collapsing whitespace. Case still differs.
 - `decimal` and `integer`: equal numbers, from a decimal string, a JSON number, or an object
-  `{"unit": ..., "value": ...}` converted exactly through `kn.engine.mapping.units.UNITS` to the
-  field's unit. A unit of another quantity, an unknown unit, NaN, infinity and booleans never match.
-  With a declared scale, a counterpart value on that scale within half a unit of the last place of
-  the written value is an echo, so either half rounding matches. Without a scale, a rounded value
-  is a claim, because it could be a person's edit.
+  `{"unit": ..., "value": ...}` converted exactly through `kn.engine.mapping.units`
+  `Unit.to_normalized` to the field's unit. A unit of another quantity, an unknown unit, NaN,
+  infinity and booleans never match. With a declared scale, a counterpart value on that scale within
+  half a unit of the last place of the written value is an echo, so either half rounding matches.
+  Without a scale, a rounded value is a claim, because it could be a person's edit.
 - Other kinds keep canonical JSON equality.
 
 The sync state still compares canonical JSON. A different value becomes a `StoredClaim` in the

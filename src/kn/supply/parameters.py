@@ -36,8 +36,7 @@ class ConditionQuantity(Frozen):
         found = unit(self.unit)
         if found is None:
             raise DictionaryError(f"condition unit {self.unit} is not in the unit registry")
-        converted = found.convert(self.value)
-        return converted.number, converted.normalized_unit or found.normalized
+        return _convert(found, self.value), found.normalized
 
 
 type Condition = Text | ConditionQuantity

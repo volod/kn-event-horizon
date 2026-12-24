@@ -56,5 +56,5 @@ def _number(number: Decimal, spec: FieldSpec, unit: str | None) -> str | int:
         known = UNITS.get(unit or "")
         if known is None or known.normalized != spec.unit:
             raise ValueError("unit")
-        number = number * known.factor + known.offset
+        number = known.to_normalized(number)
     return decimal_text(number)
