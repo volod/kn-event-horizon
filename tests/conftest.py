@@ -3,7 +3,7 @@
 Three tiers: GitHub Actions runs only the lightweight unit tests, UNIT_SELECTION, through make
 ci-github. Tests that need a service endpoint carry the integration marker; make ci-dev adds those
 that are not heavy, DEV_SELECTION, for regular development. Tests that need large memory or a long
-run time carry the heavy marker and run only in the full suite, make ci-local, LOCAL_SELECTION.
+run time carry the heavy marker and run only in the full suite, make ci-local, HEAVY_SELECTION, after the others.
 
 Tests under tests/integration/, and tests that use the integration_database fixture directly or
 through another fixture, are marked integration. They skip with a reason when no database is
@@ -43,7 +43,7 @@ INVENTREE_MARKER = "inventree"
 # The -m expressions of the Makefile; tests/deploy/test_ci_workflow.py checks that they agree.
 UNIT_SELECTION = f"not {INTEGRATION_MARKER} and not {HEAVY_MARKER}"
 DEV_SELECTION = f"{INTEGRATION_MARKER} and not {HEAVY_MARKER}"
-LOCAL_SELECTION = f"{INTEGRATION_MARKER} or {HEAVY_MARKER}"
+HEAVY_SELECTION = HEAVY_MARKER
 COVERAGE_SELECTION = f"not {HEAVY_MARKER}"
 INTEGRATION_FIXTURE = "integration_database"
 INTEGRATION_DIRECTORY = Path(__file__).resolve().parent / "integration"

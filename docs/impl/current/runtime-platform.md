@@ -20,7 +20,7 @@ helper. The targets refuse to run as root and need Docker Engine with the Compos
 | `make db-rebuild` | Recreates all disposable KN schemas from compiled DDL when `KN_ENVIRONMENT=development`; runs reviewed seed hooks and verifies the catalog. See [rebuild](data-contracts/rebuild.md). |
 | `make db-verify` | Runs the Python role, contract and structure probes against the running database. It prints `kn roles verified: 12 schemas, 36 roles, postgis 3.7.0`, or fails with an error that names the first failed check. |
 | `make test-integration` | Runs the tests marked `integration` and not `heavy` against the database. A database that is not running is started for the run and stopped after it. See [Integration tests](#integration-tests). |
-| `make ci-local` | Runs `make ci`, then every local-only test (`integration` or `heavy`) against the database, started and stopped as for `make test-integration`. See [Where tests run](#where-tests-run). |
+| `make ci-local` | Runs `make ci`, then the `integration` tests that are not `heavy`, then the `heavy` tests, against the database, started and stopped as for `make test-integration`. See [Where tests run](#where-tests-run). |
 
 Host tools connect to `127.0.0.1:15432` as `postgres` with the password from the password file.
 With a host `psql`, the helpers give the configured port and file:
@@ -180,11 +180,12 @@ image's default version and the manifest. The tests change nothing on a database
 
 ## Where tests run
 
-Tests run in three tiers:
+Tests run in four tiers:
 
 | Tier | Command | Runs | Typical time |
 | --- | --- | --- | --- |
 | Minimal, GitHub Actions | `make ci` (`make ci-github`) | Static checks and the unit tests, in parallel processes | under a minute |
+| Task | `make ci-task` | `make ci` and the `integration` and `heavy` tests that the change can affect ([Affected tests](#affected-tests)) | from a minute, by the change |
 | Regular development | `make ci-dev` | `make ci` and the integration tests that are not `heavy` | minutes |
 | Full | `make ci-local` | `make ci`, every `integration` and `heavy` test, and the Jena SKOS check | longest; before a release, after a change to rebuild or the database layer, or to close a plan gate |
 
@@ -200,10 +201,11 @@ on Python 3.12 and 3.13, and no job starts a service or a job container.
 | `inventree` | Needs the seeded InvenTree test stack. Set by `@pytest.mark.inventree`, which also adds `integration` and `heavy`; skips without the stack's variables | `make test-inventree`, which starts and stops the stack ([InvenTree exchange](inventree-exchange.md#kn-stacks)) |
 
 The unit selection is `-m "not integration and not heavy"`, the development selection
-`-m "integration and not heavy"`, the local-only selection `-m "integration or heavy"`, and the
-coverage selection `-m "not heavy"`. `tests/conftest.py` defines them as `UNIT_SELECTION`,
-`DEV_SELECTION`, `LOCAL_SELECTION`, and `COVERAGE_SELECTION`, and the `Makefile` as `UNIT_TESTS`,
-`DEV_TESTS`, `LOCAL_TESTS`, and `COVERAGE_TESTS`. `tests/deploy/test_ci_workflow.py` reads the
+`-m "integration and not heavy"`, the heavy selection `-m "heavy"`, and the coverage selection
+`-m "not heavy"`. `make ci-local` runs the development selection and then the heavy one.
+`tests/conftest.py` defines them as `UNIT_SELECTION`, `DEV_SELECTION`, `HEAVY_SELECTION`, and
+`COVERAGE_SELECTION`, and the `Makefile` as `UNIT_TESTS`, `DEV_TESTS`, `HEAVY_TESTS`, and
+`COVERAGE_TESTS`. `tests/deploy/test_ci_workflow.py` reads the
 targets with `make -n` and checks that they agree, that `make ci-github` runs only the unit
 selection, and that the workflow runs only `uv sync` and `make ci-github`.
 
@@ -232,10 +234,15 @@ schemas and run only against the KN database.
   `CONNECTIONS_PER_WORKER` and its free lock table entries divided by `LOCKS_PER_WORKER`; never
   fewer than one. Usable memory is `MemAvailable`, or the room left under the tightest cgroup
   `memory.max` of the process when that is smaller, minus a 2 GiB reserve; where the system
-  reports neither (no `/proc/meminfo`), memory sets no limit. A numeric
-  `PYTEST_WORKERS` replaces the rule. The run prints, for example,
-  `test workers: 15 workers, limited by connections (cpus 20, usable memory 37.4 GiB, free database
-  connections 99, free locks 102391)`.
+  reports neither (no `/proc/meminfo`), memory sets no limit. The budget is 0.5 GiB for unit runs,
+  1 GiB for database runs and 2.5 GiB for runs that can select `heavy` tests.
+- Small computers: with less than 24 GiB in total (`MemTotal`, or a tighter cgroup limit) a run that
+  can select `heavy` tests uses one worker, so those tests run one after another.
+- Memory check: a database run needs 1.5 GiB of free memory and a heavy run 3 GiB, one worker and
+  the controller. With less, the run stops before its first test and says so. A numeric
+  `PYTEST_WORKERS` replaces the rule and skips the check. The run prints, for example,
+  `test workers: 6 workers, limited by memory (cpus 12, usable memory 3.3 GiB of 14.7 GiB, free
+  database connections n/a, free locks n/a)`.
 - Databases: the controller draws a random 31-bit token and holds the session-level advisory lock
   `(0x4B4E5444, token)`. The first process that needs a database builds
   `kn_test_<token>_template` with the deployment upgrade (`kn db upgrade`) under the lock
@@ -269,6 +276,23 @@ schemas and run only against the KN database.
   development rebuild holds about 4,400 locks in one transaction, and the default of 64 per
   connection gives the whole server 6,400. `tests/deploy/test_compose.py` checks that the setting
   fits a rebuild for every worker that the connection limit allows.
+
+### Affected tests
+
+`make test-affected` asks `src/kn/quality/affected_tests.py` which test files a change can affect. The
+change is every path that differs from the merge base with `main`, and new files; `BASE=<revision>`
+names another start.
+
+- A test file is affected when it, a test helper or a `conftest.py` that it uses, or a fixture file in
+  its directory changed, or when one of those Python files imports the changed `kn` package.
+- A change to the contracts, the database layer, the services, the test harness, the `Makefile` or the
+  locked dependencies selects every local test. So does a path of an unknown kind, without the heavy
+  tests. Documentation selects none.
+- Heavy tests are selected for the packages that store or replay data (`archive`, `engine`,
+  `evidence`, `identity`, `interchange`, `review`), for the paths of the previous point, and for
+  changed tests.
+- Imports between production packages are not followed, because a rebuild reaches all of them. An
+  effect through another package appears only in `make ci-dev` and `make ci-local`.
 
 ## Verification
 

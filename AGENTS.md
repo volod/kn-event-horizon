@@ -46,6 +46,13 @@ Tool-specific files contain only integration-specific routing.
 - GitHub Actions runs only `make ci-github`: lightweight unit tests without a service endpoint,
   large memory, or a long run time. Mark tests that need those `integration` or `heavy`; they run
   locally with `make ci-local`, which also meets a plan gate that names CI for them.
+- Check the computer before database or heavy tests: `free -g`, and the containers that run. The test
+  targets size themselves to the free memory, run heavy tests one at a time below 24 GiB of total
+  memory, and refuse to start without memory for one worker. Do not raise `PYTEST_WORKERS` to get
+  past this, and do not run two database or heavy test commands at once on such a computer.
+- During a task run `make ci-task`: `make ci` and only the database and heavy tests that the change can
+  affect. Run `make ci-local` once, before closing a gate that names it or after a change to the
+  database layer, contracts or rebuild.
 - `make quality` adds coverage and a package build. Fix findings at their source; do not
   weaken checks to fit new code.
 - Use `make format` to apply formatting. `make lint-md` and `make ci` first wrap long paragraphs in

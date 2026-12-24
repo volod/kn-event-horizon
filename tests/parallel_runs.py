@@ -1,7 +1,8 @@
 """Pytest plugin: parallel test runs sized to this computer, with a database per process.
 
 - `-n auto` (pytest-xdist) asks `tests/worker_sizing.py` for the worker count; the run prints it
-  and the resource that limited it when it starts. `-n 0` runs one process.
+  and the resource that limited it when it starts. `-n 0` runs one process. A database or heavy
+  run without memory for one worker stops before its first test.
 - When an integration database is configured, the controller opens a `TestSession`: every test
   process then works on its own clone (tests/integration/worker_databases.py), and the session
   drops them at its end, or the next session does after a killed run.
@@ -24,7 +25,18 @@ from tests.garbage_guard import is_worker
 from tests.integration.harness import Connection, HarnessError, IntegrationDatabase
 from tests.integration.worker_databases import TOKEN_VARIABLE, TestSession, coordination
 from tests.run_evidence import RunFacts, peak_rss, write_evidence
-from tests.worker_sizing import Sizing, host_resources, override_from, size_workers
+from tests.worker_sizing import (
+    HEAVY,
+    INTEGRATION,
+    UNIT,
+    Load,
+    Sizing,
+    host_resources,
+    override_from,
+    selects_heavy,
+    shortage,
+    size_workers,
+)
 
 SERIAL_MARKER = "serial"
 # Advisory lock class "KNTX": orders serial tests against the others.
@@ -117,14 +129,24 @@ def server_capacity(base: IntegrationDatabase | None) -> tuple[int | None, int |
     return (int(row[0]), int(row[1])) if row else (None, None)
 
 
+def run_load(database: bool, markexpr: str) -> Load:
+    """The kind of this run. Only the local targets configure a database."""
+    if not database:
+        return UNIT
+    return HEAVY if selects_heavy(markexpr) else INTEGRATION
+
+
 @pytest.hookimpl(optionalhook=True)
 def pytest_xdist_auto_num_workers(config: pytest.Config) -> int:
     # pytest-xdist asks before pytest_configure runs.
     base = _base_database()
     resources = host_resources(*server_capacity(base))
-    sizing = size_workers(
-        resources, integration=base is not None, override=override_from(os.environ)
-    )
+    load = run_load(base is not None, config.getoption("markexpr", "") or "")
+    override = override_from(os.environ)
+    problem = shortage(resources, load, override=override)
+    if problem is not None:
+        raise pytest.UsageError(problem)
+    sizing = size_workers(resources, load, override=override)
     config.stash[_SIZING] = sizing
     return sizing.workers
 

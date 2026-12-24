@@ -51,11 +51,15 @@ Ruff also refuses `print()` (`T20`), an `except` that swallows every exception (
 without a time zone (`DTZ`). mypy runs in strict mode; `pyproject.toml` names the third-party
 packages whose untyped functions it accepts.
 
-Tests run in three tiers. See
+Tests run in four tiers. See
 [where tests run](../impl/current/runtime-platform.md#where-tests-run).
 
 - `make ci`, the minimal tier and the GitHub Actions gate: the checks and the lightweight unit
   tests, in parallel processes. Run it on every change.
+- `make ci-task`, the tier for work on a task: `make ci` and only the database and heavy tests that
+  the change since `main` can affect. Heavy tests join only when the change touches stored data,
+  rebuilds, the services or the tests themselves. `BASE=<revision>` compares with another revision.
+  `make test-affected` runs only those tests.
 - `make ci-dev`, regular development: `make ci` and the database integration tests that are not
   `heavy`, against the database from `make db-up`. Run it before pushing a change that touches the
   database, ingestion, or rebuild. `make test-integration` runs only those integration tests.
@@ -69,11 +73,13 @@ time in one process (`PYTEST_WORKERS=0`): parallel workers stretch each other's 
 report of slow tests without the marker appears only in single-process runs. Mark a test `serial`
 when it measures time or scale; it then runs alone, after the other tests.
 
-Every tier runs in parallel processes (pytest-xdist). The worker count follows the computer at
-hand: the CPUs, the available memory (or the room under a cgroup memory limit), and for database
-runs the free connections and lock table entries of the server; the run prints the count and the
-resource that limited it. `PYTEST_WORKERS=<n>` overrides the count and `PYTEST_WORKERS=0` runs one
-process, with the same results. Each database worker works on a clone of its own, and the local
+Every tier runs in parallel processes (pytest-xdist). The worker count follows the computer at hand:
+the CPUs, the available memory (or the room under a cgroup memory limit), and for database runs the
+free connections and lock table entries of the server; the run prints the count and the resource
+that limited it. Heavy tests run one at a time on a computer with less than 24 GiB of memory in
+total. A database or heavy run that has no free memory for one worker stops before its first test
+and names the memory it needs. `PYTEST_WORKERS=<n>` overrides the count and `PYTEST_WORKERS=0` runs
+one process, with the same results. Each database worker works on a clone of its own, and the local
 targets record each run under `$DATA_DIR/test-runs/<run-id>/run.json`. See
 [where tests run](../impl/current/runtime-platform.md#where-tests-run).
 

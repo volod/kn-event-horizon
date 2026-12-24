@@ -8,7 +8,7 @@ import yaml
 from tests.conftest import (
     COVERAGE_SELECTION,
     DEV_SELECTION,
-    LOCAL_SELECTION,
+    HEAVY_SELECTION,
     UNIT_SELECTION,
 )
 from tests.deploy.make_dry_run import ROOT, pytest_commands
@@ -54,11 +54,17 @@ def test_the_github_gate_runs_only_the_lightweight_unit_tests() -> None:
 def test_the_development_gate_adds_the_integration_tests_that_are_not_heavy() -> None:
     assert _pytest_selections("ci-dev") == [UNIT_SELECTION, DEV_SELECTION]
     assert _pytest_selections("test-integration") == [DEV_SELECTION]
-    assert _pytest_selections("test-heavy") == ["heavy"]
+    assert _pytest_selections("test-heavy") == [HEAVY_SELECTION]
 
 
 def test_the_local_gate_adds_the_local_only_tests() -> None:
-    assert _pytest_selections("ci-local") == [UNIT_SELECTION, LOCAL_SELECTION]
+    assert _pytest_selections("ci-local") == [UNIT_SELECTION, DEV_SELECTION, HEAVY_SELECTION]
+
+
+def test_the_task_gate_adds_only_affected_local_tests() -> None:
+    assert _pytest_selections("ci-task") == [UNIT_SELECTION, DEV_SELECTION, HEAVY_SELECTION]
+    for options in pytest_commands("test-affected"):
+        assert "$paths" in options
 
 
 def test_coverage_measures_the_unit_and_integration_tests_together() -> None:

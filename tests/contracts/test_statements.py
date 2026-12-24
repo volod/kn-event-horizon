@@ -5,7 +5,15 @@ from pathlib import Path
 import pytest
 from sqlalchemy.dialects import postgresql
 
-from kn.db.statements import PUBLIC, AlterRole, CreateRole, Privileges, SetConstraints, SetRole
+from kn.db.statements import (
+    PUBLIC,
+    AlterRole,
+    CreateRole,
+    DiscardPlans,
+    Privileges,
+    SetConstraints,
+    SetRole,
+)
 
 
 def sql(statement: object) -> str:
@@ -56,6 +64,10 @@ def test_production_code_sends_no_sql_strings_to_the_database() -> None:
         if marker in path.read_text(encoding="utf-8")
     ]
     assert offenders == []
+
+
+def test_plans_are_discarded_without_other_session_state() -> None:
+    assert sql(DiscardPlans()) == "DISCARD PLANS"
 
 
 def test_constraint_timing_is_qualified_and_quotes_identifiers() -> None:

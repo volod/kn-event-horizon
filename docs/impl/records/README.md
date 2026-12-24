@@ -150,8 +150,10 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0133 | `exact-unit-conversion` | [Exact unit conversion](0133-evidence-model-exact-unit-conversion.md) |
 | 0134 | `exact-tolerance-comparison` | [Exact tolerance comparison](0134-evidence-model-exact-tolerance-comparison.md) |
 | 0135 | `uuid7-integer-timestamp` | [UUIDv7 integer timestamp](0135-object-identity-uuid7-integer-timestamp.md) |
+| 0136 | `identity-reference-check-scale` | [Identity reference check scale](0136-object-identity-identity-reference-check-scale.md) |
+| 0137 | `adhoc` test memory limits | [Test memory limits](0137-adhoc-test-memory-limits.md) |
 
-Next unused sequence is `0136`.
+Next unused sequence is `0138`.
 
 [retention-record]: 0073-ingestion-engine-capture-retention-enforcement.md
 [rebuild-record]: 0074-ingestion-engine-rebuild-from-raw.md

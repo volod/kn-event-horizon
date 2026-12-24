@@ -99,11 +99,20 @@ class SetConstraints(_Statement):
         self.schema, self.names, self.deferred = schema, names, deferred
 
 
+class DiscardPlans(_Statement):
+    """Plan every cached statement of this session again, including foreign key checks."""
+
+
 class LockTableForWrite(_Statement):
     """Exclude other writers and allow reads until the transaction ends."""
 
     def __init__(self, table: Table) -> None:
         self.table = table
+
+
+@compiles(DiscardPlans)
+def _discard_plans(element: DiscardPlans, compiler: DDLCompiler, **kw: Any) -> str:
+    return "DISCARD PLANS"
 
 
 @compiles(LockTableForWrite)

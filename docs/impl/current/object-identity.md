@@ -380,6 +380,13 @@ that suffix with its original IDs, actor, time and decision. The disposable
 SQL updates, deletes and truncation of event rows invalidate it. Unverified SQL rows are compared
 with the journal before a new append. Divergent or ahead SQL history refuses.
 
+Each write checks the deferred identity foreign keys before it returns. PostgreSQL caches the plan of
+such a check for the session, and a plan made while a referenced table filled one page scans the whole
+table after it has grown. The store therefore discards the session's cached plans before the check
+(`DISCARD PLANS`), so every check uses the primary key index of a grown table. PostgreSQL also walks
+the foreign key events that the open transaction has already fired, so the check costs more when one
+transaction holds many writes. Commit after each write or small batch.
+
 `store.replay(connection, journal)` validates the whole journal and SQL event prefix, then
 replaces the disposable projection and checks deferred references. It returns the validated
 `State`. `State.resolve(id)` returns terminal successors, including retired IDs or multiple split
@@ -453,47 +460,49 @@ profile structure, source key preservation, authoritative merge proof, terminal 
 journal damage, retries and concurrent minting. `test_minting.py` covers exact milliseconds, refused
 instants, distinct IDs within one millisecond and unchanged replay of existing IDs.
 `tests/integration/test_identity.py` and `test_identity_database.py` check repeated replay, complete
-database-drop recovery through the CLI, concurrent SQL writers, caught SQL errors,
-pending replay, malformed-log rebuild rollback, SQL/log disagreement and the partial index.
+database-drop recovery through the CLI, concurrent SQL writers, caught SQL errors, pending replay,
+malformed-log rebuild rollback, SQL/log disagreement and the partial index.
 `tests/integration/test_identity_lifecycle*.py` check CLI writes, cross-class refusal, interrupted
 appends, stale requests and repeat rebuilds with the original decision IDs. `make test-bilingual`
-compares identity lookups and command help with the English goldens.
-`tests/identity/test_match*.py` cover the labeled match fixtures, profile safety, comparators,
-exact and scored precedence, retries and concurrent writes. `test_match_order.py` submits the
-organization, part and variant fixtures in every order and compares objects and decision counts,
-and checks late observations, an identifier seen before or between its holders, and the
-discriminator veto. `test_match_registry.py` covers
+compares identity lookups and command help with the English goldens. `tests/identity/test_match*.py`
+cover the labeled match fixtures, profile safety, comparators, exact and scored precedence, retries
+and concurrent writes. `test_match_order.py` submits the organization, part and variant fixtures in
+every order and compares objects and decision counts, and checks late observations, an identifier
+seen before or between its holders, and the discriminator veto. `test_match_registry.py` covers
 per-record views after merges, splits and identifier links, and aliases of merged objects. The
 PostgreSQL matching fixture checks projection, rollback recovery and rebuild of recorded match
 receipts. `tests/integration/test_identity_resolution.py` merges, splits and submits a name-only
 match, then compares every identity row and review decision across two rebuilds and a schema drop.
 It also refuses a lifecycle mutation while a match batch is incomplete. The `heavy`
 `tests/identity/test_replay_scale.py` check, run by `make ci-local`, fails when replay and row
-projection grow faster than linearly.
-`tests/identity/test_tracking*.py` cover every change class, partial, emptied, omitted and
-first-empty fields, records that stop appearing, identical re-deliveries, late versions, numeric
-and updated ordering, fragments, retries, interrupted versions, reruns after a merge, mapping
-inputs and replay checks. `tests/integration/test_identity_tracking.py` tracks a delivery sequence
-through PostgreSQL after a rolled-back first attempt, checks current claims, confirmations,
-`last_seen` and change-set rows, and compares identity rows after a schema drop and rebuild.
-`tests/identity/test_lineage*.py` check complete chains to archive record IDs for every fixture
-object, a late version and an omitted field through the selected fact, a fragment claim after a
-split, a merged ID against its survivor, a partial update with a sighting, a two-source conflict,
-split successors, withheld claims, facts, excerpts, attributes and match features, qualified and
-ambiguous identifiers, reported gaps, and the CLI refusals before any database access.
-`tests/e2e/test_lineage_cli.py` compares four lookups with the
-[English lineage goldens](../../../tests/e2e/fixtures/lineage-cli.json).
+projection grow faster than linearly. `tests/identity/test_tracking*.py` cover every change class,
+partial, emptied, omitted and first-empty fields, records that stop appearing, identical
+re-deliveries, late versions, numeric and updated ordering, fragments, retries, interrupted
+versions, reruns after a merge, mapping inputs and replay checks.
+`tests/integration/test_identity_tracking.py` tracks a delivery sequence through PostgreSQL after a
+rolled-back first attempt, checks current claims, confirmations, `last_seen` and change-set rows,
+and compares identity rows after a schema drop and rebuild. `tests/identity/test_lineage*.py` check
+complete chains to archive record IDs for every fixture object, a late version and an omitted field
+through the selected fact, a fragment claim after a split, a merged ID against its survivor, a
+partial update with a sighting, a two-source conflict, split successors, withheld claims, facts,
+excerpts, attributes and match features, qualified and ambiguous identifiers, reported gaps, and the
+CLI refusals before any database access. `tests/e2e/test_lineage_cli.py` compares four lookups with
+the [English lineage goldens](../../../tests/e2e/fixtures/lineage-cli.json).
 `tests/integration/test_lineage_cli.py` stores the same fixture in PostgreSQL and checks that the
 CLI matches the text goldens and structured results through a read-only transaction.
 `tests/integration/test_tracked_claim_projection.py` rolls back a fragment write, reviews the
 parent's split, retries the delivery, and refreshes the successor's fact and lineage in the same
-database.
-`make model-baseline` now includes identity history before SATCOM import and compares every
-registered column after two rebuilds. Run `make ci` and `make test-integration` against local
+database. `make model-baseline` now includes identity history before SATCOM import and compares
+every registered column after two rebuilds. Run `make ci` and `make test-integration` against local
 PostGIS. The integration suite times warmed PostgreSQL submits against 5,000 and 50,000 synthetic
-organizations and compares incremental writes to two rebuilds after database drops. It covers
-untouched rows, SQL prefix corruption, interrupted writes, retries and concurrent writers. See the
-[incremental writes record](../records/0048-object-identity-identity-incremental-writes.md) for
+organizations, each load and submit in a transaction of its own.
+`tests/integration/test_identity_reference_check.py` counts the scans and index entries of one
+submit's reference check at 2,000 and 50,000 objects, after the session cached its plans on a small
+registry, and checks that a dangling reference is refused inside the submit. The suite also compares
+incremental writes to two rebuilds after database drops. It covers untouched rows, SQL prefix
+corruption, interrupted writes, retries and concurrent writers. See the
+[incremental writes record](../records/0048-object-identity-identity-incremental-writes.md) and the
+[reference check record](../records/0136-object-identity-identity-reference-check-scale.md) for
 commands and measurements. `make ci-local` also includes the local SKOS gate.
 
 ## Known limitations
