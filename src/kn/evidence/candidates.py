@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
+from kn.contracts.model import within_tolerance
 from kn.evidence.origins import Origins, independent_origins
 from kn.evidence.policy import EVIDENCE_ORDER, RANK_ORDER, UpdatePolicy
 from kn.evidence.ranking import Assessed
@@ -22,10 +23,13 @@ type Strength = tuple[int, ...]
 
 
 def agree(first: Value, second: Value, tolerance: Decimal) -> bool:
-    """Values support one candidate: equal, or numbers in one unit within the tolerance."""
+    """Values support one candidate: equal, or numbers in one unit within the tolerance.
+
+    The difference is compared exactly, so agreement never depends on the decimal context.
+    """
     if isinstance(first, NumberValue) and isinstance(second, NumberValue):
         same_unit = first.normalized_unit == second.normalized_unit
-        return same_unit and abs(first.number - second.number) <= tolerance
+        return same_unit and within_tolerance(first.number, second.number, tolerance)
     return first == second
 
 

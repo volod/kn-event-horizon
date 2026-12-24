@@ -2,7 +2,15 @@
 
 import json
 from dataclasses import dataclass
-from decimal import Decimal
+from decimal import (
+    MAX_EMAX,
+    MIN_EMIN,
+    ROUND_CEILING,
+    Context,
+    Decimal,
+    Inexact,
+    InvalidOperation,
+)
 from typing import Annotated, Literal
 
 from pydantic import PlainSerializer
@@ -46,6 +54,31 @@ def decimal_text(value: Decimal) -> str:
     whole = significant[: max(0, point)].ljust(max(1, point), "0")
     fraction = "0" * max(0, -point) + significant[max(0, point) :]
     return ("-" if sign else "") + whole + ("." + fraction if fraction else "")
+
+
+def within_tolerance(first: Decimal, second: Decimal, tolerance: Decimal) -> bool:
+    """Whether `|first - second| <= tolerance` exactly, at any ambient decimal context.
+
+    Each difference rounds toward +infinity in a context that holds the tolerance exactly, so a
+    rounded difference exceeds the tolerance only when the exact one does, and hostile exponents
+    cost no more than the tolerance's digits. A tolerance that no context holds exactly, non-finite
+    or below `1E-999999999999999999`, is refused with `ValueError`.
+    """
+    refusal = "use a finite tolerance in the decimal exponent range"
+    if not tolerance.is_finite():
+        raise ValueError(refusal)
+    digits = len(tolerance.as_tuple().digits)
+    held = Context(prec=digits, Emax=MAX_EMAX, Emin=MIN_EMIN, traps=[InvalidOperation, Inexact])
+    try:
+        held.create_decimal(tolerance)
+    except Inexact as error:
+        raise ValueError(refusal) from error
+    upward = Context(
+        prec=digits, rounding=ROUND_CEILING, Emax=MAX_EMAX, Emin=MIN_EMIN, traps=[InvalidOperation]
+    )
+    return (
+        upward.subtract(first, second) <= tolerance and upward.subtract(second, first) <= tolerance
+    )
 
 
 # A decimal field whose JSON form, and so every digest of a JSON dump, is the one exact text.

@@ -218,6 +218,13 @@ a candidate only when it agrees with every claim already in it: two equal-rank c
 by more than the tolerance always conflict, whichever values and dates lie between them. Numbers in
 different normalized units, or without one, never agree; at equal rank they conflict, and on a
 `fixed` field they open review. Text agrees only when it is identical, including its language tag.
+Agreement compares the exact difference through `kn.contracts.model.within_tolerance`, which
+rounds each difference toward +infinity in a context that holds the tolerance exactly, so the
+answer is the same at every ambient decimal context and a value exactly at the tolerance agrees.
+A tolerance that no context holds exactly, non-finite or below `1E-999999999999999999`, is refused
+with `ValueError`. Sync echoes use the same comparison for the declared-scale rule: the counterpart
+must have no nonzero digit past the scale, read from its digits, and differ from KN's last write by
+at most half a unit. A half unit outside the decimal exponent range is no echo.
 A candidate ranks by its best claim, so repetition and confirmations add no rank. At equal
 strength a reviewed claim represents its candidate. Object values follow merge redirects before
 they are compared.
@@ -620,6 +627,11 @@ These include the accepted and scheduled findings of the
   dimension and curve texts, condition comparisons, observation keys, InvenTree wire values and
   echo results for two values that differ past the 28th digit, and that results past the claim
   scale or with a hostile exponent are refused.
+- `tests/evidence/test_tolerance_comparison.py`, `tests/interchange/test_echo_precision.py` and
+  `tests/contracts/test_tolerance.py` check at precisions 1, 6, 28 and 60 that tolerance agreement,
+  selection and declared-scale echoes give the exact answer, that values exactly at the tolerance
+  or half a unit away still agree, that hostile exponents and a scale of 2000000 decide in bounded
+  work, and that a tolerance outside the decimal exponent range is refused.
 - `tests/identity/test_tracked_claims.py` projects a newer tracked revision by `valid_from` and
   `published`, checks the union of members across records and replays a pre-change v1 journal.
   `tests/integration/test_tracked_claim_projection.py` verifies SQL round trips, rollback retry,

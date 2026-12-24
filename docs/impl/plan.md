@@ -36,33 +36,6 @@ archive.
 
 ### Compact keys and digest display -- `compact-keys`
 
-#### exact-tolerance-comparison
-
-Whether two numbers agree within a tolerance depends on the active decimal context, so a claim can
-corroborate or a counterpart edit can count as an echo when the exact difference exceeds the
-tolerance.
-
-- Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
-- Agent status: CLEAR
-- Dependencies: [Record 0133](records/0133-evidence-model-exact-unit-conversion.md), discovered
-  work D-3. Observed: `agree` in `src/kn/evidence/candidates.py` computes
-  `abs(first.number - second.number) <= tolerance` in the ambient context. At 28 digits,
-  `10000000000.000000000000000001` and `0` agree under `valueTolerance` `10000000000`; at precision
-  1, `12` and `0` agree under `10`. `_same_number` in `src/kn/interchange/sync/echo.py` compares
-  `abs(left - right)` with half a unit of the declared scale in the same way, and its `quantize` also
-  uses the ambient context: at precision 1, `echoes('0.051', '0.0', value_kind='decimal', unit=None,
-  scale=1)` returns `True`.
-- User-visible outcome: Tolerance agreement and scale echoes give the exact answer at any context
-  precision.
-- Scope boundary: The difference and comparison in `agree` and `_same_number`. Update policies,
-  tolerances, selection rules and the echo scale rule stay unchanged.
-- Data and artifact paths: `src/kn/evidence/`, `src/kn/interchange/sync/`, `tests/`.
-- Execution path: Add failing regressions with the values above at context precisions 1, 6, 28 and
-  60 through `agree` and `echoes`. Then compare the exact difference without a context that rounds.
-- Acceptance gates: The values above disagree at every precision, values exactly at the tolerance
-  still agree, and a declared-scale echo keeps its half-unit rule. `make ci` passes.
-- Documentation target: [Evidence model](current/evidence-model.md).
-
 #### uuid7-integer-timestamp
 
 A minted KN ID can carry the wrong millisecond, and a pre-1970 instant mints an ID instead of being
@@ -324,8 +297,8 @@ leaves.
 
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
-- Requires: `exact-tolerance-comparison`, `uuid7-integer-timestamp`, `identity-reference-check-scale`,
-  `key-independent-tie-breaks`, `compact-key-adoption`, `internal-surrogate-evaluation`
+- Requires: `uuid7-integer-timestamp`, `identity-reference-check-scale`, `key-independent-tie-breaks`,
+  `compact-key-adoption`, `internal-surrogate-evaluation`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Key and digest roles are verified end to end, and every finding has a
