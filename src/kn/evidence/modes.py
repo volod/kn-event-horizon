@@ -50,7 +50,7 @@ class Plan:
 
 
 def verification_of(candidate: Candidate) -> FactVerification:
-    """Verified only for the reviewed claim version; repeated claims of one source are one."""
+    """Verified only for the reviewed claim version; copies of one origin count as one."""
     if candidate.best.reviewed:
         return "verified"
     return "corroborated" if len(candidate.sources) > 1 else "unreviewed"

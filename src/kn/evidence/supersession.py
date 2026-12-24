@@ -2,7 +2,8 @@
 
 A query without a valid time keeps latest-recorded supersession. At a valid time a
 `correction` successor, or an unknown kind, retires its predecessor at every instant. A
-`scheduled` successor retires its predecessor only from the start of its correction chain.
+`scheduled` successor retires its predecessor only from the start of its correction chain; when
+corrections branch, the earliest start among the branch heads applies, as in `claims_as_of`.
 Validity is checked after that retirement, so a future-effective claim cannot win early and a
 predecessor does not revive after its successor ends.
 """
@@ -63,29 +64,29 @@ def eligible(
 
 
 def _retires(successor: Claim, claims: Mapping[str, Claim], instant: datetime) -> bool:
+    """A scheduled successor retires from the earliest start of its current revisions."""
     if kind(successor) != SCHEDULED:
         return True
-    start = _schedule_start(successor, claims)
-    return start is None or instant >= start
+    return any(start is None or instant >= start for start in _schedule_starts(successor, claims))
 
 
-def _schedule_start(claim: Claim, claims: Mapping[str, Claim]) -> datetime | None:
-    """The valid-from of the correction head of a scheduled successor."""
-    head = claim
-    seen = {claim.key}
-    while True:
-        nxt = _correction_successor(head, claims)
-        if nxt is None or nxt.key in seen:
-            break
-        head = nxt
-        seen.add(head.key)
-    return None if head.valid_from is None else utc(head.valid_from.at)
+def _schedule_starts(claim: Claim, claims: Mapping[str, Claim]) -> list[datetime | None]:
+    """The valid-from of every correction head of a scheduled successor, as `claims_as_of` reads.
 
-
-def _correction_successor(claim: Claim, claims: Mapping[str, Claim]) -> Claim | None:
-    found = [
-        item for item in claims.values() if item.supersedes == claim.key and kind(item) != SCHEDULED
-    ]
-    if not found:
-        return None
-    return min(found, key=lambda item: (item.recorded_at, item.key))
+    Each branch of corrections ends in a head that no correction supersedes; two corrections of
+    one claim give two heads, and either can start the change.
+    """
+    corrections: dict[str, list[Claim]] = {}
+    for item in claims.values():
+        if item.supersedes is not None and kind(item) != SCHEDULED:
+            corrections.setdefault(item.supersedes, []).append(item)
+    starts: list[datetime | None] = []
+    pending, seen = [claim], {claim.key}
+    while pending:
+        head = pending.pop()
+        found = [item for item in corrections.get(head.key, ()) if item.key not in seen]
+        if not found:
+            starts.append(None if head.valid_from is None else utc(head.valid_from.at))
+        seen.update(item.key for item in found)
+        pending.extend(found)
+    return starts

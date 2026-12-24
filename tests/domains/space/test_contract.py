@@ -12,7 +12,14 @@ from kn.domains.space.contract import (
     satcom_boundary_problems,
     space_contract,
 )
-from kn.domains.space.odcs import PACKAGED, REVIEWED
+from kn.domains.space.odcs import (
+    PACKAGED,
+    REVIEWED,
+    contract_document,
+    encoded,
+    references_document,
+)
+from kn.domains.space.profiles import profile_document, profile_name
 from kn.domains.space.schema import CONTRACT_ID, TABLES, table_names
 from kn.quality.project_root import discover_project_root
 
@@ -34,6 +41,19 @@ def test_reviewed_and_packaged_contract_bytes_stay_identical() -> None:
     assert (reviewed / "space.odcs.json").read_bytes() == CONTRACT.read_bytes()
     assert (reviewed / "references.json").read_bytes() == REFERENCES.read_bytes()
     assert CONTRACT == PACKAGED / "1.0.0.json"
+
+
+def test_the_committed_contract_and_profiles_regenerate_from_the_reviewed_specs() -> None:
+    """Enums, presence rules, indexes and policies cannot drift from the table specs."""
+    assert CONTRACT.read_bytes() == encoded(contract_document())
+    assert REFERENCES.read_bytes() == encoded(references_document())
+    profiles = ROOT / REVIEWED / "match-profiles"
+    expected = {profile_name(table) for table in TABLES if table.match_profile}
+    assert {path.name for path in profiles.glob("*.json")} == expected
+    for table in TABLES:
+        if table.match_profile:
+            stored = (profiles / profile_name(table)).read_bytes()
+            assert stored == encoded(profile_document(table.name)), table.name
 
 
 def test_planned_actual_catalog_and_tariff_amounts_use_separate_fields() -> None:

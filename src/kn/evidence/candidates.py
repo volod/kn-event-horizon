@@ -7,10 +7,11 @@ the tolerance never support one candidate, whichever claims lie between them.
 """
 
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
+from kn.evidence.origins import Origins, independent_origins
 from kn.evidence.policy import EVIDENCE_ORDER, RANK_ORDER, UpdatePolicy
 from kn.evidence.ranking import Assessed
 from kn.evidence.values import NumberValue, Value
@@ -31,6 +32,7 @@ def agree(first: Value, second: Value, tolerance: Decimal) -> bool:
 @dataclass(frozen=True)
 class Candidate:
     claims: tuple[Assessed, ...]
+    origins: Origins = field(default_factory=Origins)
 
     @property
     def best(self) -> Assessed:
@@ -38,7 +40,8 @@ class Candidate:
 
     @property
     def sources(self) -> frozenset[str]:
-        return frozenset(item.criteria.source_id for item in self.claims)
+        """Distinct origins of the supporting claims; ranking still uses source IDs."""
+        return independent_origins((item.claim for item in self.claims), self.origins)
 
     @property
     def keys(self) -> tuple[str, ...]:
@@ -83,9 +86,12 @@ def order(item: Assessed, policy: UpdatePolicy) -> tuple[object, ...]:
     return (strength(item, policy), unreviewed, recency, item.key)
 
 
-def group(items: Iterable[Assessed], policy: UpdatePolicy) -> list[Candidate]:
+def group(
+    items: Iterable[Assessed], policy: UpdatePolicy, origins: Origins | None = None
+) -> list[Candidate]:
     """Candidates in rank order; a claim joins the strongest candidate it agrees with entirely."""
     members: list[list[Assessed]] = []
+    assigned = origins or Origins()
     tolerance = policy.value_tolerance
     for item in sorted(items, key=lambda each: order(each, policy)):
         target = next(
@@ -100,7 +106,7 @@ def group(items: Iterable[Assessed], policy: UpdatePolicy) -> list[Candidate]:
             members.append([item])
         else:
             target.append(item)
-    return [Candidate(tuple(claims)) for claims in members]
+    return [Candidate(tuple(claims), assigned) for claims in members]
 
 
 def difference(first: Assessed, second: Assessed, policy: UpdatePolicy) -> Criterion | None:

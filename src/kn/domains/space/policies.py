@@ -14,6 +14,11 @@ SEPARATE_FIELDS = {
     "constellation": ("planned_count", "authorized_count", "observed_count"),
     "spacecraft_model": ("dry_mass_kg", "launch_mass_kg"),
 }
+MATURITY_INDEX = "maturity_assessment_subject_basis_idx"
+# One key with the storage index, so the policy and PostgreSQL refuse the same duplicates.
+MATURITY_KEY = dict(next(table for table in TABLES if table.name == "maturity_assessment").unique)[
+    MATURITY_INDEX
+]
 
 
 def separate_field_problems() -> list[str]:
@@ -61,14 +66,18 @@ def assignment_cell(row: Mapping[str, Any]) -> tuple[str, str]:
 
 
 def maturity_pair_problems(rows: list[Mapping[str, Any]]) -> list[str]:
-    """Current and historical-peak assessments of one configuration stay separate rows."""
-    seen: dict[tuple[object, object, object], object] = {}
+    """Current and historical-peak assessments of one configuration stay separate rows.
+
+    The key is the storage index's, date included: a later assessment, such as a failed
+    replication that lowers `current`, is a new dated reading and never a duplicate.
+    """
+    seen: dict[tuple[object, ...], object] = {}
     problems = []
     for row in rows:
         if row["stage"] not in MATURITY_STAGES:
             problems.append(f"unknown maturity stage {row['stage']}")
-        key = (row["subject_kn_id"], row["configuration"], row["basis"])
+        key = tuple(row[name] for name in MATURITY_KEY)
         if key in seen and seen[key] != row["assessment_id"]:
-            problems.append("two assessments share subject, configuration and basis")
+            problems.append("two assessments share subject, configuration, basis and date")
         seen[key] = row["assessment_id"]
     return problems

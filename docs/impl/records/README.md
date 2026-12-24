@@ -141,8 +141,9 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0124 | `adhoc` compact key and digest study | [Compact key study](0124-adhoc-compact-key-study.md) |
 | 0125 | `adhoc` book-ocr 3.0.0 re-pin | [book-ocr 3.0.0 re-pin](0125-adhoc-book-ocr-v3-repin.md) |
 | 0126 | `adhoc` book-ocr 3.1.0 re-pin | [book-ocr 3.1.0 re-pin](0126-adhoc-book-ocr-v3-1-repin.md) |
+| 0127 | `evidence-origin-corroboration` | [Origin-aware corroboration](0127-evidence-model-evidence-origin-corroboration.md) |
 
-Next unused sequence is `0127`.
+Next unused sequence is `0128`.
 
 [retention-record]: 0073-ingestion-engine-capture-retention-enforcement.md
 [rebuild-record]: 0074-ingestion-engine-rebuild-from-raw.md

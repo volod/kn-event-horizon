@@ -34,50 +34,6 @@ archive.
 
 ## Implementation Tasks
 
-### Space domain model -- `space-model`
-
-#### evidence-origin-corroboration
-
-Two outlets copying one report must not make a claim look independently confirmed.
-
-- Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
-- Agent status: CLEAR
-- Dependencies: none.
-- User-visible outcome: A fact is corroborated only by independent origins, as the
-  [update policy](../design/spec.md#update-policy) already defines.
-- Scope boundary: Verification state and candidate support in canonical selection. Origins come
-  from cited source, curated citation and reviewed origin-group decisions. Ranking rules and the
-  source rank table stay unchanged.
-- Data and artifact paths: `src/kn/evidence/`, `tests/evidence/`.
-- Execution path: Add failing regressions for syndicated copies under different source IDs and for
-  curated rows citing one source, then count distinct origins instead of source IDs.
-- Acceptance gates: Copies and curated rows citing one origin stay `unreviewed`. Two independent
-  origins give `corroborated`. Reviewed claims stay `verified`. Two rebuilds select identically.
-- Documentation target: [Evidence model](current/evidence-model.md).
-
-#### space-model-implementation-audit
-
-Investigations and space sources both build on the space model and its time semantics.
-
-- Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
-- Agent status: CLEAR
-- Requires: `evidence-origin-corroboration`
-- Dependencies: The accepted task records of the group and the [implementation
-  audit](../guide/planning-workflow.md#implementation-audits) checks.
-- User-visible outcome: Space sources and topic investigations consume a verified space model. The
-  audit record gives every check a result and every finding a disposition.
-- Scope boundary: Space contracts, the added tables and derived band field, contract location,
-  selection at a valid time and origin-aware corroboration. Fixes only; new behavior becomes
-  plan tasks.
-- Data and artifact paths: `domains/space/`, `src/kn/domains/space/`, `src/kn/evidence/`,
-  `tests/domains/space/`, `tests/evidence/`, `docs/impl/plan.md`, and the task record.
-- Execution path: Rerun the group's acceptance commands, then work through the audit checks.
-  Rebuild twice and query a scheduled tariff change at dates before and after it takes effect.
-- Acceptance gates: Every group gate reproduces. Every finding has a severity, evidence, and a
-  disposition, no `blocker` is accepted, and every fix starts from a failing regression test.
-  `make ci` passes with the scheduled tasks in the plan.
-- Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
-
 ### Compact keys and digest display -- `compact-keys`
 
 #### digest-display-policy
@@ -470,7 +426,7 @@ Catalog identity and constellation snapshots start from CelesTrak GP data.
 
 - Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
 - Agent status: CLEAR
-- Requires: `authorize-space-source-sampling`, `space-model-implementation-audit`
+- Requires: `authorize-space-source-sampling`
 - Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: Sampling authorization with a request budget. The CelesTrak usage policy.
 - User-visible outcome: Selected constellation groups load as orbital element sets, spacecraft
@@ -654,8 +610,8 @@ domain.
 
 - Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
 - Agent status: CLEAR
-- Requires: `space-model-implementation-audit`, `space-source-terms-review`,
-  `space-source-celestrak-gp`, `space-source-launch-library`, `space-source-natural-earth`,
+- Requires: `space-source-terms-review`, `space-source-celestrak-gp`,
+  `space-source-launch-library`, `space-source-natural-earth`,
   `space-source-operator-disclosures`, `space-source-d2d-comparators`,
   `space-source-space-weather`, `space-visibility-geometry`, `space-elt-integration-gate`
 - Human prerequisites: `authorize-space-source-sampling`
@@ -709,8 +665,7 @@ Analysts want to track the same facts for every object of interest without a new
 - Serves: `object-dossiers` -- [Object dossiers](../design/spec.md#object-dossiers)
 - Agent status: CLEAR
 - Execution stage: MODEL
-- Requires: `space-model-implementation-audit`
-- Dependencies: none.
+- Dependencies: The audited [space domain model](current/space-domain.md).
 - User-visible outcome: Reviewed watch lists and dossier profiles declare which objects to track
   and which fields, matrices, milestones and change windows each entity class shows.
 - Scope boundary: Watch-list and profile formats, validation against registered contracts, a
@@ -871,7 +826,7 @@ A Starlink investigation needs package rows with resolved identity before it can
 
 - Serves: `topic-investigations` -- [Topic investigations](../design/spec.md#topic-investigations)
 - Agent status: CLEAR
-- Requires: `investigation-contracts`, `space-model-implementation-audit`
+- Requires: `investigation-contracts`
 - Dependencies: The imported SATCOM package.
 - User-visible outcome: The Starlink terminal, service and tariff subset of the package becomes
   reviewable canonical claims that investigations and dossiers can cite.
@@ -913,8 +868,7 @@ Buyers need to separate terminal upgrades, session performance and billing effec
 
 - Serves: `topic-investigations` -- [Topic investigations](../design/spec.md#topic-investigations)
 - Agent status: CLEAR
-- Requires: `investigation-evidence-review`, `starlink-subset-mapping`,
-  `space-model-implementation-audit`
+- Requires: `investigation-evidence-review`, `starlink-subset-mapping`
 - Dependencies: none.
 - User-visible outcome: A dated brief explains terminal and configuration know-how with its
   applicability and evidence strength, and a tariff calendar for a declared usage scenario.
@@ -941,7 +895,7 @@ An isolated link demonstration can look like an affordable end-to-end service.
 
 - Serves: `topic-investigations` -- [Topic investigations](../design/spec.md#topic-investigations)
 - Agent status: CLEAR
-- Requires: `investigation-evidence-review`, `space-model-implementation-audit`
+- Requires: `investigation-evidence-review`
 - Dependencies: none.
 - User-visible outcome: Analysts trace a proposed breakthrough from physical mechanism to useful
   data at the destination, against a declared standards-based comparator.

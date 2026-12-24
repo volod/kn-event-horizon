@@ -9,11 +9,15 @@ import sqlalchemy as sa
 
 from kn.evidence.asof import claims_as_of
 from kn.evidence.model import Claim
+from kn.evidence.policy import UpdatePolicy
+from kn.evidence.ranking import Context
 from kn.evidence.records import Time
+from kn.evidence.selection import Subject, select
 from kn.evidence.store import evidence_tables, record
 from kn.evidence.values import NumberValue
 from kn.review.model import digest
 from tests.evidence.fixtures import VERSION_2, claim, evidence
+from tests.evidence.selection_fixtures import POLICY
 from tests.integration.harness import IntegrationDatabase, ScratchSchemas
 
 Tables = dict[str, sa.Table]
@@ -25,6 +29,7 @@ MID_FEB = datetime(2026, 2, 15, tzinfo=UTC)
 MID_MAR = datetime(2026, 3, 15, tzinfo=UTC)
 MID_APR = datetime(2026, 4, 15, tzinfo=UTC)
 VERSION_3 = digest(["version", 3])
+VERSION_4 = digest(["version", 4])
 
 
 @pytest.fixture
@@ -128,3 +133,38 @@ def test_claims_as_of_applies_a_correction_and_a_postponed_schedule(
     history = [first, scheduled, postponed]
     assert _keys(engine, tables, history, MID_MAR) == [first.key]
     assert _keys(engine, tables, history, MID_APR) == [postponed.key]
+
+
+def test_claims_as_of_and_select_agree_on_a_schedule_with_two_corrections(
+    evidence_db: tuple[sa.Engine, Tables],
+) -> None:
+    engine, tables = evidence_db
+    first = _first()
+    scheduled = _successor(
+        first, recorded=FEB, fetch="fetch-2", revision_kind="scheduled", valid_from=_at(MAR)
+    )
+    postponed = _successor(
+        scheduled,
+        recorded=FEB + timedelta(days=5),
+        fetch="fetch-3",
+        revision_kind="correction",
+        source_version_id=VERSION_3,
+        valid_from=_at(APR),
+    )
+    backdated = _successor(
+        scheduled,
+        recorded=FEB + timedelta(days=9),
+        fetch="fetch-4",
+        revision_kind="correction",
+        source_version_id=VERSION_4,
+        valid_from=_at(JAN),
+    )
+    history = [first, scheduled, postponed, backdated]
+    known = max(item.recorded_at for item in history)
+    rule = UpdatePolicy.model_validate(POLICY)
+    for instant in (MID_FEB, MID_MAR, MID_APR):
+        read = _keys(engine, tables, history, instant)
+        chosen = select(Subject.of(first), history, rule, Context(), known, valid_time=instant)
+        evaluated = [] if chosen is None else sorted(item.claim_key for item in chosen.explained)
+        assert read == evaluated, instant
+    assert _keys(engine, tables, history, MID_FEB) == [backdated.key]

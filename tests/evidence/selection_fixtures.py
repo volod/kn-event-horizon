@@ -139,7 +139,13 @@ def choose(
 
 
 def reviewed(context: Context = CONTEXT, **reviews: dict[str, datetime]) -> Context:
-    return Context(ranks=context.ranks, audience=context.audience, reviews=Reviews(**reviews))
+    return Context(
+        ranks=context.ranks,
+        audience=context.audience,
+        reviews=Reviews(**reviews),
+        origins=context.origins,
+        resolve=context.resolve,
+    )
 
 
 def outcome_of(selection: Selection, item: Claim) -> tuple[str, str]:

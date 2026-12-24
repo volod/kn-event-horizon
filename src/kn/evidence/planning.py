@@ -34,13 +34,13 @@ def planned(
 ) -> Plan | None:
     values = [item for item in visible if item.exclusion is None and not item.empty]
     if policy.mode == "accumulate":
-        candidates = group(values, policy)
+        candidates = group(values, policy, context.origins)
         return accumulate(candidates) if candidates else None
-    leader = _leader(group(values, policy), policy)
+    leader = _leader(group(values, policy, context.origins), policy)
     empties = _empties(visible, leader, known, policy, context)
     if empties.clearing is not None:
         return _cleared(empties.clearing, values, leader, known)
-    candidates = group([*values, *empties.restored], policy)
+    candidates = group([*values, *empties.restored], policy, context.origins)
     if not candidates:
         return None
     plan = (
