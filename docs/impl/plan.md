@@ -36,60 +36,6 @@ archive.
 
 ### Compact keys and digest display -- `compact-keys`
 
-#### digest-display-policy
-
-Operator lines print full 64-character digests that nobody reads, and the contract golden lines
-change on every contract edit.
-
-- Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
-- Agent status: CLEAR
-- Dependencies: [Record 0124](records/0124-adhoc-compact-key-study.md) states the display policy.
-- User-visible outcome: `kn contract lint` and `kn contract compile` human lines name each
-  contract and version without its digest, and `--json` keeps the full digest. InvenTree probe,
-  capture and upgrade lines show a 12-character digest prefix. Values an operator types back as
-  input stay complete.
-- Scope boundary: Human message templates in both locales, their renderers and golden fixtures.
-  JSON output, stored values, manifests and receipts keep full digests. No prefix input resolution.
-- Data and artifact paths: `src/kn/i18n/`, `tests/i18n/`, `tests/e2e/fixtures/cli.json`.
-- Execution path: Add failing regressions that these human lines carry no 64-hex value and that
-  JSON output still does. Then change `cli.contract_ok`, `cli.inventree_probe`,
-  `cli.inventree_captured` and `cli.inventree_upgrade` through one shared abbreviation helper.
-- Acceptance gates: The contract golden lines carry no digest, and a contract edit no longer
-  changes them. In both locales the probe, capture and upgrade fixtures show exactly the first 12
-  lowercase hexadecimal characters of each display-only digest. `--json` output and values an
-  operator types back keep the full digest, and a displayed abbreviation is refused as command
-  input. Both locale catalogs pass their checks. `make ci` passes.
-- Documentation target: [Data contracts](current/data-contracts.md) and
-  [InvenTree exchange](current/inventree-exchange.md).
-
-#### exact-decimal-key-input
-
-Two distinct exact decimals can share one key, because the canonical decimal text is rounded before
-hashing.
-
-- Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
-- Agent status: CLEAR
-- Dependencies: [Record 0124](records/0124-adhoc-compact-key-study.md) finding F-8. Observed:
-  `decimal_text` in `src/kn/supply/rows.py` calls `Decimal.normalize()`, which rounds at the context
-  precision of 28 digits. `12345678901234567890.123456789012345671` and `...672` both become
-  `12345678901234567890.12345679`. `src/kn/interchange/export/render.py` and
-  `src/kn/evidence/lineage.py` also call `normalize()`. `src/kn/review/targets.py` uses
-  `str(Decimal)` and `src/kn/review/model.py` uses a third rule. Impact: distinct `NUMERIC(38,18)`
-  values in identifying supply parameters and conditions can merge under one key.
-- User-visible outcome: Every identifying decimal uses one exact formatter that never rounds and
-  writes each value in one canonical text.
-- Scope boundary: One shared formatter with the specification's decimal grammar, used in records,
-  supply rows and parameters, lineage, interchange rendering and review targets. It replaces the
-  three rules in place. Keys and review versions that change are not mapped to their earlier values.
-  Non-identifying display formatting is out of scope.
-- Data and artifact paths: `src/kn/`, `tests/`.
-- Execution path: Add a failing regression with the two values above at several context
-  precisions, then route every identifying decimal through the formatter.
-- Acceptance gates: The two values give different canonical text and keys at every context precision.
-  `1.50`, `1.5` and `1.500` give one text, `100.000` gives `100`, and every zero gives `0`. No
-  identifying path calls `Decimal.normalize()` or `str(Decimal)`. `make ci` passes.
-- Documentation target: [Data contracts](current/data-contracts.md).
-
 #### uuid7-integer-timestamp
 
 A minted KN ID can carry the wrong millisecond, and a pre-1970 instant mints an ID instead of being
@@ -192,7 +138,6 @@ renamed column changes them. Foreign keys compare these wide text values.
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
 - Execution stage: MODEL
-- Requires: `exact-decimal-key-input`
 - Dependencies: The published kn-ontology `v3.1.0`, which book-ocr `v3.1.0` and KN's development
   dependency already pin. [Record 0126](records/0126-adhoc-book-ocr-v3-1-repin.md) checked its
   `archive` recipe type with KN archive IDs, and its registry with KN kinds over the book-ocr
@@ -352,9 +297,8 @@ leaves.
 
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
-- Requires: `digest-display-policy`, `exact-decimal-key-input`, `uuid7-integer-timestamp`,
-  `identity-reference-check-scale`, `key-independent-tie-breaks`, `compact-key-adoption`,
-  `internal-surrogate-evaluation`
+- Requires: `uuid7-integer-timestamp`, `identity-reference-check-scale`, `key-independent-tie-breaks`,
+  `compact-key-adoption`, `internal-surrogate-evaluation`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Key and digest roles are verified end to end, and every finding has a

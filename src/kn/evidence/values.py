@@ -1,10 +1,10 @@
 """Claim values: exactly one typed value or a missing reason, never a zero default."""
 
-from decimal import Decimal
 from typing import Annotated, Any, Literal, Self
 
 from pydantic import Field, StrictBool, model_validator
 
+from kn.contracts.model import ExactDecimal
 from kn.contracts.sqlalchemy import PARTIAL_DATE
 from kn.evidence.records import NUMBER_INTEGER_DIGITS, NUMBER_SCALE, SourceString, exact
 from kn.evidence.vocabulary import MissingReason
@@ -42,7 +42,7 @@ class TextValue(Frozen):
 
 class NumberValue(Frozen):
     kind: Literal["number"] = "number"
-    number: Decimal
+    number: ExactDecimal
     normalized_unit: Text | None = None
     conversion_rule: Text | None = None
 

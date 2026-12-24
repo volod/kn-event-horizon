@@ -1,6 +1,7 @@
 """Operator presentation of structured operation results."""
 
 from kn.i18n import Translator
+from kn.i18n.display import with_display_digest
 from kn.i18n.identity_output import identity_result
 from kn.i18n.inventree_output import import_lines, inventree_result
 from kn.i18n.lineage_output import lineage_result
@@ -28,13 +29,19 @@ def render_result(translator: Translator, command: str, result: dict[str, object
     if command == "contract":
         contracts = result.get("contracts", [result])
         assert isinstance(contracts, list)
-        return "\n".join(translator.text("cli.contract_ok", **item) for item in contracts)
+        # Human lines name each contract without its digest; `--json` keeps the full value.
+        return "\n".join(
+            translator.text(
+                "cli.contract_ok", contract_id=item["contract_id"], version=item["version"]
+            )
+            for item in contracts
+        )
     if command == "vocabulary":
         if result["status"] == "exported":
             return translator.text("cli.skos_ok", **result)
         return translator.text("cli.seed_ok", **result)
     if command == "book":
-        return translator.text("cli.book_ok", **result)
+        return translator.text("cli.book_ok", **with_display_digest(result, "snapshot_identity"))
     if command == "db":
         return translator.text("cli.db_ok")
     return _artifact_result(translator, result)
@@ -124,21 +131,23 @@ def _raw_result(translator: Translator, result: dict[str, object]) -> str:
 
 
 def _artifact_result(translator: Translator, result: dict[str, object]) -> str:
+    """A SATCOM line with a 12-character package identity; printed paths keep their full form."""
+    shown = with_display_digest(result, "import_id")
     if "staging" in result:
         if result["status"] == "not_modified":
-            return translator.text("cli.satcom_not_modified", **result)
-        return translator.text("cli.satcom_fetched", **result)
+            return translator.text("cli.satcom_not_modified", **shown)
+        return translator.text("cli.satcom_fetched", **shown)
     if "tables" in result:
         tables = result["tables"]
         assert isinstance(tables, dict)
         return translator.text(
             "cli.validated",
-            import_id=result["import_id"],
+            import_id=shown["import_id"],
             tables=translator.plural("cli.tables", len(tables)),
         )
     if result["status"] == "imported":
-        return translator.text("cli.imported", **result)
-    return translator.text("cli.already_imported", **result)
+        return translator.text("cli.imported", **shown)
+    return translator.text("cli.already_imported", **shown)
 
 
 def _source_states(translator: Translator) -> dict[str, str]:

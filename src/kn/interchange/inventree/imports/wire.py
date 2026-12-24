@@ -7,12 +7,12 @@
 from datetime import UTC
 from decimal import Decimal
 
+from kn.contracts.model import decimal_text
 from kn.engine.mapping.units import UNITS
 from kn.engine.mapping.values import native_number, native_text
 from kn.identity.tracking.mapping import is_empty
 from kn.interchange.inventree.imports.pages import updated_at
 from kn.interchange.model import FieldSpec
-from kn.supply.rows import decimal_text
 
 type Wire = str | int | bool | None
 _BOOLEANS = {"true": True, "false": False}
@@ -56,5 +56,5 @@ def _number(number: Decimal, spec: FieldSpec, unit: str | None) -> str | int:
         known = UNITS.get(unit or "")
         if known is None or known.normalized != spec.unit:
             raise ValueError("unit")
-        number = number * known.factor + known.offset
+        number = known.to_normalized(number)
     return decimal_text(number)

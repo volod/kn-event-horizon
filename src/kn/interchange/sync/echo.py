@@ -5,18 +5,20 @@ zeros, as a JSON number, rounded to the counterpart's declared scale, or in anot
 same quantity. Text can come back with its whitespace trimmed or collapsed. Each of these is the
 same value, so it confirms the binding and creates no claim. Rounding is an echo only when the
 caller declares the counterpart's scale: without one, a coarser number could be a person's edit.
-Unit conversion uses the exact engine unit table. Any other kind keeps canonical JSON equality.
+Unit conversion uses the exact engine unit table and its exact conversion, and the scale test
+reads digits and compares the exact difference, so no decision depends on the decimal context.
+Any other kind keeps canonical JSON equality.
 """
 
 from decimal import Decimal, InvalidOperation
 
+from kn.contracts.model import within_tolerance
 from kn.engine.mapping.units import UNITS
 from kn.interchange.ledger.keys import value_text
 
 NUMBER_KINDS = frozenset({"decimal", "integer"})
 TEXT_KINDS = frozenset({"enum", "text"})
 _QUANTITY_KEYS = frozenset({"unit", "value"})
-_HALF = Decimal(5)
 
 
 def echoes(
@@ -43,14 +45,22 @@ def _same_number(left: Decimal | None, right: Decimal | None, scale: int | None)
         return False
     if left == right:
         return True
-    if scale is None or scale < 0:
+    if scale is None or scale < 0 or not _on_scale(right, scale):
         return False
-    step = Decimal(1).scaleb(-scale)
     try:
-        on_scale = right.quantize(step) == right
-    except InvalidOperation:
+        # Half a unit of the declared scale, built from its digits without a context.
+        return within_tolerance(left, right, Decimal((0, (5,), -scale - 1)))
+    except (InvalidOperation, ValueError):
         return False
-    return on_scale and abs(left - right) <= _HALF.scaleb(-scale - 1)
+
+
+def _on_scale(number: Decimal, scale: int) -> bool:
+    """No nonzero digit past `scale` fractional places, read from the digits."""
+    if number.is_zero():
+        return True
+    _, digits, exponent = number.as_tuple()
+    trailing_zeros = len(digits) - len("".join(map(str, digits)).rstrip("0"))
+    return isinstance(exponent, int) and exponent + trailing_zeros >= -scale
 
 
 def _words(value: object) -> str | None:
@@ -85,7 +95,10 @@ def _quantity(value: dict[object, object], unit: str | None) -> Decimal | None:
     known = UNITS.get(symbol)
     if known is None or known.normalized != unit:
         return None
-    return number * known.factor + known.offset
+    try:
+        return known.to_normalized(number)
+    except ValueError:
+        return None
 
 
 def _finite(text: str) -> Decimal | None:

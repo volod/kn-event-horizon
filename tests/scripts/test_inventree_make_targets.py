@@ -69,7 +69,7 @@ def _kn_root(tmp_path: Path, remote: Path, owner: Path) -> Path:
     """A KN root with the real code, a manifest that pins REMOTE, and a .env naming OWNER."""
     root = tmp_path / "src" / "kn"
     root.mkdir(parents=True)
-    for name in ("Makefile", "scripts", "src", "interchange", "tests", ".venv"):
+    for name in ("Makefile", "make", "scripts", "src", "interchange", "tests", ".venv"):
         (root / name).symlink_to(ROOT / name)
     manifest = yaml.safe_load((ROOT / "deploy" / "versions.yaml").read_text(encoding="utf-8"))
     vl_itree = manifest["inventree"]["vl_itree"]

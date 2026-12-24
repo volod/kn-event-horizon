@@ -29,7 +29,10 @@ The README and the `pyproject.toml` description use the same project description
   [Localization](localization.md) describes English help and diagnostics and the JSON interface.
   Operator subcommands attach to `build_parser()`.
 - `kn-plan --root <path>` prints the same plan summary as `make plan-status`. `kn-plan task <id>`
-  prints one open task with the context to start it, as `make plan-task TASK=<id>` does; see
+  prints one open task with the context to start it, as `make plan-task TASK=<id>` does.
+  `kn-plan prompt [agent|human]` prints only the session prompt for the next ready task in that
+  lane, as `make plan-prompt LANE=<lane>` does. `kn-plan diff [BASE]` lists plan tasks removed,
+  added and changed since a revision, as `make plan-diff` does; see
   [documentation checks](../../guide/development.md#documentation-checks).
 
 ## Verification
@@ -40,6 +43,8 @@ The README and the `pyproject.toml` description use the same project description
 | Installed CLI | `make run` | logs `Project: kn-event-horizon 0.1.0 (kn)` |
 | Plan command | `.venv/bin/kn-plan` | the plan summary, same as `make plan-status` |
 | Task brief | `make plan-task TASK=<id>` | the task, its group, dependencies and specification section |
+| Task prompt | `make -s plan-prompt` | one line that names the next agent task and `make plan-task` |
+| Plan diff | `make plan-diff BASE=HEAD~1` | task counts and the tasks removed, added and changed |
 | API and command tests | `make test` | `tests/test_metadata.py` and `tests/test_cli.py` pass |
 | Distribution build | `make build` | `kn_event_horizon-<version>.tar.gz` and a `py3-none-any` wheel |
 

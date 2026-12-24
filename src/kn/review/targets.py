@@ -9,7 +9,7 @@ from typing import Literal, Protocol, Self
 import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 
-from kn.contracts.model import Contract, Field, Table
+from kn.contracts.model import Contract, Field, Table, decimal_text
 from kn.contracts.physical import extensions
 from kn.contracts.sqlalchemy import deployment_metadata
 from kn.contracts.verification import field_contexts
@@ -174,8 +174,10 @@ class ContractResolver:
 def _key_part(field: Field, value: object) -> KeyPart:
     if isinstance(value, datetime):
         value = utc(value).isoformat()
-    elif isinstance(value, date | Decimal):
-        value = str(value)
+    elif isinstance(value, date):
+        value = value.isoformat()
+    elif isinstance(value, Decimal):
+        value = decimal_text(value)
     if not isinstance(value, str | int | bool):
         raise ValueError("target requires a typed primary key value")
     return KeyPart(field_id=field.field_id, kind=field.logical_type, value=value)
@@ -207,5 +209,5 @@ def _wire(value: object) -> object:
     if isinstance(value, date):
         return {"date": value.isoformat()}
     if isinstance(value, Decimal):
-        return {"number": str(value)}
+        return {"number": decimal_text(value)}
     return value

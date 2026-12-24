@@ -22,6 +22,32 @@ and command results use the `kn.operator` logger on stderr. JSON errors use stab
 for example `{"error": {"code": "E_INPUT"}}`. Domain error summaries omit arbitrary exception
 strings and connection credentials.
 
+### Diagnostics
+
+Records of other loggers are diagnostics, kept apart from operator lines by `kn.i18n.stream`. Each
+prints to stderr as one ASCII JSON object per line, with `level`, `logger`, `message`, `time`
+(UTC, ISO 8601) and, for a record with an exception, the exception type in `exception`. The
+exception text is never printed.
+
+```bash
+LOG_LEVEL=INFO kn --json book import PACKAGE --source SOURCE.yaml
+```
+
+| `LOG_LEVEL` | Human run | `--json` run |
+| --- | --- | --- |
+| unset or blank | operator lines only | one JSON document |
+| `DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL` | diagnostics from that level as they occur, then the result | diagnostic lines, then the result |
+| any other value | `E_INPUT`, exit 1, the command does not run | `{"error": {"code": "E_INPUT"}}` |
+
+The level applies to the `kn` loggers only, so `INFO` or `DEBUG` never enables SQL, HTTP or other
+third-party records. With a chosen level under `--json`, every stderr line is a JSON object and the
+last one is the result. The value is case-insensitive, and Python's aliases `WARN` and `FATAL` are
+accepted. Third-party warnings and errors print from a chosen `WARNING` or lower. A repeated book
+import prints only its `cli.book_ok` line, and its `book package <identity> is unchanged` record
+appears under `LOG_LEVEL=INFO`. [`.env.example`](../../../.env.example) leaves the variable unset; a
+local `.env` that still sets `LOG_LEVEL=INFO` turns these diagnostics on for commands run through
+it.
+
 ## Catalogs and formatting
 
 `locales/` exposes `src/kn/i18n/locales/` through a repository symlink. The
@@ -103,6 +129,14 @@ The CLI goldens normalize continuation line breaks in argparse usage synopses fo
 help and argument errors. The assertions retain the help body, diagnostic text, and exit status.
 See the [CLI scope change record](../records/0050-adhoc-cli-localization-scope.md) for the regression
 and verification.
+
+The operator stream regressions run a real `kn` process: a repeated `--json` book import and a
+fixture `--json interchange export` each give stderr that parses as one JSON document, and the
+human repeat prints exactly its `cli.book_ok` line
+(`tests/books/test_book_import_stream.py`, `tests/interchange/test_export_stream.py`).
+`tests/i18n/test_operator_stream.py` covers the levels, the refused value, the third-party limit
+and the restored logging state of an in-process `main`. The test suite unsets `LOG_LEVEL`. See the
+[operator stream record](../records/0131-localization-operator-stream-diagnostics.md).
 
 ## Bilingual acceptance
 

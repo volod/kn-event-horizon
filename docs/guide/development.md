@@ -111,6 +111,51 @@ uv <command>
 This resolves `DATA_DIR`, moves supported tool caches with it, and avoids cross-filesystem link
 warnings.
 
+## Owner helpers
+
+Helpers that the project owner runs by hand live in `scripts/human/` and `make/human.mk`, travel
+with the checkout and need nothing beyond Git, Bash and, for `agent` and `ask`, the `claude` or
+`codex` CLI. Each one runs directly as `scripts/human/<name>.sh` as well. A typical task cycle is
+`make gitnew <slug>`, `make agent`, `make review`, `make gitct "<task>"`.
+
+| Command | Effect |
+| --- | --- |
+| `make gitnew <slug words>` | Update the default branch fast-forward only, delete local branches merged into it and start `<prefix>-<next number>-<slug>`; a full name such as `kn-30-slug` is used as given |
+| `make agent` | Start an interactive `claude` session on the next ready plan task; the session stays open for follow-up. `A=codex` selects Codex and `L=human` the human lane |
+| `make ask "<question>"` | Start a read-only agent session that answers with `file:line` evidence, records, spec sections and commits, and names three places to read next (`A=codex`) |
+| `make trace <term>` | List where a task ID, file, symbol, error code or phrase appears: plan, records, specification, current state, other docs, code and tests, then its commits. `N` sets lines per area (15) |
+| `make review` | Map the branch since it left the default branch: commits, files by area, new files, code over 250 lines, dependency changes, added `TODO`s, task record status and verdict, and `make plan-diff`. `BASE=<rev>` sets the start |
+| `make gitct "<task name>"` | Stage the whole tree, commit `<PREFIX> \| implemented <task name>`, push with upstream tracking and print the GitHub pull request link |
+| `make gitct <words>` | The same with the message as typed: `make gitct "finished audit" task-id` commits `<PREFIX> \| finished audit task-id` |
+| `make helpers-sync` | Show how `scripts/human/` and `make/human.mk` differ from the template and copy its files after confirmation; local-only helpers stay. `HELPERS_TEMPLATE` names another source |
+
+`gitct` takes `<PREFIX>` from the branch name: `kn-24-compact-keys` and `feature/kn-24-slug`
+give `KN-24`. It refuses a branch without that identifier, a detached HEAD, an empty change
+and staged whitespace errors. It lists the staged files and asks before it commits; an answer of
+`n` keeps the changes staged. `GITCT_REMOTE` selects a remote other than `origin`. `gitnew` takes
+the prefix and number from the newest `<PREFIX>-<N>` commit subject and branch names, and refuses
+to start while the tree has changes.
+
+`gitct`, `gitnew`, `trace` and `ask` take their words as arguments. When one of them is the first
+goal, the root `Makefile` reads only `make/human.mk`, so words such as `lint` or `test` never start
+those targets. For `gitct`, one argument, quoted or a single word, gets the default verb
+`implemented`, and several arguments form the message as typed. Make itself reads a word with `=`
+as a variable and a word that starts with `-` as an option; pass such a message as
+`make gitct M="<task name>"`.
+
+A new owner helper follows the same rules:
+
+- It is a standalone executable script in `scripts/human/` that sources `lib.sh` for shared steps.
+  It is general tooling, not project code: it uses plain names without the project function
+  prefix, and it has no tests or coverage target. Check it by hand once when it changes;
+  `make shell-lint-gate` still checks it.
+- It shows what it will do and asks before an outward or irreversible action. An interactive
+  helper refuses to run without a terminal on standard input, so agents cannot start it.
+  Read-only helpers such as `trace` and `review` change nothing and need no terminal.
+- Its Make target lives in `make/human.mk`, which the root `Makefile` includes before anything else.
+  A helper that takes words joins `HUMAN_ARG_GOALS`. Read a command-line variable such as `M` in
+  the recipe as `"$$M"` so that quotes in the value survive.
+
 ## Runtime artifacts
 
 Write generated data under `$DATA_DIR/<method>/<run-id>/`. Use a stable method name and a unique run
@@ -175,6 +220,19 @@ must end with an audit covering all open members. Cross-group consumers must wai
 open prerequisites, then select required before optional work in written order. Contributors
 verify external inputs and authorization. The [contract workflow](schema-first-development.md)
 describes the per-group fixture and integrated release checks.
+
+`make plan-status` ends with a session prompt for the next ready task in each lane, and
+`make plan-prompt LANE=agent|human` (or `kn-plan prompt <lane>`) prints only that prompt for an
+agent CLI. `plan_prompt.py` keeps one template per lane and fills in only the task ID, so a
+hand-edited task cannot break it. The prompt sends the agent to `make plan-task`, the project rules
+and [discovered work](planning-workflow.md#discovered-work). A lane with no ready task gets no
+prompt, and `plan-prompt` exits with status 1.
+
+`make plan-diff` (or `kn-plan diff [BASE]`) compares the plan at a Git revision with the working
+tree by task ID. `plan_diff.py` lists removed tasks with their task records, added tasks, and
+changed tasks with the names of the fields that changed, after the before and after counts. The
+default revision is where the branch left `main`; `BASE=<rev>` selects another, and an unknown
+revision exits with status 1.
 
 `make plan-task TASK=<id>` (or `kn-plan task <id>`) prints what is needed to start one open task,
 so that nobody has to read the whole plan and specification. `plan_brief.py` renders it from the

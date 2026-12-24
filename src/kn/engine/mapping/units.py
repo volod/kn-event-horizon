@@ -1,17 +1,22 @@
 """Exact unit conversions to one normalized unit per quantity type.
 
-Every factor and offset is an exact decimal, so a conversion never rounds: a result that needs
-more digits than a claim stores is refused instead. Symbols are case-sensitive (`mW` is not
+Every factor and offset is an exact decimal, and `Unit.to_normalized` computes in its own context
+that signals any rounding, so a conversion never rounds at any ambient decimal context: a result
+that would round, or that needs more digits than a claim stores, is refused instead. Symbols are case-sensitive (`mW` is not
 `MW`). A conversion rule names the source and target symbols, and `identity` marks a value that
 is already in its normalized unit.
 """
 
 from dataclasses import dataclass
-from decimal import Decimal
+from decimal import MAX_EMAX, MIN_EMIN, Context, Decimal, DecimalException, Inexact, localcontext
 
+from kn.contracts.model import DECIMAL_TEXT_DIGITS
 from kn.evidence.values import NumberValue
 
 IDENTITY_RULE = "identity"
+# Exact arithmetic only: a result that would round, under- or overflow raises instead. The digit
+# bound is the exact decimal text's, so a hostile exponent is refused in bounded memory.
+_EXACT = Context(prec=DECIMAL_TEXT_DIGITS, Emax=MAX_EMAX, Emin=MIN_EMIN, traps=[Inexact])
 
 
 @dataclass(frozen=True, slots=True)
@@ -30,10 +35,18 @@ class Unit:
             else f"{self.symbol}-to-{self.normalized}"
         )
 
+    def to_normalized(self, number: Decimal) -> Decimal:
+        """`number` in the normalized unit, exactly; ValueError when the result would round."""
+        try:
+            with localcontext(_EXACT):
+                return number * self.factor + self.offset
+        except DecimalException as error:
+            raise ValueError(f"conversion from {self.symbol} would round") from error
+
     def convert(self, number: Decimal) -> NumberValue:
-        """The normalized value; ValueError when it does not fit the claim's exact scale."""
+        """The normalized value; ValueError when it would round or not fit the claim's scale."""
         return NumberValue(
-            number=number * self.factor + self.offset,
+            number=self.to_normalized(number),
             normalized_unit=self.normalized,
             conversion_rule=self.rule,
         )

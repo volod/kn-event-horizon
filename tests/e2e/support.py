@@ -20,16 +20,19 @@ def write_json(path: Path, value: object) -> None:
     path.write_text(json.dumps(value, ensure_ascii=True, indent=2, sort_keys=True) + "\n", "ascii")
 
 
-def run_cli(arguments: list[str], **environment: str) -> dict[str, object]:
-    # Never inherit a connection, password file, user locale, or external Python module path.
+def run_cli(
+    arguments: list[str], *, program: Sequence[str] = ("-m", "kn.cli"), **environment: str
+) -> dict[str, object]:
+    # Never inherit a connection, password file, user locale, diagnostic level, or external Python
+    # module path. `program` replaces `-m kn.cli` for a fixture entry point around `kn.cli.main`.
     env = {
         key: value
         for key, value in os.environ.items()
-        if not key.startswith("KN_") and key not in {"PYTHONPATH", "PYTHONHOME"}
+        if not key.startswith("KN_") and key not in {"LOG_LEVEL", "PYTHONPATH", "PYTHONHOME"}
     }
     env.update(COLUMNS="80", LC_ALL="C.UTF-8", PYTHONIOENCODING="utf-8", **environment)
     result = subprocess.run(
-        [sys.executable, "-m", "kn.cli", *arguments],
+        [sys.executable, *program, *arguments],
         cwd=ROOT,
         env=env,
         capture_output=True,

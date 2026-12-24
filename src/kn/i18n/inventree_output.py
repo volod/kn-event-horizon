@@ -3,6 +3,7 @@
 from collections.abc import Iterator
 
 from kn.i18n import Translator
+from kn.i18n.display import with_display_digest
 
 
 def inventree_result(translator: Translator, result: dict[str, object]) -> str:
@@ -18,14 +19,14 @@ def inventree_result(translator: Translator, result: dict[str, object]) -> str:
     if "from_version" in result:
         summary = translator.text("cli.inventree_diff", **result)
     elif "run_id" in result:
-        summary = translator.text("cli.inventree_captured", **result)
+        summary = translator.text("cli.inventree_captured", **_shown(result))
     else:
         profile = result["profile"] or translator.text("cli.inventree_no_profile")
         directions = result["schema_allows"]
         assert isinstance(directions, list)
         allows = ", ".join(directions) or translator.text("cli.inventree_allows_nothing")
         summary = translator.text(
-            "cli.inventree_probe", **{**result, "profile": profile, "allows": allows}
+            "cli.inventree_probe", **{**_shown(result), "profile": profile, "allows": allows}
         )
     changes = result["changes"]
     assert isinstance(changes, list)
@@ -39,6 +40,11 @@ def inventree_result(translator: Translator, result: dict[str, object]) -> str:
         for change in changes
     )
     return "\n".join((summary, *lines))
+
+
+def _shown(result: dict[str, object]) -> dict[str, object]:
+    """The result with its schema digest abbreviated for comparison by eye; JSON keeps it whole."""
+    return with_display_digest(result, "digest")
 
 
 def import_lines(translator: Translator, result: dict[str, object]) -> Iterator[str]:
@@ -80,7 +86,7 @@ def _upgrade(translator: Translator, result: dict[str, object]) -> str:
         else translator.text("cli.inventree_suite_failed")
     )
     lines = [
-        translator.text("cli.inventree_upgrade", **{**result, "suite": passed}),
+        translator.text("cli.inventree_upgrade", **{**_shown(result), "suite": passed}),
     ]
     changes = result["changes"]
     assert isinstance(changes, list)

@@ -12,13 +12,13 @@ from typing import Any, ClassVar, Literal, Self
 
 from pydantic import Field, model_validator
 
-from kn.contracts.model import canonical
+from kn.contracts.model import canonical, decimal_text
 from kn.engine.mapping.units import Unit, unit
 from kn.identity.model import KnId
 from kn.review.model import Frozen, Text
 from kn.supply.coverage_model import MODALITY_CONDITION
 from kn.supply.dictionary import UNIT_VALUES, Dictionary, DictionaryError, Parameter
-from kn.supply.rows import Amount, Observed, Provenance, decimal_text
+from kn.supply.rows import Amount, Observed, Provenance
 
 type Qualifier = Literal[
     "measured", "declared", "derived", "absolute_maximum", "recommended_operating"
@@ -36,8 +36,7 @@ class ConditionQuantity(Frozen):
         found = unit(self.unit)
         if found is None:
             raise DictionaryError(f"condition unit {self.unit} is not in the unit registry")
-        converted = found.convert(self.value)
-        return converted.number, converted.normalized_unit or found.normalized
+        return _convert(found, self.value), found.normalized
 
 
 type Condition = Text | ConditionQuantity

@@ -69,6 +69,7 @@ def test_empty_catalogue_and_missing_execution_argument(
     caplog.set_level(logging.INFO, logger="kn.operator")
     assert cli.main(["source", "list"]) == 0
     assert caplog.records[-1].message == Translator().text("cli.source_empty")
+    assert capsys.readouterr().err == Translator().text("cli.source_empty") + "\n"
     with pytest.raises(SystemExit) as error:
         cli.main(["--json", "source", "run"])
     assert error.value.code == 2

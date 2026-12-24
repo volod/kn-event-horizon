@@ -206,6 +206,26 @@ Add cases found during implementation to the list.
 The [task review](task-review.md) checks the same areas without reading the list, so the list does
 not replace it.
 
+## Discovered work
+
+Work on a task can turn up defects, ideas and questions beyond its scope boundary. Look for them:
+the boundary limits what the task changes, not what it notices. Fix defects inside the boundary as
+part of the task. Note everything else under **Discovered work** in the task record when it is
+found, with its evidence and the capability it affects, and continue the task. Before the task
+closes, give each note one outcome:
+
+- a forward task in the owning group with its operator problem and an acceptance check, or a new
+  acceptance check on the open task that already owns it;
+- a task with `Research: yes`, unless the
+  [closed-research register](../impl/future-research.md) already answers the question and its
+  reopening condition does not hold;
+- a specification change through [Choose the work contract](#choose-the-work-contract) when it
+  adds or changes a product promise;
+- dropped, with one line on why.
+
+Link each new task ID from its note and list the new tasks in the final report so the owner can
+reorder or remove them. Change code for a note only in its own task.
+
 ## Completion transition
 
 Before reporting completion:
@@ -216,6 +236,7 @@ Before reporting completion:
 3. For a task that changes code, run the [task review](task-review.md) in a fresh subagent and
    resolve its findings while the task is still in the plan.
 4. Update current-state docs with interfaces, locations, verification methods, and durable findings.
+   Give each [discovered work](#discovered-work) note its outcome.
 5. For a research task that closes negative, add its section to the
    [closed-research register](../impl/future-research.md) in the same change that removes the task
    from the plan, and link the section from the record. A task that reopened a closed question

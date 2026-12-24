@@ -17,6 +17,7 @@ from typing import Any, Protocol
 import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 
+from kn.contracts.model import decimal_text
 from kn.evidence.ranking import Audience
 from kn.evidence.store import evidence_tables
 from kn.review.model import utc
@@ -69,7 +70,7 @@ def jsonable(row: Row) -> dict[str, Any]:
         if name in {"source_item_key", "cited_source_id", "revision_kind"} and value is None:
             continue
         if isinstance(value, Decimal):
-            value = format(value.normalize(), "f")
+            value = decimal_text(value)
         elif isinstance(value, datetime):
             value = instant(value)
         elif name.endswith(JSON_SUFFIX) and isinstance(value, str):

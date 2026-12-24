@@ -83,6 +83,11 @@ It does not resolve ontology, policy, vocabulary, mapping or dataset references.
 [toolchain reference](data-contracts/toolchain.md) lists extension shapes, diagnostics, parser
 limits, and the pinned external tool's verification command.
 
+The human lines of `kn contract lint` and `kn contract compile` name each contract and its version,
+such as `Contract kn.system.governance 1.0.0`, without its digest, so a contract edit does not
+change them. `--json` output, manifests and the installed contract record keep the full 64-character
+digest ([record 0129](../records/0129-data-contracts-digest-display-policy.md)).
+
 The compiler accepts supplied JSON or YAML contracts and resolves local reference catalogs before
 producing SQLAlchemy metadata, generated PostgreSQL DDL, strict Pydantic models, JSON Schema, Avro,
 Elasticsearch mappings, dbt sources and contract documentation. The
@@ -113,6 +118,23 @@ Every table declares coverage for its record
 and fields. The registry validates this at registration, and
 [the shared read projection](evidence-model.md#current-verification-reads) exposes the current
 metadata with audience filtering.
+
+## Identifying decimals
+
+`kn.contracts.model.decimal_text` is the one text of an identifying decimal, in kn-ontology
+`3.1.0`'s exact grammar `-?(0|[1-9][0-9]*)(\.[0-9]*[1-9])?`. It reads the digits and never uses a
+decimal context, so it never rounds: `1.50`, `1.5` and `1.500` give `1.5`, `100.000` gives `100`,
+every zero gives `0`, and a non-finite value is refused. A value that would write more than
+`DECIMAL_TEXT_DIGITS` (1000) digits, such as `1e999999999` in an InvenTree page, is refused with
+`ValueError` before its digits are written, so the InvenTree reader ignores and reports it. Row keys
+and review content versions (`content_version`), typed number review keys, supply conditions and
+parameter value texts, lineage values, interchange decimal values, InvenTree wire values and import
+content tokens use it. `ExactDecimal` gives a pydantic field the same text in JSON mode, so
+tracking field hashes and set item keys (`NumberValue.number`), interchange field versions, and
+`policy_digest` (`UpdatePolicy.value_tolerance`) hash one text for equal values. Keys, journal
+hashes and review versions derived under the earlier rules were not mapped to the new values; the
+golden tracking journal was regenerated
+([record 0132](../records/0132-data-contracts-exact-decimal-key-input.md)).
 
 SATCOM `verification_status` is imported source data; semantic `verification_state`, publication
 `reviewed_on` dates and label `review_reference` values retain their specialized meanings. None
@@ -208,6 +230,13 @@ hashes. Every domain row adds `import_id` to its source primary key, and referen
 Different source snapshots coexist, including conflicting assertions; identical bytes are a no-op.
 The same snapshot under a different contract digest is refused until an explicit development replay
 or reviewed migration. The import manifest records contract version, digest and adapter profile.
+
+The human lines of `kn space satcom fetch`, `validate` and `import` show the first 12 characters
+of the snapshot's `import_id`, such as `SATCOM 4f0c2a9e71d3: imported; archive PATH`. A printed
+staging or archive path keeps its full form, even where the archive directory is named by the full
+identity. `--json` output, manifests and stored rows keep the full 64-character value, and no
+command takes a package identity as input. `tests/i18n/test_package_identity_display.py` holds the
+regressions ([record 0130](../records/0130-data-contracts-package-identity-display.md)).
 
 The source runner preserves every declared member byte for byte in the committed raw
 archive. The profile includes the workbook, PDF, dictionaries, validation report and

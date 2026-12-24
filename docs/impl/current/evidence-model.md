@@ -78,6 +78,17 @@ evidence row's. Validation refuses:
   decision, a `revision_kind` other than `correction` or `scheduled`, evidence from another
   source, and an empty or reversed validity interval. A decided claim may name a predecessor.
 
+A normalized number comes from `kn.engine.mapping.units.Unit.to_normalized`, the one unit
+conversion. It computes `number * factor + offset` in its own context, which raises on any
+rounding, so the result is exact at every ambient decimal context. A result that would round, or
+that needs more than the decimal text's 1000 digits, is refused with `ValueError`, and one past the
+claim scale is refused as before. Claim numbers, supply parameter values, dimension and curve
+texts and condition comparisons, InvenTree wire quantities and sync echo comparisons all use it,
+so two readings that differ past the 28th digit keep distinct numbers and keys. A supply reading or
+condition reports the refusal as `DictionaryError` "would round", and the mapping engine as
+`value_invalid`. `exact` checks the integer digits before quantizing, so any oversized number is a
+`ValueError`, never a decimal signal.
+
 Keys are the shared `content_version` digest of the identifying columns. Recording times are
 first-seen columns outside the key, so rerunning the same raw record with the same code yields the
 same evidence ID and claim key. Any change to code digest, locator, source version, conditions or
@@ -207,6 +218,13 @@ a candidate only when it agrees with every claim already in it: two equal-rank c
 by more than the tolerance always conflict, whichever values and dates lie between them. Numbers in
 different normalized units, or without one, never agree; at equal rank they conflict, and on a
 `fixed` field they open review. Text agrees only when it is identical, including its language tag.
+Agreement compares the exact difference through `kn.contracts.model.within_tolerance`, which
+rounds each difference toward +infinity in a context that holds the tolerance exactly, so the
+answer is the same at every ambient decimal context and a value exactly at the tolerance agrees.
+A tolerance that no context holds exactly, non-finite or below `1E-999999999999999999`, is refused
+with `ValueError`. Sync echoes use the same comparison for the declared-scale rule: the counterpart
+must have no nonzero digit past the scale, read from its digits, and differ from KN's last write by
+at most half a unit. A half unit outside the decimal exponent range is no echo.
 A candidate ranks by its best claim, so repetition and confirmations add no rank. At equal
 strength a reviewed claim represents its candidate. Object values follow merge redirects before
 they are compared.
@@ -604,6 +622,16 @@ These include the accepted and scheduled findings of the
   writes histories to PostgreSQL, checks as-of views and closed versions, idempotent rewrites and
   drift refusal. `tests/integration/test_review_refresh.py` checks that applied decisions
   reproduce every projected fact, outcome, item and decision row after two rebuilds.
+- `tests/engine/test_unit_conversion.py` checks at decimal context precisions 1, 6, 28 and 60
+  that the identity, offset and scaling rules give exact, distinct claim numbers, supply values,
+  dimension and curve texts, condition comparisons, observation keys, InvenTree wire values and
+  echo results for two values that differ past the 28th digit, and that results past the claim
+  scale or with a hostile exponent are refused.
+- `tests/evidence/test_tolerance_comparison.py`, `tests/interchange/test_echo_precision.py` and
+  `tests/contracts/test_tolerance.py` check at precisions 1, 6, 28 and 60 that tolerance agreement,
+  selection and declared-scale echoes give the exact answer, that values exactly at the tolerance
+  or half a unit away still agree, that hostile exponents and a scale of 2000000 decide in bounded
+  work, and that a tolerance outside the decimal exponent range is refused.
 - `tests/identity/test_tracked_claims.py` projects a newer tracked revision by `valid_from` and
   `published`, checks the union of members across records and replays a pre-change v1 journal.
   `tests/integration/test_tracked_claim_projection.py` verifies SQL round trips, rollback retry,
@@ -630,5 +658,6 @@ Acceptance evidence and task counts are retained in
 [record 0051](../records/0051-evidence-model-human-verification-projections.md),
 [record 0052](../records/0052-evidence-model-review-queue-cli.md), the
 [implementation audit, record 0053](../records/0053-evidence-model-evidence-model-implementation-audit.md)
-[record 0123](../records/0123-evidence-model-evidence-scheduled-supersession.md) and
-[record 0127](../records/0127-evidence-model-evidence-origin-corroboration.md).
+[record 0123](../records/0123-evidence-model-evidence-scheduled-supersession.md),
+[record 0127](../records/0127-evidence-model-evidence-origin-corroboration.md) and
+[record 0133](../records/0133-evidence-model-exact-unit-conversion.md).

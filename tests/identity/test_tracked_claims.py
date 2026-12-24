@@ -140,11 +140,11 @@ def test_tracking_bytes_and_evidence_keys_match_the_golden_journal(
         "unchanged",
     ]
     assert tuple(claims.claims) == (
-        "cc7edc1f9a165f7a3ebbdfaebfb19025ebc4b72065c67d23961ae166782c6f6a",
-        "9e4cfb73c791c95484f6bf042ec7a09f40454aea0849e30582176ae912e7773e",
+        "14b9325bca8a35079461bfff6cc01c5676e1f2c7a4bd8de7e7a2c59469aecbb6",
+        "ee99623ba5621cb84c26298af707e50c882c0d4ac39d96c98a9b97f36562e43c",
     )
     assert tuple(claims.confirmations) == (
-        "142c667699dbf521ae64139126a0cb5a1f64fd5a142e423e896adc30ea62f23f",
+        "805116563236d553431cd9a411f881870d86d316b44f60f6754e57143246c37a",
     )
     assert journal.path.read_bytes() == original
 

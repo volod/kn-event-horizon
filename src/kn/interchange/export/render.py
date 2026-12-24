@@ -3,6 +3,7 @@
 from decimal import Decimal
 from typing import Any
 
+from kn.contracts.model import decimal_text
 from kn.interchange.errors import InterchangeError
 from kn.interchange.export.model import (
     ObjectSnapshot,
@@ -200,10 +201,10 @@ def _missing(reading: Reading, reason: str) -> dict[str, Any]:
 
 def _value(reading: Reading, spec: FieldSpec) -> Any:
     value = reading.value
+    if spec.value_kind == "decimal" and isinstance(value, int) and not isinstance(value, bool):
+        value = Decimal(value)
     if spec.value_kind == "decimal" and isinstance(value, Decimal):
-        return format(value.normalize(), "f")
-    if spec.value_kind == "decimal" and not isinstance(value, str):
-        return format(value, "f")
+        return decimal_text(value)
     if spec.value_kind == "integer" and not isinstance(value, bool) and not isinstance(value, int):
         return int(value)
     return value

@@ -19,6 +19,16 @@ promised result and its test, or say why the area does not apply. Otherwise remo
 
 Summarize the change and any material tradeoffs or authorized scope changes.
 
+## Discovered work
+
+Note each defect, idea or question outside the scope boundary when it is found, with its evidence.
+Before the task closes, give each one its [outcome](../../guide/planning-workflow.md#discovered-work):
+a linked task ID, a register section, a specification change, or why it was dropped. Write `None.`
+when nothing was found.
+
+| Note and evidence | Outcome |
+| --- | --- |
+
 ## Acceptance evidence
 
 Record the status as open or accepted. List commands or artifacts, their results, and any gate

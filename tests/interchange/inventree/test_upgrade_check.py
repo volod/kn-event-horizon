@@ -51,6 +51,9 @@ def test_the_target_against_itself_is_compatible_and_the_suite_passes() -> None:
     assert report["changes"] == []
     assert report["suite"] == {"passed": True, "failures": []}
     assert report["promotion"] == "allowed"
+    # The report and `--json` keep the full digest; only the human line abbreviates it.
+    assert report["digest"] == report["target_digest"] == target().digest
+    assert len(report["digest"]) == 64
 
 
 @pytest.mark.parametrize("case", CHANGES["planted"], ids=_name)

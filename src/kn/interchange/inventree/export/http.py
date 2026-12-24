@@ -3,13 +3,13 @@
 import json
 from decimal import Decimal
 
+from kn.contracts.model import decimal_text
 from kn.interchange.inventree.export.errors import ExportError
 from kn.interchange.inventree.imports.pages import document, parse
 from kn.interchange.inventree.mapping import FieldMapping, ResourceMapping
 from kn.interchange.inventree.profiles import InventreeProfile
 from kn.interchange.inventree.session import Connection, InstanceError
 from kn.interchange.ledger.keys import value_text
-from kn.supply.rows import decimal_text
 
 _METADATA = "/api/metadata/{model}/{key}/"
 _PAGE = 100

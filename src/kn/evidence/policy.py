@@ -5,12 +5,11 @@ fact version. `Criteria` is the recorded form of a candidate's ranking inputs, f
 the runner-up and every evaluated claim. `kn.evidence.selection` applies them.
 """
 
-from decimal import Decimal
 from typing import Annotated, Literal, get_args
 
 from pydantic import ConfigDict, Field
 
-from kn.contracts.model import Contract
+from kn.contracts.model import Contract, ExactDecimal
 from kn.contracts.physical import extensions
 from kn.evidence.vocabulary import EvidenceClass, Mode
 from kn.review.model import Frozen, Instant, Text, digest
@@ -32,7 +31,7 @@ class UpdatePolicy(Frozen):
     minimum_source_rank: Rank = Field(alias="minimumSourceRank")
     minimum_evidence_class: EvidenceClass = Field(alias="minimumEvidenceClass")
     time_basis: Literal["valid_from", "published", "observed"] = Field(alias="timeBasis")
-    value_tolerance: Annotated[Decimal, Field(ge=0)] = Field(alias="valueTolerance")
+    value_tolerance: Annotated[ExactDecimal, Field(ge=0)] = Field(alias="valueTolerance")
     freshness_seconds: Annotated[int, Field(ge=0)] = Field(alias="freshnessSeconds")
     empty_value_handling: Literal["review", "allow_clear"] = Field(alias="emptyValueHandling")
     # Rule 6: ownership, contracts, availability and performance need primary evidence or review.

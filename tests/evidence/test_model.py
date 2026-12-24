@@ -86,6 +86,9 @@ def test_a_claim_without_a_value_or_missing_reason_is_rejected() -> None:
         ({"extraction_confidence": Decimal("0.12345")}, "never rounded"),
         ({"value": {"kind": "number", "number": "1E-19"}}, "never rounded"),
         ({"value": {"kind": "number", "number": "1E+20"}}, "integer digits"),
+        # Past the 40 digits the quantize step holds: refused, not a decimal signal.
+        ({"value": {"kind": "number", "number": "1E+25"}}, "integer digits"),
+        ({"value": {"kind": "number", "number": "1E+999999999"}}, "integer digits"),
         ({"value": {"kind": "number", "number": "NaN"}}, "finite"),
         ({"value": {"kind": "number", "number": "1", "normalized_unit": "kg"}}, "conversion rule"),
         ({"value": {"kind": "text", "text": "x", "language": "english language"}}, "BCP-47"),
