@@ -82,7 +82,7 @@ sections that describe the policy.
 
 | Note and evidence | Outcome |
 | --- | --- |
-| SATCOM and book human lines print full 64-hex package identities: `cli.validated`, `cli.imported`, `cli.already_imported`, `cli.satcom_fetched`, `cli.satcom_not_modified` (`import_id`) and `cli.book_ok` (`snapshot_identity`). Outside the four keys this task names. Capability: data contracts, book sources | Forward task [`package-identity-display`](../plan.md#package-identity-display) in `compact-keys` |
+| SATCOM and book human lines print full 64-hex package identities: `cli.validated`, `cli.imported`, `cli.already_imported`, `cli.satcom_fetched`, `cli.satcom_not_modified` (`import_id`) and `cli.book_ok` (`snapshot_identity`). Outside the four keys this task names. Capability: data contracts, book sources | Forward task `package-identity-display` in `compact-keys`, accepted in [record 0130](0130-data-contracts-package-identity-display.md) |
 
 ## Acceptance evidence
 

@@ -36,31 +36,33 @@ archive.
 
 ### Compact keys and digest display -- `compact-keys`
 
-#### package-identity-display
+#### operator-stream-diagnostics
 
-SATCOM and book import lines still print full 64-character package identities that an operator
-only compares by eye.
+Domain diagnostics print beside operator lines: a repeated book import prints its full
+64-character identity above the abbreviated line, and `--json` stderr then holds a text line before
+the JSON object.
 
-- Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
+- Serves: `localization` -- [Localization](../design/spec.md#localization)
 - Agent status: CLEAR
-- Dependencies: [Record 0129](records/0129-data-contracts-digest-display-policy.md) discovered work.
-  Observed: `cli.validated`, `cli.imported`, `cli.already_imported`, `cli.satcom_fetched` and
-  `cli.satcom_not_modified` print the SATCOM `import_id`, and `cli.book_ok` prints the book
-  `snapshot_identity`, each a full SHA-256 value. The shared helper `kn.i18n.display.display_digest`
-  and the policy in [record 0124](records/0124-adhoc-compact-key-study.md) decision 5 already exist.
-- User-visible outcome: SATCOM and book human lines show a 12-character identity prefix, and
-  `--json` keeps the full value.
-- Scope boundary: The human templates and renderers of these six messages and their tests. Paths an
-  operator types back, such as the staging directory, JSON output, manifests and stored values keep
-  their full form. No prefix input resolution.
-- Data and artifact paths: `src/kn/i18n/`, `tests/i18n/`, `tests/e2e/`.
-- Execution path: Add failing regressions that these human lines carry no 64-hex identity outside a
-  path and that `--json` still does, then route each identity through `display_digest`.
-- Acceptance gates: Each of the six lines shows exactly the first 12 lowercase hexadecimal characters
-  of its identity, and a printed path is unchanged. `--json` output keeps the full identity. The
-  catalog check and `make ci` pass.
-- Documentation target: [Data contracts](current/data-contracts.md) and
-  [Book sources](current/book-sources.md).
+- Dependencies: [Record 0130](records/0130-data-contracts-package-identity-display.md) discovered
+  work. Observed: `kn.cli.main` calls `logging.basicConfig(level=logging.INFO, format="%(message)s")`,
+  so INFO records of domain loggers share stderr with `kn.operator` lines. A repeated
+  `kn --json book import` writes `book package <64 hex> is unchanged` and then the JSON result to
+  stderr. `kn.interchange.export.package` and `kn.interchange.importer` log full package digests
+  the same way, and `.env.example` sets `LOG_LEVEL=INFO`, which `kn` does not read.
+- User-visible outcome: With `--json`, stderr holds exactly one JSON document per command. A human
+  run prints only operator lines at the default level, and domain diagnostics stay available as
+  structured English logs at a level the operator chooses.
+- Scope boundary: The `kn` logging setup and the domain INFO records emitted inside `kn` commands.
+  Operator message text, JSON keys and stored values do not change. No new log store.
+- Data and artifact paths: `src/kn/cli.py`, `src/kn/`, `tests/`.
+- Execution path: Add failing regressions that a repeated `kn --json book import` and a fixture
+  `kn --json interchange export` give stderr that parses as one JSON document, then route domain
+  diagnostics away from the operator stream.
+- Acceptance gates: Both regressions pass. The human repeat of `kn book import` prints exactly its
+  `cli.book_ok` line. A chosen diagnostic level shows the book record as structured English JSON.
+  `make ci` passes.
+- Documentation target: [Localization](current/localization.md).
 
 #### exact-decimal-key-input
 
@@ -352,7 +354,7 @@ leaves.
 
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
-- Requires: `package-identity-display`, `exact-decimal-key-input`, `uuid7-integer-timestamp`,
+- Requires: `operator-stream-diagnostics`, `exact-decimal-key-input`, `uuid7-integer-timestamp`,
   `identity-reference-check-scale`, `key-independent-tie-breaks`, `compact-key-adoption`,
   `internal-surrogate-evaluation`
 - Dependencies: The accepted task records of the group and the [implementation

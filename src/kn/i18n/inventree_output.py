@@ -3,7 +3,7 @@
 from collections.abc import Iterator
 
 from kn.i18n import Translator
-from kn.i18n.display import display_digest
+from kn.i18n.display import with_display_digest
 
 
 def inventree_result(translator: Translator, result: dict[str, object]) -> str:
@@ -44,7 +44,7 @@ def inventree_result(translator: Translator, result: dict[str, object]) -> str:
 
 def _shown(result: dict[str, object]) -> dict[str, object]:
     """The result with its schema digest abbreviated for comparison by eye; JSON keeps it whole."""
-    return {**result, "digest": display_digest(result["digest"])}
+    return with_display_digest(result, "digest")
 
 
 def import_lines(translator: Translator, result: dict[str, object]) -> Iterator[str]:

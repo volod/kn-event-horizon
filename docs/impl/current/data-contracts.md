@@ -214,6 +214,13 @@ Different source snapshots coexist, including conflicting assertions; identical 
 The same snapshot under a different contract digest is refused until an explicit development replay
 or reviewed migration. The import manifest records contract version, digest and adapter profile.
 
+The human lines of `kn space satcom fetch`, `validate` and `import` show the first 12 characters
+of the snapshot's `import_id`, such as `SATCOM 4f0c2a9e71d3: imported; archive PATH`. A printed
+staging or archive path keeps its full form, even where the archive directory is named by the full
+identity. `--json` output, manifests and stored rows keep the full 64-character value, and no
+command takes a package identity as input. `tests/i18n/test_package_identity_display.py` holds the
+regressions ([record 0130](../records/0130-data-contracts-package-identity-display.md)).
+
 The source runner preserves every declared member byte for byte in the committed raw
 archive. The profile includes the workbook, PDF, dictionaries, validation report and
 supplied `schema.sql`. Source formulas, SQL and scripts stay inert. An unchanged

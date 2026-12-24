@@ -77,6 +77,10 @@ A changed configuration, importer, or reviewed vocabulary imports beside it. The
 written under a staging name and renamed, so an interrupted import leaves nothing. Nothing is
 written to the database or to reviewed seeds.
 
+The human line shows the first 12 characters of the snapshot identity and the full report path,
+such as `Book package 61bd3add7438: success. Report: PATH`. `--json` output and `import.json` keep
+the full 64-character identity ([record 0130](../records/0130-data-contracts-package-identity-display.md)).
+
 Errors: `E_SOURCE_CONFIG` for a configuration that is not an enabled book profile (rules
 `enabledState`, `unsupportedProfile`, `parserUnavailable`), and `E_PACKAGE` with a `reason` and
 `member` for a refused package. Both import paths run the member checks and then
@@ -254,6 +258,10 @@ whole-scan import, archive verification, and unchanged retry.
 ## Known limitations
 
 - Book packages use local locations.
+- A repeated `kn book import` prints the result stored in `import.json`. If that file was edited so
+  that its `snapshot_identity` is not a full lowercase SHA-256 value, the human line stops with a
+  `ValueError` traceback after the import has finished; `--json` still prints the stored result.
+  KN writes the value only from a SHA-256 digest. A stored-result check reopens this.
 - KN checks a book key's kind and format, not its derivation from its fields, so a producer defect
   that gives a well-formed but wrong key is not detected. `compact-key-contract` adds the check.
 - A capture of another package version stops `kn source replay` and `kn db rebuild` with

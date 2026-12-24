@@ -17,3 +17,8 @@ def display_digest(digest: object) -> str:
     if not isinstance(digest, str) or _FULL_DIGEST.fullmatch(digest) is None:
         raise ValueError("display_digest needs a full lowercase SHA-256 digest")
     return digest[:DISPLAY_DIGEST_LENGTH]
+
+
+def with_display_digest(result: dict[str, object], field: str) -> dict[str, object]:
+    """A copy of a result with one digest field abbreviated; `--json` serializes the original."""
+    return {**result, field: display_digest(result[field])}
