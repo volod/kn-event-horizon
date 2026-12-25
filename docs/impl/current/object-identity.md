@@ -486,7 +486,7 @@ PostgreSQL matching fixture checks projection, rollback recovery and rebuild of 
 receipts. `tests/integration/test_identity_resolution.py` merges, splits and submits a name-only
 match, then compares every identity row and review decision across two rebuilds and a schema drop.
 It also refuses a lifecycle mutation while a match batch is incomplete. The `heavy`
-`tests/identity/test_replay_scale.py` check, run by `make ci-local`, fails when replay and row
+`tests/identity/test_replay_scale.py` check, run by `make ci-release`, fails when replay and row
 projection grow faster than linearly. `tests/identity/test_tracking*.py` cover every change class,
 partial, emptied, omitted and first-empty fields, records that stop appearing, identical
 re-deliveries, late versions, numeric and updated ordering, fragments, retries, interrupted

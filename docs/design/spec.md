@@ -453,11 +453,11 @@ These rules bind every capability and every domain.
 ## Reproducible environment
 
 The environment is created from `pyproject.toml` and committed `uv.lock`. Local development and
-GitHub Actions both call Make targets and use the same locked development extra. GitHub Actions
-runs only lightweight unit tests; tests that need a service endpoint, large memory, or a long run
-time run on the development host through `make ci-local`. Tool caches follow `DATA_DIR`; the shared
-environment helper chooses `UV_LINK_MODE=copy` only when uv's cache and the checkout live on
-different filesystems.
+GitHub Actions both call Make targets and use the same locked development extra. GitHub Actions runs
+only lightweight unit tests; tests that need a service endpoint, large memory, or a long run time
+run on the development host through `make ci-local` and `make ci-release`. Tool caches follow
+`DATA_DIR`; the shared environment helper chooses `UV_LINK_MODE=copy` only when uv's cache and the
+checkout live on different filesystems.
 
 The version manifest `deploy/versions.yaml` declares the host prerequisites, with minimum versions
 where they matter, and the tool archives the project downloads. `make bootstrap` (and its alias
@@ -1518,8 +1518,10 @@ safety rules. Google Drive publication and package import are possible future ex
 
 **TDD growth rule.** The engine starts as a skeleton proven on a synthetic fixture source. Each real
 source then adds failing fixture tests first, then the general engine change that makes them pass.
-The core never branches on a source ID. On every change, `make ci-local` runs all source fixture
-suites plus a full rebuild from the fixture archive. Logs are structured English JSON with secrets
+The core never branches on a source ID. On every change, `make ci-task` runs one source fixture from
+fetch to replay and the changed suites. `make ci-local` runs all suites that are not heavy, at every
+group audit and after at most five finished tasks. `make ci-release` adds the heavy ones, with full
+rebuilds from the fixture archive, before a release. Logs are structured English JSON with secrets
 redacted.
 
 Boundary: no exactly-once network claim, and no per-source special cases inside the core.

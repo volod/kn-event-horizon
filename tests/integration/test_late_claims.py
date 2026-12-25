@@ -1,6 +1,7 @@
 """Claims that arrive after later or simultaneous ones replace only the versions they explain."""
 
 from datetime import timedelta
+from itertools import product
 from pathlib import Path
 
 import pytest
@@ -52,29 +53,34 @@ def _rows(connection: Connection) -> Rows:
     return result
 
 
-@pytest.mark.parametrize("gap", [timedelta(0), HOUR])
-@pytest.mark.parametrize(
-    ("source", "value"),
-    [(AGGREGATOR, "9"), (MAKER_TWO, "9"), (MAKER_TWO, "5"), (OWNER, "9"), (OWNER, "5")],
-)
 def test_a_late_claim_gives_the_history_of_an_ordered_load(
-    rebuild_connection: Connection, tmp_path: Path, source: str, value: str, gap: timedelta
+    rebuild_connection: Connection, tmp_path: Path
 ) -> None:
     connection = rebuild_connection
     rebuild(connection, data_dir=tmp_path)
-    first, late = stated(MAKER, "5", at=T0 + gap), stated(source, value, at=T0)
-    record(connection, [first, late])
-    whole = _history([first, late])
-    with connection.begin_nested() as ordered:
-        write(connection, whole)
-        expected = _rows(connection)
-        ordered.rollback()
-    write(connection, _history([first]))
-    write(connection, whole, earlier=lambda: _history([first]))
-    assert _rows(connection) == expected
-    facts = expected["canonical_facts"]
-    assert len({row["knowledge_from"] for row in facts}) == len(facts)
-    assert [row["knowledge_to"] for row in facts].count(None) == 1
+    late_claims = [
+        (AGGREGATOR, "9"),
+        (MAKER_TWO, "9"),
+        (MAKER_TWO, "5"),
+        (OWNER, "9"),
+        (OWNER, "5"),
+    ]
+    for (source, value), gap in product(late_claims, (timedelta(0), HOUR)):
+        case = connection.begin_nested()
+        first, late = stated(MAKER, "5", at=T0 + gap), stated(source, value, at=T0)
+        record(connection, [first, late])
+        whole = _history([first, late])
+        with connection.begin_nested() as ordered:
+            write(connection, whole)
+            expected = _rows(connection)
+            ordered.rollback()
+        write(connection, _history([first]))
+        write(connection, whole, earlier=lambda first=first: _history([first]))
+        assert _rows(connection) == expected, (source, value, gap)
+        facts = expected["canonical_facts"]
+        assert len({row["knowledge_from"] for row in facts}) == len(facts)
+        assert [row["knowledge_to"] for row in facts].count(None) == 1
+        case.rollback()
 
 
 def test_a_late_claim_replaces_an_outcome_of_a_version_that_stays(

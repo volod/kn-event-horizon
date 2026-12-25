@@ -1,7 +1,6 @@
 """The rows a submit reads to check its foreign keys, counted instead of timed."""
 
 from collections import Counter
-from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -20,8 +19,6 @@ from kn.identity.projection import Value
 from tests.identity.fixtures import NOW
 from tests.identity.test_matching import profile
 from tests.identity.test_replay_scale import _next, _payloads
-from tests.integration.harness import IntegrationDatabase
-from tests.integration.worker_databases import scratch_database
 
 # One page per table, so PostgreSQL plans a sequential scan of each referenced table.
 SMALL = 10
@@ -39,20 +36,11 @@ READS = sa.text(
 
 
 @pytest.fixture
-def engine(
-    integration_database: IntegrationDatabase, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> Iterator[Engine]:
-    """A database of its own: these tests commit, as callers of submit do."""
+def engine(committed_engine: Engine, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Engine:
+    """These tests commit, as callers of submit do."""
     monkeypatch.setenv("KN_ENVIRONMENT", "development")
     monkeypatch.setenv("DATA_DIR", str(tmp_path))
-    with scratch_database(integration_database, "reference_check") as name:
-        result = sa.create_engine(
-            "postgresql+psycopg://", creator=lambda: integration_database.connect(dbname=name)
-        )
-        try:
-            yield result
-        finally:
-            result.dispose()
+    return committed_engine
 
 
 def _write_journal(journal: Journal, size: int) -> None:

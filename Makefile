@@ -14,12 +14,12 @@ DATA_ROOT := $(shell source "$(PROJECT_ROOT)/scripts/shared/common.sh" && kn_loa
 	printf '%s' "$$DATA_DIR")
 $(if $(DATA_ROOT),,$(error cannot resolve DATA_DIR with scripts/shared/common.sh))
 PYTEST_CACHE := -o "cache_dir=$(DATA_ROOT)/cache/pytest"
-# Three test tiers. GitHub Actions runs only the lightweight unit tests (make ci). Development adds
-# the database integration tests that are not heavy (make ci-dev). The full suite adds the tests
-# that need large memory or a long run time (heavy) and the Jena check (make ci-local). Heavy
-# tests run after the others, in a run of their own: on a computer with less than 24 GiB of memory
-# they run one at a time, while the lighter ones can still run in parallel. During a task, make
-# ci-task runs only the local tests that the change can affect (kn.quality.affected_tests).
+# Test tiers. GitHub Actions runs only the lightweight unit tests (make ci). A task adds a few
+# end-to-end database tests and the test files that it changed (make ci-task, kn.quality.task_tests).
+# The full suite adds every database test that is not heavy and the Jena check (make ci-local). The
+# heavy tests, which need large memory or a long run time, run before a release or after a change of
+# the storage design (make ci-release), one at a time on a computer with less than 24 GiB of memory.
+# A test rebuild empties intact KN schemas (tests/integration/fast_rebuild.py).
 # Coverage measures every test that is not heavy (make coverage, make quality).
 # tests/conftest.py defines the same expressions, and tests/deploy/test_ci_workflow.py checks that
 # they agree.
@@ -51,7 +51,7 @@ export MYPY_CACHE_DIR := $(DATA_ROOT)/cache/mypy
 .DEFAULT_GOAL := help
 
 .PHONY: help bootstrap venv lock run doctor format format-check lint typecheck test coverage \
-	test-integration test-heavy test-affected ci-task ci-dev ci-local skos-reference-tools skos-reference-check \
+	test-integration test-heavy test-task ci-task ci-dev full-suite-start ci-local ci-release skos-reference-tools skos-reference-check \
 	complexity-gate shell-lint-gate fixture-check format-md lint-md lint-doc-links lint-spec-plan plan-status plan-task plan-prompt plan-diff \
 	ci-checks ci ci-github build quality code-quality quality-report \
 	db-up db-down db-reset db-verify
@@ -103,23 +103,17 @@ test: ## Run the lightweight unit tests in parallel, the set that GitHub Actions
 coverage: ## Run the unit and integration tests that are not heavy and enforce the coverage floor (starts the database if needed)
 	@$(LOCAL_PYTEST) -m "$(COVERAGE_TESTS)" --cov=kn --cov-report=term-missing
 
-test-integration: ## Run the database integration tests that are not heavy, in parallel (starts the database if needed)
-	@$(LOCAL_PYTEST) -m "$(DEV_TESTS)"
+test-integration: ## Run the database integration tests that are not heavy, in parallel (starts the database if needed; TESTS=<path>)
+	@$(LOCAL_PYTEST) -m "$(DEV_TESTS)" $(TESTS)
 
-test-heavy: ## Run the heavy tests: long runs, scale, and large memory (starts the database if needed)
-	@$(LOCAL_PYTEST) -m "$(HEAVY_TESTS)"
+test-heavy: ## Run the heavy tests: long runs, scale, and large memory (starts the database if needed; TESTS=<path>)
+	@$(LOCAL_PYTEST) -m "$(HEAVY_TESTS)" $(TESTS)
 
-# pytest ends with 5 when the chosen files hold no test of the selection.
-define AFFECTED_PYTEST
-@paths="$$("$(PY)" -m kn.quality.affected_tests $(1) --root "$(PROJECT_ROOT)" --base "$(BASE)")" || exit 1; \
-	if [ -z "$$paths" ]; then echo "No $(1) test is affected by the change."; exit 0; fi; \
-	echo "Affected files with $(1) tests:"; printf '%s\n' "$$paths"; \
-	$(LOCAL_PYTEST) -m "$(2)" $$paths || test $$? -eq 5
-endef
+FULL_SUITE_START := $(DATA_ROOT)/cache/full-suite-start
 
-test-affected: ## Run the database and heavy tests that the change since main can affect (BASE=<revision>)
-	$(call AFFECTED_PYTEST,database,$(DEV_TESTS))
-	$(call AFFECTED_PYTEST,heavy,$(HEAVY_TESTS))
+test-task: ## Run the end-to-end database tests and the test files changed since the last commit (BASE=<revision>)
+	@tests="$$("$(PY)" -m kn.quality.task_tests --root "$(PROJECT_ROOT)" --base "$(BASE)")" || exit 1; \
+	$(LOCAL_PYTEST) -m "$(DEV_TESTS)" $$tests
 
 .PHONY: model-baseline
 model-baseline: ## Check registered-model fixture rebuilds and retain evidence (make db-up first)
@@ -180,15 +174,21 @@ ci: ci-checks test ## Run the required gate: checks and lightweight unit tests
 
 ci-github: ci ## GitHub Actions entrypoint, the same gate as make ci
 
-ci-task: ci test-affected ## Gate during a task: make ci and the local tests that the change can affect
+ci-task: ci test-task ## Gate during a task: make ci and make test-task
 
 ci-dev: ci ## Development gate: make ci and the integration tests that are not heavy (make db-up first)
 	@$(LOCAL_PYTEST) -m "$(DEV_TESTS)"
 
-ci-local: ci ## Full suite: make ci, every local-only test and the Jena SKOS check (make db-up first)
+# The content that the full suite starts on; its pass holds only for that content.
+full-suite-start:
+	@"$(PY)" -m kn.quality.full_suite start --root "$(PROJECT_ROOT)" --started "$(FULL_SUITE_START)"
+
+ci-local: full-suite-start ci ## Full suite: make ci, every database test that is not heavy and the Jena SKOS check; records its pass
 	@$(LOCAL_PYTEST) -m "$(DEV_TESTS)"
-	@$(LOCAL_PYTEST) -m "$(HEAVY_TESTS)"
 	@$(MAKE) --no-print-directory skos-reference-check
+	@"$(PY)" -m kn.quality.full_suite record --root "$(PROJECT_ROOT)" --started "$(FULL_SUITE_START)"
+
+ci-release: ci-local test-heavy ## Release gate: make ci-local and the heavy tests, one after the other
 
 skos-reference-tools: ## Install the pinned Java 21 runtime and Apache Jena for skos-reference-check
 	@test -x "$(PY)" || { echo "ERROR: run 'make bootstrap' first"; exit 1; }

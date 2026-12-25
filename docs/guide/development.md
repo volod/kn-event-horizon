@@ -51,22 +51,25 @@ Ruff also refuses `print()` (`T20`), an `except` that swallows every exception (
 without a time zone (`DTZ`). mypy runs in strict mode; `pyproject.toml` names the third-party
 packages whose untyped functions it accepts.
 
-Tests run in four tiers. See
+Tests run in five tiers. See
 [where tests run](../impl/current/runtime-platform.md#where-tests-run).
 
 - `make ci`, the minimal tier and the GitHub Actions gate: the checks and the lightweight unit
   tests, in parallel processes. Run it on every change.
-- `make ci-task`, the tier for work on a task: `make ci` and only the database and heavy tests that
-  the change since `main` can affect. Heavy tests join only when the change touches stored data,
-  rebuilds, the services or the tests themselves. `BASE=<revision>` compares with another revision.
-  `make test-affected` runs only those tests.
+- `make ci-task`, the tier for work on a task: `make ci`, six end-to-end database tests, one for each
+  main path, and the test files that changed since the last commit. `BASE=<revision>` compares with
+  another revision. `make test-task` runs only the database tests of this tier.
 - `make ci-dev`, regular development: `make ci` and the database integration tests that are not
   `heavy`, against the database from `make db-up`. Run it before pushing a change that touches the
   database, ingestion, or rebuild. `make test-integration` runs only those integration tests.
-- `make ci-local`, the full suite: `make ci`, every `integration` and `heavy` test, and the Jena
-  SKOS check. Run it before a release, after a change to rebuild or the database layer, and to
-  close a plan gate: a gate that names CI for a test that needs a service, large memory, or a long
-  run time is met by `make ci-local`. `make test-heavy` runs only the `heavy` tests.
+- `make ci-local`, the full suite: `make ci`, every `integration` test that is not `heavy`, and the
+  Jena SKOS check. It records its pass in `docs/impl/full-suite.json`, and `make plan-status` says
+  when the next run is due: at each group audit, and after five finished tasks. A pass holds until a
+  file outside the documentation changes. It meets a plan gate that names CI for a test that needs a
+  service.
+- `make ci-release`, the release gate: `make ci-local` and then the `heavy` tests. Run it before a
+  release and once at the end of a change to the storage design, the contracts or the rebuild.
+  `make test-heavy` runs only the `heavy` tests, and `make test-heavy TESTS=<path>` some of them.
 
 Mark a test `heavy` when one run takes about 10 seconds or more or needs large memory. Judge the
 time in one process (`PYTEST_WORKERS=0`): parallel workers stretch each other's calls, so the
@@ -78,10 +81,26 @@ the CPUs, the available memory (or the room under a cgroup memory limit), and fo
 free connections and lock table entries of the server; the run prints the count and the resource
 that limited it. Heavy tests run one at a time on a computer with less than 24 GiB of memory in
 total. A database or heavy run that has no free memory for one worker stops before its first test
-and names the memory it needs. `PYTEST_WORKERS=<n>` overrides the count and `PYTEST_WORKERS=0` runs
-one process, with the same results. Each database worker works on a clone of its own, and the local
-targets record each run under `$DATA_DIR/test-runs/<run-id>/run.json`. See
+and names the memory it needs. When memory runs short during a parallel run, tests wait and go on
+one at a time, and the run says how many waited. `PYTEST_WORKERS=<n>` overrides the count and
+`PYTEST_WORKERS=0` runs one process, with the same results. Each database worker works on a clone of
+its own, and the local targets record each run under `$DATA_DIR/test-runs/<run-id>/run.json`. See
 [where tests run](../impl/current/runtime-platform.md#where-tests-run).
+
+### Database tests
+
+Each test process creates its databases once and shares them between its tests:
+
+- `rebuild_connection` gives a transaction that is rolled back after the test. Use it by default.
+- `committed_engine` gives the one database of the process for tests that commit, such as CLI runs. The
+  test starts with a rebuild, which empties the tables that an earlier test filled.
+- `scratch_database` creates another database. Use it only in a `heavy` test that drops the schemas,
+  kills a process or needs an empty server.
+
+Write a unit test when the behavior does not need PostgreSQL. Put the cases of one rule in one test that
+returns to a savepoint after each case, instead of parameters that each rebuild. A rebuild empties
+intact schemas instead of recreating them; mark a test of the rebuild itself `full_rebuild`. See
+[fast rebuilds](../impl/current/runtime-platform.md#fast-rebuilds).
 
 `make test-inventree` runs the tests marked `inventree` against the seeded InvenTree test stack,
 which it starts and stops like the database

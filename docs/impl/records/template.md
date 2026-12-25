@@ -31,9 +31,10 @@ when nothing was found.
 
 ## Acceptance evidence
 
-Record the status as open or accepted. List commands or artifacts, their results, and any gate
-that still needs evidence. For research, explain how a negative result meets the declared gate and
-link the question's section in the [closed-research register](../future-research.md).
+Start with the line `Status: open.` or `Status: accepted.`: `make plan-status` counts the accepted
+records since the last full suite. List commands or artifacts, their results, and any gate that
+still needs evidence. For research, explain how a negative result meets the declared gate and link
+the question's section in the [closed-research register](../future-research.md).
 
 ## Task review
 

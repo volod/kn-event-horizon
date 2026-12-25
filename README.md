@@ -47,10 +47,11 @@ session prompt for it. `make agent` starts an interactive agent session on the n
 | `make format` | Apply Ruff formatting and format changed Markdown |
 | `make format-md` | Rewrap long paragraphs in the Markdown files that differ from the last commit |
 | `make ci` | Minimal tier: run the required checks and unit tests, the GitHub Actions gate |
-| `make test-affected` | Run only the database and heavy tests that the change since `main` can affect (`BASE=<revision>` compares with another revision) |
-| `make ci-task` | Task tier: run `make ci` and `make test-affected` |
+| `make test-task` | Run six end-to-end database tests and the test files changed since the last commit (`BASE=<revision>` compares with another revision) |
+| `make ci-task` | Task tier: run `make ci` and `make test-task` |
 | `make ci-dev` | Development tier: run `make ci` and the integration tests that are not heavy |
-| `make ci-local` | Full tier: run `make ci`, every local-only test (database tests, then heavy tests), and `make skos-reference-check` |
+| `make ci-local` | Full tier: run `make ci`, every database test that is not heavy, and `make skos-reference-check`; records its pass for `make plan-status` |
+| `make ci-release` | Release tier: run `make ci-local` and the heavy tests |
 | `make skos-reference-tools` | Install the pinned Java 21 runtime and Apache Jena that `make skos-reference-check` runs |
 | `make skos-reference-check` | Validate every SKOS export with the pinned Apache Jena RIOT |
 | `make quality` | Run CI checks, coverage, and package build |

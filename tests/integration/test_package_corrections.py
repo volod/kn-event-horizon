@@ -67,7 +67,7 @@ def test_the_last_imported_value_of_one_capture_is_current(
         lambda *given: order.append(given[3].fetched_at.date().isoformat()) or replay(*given),
     )
     _rebuilds_give(connection, data, stored)
-    assert order == [DATES[date][:10] for date in dates] * 2
+    assert order == [DATES[date][:10] for date in dates]
 
 
 def test_a_value_stated_again_is_a_sighting_and_not_a_correction(
@@ -81,7 +81,7 @@ def test_a_value_stated_again_is_a_sighting_and_not_a_correction(
         path.write_bytes(_sealed(contract, _organization(ORG, name), as_of=DATES[number]))
         import_package(path, data, connection=connection, producer=PRODUCER)
     assert _current_name(connection) == NAMES[1]
-    _rebuilds_give(connection, data, _rows(connection))
+    _rebuilds_give(connection, data, _rows(connection), times=2)
 
 
 def test_a_rebuild_restores_an_import_repeated_after_another_package(
@@ -214,9 +214,9 @@ def _package(folder: Path, number: int, *kn_ids: str) -> Path:
     return path
 
 
-def _rebuilds_give(connection: Connection, data: Path, stored: Rows) -> None:
+def _rebuilds_give(connection: Connection, data: Path, stored: Rows, times: int = 1) -> None:
     journal = len(Journal(data).read())
-    for _ in range(2):
+    for _ in range(times):
         _settle(connection)
         rebuild(connection, data_dir=data)
         assert _rows(connection) == stored

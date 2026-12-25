@@ -29,8 +29,6 @@ from kn.evidence.store import evidence_tables
 from kn.review import operator as review_operator
 from kn.review.store import decision_table
 from kn.sources.config import evidence as config_evidence
-from tests.integration.harness import IntegrationDatabase
-from tests.integration.worker_databases import scratch_database
 from tests.sources.lifecycle_support import stage_profile, stage_registry
 
 TEMPLATE = Path(__file__).parents[2] / "docs/guide/templates/book-source.yaml"
@@ -158,7 +156,7 @@ def with_reviewed_label(snapshot: dict[str, Any], term_id: str, label: str) -> d
 
 @pytest.fixture
 def database(
-    integration_database: IntegrationDatabase,
+    committed_engine: sa.Engine,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
@@ -194,9 +192,7 @@ def database(
             }
         )
     registry.write_text(yaml.safe_dump(config), encoding="ascii")
-    engine = sa.create_engine(
-        "postgresql+psycopg://", creator=lambda: integration_database.connect(dbname=name)
-    )
+    engine = committed_engine
     monkeypatch.setattr(operations, "engine_from_env", lambda: engine)
     monkeypatch.setattr(runner, "engine_from_env", lambda: engine)
     monkeypatch.setattr(review_operator, "engine_from_env", lambda: engine)
@@ -204,12 +200,8 @@ def database(
     monkeypatch.setenv("DATA_DIR", str(tmp_path))
     monkeypatch.setenv("KN_RAW_ARCHIVE_DIR", str(tmp_path / "archive"))
     monkeypatch.setenv("KN_RAW_INDEX_DIR", "")
-    with scratch_database(integration_database, "book") as name:
-        try:
-            invoke(caplog, "db", "rebuild")
-            yield engine, source
-        finally:
-            engine.dispose()
+    invoke(caplog, "db", "rebuild")
+    yield engine, source
 
 
 def invoke(caplog: pytest.LogCaptureFixture, *args: str, code: int = 0) -> dict[str, Any]:

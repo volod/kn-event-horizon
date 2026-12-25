@@ -1,0 +1,18 @@
+{
+  "passed_at": "2026-12-25T16:54:30Z",
+  "revision": "8a9574eef009ace2774ec00f5c8c8abae46e9133",
+  "content": "6e0aede486760a6992d7075ba36e0d41b5b11f81607bd6a622c80bf3183426ed",
+  "uncommitted_changes": true,
+  "memory_gib": 14.7,
+  "last_record": "0141",
+  "open_records": [
+    "0003",
+    "0013",
+    "0030",
+    "0034",
+    "0050",
+    "0054",
+    "0077",
+    "0078"
+  ]
+}

@@ -45,14 +45,23 @@ Tool-specific files contain only integration-specific routing.
   Markdown lint, documentation links, and spec-plan integrity.
 - GitHub Actions runs only `make ci-github`: lightweight unit tests without a service endpoint,
   large memory, or a long run time. Mark tests that need those `integration` or `heavy`; they run
-  locally with `make ci-local`, which also meets a plan gate that names CI for them.
+  locally. `make ci-local` meets a plan gate that names CI for `integration` tests, and
+  `make ci-release` one for `heavy` tests.
 - Check the computer before database or heavy tests: `free -g`, and the containers that run. The test
   targets size themselves to the free memory, run heavy tests one at a time below 24 GiB of total
   memory, and refuse to start without memory for one worker. Do not raise `PYTEST_WORKERS` to get
   past this, and do not run two database or heavy test commands at once on such a computer.
-- During a task run `make ci-task`: `make ci` and only the database and heavy tests that the change can
-  affect. Run `make ci-local` once, before closing a gate that names it or after a change to the
-  database layer, contracts or rebuild.
+- During a task run `make ci-task`: `make ci`, a few end-to-end database tests and the test files
+  that the task changed. Run nothing larger for a task unless its gate names it.
+- Run the full suite, `make ci-local`, at every group audit, for a gate that names it, and when
+  `make plan-status` says that it is due: after five finished tasks. When it is due, run it before the
+  next task. It records its pass in `docs/impl/full-suite.json`; never write that file by hand.
+- Heavy tests run only through `make ci-release`: before a release, and once at the end of a change to
+  the storage design. Run a heavy test that you changed alone: `make test-heavy TESTS=<path>`.
+- Prefer a unit test. Add a database test only for behavior that needs PostgreSQL, and extend an
+  existing one before writing another. Follow the
+  [database test rules](docs/guide/development.md#database-tests).
+- On a weak computer (below 24 GiB) do not start a task marked `Host: STRONG` without asking.
 - `make quality` adds coverage and a package build. Fix findings at their source; do not
   weaken checks to fit new code.
 - Use `make format` to apply formatting. `make lint-md` and `make ci` first wrap long paragraphs in

@@ -27,8 +27,6 @@ from kn.engine.packages.storage import FILES, IMPORTS, ROWS, dataset_table
 from kn.sources.config import evidence as config_evidence
 from tests.books.test_archive_load import invoke
 from tests.engine.test_package_layout import FIXTURE, PACKAGE
-from tests.integration.harness import IntegrationDatabase
-from tests.integration.worker_databases import scratch_database
 from tests.sources.lifecycle_support import ROOT, stage_profile, stage_registry
 
 SATCOM = "space:satcom"
@@ -39,7 +37,7 @@ GAUGES_ENTRY = "kn.domains.space.fixture_gauges"
 
 @pytest.fixture
 def database(
-    integration_database: IntegrationDatabase,
+    committed_engine: sa.Engine,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> Iterator[tuple[sa.Engine, dict[str, Path]]]:
@@ -57,9 +55,7 @@ def database(
             adapter=relational.csv_adapter(gauge_contract.contract_id, lambda: "fixture")
         ),
     )
-    engine = sa.create_engine(
-        "postgresql+psycopg://", creator=lambda: integration_database.connect(dbname=name)
-    )
+    engine = committed_engine
     monkeypatch.setattr(operations, "engine_from_env", lambda: engine)
     monkeypatch.setattr(runner, "engine_from_env", lambda: engine)
     monkeypatch.setenv("KN_ENVIRONMENT", "development")
@@ -67,13 +63,9 @@ def database(
     monkeypatch.setenv("KN_RAW_ARCHIVE_DIR", str(tmp_path / "archive"))
     monkeypatch.setenv("KN_RAW_INDEX_DIR", "")
     monkeypatch.setattr(operations, "registered_contracts", lambda: contracts)
-    with scratch_database(integration_database, "packages") as name:
-        try:
-            with engine.begin() as connection:
-                rebuild(connection, contracts, data_dir=tmp_path)
-            yield engine, profiles
-        finally:
-            engine.dispose()
+    with engine.begin() as connection:
+        rebuild(connection, contracts, data_dir=tmp_path)
+    yield engine, profiles
 
 
 def _profiles(registry: Path, root: Path) -> dict[str, Path]:

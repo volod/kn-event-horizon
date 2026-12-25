@@ -9,8 +9,9 @@ database while it runs (`TestSession`, in the controller process). Its databases
   (`kn db upgrade`), under a second advisory lock, and closes it to connections;
 - every process clones it (`CREATE DATABASE ... TEMPLATE`), converges the platform policy on the
   clone (database privileges are not copied), and points `KN_TEST_DATABASE_URL` at it;
-- a test that needs an empty database of its own uses `scratch_database`, named
-  `kn_test_<token>_<label>_<suffix>` and dropped after the test;
+- a test that needs a database of its own uses `scratch_database`, named
+  `kn_test_<token>_<label>_<suffix>` and dropped after the test: an empty one, or with `governed`
+  a clone of the template, which costs a fraction of creating the KN schemas again;
 - a process drops its clone when it ends, and the session drops every database of its token;
 - a starting session drops the databases of every token whose lock is free: those of a run that
   was killed before its teardown.
@@ -99,9 +100,15 @@ def drop_databases(connection: Connection, names: Iterable[str]) -> None:
 
 @contextmanager
 def scratch_database(
-    database: IntegrationDatabase, label: str, environ: Mapping[str, str] = os.environ
+    database: IntegrationDatabase,
+    label: str,
+    environ: Mapping[str, str] = os.environ,
+    *,
+    governed: bool = False,
 ) -> Iterator[str]:
-    """Create an empty database for one test and drop it afterwards; yield its name.
+    """Create a database for one test and drop it afterwards; yield its name.
+
+    It is empty, or with `governed` it holds the KN schemas as the deployment upgrade makes them.
 
     In a test session it is named under the session token, so the next session drops it when a
     killed run never reached the drop.
@@ -112,8 +119,19 @@ def scratch_database(
     session = f"{int(token, 16):0{TOKEN_DIGITS}x}_" if token else ""
     name = f"{DATABASE_PREFIX}{session}{label}_{secrets.token_hex(SCRATCH_SUFFIX_BYTES)}"
     with database.connect(autocommit=True) as admin:
-        admin.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
+        if governed and token:
+            _clone(admin, database_name(int(token, 16), TEMPLATE_SUFFIX), name)
+        else:
+            admin.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
     try:
+        if governed:
+            target = IntegrationDatabase(
+                make_conninfo(database.conninfo, dbname=name), database.password
+            )
+            if token:
+                _converge(target)
+            else:
+                _upgrade(target)
         yield name
     finally:
         with database.connect(autocommit=True) as admin:
@@ -225,6 +243,14 @@ def _engine(database: IntegrationDatabase) -> sa.Engine:
     return sa.create_engine("postgresql+psycopg://", creator=database.connect)
 
 
+def _upgrade(database: IntegrationDatabase) -> None:
+    engine = _engine(database)
+    try:
+        database_operation("upgrade", engine)
+    finally:
+        engine.dispose()
+
+
 def _build_template(
     base: IntegrationDatabase, admin: Connection, token: int, template: str
 ) -> None:
@@ -240,7 +266,7 @@ def _build_template(
         admin.execute(sql.SQL("CREATE DATABASE {}").format(identifier))
         target = IntegrationDatabase(make_conninfo(base.conninfo, dbname=template), base.password)
         try:
-            database_operation("upgrade", _engine(target))
+            _upgrade(target)
         except BaseException:
             drop_databases(admin, [template])
             raise

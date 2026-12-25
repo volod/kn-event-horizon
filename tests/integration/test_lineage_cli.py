@@ -13,12 +13,10 @@ from kn.evidence.lineage import SqlEvidenceRows
 from kn.evidence.store import evidence_tables, record
 from tests.e2e.test_lineage_cli import GOLDENS, rendered
 from tests.identity.lineage_fixtures import CASES, build
-from tests.integration.harness import IntegrationDatabase
-from tests.integration.worker_databases import scratch_database
 
 
 def test_the_cli_reads_identity_and_evidence(
-    integration_database: IntegrationDatabase,
+    committed_engine: sa.Engine,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
@@ -29,9 +27,7 @@ def test_the_cli_reads_identity_and_evidence(
     machine = rendered(tmp_path / "memory")
     monkeypatch.setenv("KN_ENVIRONMENT", "development")
     monkeypatch.setenv("DATA_DIR", str(data_dir))
-    engine = sa.create_engine(
-        "postgresql+psycopg://", creator=lambda: integration_database.connect(dbname=name)
-    )
+    engine = committed_engine
     monkeypatch.setattr(operations, "engine_from_env", lambda: engine)
     modes: list[str] = []
 
@@ -42,22 +38,18 @@ def test_the_cli_reads_identity_and_evidence(
 
     monkeypatch.setattr(operations, "SqlEvidenceRows", Recorded)
     caplog.set_level(logging.INFO, logger="kn.operator")
-    with scratch_database(integration_database, "lineage") as name:
-        try:
-            with engine.begin() as connection:
-                rebuild(connection, data_dir=data_dir)
-                assert record(connection, fixture.records) > 0
-            with engine.connect() as connection:
-                claims = evidence_tables()["claims"]
-                before = connection.scalar(sa.select(sa.func.count()).select_from(claims))
-            for case_name, case in CASES.items():
-                assert cli.main([*case.arguments]) == 0
-                assert caplog.records[-1].message == expected[case_name], case_name
-                assert cli.main(["--json", *case.arguments]) == 0
-                result = json.loads(caplog.records[-1].message)
-                assert result == json.loads(json.dumps(machine[case_name]["json"]))
-            with engine.connect() as connection:
-                assert connection.scalar(sa.select(sa.func.count()).select_from(claims)) == before
-            assert modes and set(modes) == {"on"}
-        finally:
-            engine.dispose()
+    with engine.begin() as connection:
+        rebuild(connection, data_dir=data_dir)
+        assert record(connection, fixture.records) > 0
+    with engine.connect() as connection:
+        claims = evidence_tables()["claims"]
+        before = connection.scalar(sa.select(sa.func.count()).select_from(claims))
+    for case_name, case in CASES.items():
+        assert cli.main([*case.arguments]) == 0
+        assert caplog.records[-1].message == expected[case_name], case_name
+        assert cli.main(["--json", *case.arguments]) == 0
+        result = json.loads(caplog.records[-1].message)
+        assert result == json.loads(json.dumps(machine[case_name]["json"]))
+    with engine.connect() as connection:
+        assert connection.scalar(sa.select(sa.func.count()).select_from(claims)) == before
+    assert modes and set(modes) == {"on"}

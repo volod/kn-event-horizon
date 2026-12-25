@@ -9,7 +9,7 @@ Tasks share one dependency-ordered sequence. `Lane: HUMAN` identifies work that 
 person's input or decision. Agent tasks list every open human task they depend on directly or
 through another task under `Human prerequisites`. `Requires` defines scheduling gates.
 Choose the first ready required task in each lane, checking its external dependencies.
-Optional extensions follow required agent work.
+Optional extensions follow required agent work. The order follows the [rules for sequence and test cost](../guide/planning-workflow.md#sequence-and-test-cost).
 
 Delivery groups describe outcomes a consumer can use. Each group's agent work ends with its
 implementation audit. `Serves` identifies the specification owner. Human tasks appear where
@@ -35,6 +35,72 @@ archive.
 ## Implementation Tasks
 
 ### Compact keys and digest display -- `compact-keys`
+
+#### rebuild-autovacuum-deadlock
+
+`kn db rebuild` sometimes ends with a database deadlock when autovacuum analyzes a table that the
+rebuild is about to drop, so a rebuild or a full local run fails without a defect in the data.
+
+- Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
+- Agent status: CLEAR
+- Dependencies: The integration database and
+  [record 0141](records/0141-adhoc-plan-sequence-and-test-cost.md), discovered work D-1. Observed:
+  in `make ci-local`, `test_cli_merge_split_rebuild_and_reclassify` failed in `_drop_schemas` of
+  `src/kn/db/rebuild.py` with `DeadlockDetected`. The server log names
+  `DROP TABLE system.source_catalogue` and `autovacuum: ANALYZE system.source_catalogue`.
+  `apply_platform` changes the grants of existing tables, which writes their catalog rows, before
+  the tables are locked for the drop. `ANALYZE` then holds a table lock and waits for that row. A
+  two-table reproduction deadlocks in that order, and it does not when the tables are locked first.
+- User-visible outcome: A rebuild waits for a running `ANALYZE`, or cancels an automatic one, and
+  then completes.
+- Scope boundary: The order of locks in `rebuild` and `apply_platform`, and the fast rebuild of the
+  tests. Autovacuum stays on, and a failed rebuild is not repeated automatically. A session that
+  writes under the identity or review lock must not deadlock with the new order.
+- Data and artifact paths: `src/kn/db/rebuild.py`, `src/kn/db/platform.py`,
+  `tests/integration/fast_rebuild.py`, `tests/integration/`.
+- Execution path: Add a failing regression that starts `ANALYZE` of a KN table from a second session
+  between the grants and the drop. Then lock the existing KN tables before the first change to them,
+  after the identity and review locks.
+  Remove the replacement `_lock_and_apply_platform` from the fast rebuild of the tests.
+- Acceptance gates: The regression deadlocks before the fix and passes after it, for a full and a
+  fast rebuild. A concurrent identity write and a rebuild both finish. A failed rebuild still
+  restores the previous schemas. `make ci-task` passes.
+- Documentation target: [Data contracts](current/data-contracts.md).
+
+#### identity-write-scale-variance
+
+The scale test of identity writes sometimes fails on unchanged code, so a full local run can fail
+without a defect, and a real slowdown can be taken for noise.
+
+- Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
+- Agent status: CLEAR
+- Dependencies: The integration database and
+  [record 0138](records/0138-evidence-model-key-independent-tie-breaks.md), discovered work D-5.
+  Observed for `tests/integration/test_identity_write_scale.py`, whose limit is a ratio of 2 between
+  the medians of five writes at 50,000 and 5,000 objects:
+  - 3 of 11 runs failed, with 2.36, 2.52 and 2.76; the others gave 0.87 to 1.26. Two failures came at
+    the end of a run of the affected tests, one with this test alone.
+  - The first samples at 50,000 objects are slow, 15 to 22 ms against about 7 ms, and later ones
+    faster.
+    Eight runs on revision `472d4ec65c12c7635da3667407e1ce80cfee4311` passed with 1.00 to 1.54, and
+    two of them also start with a sample above 20 ms.
+  - In a trace with registries of 200 and 2,000 objects, a write after the first makes the same 497
+    KN function calls and 16 SQL statements at both sizes and on both revisions. The sizes of the test
+    were not traced. Autovacuum was not active during the slow samples of the failed run that was watched,
+    and it was active during the samples of a run that passed.
+- User-visible outcome: The test fails when a write reads more as the registry grows, and only then.
+- Scope boundary: The cause of the slow samples and how the test measures. If a write does more work
+  after a bulk load, fix the write. Do not raise the limit or repeat the test until it passes.
+- Data and artifact paths: `tests/integration/test_identity_write_scale.py`,
+  `src/kn/identity/store.py`, and the task record.
+- Execution path: Split the time of each sample into statements, commit and client work, and record
+  the buffers read, the WAL written, checkpoints and garbage collection for slow and fast samples.
+  Name the cause, then measure work that grows with the registry instead of time that the cause
+  disturbs, or remove the cause from the measured interval.
+- Acceptance gates: The record names the cause with measurements of a slow and a fast run. Twenty runs
+  in a row pass, ten of them right after the database tests. A planted scan of a registry table in the
+  write path fails the test. `make ci` and `make ci-local` pass.
+- Documentation target: [Object identity](current/object-identity.md).
 
 #### interchange-key-independent-order
 
@@ -160,41 +226,6 @@ scanning whole tables outside the identity schema.
 - Documentation target: [Object identity](current/object-identity.md) and
   [Ingestion engine](current/ingestion-engine.md).
 
-#### identity-write-scale-variance
-
-The scale test of identity writes sometimes fails on unchanged code, so a full local run can fail
-without a defect, and a real slowdown can be taken for noise.
-
-- Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
-- Agent status: CLEAR
-- Dependencies: The integration database and
-  [record 0138](records/0138-evidence-model-key-independent-tie-breaks.md), discovered work D-5.
-  Observed for `tests/integration/test_identity_write_scale.py`, whose limit is a ratio of 2 between
-  the medians of five writes at 50,000 and 5,000 objects:
-  - 3 of 11 runs failed, with 2.36, 2.52 and 2.76; the others gave 0.87 to 1.26. Two failures came at
-    the end of `make test-affected`, one with this test alone.
-  - The first samples at 50,000 objects are slow, 15 to 22 ms against about 7 ms, and later ones
-    faster.
-    Eight runs on revision `472d4ec65c12c7635da3667407e1ce80cfee4311` passed with 1.00 to 1.54, and
-    two of them also start with a sample above 20 ms.
-  - In a trace with registries of 200 and 2,000 objects, a write after the first makes the same 497
-    KN function calls and 16 SQL statements at both sizes and on both revisions. The sizes of the test
-    were not traced. Autovacuum was not active during the slow samples of the failed run that was watched,
-    and it was active during the samples of a run that passed.
-- User-visible outcome: The test fails when a write reads more as the registry grows, and only then.
-- Scope boundary: The cause of the slow samples and how the test measures. If a write does more work
-  after a bulk load, fix the write. Do not raise the limit or repeat the test until it passes.
-- Data and artifact paths: `tests/integration/test_identity_write_scale.py`,
-  `src/kn/identity/store.py`, and the task record.
-- Execution path: Split the time of each sample into statements, commit and client work, and record
-  the buffers read, the WAL written, checkpoints and garbage collection for slow and fast samples.
-  Name the cause, then measure work that grows with the registry instead of time that the cause
-  disturbs, or remove the cause from the measured interval.
-- Acceptance gates: The record names the cause with measurements of a slow and a fast run. Twenty runs
-  in a row pass, ten of them right after the database tests. A planted scan of a registry table in the
-  write path fails the test. `make ci` and `make ci-local` pass.
-- Documentation target: [Object identity](current/object-identity.md).
-
 #### compact-key-contract
 
 Every content-derived key is 64 characters of text that does not show its kind. Modules validate it
@@ -311,50 +342,10 @@ reference is two to four times wider than needed, and a misplaced reference goes
   - The database refuses different content under one key, a key of the wrong kind, and a dangling
     reference that a foreign key covers.
   - The record lists key index bytes before and after.
-  - `make ci` and `make ci-local` pass.
+  - `make ci` and `make ci-release` pass.
 - Documentation target: [Data contracts](current/data-contracts.md),
   [Evidence model](current/evidence-model.md), [Object identity](current/object-identity.md),
   [Data interchange](current/data-interchange.md) and [Book sources](current/book-sources.md).
-
-#### internal-surrogate-evaluation
-
-Whether internal serial surrogates or range partitions pay for themselves on KN's real tables is
-unmeasured. The first measurements used temporary tables without WAL, concurrency, or full conflict
-checks.
-
-- Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
-- Agent status: RUN NEEDED
-- Execution stage: MODEL
-- Research: yes
-- Requires: `compact-key-adoption`
-- Dependencies: [Record 0124](records/0124-adhoc-compact-key-study.md): surrogates saved about 6
-  percent of combined bytes on synthetic keys, and day-bucketed keys inserted 5.6 times faster than
-  random ones under memory pressure. A local scale load with a recorded resource limit.
-- User-visible outcome: A per-table decision, from measured fan-out and volume, on internal
-  `bigint` surrogates, on range partitions for layout T tables, and on moving repeated digests to a
-  dictionary table or onto the run row.
-- Scope boundary: A surrogate stays inside one contract, and never appears in exports, journals,
-  packages, dbt sources or rebuild comparisons; cross-contract references keep KN IDs. Partitions
-  follow the identifier design's rules. Covers the set-based writes a surrogate needs and the
-  round-trip share of `write_row`. Production changes only follow for tables that pass the gate.
-- Data and artifact paths: `tests/performance/`, `$DATA_DIR/perf-keys/<run-id>/` and the task
-  record.
-- Execution path: Load representative fixtures scaled to at least 10 million claims and their
-  dependent rows into logged tables, with conflict checks on and two concurrent writers. Record
-  references per parent, WAL bytes, CPU, and warm and cold cache timings. Over at least five
-  alternating paired runs, compare per table family:
-  - the plain layout;
-  - surrogates;
-  - monthly range partitions for layout T tables.
-
-  Report as the [comparison protocol](../design/core-efficiency.md) describes.
-- Acceptance gates: A table family qualifies only if a change cuts its heap and index bytes, or its
-  load CPU, by at least 25 percent. Load CPU and WAL may regress by at most 5 percent, and
-  natural-key reads must stay within 5 percent at p95. A qualifying family gets an implementation
-  task before the group audit, added to its `Requires`. Otherwise close negative in the
-  [closed-research register](future-research.md) with the measured ratios and the volume that would
-  reopen it.
-- Documentation target: [Data contracts](current/data-contracts.md) and the task record.
 
 #### compact-keys-implementation-audit
 
@@ -363,33 +354,31 @@ leaves.
 
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
-- Requires: `interchange-key-independent-order`,
+- Requires: `rebuild-autovacuum-deadlock`, `identity-write-scale-variance`, `interchange-key-independent-order`,
   `out-of-range-instants`, `record-index-check`, `batch-reference-check-cost`,
-  `identity-write-scale-variance`, `compact-key-adoption`, `internal-surrogate-evaluation`
+  `compact-key-adoption`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Key and digest roles are verified end to end, and every finding has a
   disposition before the development baseline freezes.
-- Scope boundary: Key roles, derivation, generated types, display policy, journal and ledger
-  replay, and any adopted surrogates. Fixes only; new behavior becomes plan
-  tasks.
+- Scope boundary: Key roles, derivation, generated types, display policy, and journal and ledger
+  replay. Surrogates and partitions belong to `internal-surrogate-evaluation`. Fixes only; new
+  behavior becomes plan tasks.
 - Data and artifact paths: `src/kn/`, `generated/`, `tests/`, `docs/impl/plan.md` and the task
   record.
 - Execution path: Rerun the group's acceptance commands and the identifier design's corner cases.
   Plant a 64-hex value in a content key column, a column without a role, a key of the wrong kind, a
-  surrogate in an export, a truncated integrity digest, a tie decided by key and a review with a
-  changed target. Search for any reader of a 64-hex key. Then complete the six checks.
+  truncated integrity digest, a tie decided by key and a review with a changed target. Search for
+  any reader of a 64-hex key. Then complete the six checks.
 - Acceptance gates: Every group gate reproduces. The record holds the complete gate matrix for the
   shared and KN-specific gates and corner cases:
-  - G7 covers required and optional checks, concurrent identical and conflicting writes, and the
-    first and last partition bounds;
+  - G7 covers required and optional checks, and concurrent identical and conflicting writes;
   - G8 covers each adopted engine and the fetch ledger;
   - G9 covers restore, withdrawal, purge, re-ingestion and audience filtering;
-  - G10 records the declared budgets and the measured logged-table writes with full validation,
-    including the no-surrogate outcome.
+  - G10 records the declared budgets and the measured logged-table writes with full validation.
 
   Every finding has a severity, evidence and a disposition, no `blocker` is accepted, and every fix
-  starts from a failing regression test. `make ci` and `make ci-local` pass.
+  starts from a failing regression test. `make ci` and `make ci-release` pass.
 - Documentation target: [Data contracts](current/data-contracts.md).
 
 ### Space collection and replay -- `space-elt`
@@ -462,7 +451,7 @@ Launch events, vehicles, providers, and pads come from Launch Library 2.
 
 - Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
 - Agent status: CLEAR
-- Requires: `space-source-celestrak-gp`
+- Requires: `authorize-space-source-sampling`
 - Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: Sampling authorization covering Launch Library 2. Its current rate limits and API
   version.
@@ -485,7 +474,7 @@ Maps need versioned, licence-reviewed reference boundaries.
 
 - Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
 - Agent status: CLEAR
-- Requires: `space-source-launch-library`
+- Requires: `authorize-space-source-sampling`
 - Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: Sampling authorization and the Natural Earth terms. The neutral-boundary policy
   wording.
@@ -501,13 +490,60 @@ Maps need versioned, licence-reviewed reference boundaries.
   kept. All earlier suites pass.
 - Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
 
+#### space-source-space-weather
+
+Analysts want issued space weather conditions next to the satellite systems they track.
+
+- Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
+- Agent status: CLEAR
+- Requires: `authorize-space-source-sampling`
+- Human prerequisites: `authorize-space-source-sampling`
+- Dependencies: Sampling authorization with a request budget for the NOAA Space Weather Prediction
+  Center products.
+- User-visible outcome: NOAA G, S and R scales observed and forecast, the planetary K-index, F10.7
+  and alerts load as `space_weather_observation` and `space_weather_alert` rows.
+- Scope boundary: The pinned public product list only. Forecasts are recorded as issued; KN never
+  forecasts and never infers a system outage from an index.
+- Data and artifact paths: `domains/space/sources/noaa_swpc.yaml`, `src/kn/domains/space/`,
+  `tests/fixtures/space/noaa_swpc/`, `$KN_RAW_ARCHIVE_DIR/captures/space/`.
+- Execution path: Follow the onboarding workflow steps 3-4: bounded sample capture, investigation
+  report, config, parser, sanitized fixtures, and failing tests first.
+- Acceptance gates: Forecasts keep issue time and valid interval and never overwrite observations.
+  A later forecast for the same interval is a new claim. A changed product format reports
+  `schema_drift`. A rerun creates no duplicates. All earlier suites pass.
+- Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
+
+#### space-visibility-geometry
+
+Analysts want to know how many satellites of a system are above a usable elevation over a market.
+
+- Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
+- Agent status: CLEAR
+- Requires: `space-source-celestrak-gp`, `space-source-natural-earth`
+- Human prerequisites: `authorize-space-source-sampling`
+- Dependencies: Archived CelesTrak element sets and the pinned Natural Earth edition. The `sgp4`
+  package added under the dependency rules with an updated `uv.lock`.
+- User-visible outcome: `visibility_statistic` rows per system, reviewed market, date and mask,
+  labeled "geometry, not service", with inputs and method version as lineage.
+- Scope boundary: The [visibility geometry](../design/domains/space.md#visibility-geometry)
+  method only. Positions are transient and never stored. No coverage, no availability and no
+  service ranking.
+- Data and artifact paths: `domains/space/dossiers/visibility-markets.yaml`,
+  `src/kn/domains/space/visibility.py`, `tests/domains/space/`.
+- Execution path: Add the market list, propagate with SGP4 over a grid inside each market, and
+  test against an analytic circular-orbit fixture before archived element sets.
+- Acceptance gates: The analytic fixture matches within its declared tolerance. Element sets older
+  than three days give `stale_elements`. No statistic reaches `coverage_observation` or
+  `availability_status`. Two runs with pinned inputs give identical rows.
+- Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
+
 #### space-source-operator-disclosures
 
 Service, tariff, and coverage facts need cited operator evidence.
 
 - Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
 - Agent status: CLEAR
-- Requires: `space-source-natural-earth`
+- Requires: `authorize-space-source-sampling`
 - Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: Sampling authorization covering cited-page capture. A curator for at least two
   providers.
@@ -548,60 +584,14 @@ Frontier satellite IoT claims need a standards-based comparator with real terms 
   keep currency, market and date. A missing value records its reason. All earlier suites pass.
 - Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
 
-#### space-source-space-weather
-
-Analysts want issued space weather conditions next to the satellite systems they track.
-
-- Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
-- Agent status: CLEAR
-- Requires: `space-source-d2d-comparators`
-- Human prerequisites: `authorize-space-source-sampling`
-- Dependencies: Sampling authorization with a request budget for the NOAA Space Weather Prediction
-  Center products.
-- User-visible outcome: NOAA G, S and R scales observed and forecast, the planetary K-index, F10.7
-  and alerts load as `space_weather_observation` and `space_weather_alert` rows.
-- Scope boundary: The pinned public product list only. Forecasts are recorded as issued; KN never
-  forecasts and never infers a system outage from an index.
-- Data and artifact paths: `domains/space/sources/noaa_swpc.yaml`, `src/kn/domains/space/`,
-  `tests/fixtures/space/noaa_swpc/`, `$KN_RAW_ARCHIVE_DIR/captures/space/`.
-- Execution path: Follow the onboarding workflow steps 3-4: bounded sample capture, investigation
-  report, config, parser, sanitized fixtures, and failing tests first.
-- Acceptance gates: Forecasts keep issue time and valid interval and never overwrite observations.
-  A later forecast for the same interval is a new claim. A changed product format reports
-  `schema_drift`. A rerun creates no duplicates. All earlier suites pass.
-- Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
-
-#### space-visibility-geometry
-
-Analysts want to know how many satellites of a system are above a usable elevation over a market.
-
-- Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
-- Agent status: CLEAR
-- Requires: `space-source-space-weather`
-- Human prerequisites: `authorize-space-source-sampling`
-- Dependencies: Archived CelesTrak element sets and the pinned Natural Earth edition. The `sgp4`
-  package added under the dependency rules with an updated `uv.lock`.
-- User-visible outcome: `visibility_statistic` rows per system, reviewed market, date and mask,
-  labeled "geometry, not service", with inputs and method version as lineage.
-- Scope boundary: The [visibility geometry](../design/domains/space.md#visibility-geometry)
-  method only. Positions are transient and never stored. No coverage, no availability and no
-  service ranking.
-- Data and artifact paths: `domains/space/dossiers/visibility-markets.yaml`,
-  `src/kn/domains/space/visibility.py`, `tests/domains/space/`.
-- Execution path: Add the market list, propagate with SGP4 over a grid inside each market, and
-  test against an analytic circular-orbit fixture before archived element sets.
-- Acceptance gates: The analytic fixture matches within its declared tolerance. Element sets older
-  than three days give `stale_elements`. No statistic reaches `coverage_observation` or
-  `availability_status`. Two runs with pinned inputs give identical rows.
-- Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
-
 #### space-elt-integration-gate
 
 The space domain must prove its acceptance criteria on archived samples before dashboards.
 
 - Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
 - Agent status: CLEAR
-- Requires: `space-visibility-geometry`
+- Requires: `space-source-launch-library`, `space-source-space-weather`,
+  `space-visibility-geometry`, `space-source-d2d-comparators`
 - Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: Archived authorized samples from every pilot source.
 - User-visible outcome: One command rebuilds the space domain from the archive and runs the
@@ -666,6 +656,204 @@ Scheduled collection of space sources needs maintainer approval after review.
 - Acceptance gates: Every enabled source validates with an approval reference. A rejected source
   stays disabled.
 - Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
+
+### Source acquisition engine -- `source-acquisition`
+
+#### source-auth-profiles
+
+Distributor APIs need API keys and OAuth 2.0 client credentials, but the engine sends only a
+Bearer token.
+
+- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
+- Agent status: CLEAR
+- Dependencies: The [framework decision](records/0085-adhoc-scraping-framework-evaluation.md) and
+  the shipped [HTTP acquisition](current/ingestion-engine.md#http-acquisition) controls.
+- User-visible outcome: A crawler configuration declares an auth profile: `bearer`, `api_key` in
+  a named header or query parameter, or `oauth2_client_credentials` with an allowlisted token
+  endpoint. Credentials are named by environment alias. `auth_env` stays valid as `bearer`.
+- Scope boundary: Engine and configuration schema only; no source-specific code. Website login
+  and cookie sessions belong to `source-login-profiles`. No refresh-token or user-consent grants.
+  No new dependency: the token request uses the engine's own vetted transport.
+- Data and artifact paths: `src/kn/engine/http/`, `src/kn/sources/config/crawler.schema.json`,
+  `docs/guide/templates/source-crawler-config.yaml`, `tests/engine/`.
+- Execution path: Under the [TDD growth rule](../design/spec.md#ingestion-engine), extend a
+  synthetic source with each profile against a local test server.
+- Acceptance gates: Fixtures cover a key in a header and a key in the query, a token grant, an
+  expired token refreshed once on `401`, and a second `401` failing as `auth_failed`. A token
+  endpoint off the allowlist is refused, and the token request counts against the budget. The
+  WARC, logs, and errors hold no key, secret, or token, and a token response is never archived.
+  A replay makes no auth request. `make ci` passes.
+- Documentation target: [Ingestion engine](current/ingestion-engine.md#http-acquisition).
+
+#### source-login-profiles
+
+Account-gated vendor content needs automated login with the owner's account, and the engine
+disables cookies.
+
+- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
+- Agent status: CLEAR
+- Requires: `source-auth-profiles`
+- Dependencies: The [framework decision](records/0085-adhoc-scraping-framework-evaluation.md) and
+  the [source safety rules](../design/spec.md#source-safety-and-data-rights) on login.
+- User-visible outcome: A crawler configuration declares a `form_login` profile, or a
+  `session_import` profile for logins that need JavaScript, MFA, or single sign-on. Configuration
+  validation refuses either profile unless the rights block names the dossier's finding on
+  automated access and the approval names the account.
+- Scope boundary: The engine, the configuration schema, and the crawler template. No captcha,
+  MFA, or consent solving; no browser automation; no shared or purchased accounts. Cookies are
+  sent only to the profile's allowlisted hosts.
+- Data and artifact paths: `src/kn/engine/http/`, `src/kn/sources/config/`,
+  `docs/guide/templates/source-crawler-config.yaml`, `tests/engine/`.
+- Execution path: Under the [TDD growth rule](../design/spec.md#ingestion-engine), build a local
+  test server with a login form, a CSRF token, an expiring session, and a challenge page.
+- Acceptance gates: A login with a CSRF token succeeds and its data pages load. A wrong password
+  ends `auth_failed` with no retry. A mid-run expiry logs in once more and continues, and a
+  second expiry ends `auth_failed`. A captcha or MFA page ends `auth_failed` with a reason that
+  asks for a session import. An expired imported session ends `auth_failed`. Login requests
+  count against the budget. No credential, cookie, or login body appears in the WARC, logs, or
+  errors. Replay makes no login request. A login profile without the rights finding and the
+  account approval fails validation. `make ci` passes.
+- Documentation target: [Ingestion engine](current/ingestion-engine.md#http-acquisition).
+
+#### keyed-request-templates
+
+Per-part lookups and search APIs need one reviewed request per key, sometimes as a `POST`, and the
+engine runs only one fixed `GET` endpoint.
+
+- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
+- Agent status: CLEAR
+- Dependencies: The framework decision and the shipped run statuses and checkpoints.
+- User-visible outcome: A configuration runs a reviewed request template once per key of a
+  reviewed key list, such as an authorized MPN list. A template may be a `GET` or a `POST` with a
+  fixed body template, such as a GraphQL query or a search body. The run summary lists outcomes
+  and error codes per key.
+- Scope boundary: Keys come only from a reviewed list in Git or an approved sampling decision;
+  there is no key discovery. Body templates substitute escaped values only. The budget, rate
+  window, robots, and allowlist apply to every key.
+- Data and artifact paths: `src/kn/engine/`, `src/kn/sources/config/`, `tests/engine/`.
+- Execution path: TDD growth rule on a synthetic source with three keys against a local server.
+- Acceptance gates: One failing key leaves the others loaded, and the run ends `partial` with
+  that key and its code. All keys failing ends `failed` or `blocked` with exit status 1. An
+  interrupted run resumes without refetching committed keys, and a rerun creates no duplicates.
+  Replay reproduces the outcome for every key. A changed body template changes the configuration
+  digest. `make ci` passes.
+- Documentation target: [Ingestion engine](current/ingestion-engine.md).
+
+#### html-page-acquisition
+
+Permitted vendor pages need HTML acquisition with locators, template drift detection, and
+per-page error propagation.
+
+- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
+- Agent status: CLEAR
+- Requires: `keyed-request-templates`
+- Dependencies: The framework decision. `parsel` is the added dependency, pinned in `uv.lock`.
+- User-visible outcome: `html_permitted` fetches listed or templated pages. Optional bounded
+  discovery follows reviewed URL patterns within a depth and page cap. Parsers extract native
+  records with `parsel` selectors. Each claim keeps the page URL and selector as its locator. A
+  page template fingerprint is the native schema fingerprint.
+- Scope boundary: Static HTML only; no JavaScript execution and no browser. No Scrapy or Crawlee
+  engine. Discovery never leaves the allowlist or the URL patterns.
+- Data and artifact paths: `src/kn/engine/`, `src/kn/sources/config/`, `tests/engine/`,
+  `tests/fixtures/engine/html/`.
+- Execution path: TDD growth rule on synthetic pages served by a local server.
+- Acceptance gates: A changed template stops the batch as `schema_drift`. A missing required
+  value quarantines the record as `payload_invalid`. A link outside the patterns is not followed,
+  and the page cap ends discovery as `budget_exhausted`. A failed page ends the run `partial` with
+  the page listed. Replay from WARC reproduces the claims and locators. Hostile markup and
+  oversized pages are refused within the body limits. `make ci` passes.
+- Documentation target: [Ingestion engine](current/ingestion-engine.md).
+
+#### supply-crawler-review-kit
+
+Tuning a crawler with the owner needs a sample report the owner can check, and a safe way to bring
+in pages that the owner saved in a browser.
+
+- Serves: `part-supply-model` -- [Part and supply model](../design/spec.md#part-and-supply-model)
+- Agent status: CLEAR
+- Requires: `html-page-acquisition`
+- Dependencies: The fixed coverage matrix and supply contracts, the shipped
+  [ingestion engine](current/ingestion-engine.md) and its prefetched packages.
+- User-visible outcome: Each supply source run produces a review report. For every native field of
+  the source's matrix channel, it gives the fill rate and the mapped field, or the raw-only or
+  excluded reason. It lists natives absent from the matrix as schema drift, along with unit and
+  condition parse failures, quarantined records, error codes, and request budget use. Pages saved
+  by the owner enter as a prefetched package with a manifest of URL, save time, and saver, and
+  parse like network captures.
+- Scope boundary: General engine and source tooling only; the core never branches on a source ID.
+  No browser automation. The package refuses hosts outside the source's allowlist.
+- Data and artifact paths: `src/kn/sources/`, `src/kn/supply/`, `tests/sources/`, `tests/supply/`,
+  `$DATA_DIR/source-review/<run-id>/`.
+- Execution path: Under the [TDD growth rule](../design/spec.md#ingestion-engine), start from a
+  synthetic source with a matrix channel. Extend the prefetched package profile to saved HTML
+  pages.
+- Acceptance gates: The report flags a planted unknown native, an empty mapped field, and a unit
+  failure. A package is refused for a page outside the allowlist, a file missing from the manifest,
+  or a changed hash. A rebuild gives the same report. `make ci` passes.
+- Documentation target: [Part and supply model](current/part-supply-model.md).
+
+#### manufacturer-name-resolution
+
+Vendor channels spell one manufacturer differently, and each spelling must reach the known
+organization instead of minting a second one, or every part it sells becomes a second part.
+
+- Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
+- Agent status: CLEAR
+- Dependencies: Finding SMA-08 of the [supply model
+  audit](records/0087-part-supply-model-part-supply-model-implementation-audit.md), the
+  organization match profile, and the manufacturer names that matrix channels map to
+  `part.manufacturer` and `organization.alias`.
+- User-visible outcome: A manufacturer name that equals a known organization's legal name up to
+  its legal form (`STMicroelectronics N.V.` and `STMICROELECTRONICS NV`, `Murata Manufacturing Co.,
+  Ltd.` and `Murata Manufacturing`), or equals one of its accumulated aliases or brands, reaches that
+  organization as a review candidate. Today such a name mints a new organization, and the parts it
+  names become new manufacturer parts.
+- Scope boundary: A versioned `legal-name-v2` normalizer with the legal forms of the studied
+  manufacturers' jurisdictions, alias and brand values as organization blocking keys, and a
+  profile version bump. Names still never link automatically, and recorded matches keep verifying
+  under their own profile version. No learned matcher. Match weights stay at the declared
+  profile values; the first calibration run left every class review-only
+  ([record 0117](records/0117-object-identity-identity-match-calibration.md)).
+- Data and artifact paths: `src/kn/identity/matching/`,
+  `contracts/core/identity/match-profiles/organization.json`, `tests/identity/`, `tests/supply/`.
+- Execution path: Write failing fixtures from the manufacturer spellings in the matrix channels,
+  then the normalizer and the alias blocking.
+- Acceptance gates: Both STMicroelectronics spellings and a reviewed alias reach one organization as
+  a review candidate, and another organization's name still mints. A match recorded under the
+  earlier profile still verifies. `make ci` passes.
+- Documentation target: [Object identity](current/object-identity.md).
+
+#### source-acquisition-implementation-audit
+
+Every later crawler relies on these request, login and page rules, and a leaked credential or an
+unbounded request would repeat in each of them.
+
+- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
+- Agent status: CLEAR
+- Requires: `source-auth-profiles`, `source-login-profiles`, `keyed-request-templates`,
+  `html-page-acquisition`, `supply-crawler-review-kit`, `manufacturer-name-resolution`
+- Dependencies: The accepted task records of the group and the
+  [implementation audit](../guide/planning-workflow.md#implementation-audits) checks.
+- User-visible outcome: Crawlers extend verified acquisition controls. The audit record gives every
+  check a result and every finding a disposition. The current-state pages list known limitations,
+  and each scheduled finding is a plan task.
+- Scope boundary: Focus: credentials, cookies and login bodies kept out of archives, logs and
+  errors; token, login and page requests counted against the budget; allowlists on every request
+  path; per-key outcomes, resume and replay without requests; template drift; owner-saved page
+  provenance; the review report over a synthetic matrix channel; manufacturer name candidates that
+  never link by themselves. Fixes only; new behavior becomes plan tasks.
+- Data and artifact paths: `src/kn/engine/`, `src/kn/sources/`, `src/kn/supply/`,
+  `src/kn/identity/matching/`, `tests/engine/`, `tests/sources/`, `docs/impl/plan.md`, and the task
+  record.
+- Execution path: Rerun the group's acceptance commands, then work through the audit checks. Run one
+  synthetic source that combines a login, keyed `POST` requests and HTML pages. Plant a secret in a
+  redirect and in an error body, a token endpoint off the allowlist, an interrupted key list and a
+  page outside the saved manifest.
+- Acceptance gates: No planted secret reaches an archive, a log or an error. Every planted request
+  outside the rules is refused. A replay makes no request and gives the same outcomes. Every finding
+  has a severity, evidence, and a disposition, no `blocker` is accepted, and every fix starts from a
+  failing regression test. `make ci` passes with the scheduled tasks in the plan.
+- Documentation target: [Ingestion engine](current/ingestion-engine.md).
 
 ### Object dossiers -- `object-dossiers`
 
@@ -768,6 +956,7 @@ Analysts need to preserve a decision and its criteria as evidence changes.
 - Serves: `topic-investigations` -- [Topic investigations](../design/spec.md#topic-investigations)
 - Agent status: CLEAR
 - Execution stage: MODEL
+- Requires: `compact-keys-implementation-audit`
 - Dependencies: none.
 - User-visible outcome: Versioned questions, know-how claims, manifests, reviews and answers
   replay across profile revisions.
@@ -1502,6 +1691,7 @@ GDELT signals need their own schema that never writes canonical domain facts.
 - Serves: `gdelt-elt` -- [GDELT ELT](../design/spec.md#gdelt-elt)
 - Agent status: CLEAR
 - Execution stage: MODEL
+- Requires: `compact-keys-implementation-audit`
 - Dependencies: [GDELT design](../design/domains/gdelt.md).
 - User-visible outcome: The `gdelt` schema holds watches, query runs, article metadata, native
   dictionaries, story clusters, signals, and candidate links.
@@ -1701,6 +1891,7 @@ Product identity and condition-bound observations need typed contracts.
 - Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
 - Agent status: CLEAR
 - Execution stage: MODEL
+- Requires: `compact-keys-implementation-audit`
 - Dependencies: [Microelectronics design](../design/domains/microelectronics.md), the
   [pending seed policies](current/ontology-taxonomy/seeds.md#unmapped-rows-and-ownership), and the
   59 domain-owned rows in the
@@ -1790,7 +1981,7 @@ Funded research projects provide the prospective technology signal.
 
 - Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
 - Agent status: CLEAR
-- Requires: `microelectronics-source-mlperf-tiny`
+- Requires: `microelectronics-domain-contracts`, `authorize-microelectronics-sources`
 - Human prerequisites: `authorize-microelectronics-sources`
 - Dependencies: Sampling authorization covering the CORDIS datasets.
 - User-visible outcome: Relevant projects, participants, funding, and dates load, with technology
@@ -1807,13 +1998,31 @@ Funded research projects provide the prospective technology signal.
 - Documentation target: `current/microelectronics-domain.md` listed in the
   [areas index](current.md#areas).
 
+#### target-market-policy-observations
+
+- Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
+- Agent status: CLEAR
+- Requires: `microelectronics-domain-contracts`, `authorize-microelectronics-sources`
+- Human prerequisites: `authorize-microelectronics-sources`
+- Dependencies: Official publications and source-specific approval for live samples.
+- User-visible outcome: Cited trade and export-control measures can be queried by target market
+  and effective date, with source coverage and missing classifications visible.
+- Scope boundary: Informational policy evidence, including country and bloc scope.
+- Data and artifact paths: `domains/microelectronics/`, `tests/fixtures/microelectronics/`.
+- Execution path: Use the shared source workflow for each authority. Archive approved publications,
+  map revisions and stated conditions, and link evidence to the applicable market scope.
+- Acceptance gates: Offline fixtures cover a cross-border rule, a bloc rule, a superseded
+  measure, and missing coverage. Replay reproduces the as-of results and source locators.
+- Documentation target: `current/microelectronics-domain.md` listed in the [areas
+  index](current.md#areas).
+
 #### microelectronics-curated-datasheets
 
 Product baselines need exact datasheet observations for the watchlist families.
 
 - Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
 - Agent status: CLEAR
-- Requires: `microelectronics-source-cordis`
+- Requires: `microelectronics-domain-contracts`, `authorize-microelectronics-sources`
 - Human prerequisites: `authorize-microelectronics-sources`
 - Dependencies: A curator and permitted datasheet access for the selected families.
 - User-visible outcome: Curated observations for selected MPNs load with datasheet revision, page,
@@ -1827,24 +2036,6 @@ Product baselines need exact datasheet observations for the watchlist families.
   visible. All earlier suites pass.
 - Documentation target: `current/microelectronics-domain.md` listed in the
   [areas index](current.md#areas).
-
-#### target-market-policy-observations
-
-- Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
-- Agent status: CLEAR
-- Requires: `microelectronics-curated-datasheets`, `authorize-microelectronics-sources`
-- Human prerequisites: `authorize-microelectronics-sources`
-- Dependencies: Official publications and source-specific approval for live samples.
-- User-visible outcome: Cited trade and export-control measures can be queried by target market
-  and effective date, with source coverage and missing classifications visible.
-- Scope boundary: Informational policy evidence, including country and bloc scope.
-- Data and artifact paths: `domains/microelectronics/`, `tests/fixtures/microelectronics/`.
-- Execution path: Use the shared source workflow for each authority. Archive approved publications,
-  map revisions and stated conditions, and link evidence to the applicable market scope.
-- Acceptance gates: Offline fixtures cover a cross-border rule, a bloc rule, a superseded
-  measure, and missing coverage. Replay reproduces the as-of results and source locators.
-- Documentation target: `current/microelectronics-domain.md` listed in the [areas
-  index](current.md#areas).
 
 #### microelectronics-elt-implementation-audit
 
@@ -1966,178 +2157,13 @@ Bounded sampling of each supply source needs the owner's decision.
 - Acceptance gates: Each of the eight sources has a decision.
 - Documentation target: [Part and supply model](current/part-supply-model.md).
 
-#### source-auth-profiles
-
-Distributor APIs need API keys and OAuth 2.0 client credentials, but the engine sends only a
-Bearer token.
-
-- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
-- Agent status: CLEAR
-- Dependencies: The [framework decision](records/0085-adhoc-scraping-framework-evaluation.md) and
-  the shipped [HTTP acquisition](current/ingestion-engine.md#http-acquisition) controls.
-- User-visible outcome: A crawler configuration declares an auth profile: `bearer`, `api_key` in
-  a named header or query parameter, or `oauth2_client_credentials` with an allowlisted token
-  endpoint. Credentials are named by environment alias. `auth_env` stays valid as `bearer`.
-- Scope boundary: Engine and configuration schema only; no source-specific code. Website login
-  and cookie sessions belong to `source-login-profiles`. No refresh-token or user-consent grants.
-  No new dependency: the token request uses the engine's own vetted transport.
-- Data and artifact paths: `src/kn/engine/http/`, `src/kn/sources/config/crawler.schema.json`,
-  `docs/guide/templates/source-crawler-config.yaml`, `tests/engine/`.
-- Execution path: Under the [TDD growth rule](../design/spec.md#ingestion-engine), extend a
-  synthetic source with each profile against a local test server.
-- Acceptance gates: Fixtures cover a key in a header and a key in the query, a token grant, an
-  expired token refreshed once on `401`, and a second `401` failing as `auth_failed`. A token
-  endpoint off the allowlist is refused, and the token request counts against the budget. The
-  WARC, logs, and errors hold no key, secret, or token, and a token response is never archived.
-  A replay makes no auth request. `make ci` passes.
-- Documentation target: [Ingestion engine](current/ingestion-engine.md#http-acquisition).
-
-#### source-login-profiles
-
-Account-gated vendor content needs automated login with the owner's account, and the engine
-disables cookies.
-
-- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
-- Agent status: CLEAR
-- Requires: `source-auth-profiles`
-- Dependencies: The [framework decision](records/0085-adhoc-scraping-framework-evaluation.md) and
-  the [source safety rules](../design/spec.md#source-safety-and-data-rights) on login.
-- User-visible outcome: A crawler configuration declares a `form_login` profile, or a
-  `session_import` profile for logins that need JavaScript, MFA, or single sign-on. Configuration
-  validation refuses either profile unless the rights block names the dossier's finding on
-  automated access and the approval names the account.
-- Scope boundary: The engine, the configuration schema, and the crawler template. No captcha,
-  MFA, or consent solving; no browser automation; no shared or purchased accounts. Cookies are
-  sent only to the profile's allowlisted hosts.
-- Data and artifact paths: `src/kn/engine/http/`, `src/kn/sources/config/`,
-  `docs/guide/templates/source-crawler-config.yaml`, `tests/engine/`.
-- Execution path: Under the [TDD growth rule](../design/spec.md#ingestion-engine), build a local
-  test server with a login form, a CSRF token, an expiring session, and a challenge page.
-- Acceptance gates: A login with a CSRF token succeeds and its data pages load. A wrong password
-  ends `auth_failed` with no retry. A mid-run expiry logs in once more and continues, and a
-  second expiry ends `auth_failed`. A captcha or MFA page ends `auth_failed` with a reason that
-  asks for a session import. An expired imported session ends `auth_failed`. Login requests
-  count against the budget. No credential, cookie, or login body appears in the WARC, logs, or
-  errors. Replay makes no login request. A login profile without the rights finding and the
-  account approval fails validation. `make ci` passes.
-- Documentation target: [Ingestion engine](current/ingestion-engine.md#http-acquisition).
-
-#### keyed-request-templates
-
-Per-part lookups and search APIs need one reviewed request per key, sometimes as a `POST`, and the
-engine runs only one fixed `GET` endpoint.
-
-- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
-- Agent status: CLEAR
-- Dependencies: The framework decision and the shipped run statuses and checkpoints.
-- User-visible outcome: A configuration runs a reviewed request template once per key of a
-  reviewed key list, such as an authorized MPN list. A template may be a `GET` or a `POST` with a
-  fixed body template, such as a GraphQL query or a search body. The run summary lists outcomes
-  and error codes per key.
-- Scope boundary: Keys come only from a reviewed list in Git or an approved sampling decision;
-  there is no key discovery. Body templates substitute escaped values only. The budget, rate
-  window, robots, and allowlist apply to every key.
-- Data and artifact paths: `src/kn/engine/`, `src/kn/sources/config/`, `tests/engine/`.
-- Execution path: TDD growth rule on a synthetic source with three keys against a local server.
-- Acceptance gates: One failing key leaves the others loaded, and the run ends `partial` with
-  that key and its code. All keys failing ends `failed` or `blocked` with exit status 1. An
-  interrupted run resumes without refetching committed keys, and a rerun creates no duplicates.
-  Replay reproduces the outcome for every key. A changed body template changes the configuration
-  digest. `make ci` passes.
-- Documentation target: [Ingestion engine](current/ingestion-engine.md).
-
-#### html-page-acquisition
-
-Permitted vendor pages need HTML acquisition with locators, template drift detection, and
-per-page error propagation.
-
-- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
-- Agent status: CLEAR
-- Requires: `keyed-request-templates`
-- Dependencies: The framework decision. `parsel` is the added dependency, pinned in `uv.lock`.
-- User-visible outcome: `html_permitted` fetches listed or templated pages. Optional bounded
-  discovery follows reviewed URL patterns within a depth and page cap. Parsers extract native
-  records with `parsel` selectors. Each claim keeps the page URL and selector as its locator. A
-  page template fingerprint is the native schema fingerprint.
-- Scope boundary: Static HTML only; no JavaScript execution and no browser. No Scrapy or Crawlee
-  engine. Discovery never leaves the allowlist or the URL patterns.
-- Data and artifact paths: `src/kn/engine/`, `src/kn/sources/config/`, `tests/engine/`,
-  `tests/fixtures/engine/html/`.
-- Execution path: TDD growth rule on synthetic pages served by a local server.
-- Acceptance gates: A changed template stops the batch as `schema_drift`. A missing required
-  value quarantines the record as `payload_invalid`. A link outside the patterns is not followed,
-  and the page cap ends discovery as `budget_exhausted`. A failed page ends the run `partial` with
-  the page listed. Replay from WARC reproduces the claims and locators. Hostile markup and
-  oversized pages are refused within the body limits. `make ci` passes.
-- Documentation target: [Ingestion engine](current/ingestion-engine.md).
-
-#### supply-crawler-review-kit
-
-Tuning a crawler with the owner needs a sample report the owner can check, and a safe way to bring
-in pages that the owner saved in a browser.
-
-- Serves: `part-supply-model` -- [Part and supply model](../design/spec.md#part-and-supply-model)
-- Agent status: CLEAR
-- Requires: `html-page-acquisition`
-- Dependencies: The fixed coverage matrix and supply contracts, the shipped
-  [ingestion engine](current/ingestion-engine.md) and its prefetched packages.
-- User-visible outcome: Each supply source run produces a review report. For every native field of
-  the source's matrix channel, it gives the fill rate and the mapped field, or the raw-only or
-  excluded reason. It lists natives absent from the matrix as schema drift, along with unit and
-  condition parse failures, quarantined records, error codes, and request budget use. Pages saved
-  by the owner enter as a prefetched package with a manifest of URL, save time, and saver, and
-  parse like network captures.
-- Scope boundary: General engine and source tooling only; the core never branches on a source ID.
-  No browser automation. The package refuses hosts outside the source's allowlist.
-- Data and artifact paths: `src/kn/sources/`, `src/kn/supply/`, `tests/sources/`, `tests/supply/`,
-  `$DATA_DIR/source-review/<run-id>/`.
-- Execution path: Under the [TDD growth rule](../design/spec.md#ingestion-engine), start from a
-  synthetic source with a matrix channel. Extend the prefetched package profile to saved HTML
-  pages.
-- Acceptance gates: The report flags a planted unknown native, an empty mapped field, and a unit
-  failure. A package is refused for a page outside the allowlist, a file missing from the manifest,
-  or a changed hash. A rebuild gives the same report. `make ci` passes.
-- Documentation target: [Part and supply model](current/part-supply-model.md).
-
-#### manufacturer-name-resolution
-
-Vendor channels spell one manufacturer differently, and each spelling must reach the known
-organization instead of minting a second one, or every part it sells becomes a second part.
-
-- Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
-- Agent status: CLEAR
-- Dependencies: Finding SMA-08 of the [supply model
-  audit](records/0087-part-supply-model-part-supply-model-implementation-audit.md), the
-  organization match profile, and the manufacturer names that matrix channels map to
-  `part.manufacturer` and `organization.alias`.
-- User-visible outcome: A manufacturer name that equals a known organization's legal name up to
-  its legal form (`STMicroelectronics N.V.` and `STMICROELECTRONICS NV`, `Murata Manufacturing Co.,
-  Ltd.` and `Murata Manufacturing`), or equals one of its accumulated aliases or brands, reaches that
-  organization as a review candidate. Today such a name mints a new organization, and the parts it
-  names become new manufacturer parts.
-- Scope boundary: A versioned `legal-name-v2` normalizer with the legal forms of the studied
-  manufacturers' jurisdictions, alias and brand values as organization blocking keys, and a
-  profile version bump. Names still never link automatically, and recorded matches keep verifying
-  under their own profile version. No learned matcher. Match weights stay at the declared
-  profile values; the first calibration run left every class review-only
-  ([record 0117](records/0117-object-identity-identity-match-calibration.md)).
-- Data and artifact paths: `src/kn/identity/matching/`,
-  `contracts/core/identity/match-profiles/organization.json`, `tests/identity/`, `tests/supply/`.
-- Execution path: Write failing fixtures from the manufacturer spellings in the matrix channels,
-  then the normalizer and the alias blocking.
-- Acceptance gates: Both STMicroelectronics spellings and a reviewed alias reach one organization as
-  a review candidate, and another organization's name still mints. A match recorded under the
-  earlier profile still verifies. `make ci` passes.
-- Documentation target: [Object identity](current/object-identity.md).
-
 #### supply-crawler-digikey
 
 Watchlist parts need DigiKey identity, packaging variants, and offers within the API agreement.
 
 - Serves: `part-supply-model` -- [Part and supply model](../design/spec.md#part-and-supply-model)
 - Agent status: CLEAR
-- Requires: `supply-crawler-review-kit`, `source-auth-profiles`, `manufacturer-name-resolution`,
-  `authorize-supply-crawler-sampling`
+- Requires: `source-acquisition-implementation-audit`, `authorize-supply-crawler-sampling`
 - Human prerequisites: `authorize-supply-crawler-sampling`, `provide-supply-source-access`
 - Dependencies: The DigiKey dossier and sampling decision, and the OAuth credentials under their
   alias. The matrix classifies 86 documented Product Information v4 fields.
@@ -2186,7 +2212,7 @@ Mouser offers and compliance fields need their own crawler.
 
 - Serves: `part-supply-model` -- [Part and supply model](../design/spec.md#part-and-supply-model)
 - Agent status: CLEAR
-- Requires: `supply-crawler-digikey`
+- Requires: `source-acquisition-implementation-audit`, `authorize-supply-crawler-sampling`
 - Human prerequisites: `authorize-supply-crawler-sampling`, `provide-supply-source-access`
 - Dependencies: The Mouser dossier, sampling decision, and API key alias. The matrix classifies 53
   Search API V2 fields; `RTM`, `IPCCode`, `AttributeCost`, and `ActualMfrName` are undocumented.
@@ -2230,7 +2256,7 @@ Multi-distributor offers come from Nexar only within its 24-hour storage limit.
 
 - Serves: `part-supply-model` -- [Part and supply model](../design/spec.md#part-and-supply-model)
 - Agent status: CLEAR
-- Requires: `supply-crawler-mouser`
+- Requires: `source-acquisition-implementation-audit`, `authorize-supply-crawler-sampling`
 - Human prerequisites: `authorize-supply-crawler-sampling`, `provide-supply-source-access`
 - Dependencies: The Nexar dossier, sampling decision, and account alias. Nexar's terms limit
   storage to 24 hours (1.2(vi)) and forbid price or inventory trends (1.6).
@@ -2278,7 +2304,7 @@ owner captures for the script-rendered ones.
 - Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
 - Agent status: CLEAR
 - Research: yes
-- Requires: `supply-crawler-nexar`, `source-login-profiles`
+- Requires: `source-acquisition-implementation-audit`, `authorize-supply-crawler-sampling`
 - Human prerequisites: `authorize-supply-crawler-sampling`, `provide-supply-source-access`
 - Dependencies: The NXP dossier and sampling decision. NXP permits reproduction only unmodified
   for personal non-commercial use, so facts enter as cited observations.
@@ -2327,7 +2353,7 @@ Bosch Sensortec product pages and datasheet revisions need their own crawler.
 
 - Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
 - Agent status: CLEAR
-- Requires: `supply-crawler-nxp`
+- Requires: `source-acquisition-implementation-audit`, `authorize-supply-crawler-sampling`
 - Human prerequisites: `authorize-supply-crawler-sampling`, `provide-supply-source-access`
 - Dependencies: The Bosch Sensortec dossier and sampling decision. The legal note forbids
   commercial copying and dissemination, so facts enter as cited observations.
@@ -2372,7 +2398,7 @@ Sensirion catalogue pages need their own crawler.
 
 - Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
 - Agent status: CLEAR
-- Requires: `supply-crawler-bosch-sensortec`
+- Requires: `source-acquisition-implementation-audit`, `authorize-supply-crawler-sampling`
 - Human prerequisites: `authorize-supply-crawler-sampling`, `provide-supply-source-access`
 - Dependencies: The Sensirion dossier and sampling decision. The legal notice has no content-use
   clause; the dossier reads the terms of sale.
@@ -2415,7 +2441,7 @@ captures until a network route works.
 - Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
 - Agent status: CLEAR
 - Research: yes
-- Requires: `supply-crawler-sensirion`
+- Requires: `source-acquisition-implementation-audit`, `authorize-supply-crawler-sampling`
 - Human prerequisites: `authorize-supply-crawler-sampling`, `provide-supply-source-access`
 - Dependencies: The ST dossier and sampling decision, read from the owner-saved terms page. The
   owner's saved STM32U5 product pages.
@@ -2465,7 +2491,7 @@ Infineon part pages render their body by script, so its crawler starts from owne
 - Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
 - Agent status: CLEAR
 - Research: yes
-- Requires: `supply-crawler-st`
+- Requires: `source-acquisition-implementation-audit`, `authorize-supply-crawler-sampling`
 - Human prerequisites: `authorize-supply-crawler-sampling`, `provide-supply-source-access`
 - Dependencies: The Infineon dossier and sampling decision, read from the owner-saved terms page.
   The owner's saved PSOC 6 part pages.
@@ -2705,6 +2731,24 @@ would spread into their contracts and catalogues.
   regression test. `make ci` passes with the scheduled tasks in the plan.
 - Documentation target: [Ontology and taxonomy](current/ontology-taxonomy.md).
 
+### Vocabulary publication namespace -- `vocabulary-namespace`
+
+#### vocabulary-namespace-implementation-audit
+
+Verify the owner's decision and its effect on the published interface.
+
+- Serves: `ontology-taxonomy` -- [Ontology and taxonomy](../design/spec.md#ontology-and-taxonomy)
+- Agent status: CLEAR
+- Dependencies: The [namespace decision and its retained evidence](records/0041-ontology-taxonomy-decide-vocabulary-uri-namespace.md).
+- User-visible outcome: Exports reflect the approved namespace and preserve internal keys.
+- Scope boundary: The approved public URI base, exports and stable internal term IDs.
+- Data and artifact paths: The owner task record, its artifacts and the numbered audit record.
+- Execution path: Re-export multilingual SKOS fixtures and compare term identities across parses.
+- Acceptance gates: Check the group's evidence and downstream compatibility under the
+  [audit procedure](../guide/planning-workflow.md#implementation-audits). Fix or gate blockers,
+  assign every finding and run `make ci`.
+- Documentation target: [Ontology and taxonomy](current/ontology-taxonomy.md).
+
 ### AI and robotics sources and observations -- `roboai-elt`
 
 #### roboai-domain-contracts
@@ -2715,7 +2759,7 @@ loads.
 - Serves: `roboai-elt` -- [AI and robotics ELT](../design/spec.md#ai-and-robotics-elt)
 - Agent status: CLEAR
 - Execution stage: MODEL
-- Requires: `domain-seeds-implementation-audit`
+- Requires: `compact-keys-implementation-audit`, `domain-seeds-implementation-audit`
 - Dependencies: [AI and robotics design](../design/domains/roboai.md) and the reviewed `roboai`
   seeds.
 - User-visible outcome: The `roboai` schema holds model families and releases with typed lineage,
@@ -2824,7 +2868,7 @@ Robot baselines need exact datasheet observations for the watchlist families.
 
 - Serves: `roboai-elt` -- [AI and robotics ELT](../design/spec.md#ai-and-robotics-elt)
 - Agent status: CLEAR
-- Requires: `roboai-source-model-hub`
+- Requires: `roboai-domain-contracts`, `authorize-roboai-sources`
 - Human prerequisites: `authorize-roboai-sources`
 - Dependencies: A curator and permitted datasheet access for the selected families.
 - User-visible outcome: Curated observations for selected robot models load with datasheet
@@ -2950,7 +2994,7 @@ source loads.
 - Serves: `distedge-elt` -- [Distributed edge ELT](../design/spec.md#distributed-edge-elt)
 - Agent status: CLEAR
 - Execution stage: MODEL
-- Requires: `domain-seeds-implementation-audit`
+- Requires: `compact-keys-implementation-audit`, `domain-seeds-implementation-audit`
 - Dependencies: [Distributed edge design](../design/domains/distedge.md) and the reviewed
   `distedge` seeds.
 - User-visible outcome: The `distedge` schema holds software projects and releases, interface
@@ -3039,7 +3083,7 @@ Market views need official allocation tables with their history.
 
 - Serves: `distedge-elt` -- [Distributed edge ELT](../design/spec.md#distributed-edge-elt)
 - Agent status: CLEAR
-- Requires: `distedge-source-cncf-landscape`
+- Requires: `distedge-domain-contracts`, `authorize-distedge-sources`
 - Human prerequisites: `authorize-distedge-sources`
 - Dependencies: Sampling authorization covering CEPT frequency information.
 - User-visible outcome: Allocations load by jurisdiction, numeric range, service, primary or
@@ -3053,33 +3097,13 @@ Market views need official allocation tables with their history.
   the declared rule. All earlier suites pass.
 - Documentation target: `current/distedge-domain.md` listed in the [areas index](current.md#areas).
 
-#### distedge-curated-rf-datasheets
-
-RF and edge product baselines need exact datasheet observations for the watchlist families.
-
-- Serves: `distedge-elt` -- [Distributed edge ELT](../design/spec.md#distributed-edge-elt)
-- Agent status: CLEAR
-- Requires: `distedge-source-spectrum-allocations`
-- Human prerequisites: `authorize-distedge-sources`
-- Dependencies: A curator and permitted datasheet access for the selected families.
-- User-visible outcome: Curated observations for selected SDR, receiver, monitoring, timing, and
-  edge products load with datasheet revision, page, table, conditions, and qualifier.
-- Scope boundary: Curated files only; no vendor site scraping. Product metadata only.
-- Data and artifact paths: `domains/distedge/curation/`, `tests/fixtures/distedge/datasheets/`.
-- Execution path: Use the curated-file schema for observations, with fixture tests for the
-  comparison profile gates.
-- Acceptance gates: A noise figure without its frequency and gain is excluded from matched groups
-  but stays visible. A bearing accuracy without its test environment stays labeled vendor-stated
-  and unranked. All earlier suites pass.
-- Documentation target: `current/distedge-domain.md` listed in the [areas index](current.md#areas).
-
 #### distedge-source-mlperf-inference
 
 Edge system performance starts from published MLPerf Inference results.
 
 - Serves: `distedge-elt` -- [Distributed edge ELT](../design/spec.md#distributed-edge-elt)
 - Agent status: CLEAR
-- Requires: `distedge-curated-rf-datasheets`, `microelectronics-elt-implementation-audit`
+- Requires: `distedge-domain-contracts`, `authorize-distedge-sources`, `microelectronics-elt-implementation-audit`
 - Human prerequisites: `authorize-distedge-sources`, `authorize-microelectronics-sources`
 - Dependencies: Sampling authorization covering the edge-category results.
 - User-visible outcome: Edge results load with round, division, scenario, model, accuracy target,
@@ -3096,13 +3120,33 @@ Edge system performance starts from published MLPerf Inference results.
   creates no duplicate results. The MLPerf Tiny suite still passes. All earlier suites pass.
 - Documentation target: `current/distedge-domain.md` listed in the [areas index](current.md#areas).
 
+#### distedge-curated-rf-datasheets
+
+RF and edge product baselines need exact datasheet observations for the watchlist families.
+
+- Serves: `distedge-elt` -- [Distributed edge ELT](../design/spec.md#distributed-edge-elt)
+- Agent status: CLEAR
+- Requires: `distedge-domain-contracts`, `authorize-distedge-sources`
+- Human prerequisites: `authorize-distedge-sources`
+- Dependencies: A curator and permitted datasheet access for the selected families.
+- User-visible outcome: Curated observations for selected SDR, receiver, monitoring, timing, and
+  edge products load with datasheet revision, page, table, conditions, and qualifier.
+- Scope boundary: Curated files only; no vendor site scraping. Product metadata only.
+- Data and artifact paths: `domains/distedge/curation/`, `tests/fixtures/distedge/datasheets/`.
+- Execution path: Use the curated-file schema for observations, with fixture tests for the
+  comparison profile gates.
+- Acceptance gates: A noise figure without its frequency and gain is excluded from matched groups
+  but stays visible. A bearing accuracy without its test environment stays labeled vendor-stated
+  and unranked. All earlier suites pass.
+- Documentation target: `current/distedge-domain.md` listed in the [areas index](current.md#areas).
+
 #### distedge-policy-references
 
 Export-control entries cited for RF and edge products need the shared policy evidence.
 
 - Serves: `distedge-elt` -- [Distributed edge ELT](../design/spec.md#distributed-edge-elt)
 - Agent status: CLEAR
-- Requires: `distedge-source-mlperf-inference`
+- Requires: `distedge-curated-rf-datasheets`, `microelectronics-elt-implementation-audit`
 - Human prerequisites: `authorize-distedge-sources`, `authorize-microelectronics-sources`
 - Dependencies: The target-market policy observations from the microelectronics group and an
   approval covering the control-list sources named in the dossier.
@@ -3236,6 +3280,7 @@ Operators need a justified list of business channels for a specific request.
 
 - Serves: `supplier-inquiries` -- [Supplier inquiries](../design/spec.md#supplier-inquiries)
 - Agent status: CLEAR
+- Requires: `compact-keys-implementation-audit`
 - Dependencies: Approved-source fixtures with synthetic organizations, channels and relations.
 - User-visible outcome: An operator can review matches for a product, company or topic and
   export selected contacts or just email addresses for an RFI, RFP or RFQ.
@@ -3297,6 +3342,47 @@ Verify the full path from a brief to a rights-filtered answer before integrated 
 
 ### Integrated model and backfill -- `model-baseline`
 
+#### internal-surrogate-evaluation
+
+Whether internal serial surrogates or range partitions pay for themselves on KN's real tables is
+unmeasured. The first measurements used temporary tables without WAL, concurrency, or full conflict
+checks.
+
+- Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
+- Agent status: RUN NEEDED
+- Host: STRONG
+- Execution stage: MODEL
+- Research: yes
+- Requires: `compact-keys-implementation-audit`
+- Dependencies: [Record 0124](records/0124-adhoc-compact-key-study.md): surrogates saved about 6
+  percent of combined bytes on synthetic keys, and day-bucketed keys inserted 5.6 times faster than
+  random ones under memory pressure. A local scale load with a recorded resource limit.
+- User-visible outcome: A per-table decision, from measured fan-out and volume, on internal
+  `bigint` surrogates, on range partitions for layout T tables, and on moving repeated digests to a
+  dictionary table or onto the run row.
+- Scope boundary: A surrogate stays inside one contract, and never appears in exports, journals,
+  packages, dbt sources or rebuild comparisons; cross-contract references keep KN IDs. Partitions
+  follow the identifier design's rules. Covers the set-based writes a surrogate needs and the
+  round-trip share of `write_row`. Production changes only follow for tables that pass the gate.
+- Data and artifact paths: `tests/performance/`, `$DATA_DIR/perf-keys/<run-id>/` and the task
+  record.
+- Execution path: Load representative fixtures scaled to at least 10 million claims and their
+  dependent rows into logged tables, with conflict checks on and two concurrent writers. Record
+  references per parent, WAL bytes, CPU, and warm and cold cache timings. Over at least five
+  alternating paired runs, compare per table family:
+  - the plain layout;
+  - surrogates;
+  - monthly range partitions for layout T tables.
+
+  Report as the [comparison protocol](../design/core-efficiency.md) describes.
+- Acceptance gates: A table family qualifies only if a change cuts its heap and index bytes, or its
+  load CPU, by at least 25 percent. Load CPU and WAL may regress by at most 5 percent, and
+  natural-key reads must stay within 5 percent at p95. A qualifying family gets an implementation
+  task before `development-model-baseline`, added to its `Requires`. Otherwise close negative in the
+  [closed-research register](future-research.md) with the measured ratios and the volume that would
+  reopen it.
+- Documentation target: [Data contracts](current/data-contracts.md) and the task record.
+
 #### development-model-baseline
 
 Release evaluation needs one integrated rebuild and backfill across the complete registry.
@@ -3304,10 +3390,10 @@ Release evaluation needs one integrated rebuild and backfill across the complete
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
 - Execution stage: MODEL
-- Requires: `compact-keys-implementation-audit`, `space-elt-implementation-audit`,
-  `gdelt-elt-implementation-audit`, `microelectronics-elt-implementation-audit`,
-  `roboai-elt-implementation-audit`, `distedge-elt-implementation-audit`,
-  `supplier-inquiries-implementation-audit`
+- Requires: `internal-surrogate-evaluation`, `compact-keys-implementation-audit`,
+  `space-elt-implementation-audit`, `gdelt-elt-implementation-audit`,
+  `microelectronics-elt-implementation-audit`, `roboai-elt-implementation-audit`,
+  `distedge-elt-implementation-audit`, `supplier-inquiries-implementation-audit`
 - Human prerequisites: `authorize-distedge-sources`, `authorize-gdelt-collection`,
   `authorize-microelectronics-sources`, `authorize-roboai-sources`,
   `authorize-space-source-sampling`
@@ -3334,7 +3420,7 @@ Release evaluation needs one integrated rebuild and backfill across the complete
   across owners. The real SATCOM fixture remains lossless. Two rebuilds preserve deterministic
   model data and human decision provenance; no live fetch or runtime engine is required. Review
   the generated diff as one baseline. Record recovery inputs, the development database backfill
-  and post-rebuild verification in the checkpoint record. `make ci` and `make ci-local` pass.
+  and post-rebuild verification in the checkpoint record. `make ci` and `make ci-release` pass.
   Existing snapshot-shaped SATCOM tables and new canonical tables have explicit ownership and
   non-colliding names/field IDs; original source fields are not silently reinterpreted.
 - Documentation target: [Data contracts](current/data-contracts.md).
@@ -3354,14 +3440,18 @@ Later engines and counterpart adapters will depend on the shared model boundarie
 - User-visible outcome: The integrated model has a documented result for every audit check and
   a disposition for every finding before release migration work.
 - Scope boundary: Keys and versions, cross-model references, shared verification and measurement
-  traits, source/run and exchange state, source preservation, extension points and rebuild replay.
-  Fix in-scope defects; new capabilities follow the planning workflow.
+  traits, source/run and exchange state, source preservation, extension points, any adopted
+  surrogates or partitions, and rebuild replay. Fix in-scope defects; new capabilities follow the
+  planning workflow.
 - Data and artifact paths: `contracts/`, `src/kn/`, `tests/integration/`, and the task record.
 - Execution path: Rerun model acceptance fixtures, plant mismatched references/traits, a changed
-  review target, a missing unit/condition and a replay interruption, then complete the six checks.
+  review target, a missing unit/condition, a surrogate in an export and a replay interruption, then
+  complete the six checks.
 - Acceptance gates: Every finding has severity, evidence and disposition. No blocker is accepted;
-  fixes start with a failing regression. Extensions cannot silently redefine stable field IDs.
-  `make ci` and the applicable integration checks pass.
+  fixes start with a failing regression. Extensions cannot silently redefine stable field IDs. The
+  record gives the decision on surrogates and partitions for each table family, with the first and
+  last bounds checked where partitions are adopted. `make ci` and the applicable integration checks
+  pass.
 - Documentation target: [Data contracts](current/data-contracts.md).
 
 ### Bilingual dashboard and map acceptance -- `localization`
@@ -3625,24 +3715,6 @@ exposes the whole host.
   evidence, and a disposition, no `blocker` is accepted, and every fix starts from a failing
   regression test. `make ci` passes with the scheduled tasks in the plan.
 - Documentation target: `current/operations.md` listed in the [areas index](current.md#areas).
-
-### Vocabulary publication namespace -- `vocabulary-namespace`
-
-#### vocabulary-namespace-implementation-audit
-
-Verify the owner's decision and its effect on the published interface.
-
-- Serves: `ontology-taxonomy` -- [Ontology and taxonomy](../design/spec.md#ontology-and-taxonomy)
-- Agent status: CLEAR
-- Dependencies: The [namespace decision and its retained evidence](records/0041-ontology-taxonomy-decide-vocabulary-uri-namespace.md).
-- User-visible outcome: Exports reflect the approved namespace and preserve internal keys.
-- Scope boundary: The approved public URI base, exports and stable internal term IDs.
-- Data and artifact paths: The owner task record, its artifacts and the numbered audit record.
-- Execution path: Re-export multilingual SKOS fixtures and compare term identities across parses.
-- Acceptance gates: Check the group's evidence and downstream compatibility under the
-  [audit procedure](../guide/planning-workflow.md#implementation-audits). Fix or gate blockers,
-  assign every finding and run `make ci`.
-- Documentation target: [Ontology and taxonomy](current/ontology-taxonomy.md).
 
 ### Release migration -- `release-readiness`
 

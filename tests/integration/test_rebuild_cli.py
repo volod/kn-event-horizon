@@ -18,6 +18,9 @@ from tests.integration.review_fixtures import SATCOM, TERMINAL, approve, assert_
 from tests.integration.test_rebuild import catalog
 from tests.integration.worker_databases import scratch_database
 
+# Tests of the rebuild itself: never the fast one of tests/integration/fast_rebuild.py.
+pytestmark = pytest.mark.full_rebuild
+
 
 @pytest.mark.heavy
 def test_cli_rebuild_commits_repeatably_and_released_guard_preserves_data(

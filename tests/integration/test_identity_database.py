@@ -65,50 +65,44 @@ def test_cli_after_database_drop_preserves_complete_identity_projection(
 
 
 def test_concurrent_sql_writers_mint_once_and_reject_unsupported_isolation(
-    integration_database: IntegrationDatabase,
+    committed_engine: sa.Engine,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     journal = Journal(tmp_path)
     monkeypatch.setenv("KN_ENVIRONMENT", "development")
-    engine = sa.create_engine(
-        "postgresql+psycopg://", creator=lambda: integration_database.connect(dbname=name)
-    )
-    with scratch_database(integration_database, "identity_concurrency") as name:
-        try:
-            with engine.begin() as connection:
-                rebuild(connection, data_dir=tmp_path)
+    engine = committed_engine
+    with engine.begin() as connection:
+        rebuild(connection, data_dir=tmp_path)
 
-            def submit(_: int) -> str:
-                with engine.begin() as connection:
-                    return store.apply(
-                        connection,
-                        journal,
-                        lambda locked: locked.mint(
-                            KEY,
-                            "core.organization",
-                            occurred_at=NOW,
-                            actor="engine:test",
-                            reason="Concurrent first sight",
-                            evidence="archive:test",
-                        ),
-                    )
+    def submit(_: int) -> str:
+        with engine.begin() as connection:
+            return store.apply(
+                connection,
+                journal,
+                lambda locked: locked.mint(
+                    KEY,
+                    "core.organization",
+                    occurred_at=NOW,
+                    actor="engine:test",
+                    reason="Concurrent first sight",
+                    evidence="archive:test",
+                ),
+            )
 
-            with ThreadPoolExecutor(max_workers=3) as pool:
-                ids = list(pool.map(submit, range(6)))
-            assert len(set(ids)) == len(journal.read()) == 1
-            with engine.connect() as connection:
-                assert connection.scalar(sa.text("SELECT kn_id FROM identity.objects")) == ids[0]
-            with (
-                engine.connect().execution_options(isolation_level="REPEATABLE READ") as connection,
-                connection.begin(),
-                pytest.raises(ValueError, match="READ COMMITTED"),
-            ):
-                store.replay(connection, journal)
-            with engine.connect() as connection, pytest.raises(ValueError, match="caller-owned"):
-                store.replay(connection, journal)
-        finally:
-            engine.dispose()
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        ids = list(pool.map(submit, range(6)))
+    assert len(set(ids)) == len(journal.read()) == 1
+    with engine.connect() as connection:
+        assert connection.scalar(sa.text("SELECT kn_id FROM identity.objects")) == ids[0]
+    with (
+        engine.connect().execution_options(isolation_level="REPEATABLE READ") as connection,
+        connection.begin(),
+        pytest.raises(ValueError, match="READ COMMITTED"),
+    ):
+        store.replay(connection, journal)
+    with engine.connect() as connection, pytest.raises(ValueError, match="caller-owned"):
+        store.replay(connection, journal)
 
 
 def test_caught_sql_failure_restores_projection_and_pending_mint_replays(

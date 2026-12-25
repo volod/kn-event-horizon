@@ -1,7 +1,7 @@
 """How many pytest-xdist workers this computer can run: one rule for every kind of run.
 
 A run is `UNIT`, `INTEGRATION` or `HEAVY`, by the tests its -m expression can select. A heavy run
-uses one worker on a small computer, one with less memory than SMALL_HOST_BYTES in total: its tests
+uses one worker on a small computer, one with less memory than WEAK_HOST_BYTES (kn.quality.host) in total: its tests
 then run one after another. Otherwise the count is the smallest of four limits, and never less than
 one:
 
@@ -25,7 +25,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
-GIB = 1024**3
+from kn.quality.host import GIB, is_weak, meminfo_bytes
+
 # Memory one worker needs, about twice the measured average (record 0099, 20-CPU development
 # host): unit workers peaked at 236 MB on average and 284 MB at most; integration workers at 440 MB
 # on average, plus about 87 MB of PostgreSQL backend memory each, which the database container
@@ -33,10 +34,6 @@ GIB = 1024**3
 UNIT_WORKER_BYTES = GIB // 2
 INTEGRATION_WORKER_BYTES = 1 * GIB
 HEAVY_WORKER_BYTES = 5 * GIB // 2
-# Heavy tests run one at a time on a computer with less memory than this in total. It separates
-# 16 GB computers, where a desktop and the service containers leave room for one heavy test, from
-# those with 32 GB and more.
-SMALL_HOST_BYTES = 24 * GIB
 # A database or heavy run needs one worker budget and this much for the controller process.
 CONTROLLER_BYTES = GIB // 2
 # Kept free for the controller process, one large serial test, and the rest of the system.
@@ -108,11 +105,12 @@ def _shown(value: int | None) -> str:
 
 def usable_memory(resources: Resources) -> int | None:
     """Memory left for workers after the reserve, or None when the system reports none."""
-    free = _free_memory(resources)
+    free = free_memory(resources)
     return None if free is None else max(free - MEMORY_RESERVE_BYTES, 0)
 
 
-def _free_memory(resources: Resources) -> int | None:
+def free_memory(resources: Resources) -> int | None:
+    """Memory that a new process can use, within a cgroup limit; None when unknown."""
     return _smallest(resources.memory_available, resources.cgroup_memory_room)
 
 
@@ -121,7 +119,7 @@ def _smallest(*values: int | None) -> int | None:
 
 
 def is_small_host(resources: Resources) -> bool:
-    return resources.memory_total is not None and resources.memory_total < SMALL_HOST_BYTES
+    return is_weak(resources.memory_total)
 
 
 def selects_heavy(markexpr: str) -> bool:
@@ -131,7 +129,7 @@ def selects_heavy(markexpr: str) -> bool:
 
 def shortage(resources: Resources, load: Load, *, override: str | None = None) -> str | None:
     """Why a database or heavy run must not start now, or None when it can."""
-    free = _free_memory(resources)
+    free = free_memory(resources)
     needed = load.worker_bytes + CONTROLLER_BYTES
     if not load.database or _is_count(override) or free is None or free >= needed:
         return None
@@ -165,14 +163,6 @@ def size_workers(resources: Resources, load: Load, *, override: str | None = Non
     if limits[limited_by] < 1:
         return Sizing(1, "floor", resources)
     return Sizing(int(limits[limited_by]), limited_by, resources)
-
-
-def meminfo_bytes(meminfo: str, field: str) -> int:
-    for line in meminfo.splitlines():
-        name, _, value = line.partition(":")
-        if name == field:
-            return int(value.split()[0]) * 1024
-    raise ValueError(f"{field} is missing from /proc/meminfo")
 
 
 def _read(path: Path) -> str | None:

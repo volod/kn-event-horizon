@@ -64,6 +64,9 @@ from tests.integration.supply_fixtures import assert_supply_snapshot, seed_suppl
 from tests.semantic.conftest import REFERENCES
 
 # Every new owner must supply fixture replay before this suite can cover its registration.
+# Tests of the rebuild itself: never the fast one of tests/integration/fast_rebuild.py.
+pytestmark = pytest.mark.full_rebuild
+
 FIXTURE_OWNERS = {
     "kn.system.governance",
     "kn.system.source_catalogue",

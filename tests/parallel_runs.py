@@ -129,6 +129,10 @@ def server_capacity(base: IntegrationDatabase | None) -> tuple[int | None, int |
     return (int(row[0]), int(row[1])) if row else (None, None)
 
 
+def has_database(config: pytest.Config) -> bool:
+    return config.stash.get(_BASE, None) is not None
+
+
 def run_load(database: bool, markexpr: str) -> Load:
     """The kind of this run. Only the local targets configure a database."""
     if not database:

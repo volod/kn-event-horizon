@@ -57,14 +57,15 @@ def test_the_development_gate_adds_the_integration_tests_that_are_not_heavy() ->
     assert _pytest_selections("test-heavy") == [HEAVY_SELECTION]
 
 
-def test_the_local_gate_adds_the_local_only_tests() -> None:
-    assert _pytest_selections("ci-local") == [UNIT_SELECTION, DEV_SELECTION, HEAVY_SELECTION]
+def test_the_heavy_tests_run_only_in_the_release_gate() -> None:
+    assert _pytest_selections("ci-local") == [UNIT_SELECTION, DEV_SELECTION]
+    assert _pytest_selections("ci-release") == [UNIT_SELECTION, DEV_SELECTION, HEAVY_SELECTION]
 
 
-def test_the_task_gate_adds_only_affected_local_tests() -> None:
-    assert _pytest_selections("ci-task") == [UNIT_SELECTION, DEV_SELECTION, HEAVY_SELECTION]
-    for options in pytest_commands("test-affected"):
-        assert "$paths" in options
+def test_the_task_gate_adds_only_named_database_tests() -> None:
+    assert _pytest_selections("ci-task") == [UNIT_SELECTION, DEV_SELECTION]
+    (options,) = pytest_commands("test-task")
+    assert "$tests" in options
 
 
 def test_coverage_measures_the_unit_and_integration_tests_together() -> None:

@@ -6,6 +6,8 @@ from difflib import get_close_matches
 from pathlib import Path
 
 from kn.quality.doc_links import link_targets
+from kn.quality.full_suite import FULL_SUITE_COMMAND, is_covered, is_due
+from kn.quality.host import is_weak, total_memory
 from kn.quality.markdown_sections import Section, read_sections
 from kn.quality.plan_dependencies import prerequisites
 from kn.quality.plan_integrity import PLAN_DOC, SPEC_DOC, integrity_findings
@@ -168,6 +170,26 @@ def _record_block(root: Path, task: Task) -> str:
     return f"## Task record\n\nNext unused name: {RECORDS_DIR / f'{number:04d}{suffix}'}"
 
 
+def _test_block(root: Path, task: Task) -> str:
+    """Say which test runs the task needs beyond the checks of its own change."""
+    lines = []
+    if task.is_group_audit:
+        lines.append(f"- This audit needs a pass of the full suite: `{FULL_SUITE_COMMAND}`.")
+        if is_covered(root):
+            lines.append(
+                "- The recorded pass covers the current content. Repeat it after a change."
+            )
+    elif is_due(root):
+        lines.append(f"- The full suite is due. Run `{FULL_SUITE_COMMAND}` before this task.")
+    if task.needs_strong_host and is_weak(total_memory()):
+        lines.append(
+            "- This task needs a strong computer, and this one is weak. Ask before starting."
+        )
+    return "\n".join(
+        ["## Test runs", "", *(lines or ["- `make ci-task` during and after the task."])]
+    )
+
+
 def task_brief(project_root: Path, identifier: str) -> str:
     """Render one open task, its scheduling context, and its specification section.
 
@@ -196,5 +218,6 @@ def task_brief(project_root: Path, identifier: str) -> str:
         _specification_block(root, specification),
         _links_block(root, others),
         _record_block(root, task),
+        _test_block(root, task),
     ]
     return "\n\n".join(blocks)

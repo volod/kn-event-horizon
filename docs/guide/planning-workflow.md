@@ -70,6 +70,10 @@ Tasks can label contracts and fixture-based storage work `Execution stage: MODEL
 defaults to DELIVERY. These labels describe the work for reporting. Dependencies and the order
 of delivery groups determine when it can start.
 
+Add `Host: STRONG` to a task whose declared run needs more memory or time than a weak computer has: one
+with less than 24 GiB of memory in total. On a weak computer `make plan-status` and `make plan-prompt`
+offer every other ready task first. On a strong one the field changes nothing.
+
 ## Task shape
 
 Task ids are stable lowercase slugs. A task heading may end with `(optional)`. Use this structure:
@@ -114,6 +118,25 @@ Keep a human approval that enables the group's own run inside that dependency pa
 delivery and external acceptance when one can be audited independently. Once only the audit
 remains, keep its heading and run it against accepted records.
 
+### Sequence and test cost
+
+A full suite is the slowest step on a small computer. It is due at each group audit and after five
+finished tasks, unless the recorded pass still covers the current content. Arrange work around that:
+
+- Put first what makes later runs unreliable or slow, such as a test that fails without a defect.
+- Put changes to shared parts, such as storage, contracts and the general engine, before the work that
+  builds on them. Every earlier suite runs again after such a change, so it costs more later.
+- Aim for up to five tasks before the closing audit. Split a longer group where a part has an outcome
+  of its own, above all when only the rest waits for a person.
+- Place a task whose gates name `make ci-local` last before the audit when the dependencies allow
+  it. The audit can then use the same pass. Name `make ci-release` only in the last task of a change
+  to the storage design and in the audit after it.
+- List in `Requires` only tasks whose result is used. The written order already gives the sequence, and
+  a needless entry makes one missing approval, curator or account hold up unrelated work.
+- Place work that waits for a person after work of the group that does not.
+- Keep a `Host: STRONG` task out of the path of earlier groups. Give it to the group that uses its
+  result.
+
 ## Implementation audits
 
 Each required group has a required closing audit. An optional extension has an audit with the
@@ -132,6 +155,12 @@ Route new product promises through specification review. Insert prerequisite fix
 add their IDs to its `Requires`. A blocker keeps the audit open. For nonblocking follow-ups,
 gate affected consumers where necessary and document the residual risk. A clean audit records
 commands, results and the boundaries actually checked.
+
+The audit runs the full suite, `make ci-local`, on the audited tree and fixes what it finds, because
+the tasks of the group ran only a few database tests. A failure can come from any task since the
+last pass that `docs/impl/full-suite.json` names. A recorded pass counts for the audit while it
+covers the current content: no file outside the documentation changed since. `make plan-task` says
+so. Any fix in the audit needs a new pass.
 
 The record gives each check a result:
 
@@ -245,7 +274,7 @@ Before reporting completion:
    `Human prerequisites` lists of affected agent tasks using their remaining dependency chains.
    Add links to current facts in `Dependencies` where useful. Mark a newly available capability
    `shipped` and link its current documentation.
-7. Run `make ci` on the resulting tree, including Markdown lint and spec-plan integrity.
+7. Run `make ci-task` on the resulting tree, including Markdown lint and spec-plan integrity.
    Capture the final counts and close the record when all gates pass.
 8. Review the diff and report verification, count changes, affected capabilities, and open gates.
 

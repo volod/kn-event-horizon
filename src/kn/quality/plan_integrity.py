@@ -14,6 +14,7 @@ from kn.quality.plan_model import (
     HUMAN_LANE,
     PLAN_LANES,
     PLAN_SECTION,
+    STRONG_HOST,
     Capability,
     Task,
     read_registry,
@@ -100,6 +101,8 @@ def _task_metadata_findings(task: Task) -> list[str]:
     ]
     if task.execution_stage not in EXECUTION_STAGES:
         findings.append(f"{where}: execution stage must be MODEL or DELIVERY")
+    if task.fields.get("host", STRONG_HOST) != STRONG_HOST:
+        findings.append(f"{where}: Host can only be {STRONG_HOST}")
     return findings
 
 

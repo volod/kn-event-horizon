@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from kn.quality.host import WEAK_HOST_BYTES, meminfo_bytes
 from tests.parallel_runs import run_load
 from tests.worker_sizing import (
     CONNECTION_RESERVE,
@@ -16,7 +17,6 @@ from tests.worker_sizing import (
     INTEGRATION_WORKER_BYTES,
     LOCKS_PER_WORKER,
     MEMORY_RESERVE_BYTES,
-    SMALL_HOST_BYTES,
     UNIT,
     UNIT_WORKER_BYTES,
     Load,
@@ -25,7 +25,6 @@ from tests.worker_sizing import (
     cgroup_directory,
     cgroup_memory_room,
     host_resources,
-    meminfo_bytes,
     override_from,
     shortage,
     size_workers,
@@ -142,7 +141,7 @@ def test_unknown_memory_does_not_limit_the_count(tmp_path: Path) -> None:
     assert "usable memory unknown" in sizing.describe()
 
 
-@pytest.mark.parametrize("total", [15 * GIB, SMALL_HOST_BYTES - 1])
+@pytest.mark.parametrize("total", [15 * GIB, WEAK_HOST_BYTES - 1])
 def test_a_small_computer_runs_heavy_tests_one_at_a_time(total: int) -> None:
     # Even with most of its memory free, and with CPUs for more.
     small = Resources(cpus=12, memory_available=total - 2 * GIB, memory_total=total)
