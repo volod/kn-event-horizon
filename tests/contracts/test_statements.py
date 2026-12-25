@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import pytest
+import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 
 from kn.db.statements import (
@@ -10,6 +11,7 @@ from kn.db.statements import (
     AlterRole,
     CreateRole,
     DiscardPlans,
+    LockTables,
     Privileges,
     SetConstraints,
     SetRole,
@@ -68,6 +70,15 @@ def test_production_code_sends_no_sql_strings_to_the_database() -> None:
 
 def test_plans_are_discarded_without_other_session_state() -> None:
     assert sql(DiscardPlans()) == "DISCARD PLANS"
+
+
+def test_tables_are_locked_together_and_quoted() -> None:
+    tables = [sa.table("objects", schema="identity"), sa.table('odd"name', schema="Mixed")]
+    assert sql(LockTables(tables)) == (
+        'LOCK TABLE identity.objects, "Mixed"."odd""name" IN ACCESS EXCLUSIVE MODE'
+    )
+    with pytest.raises(ValueError):
+        LockTables([])
 
 
 def test_constraint_timing_is_qualified_and_quotes_identifiers() -> None:

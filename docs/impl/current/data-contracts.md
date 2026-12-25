@@ -169,8 +169,9 @@ Rebuild now recreates all ten KN schemas, removes obsolete KN tables, loads regi
 seeds and verifies the compiled catalog. It preserves external schemas and durable files. External
 dependencies and unsupported non-table objects refuse without cascade. The
 [development rebuild reference](data-contracts/rebuild.md) describes its transaction boundary,
-seed hook, safeguards and tests. Without explicit development mode, including when
-`KN_ENVIRONMENT=released`, rebuild fails before database access.
+[order of locks](data-contracts/rebuild.md#order-of-locks), seed hook, safeguards and tests. Without
+explicit development mode, including when `KN_ENVIRONMENT=released`, rebuild fails before database
+access.
 
 At first release, freeze the baseline and contract `1.0.0`. Subsequent releases add contract
 snapshots and Python Alembic revisions. `evolution.py` supplies conservative diff validation and

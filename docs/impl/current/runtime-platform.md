@@ -296,9 +296,8 @@ journal and archive replay run as in production.
   contracts than the installed ones, and when a test replaced a step of the rebuild.
 - Tests marked `full_rebuild` never use the fast one. A rebuild that a test starts as a program is
   always full.
-- Before the rebuild changes grants it locks the KN tables, so a running `ANALYZE` cannot deadlock
-  with it. The production rebuild does not do that yet
-  ([`rebuild-autovacuum-deadlock`](../plan.md#rebuild-autovacuum-deadlock)).
+- A fast rebuild takes its locks as a full one does, in the
+  [order of locks](data-contracts/rebuild.md#order-of-locks) of production.
 
 `tests/integration/test_fast_rebuild.py` compares the rows of every table with those of a full rebuild
 and damages the schemas in several ways that the fingerprint must notice.

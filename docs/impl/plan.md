@@ -36,37 +36,6 @@ archive.
 
 ### Compact keys and digest display -- `compact-keys`
 
-#### rebuild-autovacuum-deadlock
-
-`kn db rebuild` sometimes ends with a database deadlock when autovacuum analyzes a table that the
-rebuild is about to drop, so a rebuild or a full local run fails without a defect in the data.
-
-- Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
-- Agent status: CLEAR
-- Dependencies: The integration database and
-  [record 0141](records/0141-adhoc-plan-sequence-and-test-cost.md), discovered work D-1. Observed:
-  in `make ci-local`, `test_cli_merge_split_rebuild_and_reclassify` failed in `_drop_schemas` of
-  `src/kn/db/rebuild.py` with `DeadlockDetected`. The server log names
-  `DROP TABLE system.source_catalogue` and `autovacuum: ANALYZE system.source_catalogue`.
-  `apply_platform` changes the grants of existing tables, which writes their catalog rows, before
-  the tables are locked for the drop. `ANALYZE` then holds a table lock and waits for that row. A
-  two-table reproduction deadlocks in that order, and it does not when the tables are locked first.
-- User-visible outcome: A rebuild waits for a running `ANALYZE`, or cancels an automatic one, and
-  then completes.
-- Scope boundary: The order of locks in `rebuild` and `apply_platform`, and the fast rebuild of the
-  tests. Autovacuum stays on, and a failed rebuild is not repeated automatically. A session that
-  writes under the identity or review lock must not deadlock with the new order.
-- Data and artifact paths: `src/kn/db/rebuild.py`, `src/kn/db/platform.py`,
-  `tests/integration/fast_rebuild.py`, `tests/integration/`.
-- Execution path: Add a failing regression that starts `ANALYZE` of a KN table from a second session
-  between the grants and the drop. Then lock the existing KN tables before the first change to them,
-  after the identity and review locks.
-  Remove the replacement `_lock_and_apply_platform` from the fast rebuild of the tests.
-- Acceptance gates: The regression deadlocks before the fix and passes after it, for a full and a
-  fast rebuild. A concurrent identity write and a rebuild both finish. A failed rebuild still
-  restores the previous schemas. `make ci-task` passes.
-- Documentation target: [Data contracts](current/data-contracts.md).
-
 #### identity-write-scale-variance
 
 The scale test of identity writes sometimes fails on unchanged code, so a full local run can fail
@@ -187,6 +156,33 @@ already used, without any check noticing.
 - Acceptance gates: Each fixture gives a finding with the record name, the current index passes, and
   `make plan-task` and the index name the same next sequence. `make ci` passes.
 - Documentation target: [Development guide](../guide/development.md).
+
+#### rebuild-reader-deadlock
+
+An export or a review listing that runs while `kn db rebuild` starts can end either command with a
+database deadlock.
+
+- Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
+- Agent status: CLEAR
+- Dependencies: The integration database and
+  [record 0142](records/0142-data-contracts-rebuild-autovacuum-deadlock.md), discovered work D-1.
+  Observed: `read_snapshot` in `src/kn/interchange/export/query.py` reads `identity.objects` and
+  then the evidence tables in one transaction without a KN lock. A rebuild that starts between the
+  two reads holds the evidence tables and waits for `identity.objects`, and PostgreSQL reports
+  `DeadlockDetected`. No data is lost: a cancelled rebuild restores the previous schemas.
+- User-visible outcome: A rebuild waits for a running export, listing or verification, and both
+  finish.
+- Scope boundary: The KN commands that read several tables in one transaction. A reader must not
+  block other readers, writers or source runs, and an export stays read-only. SQL sessions outside
+  KN are out of scope.
+- Data and artifact paths: `src/kn/db/`, `src/kn/interchange/export/`, `src/kn/review/`,
+  `tests/integration/test_rebuild_locks.py`.
+- Execution path: List the commands that read several tables without a lock. Add each as a failing
+  session to `test_a_rebuild_waits_for_a_running_session_and_both_finish`. Then let them share a lock
+  that the rebuild takes exclusively before it locks tables.
+- Acceptance gates: Each listed command and a rebuild both finish, and each case deadlocks before the
+  fix. Two readers, and a reader with a source run, do not wait for each other. `make ci-task` passes.
+- Documentation target: [Development rebuild](current/data-contracts/rebuild.md).
 
 #### batch-reference-check-cost
 
@@ -354,9 +350,9 @@ leaves.
 
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
-- Requires: `rebuild-autovacuum-deadlock`, `identity-write-scale-variance`, `interchange-key-independent-order`,
-  `out-of-range-instants`, `record-index-check`, `batch-reference-check-cost`,
-  `compact-key-adoption`
+- Requires: `identity-write-scale-variance`, `interchange-key-independent-order`,
+  `out-of-range-instants`, `record-index-check`, `rebuild-reader-deadlock`,
+  `batch-reference-check-cost`, `compact-key-adoption`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Key and digest roles are verified end to end, and every finding has a
@@ -3760,6 +3756,9 @@ After release approval, schema change must preserve data instead of rebuilding.
   `authorize-space-source-sampling`, `provide-target-server-and-backup`, `review-space-dashboards`,
   `review-ukrainian-terminology`
 - Dependencies: The release approval and its scope.
+  [Record 0142](records/0142-data-contracts-rebuild-autovacuum-deadlock.md), discovered work D-2:
+  every Alembic run changes the grants of existing tables before its revisions, so a revision that
+  then alters a table can deadlock with an `ANALYZE` of it.
 - User-visible outcome: Contracts at `1.0.0` and versioned migrations generated from contract
   diffs. Destructive-change refusal, dataset versions, and the released-environment guard on
   rebuild are active. The interchange contract is frozen at `1.0.0`.
@@ -3769,7 +3768,8 @@ After release approval, schema change must preserve data instead of rebuilding.
 - Execution path: Verify Alembic on full-model fixture diffs, baseline, and add release migration tests.
 - Acceptance gates: An empty-database migration and an additive `1.0.0` -> `1.1.0` change preserve
   records, identifiers, and provenance. A breaking change without a plan is refused. Rebuild is
-  refused when released.
+  refused when released. A migration that alters a table finishes when an `ANALYZE` of that table
+  starts after the grants.
 - Documentation target: A new `current/release.md` page listed in the
   [areas index](current.md#areas).
 

@@ -33,7 +33,7 @@ Kept on purpose:
 
 | Note and evidence | Outcome |
 | --- | --- |
-| D-1: A rebuild can deadlock with autovacuum. It failed `make ci-local` in `test_cli_merge_split_rebuild_and_reclassify`: `DROP TABLE system.source_catalogue` and `autovacuum: ANALYZE system.source_catalogue` waited for each other. A two-table reproduction confirms the order of locks as the cause. The drop is older than this change. | [`rebuild-autovacuum-deadlock`](../plan.md#rebuild-autovacuum-deadlock), the first task of the plan |
+| D-1: A rebuild can deadlock with autovacuum. It failed `make ci-local` in `test_cli_merge_split_rebuild_and_reclassify`: `DROP TABLE system.source_catalogue` and `autovacuum: ANALYZE system.source_catalogue` waited for each other. A two-table reproduction confirms the order of locks as the cause. The drop is older than this change. | [`rebuild-autovacuum-deadlock`](0142-data-contracts-rebuild-autovacuum-deadlock.md), the first task of the plan |
 
 ## Acceptance evidence
 

@@ -9,7 +9,7 @@ from sqlalchemy.engine import Connection
 
 from kn.contracts import Contract
 from kn.db.governance import deployment, upgrade, verify
-from kn.db.platform import SCHEMAS, apply_platform
+from kn.db.platform import SCHEMAS, apply_platform, lock_platform, lock_tables
 from kn.db.seeds import load_reviewed_seeds
 from kn.db.verification import verify_compiled_catalog
 from kn.engine.replay import replay_archive
@@ -67,9 +67,13 @@ def rebuild(
     directory = rebuild_data_dir(data_dir)
     # All schemas form one group: references and the Alembic marker cannot become partial.
     with connection.begin_nested():
-        apply_platform(connection)
+        # Every session takes its locks in this order: a source run holds the platform lock when it
+        # takes the identity lock, and a writer holds the identity or review lock when it writes.
+        lock_platform(connection)
         identity_lock(connection)
         review_lock(connection)
+        lock_tables(connection)
+        apply_platform(connection)
         _recreate_schemas(connection, deployed)
         restored_ids: frozenset[str] = frozenset()
         if any(contract.contract_id == "kn.core.identity" for contract in deployed):

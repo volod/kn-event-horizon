@@ -197,6 +197,9 @@ def _apply(
     fetch_id: str,
     deferred: list[int] | None,
 ) -> int:
+    # Taken before the first read: a rebuild holds this lock while it waits for the tables, so an
+    # import that had read a table and then asked for the lock would deadlock with it.
+    store.lock(connection)
     before = _claim_count(connection)
     at = fetched_at(str(opened.manifest["as_of"]))
     state = journal.state()

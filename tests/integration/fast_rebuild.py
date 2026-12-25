@@ -27,7 +27,6 @@ FULL_REBUILD_MARKER = "full_rebuild"
 # The steps that a fast rebuild leaves out, as production defines them.
 _STEPS = ("_drop_schemas", "upgrade", "verify", "verify_compiled_catalog")
 _PRODUCTION = {name: getattr(module, name) for name in _STEPS}
-_PLATFORM = module.apply_platform
 _RECREATE = module._recreate_schemas
 _VERIFY = module._verify_schemas
 # The two tables that the upgrade fills: they describe the schemas and stay with them.
@@ -160,18 +159,7 @@ def _registered(deployed: Sequence[Contract]) -> bool:
 REBUILD = FastRebuild()
 
 
-def _lock_and_apply_platform(connection: Connection) -> None:
-    """Lock the KN tables before their grants change, so that no ANALYZE holds a lock on one while
-    it waits for this transaction. Plan task rebuild-autovacuum-deadlock does it in production."""
-    parameters = {"schemas": list(SCHEMAS), "system": "", "markers": []}
-    tables = connection.scalars(_TABLES, parameters).all()
-    if tables:
-        connection.exec_driver_sql(f"LOCK TABLE {', '.join(tables)} IN ACCESS EXCLUSIVE MODE")
-    _PLATFORM(connection)
-
-
 def install(monkeypatch: pytest.MonkeyPatch, rebuild: FastRebuild = REBUILD) -> None:
-    monkeypatch.setattr(module, "apply_platform", _lock_and_apply_platform)
     monkeypatch.setattr(module, "_recreate_schemas", rebuild.recreate)
     monkeypatch.setattr(module, "_verify_schemas", rebuild.verify)
 

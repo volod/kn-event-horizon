@@ -156,8 +156,9 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0139 | `same-instant-fact-projection` | [Same-instant fact projection](0139-evidence-model-same-instant-fact-projection.md) |
 | 0140 | `adhoc` test run time | [Test run time](0140-adhoc-test-run-time.md) |
 | 0141 | `adhoc` plan sequence | [Plan sequence and test cost](0141-adhoc-plan-sequence-and-test-cost.md) |
+| 0142 | `rebuild-autovacuum-deadlock` | [Rebuild and autovacuum deadlock](0142-data-contracts-rebuild-autovacuum-deadlock.md) |
 
-Next unused sequence is `0142`.
+Next unused sequence is `0143`.
 
 [retention-record]: 0073-ingestion-engine-capture-retention-enforcement.md
 [rebuild-record]: 0074-ingestion-engine-rebuild-from-raw.md
