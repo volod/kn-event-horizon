@@ -28,6 +28,7 @@ from kn.interchange.import_identity import (
     load_profiles,
     mint_same,
 )
+from kn.interchange.import_known import at_import, at_replay
 from kn.interchange.import_load import plan_import
 from kn.interchange.import_model import (
     DELETION_SCOPE,
@@ -75,8 +76,12 @@ def import_bytes(
     commit: bool = True,
     record_id: str | None = None,
     fetch_id: str | None = None,
+    deferred: list[int] | None = None,
 ) -> dict[str, object]:
-    """Load package bytes. Replay passes the capture ids and does not write the blob again."""
+    """Load package bytes. Replay passes the capture ids and does not write the blob again.
+
+    Replay can also pass `deferred`, which receives counts of records whose predecessor is missing.
+    """
     contract = load(discover_project_root())
     opened = open_package(payload, contract)
     local = producer or os.environ.get("KN_INSTANCE_ID", "local")
@@ -94,6 +99,7 @@ def import_bytes(
         package_producer=package_producer,
         record_id=record_id,
         fetch_id=fetch_id,
+        deferred=deferred,
     )
     run_id = hashlib.sha256(payload).hexdigest()
     _LOG.info(
@@ -116,9 +122,17 @@ def import_bytes(
 
 
 def replay_interchange(
-    connection: Connection, data_dir: Path, archive: Archive, capture: Metadata
-) -> None:
-    """Reload one committed package after the identity journal has been replayed."""
+    connection: Connection,
+    data_dir: Path,
+    archive: Archive,
+    capture: Metadata,
+) -> int:
+    """Reload one committed package after the identity journal has been replayed.
+
+    Returns the number of records left out because they supersede a value of a package that is not
+    replayed yet; replay the package again after the others.
+    """
+    deferred: list[int] = []
     buffer = io.BytesIO()
     archive.replay(capture.record_id, buffer)
     import_bytes(
@@ -128,7 +142,9 @@ def replay_interchange(
         commit=False,
         record_id=capture.record_id,
         fetch_id=capture.fetch_id,
+        deferred=deferred,
     )
+    return sum(deferred)
 
 
 def _load(
@@ -141,6 +157,7 @@ def _load(
     package_producer: str,
     record_id: str,
     fetch_id: str,
+    deferred: list[int] | None,
 ) -> int:
     journal = Journal(data_dir)
     same = package_producer == local
@@ -155,6 +172,7 @@ def _load(
             same=same,
             record_id=record_id,
             fetch_id=fetch_id,
+            deferred=deferred,
         )
 
     if connection is not None:
@@ -177,6 +195,7 @@ def _apply(
     same: bool,
     record_id: str,
     fetch_id: str,
+    deferred: list[int] | None,
 ) -> int:
     before = _claim_count(connection)
     at = fetched_at(str(opened.manifest["as_of"]))
@@ -192,7 +211,7 @@ def _apply(
         record_id=record_id,
         fetch_id=fetch_id,
         inactive=inactive,
-        tracked=state.record_versions,
+        known=at_import(state) if deferred is None else at_replay(state, record_id, fetch_id),
     )
     try:
         if same:
@@ -203,14 +222,14 @@ def _apply(
                     locked, opened.records, package_producer, record_id, inactive
                 ),
             )
-        _load_groups(connection, journal, planned.objects)
+        _load_groups(connection, journal, planned.objects, deferred)
         if planned.links:
             store.apply(
                 connection,
                 journal,
                 lambda locked: link_records(locked, planned.links, package_producer, at, record_id),
             )
-        _load_groups(connection, journal, planned.others)
+        _load_groups(connection, journal, planned.others, deferred)
         store.apply(
             connection,
             journal,
@@ -229,9 +248,13 @@ def _load_groups(
     connection: Connection,
     journal: Journal,
     groups: tuple[tuple[Any, tuple[Any, ...]], ...],
+    deferred: list[int] | None,
 ) -> None:
     if groups:
-        load_records(connection, journal, groups, deployed_contracts())
+        defer = deferred is not None
+        loaded = load_records(connection, journal, groups, deployed_contracts(), defer=defer)
+        if deferred is not None:
+            deferred.append(loaded.deferred)
 
 
 def _claim_count(connection: Connection) -> int:

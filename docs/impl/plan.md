@@ -36,37 +36,6 @@ archive.
 
 ### Compact keys and digest display -- `compact-keys`
 
-#### key-independent-tie-breaks
-
-Some selections break ties by key value, so a change of key scheme would change which record wins.
-
-- Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
-- Agent status: CLEAR
-- Dependencies: [Record 0124](records/0124-adhoc-compact-key-study.md) finding F-10. Observed:
-  - `_correction_successor` in `src/kn/evidence/supersession.py` takes the minimum of
-    `(recorded_at, key)`;
-  - offer series in `src/kn/supply/series.py` and declarations in `src/kn/supply/declarations.py`
-    order readings by `(observed_at, key)`;
-  - `src/kn/evidence/candidates.py` ends candidate orders in the claim key while building tolerance
-    groups;
-  - `src/kn/identity/tracking/writer.py` finds a preceding claim by `ORDER BY claim_key LIMIT 1`;
-  - `src/kn/identity/tracking/changes.py` orders versions by text, and
-    `src/kn/identity/tracking/delivery.py` falls back to the fetch ID as the version.
-- User-visible outcome: A winner, successor or current reading is chosen by a declared rule, a
-  causal order, or an explicit conflict, and stays the same under any key scheme.
-- Scope boundary: Every selection, ordering or tie-break that decides meaning from a key, in
-  evidence, supply, review and identity code. Sorting by key for deterministic output stays.
-- Data and artifact paths: `src/kn/`, `tests/`.
-- Execution path: Add failing fixtures with tied timestamps and tolerance groups of values `0, 1, 2`
-  at tolerance 1, and rerun them with every key replaced by a different random key. Then give each
-  rule a declared tie-break, a causal order, or an explicit conflict.
-- Acceptance gates: Every fixture gives the same winners, successors, readings, groups and conflicts
-  under the original and the replaced keys, and the record keeps them as the key-independent
-  baseline. A search for key comparisons in selection code finds only output ordering. `make ci`
-  passes.
-- Documentation target: [Evidence model](current/evidence-model.md) and
-  [Part and supply model](current/part-supply-model.md).
-
 #### interchange-key-independent-order
 
 An export or a first load can pick a different value for the same data when keys change, because
@@ -101,31 +70,6 @@ some ties are still broken by a record ID, an event ID, a fact key or a fetch ID
   ordering. `make ci` passes.
 - Documentation target: [Data interchange](current/data-interchange.md) and
   [Raw archive](current/raw-archive.md).
-
-#### same-instant-fact-projection
-
-A second value of a record that was fetched at the same instant as the first cannot be loaded.
-
-- Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
-- Agent status: CLEAR
-- Dependencies: [Record 0138](records/0138-evidence-model-key-independent-tie-breaks.md), discovered
-  work D-4. Observed: claims are recorded at their fetch time, so that a replay reproduces them. The
-  history then selects both claims at one instant, the fact version stored by the first load is not
-  in it, and `write` in `src/kn/evidence/projection.py` refuses with "stored fact versions differ
-  from the projection". The journal already holds the new version by then.
-- User-visible outcome: A package that corrects a value of the same capture, and two captures of one
-  record at one instant, load and give the later journaled value, as a rebuild would.
-- Scope boundary: Fact history and its stored versions for claims recorded at one instant. A stored
-  version that no claim or decision explains is still refused.
-- Data and artifact paths: `src/kn/evidence/projection.py`, `src/kn/review/facts.py`,
-  `src/kn/engine/loader.py`, `tests/evidence/`, `tests/integration/`.
-- Execution path: Add failing database tests that load two values with one fetch time in two loads,
-  through the engine and through two packages. Decide how a history represents an instant whose
-  selection changed between loads, then change the projection.
-- Acceptance gates: Both loads succeed, the current fact is the later journaled value, and a rebuild
-  gives the same facts and versions. Knowledge history never shows two versions of a fact in force at
-  one instant. A stored version that the claims do not explain is refused. `make ci` passes.
-- Documentation target: [Evidence model](current/evidence-model.md).
 
 #### out-of-range-instants
 
@@ -216,6 +160,41 @@ scanning whole tables outside the identity schema.
 - Documentation target: [Object identity](current/object-identity.md) and
   [Ingestion engine](current/ingestion-engine.md).
 
+#### identity-write-scale-variance
+
+The scale test of identity writes sometimes fails on unchanged code, so a full local run can fail
+without a defect, and a real slowdown can be taken for noise.
+
+- Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
+- Agent status: CLEAR
+- Dependencies: The integration database and
+  [record 0138](records/0138-evidence-model-key-independent-tie-breaks.md), discovered work D-5.
+  Observed for `tests/integration/test_identity_write_scale.py`, whose limit is a ratio of 2 between
+  the medians of five writes at 50,000 and 5,000 objects:
+  - 3 of 11 runs failed, with 2.36, 2.52 and 2.76; the others gave 0.87 to 1.26. Two failures came at
+    the end of `make test-affected`, one with this test alone.
+  - The first samples at 50,000 objects are slow, 15 to 22 ms against about 7 ms, and later ones
+    faster.
+    Eight runs on revision `472d4ec65c12c7635da3667407e1ce80cfee4311` passed with 1.00 to 1.54, and
+    two of them also start with a sample above 20 ms.
+  - In a trace with registries of 200 and 2,000 objects, a write after the first makes the same 497
+    KN function calls and 16 SQL statements at both sizes and on both revisions. The sizes of the test
+    were not traced. Autovacuum was not active during the slow samples of the failed run that was watched,
+    and it was active during the samples of a run that passed.
+- User-visible outcome: The test fails when a write reads more as the registry grows, and only then.
+- Scope boundary: The cause of the slow samples and how the test measures. If a write does more work
+  after a bulk load, fix the write. Do not raise the limit or repeat the test until it passes.
+- Data and artifact paths: `tests/integration/test_identity_write_scale.py`,
+  `src/kn/identity/store.py`, and the task record.
+- Execution path: Split the time of each sample into statements, commit and client work, and record
+  the buffers read, the WAL written, checkpoints and garbage collection for slow and fast samples.
+  Name the cause, then measure work that grows with the registry instead of time that the cause
+  disturbs, or remove the cause from the measured interval.
+- Acceptance gates: The record names the cause with measurements of a slow and a fast run. Twenty runs
+  in a row pass, ten of them right after the database tests. A planted scan of a registry table in the
+  write path fails the test. `make ci` and `make ci-local` pass.
+- Documentation target: [Object identity](current/object-identity.md).
+
 #### compact-key-contract
 
 Every content-derived key is 64 characters of text that does not show its kind. Modules validate it
@@ -282,7 +261,7 @@ reference is two to four times wider than needed, and a misplaced reference goes
 
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
-- Requires: `compact-key-contract`, `key-independent-tie-breaks`,
+- Requires: `compact-key-contract`,
   `interchange-key-independent-order`
 - Dependencies: [Record 0124](records/0124-adhoc-compact-key-study.md). KN has no release and no
   data to keep, so the switch replaces the 64-hex forms and leaves no reader of them.
@@ -384,10 +363,9 @@ leaves.
 
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
-- Requires: `key-independent-tie-breaks`, `interchange-key-independent-order`,
-  `same-instant-fact-projection`,
+- Requires: `interchange-key-independent-order`,
   `out-of-range-instants`, `record-index-check`, `batch-reference-check-cost`,
-  `compact-key-adoption`, `internal-surrogate-evaluation`
+  `identity-write-scale-variance`, `compact-key-adoption`, `internal-surrogate-evaluation`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Key and digest roles are verified end to end, and every finding has a

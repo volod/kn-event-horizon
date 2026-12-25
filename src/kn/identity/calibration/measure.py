@@ -61,6 +61,16 @@ def comparable(profile: Profile, left: dict[str, Value], right: dict[str, Value]
     return True
 
 
+def _leaders(ranked: tuple[Candidate, ...], cutoff: float) -> tuple[Candidate, ...]:
+    """Every candidate that shares the leading score, when that score reaches the cutoff.
+
+    Their order is a record key order, so taking one of them would measure the keys.
+    """
+    if not ranked or ranked[0].probability < cutoff:
+        return ()
+    return tuple(item for item in ranked if item.score == ranked[0].score)
+
+
 def threshold(
     rows: tuple[Sample, ...],
     profile: Profile,
@@ -72,8 +82,8 @@ def threshold(
     predicted: set[tuple[str, str]] = set()
     for item in rows:
         ranked = rank(profile, item.record_id, prepared, forward)
-        if ranked and ranked[0].probability >= cutoff:
-            predicted.add(ordered(item.record_id, reverse[ranked[0].kn_id]))
+        for leader in _leaders(ranked, cutoff):
+            predicted.add(ordered(item.record_id, reverse[leader.kn_id]))
     positives = sum(1 for match in labeled.values() if match)
     known = [pair for pair in predicted if pair in labeled]
     true_positive = sum(1 for pair in known if labeled[pair])

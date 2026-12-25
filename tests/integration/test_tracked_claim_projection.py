@@ -11,8 +11,9 @@ from kn.contracts.model import Contract, Field, Table, canonical
 from kn.db.rebuild import rebuild
 from kn.db.statements import SetConstraints
 from kn.evidence.asof import facts_as_of
+from kn.evidence.fact_store import write
 from kn.evidence.lineage import SqlEvidenceRows
-from kn.evidence.projection import history, write
+from kn.evidence.projection import history
 from kn.evidence.ranking import Context
 from kn.evidence.read import claims
 from kn.evidence.records import Time

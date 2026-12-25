@@ -1,5 +1,6 @@
 """Typed identity payloads. Execution of matching and change detection is separate."""
 
+import re
 from typing import Annotated, Literal, Self
 from uuid import UUID
 
@@ -29,6 +30,18 @@ def uuid7(value: str) -> str:
 
 
 KnId = Annotated[Text, AfterValidator(uuid7)]
+# Some normalizers write identifiers in upper case.
+_KN_ID = re.compile(r"kn:[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", re.IGNORECASE)
+
+
+def without_kn_ids(text: str) -> str:
+    """The text without the values of its KN IDs, for an order that no key may decide.
+
+    A source can state a KN ID, such as the maker of an inventory's part.
+    """
+    return _KN_ID.sub("kn:", text)
+
+
 Probability = Annotated[float, Field(ge=0, le=1, allow_inf_nan=False)]
 Score = Annotated[float, Field(allow_inf_nan=False)]
 

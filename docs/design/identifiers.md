@@ -73,11 +73,12 @@ supply, review and identity code decide ties by these rules:
 | Supply readings or declared origins at one observed time | Equal content agrees, and different content is a conflict |
 | Preceding claim of a record version | The version's only claim for the field or set member; several are refused |
 | Record versions at one time | The version text where the source declares an order, then journal position |
+| Equally scored views of one match candidate | A view that disagrees on a discriminating attribute, then the compared values without KN IDs, then the record journaled first |
 
-The fixtures in the `test_key_independence.py` files give the same outcomes under any key scheme.
-Those outcomes are the key-independent baseline that `compact-key-adoption` compares against.
-Interchange export and archive replay still decide some ties by key, which
-`interchange-key-independent-order` replaces.
+The fixtures in the `test_key_independence.py` files and `test_match_key_independence.py` give the
+same outcomes under any key scheme. Those outcomes are the key-independent baseline that
+`compact-key-adoption` compares against. Interchange export and archive replay still decide some
+ties by key, which `interchange-key-independent-order` replaces.
 
 ## PostgreSQL
 
@@ -130,9 +131,10 @@ Physical choices beyond that are gated by measurement:
 - **Fetch ledger.** The Parquet fetch ledger stores record and fetch IDs as unannotated 16-byte
   fixed values and digests as 32-byte fixed values. They replace the text columns, and
   `kn raw reindex` rebuilds the ledger from the archive. Archive-only and ledger-backed replay agree.
-- **Replay order.** Archive and ledger replay order by `(fetched_at, fetch_id)` today. Archive IDs
-  never decide precedence, partition ranges, or winners, so replay uses a declared capture order
-  with explicit tie handling.
+- **Replay order.** Archive and ledger replay order by `(fetched_at, fetch_id)` today. A rebuild
+  replays batches of different sources in the order in which the identity journal recorded their
+  loads, and batches of one source at one instant too. Archive IDs never decide precedence,
+  partition ranges, or winners, so replay uses a declared capture order with explicit tie handling.
 - **Iceberg.** An Iceberg table, when KN adopts one, follows the specification's storage profile and
   lake publication protocol. Keys use `uuid` once the engine matrix passes, otherwise unannotated
   `fixed[16]`. Archive IDs are `fixed[16]`, digests are `fixed[32]`, and the content key is the

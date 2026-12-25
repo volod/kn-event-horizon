@@ -3,8 +3,10 @@
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
 
+from kn.contracts.model import canonical
 from kn.identity.calibration.model import Pair, PairSets, Sample
 from kn.identity.matching.scoring import Value, blocks, prepare
+from kn.identity.model import without_kn_ids
 from kn.identity.profiles import Profile
 
 # Authoritative namespaces and the identity attributes that carry the same proof.
@@ -21,21 +23,21 @@ NAMESPACE_FIELDS: dict[str, tuple[str, ...]] = {
     "document.sha256": ("document.sha256",),
 }
 # Without a blocking key that both records state, each record is compared with the next records in
-# record-ID order, so a class without blocking keys still yields a bounded negative set.
+# the order of their statements, and then of their listing, so a class without blocking keys still yields a bounded negative set.
 UNBLOCKED_NEIGHBOURS = 4
 
 
 def latest(samples: Iterable[Sample]) -> tuple[Sample, ...]:
     """The newest sample of each record; of samples observed together, the last one listed.
 
-    A record without a source version holds a fetch ID there, so the version text never decides.
+    The records keep the order in which they are first listed, which is the journal order. A record without a source version holds a fetch ID there, so the version text never decides.
     """
     chosen: dict[str, Sample] = {}
     for item in samples:
         previous = chosen.get(item.record_id)
         if previous is None or item.observed_at >= previous.observed_at:
             chosen[item.record_id] = item
-    return tuple(chosen[key] for key in sorted(chosen))
+    return tuple(chosen.values())
 
 
 def mask_fields(profile: Profile, sample: Sample) -> frozenset[str]:
@@ -69,7 +71,7 @@ def pair_sets(samples: Iterable[Sample], profile: Profile) -> PairSets:
         pair = Pair(left=left, right=right, match=True)
         positive.append(pair)
         seen.add(_ordered(left.record_id, right.record_id))
-    for left, right in _negative_candidates(profile, ordered):
+    for left, right in _negative_candidates(profile, ordered, labels):
         key = _ordered(left.record_id, right.record_id)
         if key in seen:
             continue
@@ -94,15 +96,44 @@ def _positive_pairs(rows: list[Sample], labels: Mapping[str, str]) -> list[tuple
     return pairs
 
 
-def _negative_candidates(profile: Profile, rows: list[Sample]) -> list[tuple[Sample, Sample]]:
+def group_statements(rows: Iterable[Sample], labels: Mapping[str, str]) -> dict[str, str]:
+    """What the records of each proven group state together, by record ID.
+
+    Sampling reads these statements, because a record ID can hold a key, such as the KN ID or the
+    digest in the record key of a package import. A KN ID that a record states is left out too.
+    """
+    groups: dict[str, list[str]] = defaultdict(list)
+    held = [(item.record_id, labels.get(item.record_id, item.record_id), item) for item in rows]
+    for _, label, item in held:
+        groups[label].append(_statement(item))
+    joined = {label: canonical(sorted(found)) for label, found in groups.items()}
+    return {record_id: joined[label] for record_id, label, _ in held}
+
+
+def _statement(sample: Sample) -> str:
+    return canonical(
+        [
+            sample.record.source,
+            sample.observed_at.isoformat(),
+            sorted((name, without_kn_ids(value)) for name, value in sample.attributes.items()),
+            sorted([without_kn_ids(part) for part in key.parts] for key in sample.authoritative),
+        ]
+    )
+
+
+def _negative_candidates(
+    profile: Profile, rows: list[Sample], labels: Mapping[str, str]
+) -> list[tuple[Sample, Sample]]:
     prepared = {item.record_id: prepare(profile, item.attributes) for item in rows}
     buckets, remaining = _blocking_buckets(profile, rows, prepared)
     if remaining:
         return _blocked_pairs(profile, buckets, prepared)
+    groups = group_statements(rows, labels)
+    ordered = sorted(rows, key=lambda item: (_statement(item), groups[item.record_id]))
     return [
         (left, right)
-        for index, left in enumerate(rows)
-        for right in rows[index + 1 : index + 1 + UNBLOCKED_NEIGHBOURS]
+        for index, left in enumerate(ordered)
+        for right in ordered[index + 1 : index + 1 + UNBLOCKED_NEIGHBOURS]
     ]
 
 

@@ -5,8 +5,9 @@ lead time) the newest reading known at the as-of time is the candidate. It is `c
 age is within the freshness threshold and `stale` past it, with its age, never current. Older
 readings are `superseded`. Readings that share the newest observed time and state the same content
 share that label. When they state different content, no declared rule prefers one, so each of them
-is a `conflict` until a later reading settles the series. The threshold is the source's own, as its monitoring schedule declares
-it, or else the field's `kn.updatePolicy` freshness in the supply contract.
+is a `conflict` until a later reading settles the series. The threshold is the source's own, as its
+monitoring schedule declares it, or else the field's `kn.updatePolicy` freshness in the supply
+contract.
 """
 
 from collections import defaultdict

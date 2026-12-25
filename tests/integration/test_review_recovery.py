@@ -3,8 +3,8 @@
 import pytest
 import sqlalchemy as sa
 
+from kn.evidence.fact_store import write
 from kn.evidence.projection import history as fact_history
-from kn.evidence.projection import write
 from kn.evidence.selection import Subject
 from kn.evidence.store import record
 from kn.identity.journal import Journal as IdentityJournal

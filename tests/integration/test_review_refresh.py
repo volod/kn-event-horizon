@@ -9,7 +9,8 @@ from sqlalchemy.engine import Connection
 
 from kn.contracts.model import Contract, Field, Table, canonical
 from kn.db.rebuild import rebuild
-from kn.evidence.projection import history, write
+from kn.evidence.fact_store import write
+from kn.evidence.projection import history
 from kn.evidence.ranking import Context
 from kn.evidence.selection import Subject
 from kn.evidence.store import evidence_tables, record

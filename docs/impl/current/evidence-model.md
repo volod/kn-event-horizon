@@ -303,10 +303,22 @@ The version's outcome, deciding criterion and runner-up therefore describe the c
 opened, and its outcome rows include claims evaluated while it stayed current, also those later
 superseded. Review item keys stay stable while their candidates do not change.
 
-`write(connection, versions, tables)` stores the history in a savepoint of the caller's
-transaction: it sets `knowledge_to` on stored versions, then writes items, facts and outcomes
-idempotently. A stored version of the same fact that the history does not contain, for example
-after a policy change, refuses the write; the projection is rebuilt rather than patched.
+`kn.evidence.fact_store.write(connection, versions, tables, fact=..., earlier=...)` stores the
+history in a savepoint of the caller's transaction: it sets `knowledge_to` on stored versions, then
+writes items, facts and outcomes idempotently. A stored version of the same fact that the history
+does not contain, for example after a policy change, refuses the write; the projection is rebuilt
+rather than patched.
+
+A claim keeps its fetch time as its recording time, so it can arrive after claims of the same or a
+later instant were projected. The history then changes versions that are already stored. One instant
+has one version, which states the selection over every claim recorded by then. A load passes the
+claims that it added to `refresh(..., arrived=...)`, and `earlier` replays the history without them.
+When that history explains every stored version of the fact, `write` deletes the versions and outcomes
+that are no longer in the history, so the stored rows equal those of a load in time order and of a
+rebuild. Otherwise the write is refused. Knowledge history therefore follows the capture times, not
+the times at which a late claim was loaded. A deleted version's review items stay in the queue, as the
+items of a replaced version do. A decision that targets a deleted version by its content reports as an
+orphan.
 
 ## Human verification of claims and facts
 
@@ -638,7 +650,10 @@ These include the accepted and scheduled findings of the
   `test_projection_corrections.py` checks corrections and retractions across condition sets and
   that decisions about other claims add no replay. `tests/integration/test_evidence_selection.py`
   writes histories to PostgreSQL, checks as-of views and closed versions, idempotent rewrites and
-  drift refusal. `tests/integration/test_review_refresh.py` checks that applied decisions
+  drift refusal. `tests/integration/test_late_claims.py` compares claims that arrive late, at the same
+  and at an earlier instant, with an ordered load, and `test_package_corrections.py` and
+  `tests/engine/test_simultaneous_captures.py` do so for packages and captures of one instant with two
+  rebuilds. `tests/integration/test_review_refresh.py` checks that applied decisions
   reproduce every projected fact, outcome, item and decision row after two rebuilds.
 - `tests/engine/test_unit_conversion.py` checks at decimal context precisions 1, 6, 28 and 60
   that the identity, offset and scaling rules give exact, distinct claim numbers, supply values,

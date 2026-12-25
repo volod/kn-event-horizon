@@ -59,6 +59,7 @@ def test_not_stated_field_is_omitted_from_the_plan() -> None:
         record_id=_DIGEST,
         fetch_id=_DIGEST,
         inactive=frozenset(),
+        known=lambda *_: False,
     )
     deliveries = [row for _profile, rows in planned.objects for row in rows]
     assert len(deliveries) == 1

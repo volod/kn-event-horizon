@@ -194,18 +194,21 @@ the candidate. A record keeps its view through merges and splits, and one record
 never hides another record's. Conflicting readings of one record at the same latest time leave that
 field missing in its view. Readings recorded without a source record form one view of their own.
 
-Scoring blocks on complete normalized keys in any view, scores each blocked view and keeps the first
-highest-scoring one. It records that view's comparator input values, outcome and natural-log
-likelihood weight `ln(m/u)`. Missing or unusable values contribute zero. The posterior combines the
-sum and the profile prior. Candidates are ordered by descending score and ascending KN ID. A scored
-link requires a calibrated profile, the link threshold, agreement on a discriminating attribute with
-no discriminating attribute disagreeing, and a unique lead that meets the margin in posterior
-probability. Candidates reaching the review threshold go to review when these gates fail. Alias-only
-candidates can prompt review. An alias KN ID follows merge and split redirects to its active
-successors of the profile's class; unknown alias IDs are ignored. In the absence of a qualifying
-candidate the resolver mints a new UUIDv7. All seven supplied profiles are uncalibrated. Name and
-description fields cannot discriminate, and profile validation rejects a link threshold reachable by
-nondiscriminating evidence alone.
+Scoring blocks on complete normalized keys in any view, scores each blocked view and keeps the
+highest-scoring one. Of equal scores it keeps a view that disagrees on a discriminating attribute,
+so the tie goes to review, then the first by compared values, and then the record journaled first.
+The order of record keys and the values of compared KN IDs take no part
+(`tests/identity/test_match_key_independence.py`). It records that view's comparator input values,
+outcome and natural-log likelihood weight `ln(m/u)`. Missing or unusable values contribute zero. The
+posterior combines the sum and the profile prior. Candidates are ordered by descending score and
+ascending KN ID. A scored link requires a calibrated profile, the link threshold, agreement on a
+discriminating attribute with no discriminating attribute disagreeing, and a unique lead that meets
+the margin in posterior probability. Candidates reaching the review threshold go to review when
+these gates fail. Alias-only candidates can prompt review. An alias KN ID follows merge and split
+redirects to its active successors of the profile's class; unknown alias IDs are ignored. In the
+absence of a qualifying candidate the resolver mints a new UUIDv7. All seven supplied profiles are
+uncalibrated. Name and description fields cannot discriminate, and profile validation rejects a link
+threshold reachable by nondiscriminating evidence alone.
 
 A receipt returns the match digest, stored match and bound KN ID, with an empty KN ID for
 review. A retried observation returns its original receipt, whose KN ID can since have been
@@ -220,15 +223,20 @@ state without writing.
 
 ## Match calibration
 
-`kn identity calibrate` writes a per-class report under `$DATA_DIR/identity-eval/<run-id>/`.
-Without `--samples`, the run reads the identity journal and the latest archived InvenTree import
-of each enabled source. `--samples` takes a JSON Lines file of calibration samples. The report
-gives precision and recall at the review and link thresholds, auto-link precision and recall
-under the [match resolution](#match-resolution) gates, and calibration error in ten probability
-bands. Fitted Fellegi-Sunter weights are scored on held-out folds and recorded beside the
-shipped profile; the run never rewrites a profile. A class meets the gate only when auto-link
-precision is at least 0.99 on at least 200 held-out positive pairs. Marking a profile
-`calibrated` remains a reviewed profile edit that cites the report.
+`kn identity calibrate` writes a per-class report under `$DATA_DIR/identity-eval/<run-id>/`. Without
+`--samples`, the run reads the identity journal and the latest archived InvenTree import of each
+enabled source. `--samples` takes a JSON Lines file of calibration samples. The report gives
+precision and recall at the review and link thresholds, auto-link precision and recall under the
+[match resolution](#match-resolution) gates, and calibration error in ten probability bands. Folds,
+and the neighbours that make negative pairs for records without a blocking key, follow what the
+records state and then the order in which they are listed. Record keys, and the values of KN IDs
+that a record states, such as the maker of a part, take no part, so a report is the same under any
+key scheme. Proven groups that state the same take the following folds in the order in which they
+are listed. At a threshold, every candidate that shares the leading score counts as predicted.
+Fitted Fellegi-Sunter weights are scored on held-out folds and recorded beside the shipped profile;
+the run never rewrites a profile. A class meets the gate only when auto-link precision is at least
+0.99 on at least 200 held-out positive pairs. Marking a profile `calibrated` remains a reviewed
+profile edit that cites the report.
 
 Ground truth is a pair that shares an authoritative identifier, or a reviewer `same_as` label.
 Those identifiers are masked before scoring. Records that carry identifiers and belong to

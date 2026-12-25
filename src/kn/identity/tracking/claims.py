@@ -22,6 +22,10 @@ CLAIM_KINDS: dict[Change, ChangeKind] = {
 }
 
 
+class MissingPredecessor(ValueError):
+    """The claim that a change follows is not stored; its record's earlier versions come first."""
+
+
 class ClaimIndex(Protocol):
     def stored_claims(
         self, record_id: str, field_id: str, version_id: str, item_key: str | None
@@ -119,7 +123,7 @@ def _previous(claims: ClaimIndex, record_id: str, change: FieldChange, baseline:
     known = baseline.previous(change)
     key = _stored(claims, record_id, change, known.version_id)
     if key is None:
-        raise ValueError(
+        raise MissingPredecessor(
             f"the record's previous claim for {change.field_id} is missing; "
             "track its earlier versions first"
         )

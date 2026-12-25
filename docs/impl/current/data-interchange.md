@@ -290,9 +290,21 @@ digest. `code_sha256` is the SHA-256 of the bytes `kn.interchange.import 0.1.0` 
 newline. The stored blob is the original bytes.
 Committing those same bytes again returns the existing capture.
 
-Rebuild replays a capture with that batch id and MIME type through the same load and does not
-write the blob again. Replay follows fetch time, so a delta's `as_of` is later than the full
-package.
+Rebuild replays a capture with that batch id and MIME type through the same load and does not write
+the blob again. The capture time of a package is its `as_of`, which its producer chose, so a package
+replays by [its place in the identity journal](ingestion-engine.md#rebuild-from-raw): after the
+captures of every source that were loaded before it. An import supersedes the values, and opens
+review items, that follow from those captures, so decisions about the items attach again. A package
+that the journal does not name replays last. A replay leaves out a field that was empty on first
+sight, as its import did. When an interrupted import was repeated after another package, some of its
+records supersede that package. Replay leaves them out and repeats the package after the others. A
+record whose predecessor no retained package restores refuses the rebuild with `replay_predecessor`;
+a live import without the predecessor is refused.
+
+Packages can state different values of one source capture. The value that was imported last is
+current, and a rebuild gives the same facts (`tests/integration/test_package_corrections.py`). A
+package that states an earlier value of that capture again only confirms the version that it had, so
+the newer value stays current.
 
 The local producer is `--producer`, else `KN_INSTANCE_ID`, else `local`. When the package
 producer equals that id, an object keeps its KN ID. Import appends a mint for that id before
@@ -639,7 +651,7 @@ uv run pytest tests/integration/test_exchange_sync.py
   agreement is a replay rule, and PostgreSQL keeps the authored columns.
 - A field stated by an earlier package that arrives after a later one stays engine history, as the
   [object identity](object-identity.md#known-limitations) limit for late versions describes. The
-  current facts agree with an in-order import, and a rebuild replays packages in fetch order.
+  current facts agree with an in-order import, and a rebuild replays packages in import order.
   Reopen when the engine claims late versions (finding DIA-08).
 - `kn interchange diff` classifies a field newly allowed on another class as breaking, because a
   reader at the older version refuses that field on that class. Reopen when readers keep a known

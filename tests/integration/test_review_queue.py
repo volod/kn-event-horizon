@@ -7,8 +7,8 @@ from sqlalchemy.engine import Connection
 
 from kn.contracts.registry import registered_contracts
 from kn.db.rebuild import rebuild
+from kn.evidence.fact_store import write
 from kn.evidence.projection import history as fact_history
-from kn.evidence.projection import write
 from kn.evidence.ranking import Context
 from kn.evidence.selection import Subject
 from kn.evidence.store import evidence_tables, record

@@ -153,8 +153,9 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0136 | `identity-reference-check-scale` | [Identity reference check scale](0136-object-identity-identity-reference-check-scale.md) |
 | 0137 | `adhoc` test memory limits | [Test memory limits](0137-adhoc-test-memory-limits.md) |
 | 0138 | `key-independent-tie-breaks` | [Key-independent tie-breaks](0138-evidence-model-key-independent-tie-breaks.md) |
+| 0139 | `same-instant-fact-projection` | [Same-instant fact projection](0139-evidence-model-same-instant-fact-projection.md) |
 
-Next unused sequence is `0139`.
+Next unused sequence is `0140`.
 
 [retention-record]: 0073-ingestion-engine-capture-retention-enforcement.md
 [rebuild-record]: 0074-ingestion-engine-rebuild-from-raw.md

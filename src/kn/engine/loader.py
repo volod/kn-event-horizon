@@ -20,6 +20,7 @@ from kn.identity.model import Match, SourceKey
 from kn.identity.profiles import Profile
 from kn.identity.state import State
 from kn.identity.tracking.changes import delivery_position
+from kn.identity.tracking.claims import MissingPredecessor
 from kn.identity.tracking.delivery import Delivery, SetItem, SetStatement
 from kn.identity.tracking.writer import track
 from kn.review.facts import refresh
@@ -34,6 +35,8 @@ class Loaded:
     claims: int
     # Relations left unstated because a target record has no single current object.
     unresolved_relations: int
+    # Deliveries left for a later replay, because their predecessor is not restored yet.
+    deferred: int = 0
 
 
 def load_records(
@@ -41,10 +44,14 @@ def load_records(
     journal: Journal,
     groups: Sequence[tuple[Profile, Sequence[MappedRecord]]],
     contracts: Sequence[Contract],
+    *,
+    defer: bool = False,
 ) -> Loaded:
     """Resolve every record's identity, then track its claims and project touched facts.
 
-    Identities resolve first, so a relation can target a record of the same batch.
+    Identities resolve first, so a relation can target a record of the same batch. A rebuild sets
+    `defer` for sources whose replay order can differ from their journal order: a delivery whose
+    predecessor is not stored is counted and not loaded, and the caller loads the batch again.
     """
     requests: list[Request] = [
         (profile, item.observation, item) for profile, items in groups for item in items
@@ -54,18 +61,27 @@ def load_records(
         evidence = item.delivery.archive_record_id
         submit(connection, journal, profile, incoming, actor=ACTOR, evidence=evidence)
     state = journal.state()
-    claims = unresolved = 0
+    unresolved = deferred = 0
+    arrived: set[str] = set()
     touched: set[tuple[str, str]] = set()
     for _, _, item in requests:
         delivery, missing = _with_relations(state, item)
         unresolved += missing
-        receipt = track(connection, journal, delivery, actor=ACTOR, clock=_at(delivery.fetched_at))
+        try:
+            receipt = track(
+                connection, journal, delivery, actor=ACTOR, clock=_at(delivery.fetched_at)
+            )
+        except MissingPredecessor:
+            if not defer:
+                raise
+            deferred += 1
+            continue
         for row in receipt.rows:
             if isinstance(row, Claim):
-                claims += 1
+                arrived.add(row.key)
                 touched.add((row.kn_id, row.field_id))
-    refresh(connection, journal, contracts, touched=touched)
-    return Loaded(claims, unresolved)
+    refresh(connection, journal, contracts, touched=touched, arrived=arrived)
+    return Loaded(len(arrived), unresolved, deferred)
 
 
 def _at(instant: datetime) -> Callable[[], datetime]:

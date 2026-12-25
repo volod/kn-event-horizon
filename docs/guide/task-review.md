@@ -87,9 +87,10 @@ name the checks and commands that support it.
 - Reject a finding that does not reproduce or lies outside the contract, and record the reason.
   Investigate an `unverified` one before you reject it.
 - Run `make ci` and the affected acceptance checks again. Send the fixes to the same reviewer, or
-  to a new one, for one recheck of those fixes only.
-- If a `blocker` or `major` finding is still open after the recheck, keep the task open and report
-  it to the user.
+  to a new one, for a recheck of those fixes only. Repeat this for findings that stay open or that
+  a recheck adds, up to three rechecks.
+- If a `blocker` or `major` finding is still open after the third recheck, keep the task open and
+  report it to the user.
 
 Record the reviewer model when known, the reviewed revision, the verdict and each finding with its
 disposition in the [task record](../impl/records/README.md). Then continue the

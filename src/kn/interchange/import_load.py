@@ -1,6 +1,5 @@
 """Turn upgraded records into engine deliveries. Omitted fields are not deliveries."""
 
-from collections.abc import Container
 from dataclasses import dataclass, replace
 from typing import Any
 
@@ -16,6 +15,7 @@ from kn.interchange.import_identity import (
     record_source,
     require_profile,
 )
+from kn.interchange.import_known import Known
 from kn.interchange.import_model import PACKAGE_CODE, OpenedPackage
 from kn.interchange.import_values import applied_rights, fetched_at, field_statement, field_version
 from kn.interchange.model import ClassSpec, FieldSpec, InterchangeContract
@@ -48,11 +48,11 @@ def plan_import(
     record_id: str,
     fetch_id: str,
     inactive: frozenset[str],
-    tracked: Container[str] = frozenset(),
+    known: Known,
 ) -> Planned:
     """Map stated fields. An inactive object is skipped so a second import does not relink it.
 
-    `tracked` holds the record ids that already have a version. A field emptied on first sight
+    `known` tells whether a field's record already has a version. A field emptied on first sight
     is an omission, so it is not delivered: its version would make an earlier package's value of
     that field history when the packages arrive out of order.
     """
@@ -73,23 +73,23 @@ def plan_import(
         )
         is not None
     ]
-    built = [item for item in (_seen_or_stated(each, tracked) for each in built) if item]
+    valued = any(_states_value(row) for item in built for row in item.rows)
+    built = [item for item in (_known_or_stated(each, known, valued) for each in built) if item]
     objects = [item for item in built if item.kind == "object"]
     others = [item for item in built if item.kind != "object"]
     links = tuple(link for item in others for link in item.links)
     return Planned(_groups(objects), _groups(others), links)
 
 
-def _seen_or_stated(item: _Built, tracked: Container[str]) -> _Built | None:
-    rows = tuple(
-        row
-        for row in item.rows
-        if row.delivery.record.record_id in tracked
-        or any(statement.value is not None for statement in row.delivery.statements)
-    )
+def _known_or_stated(item: _Built, known: Known, valued: bool) -> _Built | None:
+    rows = tuple(row for row in item.rows if _states_value(row) or known(row.delivery, valued))
     if not rows:
         return None
     return replace(item, rows=rows)
+
+
+def _states_value(row: MappedRecord) -> bool:
+    return any(statement.value is not None for statement in row.delivery.statements)
 
 
 def _record(
