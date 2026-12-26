@@ -12,9 +12,11 @@ from kn.archive.model import (
     MAX_WARC_BODY,
     ArchiveError,
     BatchKey,
+    CaptureOrder,
     Entry,
     Manifest,
     Tombstone,
+    capture_order,
     decode,
     object_paths,
     record_directory,
@@ -30,6 +32,11 @@ class Located:
     batch: BatchKey
     directory: Path
     entry: Entry
+    # The place of the capture in its batch, in commit order.
+    position: int
+
+    def order(self) -> CaptureOrder:
+        return capture_order(self.entry.fetched_at, self.batch, self.position)
 
     def objects(self) -> tuple[str, ...]:
         return tuple(dict.fromkeys((self.entry.payload_path, self.entry.metadata_path)))
@@ -215,8 +222,8 @@ class Catalog:
         batches = 0
         for directory, manifest in manifests(root, domain, source_id):
             batches += 1
-            for entry in manifest.captures:
-                located = Located(manifest.batch, directory, entry)
+            for position, entry in enumerate(manifest.captures):
+                located = Located(manifest.batch, directory, entry, position)
                 if entry.record_id in records or entry.fetch_id in fetches:
                     raise ArchiveError("duplicate_capture")
                 records[entry.record_id] = fetches[entry.fetch_id] = located

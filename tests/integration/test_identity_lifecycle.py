@@ -19,9 +19,7 @@ from kn.identity.projection import rows
 from kn.review.journal import Journal as ReviewJournal
 from kn.review.protocol import Reviewer
 from tests.identity.fixtures import KEY, NOW, OTHER, A, B, C, D, E, history
-from tests.integration.harness import IntegrationDatabase
 from tests.integration.test_model_baseline import _snapshot
-from tests.integration.worker_databases import scratch_database
 
 REVIEWER = Reviewer("local:fixture-reviewer", "human", True, frozenset({"workflow"}))
 
@@ -71,7 +69,7 @@ def _decision_ids(connection: Connection) -> set[str]:
 
 
 def test_cli_merge_split_rebuild_and_reclassify(
-    integration_database: IntegrationDatabase,
+    committed_engine: sa.Engine,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
@@ -80,30 +78,24 @@ def test_cli_merge_split_rebuild_and_reclassify(
     monkeypatch.setenv("KN_ENVIRONMENT", "development")
     monkeypatch.setenv("DATA_DIR", str(tmp_path))
     monkeypatch.setattr(operator, "local_reviewer", lambda *args: REVIEWER)
-    engine = sa.create_engine(
-        "postgresql+psycopg://", creator=lambda: integration_database.connect(dbname=name)
-    )
+    engine = committed_engine
     monkeypatch.setattr(operator, "engine_from_env", lambda: engine)
-    with scratch_database(integration_database, "lifecycle") as name:
-        try:
-            with engine.begin() as connection:
-                rebuild(connection, data_dir=tmp_path)
-            receipts = (*_merge_and_split(journal, caplog), *_retire_and_restore(journal, caplog))
-            ids = {receipt["decision_id"] for receipt in receipts}
-            assert all(
-                receipt["event"]["decision_ref"] == REVIEW_REF + receipt["decision_id"]
-                for receipt in receipts
-            )
-            with engine.begin() as connection:
-                before = _snapshot(connection, [store.contract()])
-                assert _decision_ids(connection) == ids
-            for _ in range(2):
-                with engine.begin() as connection:
-                    rebuild(connection, data_dir=tmp_path)
-                    assert _snapshot(connection, [store.contract()]) == before
-                    assert _decision_ids(connection) == ids
-        finally:
-            engine.dispose()
+    with engine.begin() as connection:
+        rebuild(connection, data_dir=tmp_path)
+    receipts = (*_merge_and_split(journal, caplog), *_retire_and_restore(journal, caplog))
+    ids = {receipt["decision_id"] for receipt in receipts}
+    assert all(
+        receipt["event"]["decision_ref"] == REVIEW_REF + receipt["decision_id"]
+        for receipt in receipts
+    )
+    with engine.begin() as connection:
+        before = _snapshot(connection, [store.contract()])
+        assert _decision_ids(connection) == ids
+    for _ in range(2):
+        with engine.begin() as connection:
+            rebuild(connection, data_dir=tmp_path)
+            assert _snapshot(connection, [store.contract()]) == before
+            assert _decision_ids(connection) == ids
 
 
 def _merge_and_split(journal: Journal, caplog: pytest.LogCaptureFixture) -> tuple[dict, ...]:

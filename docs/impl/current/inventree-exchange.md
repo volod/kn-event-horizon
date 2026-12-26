@@ -420,7 +420,11 @@ its supplier part from the offer identity when the company, the manufacturer par
 are ready.
 
 The plan lists each field change and its owner, conflicts, blocked objects, the loss report of
-values InvenTree cannot hold, how many readings rights excluded, and a request estimate. Rights
+values InvenTree cannot hold, how many readings rights excluded, and a request estimate. It also lists
+the undecided fields: mapped fields without a planned value, or planned from their reading without
+conditions, because their readings tie. An entry names the object, the field and the reason and no
+value. The rules are those of [package export](data-interchange.md#package-export). A parameter
+template has the rights that all its parameters share, otherwise `owner_private`. Rights
 follow package export: a value the audience may not receive is absent from the document.
 `--audience` and `--permit` select that audience.
 

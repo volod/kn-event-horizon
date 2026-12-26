@@ -15,6 +15,9 @@ from kn.domains.space.contract import space_contract
 from kn.domains.space.satcom import SATCOM_CONTRACT
 from tests.integration.harness import ScratchSchemas
 
+# Tests of the rebuild itself: never the fast one of tests/integration/fast_rebuild.py.
+pytestmark = pytest.mark.full_rebuild
+
 
 def catalog(connection: Connection) -> list[tuple[object, ...]]:
     return list(

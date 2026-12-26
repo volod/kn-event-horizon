@@ -23,6 +23,7 @@ from kn.engine.checkpoints import (
 from kn.engine.state import ATTEMPTS, BATCHES, CHECKPOINTS, ERRORS, state_table
 from kn.evidence.store import evidence_tables, record
 from tests.evidence.fixtures import claim, evidence
+from tests.instants import LIMITS, OUTSIDE
 from tests.integration.harness import IntegrationDatabase, ScratchSchemas
 from tests.integration.ingestion_fixtures import (
     BATCH,
@@ -246,3 +247,25 @@ def test_checkpoint_requires_a_real_transaction_and_aware_time(state_db: sa.Engi
                 expected_revision=INITIAL_REVISION,
             )
         assert latest_checkpoint(connection, STREAM) is None
+
+
+def test_a_checkpoint_outside_the_calendar_is_refused_and_its_ends_are_read_back(
+    state_db: sa.Engine,
+) -> None:
+    with state_db.begin() as connection:
+        for value in map(datetime.fromisoformat, OUTSIDE):
+            for position, advanced_at in ((value, LOADED), (STARTED, value)):
+                step = Advance(RUN, BATCH, "window", position, advanced_at)
+                with pytest.raises(ValueError, match="outside the calendar"):
+                    advance_checkpoint(connection, STREAM, step, expected_revision=INITIAL_REVISION)
+        assert latest_checkpoint(connection, STREAM) is None
+        connection.execute(state_table(ATTEMPTS).insert().values(**attempt_row()))
+        connection.execute(state_table(BATCHES).insert().values(**batch_row()))
+        for value in map(datetime.fromisoformat, LIMITS):
+            step = Advance(RUN, BATCH, "window", value, value)
+            with connection.begin_nested() as case:
+                advance_checkpoint(connection, STREAM, step, expected_revision=INITIAL_REVISION)
+                current = latest_checkpoint(connection, STREAM)
+                assert current is not None
+                assert (current["watermark_at"], current["advanced_at"]) == (value, value)
+                case.rollback()

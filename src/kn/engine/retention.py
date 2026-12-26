@@ -17,6 +17,7 @@ from kn.engine.profile import deployed_contracts
 from kn.evidence.store import evidence_tables
 from kn.identity.journal import Journal
 from kn.identity.store import lock as identity_lock
+from kn.instants import utc
 from kn.review.facts import refresh
 from kn.review.store import lock as review_lock
 
@@ -56,17 +57,15 @@ def _subjects(connection: Connection, keys: set[str]) -> set[tuple[str, str]]:
 
 def read_policy(path: Path | None, cutoff: str | None) -> tuple[datetime, RetentionPolicy]:
     try:
-        at = datetime.now(UTC) if cutoff is None else datetime.fromisoformat(cutoff)
+        at = datetime.now(UTC) if cutoff is None else utc(datetime.fromisoformat(cutoff))
     except ValueError:
         raise ArchiveError("withdrawal_input") from None
-    if at.utcoffset() is None:
-        raise ArchiveError("withdrawal_input")
     policy = (
         RetentionPolicy()
         if path is None
         else decode(RetentionPolicy, read_small(path, MAX_MANIFEST), "retention_policy")
     )
-    return at.astimezone(UTC), policy
+    return at, policy
 
 
 def restore_claim_status(connection: Connection) -> None:

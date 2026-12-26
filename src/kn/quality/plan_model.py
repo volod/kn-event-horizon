@@ -12,6 +12,8 @@ PLAN_LANES = (AGENT_LANE, HUMAN_LANE)
 MODEL_STAGE = "MODEL"
 DELIVERY_STAGE = "DELIVERY"
 EXECUTION_STAGES = (MODEL_STAGE, DELIVERY_STAGE)
+STRONG_HOST = "STRONG"
+"""Value of the `Host` field: the task needs a computer that `kn.quality.host` does not call weak."""
 
 _ROW = re.compile(r"^\|(?P<cells>.+)\|\s*$")
 _CAPABILITY = re.compile(r"^`(?P<id>[a-z0-9-]+)`$")
@@ -63,6 +65,10 @@ class Task:
     def is_group_audit(self) -> bool:
         """Report whether the task is the closing audit of its delivery group."""
         return self.identifier == f"{self.group}-implementation-audit"
+
+    @property
+    def needs_strong_host(self) -> bool:
+        return self.fields.get("host") == STRONG_HOST
 
     @property
     def execution_stage(self) -> str:

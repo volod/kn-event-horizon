@@ -63,7 +63,12 @@ redaction or had omitted headers falls back to a full response when submitted wi
 Use `Archive.batch(key)` to open a committed manifest by `BatchKey`. Use
 `Archive.metadata(record_or_fetch_id)` for a metadata-only read and
 `Archive.replay(record_or_fetch_id, binary_output)` to verify and write the retained body.
-`Archive.iter_metadata()` yields retained metadata ordered by UTC capture time and fetch ID. Readers
+`Archive.iter_metadata()` yields retained metadata in the declared capture order: UTC capture time,
+then domain, source ID, run ID and batch ID, then the order of the commit in the batch
+(`kn.archive.model.capture_order`). Archive IDs take no part. For batches of one instant this order
+only makes the listing repeatable. A database rebuild takes their load order from the identity
+journal and logs a warning when the journal names none of several batches of one source and instant.
+Readers
 accept capture metadata version 2 and reject every other version. `Archive.configured()` uses the
 ledger when configured. An explicit `Archive(root, index_root=...)` can opt in, and
 `Archive.configured(use_index=False)` forces archive-only operation. ID lookup uses the index to
@@ -87,7 +92,10 @@ kn raw reindex --domain space --source space:example \
 ```
 
 All scope options are optional. A qualified source ID implies its domain. Times include a UTC
-offset, with an inclusive lower bound and an exclusive upper bound. A scoped rebuild keeps
+offset, with an inclusive lower bound and an exclusive upper bound. A time without an offset, or
+[outside the calendar](data-contracts.md#stated-timestamps) in UTC, fails with `index_scope` before the
+index changes. A capture time, a withdrawal time or the `--at` of `kn raw enforce-retention` fails in
+the same way with `capture_time` or `withdrawal_input`. A scoped rebuild keeps
 coverage outside that scope, including outside rows on the same day. The result reports schema
 version, partition count, covered captures, and retained captures as counted at publication.
 
@@ -100,16 +108,16 @@ comparison when the previous view is unreadable, because it replaces that view.
 `kn.archive.ledger.FetchLedger.configured()` exposes `query(CaptureScope(...))` for the published
 metadata, `coverage()` for publication counts, and `covered(scope)` for the exact committed batch
 and capture IDs included in those counts. `CaptureScope` lives in `kn.archive.ledger_model`.
-Query rows are ordered by UTC fetch time and fetch ID, as in archive replay. Query results cover
+Query rows are in the declared capture order, as in archive replay. Query results cover
 the published inputs and apply current archive tombstones, including a revisit's target.
 Captures committed since publication resolve by ID through `Archive` and enter the query view on
 the next matching reindex.
 
-The version 1 projection stores stable IDs, batch keys, UTC fetch time, revisit links, redacted
-origin, HTTP status, MIME type, payload, configuration and code digests, sizes, and archive-relative
-payload locators with WARC offset and length. A covered withdrawal records its ID and the
-responsible tombstone without a capture payload locator or descriptor fields. Reindex reads
-descriptors and checks live object lengths without decompressing response bodies. Use
+The version 2 projection stores stable IDs, batch keys, the place in the batch, UTC fetch time,
+revisit links, redacted origin, HTTP status, MIME type, payload, configuration and code digests,
+sizes, and archive-relative payload locators with WARC offset and length. A covered withdrawal
+records its ID and the responsible tombstone without a capture payload locator or descriptor fields.
+Reindex reads descriptors and checks live object lengths without decompressing response bodies. Use
 `kn raw verify` to verify full object and payload digests.
 
 Point lookup currently searches the partition ID columns with a Parquet predicate and reads a

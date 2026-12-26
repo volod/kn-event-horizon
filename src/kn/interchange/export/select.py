@@ -6,6 +6,7 @@ from datetime import datetime
 from typing import Any
 
 from kn.evidence.ranking import Audience
+from kn.instants import utc
 from kn.interchange.errors import InterchangeError, problem
 from kn.interchange.export.model import ObjectSnapshot, Reading, Selection, Snapshot
 from kn.interchange.export.render import (
@@ -18,8 +19,8 @@ from kn.interchange.export.render import (
     object_document,
     stamp,
 )
+from kn.interchange.export.ties import CONDITION_SETS, one_per_field
 from kn.interchange.model import EXCLUSION_REASONS, LOSS_KINDS, InterchangeContract
-from kn.review.model import utc
 
 _LOSS_KIND = {
     RIGHTS_REASON: "rights_excluded",
@@ -104,9 +105,12 @@ def _fields(
     complete: bool = False,
 ) -> list[dict[str, Any]]:
     fields = []
-    for reading in sorted(readings, key=lambda entry: entry.field_id):
-        if not complete and since is not None and not _after(reading.changed_at, since):
-            continue
+    kept, left = one_per_field(readings)
+    if complete:
+        since = None
+    for reading in _since(left, since):
+        _leave(class_id, kn_id, reading.field_id, contract, losses)
+    for reading in _since(sorted(kept, key=lambda entry: entry.field_id), since):
         if not _permitted(reading, audience):
             _lose(
                 losses,
@@ -126,6 +130,29 @@ def _fields(
         if reading.source_id is not None:
             written[reading.source_id] += 1
     return fields
+
+
+def _since(readings: Sequence[Reading], since: datetime | None) -> Sequence[Reading]:
+    """Readings that changed after the watermark, or all of them without one."""
+    if since is None:
+        return readings
+    return [reading for reading in readings if _after(reading.changed_at, since)]
+
+
+def _leave(
+    class_id: str,
+    kn_id: str,
+    field_id: str,
+    contract: InterchangeContract,
+    losses: Counter[tuple[str, str, str | None, str | None, str | None]],
+) -> None:
+    """Count a reading that the record has no place for, because it holds one per field."""
+    if field_id not in contract.fields_by_id:
+        _lose(losses, "unrepresentable", UNKNOWN_FIELD, class_id=class_id, kn_id=kn_id)
+        return
+    _lose(
+        losses, "unrepresentable", CONDITION_SETS, class_id=class_id, kn_id=kn_id, field_id=field_id
+    )
 
 
 def _one_field(
@@ -190,14 +217,11 @@ def _after(value: str | None, since: datetime) -> bool:
 
 def _watermark(value: str) -> datetime:
     try:
-        parsed = datetime.fromisoformat(value)
+        return utc(datetime.fromisoformat(value))
     except ValueError:
-        parsed = None
-    if parsed is None or parsed.tzinfo is None or parsed.utcoffset() is None:
         raise InterchangeError(
             [problem(("watermark",), "manifest", "use a UTC timestamp with an explicit offset")]
-        )
-    return utc(parsed)
+        ) from None
 
 
 def _lose(

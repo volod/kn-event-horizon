@@ -20,7 +20,7 @@ from sqlalchemy.engine import Connection
 from kn.contracts.model import decimal_text
 from kn.evidence.ranking import Audience
 from kn.evidence.store import evidence_tables
-from kn.review.model import utc
+from kn.instants import utc
 
 JSON_SUFFIX = "_json"
 type Row = Mapping[str, Any]

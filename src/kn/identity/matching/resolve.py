@@ -16,7 +16,14 @@ from kn.identity.matching.registry import (
     source_links,
 )
 from kn.identity.matching.scoring import Value, blocks, prepare, score, shortcut
-from kn.identity.model import Candidate, Match, MatchDecision, MatchRoute, MatchTrace
+from kn.identity.model import (
+    Candidate,
+    Match,
+    MatchDecision,
+    MatchRoute,
+    MatchTrace,
+    without_kn_ids,
+)
 from kn.identity.profiles import Profile
 from kn.identity.state import State
 
@@ -77,10 +84,14 @@ def can_link(profile: Profile, ranked: tuple[Candidate, ...]) -> bool:
             return False
         if best.probability - runner_up.probability < profile.minimum_margin:
             return False
-    discriminators = {item.field_id for item in profile.attributes if item.discriminating}
-    outcomes = {item.outcome for item in best.features if item.field_id in discriminators}
+    outcomes = _discriminating_outcomes(profile, best)
     # Objects that differ in a discriminating attribute never link automatically.
     return DISAGREE not in outcomes and bool(outcomes & AGREEING_OUTCOMES)
+
+
+def _discriminating_outcomes(profile: Profile, candidate: Candidate) -> set[str]:
+    discriminators = {item.field_id for item in profile.attributes if item.discriminating}
+    return {item.outcome for item in candidate.features if item.field_id in discriminators}
 
 
 def _best(
@@ -89,9 +100,22 @@ def _best(
     left: Mapping[str, Value],
     views: Iterable[Mapping[str, Value]],
 ) -> Candidate | None:
-    """Score each contributing record's view and keep the first highest-scoring one."""
+    """Score each contributing record's view and keep the highest-scoring one.
+
+    Of equal scores, a view that disagrees on a discriminating attribute represents the object, so
+    the tie goes to review. Then the compared values decide, without the values of KN IDs, and then
+    the record that was journaled first. The order of record keys takes no part.
+    """
     scored = [score(profile, kn_id, left, view) for view in views]
-    return max(scored, key=lambda item: item.score) if scored else None
+    top = max((item.score for item in scored), default=None)
+    tied = [item for item in scored if item.score == top]
+    return min(tied, key=lambda item: _tie_break(profile, item), default=None)
+
+
+def _tie_break(profile: Profile, candidate: Candidate) -> tuple[bool, str]:
+    disagrees = DISAGREE in _discriminating_outcomes(profile, candidate)
+    compared = [item.model_dump(mode="json") for item in candidate.features]
+    return not disagrees, without_kn_ids(canonical(compared))
 
 
 def _blocked(

@@ -119,6 +119,28 @@ and fields. The registry validates this at registration, and
 [the shared read projection](evidence-model.md#current-verification-reads) exposes the current
 metadata with audience filtering.
 
+## Stated timestamps
+
+`kn.instants.utc` is the one rule for a timestamp that an input states: it has an explicit UTC offset,
+and its UTC value lies between the first instant of year 1 and the last of year 9999. PostgreSQL also
+stores times outside that range, but psycopg cannot load them, so each input refuses them first:
+
+| Input | Refusal |
+| --- | --- |
+| Timestamp cell of a CSV source package | `PackageError` with reason `dataset_rows`, before the archive commit |
+| `valid_from` and `valid_to` of a semantic snapshot | `ContractError` with rule `format` at the field |
+| `date-time` value of a source configuration | `E_SOURCE_CONFIG` with rule `format` at the property |
+| `kn raw` options and archive documents | [Archive errors](raw-archive.md#rebuild-and-query-the-fetch-ledger) |
+| Checkpoint position and time | `ValueError` before the revision is written |
+| Generated Pydantic row model | Validation error; the module holds its own copy of the rule, because it imports nothing from KN |
+
+Review, identity, evidence and interchange inputs use the same rule
+([evidence model](evidence-model.md), [data interchange](data-interchange.md)). The first and last
+instants of the range are accepted. They can be read back in a database session in UTC, the zone of
+the Compose server; KN does not set the session zone itself. Package cells, archive documents and
+row models keep the stated offset. JSON Schema cannot express the range, so a consumer that
+validates only with the generated schema checks it separately.
+
 ## Identifying decimals
 
 `kn.contracts.model.decimal_text` is the one text of an identifying decimal, in kn-ontology
@@ -169,8 +191,9 @@ Rebuild now recreates all ten KN schemas, removes obsolete KN tables, loads regi
 seeds and verifies the compiled catalog. It preserves external schemas and durable files. External
 dependencies and unsupported non-table objects refuse without cascade. The
 [development rebuild reference](data-contracts/rebuild.md) describes its transaction boundary,
-seed hook, safeguards and tests. Without explicit development mode, including when
-`KN_ENVIRONMENT=released`, rebuild fails before database access.
+[order of locks](data-contracts/rebuild.md#order-of-locks), seed hook, safeguards and tests. Without
+explicit development mode, including when `KN_ENVIRONMENT=released`, rebuild fails before database
+access.
 
 At first release, freeze the baseline and contract `1.0.0`. Subsequent releases add contract
 snapshots and Python Alembic revisions. `evolution.py` supplies conservative diff validation and
@@ -331,6 +354,10 @@ Known limitations, with what would reopen them:
   compilation, independent fastavro schema parsing and exact decimal/date/null round trips.
 - `tests/contracts/test_physical.py`, `test_type_mapping.py`, `test_diagnostics.py` and
   `test_generated.py`: derived names, value ranges, located refusals and the committed output.
+- `tests/contracts/test_templates.py`, `tests/engine/test_instants.py`, `tests/archive/test_instants.py`,
+  `tests/semantic/test_policies.py` and `tests/sources/test_config_enablement.py`: both ends of the
+  calendar for stated timestamps. `tests/integration/test_ingestion_state.py` reads them back from
+  PostgreSQL.
 - `tests/contracts/test_statements.py`: typed platform statements, and no SQL string in production
   code.
 - `tests/contracts/test_lint.py` and `test_document.py`: every extension family, invalid fixtures,

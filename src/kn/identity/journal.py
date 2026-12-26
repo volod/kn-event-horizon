@@ -5,6 +5,7 @@ import os
 import secrets
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import BinaryIO
 from uuid import UUID
@@ -13,10 +14,13 @@ from kn.contracts.model import canonical
 from kn.identity.events import Event, event
 from kn.identity.model import Mint, SourceKey
 from kn.identity.state import PENDING_MATCH, ChangedRows, State, record_key, replay
+from kn.instants import utc
 from kn.review.journal import _sync_directory
 from kn.review.model import Instant
 
 JOURNAL_NAME = "events-v1.jsonl"
+UUID_EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
+UUID_TICK = timedelta(milliseconds=1)
 UUID_RANDOM_BITS = 74
 INTERRUPTED = "reopen the identity journal after an interrupted append"
 type Stamp = tuple[int, int, int, int, int]
@@ -144,7 +148,8 @@ class LockedJournal:
 
 
 def new_id(occurred_at: Instant) -> str:
-    milliseconds = int(occurred_at.timestamp() * 1000)
+    # Integer floor division: a float loses milliseconds and rounds a pre-1970 instant up to 0.
+    milliseconds = (utc(occurred_at) - UUID_EPOCH) // UUID_TICK
     if not 0 <= milliseconds < 2**48:
         raise ValueError("UUIDv7 timestamp outside 48-bit range")
     random = secrets.randbits(UUID_RANDOM_BITS)

@@ -52,10 +52,11 @@ def assemble(
     """Objects keep the attributes recorded for that KN ID, including after a merge."""
     parsed = [_event(item) for item in events]
     times = {event_id: occurred for event_id, occurred, _payload in parsed}
+    places = {event_id: place for place, event_id in enumerate(times)}
     recorded_attributes = _recorded(parsed, "attribute_recorded", _attribute)
     recorded_identifiers = _recorded(parsed, "identifier_recorded", _identifier)
-    table_attributes = _table_attributes(attributes)
-    table_identifiers = _table_identifiers(identifiers)
+    table_attributes = _table_attributes(_journaled(attributes, "attribute_id", places))
+    table_identifiers = _table_identifiers(_journaled(identifiers, "identifier_id", places))
     by_object: dict[str, list[Reading]] = defaultdict(list)
     for kn_id, reading in readings:
         by_object[kn_id].append(reading)
@@ -175,8 +176,16 @@ def _fact(
     changed_at = _text_time(fact["knowledge_from"])
     field_id = str(fact["field_id"])
     validity = _validity(fact)
+    conditions = _conditions(fact.get("conditions_json"))
+    unstated = Reading(
+        field_id=field_id,
+        change="not_stated",
+        conditions=conditions,
+        changed_at=changed_at,
+        **validity,
+    )
     if fact["claim_key"] is None:
-        return Reading(field_id=field_id, change="not_stated", changed_at=changed_at, **validity)
+        return unstated
     claim = claims.get(str(fact["claim_key"]))
     if claim is None:
         return None
@@ -184,7 +193,7 @@ def _fact(
     if change is None:
         return None
     if change == "not_stated":
-        return Reading(field_id=field_id, change=change, changed_at=changed_at, **validity)
+        return unstated
     row = evidence.get(str(claim["evidence_id"]))
     if row is None:
         return None
@@ -196,7 +205,7 @@ def _fact(
         has_value=has_value,
         missing_reason=missing,
         unit=_text(claim.get("normalized_unit")),
-        conditions=_conditions(fact.get("conditions_json")),
+        conditions=conditions,
         provenance=_provenance(claim, row),
         rights=str(row["rights"]),
         source_id=str(row["source_id"]),
@@ -279,6 +288,13 @@ def _identifier(payload: Mapping[str, Any]) -> tuple[tuple[str, str], dict[str, 
     if end is not None:
         item["valid_to"] = end
     return (namespace, native_id), item
+
+
+def _journaled(
+    rows: Sequence[Mapping[str, Any]], key: str, places: Mapping[str, int]
+) -> list[Mapping[str, Any]]:
+    """Rows in the journal order of the events that name them; the last one is current."""
+    return sorted(rows, key=lambda row: places[str(row[key])])
 
 
 def _table_attributes(rows: Sequence[Mapping[str, Any]]) -> dict[str, dict[str, dict[str, str]]]:

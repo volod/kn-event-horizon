@@ -6,6 +6,7 @@ import pytest
 
 from kn.contracts.diagnostics import ContractError
 from kn.semantic import ExternalReferences, Snapshot, validate_model
+from tests.instants import LIMITS, OUTSIDE
 from tests.semantic.conftest import REFERENCES
 
 
@@ -176,3 +177,20 @@ def test_profiles_and_rubrics_reject_incompatible_attributes(model: Snapshot, ca
         model["rubric_criteria"][0]["weight"] = "0"
     with pytest.raises(ContractError, match=r"semantic\.(profile|rubric)"):
         validate_model(model, REFERENCES)
+
+
+@pytest.mark.parametrize("place", ["valid_from", "valid_to"])
+@pytest.mark.parametrize("value", OUTSIDE)
+def test_a_tag_time_outside_the_calendar_fails(model: Snapshot, value: str, place: str) -> None:
+    model["entity_tags"][0].update({"valid_from": None, "valid_to": None, place: value})
+    with pytest.raises(ContractError, match=rf"{place}.*format"):
+        validate_model(model, REFERENCES)
+
+
+@pytest.mark.parametrize("place", ["valid_from", "valid_to"])
+@pytest.mark.parametrize("value", LIMITS)
+def test_the_first_and_last_instants_are_valid_tag_times(
+    model: Snapshot, value: str, place: str
+) -> None:
+    model["entity_tags"][0].update({"valid_from": None, "valid_to": None, place: value})
+    validate_model(model, REFERENCES)

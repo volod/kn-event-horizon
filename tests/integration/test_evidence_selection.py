@@ -6,8 +6,9 @@ import pytest
 import sqlalchemy as sa
 
 from kn.evidence.asof import facts_as_of
+from kn.evidence.fact_store import write
 from kn.evidence.model import Claim
-from kn.evidence.projection import history, write
+from kn.evidence.projection import history
 from kn.evidence.selection import Subject
 from kn.evidence.store import record
 from tests.evidence.selection_fixtures import (

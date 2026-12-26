@@ -5,10 +5,12 @@ changed. A counterpart edit of a KN-owned field is a conflict: apply records the
 not overwrite it. Nothing is deleted.
 """
 
+from collections import defaultdict
+
 from kn.evidence.ranking import Audience
 from kn.interchange.export.model import Snapshot
 from kn.interchange.inventree.export.bodies import parents, unavailable, wire
-from kn.interchange.inventree.export.choose import Candidate, attribute_map, collect
+from kn.interchange.inventree.export.choose import Candidate, attribute_map, collect, undecided
 from kn.interchange.inventree.export.model import (
     NO_PART,
     NOT_OURS,
@@ -38,6 +40,7 @@ _CREATED = frozenset({"created_by_kn", "template_created_by_kn"})
 METADATA_CALLS = 2
 _KN_RANK = "first_party"
 _OWNER_RANK = "owner_entered"
+_TEMPLATE_RIGHTS = "owner_private"
 
 
 def build_plan(
@@ -102,6 +105,7 @@ def build_plan(
         _losses(adapter, contract),
         excluded,
         estimate_for(ordered, held, metadata),
+        undecided(snapshot, adapter),
     )
 
 
@@ -266,26 +270,36 @@ def _with_templates(
     if mapping is None or mapping.class_id is None:
         return chosen
     present = {(item.resource, item.series) for item in chosen}
+    parameters: dict[str, list[Candidate]] = defaultdict(list)
+    for item in chosen:
+        if item.resource == "parameter":
+            parameters[item.series].append(item)
     added = [
         Candidate(
             "parameter_template",
             mapping.class_id,
             "",
-            item.series,
+            series,
             "parameter.native_name",
             "name",
-            item.series,
+            series,
             None,
             "native",
-            item.rights,
-            item.source_id,
-            item.subject_resource,
+            _shared_rights(items),
+            None,
+            items[0].subject_resource,
             "",
         )
-        for item in chosen
-        if item.resource == "parameter" and ("parameter_template", item.series) not in present
+        for series, items in parameters.items()
+        if ("parameter_template", series) not in present
     ]
     return (*chosen, *added)
+
+
+def _shared_rights(items: list[Candidate]) -> str:
+    """A template serves every object that has the parameter, so no one of them gives its rights."""
+    found = {item.rights for item in items}
+    return found.pop() if len(found) == 1 else _TEMPLATE_RIGHTS
 
 
 def _groups(chosen: tuple[Candidate, ...]) -> tuple[Group, ...]:

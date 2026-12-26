@@ -202,7 +202,7 @@ def _group(catalog: Catalog, scope: CaptureScope) -> dict[PartitionKey, list[Loc
             )
             groups[key].append(located)
     for group in groups.values():
-        group.sort(key=lambda item: (item.entry.fetched_at, item.entry.fetch_id))
+        group.sort(key=Located.order)
     return dict(groups)
 
 

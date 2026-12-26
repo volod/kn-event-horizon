@@ -142,7 +142,9 @@ a non-positive break, a float price, a count above the `BIGINT` range, a substit
 itself, and a self-controlling organization. Trade and control rows must be `declared`, compliance
 rows `declared` or `observed`, and lifecycle rows `declared` or `reported`; any other assertion
 type is refused, and `derived` never passes. `declared_origin` reads only trade
-declarations, so a headquarters country never becomes an origin.
+declarations, so a headquarters country never becomes an origin. It returns the `country` of the
+newest declarations. When declarations with the same newest observed time name different countries,
+`country` is null and `conflicting` lists them.
 
 `kn.supply.store.write(connection, rows)` writes in a savepoint of the caller's transaction.
 Claim-backed rows reuse the evidence writer: a repeated key is a no-op and changed content under
@@ -172,7 +174,10 @@ domain profile names its own gate conditions.
 
 `kn.supply.series.label(readings, as_of, thresholds)` labels each price break, stock kind or lead
 time series known at `as_of`. The newest reading is `current` within its freshness threshold and
-`stale`, with its age, past it; older readings are `superseded`. The threshold is the source's
+`stale`, with its age, past it; older readings are `superseded`. Readings that share the newest
+observed time and state the same content share that label. If their content differs, each of them is
+a `conflict` until a later reading settles the series. Row keys, source versions and recording times
+never choose between them. The threshold is the source's
 own, such as its monitoring `freshness_seconds`, or the field policy's default.
 
 ### Units
@@ -277,6 +282,8 @@ than vocabulary concepts. The 59 domain rows become contracts in `microelectroni
 
 ## Known limitations
 
+- Supply rows name no predecessor. A curated correction with the same observed time as the row it
+  corrects is therefore a `conflict` until a later reading. No producer writes supply rows yet.
 - The STMicroelectronics and Infineon channels are blocked. `www.st.com` does not answer the
   agent's fetcher, although it opens in the owner's browser. The Infineon part page renders its
   product body by script, and its terms URLs return HTTP 404. NXP's ordering and parametric

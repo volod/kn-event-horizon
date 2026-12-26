@@ -50,6 +50,11 @@ def _owner(state: State, delivery: Delivery, before: int | None) -> tuple[str, s
 
 
 def order(version: Version, ordering: Ordering) -> tuple[int | datetime, datetime, str]:
+    """The declared order of one record's versions; versions that are equal here follow the journal.
+
+    Version text orders only where the source declares an order for it. Under `fetch` ordering it is
+    a name that KN gave, a fetch ID or a digest, and says nothing about order.
+    """
     primary: int | datetime | None = version.observed_at
     if ordering == "version":
         primary = int(version.version) if _NUMERIC.fullmatch(version.version) else None
@@ -57,19 +62,28 @@ def order(version: Version, ordering: Ordering) -> tuple[int | datetime, datetim
         primary = version.source_updated_at
     if primary is None:
         raise ValueError(f"record versions cannot be ordered by {ordering}")
-    return primary, version.observed_at, version.version
+    named = ordering == "fetch" or version.version == version.fetch_id
+    stated = "" if named else version.version
+    return primary, version.observed_at, stated
 
 
 def current(
     state: State, record: SourceKey, ordering: Ordering, at: int | None = None
 ) -> str | None:
-    """The record's latest version, as of a journal sequence when one is given."""
+    """The record's latest version, as of a journal sequence when one is given.
+
+    Of versions that the declared order leaves equal, the last one journaled is the latest.
+    """
     versions = [
         key
         for key in state.record_versions.get(record.record_id, ())
         if at is None or state.positions[key] < at
     ]
-    return max(versions, key=lambda key: order(state.versions[key], ordering), default=None)
+    return max(
+        versions,
+        key=lambda key: (order(state.versions[key], ordering), state.positions[key]),
+        default=None,
+    )
 
 
 def prepare(

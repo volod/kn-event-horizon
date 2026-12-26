@@ -62,6 +62,29 @@ dropped tables' locks, and the server rolls the transaction back when it notices
 Without `KN_ENVIRONMENT=development`, the command reports
 `E_INPUT: rebuild requires KN_ENVIRONMENT=development; ...` in the selected locale.
 
+## Order of locks
+
+A rebuild takes its locks in one order before its first change: the platform lock, the identity
+lock, the review lock, and then `ACCESS EXCLUSIVE` on every KN table (`lock_tables` in
+`src/kn/db/platform.py`). Only then does it converge the platform policy and replace the schemas.
+
+- The grants of the platform policy change the catalog row of each table. An `ANALYZE` holds a lock on
+  its table and then waits for that row, so locking the tables after the grants could deadlock.
+- A rebuild waits for a running `ANALYZE`. PostgreSQL cancels an automatic one that blocks it, after
+  `deadlock_timeout`; autovacuum stays on.
+- A source run holds the platform lock in shared mode while it takes the identity lock. A writer holds
+  the identity or review lock while it writes. The rebuild waits for both without holding what they
+  need next.
+- A session that writes under one of these locks takes it before it reads a KN table. Package import
+  takes the identity lock before it counts the stored claims.
+
+`kn db upgrade` takes only the platform lock: it locks no existing table after the grants.
+
+A session that only reads takes none of these locks. When it reads several tables in one
+transaction, as an interchange export does, it can deadlock with a rebuild, and PostgreSQL cancels
+one of the two. A cancelled rebuild restores the previous schemas; run the cancelled command again
+([`rebuild-reader-deadlock`](../../plan.md#rebuild-reader-deadlock)).
+
 ## Reviewed seed hook
 
 `src/kn/db/seeds.py` owns the ordered `REVIEWED_SEED_LOADERS` registry. Each entry supplies a KN
@@ -96,6 +119,9 @@ catalog structure and deterministic seed rows, and exercises real loader DDL ref
 baseline it plants a dropped check, a renamed primary key or foreign key, and a missing comment, and
 it plants seed exceptions and SQL errors, obsolete tables, external dependencies and unsupported
 views. It also records every SQL string the rebuild sends and finds no `CREATE TABLE`.
+`tests/integration/test_rebuild_locks.py` starts `ANALYZE` between the grants and the replacement, for
+a full and a fast rebuild, and runs a rebuild against an identity writer, a review writer, a source
+run, a package import and a running `ANALYZE`; all of them finish.
 `tests/integration/test_rebuild_interrupt.py` kills a rebuild process while it holds the dropped
 schemas and checks that the catalog, a sentinel row and verification are unchanged. Destructive
 probes roll back and leave the original database in place. Run `make test-integration` against local

@@ -194,18 +194,21 @@ the candidate. A record keeps its view through merges and splits, and one record
 never hides another record's. Conflicting readings of one record at the same latest time leave that
 field missing in its view. Readings recorded without a source record form one view of their own.
 
-Scoring blocks on complete normalized keys in any view, scores each blocked view and keeps the first
-highest-scoring one. It records that view's comparator input values, outcome and natural-log
-likelihood weight `ln(m/u)`. Missing or unusable values contribute zero. The posterior combines the
-sum and the profile prior. Candidates are ordered by descending score and ascending KN ID. A scored
-link requires a calibrated profile, the link threshold, agreement on a discriminating attribute with
-no discriminating attribute disagreeing, and a unique lead that meets the margin in posterior
-probability. Candidates reaching the review threshold go to review when these gates fail. Alias-only
-candidates can prompt review. An alias KN ID follows merge and split redirects to its active
-successors of the profile's class; unknown alias IDs are ignored. In the absence of a qualifying
-candidate the resolver mints a new UUIDv7. All seven supplied profiles are uncalibrated. Name and
-description fields cannot discriminate, and profile validation rejects a link threshold reachable by
-nondiscriminating evidence alone.
+Scoring blocks on complete normalized keys in any view, scores each blocked view and keeps the
+highest-scoring one. Of equal scores it keeps a view that disagrees on a discriminating attribute,
+so the tie goes to review, then the first by compared values, and then the record journaled first.
+The order of record keys and the values of compared KN IDs take no part
+(`tests/identity/test_match_key_independence.py`). It records that view's comparator input values,
+outcome and natural-log likelihood weight `ln(m/u)`. Missing or unusable values contribute zero. The
+posterior combines the sum and the profile prior. Candidates are ordered by descending score and
+ascending KN ID. A scored link requires a calibrated profile, the link threshold, agreement on a
+discriminating attribute with no discriminating attribute disagreeing, and a unique lead that meets
+the margin in posterior probability. Candidates reaching the review threshold go to review when
+these gates fail. Alias-only candidates can prompt review. An alias KN ID follows merge and split
+redirects to its active successors of the profile's class; unknown alias IDs are ignored. In the
+absence of a qualifying candidate the resolver mints a new UUIDv7. All seven supplied profiles are
+uncalibrated. Name and description fields cannot discriminate, and profile validation rejects a link
+threshold reachable by nondiscriminating evidence alone.
 
 A receipt returns the match digest, stored match and bound KN ID, with an empty KN ID for
 review. A retried observation returns its original receipt, whose KN ID can since have been
@@ -220,15 +223,20 @@ state without writing.
 
 ## Match calibration
 
-`kn identity calibrate` writes a per-class report under `$DATA_DIR/identity-eval/<run-id>/`.
-Without `--samples`, the run reads the identity journal and the latest archived InvenTree import
-of each enabled source. `--samples` takes a JSON Lines file of calibration samples. The report
-gives precision and recall at the review and link thresholds, auto-link precision and recall
-under the [match resolution](#match-resolution) gates, and calibration error in ten probability
-bands. Fitted Fellegi-Sunter weights are scored on held-out folds and recorded beside the
-shipped profile; the run never rewrites a profile. A class meets the gate only when auto-link
-precision is at least 0.99 on at least 200 held-out positive pairs. Marking a profile
-`calibrated` remains a reviewed profile edit that cites the report.
+`kn identity calibrate` writes a per-class report under `$DATA_DIR/identity-eval/<run-id>/`. Without
+`--samples`, the run reads the identity journal and the latest archived InvenTree import of each
+enabled source. `--samples` takes a JSON Lines file of calibration samples. The report gives
+precision and recall at the review and link thresholds, auto-link precision and recall under the
+[match resolution](#match-resolution) gates, and calibration error in ten probability bands. Folds,
+and the neighbours that make negative pairs for records without a blocking key, follow what the
+records state and then the order in which they are listed. Record keys, and the values of KN IDs
+that a record states, such as the maker of a part, take no part, so a report is the same under any
+key scheme. Proven groups that state the same take the following folds in the order in which they
+are listed. At a threshold, every candidate that shares the leading score counts as predicted.
+Fitted Fellegi-Sunter weights are scored on held-out folds and recorded beside the shipped profile;
+the run never rewrites a profile. A class meets the gate only when auto-link precision is at least
+0.99 on at least 200 held-out positive pairs. Marking a profile `calibrated` remains a reviewed
+profile edit that cites the report.
 
 Ground truth is a pair that shares an authoritative identifier, or a reviewer `same_as` label.
 Those identifiers are masked before scoring. Records that carry identifiers and belong to
@@ -279,14 +287,18 @@ fields a record states, with null, blank, empty list and empty object values mar
 updated time field, and `fetch` otherwise.
 
 Versions of one record order by the numeric source version or the source updated time, then fetch
-time, then version text. A source without a version gets one version per fetch. Each field hash
-covers the typed value, original value, original unit, conditions and any stated times with their
-precision. A `scheduled` revision kind is part of that hash; `correction` and an omitted kind
-hash alike. An empty statement hashes alike whatever its original text. A set member key hashes
-its normalized typed value and conditions. Original text, unit conversion rule, times and locators
-do not affect member identity. Each set hash binds the ordered list of member keys and their
-reading hashes, so source list order has no effect. Partial versions compare stated fields or
-members with their latest claims:
+time, then the version text that the source stated, then journal position. Under `fetch` ordering
+the version text takes no part, because it is a name that KN gave: a fetch ID, or for a package
+import a digest. Two such versions at one instant follow the journal. Under `updated` ordering, a
+stated version comes after an unversioned one. A record version holds at most one claim per field
+and set member. If the evidence tables hold several, the delivery is refused before the journal
+changes. Each field hash covers the typed value, original value, original unit, conditions and any
+stated times with their precision. A `scheduled` revision kind is part of that hash; `correction`
+and an omitted kind hash alike. An empty statement hashes alike whatever its original text. A set
+member key hashes its normalized typed value and conditions. Original text, unit conversion rule,
+times and locators do not affect member identity. Each set hash binds the ordered list of member
+keys and their reading hashes, so source list order has no effect. Partial versions compare stated
+fields or members with their latest claims:
 
 | Class | Condition | Evidence rows |
 | --- | --- | --- |
@@ -352,6 +364,12 @@ original ID; a changed class for the same anchor refuses. IDs display as `kn:<uu
 first-sight UTC milliseconds and use 74 random bits. IDs are never derived from labels. Numeric
 looking record keys retain leading zeroes, and the source is part of their identity.
 
+`new_id` computes the milliseconds with integer arithmetic and drops any smaller fraction. An
+instant before 1970 or without a UTC offset is refused with `ValueError` before any identity event
+or review decision is written. Replay never recomputes an ID, so an ID in the journal keeps its
+value even when its timestamp differs from its event's millisecond. The journal sequence defines
+event order; no code orders events by ID.
+
 ## Replay and integrity
 
 `kn.identity.store.apply(connection, journal, write)` acquires the identity transaction advisory
@@ -373,6 +391,13 @@ that suffix with its original IDs, actor, time and decision. The disposable
 `identity.projection_checkpoint` records the validated SQL event prefix in the same transaction.
 SQL updates, deletes and truncation of event rows invalidate it. Unverified SQL rows are compared
 with the journal before a new append. Divergent or ahead SQL history refuses.
+
+Each write checks the deferred identity foreign keys before it returns. PostgreSQL caches the plan of
+such a check for the session, and a plan made while a referenced table filled one page scans the whole
+table after it has grown. The store therefore discards the session's cached plans before the check
+(`DISCARD PLANS`), so every check uses the primary key index of a grown table. PostgreSQL also walks
+the foreign key events that the open transaction has already fired, so the check costs more when one
+transaction holds many writes. Commit after each write or small batch.
 
 `store.replay(connection, journal)` validates the whole journal and SQL event prefix, then
 replaces the disposable projection and checks deferred references. It returns the validated
@@ -444,50 +469,92 @@ a replay or seed failure restores the complete previous SQL state. Raw replay re
 
 `tests/identity/` covers every event kind, invalid transitions, namespace validity, typed schemas,
 profile structure, source key preservation, authoritative merge proof, terminal authorization,
-journal damage, retries and concurrent minting.
+journal damage, retries and concurrent minting. `test_minting.py` covers exact milliseconds, refused
+instants, distinct IDs within one millisecond and unchanged replay of existing IDs.
 `tests/integration/test_identity.py` and `test_identity_database.py` check repeated replay, complete
-database-drop recovery through the CLI, concurrent SQL writers, caught SQL errors,
-pending replay, malformed-log rebuild rollback, SQL/log disagreement and the partial index.
+database-drop recovery through the CLI, concurrent SQL writers, caught SQL errors, pending replay,
+malformed-log rebuild rollback, SQL/log disagreement and the partial index.
 `tests/integration/test_identity_lifecycle*.py` check CLI writes, cross-class refusal, interrupted
 appends, stale requests and repeat rebuilds with the original decision IDs. `make test-bilingual`
-compares identity lookups and command help with the English goldens.
-`tests/identity/test_match*.py` cover the labeled match fixtures, profile safety, comparators,
-exact and scored precedence, retries and concurrent writes. `test_match_order.py` submits the
-organization, part and variant fixtures in every order and compares objects and decision counts,
-and checks late observations, an identifier seen before or between its holders, and the
-discriminator veto. `test_match_registry.py` covers
+compares identity lookups and command help with the English goldens. `tests/identity/test_match*.py`
+cover the labeled match fixtures, profile safety, comparators, exact and scored precedence, retries
+and concurrent writes. `test_match_order.py` submits the organization, part and variant fixtures in
+every order and compares objects and decision counts, and checks late observations, an identifier
+seen before or between its holders, and the discriminator veto. `test_match_registry.py` covers
 per-record views after merges, splits and identifier links, and aliases of merged objects. The
 PostgreSQL matching fixture checks projection, rollback recovery and rebuild of recorded match
 receipts. `tests/integration/test_identity_resolution.py` merges, splits and submits a name-only
 match, then compares every identity row and review decision across two rebuilds and a schema drop.
-It also refuses a lifecycle mutation while a match batch is incomplete. The `heavy`
-`tests/identity/test_replay_scale.py` check, run by `make ci-local`, fails when replay and row
-projection grow faster than linearly.
-`tests/identity/test_tracking*.py` cover every change class, partial, emptied, omitted and
-first-empty fields, records that stop appearing, identical re-deliveries, late versions, numeric
-and updated ordering, fragments, retries, interrupted versions, reruns after a merge, mapping
-inputs and replay checks. `tests/integration/test_identity_tracking.py` tracks a delivery sequence
-through PostgreSQL after a rolled-back first attempt, checks current claims, confirmations,
-`last_seen` and change-set rows, and compares identity rows after a schema drop and rebuild.
-`tests/identity/test_lineage*.py` check complete chains to archive record IDs for every fixture
-object, a late version and an omitted field through the selected fact, a fragment claim after a
-split, a merged ID against its survivor, a partial update with a sighting, a two-source conflict,
-split successors, withheld claims, facts, excerpts, attributes and match features, qualified and
-ambiguous identifiers, reported gaps, and the CLI refusals before any database access.
-`tests/e2e/test_lineage_cli.py` compares four lookups with the
-[English lineage goldens](../../../tests/e2e/fixtures/lineage-cli.json).
+It also refuses a lifecycle mutation while a match batch is incomplete. `tests/identity/test_replay_scale.py`
+fails when [replay or row projection](#replay-and-projection-scale-check) grows faster than the
+history. `tests/identity/test_tracking*.py` cover every change class,
+partial, emptied, omitted and first-empty fields, records that stop appearing, identical
+re-deliveries, late versions, numeric and updated ordering, fragments, retries, interrupted
+versions, reruns after a merge, mapping inputs and replay checks.
+`tests/integration/test_identity_tracking.py` tracks a delivery sequence through PostgreSQL after a
+rolled-back first attempt, checks current claims, confirmations, `last_seen` and change-set rows,
+and compares identity rows after a schema drop and rebuild. `tests/identity/test_lineage*.py` check
+complete chains to archive record IDs for every fixture object, a late version and an omitted field
+through the selected fact, a fragment claim after a split, a merged ID against its survivor, a
+partial update with a sighting, a two-source conflict, split successors, withheld claims, facts,
+excerpts, attributes and match features, qualified and ambiguous identifiers, reported gaps, and the
+CLI refusals before any database access. `tests/e2e/test_lineage_cli.py` compares four lookups with
+the [English lineage goldens](../../../tests/e2e/fixtures/lineage-cli.json).
 `tests/integration/test_lineage_cli.py` stores the same fixture in PostgreSQL and checks that the
 CLI matches the text goldens and structured results through a read-only transaction.
 `tests/integration/test_tracked_claim_projection.py` rolls back a fragment write, reviews the
 parent's split, retries the delivery, and refreshes the successor's fact and lineage in the same
-database.
-`make model-baseline` now includes identity history before SATCOM import and compares every
-registered column after two rebuilds. Run `make ci` and `make test-integration` against local
-PostGIS. The integration suite times warmed PostgreSQL submits against 5,000 and 50,000 synthetic
-organizations and compares incremental writes to two rebuilds after database drops. It covers
-untouched rows, SQL prefix corruption, interrupted writes, retries and concurrent writers. See the
-[incremental writes record](../records/0048-object-identity-identity-incremental-writes.md) for
+database. `make model-baseline` now includes identity history before SATCOM import and compares
+every registered column after two rebuilds. Run `make ci` and `make test-integration` against local
+PostGIS. `tests/integration/test_identity_write_scale.py` measures warm submits after committed
+loads of 5,000 and 50,000 synthetic organizations. It prepares the observation and profile first. An
+ordinary warm submit logs elapsed and client CPU time. Core placement affects both and timing alone
+cannot isolate a change in work.
+
+The heavy test compares the largest count at 50,000 with the smallest at 5,000 across five submits
+before and five after an explicit `ANALYZE`. Statements, scans, rows, KN steps, history elements and
+bytes read must not increase. Blocks can grow up to twice with index depth. The regular test at 500
+and 1,500 objects plants a table scan, replay, event copy and journal file read, measuring each
+above an ordinary write of its size. It also checks rejection of a second connection and a native
+Pydantic read of the full history.
+
+The counters cover the submitting thread, its guarded cached state and the caller's PostgreSQL
+transaction. They require Linux `/proc/thread-self/io` and a free `sys.monitoring` slot. The file
+count includes other reads on the thread. Proxies preserve bounded lookups and expose traversal.
+Unsupported native consumers can fail on the proxy. Sets, containers inside a large mapping, other
+processes, independent engines, `mmap` and database work without table reads remain outside this
+check. Aggregate counts can hide offsetting changes. See the
+[failure guide](../../guide/development.md#a-work-count-test-fails) and
+[write scale record](../records/0143-object-identity-identity-write-scale-variance.md).
+
+`tests/integration/test_identity_reference_check.py` counts the scans and index entries of one
+submit's reference check at 2,000 and 50,000 objects, after the session cached its plans on a small
+registry, and checks that a dangling reference is refused inside the submit. The suite also compares
+incremental writes to two rebuilds after database drops. It covers untouched rows, SQL prefix
+corruption, interrupted writes, retries and concurrent writers. See the
+[incremental writes record](../records/0048-object-identity-identity-incremental-writes.md) and the
+[reference check record](../records/0136-object-identity-identity-reference-check-scale.md) for
 commands and measurements. `make ci-local` also includes the local SKOS gate.
+
+### Replay and projection scale check
+
+`tests/identity/test_replay_scale.py` counts the work of replay and of row projection separately, for
+histories of 400 and 1,600 records (2,800 and 11,200 events). In each phase the KN steps and the
+elements read must stay below eight times those of the small history. Linear work gives four times,
+and one pass over the history per event about sixteen. The counts do not depend on CPU speed or core
+placement. The elements are the entries read or moved in the input, in the list and mapping fields
+of the state from its creation, in collections stored in those mappings, and in the projected rows.
+
+The check fails when the input or a projected collection is not read completely, when code replaces
+a watched collection with a plain one, when two measurements of a history differ, or when the rows
+differ from an unobserved projection. The projection builds the redirect rows once as a new list, and
+those are not watched. Native work on sets, on a list inside a record or object of the state, or on a
+collection that a function builds for itself, is not counted either.
+
+The full size is a `heavy` check, run by `make ci-release`. `make ci` runs the same measurement with
+25 and 100 records. It plants scans and native bulk copies in each phase and requires that only the
+planted phase fails, and that a fixed amount of extra work per event passes. See the
+[replay scale record](../records/0145-object-identity-replay-scale-variance.md).
 
 ## Known limitations
 
@@ -496,7 +563,12 @@ These are accepted or scheduled findings of the
 the [object identity audit](../records/0049-object-identity-object-identity-implementation-audit.md#findings)
 and the [evidence model audit](../records/0053-evidence-model-evidence-model-implementation-audit.md#findings).
 
-- A new `Journal` instance or a write by another instance requires full file validation. The
+- The test proxy for a large mapping compares entries in its own insertion order. A plain dictionary
+  on the left may use another order and stop earlier. The warm submit uses keyed lookups. Revisit
+  this limitation if a write compares whole mappings or the counter flags a mapping comparison.
+- A new `Journal` instance or a write by another instance requires full file validation. It takes
+  about 1.4 s at 5,000 objects and 13 s at 50,000, once in each command that writes identity.
+  Reopen this when an operator command or a scheduled import at registry scale is too slow. The
   first scored request for each field and normalizer builds its blocking index. Broad blocking
   keys and long attribute histories can still produce expensive candidate sets. Reviewed history
   still validates and checks its decision projection when a write runs.

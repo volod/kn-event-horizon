@@ -145,3 +145,11 @@ def test_invalid_task_prerequisites_are_reported(
     root = write_project(tmp_path, plan=plan_with(required, optional))
 
     assert any(expected in finding for finding in integrity_findings(root))
+
+
+def test_a_task_can_only_ask_for_a_strong_computer(tmp_path: Path) -> None:
+    block = task_block().replace("- Agent status:", "- Host: {}\n- Agent status:")
+    healthy = write_project(tmp_path / "strong", plan=plan_with(block.replace("{}", "STRONG")))
+    assert integrity_findings(healthy) == []
+    unknown = write_project(tmp_path / "unknown", plan=plan_with(block.replace("{}", "weak")))
+    assert any("Host can only be STRONG" in finding for finding in integrity_findings(unknown))

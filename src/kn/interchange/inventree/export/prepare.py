@@ -81,6 +81,7 @@ def plan_export(
         "plan_id": plan.plan_id,
         "requests": plan.estimate["total"],
         "status": "planned",
+        "undecided": len(plan.undecided),
     }
 
 

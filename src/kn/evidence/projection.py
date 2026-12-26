@@ -1,4 +1,4 @@
-"""Canonical fact projection: subjects under survivors, knowledge-time versions and writes.
+"""Canonical fact projection: subjects under survivors, and knowledge-time versions.
 
 Claims about a merged object are selected under its survivor. Claims about a split object can
 follow a source link to one successor.
@@ -6,8 +6,7 @@ An emptied claim states no value under any condition set, so it joins its predec
 A claim superseded by a claim of another subject, such as a correction of its conditions, leaves
 selection when its successor is recorded (`successors`).
 `history` replays selection at every recorded claim time and every time a decision about its
-claims changes, so its versions depend only on stored data. `write` stores them idempotently and
-closes replaced versions.
+claims changes, so its versions depend only on stored data. `kn.evidence.fact_store` stores them.
 """
 
 from collections.abc import Callable, Collection, Iterable, Mapping
@@ -16,9 +15,6 @@ from datetime import datetime, timedelta
 from itertools import chain
 from typing import Self
 
-import sqlalchemy as sa
-from sqlalchemy.engine import Connection
-
 from kn.evidence.facts import CanonicalFact, SelectionOutcome
 from kn.evidence.model import Claim
 from kn.evidence.origins import origin_times
@@ -26,7 +22,6 @@ from kn.evidence.policy import UpdatePolicy
 from kn.evidence.ranking import Context, Resolve, Reviews, ReviewSnapshot
 from kn.evidence.records import Record
 from kn.evidence.selection import Selection, Subject, select
-from kn.evidence.store import evidence_tables, record
 
 type SplitOwner = Callable[[str, str, tuple[str, ...]], str | None]
 
@@ -207,34 +202,3 @@ def stale(fact: CanonicalFact, policy: UpdatePolicy, at: datetime) -> timedelta 
         return None
     age = at - observed
     return age if policy.freshness_seconds and age > limit else None
-
-
-def write(
-    connection: Connection,
-    versions: Iterable[Version],
-    tables: Mapping[str, sa.Table] | None = None,
-) -> int:
-    """Store versions, items and outcomes; set each stored version's knowledge end.
-
-    A stored version of the same fact that this history does not contain refuses the write:
-    the projection is rebuilt from claims and decisions, never patched by hand.
-    """
-    tables = tables or evidence_tables()
-    facts = tables["canonical_facts"]
-    ordered = list(versions)
-    added = 0
-    with connection.begin_nested():
-        expected = {version.fact.key: version.fact.knowledge_to for version in ordered}
-        keys = {version.fact.fact_key for version in ordered}
-        query = sa.select(facts.c.fact_version_id).where(facts.c.fact_key.in_(keys))
-        stored: set[str] = set(connection.execute(query).scalars())
-        unknown = sorted(stored - set(expected))
-        if unknown:
-            raise ValueError(f"stored fact versions differ from the projection: {unknown[0]}")
-        for key, end in expected.items():
-            connection.execute(
-                sa.update(facts).where(facts.c.fact_version_id == key).values(knowledge_to=end)
-            )
-        for version in ordered:
-            added += record(connection, version.records, tables)
-    return added

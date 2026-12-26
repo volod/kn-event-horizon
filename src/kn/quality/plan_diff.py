@@ -7,9 +7,9 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
-from kn.quality.plan_brief import RECORDS_DIR
 from kn.quality.plan_integrity import PLAN_DOC
 from kn.quality.plan_model import Task, parse_tasks
+from kn.quality.record_index import RECORDS_DIR
 
 DEFAULT_BRANCH = "main"
 

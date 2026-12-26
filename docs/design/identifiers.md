@@ -63,19 +63,25 @@ rounds, described under [identifying decimals](../impl/current/data-contracts.md
 
 ## Meaning independent of keys
 
-No KN decision compares keys, directly or indirectly. These current uses decide meaning from keys
-and are replaced by `key-independent-tie-breaks`:
+No KN decision compares keys, directly or indirectly. A key only fixes the order of output. Evidence,
+supply, review and identity code decide ties by these rules:
 
-| Code | Use of the key |
+| Decision | Rule |
 | --- | --- |
-| `src/kn/evidence/supersession.py` | Correction successor by `(recorded_at, key)` |
-| `src/kn/supply/series.py`, `src/kn/supply/declarations.py` | Current reading and declaration by `(observed_at, key)` |
-| `src/kn/evidence/candidates.py` | Candidate order ending in the claim key, used while building tolerance groups |
-| `src/kn/identity/tracking/writer.py` | Preceding claim by `ORDER BY claim_key LIMIT 1` |
-| `src/kn/identity/tracking/changes.py`, `src/kn/identity/tracking/delivery.py` | Version order by text, with the fetch ID as the fallback version |
+| Correction successors of one claim | Every branch head counts, and the earliest start retires the predecessor |
+| Claims of equal rank, review and data time | The declared tie-break over what the claims state, then journal position, in `src/kn/evidence/ties.py` |
+| Supply readings or declared origins at one observed time | Equal content agrees, and different content is a conflict |
+| Preceding claim of a record version | The version's only claim for the field or set member; several are refused |
+| Record versions at one time | The version text where the source declares an order, then journal position |
+| Exported statements of one field and condition set at one time | A value, then a missing reason, then an empty statement; different values, or different reasons without a value, are a reported conflict |
+| Readings of one object field under several condition sets | The reading without conditions, otherwise none; those left out are reported |
+| Statements of one field and fetch time in one package | The strongest is current; different values, or different reasons without a value, are refused |
+| Captures of one instant | Batch key, then the order of the commit in the batch |
+| Equally scored views of one match candidate | A view that disagrees on a discriminating attribute, then the compared values without KN IDs, then the record journaled first |
 
-The replaced rules are not kept. Their fixtures give the same outcomes under any key scheme, and
-those outcomes are the key-independent baseline that `compact-key-adoption` compares against.
+The fixtures in the `test_*key_independence.py` files and `test_capture_order.py` give the
+same outcomes under any key scheme. Those outcomes are the key-independent baseline that
+`compact-key-adoption` compares against.
 
 ## PostgreSQL
 
@@ -128,9 +134,11 @@ Physical choices beyond that are gated by measurement:
 - **Fetch ledger.** The Parquet fetch ledger stores record and fetch IDs as unannotated 16-byte
   fixed values and digests as 32-byte fixed values. They replace the text columns, and
   `kn raw reindex` rebuilds the ledger from the archive. Archive-only and ledger-backed replay agree.
-- **Replay order.** Archive and ledger replay order by `(fetched_at, fetch_id)` today. Archive IDs
-  never decide precedence, partition ranges, or winners, so replay uses a declared capture order
-  with explicit tie handling.
+- **Replay order.** Archive and ledger replay order by capture time, then batch key, then the order
+  of the commit in the batch. A rebuild
+  replays batches of different sources in the order in which the identity journal recorded their
+  loads, and batches of one source at one instant too. It reports such batches when the journal does
+  not name them. Archive IDs never decide precedence, partition ranges, or winners.
 - **Iceberg.** An Iceberg table, when KN adopts one, follows the specification's storage profile and
   lake publication protocol. Keys use `uuid` once the engine matrix passes, otherwise unannotated
   `fixed[16]`. Archive IDs are `fixed[16]`, digests are `fixed[32]`, and the content key is the
@@ -171,8 +179,8 @@ The deployment's identity journal is the single minting authority for KN IDs. It
 milliseconds by exact integer arithmetic from the declared UTC minting instant and refuses negative
 or unrepresentable values. It never reuses an issued ID and keeps IDs from one millisecond distinct.
 No order or decision depends on UUIDv7 order; the journal's durable sequence defines event order.
-`new_id` in `src/kn/identity/journal.py` multiplies a float, which turns 1.001 s into 1000 ms and a
-pre-1970 instant into 0. `uuid7-integer-timestamp` fixes it, and every minted ID keeps its value.
+Every minted ID keeps its value. See
+[durable journal and minting](../impl/current/object-identity.md#durable-journal-and-minting).
 
 Two KN nodes derive equal content keys only when the full canonical identifying input is equal,
 including embedded KN IDs, source identities, provenance, and identifying instants. Independently
@@ -220,7 +228,7 @@ the specification that KN owns, to tests.
 | Two `NUMERIC(38,18)` values that differ in the 38th digit | Different keys |
 | Two corrections recorded at the same instant | The declared rule or an explicit conflict decides, never the key |
 | Values `0, 1, 2` with tolerance 1 in candidate grouping | Grouping invariant under key substitution |
-| A preceding claim chosen by key order | Replaced by a declared rule |
+| Several claims of one record version for one field | Refused by name; no key order picks one |
 | Two KN IDs merged | Claim keys keep the KN ID they were derived with; reads follow the redirect |
 | Evidence withdrawn, then the same content captured again | The new capture derives its own keys and stays ineligible until every applicable suppression scope allows it |
 | A purged claim without full content | Keeps its stored key; no other key is derived from it |

@@ -9,7 +9,7 @@ from sqlalchemy.engine import Connection
 
 from kn.contracts import Contract
 from kn.db.governance import deployment, upgrade, verify
-from kn.db.platform import SCHEMAS, apply_platform
+from kn.db.platform import SCHEMAS, apply_platform, lock_platform, lock_tables
 from kn.db.seeds import load_reviewed_seeds
 from kn.db.verification import verify_compiled_catalog
 from kn.engine.replay import replay_archive
@@ -67,11 +67,14 @@ def rebuild(
     directory = rebuild_data_dir(data_dir)
     # All schemas form one group: references and the Alembic marker cannot become partial.
     with connection.begin_nested():
-        apply_platform(connection)
+        # Every session takes its locks in this order: a source run holds the platform lock when it
+        # takes the identity lock, and a writer holds the identity or review lock when it writes.
+        lock_platform(connection)
         identity_lock(connection)
         review_lock(connection)
-        _drop_schemas(connection)
-        upgrade(connection, deployed)
+        lock_tables(connection)
+        apply_platform(connection)
+        _recreate_schemas(connection, deployed)
         restored_ids: frozenset[str] = frozenset()
         if any(contract.contract_id == "kn.core.identity" for contract in deployed):
             identity = replay_identity(connection, Journal(directory))
@@ -85,9 +88,19 @@ def rebuild(
         if "kn.core.interchange" in contract_ids:
             _replay_exchange(connection, directory)
         report = _replay_reviews(connection, deployed, directory, restored_ids)
-        verify(connection, deployed)
-        verify_compiled_catalog(connection, deployed)
+        _verify_schemas(connection, deployed)
         return report
+
+
+def _recreate_schemas(connection: Connection, deployed: Sequence[Contract]) -> None:
+    """Tests replace this step and `_verify_schemas` (tests/integration/fast_rebuild.py)."""
+    _drop_schemas(connection)
+    upgrade(connection, deployed)
+
+
+def _verify_schemas(connection: Connection, deployed: Sequence[Contract]) -> None:
+    verify(connection, deployed)
+    verify_compiled_catalog(connection, deployed)
 
 
 def _replay_reviews(

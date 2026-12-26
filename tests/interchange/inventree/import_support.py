@@ -2,7 +2,6 @@
 
 import json
 import logging
-from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -23,8 +22,7 @@ from kn.interchange.ledger.model import LedgerRows
 from kn.interchange.sync.fold import fold
 from kn.interchange.sync.journal import Journal
 from kn.sources.ranks import Override
-from tests.integration.harness import ROOT, IntegrationDatabase
-from tests.integration.worker_databases import scratch_database
+from tests.integration.harness import ROOT
 from tests.interchange.inventree.instance_site import TOKEN, InstanceSite
 from tests.sources.lifecycle_support import EVIDENCE, stage_project_root, stage_registry
 
@@ -154,21 +152,14 @@ def instance_site(monkeypatch: pytest.MonkeyPatch) -> InstanceSite:
 
 @pytest.fixture
 def import_engine(
-    integration_database: IntegrationDatabase,
+    committed_engine: sa.Engine,
     instance_profile: ProfileFile,
     monkeypatch: pytest.MonkeyPatch,
-) -> Iterator[sa.Engine]:
-    """A governed database that holds the catalogue entry of the scripted instance."""
-    with scratch_database(integration_database, "inventree") as name:
-        engine = sa.create_engine(
-            "postgresql+psycopg://", creator=lambda: integration_database.connect(dbname=name)
-        )
-        monkeypatch.setattr(runner, "engine_from_env", lambda: engine)
-        try:
-            rebuild_all(engine, instance_profile.data_dir)
-            yield engine
-        finally:
-            engine.dispose()
+) -> sa.Engine:
+    """The database with the catalogue entry of the scripted instance."""
+    monkeypatch.setattr(runner, "engine_from_env", lambda: committed_engine)
+    rebuild_all(committed_engine, instance_profile.data_dir)
+    return committed_engine
 
 
 def rebuild_all(engine: sa.Engine, data_dir: Path) -> None:

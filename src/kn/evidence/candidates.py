@@ -1,24 +1,24 @@
 """Candidate values: claims that agree within tolerance, ranked so repetition never adds rank.
 
-Every order here is total over claim content and ends in the claim key, so the input order of
-claims never changes a result. A candidate ranks by its best supporting claim. Its claims agree
-pairwise: agreement within a tolerance is not transitive, so two claims that differ by more than
-the tolerance never support one candidate, whichever claims lie between them.
+Every order here reads claim content and ends in the declared tie-break (`kn.evidence.ties`), so
+neither a claim key nor the input order of claims changes a result. A candidate ranks by its best
+supporting claim. Its claims agree pairwise: agreement within a tolerance is not transitive, so two
+claims that differ by more than the tolerance never support one candidate, whichever claims lie
+between them.
 """
 
 from collections.abc import Iterable
 from dataclasses import dataclass, field
-from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 from kn.contracts.model import within_tolerance
 from kn.evidence.origins import Origins, independent_origins
 from kn.evidence.policy import EVIDENCE_ORDER, RANK_ORDER, UpdatePolicy
 from kn.evidence.ranking import Assessed
+from kn.evidence.ties import declared_order, newest
 from kn.evidence.values import NumberValue, Value
 from kn.evidence.vocabulary import Criterion
 
-EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 type Strength = tuple[int, ...]
 
 
@@ -76,18 +76,13 @@ def strength(item: Assessed, policy: UpdatePolicy) -> Strength:
     return tuple(position[name] for name in _named(policy))
 
 
-def newest(time: datetime | None) -> tuple[bool, timedelta]:
-    """Newer first; an unknown time sorts last."""
-    return (time is None, timedelta(0) if time is None else EPOCH - time)
-
-
 def order(item: Assessed, policy: UpdatePolicy) -> tuple[object, ...]:
     """Claim order within the mode; at equal strength a reviewed claim represents its value."""
     recency = newest(item.criteria.data_time)
     unreviewed = not item.reviewed
     if policy.mode == "latest_observed":
-        return (recency, strength(item, policy), unreviewed, item.key)
-    return (strength(item, policy), unreviewed, recency, item.key)
+        return (recency, strength(item, policy), unreviewed, declared_order(item))
+    return (strength(item, policy), unreviewed, recency, declared_order(item))
 
 
 def group(

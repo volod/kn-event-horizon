@@ -114,7 +114,8 @@ def current_attributes(
     """Latest readings of each candidate, one view per contributing source record.
 
     Merged and linked records keep their own evidence, so one record's newer reading never hides
-    another record's. Readings recorded without a source record form one view of their own.
+    another record's. Readings recorded without a source record form one view of their own. The views
+    follow the first reading that each record contributed to the journal.
     """
     readings = _latest_readings(state, candidates, at)
     views: dict[str, dict[RecordKey | None, View]] = defaultdict(dict)
@@ -122,10 +123,7 @@ def current_attributes(
         view = views[kn_id].setdefault(origin, {})
         if len(values) == 1:
             (view[field_id],) = values
-    return {
-        kn_id: tuple(view for _, view in sorted(by_origin.items(), key=_origin_order))
-        for kn_id, by_origin in views.items()
-    }
+    return {kn_id: tuple(by_origin.values()) for kn_id, by_origin in views.items()}
 
 
 def _latest_readings(state: State, candidates: Iterable[str], at: datetime) -> Readings:
@@ -135,7 +133,8 @@ def _latest_readings(state: State, candidates: Iterable[str], at: datetime) -> R
     contributes its earliest one, so an older observation that arrives late still finds it.
     """
     readings: Readings = {}
-    for item in (holding for key in candidates for holding in state.owned(key).values()):
+    held = (holding for key in candidates for holding in state.owned(key).values())
+    for item in sorted(held, key=lambda holding: holding.event.sequence):
         payload, when = item.event.payload, item.event.occurred_at
         if not isinstance(payload, Attribute):
             continue
@@ -147,8 +146,3 @@ def _latest_readings(state: State, candidates: Iterable[str], at: datetime) -> R
         elif distance == closest[0]:
             closest[1].add(payload.original)
     return readings
-
-
-def _origin_order(item: tuple[RecordKey | None, View]) -> tuple[bool, RecordKey]:
-    origin = item[0]
-    return origin is not None, origin or ("", "")

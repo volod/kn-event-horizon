@@ -9,6 +9,7 @@ from kn.contracts.model import canonical
 from kn.interchange.errors import InterchangeError, problem
 from kn.interchange.evolution.model import parse_version
 from kn.interchange.import_model import FORBIDDEN, PACKAGE_CODE, OpenedPackage
+from kn.interchange.import_order import refuse_ties
 from kn.interchange.model import (
     CONTRACT_VERSION,
     EXCLUSION_REASONS,
@@ -47,6 +48,7 @@ def open_package(payload: bytes, contract: InterchangeContract) -> OpenedPackage
             raise InterchangeError([problem(("class",), "reference", "use a known class")])
         validate(record, name, contract)
     unique_objects(prepared)
+    refuse_ties(prepared, contract)
     _rights(manifest, prepared)
     _lifecycle(prepared)
     return OpenedPackage(manifest, prepared, extensions)

@@ -10,7 +10,7 @@ from sqlalchemy.engine import Connection
 from kn.contracts import Contract, load_contract
 from kn.contracts.schemas import RESOURCES
 from kn.contracts.sqlalchemy import metadata
-from kn.db.statements import SetConstraints
+from kn.db.statements import DiscardPlans, SetConstraints
 from kn.identity.checkpoint import advance, prefix
 from kn.identity.journal import Journal, LockedJournal
 from kn.identity.lifecycle_reviews import restore
@@ -137,5 +137,8 @@ def _check_references(connection: Connection, model: sa.MetaData) -> None:
             for item in table.foreign_key_constraints
         )
     )
+    # PostgreSQL caches the plan of each foreign key check for the session. One made while a
+    # referenced table filled a page scans that table, however large it has grown since.
+    connection.execute(DiscardPlans())
     connection.execute(SetConstraints("identity", names, deferred=False))
     connection.execute(SetConstraints("identity", names, deferred=True))

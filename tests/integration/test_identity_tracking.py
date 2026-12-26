@@ -46,11 +46,10 @@ def _count(connection: Connection, table: sa.Table) -> int:
 
 
 def test_partial_updates_claim_confirm_and_survive_rollback_and_rebuild(
-    rebuild_connection: Connection, tmp_path: Path
+    seeded_connection: Connection, tmp_path: Path
 ) -> None:
-    connection = rebuild_connection
+    connection = seeded_connection
     journal = Journal(tmp_path)
-    rebuild(connection, data_dir=tmp_path)
     link(journal, RECORD)
     other = RECORD.model_copy(update={"key": "OFFER-00043"})
     link(journal, other)
@@ -107,3 +106,18 @@ def test_partial_updates_claim_confirm_and_survive_rollback_and_rebuild(
     rebuild(connection, data_dir=tmp_path)
     after = _snapshot(connection, [store.contract()])
     assert after == {key: value for key, value in before.items() if key in after}
+
+
+def test_a_version_with_two_claims_for_one_field_is_refused_before_the_journal_changes(
+    seeded_connection: Connection, tmp_path: Path
+) -> None:
+    connection, journal = seeded_connection, Journal(tmp_path)
+    link(journal, RECORD)
+    _track(connection, journal, delivery(price("1.20"), fetch=1))
+    status = evidence_tables()["claim_evidence_status"]
+    row = dict(connection.execute(sa.select(status)).mappings().one())
+    connection.execute(status.insert(), {**row, "claim_key": "0" * 64})
+    count = len(journal.read())
+    with pytest.raises(ValueError, match=f"several claims for {PRICE}"):
+        _track(connection, journal, delivery(price("1.25"), fetch=2))
+    assert len(journal.read()) == count

@@ -8,6 +8,7 @@ from typing import Union, get_args, get_origin
 
 from kn.contracts.model import canonical
 from kn.evidence.lineage import instant
+from kn.instants import utc
 from kn.interchange.ledger.model import (
     Approval,
     Binding,
@@ -22,7 +23,6 @@ from kn.interchange.ledger.model import (
     Verification,
 )
 from kn.interchange.sync.model import Intent, StoredClaim
-from kn.review.model import utc
 
 _INVALID = "invalid exchange ledger; restore before appending"
 _UNIONS = (Union, types.UnionType)

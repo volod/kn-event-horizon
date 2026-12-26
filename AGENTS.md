@@ -41,11 +41,34 @@ Tool-specific files contain only integration-specific routing.
 
 - Add or update tests with every behavior change. A bug fix includes a failing regression case.
 - Keep tests deterministic and network-free unless a task explicitly declares an external run.
-- `make ci` is the required gate: format check, lint, typing, tests, complexity, shell lint,
+- Before merge, `make ci` checks format, lint, typing, tests, complexity, shell scripts,
   Markdown lint, documentation links, and spec-plan integrity.
 - GitHub Actions runs only `make ci-github`: lightweight unit tests without a service endpoint,
   large memory, or a long run time. Mark tests that need those `integration` or `heavy`; they run
-  locally with `make ci-local`, which also meets a plan gate that names CI for them.
+  locally. `make ci-local` meets a plan gate that names CI for `integration` tests, and
+  `make ci-release` one for `heavy` tests.
+- Check the computer before database or heavy tests: `free -g`, and the containers that run. The test
+  targets size themselves to the free memory, run heavy tests one at a time below 24 GiB of total
+  memory, and refuse to start without memory for one worker. Do not raise `PYTEST_WORKERS` to get
+  past this, and do not run two database or heavy test commands at once on such a computer.
+- During editing, run the smallest check for the failure. Finish with `make ci-task` and every named
+  acceptance gate. Include the regression and the smallest real transaction or recovery check for
+  changes that can corrupt data, even if the selector misses it. Widen uncertain impact.
+- Run `make ci-local` at group audits, before merging shared storage, format or privilege changes,
+  and before depending on an unfinished group. Reuse a recorded pass only for identical tested
+  inputs. Task counts do not schedule tests.
+- Keep one direct check per meaningful failure. Add another level only for a distinct risk.
+  Before removing coverage, name the surviving assertion and show it catches the defect.
+- Run changed heavy tests separately when the task selection did not run them. Use
+  `make test-heavy TESTS=<path>` for a specific file. Run `make ci-release` before release and
+  honor any earlier explicit gates. Skips cannot certify required behavior.
+- The group gate includes the isolated recovery history. Use scripted InvenTree inputs for mapping
+  and `make test-inventree` for adapter groups, compatibility, access or write changes. Use only
+  disposable pinned services during development. Reserve real-instance reads for release review.
+- Prefer a unit test. Add a database test only for behavior that needs PostgreSQL, and extend an
+  existing one before writing another. Follow the
+  [database test rules](docs/guide/development.md#database-tests).
+- On a weak computer (below 24 GiB) do not start a task marked `Host: STRONG` without asking.
 - `make quality` adds coverage and a package build. Fix findings at their source; do not
   weaken checks to fit new code.
 - Use `make format` to apply formatting. `make lint-md` and `make ci` first wrap long paragraphs in
@@ -84,7 +107,7 @@ Tool-specific files contain only integration-specific routing.
   recorded drop before the task closes.
 - When research closes negative, add its section to the
   [closed-research register](docs/impl/future-research.md) in the same change.
-- Run relevant tests and `make ci`. Report failures and skipped gates explicitly. Leave unresolved
+- Run the relevant gates above. Report failures and skipped gates explicitly. Leave unresolved
   acceptance work open.
 - Inspect `git diff --check` and `git status --short`. Clean up temporary resources you started and
   preserve runtime evidence under `DATA_DIR`.

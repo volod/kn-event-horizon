@@ -145,15 +145,16 @@ def fixed(candidates: list[Candidate], reviews: Reviews) -> Plan:
 
 
 def _holders(candidates: list[Candidate], reviews: Reviews) -> list[Candidate]:
-    """The candidates that tie for holding the value: the latest review, else the first time."""
+    """The candidates that tie for holding the value: the latest review, else the first time.
+
+    They keep the candidates' rank order, so a tie shows the same claims under any key.
+    """
     accepted = [(time, c) for c in candidates if (time := _settled_at(c, reviews)) is not None]
     if accepted:
         latest = max(time for time, _ in accepted)
-        tied = [candidate for time, candidate in accepted if time == latest]
-    else:
-        earliest = min(_first(candidate) for candidate in candidates)
-        tied = [candidate for candidate in candidates if _first(candidate) == earliest]
-    return sorted(tied, key=lambda candidate: candidate.best.key)
+        return [candidate for time, candidate in accepted if time == latest]
+    earliest = min(_first(candidate) for candidate in candidates)
+    return [candidate for candidate in candidates if _first(candidate) == earliest]
 
 
 def _unheld(tied: list[Candidate], candidates: list[Candidate]) -> Plan:

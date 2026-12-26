@@ -107,7 +107,7 @@ def test_reindex_requires_explicit_index_and_resolves_dotenv(
     assert result.returncode == 0
     assert json.loads(result.stderr) == {
         "status": "reindexed",
-        "schema_version": 1,
+        "schema_version": 2,
         "partitions": 1,
         "covered_captures": 1,
         "published_retained": 1,

@@ -6,12 +6,14 @@ from difflib import get_close_matches
 from pathlib import Path
 
 from kn.quality.doc_links import link_targets
+from kn.quality.full_suite import FULL_SUITE_COMMAND, is_covered
+from kn.quality.host import is_weak, total_memory
 from kn.quality.markdown_sections import Section, read_sections
 from kn.quality.plan_dependencies import prerequisites
 from kn.quality.plan_integrity import PLAN_DOC, SPEC_DOC, integrity_findings
 from kn.quality.plan_model import PLAN_SECTION, Task, read_tasks
+from kn.quality.record_index import RECORDS_DIR, next_sequence, record_sequences
 
-RECORDS_DIR = Path("docs/impl/records")
 SPEC_TEXT_LIMIT = 10_000
 """Characters above which a specification section with subsections is outlined, not printed."""
 
@@ -19,7 +21,6 @@ _LANE_LEVEL = 2
 _GROUP_LEVEL = 3
 _TASK_LEVEL = 4
 _SERVES_FIELD = re.compile(r"^- Serves:[^\n]*(?:\n  [^\n]+)*", re.MULTILINE)
-_RECORD_NUMBER = re.compile(r"^(\d{4})-.+\.md$")
 
 
 class UnknownTaskError(LookupError):
@@ -157,18 +158,32 @@ def _links_block(root: Path, targets: list[str]) -> str:
 
 
 def _record_block(root: Path, task: Task) -> str:
-    directory = root / RECORDS_DIR
-    names = sorted(path.name for path in directory.glob("*.md")) if directory.is_dir() else []
-    numbered = {name: match for name in names if (match := _RECORD_NUMBER.match(name))}
     suffix = f"-{task.serves or task.group}-{task.identifier}.md"
-    existing = [name for name in numbered if name[4:] == suffix]
+    existing = [name for name in record_sequences(root) if name[4:] == suffix]
     if existing:
         return f"## Task record\n\nContinue the existing record: {RECORDS_DIR / existing[-1]}"
-    number = max((int(match.group(1)) for match in numbered.values()), default=0) + 1
-    return f"## Task record\n\nNext unused name: {RECORDS_DIR / f'{number:04d}{suffix}'}"
+    return f"## Task record\n\nNext unused name: {RECORDS_DIR / (next_sequence(root) + suffix)}"
 
 
-def task_brief(project_root: Path, identifier: str) -> str:
+def _test_block(root: Path, task: Task, data_dir: Path | None) -> str:
+    """Say which test runs the task needs beyond the checks of its own change."""
+    lines = []
+    if task.is_group_audit:
+        lines.append(f"- This audit needs a pass of the full suite: `{FULL_SUITE_COMMAND}`.")
+        if is_covered(root, data_dir):
+            lines.append(
+                "- The recorded pass covers the current content. Repeat it after a change."
+            )
+    else:
+        lines.append("- `make ci-task` during and after the task.")
+    if task.needs_strong_host and is_weak(total_memory()):
+        lines.append(
+            "- This task needs a strong computer, and this one is weak. Ask before starting."
+        )
+    return "\n".join(["## Test runs", "", *lines])
+
+
+def task_brief(project_root: Path, identifier: str, data_dir: Path | None = None) -> str:
     """Render one open task, its scheduling context, and its specification section.
 
     Raises:
@@ -196,5 +211,6 @@ def task_brief(project_root: Path, identifier: str) -> str:
         _specification_block(root, specification),
         _links_block(root, others),
         _record_block(root, task),
+        _test_block(root, task, data_dir),
     ]
     return "\n\n".join(blocks)

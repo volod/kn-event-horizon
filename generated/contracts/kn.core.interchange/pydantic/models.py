@@ -7,19 +7,34 @@ import typing as _kn_typing
 import pydantic as _kn_pydantic
 
 
+def _kn_instant(value: _kn_datetime.datetime) -> _kn_datetime.datetime:
+    try:
+        value.astimezone(_kn_datetime.UTC)
+    except OverflowError:
+        raise ValueError(
+            'the UTC value of this timestamp is outside the calendar'
+        ) from None
+    return value
+
+
+_KnInstant = _kn_typing.Annotated[
+    _kn_pydantic.AwareDatetime, _kn_pydantic.AfterValidator(_kn_instant)
+]
+
+
 class Approvals(_kn_pydantic.BaseModel):
     model_config = _kn_pydantic.ConfigDict(extra='forbid', strict=True)
     approval_id: _kn_builtins.str = _kn_pydantic.Field(alias='approval_id', description='Deterministic approval id', json_schema_extra={'x-kn': {'fieldId': 'interchange.approvals.approval_id'}})
     plan_id: _kn_builtins.str = _kn_pydantic.Field(alias='plan_id', description='Plan this decision covers', json_schema_extra={'x-kn': {'fieldId': 'interchange.approvals.plan_id', 'foreignKey': {'fields': ['plan_id'], 'table': 'plans', 'targetFields': ['plan_id']}}})
     decision: _kn_typing.Literal['approved', 'rejected'] = _kn_pydantic.Field(alias='decision', description='Approval decision', json_schema_extra={'x-kn': {'enum': ['approved', 'rejected'], 'fieldId': 'interchange.approvals.decision'}})
     approver: _kn_builtins.str = _kn_pydantic.Field(alias='approver', description='Synthetic approver id', json_schema_extra={'x-kn': {'fieldId': 'interchange.approvals.approver'}})
-    approved_at: _kn_pydantic.AwareDatetime = _kn_pydantic.Field(alias='approved_at', description='UTC instant of the decision', json_schema_extra={'x-kn': {'fieldId': 'interchange.approvals.approved_at'}})
+    approved_at: _KnInstant = _kn_pydantic.Field(alias='approved_at', description='UTC instant of the decision', json_schema_extra={'x-kn': {'fieldId': 'interchange.approvals.approved_at'}})
     purpose: _kn_typing.Literal['factual', 'publication', 'terminology', 'integrity', 'workflow'] = _kn_pydantic.Field(alias='purpose', description='Review purpose', json_schema_extra={'x-kn': {'enum': ['factual', 'publication', 'terminology', 'integrity', 'workflow'], 'fieldId': 'interchange.approvals.purpose'}})
     target_digest: _kn_builtins.str = _kn_pydantic.Field(alias='target_digest', description='Digest of the exact plan content', json_schema_extra={'x-kn': {'fieldId': 'interchange.approvals.target_digest'}})
     rights: _kn_typing.Literal['forbidden', 'restricted', 'permitted', 'owner_private', 'unknown'] = _kn_pydantic.Field(alias='rights', description='Rights profile of the decision', json_schema_extra={'x-kn': {'enum': ['forbidden', 'restricted', 'permitted', 'owner_private', 'unknown'], 'fieldId': 'interchange.approvals.rights'}})
     claim_key: _kn_builtins.str = _kn_pydantic.Field(alias='claim_key', description='SHA-256 claim key cited by this row', json_schema_extra={'x-kn': {'fieldId': 'interchange.approvals.claim_key'}})
     origin_uri: _kn_builtins.str = _kn_pydantic.Field(alias='origin_uri', description='Redacted origin URI with no userinfo', json_schema_extra={'x-kn': {'fieldId': 'interchange.approvals.origin_uri'}})
-    fetched_at: _kn_pydantic.AwareDatetime = _kn_pydantic.Field(alias='fetched_at', description='UTC instant the cited record was fetched', json_schema_extra={'x-kn': {'fieldId': 'interchange.approvals.fetched_at'}})
+    fetched_at: _KnInstant = _kn_pydantic.Field(alias='fetched_at', description='UTC instant the cited record was fetched', json_schema_extra={'x-kn': {'fieldId': 'interchange.approvals.fetched_at'}})
     licence: _kn_builtins.str = _kn_pydantic.Field(alias='licence', description='Licence token of the cited record', json_schema_extra={'x-kn': {'fieldId': 'interchange.approvals.licence'}})
     record_version: _kn_builtins.str = _kn_pydantic.Field(alias='record_version', description='Record version of the cited record', json_schema_extra={'x-kn': {'fieldId': 'interchange.approvals.record_version'}})
 
@@ -33,15 +48,15 @@ class Bindings(_kn_pydantic.BaseModel):
     kn_id: _kn_builtins.str = _kn_pydantic.Field(alias='kn_id', description='Subject KN ID; empty when the binding is a parameter template', json_schema_extra={'x-kn': {'fieldId': 'interchange.bindings.kn_id'}})
     series: _kn_builtins.str = _kn_pydantic.Field(alias='series', description='Observation series or template field; empty for an object', json_schema_extra={'x-kn': {'fieldId': 'interchange.bindings.series'}})
     binding_version: _kn_builtins.str = _kn_pydantic.Field(alias='binding_version', description='Binding generation', json_schema_extra={'x-kn': {'fieldId': 'interchange.bindings.binding_version'}})
-    bound_at: _kn_pydantic.AwareDatetime = _kn_pydantic.Field(alias='bound_at', description='UTC instant the binding was recorded', json_schema_extra={'x-kn': {'fieldId': 'interchange.bindings.bound_at'}})
+    bound_at: _KnInstant = _kn_pydantic.Field(alias='bound_at', description='UTC instant the binding was recorded', json_schema_extra={'x-kn': {'fieldId': 'interchange.bindings.bound_at'}})
     status: _kn_typing.Literal['active', 'redirected', 'counterpart_missing', 'closed'] = _kn_pydantic.Field(alias='status', description='Binding status', json_schema_extra={'x-kn': {'enum': ['active', 'redirected', 'counterpart_missing', 'closed'], 'fieldId': 'interchange.bindings.status'}})
     redirect_state: _kn_typing.Literal['none', 'redirect'] = _kn_pydantic.Field(alias='redirect_state', description='Redirect state', json_schema_extra={'x-kn': {'enum': ['none', 'redirect'], 'fieldId': 'interchange.bindings.redirect_state'}})
     redirect_kn_id: _kn_builtins.str | None = _kn_pydantic.Field(default=None, alias='redirect_kn_id', description='KN ID the binding redirects to', json_schema_extra={'x-kn': {'fieldId': 'interchange.bindings.redirect_kn_id'}})
-    ended_at: _kn_pydantic.AwareDatetime | None = _kn_pydantic.Field(default=None, alias='ended_at', description='UTC instant the binding closed', json_schema_extra={'x-kn': {'fieldId': 'interchange.bindings.ended_at'}})
+    ended_at: _KnInstant | None = _kn_pydantic.Field(default=None, alias='ended_at', description='UTC instant the binding closed', json_schema_extra={'x-kn': {'fieldId': 'interchange.bindings.ended_at'}})
     rights: _kn_typing.Literal['forbidden', 'restricted', 'permitted', 'owner_private', 'unknown'] = _kn_pydantic.Field(alias='rights', description='Rights profile of the binding', json_schema_extra={'x-kn': {'enum': ['forbidden', 'restricted', 'permitted', 'owner_private', 'unknown'], 'fieldId': 'interchange.bindings.rights'}})
     claim_key: _kn_builtins.str = _kn_pydantic.Field(alias='claim_key', description='SHA-256 claim key cited by this row', json_schema_extra={'x-kn': {'fieldId': 'interchange.bindings.claim_key'}})
     origin_uri: _kn_builtins.str = _kn_pydantic.Field(alias='origin_uri', description='Redacted origin URI with no userinfo', json_schema_extra={'x-kn': {'fieldId': 'interchange.bindings.origin_uri'}})
-    fetched_at: _kn_pydantic.AwareDatetime = _kn_pydantic.Field(alias='fetched_at', description='UTC instant the cited record was fetched', json_schema_extra={'x-kn': {'fieldId': 'interchange.bindings.fetched_at'}})
+    fetched_at: _KnInstant = _kn_pydantic.Field(alias='fetched_at', description='UTC instant the cited record was fetched', json_schema_extra={'x-kn': {'fieldId': 'interchange.bindings.fetched_at'}})
     licence: _kn_builtins.str = _kn_pydantic.Field(alias='licence', description='Licence token of the cited record', json_schema_extra={'x-kn': {'fieldId': 'interchange.bindings.licence'}})
     record_version: _kn_builtins.str = _kn_pydantic.Field(alias='record_version', description='Record version of the cited record', json_schema_extra={'x-kn': {'fieldId': 'interchange.bindings.record_version'}})
 
@@ -57,14 +72,14 @@ class Conflicts(_kn_pydantic.BaseModel):
     resource: _kn_builtins.str = _kn_pydantic.Field(alias='resource', description='Counterpart resource name', json_schema_extra={'x-kn': {'fieldId': 'interchange.conflicts.resource'}})
     class_id: _kn_builtins.str = _kn_pydantic.Field(alias='class_id', description='Interchange class id of the bound KN object', json_schema_extra={'x-kn': {'fieldId': 'interchange.conflicts.class_id'}})
     counterpart_key: _kn_builtins.str = _kn_pydantic.Field(alias='counterpart_key', description='Counterpart object key', json_schema_extra={'x-kn': {'fieldId': 'interchange.conflicts.counterpart_key'}})
-    opened_at: _kn_pydantic.AwareDatetime = _kn_pydantic.Field(alias='opened_at', description='UTC instant the conflict was recorded', json_schema_extra={'x-kn': {'fieldId': 'interchange.conflicts.opened_at'}})
-    resolved_at: _kn_pydantic.AwareDatetime | None = _kn_pydantic.Field(default=None, alias='resolved_at', description='UTC instant the conflict closed', json_schema_extra={'x-kn': {'fieldId': 'interchange.conflicts.resolved_at'}})
+    opened_at: _KnInstant = _kn_pydantic.Field(alias='opened_at', description='UTC instant the conflict was recorded', json_schema_extra={'x-kn': {'fieldId': 'interchange.conflicts.opened_at'}})
+    resolved_at: _KnInstant | None = _kn_pydantic.Field(default=None, alias='resolved_at', description='UTC instant the conflict closed', json_schema_extra={'x-kn': {'fieldId': 'interchange.conflicts.resolved_at'}})
     plan_id: _kn_builtins.str | None = _kn_pydantic.Field(default=None, alias='plan_id', description='Plan that recorded the conflict', json_schema_extra={'x-kn': {'fieldId': 'interchange.conflicts.plan_id', 'foreignKey': {'fields': ['plan_id'], 'table': 'plans', 'targetFields': ['plan_id']}}})
     detail_json: _kn_builtins.str = _kn_pydantic.Field(alias='detail_json', description='Canonical JSON object with no credentials', json_schema_extra={'x-kn': {'fieldId': 'interchange.conflicts.detail_json'}})
     rights: _kn_typing.Literal['forbidden', 'restricted', 'permitted', 'owner_private', 'unknown'] = _kn_pydantic.Field(alias='rights', description='Rights profile of the conflict', json_schema_extra={'x-kn': {'enum': ['forbidden', 'restricted', 'permitted', 'owner_private', 'unknown'], 'fieldId': 'interchange.conflicts.rights'}})
     claim_key: _kn_builtins.str = _kn_pydantic.Field(alias='claim_key', description='SHA-256 claim key cited by this row', json_schema_extra={'x-kn': {'fieldId': 'interchange.conflicts.claim_key'}})
     origin_uri: _kn_builtins.str = _kn_pydantic.Field(alias='origin_uri', description='Redacted origin URI with no userinfo', json_schema_extra={'x-kn': {'fieldId': 'interchange.conflicts.origin_uri'}})
-    fetched_at: _kn_pydantic.AwareDatetime = _kn_pydantic.Field(alias='fetched_at', description='UTC instant the cited record was fetched', json_schema_extra={'x-kn': {'fieldId': 'interchange.conflicts.fetched_at'}})
+    fetched_at: _KnInstant = _kn_pydantic.Field(alias='fetched_at', description='UTC instant the cited record was fetched', json_schema_extra={'x-kn': {'fieldId': 'interchange.conflicts.fetched_at'}})
     licence: _kn_builtins.str = _kn_pydantic.Field(alias='licence', description='Licence token of the cited record', json_schema_extra={'x-kn': {'fieldId': 'interchange.conflicts.licence'}})
     record_version: _kn_builtins.str = _kn_pydantic.Field(alias='record_version', description='Record version of the cited record', json_schema_extra={'x-kn': {'fieldId': 'interchange.conflicts.record_version'}})
 
@@ -115,13 +130,13 @@ class Plans(_kn_pydantic.BaseModel):
     counterpart_id: _kn_builtins.str = _kn_pydantic.Field(alias='counterpart_id', description='Counterpart instance id', json_schema_extra={'x-kn': {'fieldId': 'interchange.plans.counterpart_id'}})
     plan_version: _kn_builtins.str = _kn_pydantic.Field(alias='plan_version', description='Plan version', json_schema_extra={'x-kn': {'fieldId': 'interchange.plans.plan_version'}})
     status: _kn_typing.Literal['drafted', 'approved', 'applied', 'refused', 'superseded'] = _kn_pydantic.Field(alias='status', description='Plan status', json_schema_extra={'x-kn': {'enum': ['drafted', 'approved', 'applied', 'refused', 'superseded'], 'fieldId': 'interchange.plans.status'}})
-    created_at: _kn_pydantic.AwareDatetime = _kn_pydantic.Field(alias='created_at', description='UTC instant the plan was recorded', json_schema_extra={'x-kn': {'fieldId': 'interchange.plans.created_at'}})
+    created_at: _KnInstant = _kn_pydantic.Field(alias='created_at', description='UTC instant the plan was recorded', json_schema_extra={'x-kn': {'fieldId': 'interchange.plans.created_at'}})
     contract_version: _kn_builtins.str = _kn_pydantic.Field(alias='contract_version', description='Interchange contract version', json_schema_extra={'x-kn': {'fieldId': 'interchange.plans.contract_version'}})
     contract_digest: _kn_builtins.str = _kn_pydantic.Field(alias='contract_digest', description='Interchange contract digest', json_schema_extra={'x-kn': {'fieldId': 'interchange.plans.contract_digest'}})
     rights: _kn_typing.Literal['forbidden', 'restricted', 'permitted', 'owner_private', 'unknown'] = _kn_pydantic.Field(alias='rights', description='Rights profile of the plan', json_schema_extra={'x-kn': {'enum': ['forbidden', 'restricted', 'permitted', 'owner_private', 'unknown'], 'fieldId': 'interchange.plans.rights'}})
     claim_key: _kn_builtins.str = _kn_pydantic.Field(alias='claim_key', description='SHA-256 claim key cited by this row', json_schema_extra={'x-kn': {'fieldId': 'interchange.plans.claim_key'}})
     origin_uri: _kn_builtins.str = _kn_pydantic.Field(alias='origin_uri', description='Redacted origin URI with no userinfo', json_schema_extra={'x-kn': {'fieldId': 'interchange.plans.origin_uri'}})
-    fetched_at: _kn_pydantic.AwareDatetime = _kn_pydantic.Field(alias='fetched_at', description='UTC instant the cited record was fetched', json_schema_extra={'x-kn': {'fieldId': 'interchange.plans.fetched_at'}})
+    fetched_at: _KnInstant = _kn_pydantic.Field(alias='fetched_at', description='UTC instant the cited record was fetched', json_schema_extra={'x-kn': {'fieldId': 'interchange.plans.fetched_at'}})
     licence: _kn_builtins.str = _kn_pydantic.Field(alias='licence', description='Licence token of the cited record', json_schema_extra={'x-kn': {'fieldId': 'interchange.plans.licence'}})
     record_version: _kn_builtins.str = _kn_pydantic.Field(alias='record_version', description='Record version of the cited record', json_schema_extra={'x-kn': {'fieldId': 'interchange.plans.record_version'}})
 
@@ -159,13 +174,13 @@ class Receipts(_kn_pydantic.BaseModel):
     read_back_version: _kn_builtins.str | None = _kn_pydantic.Field(default=None, alias='read_back_version', description='read-back version', json_schema_extra={'x-kn': {'fieldId': 'interchange.receipts.read_back_version'}})
     read_back_hash: _kn_builtins.str | None = _kn_pydantic.Field(default=None, alias='read_back_hash', description='SHA-256 of the read-back value', json_schema_extra={'x-kn': {'fieldId': 'interchange.receipts.read_back_hash'}})
     read_back_value: _kn_builtins.str | None = _kn_pydantic.Field(default=None, alias='read_back_value', description='Canonical JSON read-back value', json_schema_extra={'x-kn': {'fieldId': 'interchange.receipts.read_back_value'}})
-    recorded_at: _kn_pydantic.AwareDatetime = _kn_pydantic.Field(alias='recorded_at', description='UTC instant the receipt was recorded', json_schema_extra={'x-kn': {'fieldId': 'interchange.receipts.recorded_at'}})
+    recorded_at: _KnInstant = _kn_pydantic.Field(alias='recorded_at', description='UTC instant the receipt was recorded', json_schema_extra={'x-kn': {'fieldId': 'interchange.receipts.recorded_at'}})
     rights: _kn_typing.Literal['forbidden', 'restricted', 'permitted', 'owner_private', 'unknown'] = _kn_pydantic.Field(alias='rights', description='Rights profile of the receipt', json_schema_extra={'x-kn': {'enum': ['forbidden', 'restricted', 'permitted', 'owner_private', 'unknown'], 'fieldId': 'interchange.receipts.rights'}})
     contract_version: _kn_builtins.str = _kn_pydantic.Field(alias='contract_version', description='Interchange contract version', json_schema_extra={'x-kn': {'fieldId': 'interchange.receipts.contract_version'}})
     contract_digest: _kn_builtins.str = _kn_pydantic.Field(alias='contract_digest', description='Interchange contract digest', json_schema_extra={'x-kn': {'fieldId': 'interchange.receipts.contract_digest'}})
     claim_key: _kn_builtins.str = _kn_pydantic.Field(alias='claim_key', description='SHA-256 claim key cited by this row', json_schema_extra={'x-kn': {'fieldId': 'interchange.receipts.claim_key'}})
     origin_uri: _kn_builtins.str = _kn_pydantic.Field(alias='origin_uri', description='Redacted origin URI with no userinfo', json_schema_extra={'x-kn': {'fieldId': 'interchange.receipts.origin_uri'}})
-    fetched_at: _kn_pydantic.AwareDatetime = _kn_pydantic.Field(alias='fetched_at', description='UTC instant the cited record was fetched', json_schema_extra={'x-kn': {'fieldId': 'interchange.receipts.fetched_at'}})
+    fetched_at: _KnInstant = _kn_pydantic.Field(alias='fetched_at', description='UTC instant the cited record was fetched', json_schema_extra={'x-kn': {'fieldId': 'interchange.receipts.fetched_at'}})
     licence: _kn_builtins.str = _kn_pydantic.Field(alias='licence', description='Licence token of the cited record', json_schema_extra={'x-kn': {'fieldId': 'interchange.receipts.licence'}})
     record_version: _kn_builtins.str = _kn_pydantic.Field(alias='record_version', description='Record version of the cited record', json_schema_extra={'x-kn': {'fieldId': 'interchange.receipts.record_version'}})
     verification_ref: _kn_builtins.str | None = _kn_pydantic.Field(default=None, alias='verification_ref', description='Digest of a referenced review', json_schema_extra={'x-kn': {'fieldId': 'interchange.receipts.verification_ref'}})

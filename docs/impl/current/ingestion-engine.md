@@ -54,14 +54,28 @@ reads the archive without a fetch ledger and never opens a source connection. Th
 rebuild](data-contracts/rebuild.md) describes its transaction and deployment guard.
 
 After replaying identity history, loading reviewed seeds and restoring withdrawal receipts, the
-engine walks retained captures by capture time and fetch ID. It applies each HTTP snapshot once,
-each curated batch at its recipe capture, and each package at its blob capture. Installed
-adapters parse those inputs against the retained configuration and capture metadata. Rebuilt
-attempts spend zero HTTP requests, and their times and reconstructed checkpoints derive from
-the captures. A conditional 304 is skipped. A retained prefix or subset of a paginated response
-with missing pages can load as partial without advancing the checkpoint. Withdrawn captures
-stay suppressed, and capture-only sampling runs produce no claims. Existing identity links
-and relation targets resolve at the original journal position for repeated deliveries.
+engine replays retained batches in the order in which they were loaded: by the first position at
+which the identity journal cites a capture of the batch (`kn.engine.replay_order`). Capture times do
+not give that order, because a package carries its producer's date, a curated page copy the time of
+the copy, and an archived batch can be loaded late. The journal order decides which version is
+current and which review items were opened. The batches of one source also keep their capture order,
+because a replay skips a batch older than the checkpoint. A batch that the journal does not name,
+such as an unchanged page, follows the batch captured before it from the same source. If the clock
+was set back between two runs of a source, their capture order wins; the claims and facts are the
+same, but a review item that existed only between the two loads is not opened again.
+
+A batch that was archived, but whose load stopped before the journal, is also unnamed. The first
+rebuild loads it in its capture place and records its versions, and later rebuilds replay it last.
+The first rebuild can therefore open review items that later ones do not. Run the source again after
+a stopped load to complete it before a rebuild. Reopen this when a stopped load must be restored
+without that run. It applies each HTTP snapshot once, each curated batch at its recipe capture, and
+each package at its blob capture. Installed adapters parse those inputs against the retained
+configuration and capture metadata. Rebuilt attempts spend zero HTTP requests, and their times and
+reconstructed checkpoints derive from the captures. A conditional 304 is skipped. A retained prefix
+or subset of a paginated response with missing pages can load as partial without advancing the
+checkpoint. Withdrawn captures stay suppressed, and capture-only sampling runs produce no claims.
+Existing identity links and relation targets resolve at the original journal position for repeated
+deliveries.
 
 Rebuild applies the installed integrity checks to historical inputs. If an older run advanced
 past a malformed cursor container, the rebuilt run keeps the preceding checkpoint. If an older
@@ -369,7 +383,8 @@ every restored claim and evidence field with the original load.
 ## Capture retention
 
 Run `kn raw enforce-retention` with the configured archive and PostgreSQL database. The sweep
-uses the current UTC time by default. `--at` accepts an ISO 8601 timestamp with a UTC offset.
+uses the current UTC time by default. `--at` accepts an ISO 8601 timestamp with a UTC offset
+and refuses any other value with `withdrawal_input` before it reads the database.
 A recorded `expires_at` at or before that cutoff causes a withdrawal with reason
 `retention_expired`. A later reviewed rule can shorten the maximum age or end retention for a
 source. The command processes captures fetched at or before the cutoff and records withdrawals

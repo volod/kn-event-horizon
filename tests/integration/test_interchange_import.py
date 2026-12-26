@@ -112,12 +112,17 @@ def test_other_producer_stays_private_and_links_by_identifier(
 
 
 def _ready(connection: Connection, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
+    data = _package_paths(monkeypatch, tmp_path)
+    rebuild(connection, data_dir=data)
+    return data
+
+
+def _package_paths(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
     data = tmp_path / "data"
     monkeypatch.setenv("DATA_DIR", str(data))
     monkeypatch.setenv("KN_RAW_ARCHIVE_DIR", str(tmp_path / "archive"))
     monkeypatch.setenv("KN_RAW_INDEX_DIR", str(tmp_path / "index"))
     monkeypatch.setenv("KN_INSTANCE_ID", PRODUCER)
-    rebuild(connection, data_dir=data)
     return data
 
 

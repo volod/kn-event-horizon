@@ -15,6 +15,7 @@ from typing import Any
 import pytest
 import sqlalchemy as sa
 
+from kn.db.governance import verify
 from kn.db.rebuild import rebuild
 from tests.garbage_guard import nested_session_environment
 from tests.integration.harness import (
@@ -110,6 +111,7 @@ def rebuild_and_probe(
         engine.dispose()
 
 
+@pytest.mark.heavy
 def test_two_workers_rebuild_at_once_without_failing_or_seeing_each_other(
     integration_database: IntegrationDatabase, test_session: TestSession, tmp_path: Path
 ) -> None:
@@ -144,6 +146,7 @@ def test_two_workers_rebuild_at_once_without_failing_or_seeing_each_other(
     ]
 
 
+@pytest.mark.heavy
 def test_the_databases_of_a_killed_session_are_dropped_at_the_next_start(
     integration_database: IntegrationDatabase,
 ) -> None:
@@ -178,6 +181,7 @@ def test_the_databases_of_a_killed_session_are_dropped_at_the_next_start(
     assert _names(integration_database, token) == []
 
 
+@pytest.mark.heavy
 def test_a_passing_parallel_session_leaves_no_database(
     integration_database: IntegrationDatabase, tmp_path: Path
 ) -> None:
@@ -213,3 +217,17 @@ def test_a_test_database_is_named_under_the_session_and_dropped_after_the_test(
         with integration_database.connect(dbname=name) as connection:
             assert connection.execute("SELECT current_database()").fetchone() == (name,)
     assert _names(integration_database, test_session.token) == []
+
+
+def test_a_governed_test_database_holds_the_verified_schemas(
+    integration_database: IntegrationDatabase,
+) -> None:
+    with scratch_database(integration_database, "governed", governed=True) as name:
+        engine = sa.create_engine(
+            "postgresql+psycopg://", creator=lambda: integration_database.connect(dbname=name)
+        )
+        try:
+            with engine.connect() as connection:
+                verify(connection)
+        finally:
+            engine.dispose()

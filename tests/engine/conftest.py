@@ -19,8 +19,7 @@ from kn.contracts.document import read_document
 from kn.db.rebuild import rebuild
 from kn.engine import runner
 from kn.engine.http import network
-from tests.integration.harness import ROOT, IntegrationDatabase
-from tests.integration.worker_databases import scratch_database
+from tests.integration.harness import ROOT
 from tests.sources.lifecycle_support import PAYLOAD, stage_profile, stage_registry
 from tests.sources.lifecycle_support import SOURCE as SOURCE
 
@@ -159,21 +158,13 @@ def engine_registry(profile: ProfileFile, tmp_path: Path, monkeypatch: pytest.Mo
 
 @pytest.fixture
 def engine(
-    integration_database: IntegrationDatabase,
+    committed_engine: sa.Engine,
     engine_registry: Path,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
-) -> Iterator[sa.Engine]:
+) -> sa.Engine:
     monkeypatch.setenv("KN_ENVIRONMENT", "development")
     monkeypatch.setenv("DATA_DIR", str(tmp_path))
-    with scratch_database(integration_database, "engine") as name:
-        database = sa.create_engine(
-            "postgresql+psycopg://",
-            creator=lambda: integration_database.connect(dbname=name),
-        )
-        monkeypatch.setattr(runner, "engine_from_env", lambda: database)
-        try:
-            build_database(database, tmp_path)
-            yield database
-        finally:
-            database.dispose()
+    monkeypatch.setattr(runner, "engine_from_env", lambda: committed_engine)
+    build_database(committed_engine, tmp_path)
+    return committed_engine

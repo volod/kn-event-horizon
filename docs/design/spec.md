@@ -453,11 +453,11 @@ These rules bind every capability and every domain.
 ## Reproducible environment
 
 The environment is created from `pyproject.toml` and committed `uv.lock`. Local development and
-GitHub Actions both call Make targets and use the same locked development extra. GitHub Actions
-runs only lightweight unit tests; tests that need a service endpoint, large memory, or a long run
-time run on the development host through `make ci-local`. Tool caches follow `DATA_DIR`; the shared
-environment helper chooses `UV_LINK_MODE=copy` only when uv's cache and the checkout live on
-different filesystems.
+GitHub Actions both call Make targets and use the same locked development extra. GitHub Actions runs
+only lightweight unit tests; tests that need a service endpoint, large memory, or a long run time
+run on the development host through `make ci-local` and `make ci-release`. Tool caches follow
+`DATA_DIR`; the shared environment helper chooses `UV_LINK_MODE=copy` only when uv's cache and the
+checkout live on different filesystems.
 
 The version manifest `deploy/versions.yaml` declares the host prerequisites, with minimum versions
 where they matter, and the tool archives the project downloads. `make bootstrap` (and its alias
@@ -1518,9 +1518,12 @@ safety rules. Google Drive publication and package import are possible future ex
 
 **TDD growth rule.** The engine starts as a skeleton proven on a synthetic fixture source. Each real
 source then adds failing fixture tests first, then the general engine change that makes them pass.
-The core never branches on a source ID. On every change, `make ci-local` runs all source fixture
-suites plus a full rebuild from the fixture archive. Logs are structured English JSON with secrets
-redacted.
+The core never branches on a source ID. For changes to source processing, `make ci-task` checks
+affected suites and an appropriate ingestion or recovery path. Shared or uncertain impact widens to
+the group gate. At each group audit, `make ci-local` verifies the ordinary suites and a synthetic
+history across transactions and clean rebuilds. Before release, `make ci-release` adds the remaining
+heavy checks, full fixture replay and the pinned disposable adapter. Logs are structured English
+JSON with secrets redacted.
 
 Boundary: no exactly-once network claim, and no per-source special cases inside the core.
 Prefetched datasets use local paths.
@@ -1696,8 +1699,9 @@ Evaluation:
 - Two exports of one snapshot are byte-identical. Exporting and then importing into an empty
   rebuild reproduces objects, KN IDs, values, missing reasons, and provenance references.
 - A full package and its delta give the same current facts whichever is imported first, and a
-  repeated import adds nothing. A package with a member, hash, or count that disagrees with its
-  manifest is refused by validation and import.
+  repeated import adds nothing. A package that states different values of one field of a record at
+  one fetch time, or different missing reasons without a value, is refused. A package with a member,
+  hash, or count that disagrees with its manifest is refused by validation and import.
 - Unknown fields and classes of a newer minor are reported and stay in the archived package. An older
   version and a newer major are refused.
 - Restricted-rights fields are absent and counted as excluded in the manifest.
@@ -2440,7 +2444,7 @@ ready required tasks in written order before optional work.
 | 4 | `runtime-platform` | shipped | Pinned Compose database reaches healthy from empty volumes, keeps data across restart, publishes its port on loopback only, and serves integration tests on the development host | [Runtime platform](../impl/current/runtime-platform.md) |
 | 5 | `data-contracts` | planned | Contracts compile deterministically, invalid contracts fail, drift fails CI, rebuild creates every schema, loaders cannot run DDL; the integrated core/domain baseline passes before release approval | [Compiler and development rebuild](../impl/current/data-contracts.md) |
 | 6 | `ontology-taxonomy` | planned | Every proposal row is classified, identifiers are stable, invalid hierarchies are rejected, SKOS round-trips | [Semantic model, reviewed seeds and SKOS export](../impl/current/ontology-taxonomy.md) |
-| 7 | `evidence-model` | planned | Conflict, time, provenance, update policy, selection at a valid time and replay pass; optional version-bound human verification covers every registered dataset | [Evidence contracts, canonical selection, review queue and human verification](../impl/current/evidence-model.md) |
+| 7 | `evidence-model` | shipped | Conflict, time, provenance, update policy, selection at a valid time and replay pass; optional version-bound human verification covers every registered dataset | [Evidence contracts, canonical selection, review queue and human verification](../impl/current/evidence-model.md) |
 | 8 | `object-identity` | planned | KN IDs survive rebuilds; lifecycle, matching, partial-update, and lineage fixtures pass; calibrated classes meet the precision gate | [Registry, lifecycle, matching and change tracking](../impl/current/object-identity.md) |
 | 9 | `raw-archive` | shipped | WARC and blob round trips, compatible metadata reads, atomic commit, index recovery, redaction, retention, and integrity checks pass | [Archive, fetch ledger, verification and restore](../impl/current/raw-archive.md) |
 | 10 | `part-supply-model` | shipped | Every vendor coverage group maps or records an exclusion; part, variant, offer, price, and substitute fixtures pass | [Coverage matrix, supply contract and attribute dictionary](../impl/current/part-supply-model.md) |

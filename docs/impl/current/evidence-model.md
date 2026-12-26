@@ -229,6 +229,23 @@ A candidate ranks by its best claim, so repetition and confirmations add no rank
 strength a reviewed claim represents its candidate. Object values follow merge redirects before
 they are compared.
 
+No selection compares keys. Claims that rank, review and data time leave equal follow the declared
+tie-break of `kn.evidence.ties`: the lowest value (a number within its unit, otherwise the text),
+then the source ID, the newest observed time, the rest of the statement, such as its original value,
+stated times and origin URI, then the journal position of the claim's record version, and the
+locator within one version. Claim keys, KN IDs, version IDs, record keys, digests, archive IDs and
+recording times take no part: a package import builds record keys, version names and locators from
+the producer's keys, so none of them orders claims of different versions. The tie-break decides
+which agreeing claim a fact cites, how a tolerance chain is grouped and the order in which tied
+candidates are shown, and it never settles a conflict: at tolerance 1, equal-rank values `0`, `1`
+and `2` give the groups `0, 1` and `2`, which conflict under `priority` and are two members under
+`accumulate`. The strongest empty claim, in the same order, explains a cleared or held field. Fact
+refresh passes the journal positions as `Context.positions`. Two cases leave claims interchangeable,
+and the fact cites one of them: claims with equal statements selected without positions, and
+different objects that one version states with the same locator and original value.
+`tests/evidence/test_key_independence.py` reruns selections with every key replaced and checks the
+same outcomes.
+
 | Mode | Rule as implemented |
 | --- | --- |
 | `priority` | Declared `priorityCriteria` order of source rank and evidence class. Data time decides tied candidates only when one source states all of them and every time is known. Otherwise the tie is a `conflict` with a `fact_conflict` item and no selected claim. |
@@ -255,7 +272,8 @@ Verification is `disputed` for an open conflict, fixed change or empty-claim rev
 the selected claim is the one an accepted review chose, `corroborated` for support from two or more
 independent origins, and `unreviewed` otherwise. Source labels and human verification timestamps
 never rank, verify or resolve a claim. Applied review outcomes give each claim the time of the
-latest active decision about it, whatever order storage returns the events in. A claim rejected in
+latest active decision about it, whatever order storage returns the events in and whatever their
+IDs are. A claim rejected in
 one review item stays ineligible, even if another item later accepts it, until that rejection is
 revoked or superseded.
 
@@ -285,10 +303,22 @@ The version's outcome, deciding criterion and runner-up therefore describe the c
 opened, and its outcome rows include claims evaluated while it stayed current, also those later
 superseded. Review item keys stay stable while their candidates do not change.
 
-`write(connection, versions, tables)` stores the history in a savepoint of the caller's
-transaction: it sets `knowledge_to` on stored versions, then writes items, facts and outcomes
-idempotently. A stored version of the same fact that the history does not contain, for example
-after a policy change, refuses the write; the projection is rebuilt rather than patched.
+`kn.evidence.fact_store.write(connection, versions, tables, fact=..., earlier=...)` stores the
+history in a savepoint of the caller's transaction: it sets `knowledge_to` on stored versions, then
+writes items, facts and outcomes idempotently. A stored version of the same fact that the history
+does not contain, for example after a policy change, refuses the write; the projection is rebuilt
+rather than patched.
+
+A claim keeps its fetch time as its recording time, so it can arrive after claims of the same or a
+later instant were projected. The history then changes versions that are already stored. One instant
+has one version, which states the selection over every claim recorded by then. A load passes the
+claims that it added to `refresh(..., arrived=...)`, and `earlier` replays the history without them.
+When that history explains every stored version of the fact, `write` deletes the versions and outcomes
+that are no longer in the history, so the stored rows equal those of a load in time order and of a
+rebuild. Otherwise the write is refused. Knowledge history therefore follows the capture times, not
+the times at which a late claim was loaded. A deleted version's review items stay in the queue, as the
+items of a replaced version do. A decision that targets a deleted version by its content reports as an
+orphan.
 
 ## Human verification of claims and facts
 
@@ -381,7 +411,9 @@ its workflow decisions. The review CLI uses the same local-account and controlli
 boundary. Broader service authentication remains outside this local operator workflow.
 
 Performed times require explicit offsets and normalize to UTC. Date-only, naive, invalid and
-future performed times relative to the trusted recording clock fail. Recording time remains
+future performed times relative to the trusted recording clock fail. A time whose UTC value falls
+before year 1 or after year 9999 is invalid input like any other, in every review, identity and
+evidence model; the first and last UTC instants of that range are accepted. Recording time remains
 separate. The SHA-256 decision ID binds the normalized event, including reason, evidence reference,
 request ID and schema version. No backfill invents a date or actor.
 
@@ -537,13 +569,13 @@ entries. Missing evidence targets are orphaned. Missing targets from separately 
 stay pending. Changed targets stay stale and retain their original decisions only in the journal.
 New domain journals create both `decisions/` and the domain directory with owner-only access.
 
-Verification is network-free: `tests/review/` covers protocol, causal selection, safe paths and
-English/JSON goldens; `tests/integration/test_review_queue.py`,
+Verification is network-free: `tests/review/` covers protocol, the ends of the calendar, causal
+selection, safe paths and English/JSON goldens; `tests/integration/test_review_queue.py`,
 `test_review_recovery.py`, `test_review_refresh.py`, `test_identity_review_recovery.py` and
-`test_review_operator.py` cover SQL effects, rollback recovery,
-two rebuilds, missing claims, scope isolation, actual CLI approval and override listing.
-Run these against `make db-up`, then `make ci`. The acceptance commands and implementation findings
-are in [record 0052](../records/0052-evidence-model-review-queue-cli.md).
+`test_review_operator.py` cover SQL effects, rollback recovery, two rebuilds, missing claims, scope
+isolation, actual CLI approval and override listing. Run these against `make db-up`, then `make ci`.
+The acceptance commands and implementation findings are in
+[record 0052](../records/0052-evidence-model-review-queue-cli.md).
 
 ## Known limitations
 
@@ -620,7 +652,10 @@ These include the accepted and scheduled findings of the
   `test_projection_corrections.py` checks corrections and retractions across condition sets and
   that decisions about other claims add no replay. `tests/integration/test_evidence_selection.py`
   writes histories to PostgreSQL, checks as-of views and closed versions, idempotent rewrites and
-  drift refusal. `tests/integration/test_review_refresh.py` checks that applied decisions
+  drift refusal. `tests/integration/test_late_claims.py` compares claims that arrive late, at the same
+  and at an earlier instant, with an ordered load, and `test_package_corrections.py` and
+  `tests/engine/test_simultaneous_captures.py` do so for packages and captures of one instant with two
+  rebuilds. `tests/integration/test_review_refresh.py` checks that applied decisions
   reproduce every projected fact, outcome, item and decision row after two rebuilds.
 - `tests/engine/test_unit_conversion.py` checks at decimal context precisions 1, 6, 28 and 60
   that the identity, offset and scaling rules give exact, distinct claim numbers, supply values,

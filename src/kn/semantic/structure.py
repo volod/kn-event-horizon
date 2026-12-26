@@ -13,6 +13,7 @@ from kn.contracts.model import Contract, Reference, Table
 from kn.contracts.names import table_references
 from kn.contracts.physical import column_names, extensions
 from kn.contracts.schemas import RESOURCES
+from kn.instants import utc
 
 type Row = dict[str, Any]
 type Snapshot = dict[str, list[Row]]
@@ -30,7 +31,9 @@ def refuse(path: Location, rule: str, hint: str) -> Never:
 
 def _timestamp_format(value: object) -> bool:
     # jsonschema's optional RFC3339 dependency is deliberately not needed at runtime.
-    return not isinstance(value, str) or datetime.fromisoformat(value.upper()).tzinfo is not None
+    if isinstance(value, str):
+        utc(datetime.fromisoformat(value.upper()))
+    return True
 
 
 @cache

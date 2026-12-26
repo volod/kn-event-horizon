@@ -142,7 +142,7 @@
   "covered_captures": 4,
   "partitions": 2,
   "published_retained": 3,
-  "schema_version": 1
+  "schema_version": 2
  },
  "replay_order": [
   "urn:uuid:d46c72b1-c6f5-5afd-9c00-822a89ace5fe",

@@ -3,6 +3,7 @@
 A value the audience may not receive is counted and dropped. It is never copied into a plan.
 """
 
+from collections import defaultdict
 from collections.abc import Iterator
 from dataclasses import dataclass
 
@@ -13,6 +14,8 @@ from kn.interchange.export.model import (
     Reading,
     Snapshot,
 )
+from kn.interchange.export.ties import CONDITION_SETS, DISPUTED, one_per_field
+from kn.interchange.inventree.export.model import Undecided
 from kn.interchange.inventree.mapping import FieldMapping, ResourceMapping
 from kn.interchange.inventree.profiles import InventreeProfile
 from kn.interchange.ledger.model import FieldOwner
@@ -61,6 +64,27 @@ def collect(
     return tuple(found), excluded
 
 
+def undecided(snapshot: Snapshot, adapter: InventreeProfile) -> tuple[Undecided, ...]:
+    """The mapped fields that the plan leaves out because no rule decides their value."""
+    fields: dict[str, set[str]] = defaultdict(set)
+    for resource in adapter.resources:
+        if resource.class_id is not None:
+            native = {mapping.field_id for mapping in resource.fields}
+            fields[resource.class_id] |= native | {*resource.metadata, *resource.parameters}
+    found = {
+        Undecided(item.class_id, item.kn_id, reading.field_id, CONDITION_SETS)
+        for item in snapshot.objects
+        for reading in one_per_field(item.readings)[1]
+        if reading.field_id in fields[item.class_id]
+    }
+    found |= {
+        Undecided(loss.class_id or "", loss.kn_id or "", loss.field_id or "", loss.reason)
+        for loss in snapshot.omissions
+        if loss.reason == DISPUTED and loss.field_id in fields[loss.class_id or ""]
+    }
+    return tuple(sorted(found, key=lambda item: (item.class_id, item.kn_id, item.field_id)))
+
+
 def _resource(
     snapshot: Snapshot,
     resource: ResourceMapping,
@@ -87,7 +111,7 @@ def _object_fields(
     audience: Audience,
     found: list[Candidate],
 ) -> int:
-    readings = {reading.field_id: reading for reading in item.readings}
+    readings = {reading.field_id: reading for reading in one_per_field(item.readings)[0]}
     excluded = _mapped(item.kn_id, "", resource, readings, owned, audience, found, NATIVE)
     excluded += _carried(
         item.kn_id, resource, resource.metadata, readings, owned, audience, found, METADATA

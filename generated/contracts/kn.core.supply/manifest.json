@@ -77,7 +77,7 @@
     "jsonschema/vendor_categories.json": "719382e5c1b153a47ff1e4bfe2b28ade27022f4b02f3406c6ff54bf270b2bb25",
     "postgresql/metadata.json": "e21ab5f33c9be2cd2d2ba7d837ba9d54616d73c41a9ad51272dcebbb2eed18b5",
     "postgresql/schema.sql": "0258f5e89b46952f874356608fda7f263a4676b38d5c094775c9bb5ff5bbe61b",
-    "pydantic/models.py": "4a90c47a8d4e9309715a40a2d261abb3fb5569824a544564e8d81768637443ce",
+    "pydantic/models.py": "30c28a4f28c77853c615e2e6d40e35670388c9e52fd53207c6d9c2c53ddb84bd",
     "references.json": "7a49d469b720f37b68cc77c0eeb5c4b78f6925075197f352793448716f5e96d7"
   },
   "contract_digest": "4b93095413366d3df0dfa42a95c4db38f8c0d9f8ed6a19bec68099864351ec09"

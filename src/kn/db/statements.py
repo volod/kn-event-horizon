@@ -6,9 +6,10 @@ Each renders through the dialect's identifier preparer, so names are quoted when
 statement is assembled from free text. Keywords come from fixed sets and are checked on creation.
 """
 
+from collections.abc import Sequence
 from typing import Any, Literal
 
-from sqlalchemy import Table
+from sqlalchemy import Table, TableClause
 from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.schema import ExecutableDDLElement
 from sqlalchemy.sql.compiler import DDLCompiler
@@ -99,6 +100,10 @@ class SetConstraints(_Statement):
         self.schema, self.names, self.deferred = schema, names, deferred
 
 
+class DiscardPlans(_Statement):
+    """Plan every cached statement of this session again, including foreign key checks."""
+
+
 class LockTableForWrite(_Statement):
     """Exclude other writers and allow reads until the transaction ends."""
 
@@ -106,10 +111,30 @@ class LockTableForWrite(_Statement):
         self.table = table
 
 
+class LockTables(_Statement):
+    """Exclude every other session, also readers and ANALYZE, until the transaction ends."""
+
+    def __init__(self, tables: Sequence[TableClause]) -> None:
+        if not tables:
+            raise ValueError("name at least one table")
+        self.tables = tuple(tables)
+
+
+@compiles(DiscardPlans)
+def _discard_plans(element: DiscardPlans, compiler: DDLCompiler, **kw: Any) -> str:
+    return "DISCARD PLANS"
+
+
 @compiles(LockTableForWrite)
 def _lock_table(element: LockTableForWrite, compiler: DDLCompiler, **kw: Any) -> str:
     table = compiler.preparer.format_table(element.table)
     return f"LOCK TABLE {table} IN SHARE ROW EXCLUSIVE MODE"
+
+
+@compiles(LockTables)
+def _lock_tables(element: LockTables, compiler: DDLCompiler, **kw: Any) -> str:
+    tables = ", ".join(compiler.preparer.format_table(table) for table in element.tables)
+    return f"LOCK TABLE {tables} IN ACCESS EXCLUSIVE MODE"
 
 
 @compiles(CreateExtension)

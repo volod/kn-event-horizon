@@ -1,5 +1,6 @@
 """Refresh canonical histories using applied queue decisions and declared field policies."""
 
+import json
 from collections.abc import Collection, Mapping, Sequence
 from datetime import datetime
 from functools import partial
@@ -10,10 +11,14 @@ from sqlalchemy.engine import Connection
 from kn.contracts.model import Contract
 from kn.contracts.physical import extensions
 from kn.evidence.availability import TOMBSTONED, ClaimEvidenceStatus
+from kn.evidence.fact_store import write
+from kn.evidence.facts import fact_key
+from kn.evidence.model import Claim
 from kn.evidence.policy import UpdatePolicy
-from kn.evidence.projection import history, subjects, successors, write
+from kn.evidence.projection import history, subjects, successors
 from kn.evidence.ranking import Context, RankTable
 from kn.evidence.read import claims
+from kn.evidence.selection import Subject
 from kn.evidence.store import evidence_tables
 from kn.identity.claim_placement import fragment_successor
 from kn.identity.journal import Journal
@@ -35,12 +40,14 @@ def refresh(
     tables: Mapping[str, sa.Table] | None = None,
     *,
     touched: Collection[tuple[str, str]] | None = None,
+    arrived: Collection[str] = frozenset(),
     replace_history: bool = False,
 ) -> None:
     """Rewrite fact histories of declared fields; `touched` limits them to (KN ID, field ID).
 
     A touched KN ID stands for its current survivors, so a load that claims about a merged
-    object refreshes the survivor's facts.
+    object refreshes the survivor's facts. `arrived` names the claims that this load added; they can
+    change stored versions that the claims before them explain (`kn.evidence.fact_store`).
     """
     tables = tables or evidence_tables()
     policies = _policies(contracts, touched)
@@ -57,14 +64,35 @@ def refresh(
     )
     stored = list(claims(connection, tables))
     grouped, _ = subjects(stored, state.resolve, split_owner=partial(fragment_successor, state))
+    context = Context(
+        ranks=RankTable.read(),
+        reviews=accepted_reviews(applied(connection)),
+        resolve=state.resolve,
+        positions=state.positions,
+    )
     superseded = successors(stored)
-    reviews = accepted_reviews(applied(connection))
-    context = Context(ranks=RankTable.read(), reviews=reviews, resolve=state.resolve)
+    before = successors(_without(stored, arrived))
     for subject, values in grouped.items():
         policy = policies.get(subject.field_id)
-        if policy is not None and (scope is None or (subject.kn_id, subject.field_id) in scope):
-            versions = history(subject, values, policy, context, superseded, withdrawn=withdrawn)
-            write(connection, versions, tables)
+        if policy is None or (scope is not None and (subject.kn_id, subject.field_id) not in scope):
+            continue
+        replay = partial(history, subject, policy=policy, context=context, withdrawn=withdrawn)
+        write(
+            connection,
+            replay(values, superseded=superseded),
+            tables,
+            fact=_fact_key(subject, context),
+            earlier=partial(replay, _without(values, arrived), superseded=before),
+        )
+
+
+def _without(values: Sequence[Claim], arrived: Collection[str]) -> list[Claim]:
+    return [claim for claim in values if claim.key not in arrived]
+
+
+def _fact_key(subject: Subject, context: Context) -> str:
+    conditions = json.loads(subject.conditions_json)
+    return fact_key(subject.kn_id, subject.field_id, conditions, context.audience.name)
 
 
 def _clear_histories(

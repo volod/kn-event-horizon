@@ -20,7 +20,7 @@ helper. The targets refuse to run as root and need Docker Engine with the Compos
 | `make db-rebuild` | Recreates all disposable KN schemas from compiled DDL when `KN_ENVIRONMENT=development`; runs reviewed seed hooks and verifies the catalog. See [rebuild](data-contracts/rebuild.md). |
 | `make db-verify` | Runs the Python role, contract and structure probes against the running database. It prints `kn roles verified: 12 schemas, 36 roles, postgis 3.7.0`, or fails with an error that names the first failed check. |
 | `make test-integration` | Runs the tests marked `integration` and not `heavy` against the database. A database that is not running is started for the run and stopped after it. See [Integration tests](#integration-tests). |
-| `make ci-local` | Runs `make ci`, then every local-only test (`integration` or `heavy`) against the database, started and stopped as for `make test-integration`. See [Where tests run](#where-tests-run). |
+| `make ci-local` | Runs the group checks, including isolated recovery and SKOS. See [Where tests run](#where-tests-run). |
 
 Host tools connect to `127.0.0.1:15432` as `postgres` with the password from the password file.
 With a host `psql`, the helpers give the configured port and file:
@@ -180,13 +180,13 @@ image's default version and the manifest. The tests change nothing on a database
 
 ## Where tests run
 
-Tests run in three tiers:
-
-| Tier | Command | Runs | Typical time |
-| --- | --- | --- | --- |
-| Minimal, GitHub Actions | `make ci` (`make ci-github`) | Static checks and the unit tests, in parallel processes | under a minute |
-| Regular development | `make ci-dev` | `make ci` and the integration tests that are not `heavy` | minutes |
-| Full | `make ci-local` | `make ci`, every `integration` and `heavy` test, and the Jena SKOS check | longest; before a release, after a change to rebuild or the database layer, or to close a plan gate |
+| Stage | Command | Evidence |
+| --- | --- | --- |
+| Task | `make ci-task` | Static checks and affected tests selected by changed inputs ([Task tests](#task-tests)) |
+| Merge and GitHub Actions | `make ci` or `make ci-github` | Static checks and all lightweight unit tests |
+| Optional development run | `make ci-dev` | `make ci` and ordinary integration tests |
+| Group or escalation | `make ci-local` | `make ci`, ordinary transaction checks, `make test-history` and Jena SKOS, with a [recorded pass](#full-suite) |
+| Release | `make ci-release` | Group checks followed by the remaining heavy tests and the seeded local InvenTree gate |
 
 GitHub Actions runs only lightweight unit tests: no test there needs a service endpoint, large
 memory, or a long run time. Its workflow has the `quality` job alone, which runs `make ci-github`
@@ -195,24 +195,26 @@ on Python 3.12 and 3.13, and no job starts a service or a job container.
 | Marker | Meaning | Runs in |
 | --- | --- | --- |
 | none | A lightweight unit test | `make test`, `make ci`, `make ci-github` (GitHub Actions), `make ci-dev`, `make ci-local`, `make coverage` |
-| `integration` | Needs the integration database. Set by directory and by fixture use | `make test-integration`, `make ci-dev` and `make coverage` (unless also `heavy`), `make ci-local` |
-| `heavy` | Needs large memory or a long run time, about 10 seconds or more for one test. Set by `@pytest.mark.heavy` | `make test-heavy`, `make ci-local` |
+| `integration` | Needs the integration database. Set by directory and by fixture use | `make test-integration`, `make ci-dev`, `make ci-local` and `make coverage` (unless also `heavy`); a few in `make ci-task` |
+| `heavy` | Needs large memory or a long run time, about 10 seconds or more for one test. Set by `@pytest.mark.heavy` | `make test-heavy`, `make ci-release` |
 | `inventree` | Needs the seeded InvenTree test stack. Set by `@pytest.mark.inventree`, which also adds `integration` and `heavy`; skips without the stack's variables | `make test-inventree`, which starts and stops the stack ([InvenTree exchange](inventree-exchange.md#kn-stacks)) |
 
 The unit selection is `-m "not integration and not heavy"`, the development selection
-`-m "integration and not heavy"`, the local-only selection `-m "integration or heavy"`, and the
-coverage selection `-m "not heavy"`. `tests/conftest.py` defines them as `UNIT_SELECTION`,
-`DEV_SELECTION`, `LOCAL_SELECTION`, and `COVERAGE_SELECTION`, and the `Makefile` as `UNIT_TESTS`,
-`DEV_TESTS`, `LOCAL_TESTS`, and `COVERAGE_TESTS`. `tests/deploy/test_ci_workflow.py` reads the
-targets with `make -n` and checks that they agree, that `make ci-github` runs only the unit
-selection, and that the workflow runs only `uv sync` and `make ci-github`.
+`-m "integration and not heavy"`, the heavy selection `-m "heavy"`, and the coverage selection
+`-m "not heavy"`. `make ci-local` runs the development selection, then the isolated history. Release
+runs the remaining heavy cases and handles the live adapter separately. `tests/conftest.py` defines
+them as `UNIT_SELECTION`, `DEV_SELECTION`, `HEAVY_SELECTION`, and `COVERAGE_SELECTION`, and the
+`Makefile` as `UNIT_TESTS`, `DEV_TESTS`, `HEAVY_TESTS`, and `COVERAGE_TESTS`.
+`tests/deploy/test_ci_workflow.py` reads the targets with `make -n` and checks that they agree, that
+`make ci-github` runs only the unit selection, and that the workflow runs only `uv sync` and
+`make ci-github`.
 
-Every tier runs in parallel processes through pytest-xdist, the integration tests each on a
-database of its own ([Parallel runs](#parallel-runs)). `PYTEST_WORKERS=<n>` sets the worker count
-and `PYTEST_WORKERS=0` runs one process with the same results.
+Local database checks use pytest-xdist with a clone for each worker
+([Parallel runs](#parallel-runs)). `PYTEST_WORKERS=<n>` sets the worker count and `PYTEST_WORKERS=0`
+runs one process with the same results.
 
-A plan gate that names CI for a test that needs a service, large memory, or a long run time is met
-by `make ci-local` on the development host.
+A named gate needs evidence from the tier that runs the required test. A skipped adapter or an
+omitted scale case cannot satisfy it.
 
 The local test targets (`make test-integration`, `make test-heavy`, `make coverage`, `make ci-dev`,
 `make ci-local`) leave the services as they found them. When the database is not running, the run
@@ -232,32 +234,40 @@ schemas and run only against the KN database.
   `CONNECTIONS_PER_WORKER` and its free lock table entries divided by `LOCKS_PER_WORKER`; never
   fewer than one. Usable memory is `MemAvailable`, or the room left under the tightest cgroup
   `memory.max` of the process when that is smaller, minus a 2 GiB reserve; where the system
-  reports neither (no `/proc/meminfo`), memory sets no limit. A numeric
-  `PYTEST_WORKERS` replaces the rule. The run prints, for example,
-  `test workers: 15 workers, limited by connections (cpus 20, usable memory 37.4 GiB, free database
-  connections 99, free locks 102391)`.
+  reports neither (no `/proc/meminfo`), memory sets no limit. The budget is 0.5 GiB for unit runs,
+  1 GiB for database runs and 2.5 GiB for runs that can select `heavy` tests.
+- Small computers: with less than 24 GiB in total (`MemTotal`, or a tighter cgroup limit) a run that
+  can select `heavy` tests uses one worker, so those tests run one after another.
+- Memory check: a database run needs 1.5 GiB of free memory and a heavy run 3 GiB, one worker and
+  the controller. With less, the run stops before its first test and says so. A numeric
+  `PYTEST_WORKERS` replaces the rule and skips the check. The run prints, for example,
+  `test workers: 6 workers, limited by memory (cpus 12, usable memory 3.3 GiB of 14.7 GiB, free
+  database connections n/a, free locks n/a)`.
 - Databases: the controller draws a random 31-bit token and holds the session-level advisory lock
-  `(0x4B4E5444, token)`. The first process that needs a database builds
-  `kn_test_<token>_template` with the deployment upgrade (`kn db upgrade`) under the lock
-  `(0x4B4E5442, token)` and closes it to connections. Every process clones it as
-  `kn_test_<token>_w<pid>` with `CREATE DATABASE ... TEMPLATE`, converges the platform policy on
-  the clone (database privileges are not copied), and points `KN_TEST_DATABASE_URL` at it, also
-  for the programs that tests start. A process drops its clone when it ends, and the session drops
-  every database of its token. A starting session drops the databases of every token whose lock
-  is free, the leftovers of a killed run. All these advisory locks live in the maintenance
-  database `postgres`, so a nested test session configured with a clone still sees them. When the
-  controller cannot open a session (for example, a server without `postgres`), a pytest-xdist
-  worker stops at its first integration test with that reason instead of sharing the configured
-  database; in one process the tests use the configured database as before.
-- A test that needs an empty database of its own uses `scratch_database(database, label)` from
-  `tests/integration/worker_databases.py`: it creates `kn_test_<token>_<label>_<suffix>`, yields
-  the name, and drops the database afterwards. Under the session token, a database that a killed
-  run never dropped is swept by the next session like the clones.
+  `(0x4B4E5444, token)`. The first process that needs a database builds `kn_test_<token>_template`
+  with the deployment upgrade (`kn db upgrade`) under the lock `(0x4B4E5442, token)`, loads the
+  reviewed seeds and closes it to connections. Every process clones it as `kn_test_<token>_w<pid>`
+  with `CREATE DATABASE ... TEMPLATE`, converges the platform policy on the clone (database
+  privileges are not copied), and points `KN_TEST_DATABASE_URL` at it, also for the programs that
+  tests start. A process drops its clone when it ends, and the session drops every database of its
+  token. A starting session drops the databases of every token whose lock is free, the leftovers of
+  a killed run. All these advisory locks live in the maintenance database `postgres`, so a nested
+  test session configured with a clone still sees them. When the controller cannot open a session
+  (for example, a server without `postgres`), a pytest-xdist worker stops at its first integration
+  test with that reason instead of sharing the configured database; in one process the tests use the
+  configured database as before.
+- Tests that commit share one more database of the process, `committed_engine` in `tests/conftest.py`:
+  it is created on first use, and each test starts with a rebuild that empties it.
+- A heavy test that needs a database of its own uses `scratch_database(database, label)` from
+  `tests/integration/worker_databases.py`, or adds `governed=True` for a clone of the template: it
+  creates `kn_test_<token>_<label>_<suffix>`, yields the name, and drops the database afterwards.
+  Under the session token, a database that a killed run never dropped is swept by the next session
+  like the clones.
 - Roles: the platform policy writes a role only when it is missing or its attributes differ.
   Roles are shared by every database of the cluster; an `ALTER ROLE` in a rebuild transaction
   that is rolled back at the end of a test blocked every other worker's rebuild until then, and
   failed it with `tuple concurrently updated` when the first committed.
-- `serial` tests, which measure time or scale, run after the other tests. In a parallel run each
+- `serial` tests, which measure time, run after the other tests. In a parallel run each
   test holds the shared advisory lock `(0x4B4E5458, token)` and a `serial` test takes it
   exclusively; PostgreSQL queues lock requests in order, so it is not starved.
 - `--run-evidence=DIR` writes `DIR/<run-id>/run.json`: worker count, sizing and host resources,
@@ -270,6 +280,62 @@ schemas and run only against the KN database.
   connection gives the whole server 6,400. `tests/deploy/test_compose.py` checks that the setting
   fits a rebuild for every worker that the connection limit allows.
 
+### Fast rebuilds
+
+Ordinary cases use `seeded_connection` on the worker clone with an isolated temporary directory and
+a transaction that rolls back. A test that commits or reconstructs state needs a separate reset.
+`tests/integration/fast_rebuild.py` replaces those two steps in tests (`_recreate_schemas` and
+`_verify_schemas` in `src/kn/db/rebuild.py`): when the schemas are intact, it empties every table
+but the contract marker and the migration version. Platform policy, seeds, journal and archive
+replay run as in production.
+
+- Intact means that a fingerprint of the catalog equals the one that this process took after a full,
+  verified rebuild. It covers owners, privileges, columns, defaults, constraints, indexes, triggers and
+  their state, functions, views, comments and the installed contracts.
+- The full rebuild runs for the first rebuild of each process, for changed or missing schemas, for other
+  contracts than the installed ones, and when a test replaced a step of the rebuild.
+- Tests marked `full_rebuild` never use the fast one. A rebuild that a test starts as a program is
+  always full.
+- A fast rebuild takes its locks as a full one does, in the
+  [order of locks](data-contracts/rebuild.md#order-of-locks) of production.
+
+`tests/integration/test_fast_rebuild.py` compares the rows of every table with those of a full rebuild
+and damages the schemas in several ways that the fingerprint must notice.
+
+### Full suite
+
+The group gate keeps ordinary database tests alongside a separate clean recovery scenario.
+`tests/integration/test_integrity_history.py` starts through the package importer, interrupts a
+commit, reconstructs the load, checks retry, loads an out-of-order supplier correction and a field
+withdrawal, then applies a reviewed part merge and refreshes facts. It checks explicit claims,
+private prices, ownership, the public ZIP and decision IDs across two further full rebuilds. It also
+compares SQL projections and durable input bytes. See
+[record 0144](../records/0144-adhoc-test-boundaries.md).
+
+`make ci-local` records the time and the tested content digest of its pass in
+`$DATA_DIR/cache/full-suite.json`. The file stays outside Git, so each computer has its own pass and
+a missing one only means another run. Input changes during the run prevent recording.
+`make plan-status` and `make plan-task` report whether the pass covers the current inputs. Group
+audits and changes to shared persistence require a pass. There is no periodic task counter.
+
+### Weak computers
+
+`src/kn/quality/host.py` calls a computer with less than 24 GiB of memory in total weak. Heavy tests
+run one at a time there, and the plan offers tasks marked `Host: STRONG` last.
+
+`tests/memory_pause.py` protects a parallel run whose memory is taken by other programs after the start.
+Before each test a worker reads the free memory. With less than the budget of one worker it waits until
+memory is free again or until it holds the permit that one worker at a time can take. Running tests
+finish, so the run becomes slower and does not stop. The summary says how many tests waited.
+
+### Task tests
+
+The [task selection rules](../../guide/development.md#how-a-task-selects-tests) are shared with the
+template. KN defines its checks in `src/kn/quality/task_policy.py`. For example, an identity store
+edit runs identity units and the rollback and concurrent writer cases. A translation edit selects
+localization tests. A change to the schema, a shared journal or an unmapped input requires the group
+gate. Pinned adapter checks are additional and use only the disposable test stack.
+
 ## Verification
 
 | Check | Command | Expected result |
@@ -280,7 +346,11 @@ schemas and run only against the KN database.
 | Harness without a database | `make test` | `tests/test_integration_harness.py` passes: configuration, deselection of `integration` and `heavy` tests, the skip reason, the failure for an unreachable database without the password, and marking by fixture use |
 | GitHub runs unit tests only | `make test` | `tests/deploy/test_ci_workflow.py` passes: no job starts a service or a job container, the workflow runs only `uv sync` and `make ci-github`, and `make -n` shows the unit selection for `ci-github`, the added development selection for `ci-dev`, and the added local-only selection for `ci-local` |
 | Integration tests | `make test-integration` | `49 passed`; afterwards no `kn_test_*` schema and no advisory lock remain |
-| Every test | `make db-up`, then `make ci-local` | the `make ci` checks pass, then `49 passed` for the local-only tests |
+| Every test | `make db-up`, then `make ci-release` | all required checks execute and pass, including the adapter |
+| Choice of tests | `make test` | `tests/quality/test_task_tests.py` passes: affected paths select the right tier and missing or skipped cases fail |
+| State of the full suite | `make test` | `tests/quality/test_full_suite.py` and `tests/quality/test_plan_summary.py` pass: content-based reuse, group scheduling and ordering on a weak computer |
+| Fast rebuilds | `make test-integration` | `tests/integration/test_fast_rebuild.py` passes: the rows of a full rebuild, and 13 kinds of damage that end the fast one |
+| Memory pause | `make test` | `tests/test_memory_pause.py` passes: tests wait while memory is short, and one worker always goes on |
 | Parallel runs | `make test`; `make ci-local` and `make ci-local PYTEST_WORKERS=0` | `tests/test_worker_sizing.py`, `tests/test_run_evidence.py`, and `tests/integration/test_worker_databases.py` pass (two workers rebuild at once in isolation, a killed session's databases are dropped at the next start, a passing parallel session leaves none); both runs give the same passed and skipped counts, and afterwards no `kn_test_*` database remains |
 | GitHub gate from a fresh copy | In a copy of the tracked and untracked, not ignored files, for 3.12 and 3.13: `uv sync --locked --extra dev --python <version>`, then `make ci-github PYTHON_VERSION=<version>` | both exit 0 without Docker or a database |
 | Healthy from empty | `make db-reset` | exits 0 with the container `Healthy` |
@@ -429,7 +499,7 @@ the image reference in `deploy/compose.yaml` together; `make test` checks that t
 - Adding a schema to the bootstrap reaches an existing volume on the next `make db-up`. Removing
   one needs `make db-reset`.
 - A `serial` test waits until the running tests finish, and the other workers wait while it runs.
-  Only the two `heavy` scale tests carry the marker, so the development tier never waits.
+  No test carries the marker: the scale tests count work instead of time.
 - The memory budget per worker was measured on the 20-CPU development host. The small computer
   was simulated there (record 0100): `taskset -c 0-7 systemd-run --user --scope -p MemoryMax=15G
   -p MemorySwapMax=0 make ci-local` chose 8 workers and peaked at 4.5 GB in the scope. The

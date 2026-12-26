@@ -142,8 +142,30 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0125 | `adhoc` book-ocr 3.0.0 re-pin | [book-ocr 3.0.0 re-pin](0125-adhoc-book-ocr-v3-repin.md) |
 | 0126 | `adhoc` book-ocr 3.1.0 re-pin | [book-ocr 3.1.0 re-pin](0126-adhoc-book-ocr-v3-1-repin.md) |
 | 0127 | `evidence-origin-corroboration` | [Origin-aware corroboration](0127-evidence-model-evidence-origin-corroboration.md) |
+| 0128 | `space-model-implementation-audit` | [Space model audit](0128-space-elt-space-model-implementation-audit.md) |
+| 0129 | `digest-display-policy` | [Digest display policy](0129-data-contracts-digest-display-policy.md) |
+| 0130 | `package-identity-display` | [Package identity display](0130-data-contracts-package-identity-display.md) |
+| 0131 | `operator-stream-diagnostics` | [Operator stream diagnostics](0131-localization-operator-stream-diagnostics.md) |
+| 0132 | `exact-decimal-key-input` | [Exact decimal key input](0132-data-contracts-exact-decimal-key-input.md) |
+| 0133 | `exact-unit-conversion` | [Exact unit conversion](0133-evidence-model-exact-unit-conversion.md) |
+| 0134 | `exact-tolerance-comparison` | [Exact tolerance comparison](0134-evidence-model-exact-tolerance-comparison.md) |
+| 0135 | `uuid7-integer-timestamp` | [UUIDv7 integer timestamp](0135-object-identity-uuid7-integer-timestamp.md) |
+| 0136 | `identity-reference-check-scale` | [Identity reference check scale](0136-object-identity-identity-reference-check-scale.md) |
+| 0137 | `adhoc` test memory limits | [Test memory limits](0137-adhoc-test-memory-limits.md) |
+| 0138 | `key-independent-tie-breaks` | [Key-independent tie-breaks](0138-evidence-model-key-independent-tie-breaks.md) |
+| 0139 | `same-instant-fact-projection` | [Same-instant fact projection](0139-evidence-model-same-instant-fact-projection.md) |
+| 0140 | `adhoc` test run time | [Test run time](0140-adhoc-test-run-time.md) |
+| 0141 | `adhoc` plan sequence | [Plan sequence and test cost](0141-adhoc-plan-sequence-and-test-cost.md) |
+| 0142 | `rebuild-autovacuum-deadlock` | [Rebuild and autovacuum deadlock](0142-data-contracts-rebuild-autovacuum-deadlock.md) |
+| 0143 | `identity-write-scale-variance` | [Identity write scale variance](0143-object-identity-identity-write-scale-variance.md) |
+| 0144 | `adhoc` test boundaries | [Development and acceptance checks](0144-adhoc-test-boundaries.md) |
+| 0145 | `replay-scale-variance` | [Replay scale variance](0145-object-identity-replay-scale-variance.md) |
+| 0146 | `interchange-key-independent-order` | [Key-independent interchange order](0146-data-interchange-interchange-key-independent-order.md) |
+| 0147 | `out-of-range-instants` | [Out-of-range instants](0147-evidence-model-out-of-range-instants.md) |
+| 0148 | `out-of-range-source-instants` | [Out-of-range source instants](0148-data-contracts-out-of-range-source-instants.md) |
+| 0149 | `record-index-check` | [Record index check](0149-documentation-integrity-record-index-check.md) |
 
-Next unused sequence is `0128`.
+Next unused sequence is `0150`.
 
 [retention-record]: 0073-ingestion-engine-capture-retention-enforcement.md
 [rebuild-record]: 0074-ingestion-engine-rebuild-from-raw.md

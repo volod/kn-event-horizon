@@ -82,23 +82,21 @@ class Archive:
         capture that repeats another one is refused: its bytes are in that other batch.
         """
         directory = batch_directory(self.root, key)
-        for entry in self.batch(key).captures:
+        for position, entry in enumerate(self.batch(key).captures):
             if entry.revisit_of is not None:
                 raise ArchiveError("revisit_target")
             if self.is_tombstoned(entry):
                 continue
-            located = Located(key, directory, entry)
+            located = Located(key, directory, entry, position)
             metadata = read_metadata(located)
             with BytesIO() as payload:
                 replay_payload(located, metadata, payload)
                 yield metadata, payload.getvalue()
 
     def iter_metadata(self) -> Iterator[Metadata]:
+        """Retained captures in the declared capture order (`kn.archive.model.capture_order`)."""
         catalog = self._catalog()
-        ordered = sorted(
-            catalog.records.values(), key=lambda row: (row.entry.fetched_at, row.entry.fetch_id)
-        )
-        for located in ordered:
+        for located in sorted(catalog.records.values(), key=Located.order):
             if not catalog.withdrawn(located.entry):
                 yield read_metadata(located)
 
@@ -203,9 +201,9 @@ class Archive:
             manifest = read_manifest(directory, self.root)
         except (ArchiveError, OSError):
             return None
-        for entry in manifest.captures:
+        for position, entry in enumerate(manifest.captures):
             if identifier in (entry.record_id, entry.fetch_id):
-                return Located(batch, directory, entry)
+                return Located(batch, directory, entry, position)
         return None
 
     def _target(self, located: Located, load_catalog: Callable[[], Catalog]) -> Located | None:

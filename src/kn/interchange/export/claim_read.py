@@ -8,10 +8,12 @@ from typing import Any
 import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 
+from kn.contracts.sqlalchemy import metadata
 from kn.evidence.lineage import instant
 from kn.evidence.model import Claim, Evidence
 from kn.evidence.read import claim
 from kn.evidence.store import evidence_tables
+from kn.identity.store import contract as identity_contract
 from kn.interchange.export.model import ExportLoss, ObservationSnapshot, Reading, RelationSnapshot
 from kn.interchange.export.observations import Statement, collect_observations, linked_fields
 from kn.interchange.export.query import _CHANGES, _claim_value, _provenance, _validity
@@ -43,17 +45,20 @@ def read_linked(
 def _claims(
     connection: Connection, field_ids: frozenset[str], kn_ids: frozenset[str]
 ) -> list[Claim]:
+    """Current claims in the journal order of their versions, the order that settles equal ones."""
     tables = evidence_tables()
     claims = tables["claims"]
+    events = metadata(identity_contract()).tables["identity.lifecycle_events"]
     newer = claims.alias("newer")
     query = (
         sa.select(claims)
+        .outerjoin(events, events.c.event_id == claims.c.source_version_id)
         .where(claims.c.field_id.in_(sorted(field_ids)))
         .where(claims.c.kn_id.in_(sorted(kn_ids)))
         .where(
             ~sa.exists(sa.select(newer.c.claim_key).where(newer.c.supersedes == claims.c.claim_key))
         )
-        .order_by(claims.c.claim_key)
+        .order_by(events.c.sequence, claims.c.claim_key)
     )
     rows = [dict(row) for row in connection.execute(query).mappings()]
     if not rows:
@@ -92,7 +97,6 @@ def _statement(item: Claim, class_id: str, spec: FieldSpec) -> Statement | None:
         class_id,
         item.field_id,
         dict(item.conditions),
-        item.record_id,
         reading,
     )
 

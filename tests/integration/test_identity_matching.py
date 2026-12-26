@@ -20,11 +20,10 @@ from tests.integration.test_model_baseline import _snapshot
 
 
 def test_matching_projects_receipts_and_recovers_after_database_rollback(
-    rebuild_connection: Connection, tmp_path: Path
+    seeded_connection: Connection, tmp_path: Path
 ) -> None:
-    connection = rebuild_connection
+    connection = seeded_connection
     journal = Journal(tmp_path)
-    rebuild(connection, data_dir=tmp_path)
     config = calibrated(profile())
     attrs = {
         "organization.name": "Fixture Systems Ltd",

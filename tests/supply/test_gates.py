@@ -8,7 +8,12 @@ import pytest
 from pydantic import ValidationError
 
 from kn.review.model import INTEGER_MAX
-from kn.supply.declarations import LifecycleDeclaration, TradeDeclaration, declared_origin
+from kn.supply.declarations import (
+    DeclaredOrigin,
+    LifecycleDeclaration,
+    TradeDeclaration,
+    declared_origin,
+)
 from kn.supply.objects import Organization, parts_offered
 from kn.supply.observations import StockReading, SubstituteRelation
 from kn.supply.series import default_freshness, label
@@ -128,13 +133,13 @@ def test_origin_is_declared_per_jurisdiction_and_never_inferred_from_headquarter
         kn_id=MAKER, name="Example Sensortec GmbH", country="DE", **lineage()
     )
     assert headquarters.country == "DE"
-    assert declared_origin([], REEL, "US") is None
+    assert declared_origin([], REEL, "US") == DeclaredOrigin()
     source = provenance().model_dump()
     declared = TradeDeclaration(
         **source, subject_kn_id=REEL, jurisdiction="US", country_of_origin="MY"
     )
-    assert declared_origin([declared], REEL, "US") == "MY"
-    assert declared_origin([declared], REEL, "EU") is None
+    assert declared_origin([declared], REEL, "US").country == "MY"
+    assert declared_origin([declared], REEL, "EU") == DeclaredOrigin()
     for assertion in ("derived", "reported", "observed"):
         with pytest.raises(ValidationError, match="never inferred"):
             TradeDeclaration.model_validate({**declared.model_dump(), "assertion_type": assertion})

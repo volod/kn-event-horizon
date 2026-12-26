@@ -18,6 +18,9 @@ from tests.integration.harness import IntegrationDatabase
 from tests.integration.test_rebuild import catalog
 from tests.integration.worker_databases import scratch_database
 
+# Tests of the rebuild itself: never the fast one of tests/integration/fast_rebuild.py.
+pytestmark = pytest.mark.full_rebuild
+
 ROOT = Path(__file__).resolve().parents[2]
 PROBE = "kn_rebuild_interrupt_probe"
 WAIT_SECONDS = 60

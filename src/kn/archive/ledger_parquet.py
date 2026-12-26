@@ -26,6 +26,7 @@ _SCHEMA = pa.schema(
         pa.field("source_id", _TEXT, nullable=False),
         pa.field("run_id", _TEXT, nullable=False),
         pa.field("batch_id", _TEXT, nullable=False),
+        pa.field("position", _INT, nullable=False),
         pa.field("fetched_at", pa.timestamp("us", tz="UTC"), nullable=False),
         pa.field("revisit_of", _TEXT),
         pa.field("withdrawn_by", _TEXT),

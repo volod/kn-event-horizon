@@ -9,21 +9,28 @@ from sqlalchemy.engine import Connection
 
 from kn.contracts.model import Contract, Field, Table, canonical
 from kn.db.rebuild import rebuild
-from kn.evidence.projection import history, write
+from kn.evidence.fact_store import write
+from kn.evidence.projection import history
 from kn.evidence.ranking import Context
 from kn.evidence.selection import Subject
-from kn.evidence.store import record
+from kn.evidence.store import evidence_tables, record
 from kn.identity import store as identity_store
 from kn.identity.events import event
 from kn.identity.journal import Journal
 from kn.identity.model import Mint, SourceKey
+from kn.identity.tracking.delivery import Statement
 from kn.review.facts import refresh
+from kn.review.model import digest
 from kn.review.queue import items
 from kn.review.queue_replay import reattach
 from kn.review.queue_store import submit
-from tests.evidence.selection_fixtures import MASS, PART, POLICY, T0, policy, stated
+from tests.evidence.selection_fixtures import MAKER, MASS, PART, POLICY, T0, kg, policy, stated
+from tests.identity.tracking_fixtures import delivery, link, link_existing
+from tests.integration.test_identity_tracking import _track
 from tests.integration.test_review_queue import ACTOR, prepare, request
 
+# Keys that decide would cite every expected claim once in 256 runs.
+EQUAL_PAIRS = 8
 PROJECTED = ("canonical_facts", "selection_outcomes", "review_items", "review_decisions")
 
 
@@ -69,6 +76,31 @@ def _contract() -> Contract:
             ),
         ),
     )
+
+
+def test_refresh_cites_the_first_journaled_of_equal_claims(
+    rebuild_connection: Connection, tmp_path: Path
+) -> None:
+    connection = rebuild_connection
+    rebuild(connection, data_dir=tmp_path)
+    identity, tables = Journal(tmp_path), evidence_tables()
+    expected: dict[str, str] = {}
+    for number in range(EQUAL_PAIRS):
+        # A package import derives record keys from digests, so key order means nothing.
+        records = [SourceKey(source=MAKER, key=digest([number, part])) for part in "ab"]
+        kn_id = link(identity, records[0])
+        link_existing(identity, records[1], kn_id)
+        statement = Statement(field_id=MASS, value=kg("10"), original_value="10", locator="/mass")
+        first, _ = (
+            _track(connection, identity, delivery(statement, fetch=1, record=item))
+            for item in records
+        )
+        (cited,) = first.rows
+        expected[kn_id] = cited.key
+    refresh(connection, identity, (_contract(),), tables)
+    facts = tables["canonical_facts"]
+    found = dict(connection.execute(sa.select(facts.c.kn_id, facts.c.claim_key)).all())
+    assert found == expected
 
 
 def _submit(connection, data_dir, resolver, review):

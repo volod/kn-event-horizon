@@ -10,8 +10,10 @@ from kn import cli
 from kn.evidence.store import record
 from kn.review import operator
 from kn.review.journal import Journal
+from kn.review.store import decision_table
 from tests.evidence.fixtures import claim, fact
 from tests.identity.test_identity_operator import Session
+from tests.instants import OUTSIDE
 from tests.integration.test_review_queue import prepare
 
 
@@ -80,6 +82,12 @@ def test_cli_prepares_reviews_accepts_and_revokes_a_field(
         ]
         session = Session("yes")
         monkeypatch.setattr(operator, "TTY", session)
+        for value in OUTSIDE:
+            refused = ["--request-id", "refused", "--outcome", "accept", "--performed-at", value]
+            assert cli.main([*common, *refused]) == 1
+            assert json.loads(caplog.records[-1].message)["error"]["code"] == "E_INPUT"
+        assert Journal(tmp_path, "fixture").read() == ()
+        assert connection.scalar(sa.select(sa.func.count()).select_from(decision_table())) == 0
         assert cli.main([*common, "--request-id", "accept-label", "--outcome", "accept"]) == 0
         accepted = json.loads(caplog.records[-1].message)["decision"]
         assert accepted["target"]["scope"] == "field"

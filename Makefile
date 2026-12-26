@@ -14,15 +14,18 @@ DATA_ROOT := $(shell source "$(PROJECT_ROOT)/scripts/shared/common.sh" && kn_loa
 	printf '%s' "$$DATA_DIR")
 $(if $(DATA_ROOT),,$(error cannot resolve DATA_DIR with scripts/shared/common.sh))
 PYTEST_CACHE := -o "cache_dir=$(DATA_ROOT)/cache/pytest"
-# Three test tiers. GitHub Actions runs only the lightweight unit tests (make ci). Development adds
-# the database integration tests that are not heavy (make ci-dev). The full suite adds the tests
-# that need large memory or a long run time (heavy) and the Jena check (make ci-local).
+# Test tiers. GitHub Actions runs only the lightweight unit tests (make ci). A task runs the
+# affected suites and required database checks (make ci-task, kn.quality.task_policy).
+# The full suite adds every database test that is not heavy and the Jena check (make ci-local). The
+# heavy tests, which need large memory or a long run time, run before a release or after a change of
+# the storage design (make ci-release), one at a time on a computer with less than 24 GiB of memory.
+# A test rebuild empties intact KN schemas (tests/integration/fast_rebuild.py).
 # Coverage measures every test that is not heavy (make coverage, make quality).
 # tests/conftest.py defines the same expressions, and tests/deploy/test_ci_workflow.py checks that
 # they agree.
 UNIT_TESTS := not integration and not heavy
 DEV_TESTS := integration and not heavy
-LOCAL_TESTS := integration or heavy
+HEAVY_TESTS := heavy
 COVERAGE_TESTS := not heavy
 # Tests run in parallel processes (pytest-xdist). With auto, tests/worker_sizing.py sizes the count
 # from the CPUs, the available memory and, for database runs, the server's free connections and
@@ -48,7 +51,7 @@ export MYPY_CACHE_DIR := $(DATA_ROOT)/cache/mypy
 .DEFAULT_GOAL := help
 
 .PHONY: help bootstrap venv lock run doctor format format-check lint typecheck test coverage \
-	test-integration test-heavy ci-dev ci-local skos-reference-tools skos-reference-check \
+	test-integration test-heavy test-task ci-task ci-dev full-suite-start ci-local ci-release skos-reference-tools skos-reference-check \
 	complexity-gate shell-lint-gate fixture-check format-md lint-md lint-doc-links lint-spec-plan plan-status plan-task plan-prompt plan-diff \
 	ci-checks ci ci-github build quality code-quality quality-report \
 	db-up db-down db-reset db-verify
@@ -95,16 +98,29 @@ typecheck: ## Run mypy over production code
 	@"$(VENV)/bin/mypy" --python-version "$(PYTHON_VERSION)"
 
 test: ## Run the lightweight unit tests in parallel, the set that GitHub Actions runs
-	@"$(PY)" -m pytest $(PYTEST_CACHE) $(PARALLEL) -m "$(UNIT_TESTS)"
+	@env -u KN_TEST_DATABASE_URL "$(PY)" -m pytest $(PYTEST_CACHE) $(PARALLEL) -m "$(UNIT_TESTS)"
 
 coverage: ## Run the unit and integration tests that are not heavy and enforce the coverage floor (starts the database if needed)
 	@$(LOCAL_PYTEST) -m "$(COVERAGE_TESTS)" --cov=kn --cov-report=term-missing
 
-test-integration: ## Run the database integration tests that are not heavy, in parallel (starts the database if needed)
-	@$(LOCAL_PYTEST) -m "$(DEV_TESTS)"
+test-integration: ## Run the database integration tests that are not heavy, in parallel (starts the database if needed; TESTS=<path>)
+	@$(LOCAL_PYTEST) -m "$(DEV_TESTS)" $(TESTS)
 
-test-heavy: ## Run the heavy tests: long runs, scale, and large memory (starts the database if needed)
-	@$(LOCAL_PYTEST) -m heavy
+test-heavy: ## Run the heavy tests: long runs, scale, and large memory (starts the database if needed; TESTS=<path>)
+	@$(LOCAL_PYTEST) -m "$(HEAVY_TESTS)" $(TESTS)
+
+.PHONY: task-unit task-local task-heavy
+test-task: ## Run affected tests for the working tree (BASE=<revision>)
+	@env -u KN_TEST_DATABASE_URL "$(PY)" -m tests.task_gate --data-dir "$(DATA_ROOT)" --base "$(BASE)"
+
+task-unit:
+	@env -u KN_TEST_DATABASE_URL "$(PY)" -m pytest $(PYTEST_CACHE) $(PARALLEL) --require-runs=task -m "$(UNIT_TESTS)" "@$$TASK_LIST"
+
+task-heavy:
+	@$(LOCAL_PYTEST) --require-runs=task -m "heavy" "@$$TASK_LIST"
+
+task-local:
+	@$(LOCAL_PYTEST) --require-runs=task -m "not heavy" "@$$TASK_LIST"
 
 .PHONY: model-baseline
 model-baseline: ## Check registered-model fixture rebuilds and retain evidence (make db-up first)
@@ -139,16 +155,19 @@ lint-md: format-md ## Format changed Markdown, lint all of it, and then validate
 lint-doc-links: ## Check that relative Markdown links and anchors resolve
 	@"$(PY)" -m kn.quality.doc_links --root "$(PROJECT_ROOT)"
 
-lint-spec-plan: ## Check capability registry, plan tasks, and the closed-research register
+lint-spec-plan: ## Check capability registry, plan tasks, closed-research register and records index
 	@"$(PY)" -m kn.quality.plan_integrity --root "$(PROJECT_ROOT)"
 	@"$(PY)" -m kn.quality.research_register --root "$(PROJECT_ROOT)"
+	@"$(PY)" -m kn.quality.record_index --root "$(PROJECT_ROOT)"
 
 plan-status: ## Count tasks by lane/status and show priority and next-task prompts
-	@"$(PY)" -m kn.quality.plan_summary --root "$(PROJECT_ROOT)"
+	@"$(PY)" -m kn.quality.plan_summary --root "$(PROJECT_ROOT)" \
+		--data-dir "$(DATA_ROOT)"
 
 plan-task: ## Print one open task with its rules, dependencies and specification section (TASK=<id>)
 	@test -n "$(TASK)" || { echo "ERROR: set TASK=<task id>"; exit 1; }
-	@"$(PY)" -m kn.quality.plan_summary --root "$(PROJECT_ROOT)" task "$(TASK)"
+	@"$(PY)" -m kn.quality.plan_summary --root "$(PROJECT_ROOT)" \
+		--data-dir "$(DATA_ROOT)" task "$(TASK)"
 
 plan-prompt: ## Print only the next task prompt for an agent CLI (LANE=agent|human)
 	@"$(PY)" -m kn.quality.plan_summary --root "$(PROJECT_ROOT)" prompt "$(or $(LANE),agent)"
@@ -165,12 +184,33 @@ ci: ci-checks test ## Run the required gate: checks and lightweight unit tests
 
 ci-github: ci ## GitHub Actions entrypoint, the same gate as make ci
 
+ci-task: ## Check affected behavior and static rules, widening for shared inputs
+	@env -u KN_TEST_DATABASE_URL "$(PY)" -m tests.task_gate --checks --data-dir "$(DATA_ROOT)" --base "$(BASE)"
+
 ci-dev: ci ## Development gate: make ci and the integration tests that are not heavy (make db-up first)
 	@$(LOCAL_PYTEST) -m "$(DEV_TESTS)"
 
-ci-local: ci ## Full suite: make ci, every local-only test and the Jena SKOS check (make db-up first)
-	@$(LOCAL_PYTEST) -m "$(LOCAL_TESTS)"
+# The content that the full suite starts on; its pass holds only for that content.
+full-suite-start:
+	@"$(PY)" -m kn.quality.full_suite start --root "$(PROJECT_ROOT)" --data-dir "$(DATA_ROOT)"
+
+.PHONY: test-group test-history
+test-history: ## Recover the synthetic group history from durable inputs
+	@$(LOCAL_PYTEST) --require-runs=group -m "heavy" tests/integration/test_integrity_history.py
+
+test-group: ## Run transaction checks and the isolated group history in sequence
+	@$(LOCAL_PYTEST) --require-runs=boundary -m "$(DEV_TESTS)"
+	@$(MAKE) --no-print-directory test-history
+
+ci-local: full-suite-start ci test-group ## Record the group gate including durable recovery and SKOS
 	@$(MAKE) --no-print-directory skos-reference-check
+	@"$(PY)" -m kn.quality.full_suite record --root "$(PROJECT_ROOT)" --data-dir "$(DATA_ROOT)"
+
+.NOTPARALLEL: ci-release ci-local
+ci-release: ci-local release-heavy test-inventree ## Full suite, scale and the pinned disposable adapter
+.PHONY: release-heavy
+release-heavy:
+	@$(LOCAL_PYTEST) --require-runs=release -m "heavy and not inventree" --ignore=tests/integration/test_integrity_history.py
 
 skos-reference-tools: ## Install the pinned Java 21 runtime and Apache Jena for skos-reference-check
 	@test -x "$(PY)" || { echo "ERROR: run 'make bootstrap' first"; exit 1; }
@@ -296,7 +336,7 @@ inventree-candidate-reset: ## Stop the candidate stack and delete its data, CA a
 
 test-inventree: ## Run the inventree tests on the seeded test stack; starts and stops it and the database when needed
 	@test -x "$(PY)" || { echo "ERROR: run 'make bootstrap' first"; exit 1; }; \
-		$(INVENTREE_SHELL); kn_with_test_database kn_with_inventree_test_stack "$(PY)" -m pytest $(PYTEST_CACHE) -m inventree
+		$(INVENTREE_SHELL); kn_with_test_database kn_with_inventree_test_stack "$(PY)" -m pytest $(PYTEST_CACHE) --require-runs=live -m "inventree"
 
 quality-report: ## Report Python/shell files over the 250-line soft limit
 	@find src tests scripts -type f \( -name '*.py' -o -name '*.sh' \) -print0 | \

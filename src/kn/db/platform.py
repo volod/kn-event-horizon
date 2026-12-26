@@ -4,13 +4,14 @@ import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 
 from kn.contracts.schemas import platform_policy
-from kn.db.catalog import PG_ROLES, UNSAFE_ROLE_ATTRIBUTES
+from kn.db.catalog import PG_CLASS, PG_NAMESPACE, PG_ROLES, TABLE_KINDS, UNSAFE_ROLE_ATTRIBUTES
 from kn.db.statements import (
     PUBLIC,
     AlterRole,
     AlterSchemaOwner,
     CreateExtension,
     CreateRole,
+    LockTables,
     ObjectKind,
     Privileges,
     UpdateExtension,
@@ -43,9 +44,32 @@ def role_name(schema: str, kind: str) -> str:
     return f"kn_{schema}_{kind}"
 
 
+def lock_platform(connection: Connection) -> None:
+    """Exclude other deployments and every source run until the transaction ends."""
+    connection.execute(sa.select(sa.func.pg_advisory_xact_lock(LOCK_NAMESPACE, 0)))
+
+
+def lock_tables(connection: Connection) -> None:
+    """Lock every table of the KN schemas for a caller that replaces them.
+
+    Call it before `apply_platform`: its grants change the catalog row of each table, and an ANALYZE
+    that already holds a lock on the table would wait for that row while the caller waits for the
+    lock.
+    """
+    rows = connection.execute(
+        sa.select(PG_NAMESPACE.c.nspname, PG_CLASS.c.relname)
+        .join(PG_NAMESPACE, PG_NAMESPACE.c.oid == PG_CLASS.c.relnamespace)
+        .where(PG_NAMESPACE.c.nspname.in_(SCHEMAS), PG_CLASS.c.relkind.in_(TABLE_KINDS))
+        .order_by(PG_NAMESPACE.c.nspname, PG_CLASS.c.relname)
+    ).all()
+    if rows:
+        tables = [sa.table(str(name), schema=str(schema)) for schema, name in rows]
+        connection.execute(LockTables(tables))
+
+
 def apply_platform(connection: Connection) -> None:
     """Converge roles and grants atomically under the same lock as schema deployment."""
-    connection.execute(sa.select(sa.func.pg_advisory_xact_lock(LOCK_NAMESPACE, 0)))
+    lock_platform(connection)
     connection.execute(CreateExtension(EXTENSION, EXTENSION_SCHEMA))
     connection.execute(UpdateExtension(EXTENSION))
     database = str(connection.scalar(sa.select(sa.func.current_database())))

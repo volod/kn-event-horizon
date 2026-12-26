@@ -41,7 +41,7 @@
     "jsonschema/text_translations.json": "bd55ab53acf638c19939549e38cd5f8e315b4ed67b5a8d51dd32e8074b3c1908",
     "postgresql/metadata.json": "2040a51a7d7cd57b5ae3629ecf95d393d86a1ac5b74e14e651843588bab1e44b",
     "postgresql/schema.sql": "8a7b017ee098034a5dbbed4397efbc76f5e8a81aa844d3a347e8a0fc831a7751",
-    "pydantic/models.py": "239b9efa1236bfd04191f1704490cd2b4b2765b5a9c8dee8867e2c0e45224288",
+    "pydantic/models.py": "e7a1987b220d5aa7dcb5639d9ae28f153f969b754e6e88a1a3d725f5384ffbfd",
     "references.json": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
   },
   "contract_digest": "fea5bee227c1db2a3e931a1f7c503ba78b083316eab5d0db9009d65adf96a37d"

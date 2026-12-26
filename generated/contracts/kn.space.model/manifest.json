@@ -92,7 +92,7 @@
     "jsonschema/visibility_statistic.json": "7f5af51c771aa35d4815b1e6c1c660190ee83c58df977b893e252d2108034552",
     "postgresql/metadata.json": "c7335c205d7accefc64f45ec30f6ba749cec0ba2d14650e7177e8c0a9971f7ca",
     "postgresql/schema.sql": "f2a8b1c640dbaa591b3c8fc9f8f1a68eff9f563d4c829081895f3b0b487ddc59",
-    "pydantic/models.py": "55702ce25d490fb962d0efcd490d32c71ab8743157eda8b2382a75bc2f690ed9",
+    "pydantic/models.py": "0cd26a9943ee5d52d79262323f81bf11b1b4abc39e4f01ae2e3297985d6ea0a0",
     "references.json": "a2d32d227e0b0f95bfb73f8cfe69460eb24f4a50f67564b618fb7e8d9cf2eec1"
   },
   "contract_digest": "985487dad7a3ad5d4b9b5443f5341aeb4e4f6b9f0353f24f63adfc32d493a8e4"

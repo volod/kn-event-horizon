@@ -35,7 +35,7 @@ def documentation_files(project_root: Path) -> list[Path]:
     return sorted(set(files))
 
 
-def _without_fences(text: str) -> str:
+def without_fences(text: str) -> str:
     """Blank the fenced code blocks and keep the line numbers."""
     fenced = False
     kept: list[str] = []
@@ -48,7 +48,7 @@ def _without_fences(text: str) -> str:
 
 def relative_links(text: str) -> Iterator[tuple[int, str]]:
     """Yield the line and target of each non-external link outside fenced code blocks."""
-    prose = _without_fences(text)
+    prose = without_fences(text)
     for link in _LINK.finditer(prose):
         if not link[1].startswith(_EXTERNAL):
             yield prose.count("\n", 0, link.start(1)) + 1, unquote(link[1].strip("<>"))

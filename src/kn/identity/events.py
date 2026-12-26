@@ -65,7 +65,7 @@ def event(
     }
     # Validate timestamps and payload before hashing their normalized JSON representation.
     from kn.contracts.model import canonical
-    from kn.review.model import utc
+    from kn.instants import utc
 
     values["occurred_at"] = utc(occurred_at).isoformat().replace("+00:00", "Z")
     values["payload"] = payload.model_dump(mode="json")

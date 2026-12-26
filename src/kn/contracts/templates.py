@@ -10,6 +10,25 @@ from kn.contracts.model import Contract, Field, Table
 from kn.contracts.physical import EXACTLY_ONE, column_names, extensions, presence_rules
 from kn.contracts.sqlalchemy import INTEGER_MAX, INTEGER_MIN, PARTIAL_DATE
 
+# Generated models import nothing from this package, so they hold their own copy of `kn.instants`.
+_INSTANT = (
+    "",
+    "def _kn_instant(value: _kn_datetime.datetime) -> _kn_datetime.datetime:",
+    "    try:",
+    "        value.astimezone(_kn_datetime.UTC)",
+    "    except OverflowError:",
+    "        raise ValueError(",
+    "            'the UTC value of this timestamp is outside the calendar'",
+    "        ) from None",
+    "    return value",
+    "",
+    "",
+    "_KnInstant = _kn_typing.Annotated[",
+    "    _kn_pydantic.AwareDatetime, _kn_pydantic.AfterValidator(_kn_instant)",
+    "]",
+    "",
+)
+
 
 def model_name(table: Table) -> str:
     return "".join(part.capitalize() for part in table.name.split("_"))
@@ -27,6 +46,10 @@ def pydantic_models(contract: Contract) -> str:
         "import pydantic as _kn_pydantic",
         "",
     ]
+    if any(
+        field.logical_type == "timestamp" for table in contract.tables for field in table.fields
+    ):
+        lines += _INSTANT
     names: set[str] = set()
     positions = {table.name: number for number, table in enumerate(contract.tables)}
     for table in sorted(contract.tables, key=lambda item: item.name):
@@ -124,7 +147,7 @@ def _annotation(field: Field) -> str:
         "string": "_kn_builtins.str",
         "boolean": "_kn_builtins.bool",
         "date": "_kn_datetime.date",
-        "timestamp": "_kn_pydantic.AwareDatetime",
+        "timestamp": "_KnInstant",
     }[field.logical_type]
 
 

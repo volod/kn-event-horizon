@@ -37,47 +37,43 @@ def test_rebuild_creates_and_records_every_registered_contract(
     assert catalog(rebuild_connection) == first
 
 
-@pytest.mark.parametrize(
-    ("damage", "message"),
-    [
-        ("DROP TABLE semantic.fixture_terms", "structure"),
-        (
-            "UPDATE system.installed_contracts SET digest = 'old' "
-            "WHERE contract_id = 'kn.space.fixture_observations'",
-            "digest drift",
-        ),
-        (
-            "DELETE FROM system.installed_contracts WHERE storage_schema = 'semantic'",
-            "digest drift",
-        ),
-        (
-            "UPDATE system.installed_contracts SET storage_schema = 'identity' "
-            "WHERE contract_id = 'kn.space.fixture_observations'",
-            "digest drift",
-        ),
-        (
-            "UPDATE system.installed_contracts SET managed_tables_json = '[]' "
-            "WHERE contract_id = 'kn.space.fixture_observations'",
-            "digest drift",
-        ),
-        ("CREATE TABLE space.unregistered (id integer)", "schema space"),
-        ("CREATE TABLE identity.unregistered (id integer)", "schema identity"),
-    ],
+DAMAGES = (
+    ("DROP TABLE semantic.fixture_terms", "structure"),
+    (
+        "UPDATE system.installed_contracts SET digest = 'old' "
+        "WHERE contract_id = 'kn.space.fixture_observations'",
+        "digest drift",
+    ),
+    (
+        "DELETE FROM system.installed_contracts WHERE storage_schema = 'semantic'",
+        "digest drift",
+    ),
+    (
+        "UPDATE system.installed_contracts SET storage_schema = 'identity' "
+        "WHERE contract_id = 'kn.space.fixture_observations'",
+        "digest drift",
+    ),
+    (
+        "UPDATE system.installed_contracts SET managed_tables_json = '[]' "
+        "WHERE contract_id = 'kn.space.fixture_observations'",
+        "digest drift",
+    ),
+    ("CREATE TABLE space.unregistered (id integer)", "schema space"),
+    ("CREATE TABLE identity.unregistered (id integer)", "schema identity"),
 )
-def test_verification_refuses_missing_drifted_and_unregistered_tables(
-    rebuild_connection: Connection, damage: str, message: str
+
+
+def test_verification_refuses_damage_and_a_contract_left_behind(
+    rebuild_connection: Connection,
 ) -> None:
     contracts = fixture_contracts()
     rebuild(rebuild_connection, contracts)
-    rebuild_connection.exec_driver_sql(damage)
-    with pytest.raises(ValueError, match=message):
-        verify(rebuild_connection, contracts)
-
-
-def test_the_default_deployment_refuses_a_fixture_contract_left_behind(
-    rebuild_connection: Connection,
-) -> None:
-    rebuild(rebuild_connection, fixture_contracts())
+    for damage, message in DAMAGES:
+        savepoint = rebuild_connection.begin_nested()
+        rebuild_connection.exec_driver_sql(damage)
+        with pytest.raises(ValueError, match=message):
+            verify(rebuild_connection, contracts)
+        savepoint.rollback()
     with pytest.raises(ValueError, match="digest drift"):
         verify(rebuild_connection)
     rebuild(rebuild_connection)

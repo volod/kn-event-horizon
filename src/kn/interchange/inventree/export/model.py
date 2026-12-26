@@ -1,6 +1,6 @@
 """A dry-run export plan. Its ID is the digest of its canonical document."""
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from typing import Any
 
 from kn.interchange.ledger.keys import digest
@@ -81,6 +81,16 @@ class Blocked:
 
 
 @dataclass(frozen=True, slots=True)
+class Undecided:
+    """A mapped field that the plan leaves out, because its readings tie. It names no value."""
+
+    class_id: str
+    kn_id: str
+    field_id: str
+    reason: str
+
+
+@dataclass(frozen=True, slots=True)
 class ExportPlan:
     """The dry-run document `kn inventree plan` stores."""
 
@@ -96,6 +106,7 @@ class ExportPlan:
     losses: tuple[dict[str, str], ...]
     excluded_rights: int
     estimate: dict[str, int]
+    undecided: tuple[Undecided, ...] = ()
 
     def document(self) -> dict[str, Any]:
         """The canonical body. The plan ID is its digest, so the body does not carry the ID."""
@@ -112,6 +123,7 @@ class ExportPlan:
             "losses": [dict(item) for item in self.losses],
             "objects": [_object(item) for item in self.objects],
             "schema_digest": self.schema_digest,
+            "undecided": [asdict(item) for item in self.undecided],
         }
 
     @property
@@ -141,6 +153,7 @@ def plan_from_document(document: dict[str, Any]) -> ExportPlan:
         losses,
         int(document["excluded_rights"]),
         {str(key): int(value) for key, value in document["estimate"].items()},
+        tuple(Undecided(**item) for item in document["undecided"]),
     )
 
 

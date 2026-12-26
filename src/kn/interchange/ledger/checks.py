@@ -7,6 +7,7 @@ from datetime import datetime
 
 from kn.contracts.diagnostics import ContractError, Location
 from kn.contracts.model import canonical
+from kn.instants import utc
 from kn.interchange.ledger.model import (
     ACTIONS,
     APPROVAL_DECISIONS,
@@ -94,7 +95,9 @@ def member(value: str, allowed: tuple[str, ...], path: Location, hint: str) -> l
 
 
 def instant(value: datetime, path: Location) -> list[ContractError]:
-    if value.tzinfo is None or value.utcoffset() is None:
+    try:
+        utc(value)
+    except ValueError:
         return [problem(path, "provenance", "use a UTC timestamp with an explicit offset")]
     return []
 

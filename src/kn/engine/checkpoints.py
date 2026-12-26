@@ -2,7 +2,7 @@
 
 import re
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import Literal
 
 import sqlalchemy as sa
@@ -10,6 +10,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.engine import Connection, RowMapping
 
 from kn.engine.state import CHECKPOINTS, state_table
+from kn.instants import utc
 
 CursorStrategy = Literal["snapshot_hash", "updated_since", "id_range", "window"]
 INITIAL_REVISION = 0
@@ -74,7 +75,7 @@ def advance_checkpoint(
     ):
         raise ValueError("checkpoint advance requires a caller-owned transaction")
     token, watermark = _position(advance.strategy, advance.position)
-    advanced_at = _utc(advance.advanced_at)
+    advanced_at = utc(advance.advanced_at)
     current = latest_checkpoint(connection, stream)
     _check_current(current, expected_revision, advance.strategy, watermark)
     table = state_table(CHECKPOINTS)
@@ -117,7 +118,7 @@ def _position(
     strategy: CursorStrategy, position: str | datetime
 ) -> tuple[str | None, datetime | None]:
     if strategy in {"updated_since", "window"} and isinstance(position, datetime):
-        return None, _utc(position)
+        return None, utc(position)
     if (
         strategy == "snapshot_hash"
         and isinstance(position, str)
@@ -132,9 +133,3 @@ def _position(
     ):
         return position, None
     raise ValueError("position does not match the cursor strategy")
-
-
-def _utc(value: datetime) -> datetime:
-    if value.tzinfo is None or value.utcoffset() is None:
-        raise ValueError("checkpoint timestamps require an explicit UTC offset")
-    return value.astimezone(UTC)
