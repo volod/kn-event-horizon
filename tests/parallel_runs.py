@@ -6,7 +6,7 @@
 - When an integration database is configured, the controller opens a `TestSession`: every test
   process then works on its own clone (tests/integration/worker_databases.py), and the session
   drops them at its end, or the next session does after a killed run.
-- Tests marked `serial`, which measure time or scale, run alone: they run after the other tests,
+- Tests marked `serial`, which measure time, run alone: they run after the other tests,
   and in parallel runs each test holds a shared advisory lock that a serial test takes exclusively.
 - `--run-evidence DIR` writes `DIR/<run-id>/run.json`: worker count, host resources, duration,
   outcome counts, and peak memory.

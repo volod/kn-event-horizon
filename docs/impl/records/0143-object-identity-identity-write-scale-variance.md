@@ -142,7 +142,7 @@ kept an intermittent failure open.
 
 | Note and evidence | Outcome |
 | --- | --- |
-| D-1: `tests/identity/test_replay_scale.py` compares times too, with a limit of 8 for four times the history. Eight free runs gave 4.04 to 4.25. With the small history on CPUs 0 to 7 and the large one on CPUs 8 to 11 the ratio was 8.86 to 9.24, so it can fail without a defect. Affects `object-identity` | New task [`replay-scale-variance`](../plan.md#replay-scale-variance) in `compact-keys`, required by the group audit |
+| D-1: `tests/identity/test_replay_scale.py` compares times too, with a limit of 8 for four times the history. Eight free runs gave 4.04 to 4.25. With the small history on CPUs 0 to 7 and the large one on CPUs 8 to 11 the ratio was 8.86 to 9.24, so it can fail without a defect. Affects `object-identity` | New task [`replay-scale-variance`](0145-object-identity-replay-scale-variance.md) in `compact-keys`, required by the group audit |
 | D-2: The first submit of a `Journal` instance validates the whole journal: 1.3 to 1.5 s at 5,000 objects and 11.9 to 13.4 s at 50,000, of which garbage collection takes 3.2 to 4.4 s. Each command that writes identity pays it. Affects `object-identity` | Accepted: the full validation is a [known limitation](../current/object-identity.md#known-limitations), which now has the measured cost and a condition to reopen it |
 | D-3: A write waits for a running autovacuum of `identity.lifecycle_events`, because `LOCK TABLE` conflicts with it. One cold submit waited 39 ms | Dropped: PostgreSQL cancels the automatic worker after `deadlock_timeout` (1 s), so the wait is bounded |
 

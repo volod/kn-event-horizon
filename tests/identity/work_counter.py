@@ -14,7 +14,7 @@ from dataclasses import fields, is_dataclass
 from pathlib import Path
 from threading import get_ident
 from types import CodeType
-from typing import Any
+from typing import Any, SupportsIndex
 
 import kn
 
@@ -49,7 +49,13 @@ def _read_bytes(*, before: bool = False) -> int:
 
 
 class Work:
-    def __init__(self) -> None:
+    """Count one operation. `whole` observes a structure from creation, before it is large.
+
+    It wraps collections of any size, including those stored later as values of a watched mapping.
+    """
+
+    def __init__(self, *, whole: bool = False) -> None:
+        self.whole = whole
         self.steps_run: Counter[str] = Counter()
         self.elements_read: Counter[str] = Counter()
         self.file_bytes = 0
@@ -97,11 +103,12 @@ class Work:
 
     def watch(self, value: Any, name: str = "") -> Any:
         """Wrap the large collections once, then point them at the current sample."""
+        minimum = 0 if self.whole else WATCHED_LENGTH
         if isinstance(value, (CountedList, CountedDict)):
             value.work = self
-        elif type(value) is list and len(value) >= WATCHED_LENGTH:
+        elif type(value) is list and len(value) >= minimum:
             return CountedList(value, self, name)
-        elif type(value) is dict and len(value) >= WATCHED_LENGTH:
+        elif type(value) is dict and len(value) >= minimum:
             return CountedDict(value, self, name)
         elif type(value) is dict:
             value.update({key: self.watch(item, f"{name}.{key}") for key, item in value.items()})
@@ -110,6 +117,21 @@ class Work:
                 path = f"{name}.{item.name}" if name else item.name
                 setattr(value, item.name, self.watch(getattr(value, item.name), path))
         return value
+
+
+def unobserved(value: Any, name: str = "") -> list[str]:
+    """Fields of a watched structure that hold a plain collection, because code replaced them."""
+    if type(value) in (list, dict):
+        return [name]
+    if not is_dataclass(value):
+        return []
+    return [
+        found
+        for item in fields(value)
+        for found in unobserved(
+            getattr(value, item.name), f"{name}.{item.name}" if name else item.name
+        )
+    ]
 
 
 class CountedList(MutableSequence[Any]):
@@ -130,13 +152,32 @@ class CountedList(MutableSequence[Any]):
         return value
 
     def __setitem__(self, key: Any, value: Any) -> None:
+        first = self._first(key)
         self._items[key] = value
+        if isinstance(key, slice):
+            self._moved(first)
 
     def __delitem__(self, key: Any) -> None:
+        first = self._first(key)
         del self._items[key]
+        self._moved(first)
 
     def insert(self, index: int, value: Any) -> None:
+        first = slice(index, None).indices(len(self))[0]
         self._items.insert(index, value)
+        self._moved(first + 1)
+
+    def _first(self, key: Any) -> int:
+        """The lowest position that a change of `key` touches."""
+        if not isinstance(key, slice):
+            return range(len(self))[key]
+        found = range(len(self))[key]
+        return min(found[0], found[-1]) if found else key.indices(len(self))[0]
+
+    def _moved(self, first: int) -> None:
+        """A native list moves every entry after a changed position."""
+        if count := len(self) - first:
+            self.work.read(self.name, count)
 
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, (list, CountedList)):
@@ -158,6 +199,10 @@ class CountedList(MutableSequence[Any]):
 
     def copy(self) -> list[Any]:
         return list(self)
+
+    def __reduce_ex__(self, _: SupportsIndex) -> tuple[Any, ...]:
+        """The copy module reads the entries and returns a real list."""
+        return list, (list(self),)
 
     def sort(self, **options: Any) -> None:
         self.work.read(self.name, len(self))
@@ -184,6 +229,11 @@ class CountedDict(UserDict[Any, Any]):
 
     def __init__(self, items: dict[Any, Any], work: Work, name: str) -> None:
         self.data, self.work, self.name = items, work, name
+
+    def __setitem__(self, key: Any, value: Any) -> None:
+        if self.work.whole and type(value) in (dict, list):
+            value = self.work.watch(value, f"{self.name}[]")
+        self.data[key] = value
 
     def __repr__(self) -> str:
         return repr(dict(self))
@@ -221,5 +271,14 @@ class CountedDict(UserDict[Any, Any]):
     def __ror__(self, other: Any) -> Any:
         return other | dict(self)
 
+    def __ior__(self, other: Any) -> Any:
+        self.update(other)
+        return self
+
     def copy(self) -> dict[Any, Any]:
         return dict(self)
+
+    __copy__ = copy
+
+    def __reduce_ex__(self, _: SupportsIndex) -> tuple[Any, ...]:
+        return dict, (dict(self),)

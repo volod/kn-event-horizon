@@ -36,33 +36,6 @@ archive.
 
 ### Compact keys and digest display -- `compact-keys`
 
-#### replay-scale-variance
-
-The scale test of identity replay compares times, so a full release run can fail without a defect when
-the computer changes the speed of its CPU cores.
-
-- Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
-- Agent status: CLEAR
-- Dependencies: [Record
-  0143](records/0143-object-identity-identity-write-scale-variance.md), discovered work D-1, and the
-  counters in `tests/identity/work_counter.py`. Observed for
-  `tests/identity/test_replay_scale.py`, whose limit is a ratio of 8 between histories of 1,600 and
-  400 records: eight runs gave 4.04 to 4.25, and 8.86 to 9.24 when the large history ran on slower CPU
-  cores than the small one.
-- User-visible outcome: The test fails when replay or row projection grows faster than the history,
-  and only then.
-- Scope boundary: How the test measures. The replay and the projection do not change. Do not raise the
-  limit or repeat the test until it passes.
-- Data and artifact paths: `tests/identity/test_replay_scale.py`, `tests/identity/work_counter.py`, and
-  the task record.
-- Execution path: Measure replay and projection separately. Count KN steps and reads of the input
-  tuple and the state created inside replay. Verify that both histories are actually observed.
-  Preserve the fourfold size change, the row correctness check and the existing upper bound.
-- Acceptance gates: Counts repeat on both core types. A linear control passes. Plant a Python scan
-  and a native bulk copy per event in each phase separately. Each regression must fail in its own
-  phase. `make ci` passes and the test passes in `make test-heavy`.
-- Documentation target: [Object identity](current/object-identity.md).
-
 #### interchange-key-independent-order
 
 An export or a first load can pick a different value for the same data when keys change, because
@@ -214,6 +187,60 @@ scanning whole tables outside the identity schema.
 - Documentation target: [Object identity](current/object-identity.md) and
   [Ingestion engine](current/ingestion-engine.md).
 
+#### lifecycle-replay-scale
+
+Replay slows down with the square of a merge chain, and of the links that one source record has had,
+and the scale test of replay has neither history.
+
+- Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
+- Agent status: CLEAR
+- Dependencies: [Record 0145](records/0145-object-identity-replay-scale-variance.md), discovered
+  work D-1, and the counters in `tests/identity/work_counter.py`. Observed on `replay`:
+  - A chain in which each object merges into the next takes 0.17 s for 400 objects and 2.74 s for
+    1,600. `State.redirect` rewrites the redirect of every earlier object at each merge.
+  - Unlinking and relinking one record takes 0.010 s for 400 rounds and 0.124 s for 1,600.
+    `State.links` reads every closed link of the record to find the active one.
+  - Merging every object into one survivor stays linear.
+
+  Impact: each command that reads the journal afresh pays this. Every step needs a review decision,
+  so today's histories are short.
+- User-visible outcome: Replay time follows the length of the history whatever its merges and
+  relinks.
+- Scope boundary: Replay and projection of merge chains and of repeated links of one record.
+  Redirects still resolve in one step, and as-of lookups, rows and event content do not change.
+- Data and artifact paths: `src/kn/identity/state.py`, `src/kn/identity/transitions.py`,
+  `tests/identity/test_replay_scale.py`, and the task record.
+- Execution path: Add both histories to the scale test as failing cases. Keep the active link of a
+  record in an index. Then avoid the rewrite of all earlier redirects at each merge, or record the
+  longest chain that KN supports with its cost as a known limitation.
+- Acceptance gates: The relink history stays below the existing limit in each phase and fails without
+  the fix. The merge chain does too, or its limitation names a measured bound. Identity rows of
+  every existing fixture are identical before and after. `make ci` and `make ci-local` pass.
+- Documentation target: [Object identity](current/object-identity.md).
+
+#### unused-serial-test-lock
+
+Every test of a parallel database run takes a lock for `serial` tests, but no test carries that marker,
+so the mechanism costs time and nothing would notice if it broke.
+
+- Serves: `runtime-platform` -- [Runtime platform](../design/spec.md#runtime-platform)
+- Agent status: CLEAR
+- Dependencies: [Record 0145](records/0145-object-identity-replay-scale-variance.md), discovered
+  work D-2. Observed: the scale tests count work instead of time, and `grep -rn "mark.serial" tests`
+  finds nothing. `tests/parallel_runs.py` still orders such tests last and takes and releases an
+  advisory lock around each test.
+- User-visible outcome: The test harness holds only mechanisms that a test uses and checks.
+- Scope boundary: The `serial` marker, its ordering and its lock. Worker counts, databases per
+  process and the memory pause stay unchanged.
+- Data and artifact paths: `tests/parallel_runs.py`, `tests/conftest.py`,
+  `docs/guide/development.md` and `docs/impl/current/runtime-platform.md`.
+- Execution path: Search for a test that still needs to run alone. If there is none, remove the
+  marker, the lock and their documentation. Otherwise mark that test and add a check that it runs
+  alone.
+- Acceptance gates: No code or documentation names an unused marker, or a check fails when a
+  `serial` test overlaps another. `make ci-local` passes in parallel with the same test counts.
+- Documentation target: [Runtime platform](current/runtime-platform.md).
+
 #### compact-key-contract
 
 Every content-derived key is 64 characters of text that does not show its kind. Modules validate it
@@ -342,9 +369,9 @@ leaves.
 
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
-- Requires: `replay-scale-variance`, `interchange-key-independent-order`, `out-of-range-instants`,
-  `record-index-check`, `rebuild-reader-deadlock`, `batch-reference-check-cost`,
-  `compact-key-adoption`
+- Requires: `interchange-key-independent-order`, `out-of-range-instants`, `record-index-check`,
+  `rebuild-reader-deadlock`, `batch-reference-check-cost`, `lifecycle-replay-scale`,
+  `unused-serial-test-lock`, `compact-key-adoption`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Key and digest roles are verified end to end, and every finding has a

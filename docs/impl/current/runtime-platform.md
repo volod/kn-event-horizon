@@ -267,7 +267,7 @@ schemas and run only against the KN database.
   Roles are shared by every database of the cluster; an `ALTER ROLE` in a rebuild transaction
   that is rolled back at the end of a test blocked every other worker's rebuild until then, and
   failed it with `tuple concurrently updated` when the first committed.
-- `serial` tests, which measure time or scale, run after the other tests. In a parallel run each
+- `serial` tests, which measure time, run after the other tests. In a parallel run each
   test holds the shared advisory lock `(0x4B4E5458, token)` and a `serial` test takes it
   exclusively; PostgreSQL queues lock requests in order, so it is not starved.
 - `--run-evidence=DIR` writes `DIR/<run-id>/run.json`: worker count, sizing and host resources,
@@ -499,7 +499,7 @@ the image reference in `deploy/compose.yaml` together; `make test` checks that t
 - Adding a schema to the bootstrap reaches an existing volume on the next `make db-up`. Removing
   one needs `make db-reset`.
 - A `serial` test waits until the running tests finish, and the other workers wait while it runs.
-  Only the two `heavy` scale tests carry the marker, so the development tier never waits.
+  No test carries the marker: the scale tests count work instead of time.
 - The memory budget per worker was measured on the 20-CPU development host. The small computer
   was simulated there (record 0100): `taskset -c 0-7 systemd-run --user --scope -p MemoryMax=15G
   -p MemorySwapMax=0 make ci-local` chose 8 workers and peaked at 4.5 GB in the scope. The

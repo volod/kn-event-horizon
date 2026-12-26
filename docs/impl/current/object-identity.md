@@ -485,9 +485,9 @@ per-record views after merges, splits and identifier links, and aliases of merge
 PostgreSQL matching fixture checks projection, rollback recovery and rebuild of recorded match
 receipts. `tests/integration/test_identity_resolution.py` merges, splits and submits a name-only
 match, then compares every identity row and review decision across two rebuilds and a schema drop.
-It also refuses a lifecycle mutation while a match batch is incomplete. The `heavy`
-`tests/identity/test_replay_scale.py` check, run by `make ci-release`, fails when replay and row
-projection grow faster than linearly. `tests/identity/test_tracking*.py` cover every change class,
+It also refuses a lifecycle mutation while a match batch is incomplete. `tests/identity/test_replay_scale.py`
+fails when [replay or row projection](#replay-and-projection-scale-check) grows faster than the
+history. `tests/identity/test_tracking*.py` cover every change class,
 partial, emptied, omitted and first-empty fields, records that stop appearing, identical
 re-deliveries, late versions, numeric and updated ordering, fragments, retries, interrupted
 versions, reruns after a merge, mapping inputs and replay checks.
@@ -535,6 +535,26 @@ corruption, interrupted writes, retries and concurrent writers. See the
 [incremental writes record](../records/0048-object-identity-identity-incremental-writes.md) and the
 [reference check record](../records/0136-object-identity-identity-reference-check-scale.md) for
 commands and measurements. `make ci-local` also includes the local SKOS gate.
+
+### Replay and projection scale check
+
+`tests/identity/test_replay_scale.py` counts the work of replay and of row projection separately, for
+histories of 400 and 1,600 records (2,800 and 11,200 events). In each phase the KN steps and the
+elements read must stay below eight times those of the small history. Linear work gives four times,
+and one pass over the history per event about sixteen. The counts do not depend on CPU speed or core
+placement. The elements are the entries read or moved in the input, in the list and mapping fields
+of the state from its creation, in collections stored in those mappings, and in the projected rows.
+
+The check fails when the input or a projected collection is not read completely, when code replaces
+a watched collection with a plain one, when two measurements of a history differ, or when the rows
+differ from an unobserved projection. The projection builds the redirect rows once as a new list, and
+those are not watched. Native work on sets, on a list inside a record or object of the state, or on a
+collection that a function builds for itself, is not counted either.
+
+The full size is a `heavy` check, run by `make ci-release`. `make ci` runs the same measurement with
+25 and 100 records. It plants scans and native bulk copies in each phase and requires that only the
+planted phase fails, and that a fixed amount of extra work per event passes. See the
+[replay scale record](../records/0145-object-identity-replay-scale-variance.md).
 
 ## Known limitations
 

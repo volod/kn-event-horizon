@@ -2,6 +2,7 @@
 
 import sys
 from collections import Counter
+from copy import copy, deepcopy
 from operator import attrgetter, eq
 from pathlib import Path
 from threading import Thread
@@ -37,6 +38,8 @@ def test_bulk_reads_visit_the_history() -> None:
         lambda: s.events[:],
         lambda: [*s.events],
         lambda: s.events.copy(),
+        lambda: copy(s.events),
+        lambda: deepcopy(s.events),
         lambda: [].extend(s.events),
         lambda: tuple(s.events),
         lambda: tuple(reversed(s.events)),
@@ -63,9 +66,12 @@ def test_bulk_reads_visit_the_history() -> None:
         lambda: dict(s.versions),
         lambda: {**s.versions},
         lambda: s.versions.copy(),
+        lambda: copy(s.versions),
+        lambda: deepcopy(s.versions),
         lambda: s.versions | {},
         lambda: s.versions == {str(i): i for i in range(SIZE)},
         lambda: {} | s.versions,
+        lambda: s.versions.__ior__(s.versions),
         lambda: sorted(s.attributes.by_field["name"]),
     ):
         with work.counted():
@@ -112,6 +118,47 @@ def test_shortcuts_preserve_bounded_work() -> None:
     with work.counted():
         assert s.events[-3:] == [SIZE - 2, SIZE - 1, SIZE]
     assert work.elements == 3
+
+
+def test_moved_entries_are_counted() -> None:
+    work = Work()
+    s = _state(work)
+    for change, moved in (
+        (lambda: s.events.insert(0, -1), SIZE),
+        (lambda: s.events.__delitem__(0), SIZE),
+        (lambda: s.events.__setitem__(slice(0, 0), [-1]), SIZE + 1),
+        (lambda: s.events.__delitem__(slice(0, 1)), SIZE),
+        (lambda: s.events.insert(-1, -1), 1),
+        (lambda: s.events.__delitem__(-2), 1),
+        (lambda: s.events.append(SIZE), 0),
+        (lambda: s.events.__delitem__(-1), 0),
+        (lambda: s.events.__setitem__(0, 0), 0),
+    ):
+        with work.counted():
+            change()
+        assert work.elements == moved, change.__code__.co_firstlineno
+    assert s.events == list(range(SIZE))
+    with pytest.raises(IndexError):
+        del s.events[SIZE]
+
+
+def test_a_whole_state_is_observed_from_creation() -> None:
+    work = Work(whole=True)
+    state: Any = work.watch(State())
+    names = state.attributes.by_field
+    for number in range(SIZE):
+        state.events.append(number)
+        # The first write goes to the default that setdefault returns, before it is wrapped.
+        names.setdefault("name", {})[number] = number
+        state.record_links.setdefault("record", []).append(number)
+    for read, source in (
+        (lambda: tuple(state.events), "events"),
+        (lambda: dict(names["name"]), "attributes.by_field[]"),
+        (lambda: list(state.record_links["record"]), "record_links[]"),
+    ):
+        with work.counted():
+            assert len(read()) == SIZE
+        assert work.elements_read == {source: SIZE}
 
 
 def test_the_counts_name_their_source() -> None:

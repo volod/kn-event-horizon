@@ -111,7 +111,8 @@ signing off a release. Record versions and actual outcomes, including every unre
 Mark a test `heavy` when one run takes about 10 seconds or more or needs large memory. Judge the
 time in one process (`PYTEST_WORKERS=0`): parallel workers stretch each other's calls, so the
 report of slow tests without the marker appears only in single-process runs. Mark a test `serial`
-when it measures time or scale; it then runs alone, after the other tests.
+when it measures time; it then runs alone, after the other tests. Check scale with work counts where
+possible: they do not depend on the computer.
 
 Every tier runs in parallel processes (pytest-xdist). The worker count follows the computer at hand:
 the CPUs, the available memory (or the room under a cgroup memory limit), and for database runs the
@@ -169,8 +170,8 @@ numeric failure.
 
 ### A work count test fails
 
-The identity write checks use worker-local counts. Their timing log is diagnostic, so they can run
-on a worker alongside tests in other processes. Keep the entire failure of
+The identity write and replay checks use worker-local counts. Their timing log is diagnostic, so
+they can run on a worker alongside tests in other processes. Keep the entire failure of
 `tests/integration/test_identity_write_scale.py` in the task record. Do not raise a limit or retry
 until green.
 
@@ -196,7 +197,12 @@ until green.
    `make test-heavy TESTS="tests/integration/test_identity_write_scale.py -rP"`. Verify the
    operation on ordinary data before attributing a difference to production. Add a failing
    regression and fix the cause in the write or the test.
-5. A passing second run leaves the first failure open. Preserve its evidence. If the cause remains
+5. For `tests/identity/test_replay_scale.py`, the report names the phase, replay or projection, and
+   its largest sources at both sizes. A source that grows about sixteen times holds the repeated work.
+   An `Unobserved` message means that the code no longer uses the watched input, state or rows:
+   correct the measurement first. Reproduce with
+   `make test-heavy TESTS="tests/identity/test_replay_scale.py -rP"`.
+6. A passing second run leaves the first failure open. Preserve its evidence. If the cause remains
    unknown or lies outside this task, record [discovered work](planning-workflow.md#discovered-work)
    with the message and give it an owner in the plan.
 
