@@ -68,7 +68,7 @@ session prompt for it. `make agent` starts an interactive agent session on the n
 | `make trace <term>` / `make ask "<question>"` | Owner helpers: find where something appears, or ask a read-only agent with cited evidence |
 | `make gitct "<task name>"` | Owner helper: commit the whole tree as `<PREFIX> \| implemented <task name>`, push after confirmation and print the pull request link |
 | `make plan-diff` | List plan tasks removed, added and changed since the branch left `main` |
-| `make lint-spec-plan` | Check the capability registry, plan, and closed-research register |
+| `make lint-spec-plan` | Check the capability registry, plan, closed-research register, and records index |
 | `make lint-doc-links` | Check relative Markdown files and anchors |
 | `make quality-report` | Report files over the soft size limit |
 

@@ -36,27 +36,28 @@ archive.
 
 ### Compact keys and digest display -- `compact-keys`
 
-#### record-index-check
+#### reference-link-check
 
-A task record can be missing from the records index, and the index can name a sequence number that is
-already used, without any check noticing.
+A document can link a missing file or heading by reference, and the link check does not notice.
 
 - Serves: `documentation-integrity` --
   [Documentation and planning integrity](../design/spec.md#documentation-and-planning-integrity)
 - Agent status: CLEAR
-- Dependencies: [Record 0135](records/0135-object-identity-uuid7-integer-timestamp.md), discovered
-  work D-2. Observed: the index ended at 0127 and named `0128` as unused while records 0128 to 0134
-  existed, and `make ci` passed.
-- User-visible outcome: A reader finds every task record from the index, and the next sequence number
-  is always free.
-- Scope boundary: The record files, the index rows and the next unused sequence. Record content is
-  out of scope.
-- Data and artifact paths: `src/kn/quality/`, `tests/quality/`, `docs/impl/records/README.md`.
-- Execution path: Add failing fixtures for a missing row, a row without a file, a duplicate or
-  misordered sequence and a stale next sequence. Then add the check to `make lint-spec-plan` and
-  reuse the sequence rule of `src/kn/quality/plan_brief.py`.
-- Acceptance gates: Each fixture gives a finding with the record name, the current index passes, and
-  `make plan-task` and the index name the same next sequence. `make ci` passes.
+- Dependencies: [Record 0149](records/0149-documentation-integrity-record-index-check.md), discovered
+  work D-1. Observed: a document with `[x][ref]` and `[ref]: missing.md` passes
+  `make lint-doc-links`, and an inline link to the same file does not. `part-supply-model.md`,
+  `ingestion-engine.md` and the records index link project files by reference.
+- User-visible outcome: A reader can follow every project link in the documentation, in either form.
+- Scope boundary: Relative reference links and their definitions in the checked documents. External
+  links stay unchecked.
+- Data and artifact paths: `src/kn/quality/doc_links.py`, `src/kn/quality/record_index.py`,
+  `tests/quality/`.
+- Execution path: Add failing fixtures for a definition with a missing file, one with a missing
+  heading and a reference without a definition. Then resolve references in `doc_links.py` and let
+  `record_index.py` use the same rule for its rows.
+- Acceptance gates: Each fixture gives a finding with the document and line. Bracketed text that is
+  not a link, and text in fenced code or a code span, gives none. The current documentation passes, and
+  one module holds the reference rule. `make ci` passes.
 - Documentation target: [Development guide](../guide/development.md).
 
 #### rebuild-reader-deadlock
@@ -451,7 +452,7 @@ leaves.
 - Requires: `substitute-relation-grouping`, `emptied-observation-conditions`,
   `interchange-import-validity`, `price-break-without-price`, `utc-database-sessions`,
   `row-timestamp-precision`,
-  `record-index-check`, `rebuild-reader-deadlock`, `batch-reference-check-cost`, `lifecycle-replay-scale`,
+  `reference-link-check`, `rebuild-reader-deadlock`, `batch-reference-check-cost`, `lifecycle-replay-scale`,
   `unused-serial-test-lock`, `compact-key-adoption`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.

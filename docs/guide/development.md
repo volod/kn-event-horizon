@@ -374,6 +374,21 @@ forward-language check does not read the register, which records history by desi
 `make plan-status` does not read it either. Reviewers judge whether a reopening condition is a
 number or a change in the world.
 
+`make lint-spec-plan` also runs `record_index.py` over the
+[task records](../impl/records/README.md). It reports, with the record name:
+
+- a record without an index row, and a row whose link is not a record;
+- a sequence that two records or two rows use, a row whose sequence differs from its record, and a row
+  out of sequence order;
+- a record name without a four-digit sequence, and a row without a sequence or without exactly one
+  link;
+- an index without its table, and a numbered row outside it. Comments and fenced code do not count;
+- a next unused sequence that is not one above the highest used one. `make plan-task` names a new
+  record by the same rule.
+
+A row can link its record inline or by reference. A number that no record and no row uses is not a
+finding. The check does not read the records themselves.
+
 `make format-md` uses `markdown_format.py` to rewrap long paragraphs in the Markdown files that
 differ from the last commit, including new ones. `make format` and `make lint-md` run it, so
 `make ci` does too. It never opens unchanged files, so a clean checkout such as the one in GitHub

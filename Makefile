@@ -155,9 +155,10 @@ lint-md: format-md ## Format changed Markdown, lint all of it, and then validate
 lint-doc-links: ## Check that relative Markdown links and anchors resolve
 	@"$(PY)" -m kn.quality.doc_links --root "$(PROJECT_ROOT)"
 
-lint-spec-plan: ## Check capability registry, plan tasks, and the closed-research register
+lint-spec-plan: ## Check capability registry, plan tasks, closed-research register and records index
 	@"$(PY)" -m kn.quality.plan_integrity --root "$(PROJECT_ROOT)"
 	@"$(PY)" -m kn.quality.research_register --root "$(PROJECT_ROOT)"
+	@"$(PY)" -m kn.quality.record_index --root "$(PROJECT_ROOT)"
 
 plan-status: ## Count tasks by lane/status and show priority and next-task prompts
 	@"$(PY)" -m kn.quality.plan_summary --root "$(PROJECT_ROOT)" \
