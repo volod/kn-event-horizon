@@ -11,6 +11,9 @@
           "targetFields": [
             "id"
           ]
+        },
+        "key": {
+          "role": "logical_id"
         }
       },
       "kn.fieldId": "semantic.namespace_labels.namespace_id",
@@ -19,7 +22,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "semantic.namespace_labels.locale"
+        "fieldId": "semantic.namespace_labels.locale",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "semantic.namespace_labels.locale",
       "name": "locale",
@@ -36,7 +42,10 @@
     {
       "default": null,
       "kn.extensions": {
-        "fieldId": "semantic.namespace_labels.review_reference"
+        "fieldId": "semantic.namespace_labels.review_reference",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "semantic.namespace_labels.review_reference",
       "name": "review_reference",
@@ -58,7 +67,7 @@
       ]
     }
   ],
-  "kn.contractDigest": "0fb9971b4b55742d2c3855f206bc7a8e25de93ea6beb0ba9be80f6c17e566944",
+  "kn.contractDigest": "df9f6ac527221eb98e41ce7ade8f56898c3dbce6e3144b6620ad022ba7422c15",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

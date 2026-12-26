@@ -176,6 +176,12 @@
               "targetFields": [
                 "claim_key"
               ]
+            },
+            "key": {
+              "kinds": [
+                "claim"
+              ],
+              "role": "content_key"
             }
           }
         },
@@ -187,7 +193,8 @@
     "conditions_json": {
       "type": "string",
       "x-kn": {
-        "fieldId": "evidence.canonical_facts.conditions_json"
+        "fieldId": "evidence.canonical_facts.conditions_json",
+        "nestedKeys": []
       }
     },
     "deciding_criterion": {
@@ -217,25 +224,45 @@
     "fact_key": {
       "type": "string",
       "x-kn": {
-        "fieldId": "evidence.canonical_facts.fact_key"
+        "fieldId": "evidence.canonical_facts.fact_key",
+        "key": {
+          "kinds": [
+            "fact"
+          ],
+          "repeats": true,
+          "role": "content_key"
+        }
       }
     },
     "fact_version_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "evidence.canonical_facts.fact_version_id"
+        "fieldId": "evidence.canonical_facts.fact_version_id",
+        "key": {
+          "kinds": [
+            "factversion"
+          ],
+          "role": "content_key"
+        }
       }
     },
     "field_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "evidence.canonical_facts.field_id"
+        "fieldId": "evidence.canonical_facts.field_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "kn_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "evidence.canonical_facts.kn_id"
+        "fieldId": "evidence.canonical_facts.kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "other_contract"
+        }
       }
     },
     "knowledge_from": {
@@ -306,7 +333,10 @@
     "policy_digest": {
       "type": "string",
       "x-kn": {
-        "fieldId": "evidence.canonical_facts.policy_digest"
+        "fieldId": "evidence.canonical_facts.policy_digest",
+        "key": {
+          "role": "version_digest"
+        }
       }
     },
     "review_item_id": {
@@ -323,6 +353,12 @@
               "targetFields": [
                 "item_id"
               ]
+            },
+            "key": {
+              "kinds": [
+                "reviewitem"
+              ],
+              "role": "content_key"
             }
           }
         },
@@ -336,7 +372,8 @@
         {
           "type": "string",
           "x-kn": {
-            "fieldId": "evidence.canonical_facts.runner_up_criteria_json"
+            "fieldId": "evidence.canonical_facts.runner_up_criteria_json",
+            "nestedKeys": []
           }
         },
         {
@@ -482,7 +519,8 @@
     "winner_criteria_json": {
       "type": "string",
       "x-kn": {
-        "fieldId": "evidence.canonical_facts.winner_criteria_json"
+        "fieldId": "evidence.canonical_facts.winner_criteria_json",
+        "nestedKeys": []
       }
     }
   },

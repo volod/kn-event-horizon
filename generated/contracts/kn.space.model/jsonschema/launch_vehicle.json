@@ -39,7 +39,10 @@
     "fact_digest": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.launch_vehicle.fact_digest"
+        "fieldId": "space.launch_vehicle.fact_digest",
+        "key": {
+          "role": "version_digest"
+        }
       }
     },
     "fairing_diameter_m": {
@@ -169,7 +172,10 @@
     "kn_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.launch_vehicle.kn_id"
+        "fieldId": "space.launch_vehicle.kn_id",
+        "key": {
+          "role": "opaque_id"
+        }
       }
     },
     "launch_mass_kg": {
@@ -246,6 +252,10 @@
           "type": "string",
           "x-kn": {
             "fieldId": "space.launch_vehicle.manufacturer_kn_id",
+            "key": {
+              "role": "opaque_id",
+              "unlinked": "projection"
+            },
             "updatePolicy": {
               "emptyValueHandling": "review",
               "freshnessSeconds": 0,
@@ -281,6 +291,10 @@
           "type": "string",
           "x-kn": {
             "fieldId": "space.launch_vehicle.provider_kn_id",
+            "key": {
+              "role": "opaque_id",
+              "unlinked": "projection"
+            },
             "updatePolicy": {
               "emptyValueHandling": "review",
               "freshnessSeconds": 0,

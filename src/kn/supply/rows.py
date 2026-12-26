@@ -17,7 +17,6 @@ Language = Annotated[
     str, StringConstraints(strict=True, pattern=r"^[a-z]{2,3}(-[A-Za-z0-9]{1,8})*$")
 ]
 PartialDate = Annotated[str, StringConstraints(strict=True, pattern=PARTIAL_DATE)]
-Sha256 = Annotated[str, StringConstraints(strict=True, pattern=r"^[0-9a-f]{64}$")]
 # Counts are stored as BIGINT, so a larger value is refused before it can fail a write.
 Count = Annotated[int, Field(ge=0, le=INTEGER_MAX, strict=True)]
 PositiveCount = Annotated[int, Field(ge=1, le=INTEGER_MAX, strict=True)]

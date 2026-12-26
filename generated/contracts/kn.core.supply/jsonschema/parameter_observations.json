@@ -88,6 +88,7 @@
       "type": "string",
       "x-kn": {
         "fieldId": "parameter.conditions",
+        "nestedKeys": [],
         "updatePolicy": {
           "emptyValueHandling": "review",
           "freshnessSeconds": 0,
@@ -136,13 +137,23 @@
     "evidence_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "supply.parameter_observations.evidence_id"
+        "fieldId": "supply.parameter_observations.evidence_id",
+        "key": {
+          "kinds": [
+            "evidence"
+          ],
+          "role": "content_key",
+          "unlinked": "other_contract"
+        }
       }
     },
     "field_id": {
       "type": "string",
       "x-kn": {
         "fieldId": "parameter.field_id",
+        "key": {
+          "role": "logical_id"
+        },
         "updatePolicy": {
           "emptyValueHandling": "review",
           "freshnessSeconds": 0,
@@ -166,6 +177,9 @@
           "type": "string",
           "x-kn": {
             "fieldId": "parameter.native_code",
+            "key": {
+              "role": "native_id"
+            },
             "updatePolicy": {
               "emptyValueHandling": "review",
               "freshnessSeconds": 0,
@@ -247,7 +261,13 @@
     "observation_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "supply.parameter_observations.observation_id"
+        "fieldId": "supply.parameter_observations.observation_id",
+        "key": {
+          "kinds": [
+            "parameter"
+          ],
+          "role": "content_key"
+        }
       }
     },
     "observed_at": {
@@ -325,19 +345,30 @@
     "source_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "supply.parameter_observations.source_id"
+        "fieldId": "supply.parameter_observations.source_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "source_version_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "supply.parameter_observations.source_version_id"
+        "fieldId": "supply.parameter_observations.source_version_id",
+        "key": {
+          "role": "event_identity",
+          "unlinked": "other_contract"
+        }
       }
     },
     "subject_kn_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "supply.parameter_observations.subject_kn_id"
+        "fieldId": "supply.parameter_observations.subject_kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "projection"
+        }
       }
     },
     "unit": {
@@ -432,6 +463,7 @@
           "type": "string",
           "x-kn": {
             "fieldId": "parameter.value_text",
+            "nestedKeys": [],
             "updatePolicy": {
               "emptyValueHandling": "review",
               "freshnessSeconds": 0,

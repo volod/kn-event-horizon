@@ -2,7 +2,10 @@
   "fields": [
     {
       "kn.extensions": {
-        "fieldId": "interchange.field_owners.counterpart_id"
+        "fieldId": "interchange.field_owners.counterpart_id",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "interchange.field_owners.counterpart_id",
       "name": "counterpart_id",
@@ -10,7 +13,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "interchange.field_owners.resource"
+        "fieldId": "interchange.field_owners.resource",
+        "key": {
+          "role": "native_id"
+        }
       },
       "kn.fieldId": "interchange.field_owners.resource",
       "name": "resource",
@@ -18,7 +24,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "interchange.field_owners.class_id"
+        "fieldId": "interchange.field_owners.class_id",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "interchange.field_owners.class_id",
       "name": "class_id",
@@ -26,7 +35,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "interchange.field_owners.field_id"
+        "fieldId": "interchange.field_owners.field_id",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "interchange.field_owners.field_id",
       "name": "field_id",
@@ -60,7 +72,7 @@
       "type": "string"
     }
   ],
-  "kn.contractDigest": "b2ad0157e027e62b176978b95fdc158d0f037139b0467c155e779374e249a501",
+  "kn.contractDigest": "a4484d3045a68840c03c1b18da88b5d7bab560102102c55b72ffd5217d8f217f",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

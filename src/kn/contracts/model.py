@@ -106,6 +106,7 @@ class Field:
     precision: int = 38
     scale: int = 18
     extensions_json: str = "{}"
+    physical_type: str = ""
 
 
 @dataclass(frozen=True)

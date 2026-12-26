@@ -100,13 +100,19 @@
     "fact_digest": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.spacecraft_model.fact_digest"
+        "fieldId": "space.spacecraft_model.fact_digest",
+        "key": {
+          "role": "version_digest"
+        }
       }
     },
     "kn_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.spacecraft_model.kn_id"
+        "fieldId": "space.spacecraft_model.kn_id",
+        "key": {
+          "role": "opaque_id"
+        }
       }
     },
     "launch_mass_kg": {
@@ -149,6 +155,10 @@
           "type": "string",
           "x-kn": {
             "fieldId": "space.spacecraft_model.manufacturer_kn_id",
+            "key": {
+              "role": "opaque_id",
+              "unlinked": "projection"
+            },
             "updatePolicy": {
               "emptyValueHandling": "review",
               "freshnessSeconds": 0,

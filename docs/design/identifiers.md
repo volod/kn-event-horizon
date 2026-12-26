@@ -48,7 +48,8 @@ later read.
 
 `Record.key` in `src/kn/evidence/records.py` currently hashes every column except the `FIRST_SEEN`,
 `MUTABLE`, and omitted-null sets. That rule is replaced, because a new or renamed column would change
-keys. `compact-key-contract` produces the reviewed recipe list, one entry per kind.
+keys. The [reviewed recipe list](../impl/current/data-contracts/keys.md#key-registry) has one entry per
+kind.
 
 A kind uses layout T only under the specification's eligibility rule. Its recipe must hold a
 required, independently identifying instant, such as `fetched_at`, whose exact value is retained and

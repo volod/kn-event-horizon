@@ -1,5 +1,5 @@
 {
-  "contract_digest": "fea5bee227c1db2a3e931a1f7c503ba78b083316eab5d0db9009d65adf96a37d",
+  "contract_digest": "c89f238d9b823b11f06dea45c50da90d071127460a24b470fea2e0e81316f8cf",
   "contract_version": "1.0.0",
   "schema": "evidence",
   "tables": {
@@ -82,7 +82,8 @@
       "partition_by": null,
       "primary_key": [
         "alias_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "canonical_facts": {
       "checks": [
@@ -315,7 +316,8 @@
       "partition_by": null,
       "primary_key": [
         "fact_version_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "claim_confirmations": {
       "checks": [],
@@ -401,7 +403,8 @@
       "partition_by": null,
       "primary_key": [
         "confirmation_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "claim_evidence_status": {
       "checks": [
@@ -481,7 +484,8 @@
       "partition_by": null,
       "primary_key": [
         "claim_key"
-      ]
+      ],
+      "unique_keys": []
     },
     "claims": {
       "checks": [
@@ -871,7 +875,8 @@
       "partition_by": null,
       "primary_key": [
         "claim_key"
-      ]
+      ],
+      "unique_keys": []
     },
     "evidence_records": {
       "checks": [
@@ -997,7 +1002,8 @@
       "partition_by": null,
       "primary_key": [
         "evidence_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "relation_assertions": {
       "checks": [
@@ -1165,7 +1171,8 @@
       "partition_by": null,
       "primary_key": [
         "assertion_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "relation_supports": {
       "checks": [],
@@ -1219,7 +1226,8 @@
       "primary_key": [
         "assertion_id",
         "claim_key"
-      ]
+      ],
+      "unique_keys": []
     },
     "review_decisions": {
       "checks": [
@@ -1345,7 +1353,8 @@
       "partition_by": null,
       "primary_key": [
         "decision_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "review_items": {
       "checks": [
@@ -1426,7 +1435,8 @@
       "partition_by": null,
       "primary_key": [
         "item_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "selection_outcomes": {
       "checks": [
@@ -1527,7 +1537,8 @@
       "partition_by": null,
       "primary_key": [
         "outcome_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "text_translations": {
       "checks": [
@@ -1608,7 +1619,8 @@
       "partition_by": null,
       "primary_key": [
         "translation_id"
-      ]
+      ],
+      "unique_keys": []
     }
   }
 }

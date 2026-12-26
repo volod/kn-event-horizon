@@ -21,7 +21,10 @@
     "evidence": {
       "type": "string",
       "x-kn": {
-        "fieldId": "identity.identifiers.evidence"
+        "fieldId": "identity.identifiers.evidence",
+        "key": {
+          "role": "native_id"
+        }
       }
     },
     "identifier_id": {
@@ -36,13 +39,19 @@
           "targetFields": [
             "event_id"
           ]
+        },
+        "key": {
+          "role": "event_identity"
         }
       }
     },
     "issuer": {
       "type": "string",
       "x-kn": {
-        "fieldId": "identity.identifiers.issuer"
+        "fieldId": "identity.identifiers.issuer",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "kn_id": {
@@ -57,13 +66,19 @@
           "targetFields": [
             "kn_id"
           ]
+        },
+        "key": {
+          "role": "opaque_id"
         }
       }
     },
     "namespace": {
       "type": "string",
       "x-kn": {
-        "fieldId": "identity.identifiers.namespace"
+        "fieldId": "identity.identifiers.namespace",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "valid_from": {
@@ -92,7 +107,10 @@
     "value": {
       "type": "string",
       "x-kn": {
-        "fieldId": "identity.identifiers.value"
+        "fieldId": "identity.identifiers.value",
+        "key": {
+          "role": "native_id"
+        }
       }
     }
   },

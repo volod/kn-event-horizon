@@ -83,6 +83,9 @@
             "import_id",
             "claim_id"
           ]
+        },
+        "key": {
+          "role": "native_id"
         }
       }
     },
@@ -115,6 +118,9 @@
                 "import_id",
                 "org_id"
               ]
+            },
+            "key": {
+              "role": "native_id"
             }
           }
         },
@@ -143,6 +149,9 @@
             "import_id",
             "entity_id"
           ]
+        },
+        "key": {
+          "role": "native_id"
         }
       }
     },
@@ -164,7 +173,10 @@
     "fin_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.satcom.financial_observations.fin_id"
+        "fieldId": "space.satcom.financial_observations.fin_id",
+        "key": {
+          "role": "native_id"
+        }
       }
     },
     "fx_id": {
@@ -183,6 +195,9 @@
                 "import_id",
                 "fx_id"
               ]
+            },
+            "key": {
+              "role": "native_id"
             }
           }
         },
@@ -203,6 +218,9 @@
           "targetFields": [
             "import_id"
           ]
+        },
+        "key": {
+          "role": "integrity_digest"
         }
       }
     },

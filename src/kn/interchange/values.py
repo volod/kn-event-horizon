@@ -14,12 +14,12 @@ from kn.identity.model import uuid7
 from kn.instants import utc
 from kn.interchange.errors import problem
 from kn.interchange.model import FieldSpec
-from kn.interchange.schema import DIGEST_PATTERN, KN_ID_PATTERN
+from kn.keys.forms import KN_ID_PATTERN
+from kn.keys.registry import DIGEST_TEXT
 
 _PARTIAL = re.compile(PARTIAL_DATE)
 _COMPLETE = re.compile(DATE_PATTERN)
 _INSTANT = re.compile(TIMESTAMP_PATTERN)
-_DIGEST = re.compile(DIGEST_PATTERN)
 _KN_ID = re.compile(KN_ID_PATTERN)
 _CONDITION = re.compile(r"^[a-z][a-z0-9_]*$")
 
@@ -71,7 +71,7 @@ def provenance_problems(value: dict[str, Any], path: Location) -> list[ContractE
     found = origin_problems(value.get("origin_uri"), (*path, "origin_uri"))
     found.extend(instant_problems(value.get("fetched_at"), (*path, "fetched_at")))
     claim = value.get("claim_key")
-    if not isinstance(claim, str) or _DIGEST.fullmatch(claim) is None:
+    if not isinstance(claim, str) or DIGEST_TEXT.fullmatch(claim) is None:
         found.append(problem((*path, "claim_key"), "provenance", "use a SHA-256 claim key"))
     return found
 
@@ -96,7 +96,7 @@ def verification_problems(
     )
     for name in ("target_version", "human_verification_decision_id"):
         token = value.get(name)
-        if not isinstance(token, str) or _DIGEST.fullmatch(token) is None:
+        if not isinstance(token, str) or DIGEST_TEXT.fullmatch(token) is None:
             found.append(problem((*path, name), "verification", "use a SHA-256 target digest"))
     reviewer = value.get("human_verified_by")
     if not isinstance(reviewer, str) or not reviewer.strip():

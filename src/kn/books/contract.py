@@ -8,6 +8,8 @@ reviews it, which reopens the consumer acceptance on both sides.
 import re
 from types import MappingProxyType
 
+from kn.keys.registry import DIGEST_PATTERN, pattern
+
 PACKAGE_CONTRACT = "book-ocr.knowledge-package"
 PACKAGE_VERSION = "3.0.0"
 PACKAGE_KIND = "book-ocr-knowledge-package"
@@ -66,10 +68,6 @@ PINNED_CONTRACTS: MappingProxyType[str, tuple[str, str]] = MappingProxyType(
         ),
     }
 )
-# The kind registry snapshot that every key in the package was derived under. The manifest carries
-# only its digest, so KN accepts exactly the reviewed snapshot.
-KEY_REGISTRY_SHA256 = "3fad7d540511e53da5e533912631588a8e87617163ce9a85843bbefdd0b44745"
-
 # Fixed members by role; corpus members vary with the book and are listed by the manifest.
 ONTOLOGY = "ontology/ontology.json"
 SKOS = "ontology/book.ttl"
@@ -108,11 +106,14 @@ LICENCES = frozenset({LOCAL_ONLY, REDISTRIBUTABLE})
 
 # `{{book-ocr-marker:<reason>:<block-id>:<start>-<end>}}`: an unresolved span, never evidence.
 MARKER = re.compile(r"\{\{book-ocr-marker:[a-z-]+:[A-Za-z0-9-]+:\d+-\d+\}\}")
-SHA256 = re.compile(r"[0-9a-f]{64}")
-SEGMENTATION_MEMBER = re.compile(r"corpus/segmentation-[0-9a-f]{64}\.json")
+SHA256 = re.compile(DIGEST_PATTERN)
+SEGMENTATION_PREFIX = f"{CORPUS_DIRECTORY}segmentation-"
+SEGMENTATION_SUFFIX = ".json"
 
 # book-ocr's kinds in the pinned registry: a document part, a document revision, a publication.
-_KEY_DIGITS = "[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15}"
-PART_KEY = re.compile(f"bdoc-100{_KEY_DIGITS}")
-DOCUMENT_KEY = re.compile(f"book-101{_KEY_DIGITS}")
-PUBLICATION_KEY = re.compile(f"bpub-102{_KEY_DIGITS}")
+PART_KIND = "bdoc"
+REVISION_KIND = "book"
+PUBLICATION_KIND = "bpub"
+PART_KEY = re.compile(pattern(PART_KIND))
+DOCUMENT_KEY = re.compile(pattern(REVISION_KIND))
+PUBLICATION_KEY = re.compile(pattern(PUBLICATION_KIND))

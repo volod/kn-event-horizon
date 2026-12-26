@@ -12,7 +12,6 @@ from pathlib import Path
 from typing import Any
 
 from kn.books.contract import (
-    KEY_REGISTRY_SHA256,
     LICENCES,
     MANIFEST,
     METADATA_SUFFIX,
@@ -31,6 +30,7 @@ from kn.engine.packages.files import (
     read_package_files,
     snapshot_identity,
 )
+from kn.keys.registry import KEY_REGISTRY_SHA256
 
 # Members that name the book they describe, and those of them that also carry its class.
 _CLASSED_ROLES = frozenset({"ontology", "mappings", "graph", "review-summary", "metadata"})

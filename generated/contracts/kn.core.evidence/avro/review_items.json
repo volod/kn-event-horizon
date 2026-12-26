@@ -2,7 +2,13 @@
   "fields": [
     {
       "kn.extensions": {
-        "fieldId": "evidence.review_items.item_id"
+        "fieldId": "evidence.review_items.item_id",
+        "key": {
+          "kinds": [
+            "reviewitem"
+          ],
+          "role": "content_key"
+        }
       },
       "kn.fieldId": "evidence.review_items.item_id",
       "name": "item_id",
@@ -30,7 +36,11 @@
     {
       "default": null,
       "kn.extensions": {
-        "fieldId": "evidence.review_items.kn_id"
+        "fieldId": "evidence.review_items.kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "other_contract"
+        }
       },
       "kn.fieldId": "evidence.review_items.kn_id",
       "name": "kn_id",
@@ -42,7 +52,10 @@
     {
       "default": null,
       "kn.extensions": {
-        "fieldId": "evidence.review_items.field_id"
+        "fieldId": "evidence.review_items.field_id",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "evidence.review_items.field_id",
       "name": "field_id",
@@ -54,7 +67,14 @@
     {
       "default": null,
       "kn.extensions": {
-        "fieldId": "evidence.review_items.fact_key"
+        "fieldId": "evidence.review_items.fact_key",
+        "key": {
+          "kinds": [
+            "fact"
+          ],
+          "role": "content_key",
+          "unlinked": "versioned"
+        }
       },
       "kn.fieldId": "evidence.review_items.fact_key",
       "name": "fact_key",
@@ -65,7 +85,18 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "evidence.review_items.candidates_json"
+        "fieldId": "evidence.review_items.candidates_json",
+        "nestedKeys": [
+          {
+            "kinds": [
+              "claim",
+              "bookproposal",
+              "xcandidate"
+            ],
+            "path": "/*",
+            "role": "content_key"
+          }
+        ]
       },
       "kn.fieldId": "evidence.review_items.candidates_json",
       "name": "candidates_json",
@@ -81,7 +112,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "evidence.review_items.opened_by"
+        "fieldId": "evidence.review_items.opened_by",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "evidence.review_items.opened_by",
       "name": "opened_by",
@@ -99,7 +133,7 @@
       }
     }
   ],
-  "kn.contractDigest": "fea5bee227c1db2a3e931a1f7c503ba78b083316eab5d0db9009d65adf96a37d",
+  "kn.contractDigest": "c89f238d9b823b11f06dea45c50da90d071127460a24b470fea2e0e81316f8cf",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

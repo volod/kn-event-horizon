@@ -8,7 +8,8 @@ from kn.contracts.model import canonical
 from kn.evidence.records import Record
 from kn.evidence.vocabulary import FACT_REVIEW_KINDS, ReviewKind, ReviewOutcome
 from kn.identity.model import KnId
-from kn.review.model import Digest, Instant, Text, digest
+from kn.keys.registry import Digest
+from kn.review.model import Instant, Text, digest
 
 
 class ReviewItem(Record):
@@ -20,7 +21,8 @@ class ReviewItem(Record):
     kn_id: KnId | None = None
     field_id: Text | None = None
     fact_key: Digest | None = None
-    candidates: tuple[Text, ...] = Field(min_length=1)
+    # `kn.nestedKeys` of `candidates_json` declares these keys; each one is checked here.
+    candidates: tuple[Digest, ...] = Field(min_length=1)
     reason_code: Text
     opened_by: Text
     opened_at: Instant

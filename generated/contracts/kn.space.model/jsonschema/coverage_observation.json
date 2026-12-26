@@ -47,7 +47,14 @@
         {
           "type": "string",
           "x-kn": {
-            "fieldId": "space.coverage_observation.claim_id"
+            "fieldId": "space.coverage_observation.claim_id",
+            "key": {
+              "kinds": [
+                "claim"
+              ],
+              "role": "content_key",
+              "unlinked": "other_contract"
+            }
           }
         },
         {
@@ -91,7 +98,14 @@
     "evidence_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.coverage_observation.evidence_id"
+        "fieldId": "space.coverage_observation.evidence_id",
+        "key": {
+          "kinds": [
+            "evidence"
+          ],
+          "role": "content_key",
+          "unlinked": "other_contract"
+        }
       }
     },
     "geometry": {
@@ -156,7 +170,13 @@
     "observation_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.coverage_observation.observation_id"
+        "fieldId": "space.coverage_observation.observation_id",
+        "key": {
+          "kinds": [
+            "coverage"
+          ],
+          "role": "content_key"
+        }
       }
     },
     "observed_at": {
@@ -193,7 +213,10 @@
     "source_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.coverage_observation.source_id"
+        "fieldId": "space.coverage_observation.source_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "source_method": {
@@ -205,13 +228,21 @@
     "source_version_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.coverage_observation.source_version_id"
+        "fieldId": "space.coverage_observation.source_version_id",
+        "key": {
+          "role": "event_identity",
+          "unlinked": "other_contract"
+        }
       }
     },
     "subject_kn_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.coverage_observation.subject_kn_id"
+        "fieldId": "space.coverage_observation.subject_kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "projection"
+        }
       }
     },
     "valid_from": {

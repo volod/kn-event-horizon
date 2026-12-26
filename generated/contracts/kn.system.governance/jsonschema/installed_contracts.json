@@ -5,25 +5,35 @@
     "contract_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "system.governance.installed_contracts.contract_id"
+        "fieldId": "system.governance.installed_contracts.contract_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "digest": {
       "type": "string",
       "x-kn": {
-        "fieldId": "system.governance.installed_contracts.digest"
+        "fieldId": "system.governance.installed_contracts.digest",
+        "key": {
+          "role": "integrity_digest"
+        }
       }
     },
     "managed_tables_json": {
       "type": "string",
       "x-kn": {
-        "fieldId": "system.governance.installed_contracts.managed_tables_json"
+        "fieldId": "system.governance.installed_contracts.managed_tables_json",
+        "nestedKeys": []
       }
     },
     "storage_schema": {
       "type": "string",
       "x-kn": {
-        "fieldId": "system.governance.installed_contracts.storage_schema"
+        "fieldId": "system.governance.installed_contracts.storage_schema",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "version": {

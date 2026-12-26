@@ -2,7 +2,13 @@
   "fields": [
     {
       "kn.extensions": {
-        "fieldId": "supply.parameter_observations.observation_id"
+        "fieldId": "supply.parameter_observations.observation_id",
+        "key": {
+          "kinds": [
+            "parameter"
+          ],
+          "role": "content_key"
+        }
       },
       "kn.fieldId": "supply.parameter_observations.observation_id",
       "name": "observation_id",
@@ -10,7 +16,11 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "supply.parameter_observations.subject_kn_id"
+        "fieldId": "supply.parameter_observations.subject_kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "projection"
+        }
       },
       "kn.fieldId": "supply.parameter_observations.subject_kn_id",
       "name": "subject_kn_id",
@@ -19,6 +29,9 @@
     {
       "kn.extensions": {
         "fieldId": "parameter.field_id",
+        "key": {
+          "role": "logical_id"
+        },
         "updatePolicy": {
           "emptyValueHandling": "review",
           "freshnessSeconds": 0,
@@ -70,6 +83,9 @@
       "default": null,
       "kn.extensions": {
         "fieldId": "parameter.native_code",
+        "key": {
+          "role": "native_id"
+        },
         "updatePolicy": {
           "emptyValueHandling": "review",
           "freshnessSeconds": 0,
@@ -297,6 +313,7 @@
       "default": null,
       "kn.extensions": {
         "fieldId": "parameter.value_text",
+        "nestedKeys": [],
         "updatePolicy": {
           "emptyValueHandling": "review",
           "freshnessSeconds": 0,
@@ -353,6 +370,7 @@
     {
       "kn.extensions": {
         "fieldId": "parameter.conditions",
+        "nestedKeys": [],
         "updatePolicy": {
           "emptyValueHandling": "review",
           "freshnessSeconds": 0,
@@ -386,7 +404,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "supply.parameter_observations.source_id"
+        "fieldId": "supply.parameter_observations.source_id",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "supply.parameter_observations.source_id",
       "name": "source_id",
@@ -394,7 +415,11 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "supply.parameter_observations.source_version_id"
+        "fieldId": "supply.parameter_observations.source_version_id",
+        "key": {
+          "role": "event_identity",
+          "unlinked": "other_contract"
+        }
       },
       "kn.fieldId": "supply.parameter_observations.source_version_id",
       "name": "source_version_id",
@@ -402,7 +427,14 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "supply.parameter_observations.evidence_id"
+        "fieldId": "supply.parameter_observations.evidence_id",
+        "key": {
+          "kinds": [
+            "evidence"
+          ],
+          "role": "content_key",
+          "unlinked": "other_contract"
+        }
       },
       "kn.fieldId": "supply.parameter_observations.evidence_id",
       "name": "evidence_id",
@@ -434,7 +466,7 @@
       }
     }
   ],
-  "kn.contractDigest": "4b93095413366d3df0dfa42a95c4db38f8c0d9f8ed6a19bec68099864351ec09",
+  "kn.contractDigest": "856f4d5a3fe92d263e6458110bc114e7026ab6ffd493805d39529540f8eb951b",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "comparisonProfile": "supply.parameter-strict-v1",

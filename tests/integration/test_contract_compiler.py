@@ -10,6 +10,8 @@ from psycopg import sql
 from kn.contracts import load_contract
 from kn.contracts.ddl import postgresql_ddl
 from kn.domains.space.satcom import SATCOM_CONTRACT
+from tests.contracts.key_fixture import column, content, document
+from tests.contracts.key_fixture import load as load_keys
 from tests.contracts.test_compiler import compiler_document, reference_catalog, write_document
 from tests.integration.harness import IntegrationDatabase, ScratchSchemas
 
@@ -102,3 +104,87 @@ def test_generated_partition_parent_accepts_reviewed_partition(
         assert connection.execute(
             sql.SQL("SELECT id FROM {}.part").format(sql.Identifier(schema))
         ).fetchone() == (1,)
+
+
+CLAIM = "2110f1d2-c3b4-8a59-8877-665544332211"
+EVIDENCE = "2100f1d2-c3b4-8a59-8877-665544332211"
+STAGED = "2000f1d2-c3b4-8a59-8877-665544332211"
+ARCHIVE = "3f0c8a52-9d41-5c1e-8b7a-2f6d4e5c9a10"
+OPAQUE = "0197a3c0-1111-7abc-9def-0123456789ab"
+DIGEST = b"\xab" * 32
+
+
+def _other_variant(value: str) -> str:
+    """The same bits with the variant of another UUID layout, for which PostgreSQL has no version."""
+    return f"{value[:19]}c{value[20:]}"
+
+
+def test_generated_key_checks_are_definite_for_every_value(
+    tmp_path: Path, integration_database: IntegrationDatabase, scratch_schemas: ScratchSchemas
+) -> None:
+    """A check that is unknown would accept the row, so each refusal here must be a false one."""
+    schema = scratch_schemas.schema("compiled_keys")
+    contract = replace(load_keys(tmp_path, document()), schema=schema)
+    evidence = sql.SQL("INSERT INTO {}.evidence_records VALUES (%s, %s, %s)").format(
+        sql.Identifier(schema)
+    )
+    claims = sql.SQL(
+        "INSERT INTO {}.claims (claim_key, evidence_id, supersedes, kn_id, previous)"
+        " VALUES (%s, %s, %s, %s, %s)"
+    ).format(sql.Identifier(schema))
+    with integration_database.connect() as connection:
+        connection.execute(postgresql_ddl(contract))
+        version = connection.execute(
+            "SELECT uuid_extract_version(%s::uuid)", [_other_variant(EVIDENCE)]
+        ).fetchone()
+        assert version == (None,)
+        for row in (
+            (_other_variant(EVIDENCE), ARCHIVE, DIGEST),
+            (CLAIM, ARCHIVE, DIGEST),
+            (OPAQUE, ARCHIVE, DIGEST),
+            (EVIDENCE, _other_variant(ARCHIVE), DIGEST),
+            (EVIDENCE, OPAQUE, DIGEST),
+            (EVIDENCE, CLAIM, DIGEST),
+            (EVIDENCE, ARCHIVE, DIGEST[:31]),
+            (EVIDENCE, ARCHIVE, DIGEST + b"\0"),
+        ):
+            with pytest.raises(psycopg.errors.CheckViolation), connection.transaction():
+                connection.execute(evidence, row)
+        for row in ((EVIDENCE, None, DIGEST), (EVIDENCE, ARCHIVE, None)):
+            with pytest.raises(psycopg.errors.NotNullViolation), connection.transaction():
+                connection.execute(evidence, row)
+        connection.execute(evidence, (EVIDENCE, STAGED, DIGEST))
+        connection.execute(evidence, (EVIDENCE[:-1] + "2", ARCHIVE, DIGEST))
+        for optional in (
+            (_other_variant(CLAIM), None, None),
+            (None, _other_variant(OPAQUE), None),
+            (None, ARCHIVE, None),
+            (None, None, DIGEST[:31]),
+        ):
+            with pytest.raises(psycopg.errors.CheckViolation), connection.transaction():
+                connection.execute(claims, (CLAIM, EVIDENCE, *optional))
+        connection.execute(claims, (CLAIM, EVIDENCE, None, None, None))
+        connection.execute(claims, (CLAIM[:-1] + "2", EVIDENCE, CLAIM, OPAQUE, DIGEST))
+        with pytest.raises(psycopg.errors.ForeignKeyViolation), connection.transaction():
+            connection.execute(claims, (CLAIM[:-1] + "3", EVIDENCE[:-1] + "9", None, None, None))
+            connection.execute("SET CONSTRAINTS ALL IMMEDIATE")
+
+
+def test_a_generated_unique_key_arbitrates_on_conflict(
+    tmp_path: Path, integration_database: IntegrationDatabase, scratch_schemas: ScratchSchemas
+) -> None:
+    schema = scratch_schemas.schema("compiled_unique_key")
+    keys = [
+        column("row_no", logical="integer", primary=True),
+        column("relation_key", content("relation"), physical="uuid", required=True),
+    ]
+    contract = replace(load_keys(tmp_path, document(relation_assertions=keys)), schema=schema)
+    insert = sql.SQL(
+        "INSERT INTO {}.relation_assertions VALUES (%s, %s)"
+        " ON CONFLICT (relation_key) DO NOTHING RETURNING row_no"
+    ).format(sql.Identifier(schema))
+    relation = "2150f1d2-c3b4-8a59-8877-665544332211"
+    with integration_database.connect() as connection:
+        connection.execute(postgresql_ddl(contract))
+        assert connection.execute(insert, [1, relation]).fetchone() == (1,)
+        assert connection.execute(insert, [2, relation]).fetchone() is None

@@ -14,6 +14,7 @@ import sqlalchemy as sa
 
 from kn.contracts.diagnostics import ContractError
 from kn.contracts.document import read_document
+from kn.contracts.key_bindings import check_bindings
 from kn.contracts.loader import load_contract
 from kn.contracts.model import Contract
 from kn.contracts.physical import extensions, relation_names
@@ -36,6 +37,9 @@ def registered_contracts(path: Path | None = None) -> tuple[Contract, ...]:
         raise ContractError((), "registry", "list registered contracts under contracts")
     contracts = tuple(_load(registry.parent, entry, number) for number, entry in enumerate(entries))
     validate_registry(contracts)
+    if registry == REGISTRY:
+        # The recipes name fields of the reviewed set; another registry holds other contracts.
+        check_bindings(contracts)
     return contracts
 
 
@@ -80,7 +84,7 @@ def validate_registry(contracts: Sequence[Contract]) -> None:
                 name
                 for contract in contracts
                 if contract.schema == schema
-                for name in relation_names(contract.tables)
+                for name in relation_names(contract)
             ),
             f"table and index names in schema {schema}",
         )

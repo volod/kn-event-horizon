@@ -2,7 +2,13 @@
   "fields": [
     {
       "kn.extensions": {
-        "fieldId": "evidence.relation_assertions.assertion_id"
+        "fieldId": "evidence.relation_assertions.assertion_id",
+        "key": {
+          "kinds": [
+            "assertion"
+          ],
+          "role": "content_key"
+        }
       },
       "kn.fieldId": "evidence.relation_assertions.assertion_id",
       "name": "assertion_id",
@@ -10,7 +16,14 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "evidence.relation_assertions.relation_key"
+        "fieldId": "evidence.relation_assertions.relation_key",
+        "key": {
+          "kinds": [
+            "relation"
+          ],
+          "repeats": true,
+          "role": "content_key"
+        }
       },
       "kn.fieldId": "evidence.relation_assertions.relation_key",
       "name": "relation_key",
@@ -18,7 +31,11 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "evidence.relation_assertions.subject_kn_id"
+        "fieldId": "evidence.relation_assertions.subject_kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "other_contract"
+        }
       },
       "kn.fieldId": "evidence.relation_assertions.subject_kn_id",
       "name": "subject_kn_id",
@@ -26,7 +43,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "evidence.relation_assertions.relation_type"
+        "fieldId": "evidence.relation_assertions.relation_type",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "evidence.relation_assertions.relation_type",
       "name": "relation_type",
@@ -34,7 +54,11 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "evidence.relation_assertions.object_kn_id"
+        "fieldId": "evidence.relation_assertions.object_kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "other_contract"
+        }
       },
       "kn.fieldId": "evidence.relation_assertions.object_kn_id",
       "name": "object_kn_id",
@@ -42,7 +66,8 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "evidence.relation_assertions.qualifiers_json"
+        "fieldId": "evidence.relation_assertions.qualifiers_json",
+        "nestedKeys": []
       },
       "kn.fieldId": "evidence.relation_assertions.qualifiers_json",
       "name": "qualifiers_json",
@@ -137,7 +162,10 @@
     {
       "default": null,
       "kn.extensions": {
-        "fieldId": "evidence.relation_assertions.decision_ref"
+        "fieldId": "evidence.relation_assertions.decision_ref",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "evidence.relation_assertions.decision_ref",
       "name": "decision_ref",
@@ -157,6 +185,12 @@
           "targetFields": [
             "claim_key"
           ]
+        },
+        "key": {
+          "kinds": [
+            "claim"
+          ],
+          "role": "content_key"
         }
       },
       "kn.fieldId": "evidence.relation_assertions.opened_by",
@@ -207,7 +241,7 @@
       ]
     }
   ],
-  "kn.contractDigest": "fea5bee227c1db2a3e931a1f7c503ba78b083316eab5d0db9009d65adf96a37d",
+  "kn.contractDigest": "c89f238d9b823b11f06dea45c50da90d071127460a24b470fea2e0e81316f8cf",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

@@ -2,7 +2,10 @@
   "fields": [
     {
       "kn.extensions": {
-        "fieldId": "system.dataset_imports.source_id"
+        "fieldId": "system.dataset_imports.source_id",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "system.dataset_imports.source_id",
       "name": "source_id",
@@ -10,7 +13,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "system.dataset_imports.import_id"
+        "fieldId": "system.dataset_imports.import_id",
+        "key": {
+          "role": "integrity_digest"
+        }
       },
       "kn.fieldId": "system.dataset_imports.import_id",
       "name": "import_id",
@@ -18,7 +24,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "system.dataset_imports.contract_id"
+        "fieldId": "system.dataset_imports.contract_id",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "system.dataset_imports.contract_id",
       "name": "contract_id",
@@ -34,7 +43,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "system.dataset_imports.contract_digest"
+        "fieldId": "system.dataset_imports.contract_digest",
+        "key": {
+          "role": "integrity_digest"
+        }
       },
       "kn.fieldId": "system.dataset_imports.contract_digest",
       "name": "contract_digest",
@@ -50,14 +62,18 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "system.dataset_imports.archive_record_id"
+        "fieldId": "system.dataset_imports.archive_record_id",
+        "key": {
+          "role": "archive_identity",
+          "unlinked": "raw_archive"
+        }
       },
       "kn.fieldId": "system.dataset_imports.archive_record_id",
       "name": "archive_record_id",
       "type": "string"
     }
   ],
-  "kn.contractDigest": "f44250816c6f42f2bcc1803c1a3b4af31b6293615739b729be51fedfa72e1524",
+  "kn.contractDigest": "099df67914af40031b6009215350d821081084ac56ba2a89180baa285fa1b15f",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

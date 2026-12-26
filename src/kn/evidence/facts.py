@@ -20,7 +20,8 @@ from kn.evidence.vocabulary import (
     UnresolvedReason,
 )
 from kn.identity.model import KnId
-from kn.review.model import Digest, Instant, Text, digest
+from kn.keys.registry import Digest
+from kn.review.model import Instant, Text, digest
 
 
 def fact_key(kn_id: str, field_id: str, conditions: dict[str, JsonValue], audience: str) -> str:

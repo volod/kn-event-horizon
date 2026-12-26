@@ -11,6 +11,9 @@
           "targetFields": [
             "import_id"
           ]
+        },
+        "key": {
+          "role": "integrity_digest"
         }
       },
       "kn.fieldId": "space.satcom.launch_events_contracts.import_id",
@@ -19,7 +22,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "space.satcom.launch_events_contracts.event_id"
+        "fieldId": "space.satcom.launch_events_contracts.event_id",
+        "key": {
+          "role": "native_id"
+        }
       },
       "kn.fieldId": "space.satcom.launch_events_contracts.event_id",
       "name": "event_id",
@@ -54,6 +60,9 @@
             "import_id",
             "program_id"
           ]
+        },
+        "key": {
+          "role": "native_id"
         }
       },
       "kn.fieldId": "space.satcom.launch_events_contracts.program_id",
@@ -77,6 +86,9 @@
             "import_id",
             "lv_id"
           ]
+        },
+        "key": {
+          "role": "native_id"
         }
       },
       "kn.fieldId": "space.satcom.launch_events_contracts.lv_id",
@@ -100,6 +112,9 @@
             "import_id",
             "org_id"
           ]
+        },
+        "key": {
+          "role": "native_id"
         }
       },
       "kn.fieldId": "space.satcom.launch_events_contracts.customer_org_id",
@@ -123,6 +138,9 @@
             "import_id",
             "org_id"
           ]
+        },
+        "key": {
+          "role": "native_id"
         }
       },
       "kn.fieldId": "space.satcom.launch_events_contracts.provider_org_id",
@@ -234,6 +252,9 @@
             "import_id",
             "claim_id"
           ]
+        },
+        "key": {
+          "role": "native_id"
         }
       },
       "kn.fieldId": "space.satcom.launch_events_contracts.claim_id",
@@ -256,7 +277,7 @@
       ]
     }
   ],
-  "kn.contractDigest": "da2abfeadfbdca862c6144358576422fa5b48dcf078aad6a28478f2a65187246",
+  "kn.contractDigest": "1adab0c39f2234c49d8f5075eb28d3bc59fb2339b07d0c2d4fc6917d09583120",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "csv": true,

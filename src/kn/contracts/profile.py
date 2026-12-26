@@ -24,7 +24,16 @@ TABLE_KEYS = {
     "properties",
     "description",
 }
-FIELD_KEYS = {"name", "logicalType", "required", "primaryKey", "customProperties", "description"}
+FIELD_KEYS = {
+    "name",
+    "logicalType",
+    # The native form of a key column; `key_roles.py` binds it to the declared role.
+    "physicalType",
+    "required",
+    "primaryKey",
+    "customProperties",
+    "description",
+}
 
 
 def _keys(node: dict[str, Any], allowed: set[str], required: set[str], path: Location) -> None:

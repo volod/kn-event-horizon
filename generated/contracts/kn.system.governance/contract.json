@@ -39,6 +39,12 @@
             {
               "property": "kn.fieldId",
               "value": "system.governance.installed_contracts.contract_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "ODCS id of the deployed storage contract",
@@ -65,6 +71,12 @@
             {
               "property": "kn.fieldId",
               "value": "system.governance.installed_contracts.digest"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "integrity_digest"
+              }
             }
           ],
           "description": "Canonical SHA-256 digest of the contract and its reference catalog",
@@ -78,6 +90,12 @@
             {
               "property": "kn.fieldId",
               "value": "system.governance.installed_contracts.storage_schema"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "KN schema that holds the contract's tables",
@@ -91,6 +109,10 @@
             {
               "property": "kn.fieldId",
               "value": "system.governance.installed_contracts.managed_tables_json"
+            },
+            {
+              "property": "kn.nestedKeys",
+              "value": []
             }
           ],
           "description": "Canonical JSON array of the contract's table names",

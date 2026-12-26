@@ -19,6 +19,7 @@ from kn.interchange.ledger.model import (
     RIGHTS,
     SYNC_STATES,
 )
+from kn.interchange.ledger.roles import identity
 from kn.interchange.model import ATTRIBUTIONS, PURPOSES
 
 CONTRACT_ID = "kn.core.interchange"
@@ -65,7 +66,8 @@ def _field(
     foreign: tuple[str, str] | None = None,
 ) -> dict[str, Any]:
     properties: list[dict[str, Any]] = [
-        {"property": "kn.fieldId", "value": f"interchange.{table}.{name}"}
+        {"property": "kn.fieldId", "value": f"interchange.{table}.{name}"},
+        *identity(table, name),
     ]
     if enum:
         properties.append({"property": "kn.enum", "value": list(enum)})

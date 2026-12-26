@@ -1,5 +1,5 @@
 {
-  "contract_digest": "0fb9971b4b55742d2c3855f206bc7a8e25de93ea6beb0ba9be80f6c17e566944",
+  "contract_digest": "df9f6ac527221eb98e41ce7ade8f56898c3dbce6e3144b6620ad022ba7422c15",
   "contract_version": "1.0.0",
   "schema": "semantic",
   "tables": {
@@ -57,7 +57,8 @@
         "term_id",
         "locale",
         "label"
-      ]
+      ],
+      "unique_keys": []
     },
     "attribute_definitions": {
       "checks": [
@@ -127,7 +128,8 @@
       "partition_by": null,
       "primary_key": [
         "id"
-      ]
+      ],
+      "unique_keys": []
     },
     "comparison_profiles": {
       "checks": [],
@@ -191,7 +193,8 @@
       "partition_by": null,
       "primary_key": [
         "id"
-      ]
+      ],
+      "unique_keys": []
     },
     "concept_mappings": {
       "checks": [
@@ -278,7 +281,8 @@
       "partition_by": null,
       "primary_key": [
         "id"
-      ]
+      ],
+      "unique_keys": []
     },
     "concept_schemes": {
       "checks": [
@@ -359,7 +363,8 @@
       "partition_by": null,
       "primary_key": [
         "id"
-      ]
+      ],
+      "unique_keys": []
     },
     "concepts": {
       "checks": [],
@@ -440,7 +445,8 @@
       "partition_by": null,
       "primary_key": [
         "id"
-      ]
+      ],
+      "unique_keys": []
     },
     "condition_sets": {
       "checks": [],
@@ -470,7 +476,8 @@
       "partition_by": null,
       "primary_key": [
         "id"
-      ]
+      ],
+      "unique_keys": []
     },
     "condition_values": {
       "checks": [],
@@ -530,7 +537,8 @@
       "primary_key": [
         "condition_set_id",
         "attribute_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "entity_classes": {
       "checks": [],
@@ -577,7 +585,8 @@
       "partition_by": null,
       "primary_key": [
         "id"
-      ]
+      ],
+      "unique_keys": []
     },
     "entity_tags": {
       "checks": [
@@ -665,7 +674,8 @@
       "partition_by": null,
       "primary_key": [
         "id"
-      ]
+      ],
+      "unique_keys": []
     },
     "labels": {
       "checks": [],
@@ -732,7 +742,8 @@
       "primary_key": [
         "term_id",
         "locale"
-      ]
+      ],
+      "unique_keys": []
     },
     "namespace_labels": {
       "checks": [],
@@ -787,7 +798,8 @@
       "primary_key": [
         "namespace_id",
         "locale"
-      ]
+      ],
+      "unique_keys": []
     },
     "namespaces": {
       "checks": [],
@@ -833,7 +845,8 @@
       "partition_by": null,
       "primary_key": [
         "id"
-      ]
+      ],
+      "unique_keys": []
     },
     "profile_attributes": {
       "checks": [],
@@ -887,7 +900,8 @@
       "primary_key": [
         "profile_id",
         "attribute_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "relation_types": {
       "checks": [
@@ -978,7 +992,8 @@
       "partition_by": null,
       "primary_key": [
         "id"
-      ]
+      ],
+      "unique_keys": []
     },
     "rubric_criteria": {
       "checks": [
@@ -1043,7 +1058,8 @@
       "primary_key": [
         "rubric_id",
         "attribute_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "rubrics": {
       "checks": [],
@@ -1090,7 +1106,8 @@
       "partition_by": null,
       "primary_key": [
         "id"
-      ]
+      ],
+      "unique_keys": []
     },
     "terms": {
       "checks": [
@@ -1169,7 +1186,8 @@
       "partition_by": null,
       "primary_key": [
         "id"
-      ]
+      ],
+      "unique_keys": []
     }
   }
 }

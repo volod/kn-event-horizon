@@ -2,7 +2,7 @@
   "sources": [
     {
       "meta": {
-        "contract_digest": "fea5bee227c1db2a3e931a1f7c503ba78b083316eab5d0db9009d65adf96a37d",
+        "contract_digest": "c89f238d9b823b11f06dea45c50da90d071127460a24b470fea2e0e81316f8cf",
         "contract_id": "kn.core.evidence"
       },
       "name": "evidence",
@@ -13,14 +13,24 @@
             {
               "description": "SHA-256 of the object, text, language and claim",
               "meta": {
-                "fieldId": "evidence.aliases.alias_id"
+                "fieldId": "evidence.aliases.alias_id",
+                "key": {
+                  "kinds": [
+                    "alias"
+                  ],
+                  "role": "content_key"
+                }
               },
               "name": "alias_id"
             },
             {
               "description": "Object the alias weakly identifies",
               "meta": {
-                "fieldId": "evidence.aliases.kn_id"
+                "fieldId": "evidence.aliases.kn_id",
+                "key": {
+                  "role": "opaque_id",
+                  "unlinked": "other_contract"
+                }
               },
               "name": "kn_id"
             },
@@ -41,14 +51,20 @@
             {
               "description": "Normalized lookup key; not unique",
               "meta": {
-                "fieldId": "evidence.aliases.normalized_key"
+                "fieldId": "evidence.aliases.normalized_key",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "normalized_key"
             },
             {
               "description": "Normalizer that produced the key",
               "meta": {
-                "fieldId": "evidence.aliases.normalizer"
+                "fieldId": "evidence.aliases.normalizer",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "normalizer"
             },
@@ -64,6 +80,12 @@
                   "targetFields": [
                     "claim_key"
                   ]
+                },
+                "key": {
+                  "kinds": [
+                    "claim"
+                  ],
+                  "role": "content_key"
                 }
               },
               "name": "claim_key"
@@ -112,35 +134,56 @@
             {
               "description": "SHA-256 of the fact key, selection content and knowledge start",
               "meta": {
-                "fieldId": "evidence.canonical_facts.fact_version_id"
+                "fieldId": "evidence.canonical_facts.fact_version_id",
+                "key": {
+                  "kinds": [
+                    "factversion"
+                  ],
+                  "role": "content_key"
+                }
               },
               "name": "fact_version_id"
             },
             {
               "description": "SHA-256 of object, field, conditions and audience",
               "meta": {
-                "fieldId": "evidence.canonical_facts.fact_key"
+                "fieldId": "evidence.canonical_facts.fact_key",
+                "key": {
+                  "kinds": [
+                    "fact"
+                  ],
+                  "repeats": true,
+                  "role": "content_key"
+                }
               },
               "name": "fact_key"
             },
             {
               "description": "Object of the fact; a survivor after merges",
               "meta": {
-                "fieldId": "evidence.canonical_facts.kn_id"
+                "fieldId": "evidence.canonical_facts.kn_id",
+                "key": {
+                  "role": "opaque_id",
+                  "unlinked": "other_contract"
+                }
               },
               "name": "kn_id"
             },
             {
               "description": "Stable contract field ID",
               "meta": {
-                "fieldId": "evidence.canonical_facts.field_id"
+                "fieldId": "evidence.canonical_facts.field_id",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "field_id"
             },
             {
               "description": "Canonical JSON condition set; {} when unconditioned",
               "meta": {
-                "fieldId": "evidence.canonical_facts.conditions_json"
+                "fieldId": "evidence.canonical_facts.conditions_json",
+                "nestedKeys": []
               },
               "name": "conditions_json"
             },
@@ -163,6 +206,12 @@
                   "targetFields": [
                     "claim_key"
                   ]
+                },
+                "key": {
+                  "kinds": [
+                    "claim"
+                  ],
+                  "role": "content_key"
                 }
               },
               "name": "claim_key"
@@ -196,7 +245,10 @@
             {
               "description": "SHA-256 of the canonical update policy",
               "meta": {
-                "fieldId": "evidence.canonical_facts.policy_digest"
+                "fieldId": "evidence.canonical_facts.policy_digest",
+                "key": {
+                  "role": "version_digest"
+                }
               },
               "name": "policy_digest"
             },
@@ -232,14 +284,16 @@
             {
               "description": "Canonical criteria values of the winner",
               "meta": {
-                "fieldId": "evidence.canonical_facts.winner_criteria_json"
+                "fieldId": "evidence.canonical_facts.winner_criteria_json",
+                "nestedKeys": []
               },
               "name": "winner_criteria_json"
             },
             {
               "description": "Canonical criteria values of the runner-up",
               "meta": {
-                "fieldId": "evidence.canonical_facts.runner_up_criteria_json"
+                "fieldId": "evidence.canonical_facts.runner_up_criteria_json",
+                "nestedKeys": []
               },
               "name": "runner_up_criteria_json"
             },
@@ -275,6 +329,12 @@
                   "targetFields": [
                     "item_id"
                   ]
+                },
+                "key": {
+                  "kinds": [
+                    "reviewitem"
+                  ],
+                  "role": "content_key"
                 }
               },
               "name": "review_item_id"
@@ -432,7 +492,13 @@
             {
               "description": "SHA-256 of the claim key, source version and fetch",
               "meta": {
-                "fieldId": "evidence.claim_confirmations.confirmation_id"
+                "fieldId": "evidence.claim_confirmations.confirmation_id",
+                "key": {
+                  "kinds": [
+                    "confirmation"
+                  ],
+                  "role": "content_key"
+                }
               },
               "name": "confirmation_id"
             },
@@ -448,6 +514,12 @@
                   "targetFields": [
                     "claim_key"
                   ]
+                },
+                "key": {
+                  "kinds": [
+                    "claim"
+                  ],
+                  "role": "content_key"
                 }
               },
               "name": "claim_key"
@@ -455,7 +527,11 @@
             {
               "description": "Source record version that repeated the value",
               "meta": {
-                "fieldId": "evidence.claim_confirmations.source_version_id"
+                "fieldId": "evidence.claim_confirmations.source_version_id",
+                "key": {
+                  "role": "event_identity",
+                  "unlinked": "other_contract"
+                }
               },
               "name": "source_version_id"
             },
@@ -471,6 +547,12 @@
                   "targetFields": [
                     "evidence_id"
                   ]
+                },
+                "key": {
+                  "kinds": [
+                    "evidence"
+                  ],
+                  "role": "content_key"
                 }
               },
               "name": "evidence_id"
@@ -478,7 +560,14 @@
             {
               "description": "Fetch ID of the re-observation",
               "meta": {
-                "fieldId": "evidence.claim_confirmations.fetch_id"
+                "fieldId": "evidence.claim_confirmations.fetch_id",
+                "key": {
+                  "kinds": [
+                    "stagedfetch"
+                  ],
+                  "role": "archive_identity",
+                  "unlinked": "raw_archive"
+                }
               },
               "name": "fetch_id"
             },
@@ -538,42 +627,74 @@
             {
               "description": "Stable claim key, including claims whose payload cannot be rebuilt",
               "meta": {
-                "fieldId": "evidence.claim_evidence_status.claim_key"
+                "fieldId": "evidence.claim_evidence_status.claim_key",
+                "key": {
+                  "kinds": [
+                    "claim"
+                  ],
+                  "role": "content_key",
+                  "unlinked": "retained"
+                }
               },
               "name": "claim_key"
             },
             {
               "description": "Source record identity",
               "meta": {
-                "fieldId": "evidence.claim_evidence_status.record_id"
+                "fieldId": "evidence.claim_evidence_status.record_id",
+                "key": {
+                  "kinds": [
+                    "srcrecord"
+                  ],
+                  "role": "content_key",
+                  "unlinked": "other_contract"
+                }
               },
               "name": "record_id"
             },
             {
               "description": "Source record version that made the claim",
               "meta": {
-                "fieldId": "evidence.claim_evidence_status.source_version_id"
+                "fieldId": "evidence.claim_evidence_status.source_version_id",
+                "key": {
+                  "role": "event_identity",
+                  "unlinked": "other_contract"
+                }
               },
               "name": "source_version_id"
             },
             {
               "description": "Stable field identifier",
               "meta": {
-                "fieldId": "evidence.claim_evidence_status.field_id"
+                "fieldId": "evidence.claim_evidence_status.field_id",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "field_id"
             },
             {
               "description": "Set member identity when the claim describes a set item",
               "meta": {
-                "fieldId": "evidence.claim_evidence_status.source_item_key"
+                "fieldId": "evidence.claim_evidence_status.source_item_key",
+                "key": {
+                  "kinds": [
+                    "setitem"
+                  ],
+                  "role": "content_key",
+                  "unlinked": "unstored"
+                }
               },
               "name": "source_item_key"
             },
             {
               "description": "Withdrawn archive record ID when evidence is tombstoned",
               "meta": {
-                "fieldId": "evidence.claim_evidence_status.archive_record_id"
+                "fieldId": "evidence.claim_evidence_status.archive_record_id",
+                "key": {
+                  "role": "archive_identity",
+                  "unlinked": "raw_archive"
+                }
               },
               "name": "archive_record_id"
             },
@@ -644,63 +765,102 @@
             {
               "description": "Deterministic SHA-256 of the claim content and its evidence",
               "meta": {
-                "fieldId": "evidence.claims.claim_key"
+                "fieldId": "evidence.claims.claim_key",
+                "key": {
+                  "kinds": [
+                    "claim"
+                  ],
+                  "role": "content_key"
+                }
               },
               "name": "claim_key"
             },
             {
               "description": "KN ID of the object the claim is about",
               "meta": {
-                "fieldId": "evidence.claims.kn_id"
+                "fieldId": "evidence.claims.kn_id",
+                "key": {
+                  "role": "opaque_id",
+                  "unlinked": "other_contract"
+                }
               },
               "name": "kn_id"
             },
             {
               "description": "Stable contract field ID the claim states",
               "meta": {
-                "fieldId": "evidence.claims.field_id"
+                "fieldId": "evidence.claims.field_id",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "field_id"
             },
             {
               "description": "Stable SHA-256 key of a tracked set member, null for scalar claims",
               "meta": {
-                "fieldId": "evidence.claims.source_item_key"
+                "fieldId": "evidence.claims.source_item_key",
+                "key": {
+                  "kinds": [
+                    "setitem"
+                  ],
+                  "role": "content_key",
+                  "unlinked": "unstored"
+                }
               },
               "name": "source_item_key"
             },
             {
               "description": "Canonical JSON object of conditions; {} when unconditioned",
               "meta": {
-                "fieldId": "evidence.claims.conditions_json"
+                "fieldId": "evidence.claims.conditions_json",
+                "nestedKeys": []
               },
               "name": "conditions_json"
             },
             {
               "description": "Qualified source catalogue ID",
               "meta": {
-                "fieldId": "evidence.claims.source_id"
+                "fieldId": "evidence.claims.source_id",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "source_id"
             },
             {
               "description": "Identity source record that stated the value",
               "meta": {
-                "fieldId": "evidence.claims.record_id"
+                "fieldId": "evidence.claims.record_id",
+                "key": {
+                  "kinds": [
+                    "srcrecord"
+                  ],
+                  "role": "content_key",
+                  "unlinked": "other_contract"
+                }
               },
               "name": "record_id"
             },
             {
               "description": "Identity source record version that stated the value",
               "meta": {
-                "fieldId": "evidence.claims.source_version_id"
+                "fieldId": "evidence.claims.source_version_id",
+                "key": {
+                  "role": "event_identity",
+                  "unlinked": "other_contract"
+                }
               },
               "name": "source_version_id"
             },
             {
               "description": "Identity change set that produced the claim, when tracked",
               "meta": {
-                "fieldId": "evidence.claims.change_set_id"
+                "fieldId": "evidence.claims.change_set_id",
+                "key": {
+                  "role": "event_identity",
+                  "unlinked": "other_contract"
+                }
               },
               "name": "change_set_id"
             },
@@ -729,6 +889,12 @@
                   "targetFields": [
                     "claim_key"
                   ]
+                },
+                "key": {
+                  "kinds": [
+                    "claim"
+                  ],
+                  "role": "content_key"
                 }
               },
               "name": "supersedes"
@@ -747,7 +913,10 @@
             {
               "description": "Review decision that produced an owner-entered claim",
               "meta": {
-                "fieldId": "evidence.claims.decision_ref"
+                "fieldId": "evidence.claims.decision_ref",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "decision_ref"
             },
@@ -763,6 +932,12 @@
                   "targetFields": [
                     "evidence_id"
                   ]
+                },
+                "key": {
+                  "kinds": [
+                    "evidence"
+                  ],
+                  "role": "content_key"
                 }
               },
               "name": "evidence_id"
@@ -770,7 +945,14 @@
             {
               "description": "Fetch ID of the evidence",
               "meta": {
-                "fieldId": "evidence.claims.fetch_id"
+                "fieldId": "evidence.claims.fetch_id",
+                "key": {
+                  "kinds": [
+                    "stagedfetch"
+                  ],
+                  "role": "archive_identity",
+                  "unlinked": "raw_archive"
+                }
               },
               "name": "fetch_id"
             },
@@ -841,14 +1023,21 @@
             {
               "description": "Qualified semantic concept ID value",
               "meta": {
-                "fieldId": "evidence.claims.value_concept"
+                "fieldId": "evidence.claims.value_concept",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "value_concept"
             },
             {
               "description": "KN ID of a referenced object",
               "meta": {
-                "fieldId": "evidence.claims.value_kn_id"
+                "fieldId": "evidence.claims.value_kn_id",
+                "key": {
+                  "role": "opaque_id",
+                  "unlinked": "other_contract"
+                }
               },
               "name": "value_kn_id"
             },
@@ -1203,28 +1392,48 @@
             {
               "description": "SHA-256 of the canonical provenance content",
               "meta": {
-                "fieldId": "evidence.evidence_records.evidence_id"
+                "fieldId": "evidence.evidence_records.evidence_id",
+                "key": {
+                  "kinds": [
+                    "evidence"
+                  ],
+                  "role": "content_key"
+                }
               },
               "name": "evidence_id"
             },
             {
               "description": "Qualified source catalogue ID",
               "meta": {
-                "fieldId": "evidence.evidence_records.source_id"
+                "fieldId": "evidence.evidence_records.source_id",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "source_id"
             },
             {
               "description": "Fetch run that retrieved the bytes",
               "meta": {
-                "fieldId": "evidence.evidence_records.fetch_id"
+                "fieldId": "evidence.evidence_records.fetch_id",
+                "key": {
+                  "kinds": [
+                    "stagedfetch"
+                  ],
+                  "role": "archive_identity",
+                  "unlinked": "raw_archive"
+                }
               },
               "name": "fetch_id"
             },
             {
               "description": "Raw archive record; null only for review decisions and curated entries",
               "meta": {
-                "fieldId": "evidence.evidence_records.archive_record_id"
+                "fieldId": "evidence.evidence_records.archive_record_id",
+                "key": {
+                  "role": "archive_identity",
+                  "unlinked": "raw_archive"
+                }
               },
               "name": "archive_record_id"
             },
@@ -1286,28 +1495,40 @@
             {
               "description": "SHA-256 of the parser or mapping code",
               "meta": {
-                "fieldId": "evidence.evidence_records.code_digest"
+                "fieldId": "evidence.evidence_records.code_digest",
+                "key": {
+                  "role": "integrity_digest"
+                }
               },
               "name": "code_digest"
             },
             {
               "description": "Digest of the contract the parser applied",
               "meta": {
-                "fieldId": "evidence.evidence_records.contract_digest"
+                "fieldId": "evidence.evidence_records.contract_digest",
+                "key": {
+                  "role": "integrity_digest"
+                }
               },
               "name": "contract_digest"
             },
             {
               "description": "Curator of a curated observation",
               "meta": {
-                "fieldId": "evidence.evidence_records.curator"
+                "fieldId": "evidence.evidence_records.curator",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "curator"
             },
             {
               "description": "Catalogue ID of the cited source, when resolved by a reviewed curation profile",
               "meta": {
-                "fieldId": "evidence.evidence_records.cited_source_id"
+                "fieldId": "evidence.evidence_records.cited_source_id",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "cited_source_id"
             },
@@ -1378,42 +1599,67 @@
             {
               "description": "SHA-256 of the relation key and the claim that opened it",
               "meta": {
-                "fieldId": "evidence.relation_assertions.assertion_id"
+                "fieldId": "evidence.relation_assertions.assertion_id",
+                "key": {
+                  "kinds": [
+                    "assertion"
+                  ],
+                  "role": "content_key"
+                }
               },
               "name": "assertion_id"
             },
             {
               "description": "SHA-256 of subject, type, object, qualifiers and validity",
               "meta": {
-                "fieldId": "evidence.relation_assertions.relation_key"
+                "fieldId": "evidence.relation_assertions.relation_key",
+                "key": {
+                  "kinds": [
+                    "relation"
+                  ],
+                  "repeats": true,
+                  "role": "content_key"
+                }
               },
               "name": "relation_key"
             },
             {
               "description": "Subject object",
               "meta": {
-                "fieldId": "evidence.relation_assertions.subject_kn_id"
+                "fieldId": "evidence.relation_assertions.subject_kn_id",
+                "key": {
+                  "role": "opaque_id",
+                  "unlinked": "other_contract"
+                }
               },
               "name": "subject_kn_id"
             },
             {
               "description": "Ontology relation type ID",
               "meta": {
-                "fieldId": "evidence.relation_assertions.relation_type"
+                "fieldId": "evidence.relation_assertions.relation_type",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "relation_type"
             },
             {
               "description": "Object at the other endpoint",
               "meta": {
-                "fieldId": "evidence.relation_assertions.object_kn_id"
+                "fieldId": "evidence.relation_assertions.object_kn_id",
+                "key": {
+                  "role": "opaque_id",
+                  "unlinked": "other_contract"
+                }
               },
               "name": "object_kn_id"
             },
             {
               "description": "Canonical JSON object of qualifiers; {} when none",
               "meta": {
-                "fieldId": "evidence.relation_assertions.qualifiers_json"
+                "fieldId": "evidence.relation_assertions.qualifiers_json",
+                "nestedKeys": []
               },
               "name": "qualifiers_json"
             },
@@ -1479,7 +1725,10 @@
             {
               "description": "Review decision behind the review state",
               "meta": {
-                "fieldId": "evidence.relation_assertions.decision_ref"
+                "fieldId": "evidence.relation_assertions.decision_ref",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "decision_ref"
             },
@@ -1495,6 +1744,12 @@
                   "targetFields": [
                     "claim_key"
                   ]
+                },
+                "key": {
+                  "kinds": [
+                    "claim"
+                  ],
+                  "role": "content_key"
                 }
               },
               "name": "opened_by"
@@ -1620,6 +1875,12 @@
                   "targetFields": [
                     "assertion_id"
                   ]
+                },
+                "key": {
+                  "kinds": [
+                    "assertion"
+                  ],
+                  "role": "content_key"
                 }
               },
               "name": "assertion_id"
@@ -1636,6 +1897,12 @@
                   "targetFields": [
                     "claim_key"
                   ]
+                },
+                "key": {
+                  "kinds": [
+                    "claim"
+                  ],
+                  "role": "content_key"
                 }
               },
               "name": "claim_key"
@@ -1669,7 +1936,10 @@
             {
               "description": "SHA-256 of the canonical decision event",
               "meta": {
-                "fieldId": "evidence.review_decisions.decision_id"
+                "fieldId": "evidence.review_decisions.decision_id",
+                "key": {
+                  "role": "event_identity"
+                }
               },
               "name": "decision_id"
             },
@@ -1685,6 +1955,12 @@
                   "targetFields": [
                     "item_id"
                   ]
+                },
+                "key": {
+                  "kinds": [
+                    "reviewitem"
+                  ],
+                  "role": "content_key"
                 }
               },
               "name": "item_id"
@@ -1715,6 +1991,12 @@
                   "targetFields": [
                     "claim_key"
                   ]
+                },
+                "key": {
+                  "kinds": [
+                    "claim"
+                  ],
+                  "role": "content_key"
                 }
               },
               "name": "selected_claim_key"
@@ -1731,6 +2013,9 @@
                   "targetFields": [
                     "decision_id"
                   ]
+                },
+                "key": {
+                  "role": "hash_link"
                 }
               },
               "name": "predecessor"
@@ -1738,7 +2023,10 @@
             {
               "description": "Authenticated reviewer principal",
               "meta": {
-                "fieldId": "evidence.review_decisions.reviewer"
+                "fieldId": "evidence.review_decisions.reviewer",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "reviewer"
             },
@@ -1766,14 +2054,46 @@
             {
               "description": "Shared human verification decision, when the decision also verifies",
               "meta": {
-                "fieldId": "evidence.review_decisions.human_verification_decision_id"
+                "fieldId": "evidence.review_decisions.human_verification_decision_id",
+                "key": {
+                  "role": "event_identity",
+                  "unlinked": "other_contract"
+                }
               },
               "name": "human_verification_decision_id"
             },
             {
               "description": "Canonical decision event; authoritative replay payload",
               "meta": {
-                "fieldId": "evidence.review_decisions.event_json"
+                "fieldId": "evidence.review_decisions.event_json",
+                "nestedKeys": [
+                  {
+                    "kinds": [
+                      "reviewitem"
+                    ],
+                    "path": "/item_id",
+                    "role": "content_key"
+                  },
+                  {
+                    "kinds": [
+                      "claim"
+                    ],
+                    "path": "/selected_claim_key",
+                    "role": "content_key"
+                  },
+                  {
+                    "path": "/predecessor",
+                    "role": "hash_link"
+                  },
+                  {
+                    "path": "/human_verification_decision_id",
+                    "role": "event_identity"
+                  },
+                  {
+                    "path": "/reviewer",
+                    "role": "logical_id"
+                  }
+                ]
               },
               "name": "event_json"
             }
@@ -1817,7 +2137,13 @@
             {
               "description": "SHA-256 of the kind, subject and sorted candidates",
               "meta": {
-                "fieldId": "evidence.review_items.item_id"
+                "fieldId": "evidence.review_items.item_id",
+                "key": {
+                  "kinds": [
+                    "reviewitem"
+                  ],
+                  "role": "content_key"
+                }
               },
               "name": "item_id"
             },
@@ -1842,28 +2168,53 @@
             {
               "description": "Object under review, when the item has one",
               "meta": {
-                "fieldId": "evidence.review_items.kn_id"
+                "fieldId": "evidence.review_items.kn_id",
+                "key": {
+                  "role": "opaque_id",
+                  "unlinked": "other_contract"
+                }
               },
               "name": "kn_id"
             },
             {
               "description": "Field under review, when the item has one",
               "meta": {
-                "fieldId": "evidence.review_items.field_id"
+                "fieldId": "evidence.review_items.field_id",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "field_id"
             },
             {
               "description": "Fact under review, when the item has one",
               "meta": {
-                "fieldId": "evidence.review_items.fact_key"
+                "fieldId": "evidence.review_items.fact_key",
+                "key": {
+                  "kinds": [
+                    "fact"
+                  ],
+                  "role": "content_key",
+                  "unlinked": "versioned"
+                }
               },
               "name": "fact_key"
             },
             {
               "description": "Canonical sorted array of candidate claim keys or references",
               "meta": {
-                "fieldId": "evidence.review_items.candidates_json"
+                "fieldId": "evidence.review_items.candidates_json",
+                "nestedKeys": [
+                  {
+                    "kinds": [
+                      "claim",
+                      "bookproposal",
+                      "xcandidate"
+                    ],
+                    "path": "/*",
+                    "role": "content_key"
+                  }
+                ]
               },
               "name": "candidates_json"
             },
@@ -1877,7 +2228,10 @@
             {
               "description": "Selection, run or match record that opened the item",
               "meta": {
-                "fieldId": "evidence.review_items.opened_by"
+                "fieldId": "evidence.review_items.opened_by",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "opened_by"
             },
@@ -1927,14 +2281,27 @@
             {
               "description": "SHA-256 of the fact version and evaluated claim",
               "meta": {
-                "fieldId": "evidence.selection_outcomes.outcome_id"
+                "fieldId": "evidence.selection_outcomes.outcome_id",
+                "key": {
+                  "kinds": [
+                    "outcome"
+                  ],
+                  "role": "content_key"
+                }
               },
               "name": "outcome_id"
             },
             {
               "description": "Fact whose selection evaluated the claim",
               "meta": {
-                "fieldId": "evidence.selection_outcomes.fact_key"
+                "fieldId": "evidence.selection_outcomes.fact_key",
+                "key": {
+                  "kinds": [
+                    "fact"
+                  ],
+                  "role": "content_key",
+                  "unlinked": "versioned"
+                }
               },
               "name": "fact_key"
             },
@@ -1950,6 +2317,12 @@
                   "targetFields": [
                     "claim_key"
                   ]
+                },
+                "key": {
+                  "kinds": [
+                    "claim"
+                  ],
+                  "role": "content_key"
                 }
               },
               "name": "claim_key"
@@ -1966,6 +2339,12 @@
                   "targetFields": [
                     "fact_version_id"
                   ]
+                },
+                "key": {
+                  "kinds": [
+                    "factversion"
+                  ],
+                  "role": "content_key"
                 }
               },
               "name": "fact_version_id"
@@ -2003,7 +2382,8 @@
             {
               "description": "Canonical criteria values of the evaluated claim",
               "meta": {
-                "fieldId": "evidence.selection_outcomes.criteria_json"
+                "fieldId": "evidence.selection_outcomes.criteria_json",
+                "nestedKeys": []
               },
               "name": "criteria_json"
             },
@@ -2051,7 +2431,13 @@
             {
               "description": "SHA-256 of the claim, language, text and provenance",
               "meta": {
-                "fieldId": "evidence.text_translations.translation_id"
+                "fieldId": "evidence.text_translations.translation_id",
+                "key": {
+                  "kinds": [
+                    "translation"
+                  ],
+                  "role": "content_key"
+                }
               },
               "name": "translation_id"
             },
@@ -2067,6 +2453,12 @@
                   "targetFields": [
                     "claim_key"
                   ]
+                },
+                "key": {
+                  "kinds": [
+                    "claim"
+                  ],
+                  "role": "content_key"
                 }
               },
               "name": "claim_key"

@@ -2,7 +2,7 @@
 
 Version: 1.0.0
 
-Digest: `3f95478ced82bbd471a59b7451e1dbaabe21caf9a633809a402b2c84d75997af`
+Digest: `54df73c00611ac9eda454afcfc2ce86281bb8cc2042e140e32213b48ce37c501`
 
 Storage schema: `system`
 

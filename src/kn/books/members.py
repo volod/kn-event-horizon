@@ -20,8 +20,10 @@ from kn.books.contract import (
     SCAN_CONDITION_CONTRACT,
     SCAN_CONDITION_ROLE,
     SEGMENTATION_CONTRACT,
-    SEGMENTATION_MEMBER,
+    SEGMENTATION_PREFIX,
     SEGMENTATION_ROLE,
+    SEGMENTATION_SUFFIX,
+    SHA256,
 )
 from kn.books.history import history_path
 from kn.books.scan_condition import member_path
@@ -136,7 +138,8 @@ def _check_member(
 
 
 def _corpus_role(path: str) -> str | None:
-    if SEGMENTATION_MEMBER.fullmatch(path):
+    name = path.removeprefix(SEGMENTATION_PREFIX).removesuffix(SEGMENTATION_SUFFIX)
+    if SHA256.fullmatch(name) and path == f"{SEGMENTATION_PREFIX}{name}{SEGMENTATION_SUFFIX}":
         return SEGMENTATION_ROLE
     filename = path.removeprefix(CORPUS_DIRECTORY)
     if filename == path or "/" in filename:

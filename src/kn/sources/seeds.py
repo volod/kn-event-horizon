@@ -8,6 +8,7 @@ from pydantic import Field, StringConstraints
 
 from kn.contracts.diagnostics import ContractError, Location
 from kn.contracts.model import canonical
+from kn.keys.registry import Digest
 from kn.quality.project_root import discover_project_root
 from kn.sources.config import load_runtime_config
 from kn.sources.config.schema import CrawlerConfigError
@@ -25,7 +26,6 @@ CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f]")
 
 type Cell = str | int | float | bool | None
 type ShortText = Annotated[str, StringConstraints(min_length=1)]
-type Digest = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
 
 
 class Proposal(ReviewDocument):

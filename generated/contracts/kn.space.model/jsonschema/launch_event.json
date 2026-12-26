@@ -187,13 +187,19 @@
     "fact_digest": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.launch_event.fact_digest"
+        "fieldId": "space.launch_event.fact_digest",
+        "key": {
+          "role": "version_digest"
+        }
       }
     },
     "kn_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.launch_event.kn_id"
+        "fieldId": "space.launch_event.kn_id",
+        "key": {
+          "role": "opaque_id"
+        }
       }
     },
     "last_observed": {
@@ -258,6 +264,9 @@
           "type": "string",
           "x-kn": {
             "fieldId": "space.launch_event.native_event_id",
+            "key": {
+              "role": "native_id"
+            },
             "updatePolicy": {
               "emptyValueHandling": "review",
               "freshnessSeconds": 0,
@@ -293,6 +302,10 @@
           "type": "string",
           "x-kn": {
             "fieldId": "space.launch_event.provider_kn_id",
+            "key": {
+              "role": "opaque_id",
+              "unlinked": "projection"
+            },
             "updatePolicy": {
               "emptyValueHandling": "review",
               "freshnessSeconds": 0,
@@ -415,6 +428,10 @@
           "type": "string",
           "x-kn": {
             "fieldId": "space.launch_event.site_kn_id",
+            "key": {
+              "role": "opaque_id",
+              "unlinked": "projection"
+            },
             "updatePolicy": {
               "emptyValueHandling": "review",
               "freshnessSeconds": 0,
@@ -442,6 +459,10 @@
           "type": "string",
           "x-kn": {
             "fieldId": "space.launch_event.vehicle_kn_id",
+            "key": {
+              "role": "opaque_id",
+              "unlinked": "projection"
+            },
             "updatePolicy": {
               "emptyValueHandling": "review",
               "freshnessSeconds": 0,

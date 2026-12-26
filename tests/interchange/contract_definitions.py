@@ -9,7 +9,8 @@ from kn.interchange.model import (
     PURPOSES,
     VERIFICATION_SCOPES,
 )
-from kn.interchange.schema import DIGEST_PATTERN, KN_ID_PATTERN
+from kn.keys.forms import KN_ID_PATTERN
+from kn.keys.registry import DIGEST_PATTERN
 from tests.interchange.contract_nodes import (
     FIELD_ID,
     LICENCE,

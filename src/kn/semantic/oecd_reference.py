@@ -6,6 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from kn.keys.registry import Digest
 from kn.semantic import ExternalReferences
 from kn.semantic.structure import acyclic
 
@@ -49,7 +50,7 @@ class Publication(ReviewedRow):
     publisher: str = Field(min_length=1)
     edition: str = Field(min_length=1)
     source_uri: str = Field(min_length=1)
-    source_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    source_sha256: Digest
 
 
 class FigureReview(ReviewedRow):

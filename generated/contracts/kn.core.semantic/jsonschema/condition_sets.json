@@ -14,6 +14,9 @@
           "targetFields": [
             "id"
           ]
+        },
+        "key": {
+          "role": "logical_id"
         }
       }
     }

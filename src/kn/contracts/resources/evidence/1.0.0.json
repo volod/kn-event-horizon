@@ -70,6 +70,12 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.human_verification_decisions.decision_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "event_identity"
+              }
             }
           ]
         },
@@ -83,6 +89,12 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.human_verification_decisions.target_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "identity_digest"
+              }
             }
           ]
         },
@@ -96,6 +108,15 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.human_verification_decisions.request_key"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "operation_key",
+                "kinds": [
+                  "hvrequest"
+                ]
+              }
             }
           ]
         },
@@ -109,6 +130,12 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.human_verification_decisions.reviewer"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -170,6 +197,166 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.human_verification_decisions.event_json"
+            },
+            {
+              "property": "kn.nestedKeys",
+              "value": [
+                {
+                  "path": "/queue/item_id",
+                  "role": "content_key",
+                  "kinds": [
+                    "reviewitem",
+                    "idreview"
+                  ]
+                },
+                {
+                  "path": "/queue/candidates/*",
+                  "role": "content_key",
+                  "kinds": [
+                    "claim",
+                    "bookproposal",
+                    "xcandidate"
+                  ]
+                },
+                {
+                  "path": "/queue/candidates/*",
+                  "role": "opaque_id"
+                },
+                {
+                  "path": "/queue/candidates/*",
+                  "role": "event_identity"
+                },
+                {
+                  "path": "/queue/selected",
+                  "role": "content_key",
+                  "kinds": [
+                    "claim",
+                    "bookproposal",
+                    "xcandidate"
+                  ]
+                },
+                {
+                  "path": "/queue/selected",
+                  "role": "opaque_id"
+                },
+                {
+                  "path": "/queue/selected",
+                  "role": "event_identity"
+                },
+                {
+                  "path": "/decision_id",
+                  "role": "event_identity"
+                },
+                {
+                  "path": "/predecessors/*",
+                  "role": "hash_link"
+                },
+                {
+                  "path": "/target/version",
+                  "role": "version_digest"
+                },
+                {
+                  "path": "/target/key/*/value",
+                  "role": "content_key",
+                  "kinds": [
+                    "alert",
+                    "alias",
+                    "assertion",
+                    "band",
+                    "category",
+                    "claim",
+                    "compliance",
+                    "confirmation",
+                    "coverage",
+                    "doclink",
+                    "elementset",
+                    "evidence",
+                    "factversion",
+                    "launchperf",
+                    "leadtime",
+                    "lifecycle",
+                    "maturity",
+                    "media",
+                    "metric",
+                    "orgcontrol",
+                    "outcome",
+                    "parameter",
+                    "pathsegment",
+                    "payload",
+                    "price",
+                    "reviewitem",
+                    "shell",
+                    "srcrecord",
+                    "stock",
+                    "substitute",
+                    "tariff",
+                    "trade",
+                    "translation",
+                    "visibility",
+                    "weather",
+                    "xapproval",
+                    "xbinding",
+                    "xconflict",
+                    "xreceipt"
+                  ]
+                },
+                {
+                  "path": "/target/key/*/value",
+                  "role": "operation_key",
+                  "kinds": [
+                    "xoperation",
+                    "xplan"
+                  ]
+                },
+                {
+                  "path": "/target/key/*/value",
+                  "role": "opaque_id"
+                },
+                {
+                  "path": "/target/key/*/value",
+                  "role": "event_identity"
+                },
+                {
+                  "path": "/target/key/*/value",
+                  "role": "integrity_digest"
+                },
+                {
+                  "path": "/target/key/*/value",
+                  "role": "logical_id"
+                },
+                {
+                  "path": "/target/key/*/value",
+                  "role": "native_id"
+                },
+                {
+                  "path": "/evidence",
+                  "role": "native_id"
+                },
+                {
+                  "path": "/request_id",
+                  "role": "native_id"
+                },
+                {
+                  "path": "/reviewer",
+                  "role": "logical_id"
+                },
+                {
+                  "path": "/target/contract_id",
+                  "role": "logical_id"
+                },
+                {
+                  "path": "/target/dataset",
+                  "role": "logical_id"
+                },
+                {
+                  "path": "/target/field_id",
+                  "role": "logical_id"
+                },
+                {
+                  "path": "/target/key/*/field_id",
+                  "role": "logical_id"
+                }
+              ]
             }
           ]
         }

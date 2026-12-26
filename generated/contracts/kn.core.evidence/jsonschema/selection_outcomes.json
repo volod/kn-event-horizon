@@ -14,13 +14,20 @@
           "targetFields": [
             "claim_key"
           ]
+        },
+        "key": {
+          "kinds": [
+            "claim"
+          ],
+          "role": "content_key"
         }
       }
     },
     "criteria_json": {
       "type": "string",
       "x-kn": {
-        "fieldId": "evidence.selection_outcomes.criteria_json"
+        "fieldId": "evidence.selection_outcomes.criteria_json",
+        "nestedKeys": []
       }
     },
     "criterion": {
@@ -50,7 +57,14 @@
     "fact_key": {
       "type": "string",
       "x-kn": {
-        "fieldId": "evidence.selection_outcomes.fact_key"
+        "fieldId": "evidence.selection_outcomes.fact_key",
+        "key": {
+          "kinds": [
+            "fact"
+          ],
+          "role": "content_key",
+          "unlinked": "versioned"
+        }
       }
     },
     "fact_version_id": {
@@ -65,6 +79,12 @@
           "targetFields": [
             "fact_version_id"
           ]
+        },
+        "key": {
+          "kinds": [
+            "factversion"
+          ],
+          "role": "content_key"
         }
       }
     },
@@ -91,7 +111,13 @@
     "outcome_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "evidence.selection_outcomes.outcome_id"
+        "fieldId": "evidence.selection_outcomes.outcome_id",
+        "key": {
+          "kinds": [
+            "outcome"
+          ],
+          "role": "content_key"
+        }
       }
     },
     "recorded_at": {

@@ -1,8 +1,9 @@
 """Validate durable proposal row locators without reopening source workbooks."""
 
-import re
 from pathlib import Path
 from typing import Any
+
+from kn.keys.registry import DIGEST_TEXT
 
 
 def validate_provenance(document: dict[str, Any]) -> None:
@@ -42,7 +43,7 @@ def _validate_locator(source: object) -> None:
         if not isinstance(required, str) or not required.strip():
             raise ValueError("reviewed provenance requires source file, digest, sheet, and row")
     for key in ("sha256", "workbook_sha256"):
-        if re.fullmatch(r"[0-9a-f]{64}", source[key]) is None:
+        if DIGEST_TEXT.fullmatch(source[key]) is None:
             raise ValueError("reviewed provenance requires SHA-256 digests")
     if type(source.get("row")) is not int or source["row"] < 1:
         raise ValueError("reviewed provenance requires a positive row locator")

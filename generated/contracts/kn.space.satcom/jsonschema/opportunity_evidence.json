@@ -16,6 +16,9 @@
             "import_id",
             "claim_id"
           ]
+        },
+        "key": {
+          "role": "native_id"
         }
       }
     },
@@ -31,6 +34,9 @@
           "targetFields": [
             "import_id"
           ]
+        },
+        "key": {
+          "role": "integrity_digest"
         }
       }
     },
@@ -48,6 +54,9 @@
             "import_id",
             "opportunity_id"
           ]
+        },
+        "key": {
+          "role": "native_id"
         }
       }
     }

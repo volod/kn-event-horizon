@@ -8,6 +8,7 @@ from typing import Any
 
 from kn.contracts.diagnostics import ContractError, Location, schema_error
 from kn.contracts.document import read_document
+from kn.contracts.key_roles import check_key_roles
 from kn.contracts.schemas import PinnedValidators, pinned_validators
 
 SEMVER = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
@@ -83,3 +84,4 @@ def _check(data: dict[str, Any], validators: PinnedValidators) -> None:
     if not SEMVER.fullmatch(data["version"]):
         raise ContractError(("version",), "version", "use a major.minor.patch contract version")
     _walk(data, (), validators)
+    check_key_roles(data)

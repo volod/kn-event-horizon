@@ -22,7 +22,6 @@ from kn.archive.files import (
 from kn.archive.model import (
     MAX_DESCRIPTOR,
     ArchiveError,
-    Digest,
     Document,
     RecordID,
     VersionOne,
@@ -32,6 +31,7 @@ from kn.archive.model import (
 from kn.archive.sweep import CaptureIDs
 from kn.evidence.availability import TOMBSTONED, ClaimEvidenceStatus
 from kn.evidence.store import evidence_tables
+from kn.keys.registry import Digest
 from kn.review.model import Text
 
 _DIRECTORY = "claim-withdrawals"

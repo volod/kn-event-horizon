@@ -5,7 +5,10 @@
     "fact_digest": {
       "type": "string",
       "x-kn": {
-        "fieldId": "supply.product_models.fact_digest"
+        "fieldId": "supply.product_models.fact_digest",
+        "key": {
+          "role": "version_digest"
+        }
       }
     },
     "family_kn_id": {
@@ -14,6 +17,10 @@
           "type": "string",
           "x-kn": {
             "fieldId": "model.family",
+            "key": {
+              "role": "opaque_id",
+              "unlinked": "projection"
+            },
             "updatePolicy": {
               "emptyValueHandling": "review",
               "freshnessSeconds": 0,
@@ -38,13 +45,20 @@
     "kn_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "supply.product_models.kn_id"
+        "fieldId": "supply.product_models.kn_id",
+        "key": {
+          "role": "opaque_id"
+        }
       }
     },
     "manufacturer_kn_id": {
       "type": "string",
       "x-kn": {
         "fieldId": "model.manufacturer",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "projection"
+        },
         "updatePolicy": {
           "emptyValueHandling": "review",
           "freshnessSeconds": 0,

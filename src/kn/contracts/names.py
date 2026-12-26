@@ -37,6 +37,10 @@ def check_name(table: Table, field: Field, kind: str) -> str:
     return postgres_name("ck", table.name, field.name, kind)
 
 
+def unique_name(table: Table, field: Field) -> str:
+    return postgres_name("uq", table.name, field.name)
+
+
 def presence_name(table: Table, rule: str) -> str:
     """The suffix never equals a field check kind, so table and field checks cannot coincide."""
     return postgres_name("ck", table.name, rule, "presence")

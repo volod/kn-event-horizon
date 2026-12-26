@@ -59,7 +59,10 @@
     "fact_digest": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.regulatory_record.fact_digest"
+        "fieldId": "space.regulatory_record.fact_digest",
+        "key": {
+          "role": "version_digest"
+        }
       }
     },
     "filing_id": {
@@ -68,6 +71,9 @@
           "type": "string",
           "x-kn": {
             "fieldId": "space.regulatory_record.filing_id",
+            "key": {
+              "role": "native_id"
+            },
             "updatePolicy": {
               "emptyValueHandling": "review",
               "freshnessSeconds": 0,
@@ -95,6 +101,10 @@
           "type": "string",
           "x-kn": {
             "fieldId": "space.regulatory_record.holder_kn_id",
+            "key": {
+              "role": "opaque_id",
+              "unlinked": "projection"
+            },
             "updatePolicy": {
               "emptyValueHandling": "review",
               "freshnessSeconds": 0,
@@ -146,7 +156,10 @@
     "kn_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.regulatory_record.kn_id"
+        "fieldId": "space.regulatory_record.kn_id",
+        "key": {
+          "role": "opaque_id"
+        }
       }
     },
     "network": {

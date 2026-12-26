@@ -11,6 +11,9 @@
           "targetFields": [
             "kn_id"
           ]
+        },
+        "key": {
+          "role": "opaque_id"
         }
       },
       "kn.fieldId": "identity.redirects.kn_id",
@@ -28,6 +31,9 @@
           "targetFields": [
             "kn_id"
           ]
+        },
+        "key": {
+          "role": "opaque_id"
         }
       },
       "kn.fieldId": "identity.redirects.successor",
@@ -35,7 +41,7 @@
       "type": "string"
     }
   ],
-  "kn.contractDigest": "30574ce33df4be587e272e68d4644daa102e5df21ccc80bfc399980f2b2144d8",
+  "kn.contractDigest": "3585135875a00f87eb115405d170fb87535a68ab4aca72a8a86ab6e03b9a01ff",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

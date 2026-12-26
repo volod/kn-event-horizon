@@ -5,19 +5,29 @@
     "fact_digest": {
       "type": "string",
       "x-kn": {
-        "fieldId": "supply.organization_tax_ids.fact_digest"
+        "fieldId": "supply.organization_tax_ids.fact_digest",
+        "key": {
+          "role": "version_digest"
+        }
       }
     },
     "jurisdiction": {
       "type": "string",
       "x-kn": {
-        "fieldId": "supply.organization_tax_ids.jurisdiction"
+        "fieldId": "supply.organization_tax_ids.jurisdiction",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "kn_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "supply.organization_tax_ids.kn_id"
+        "fieldId": "supply.organization_tax_ids.kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "projection"
+        }
       }
     },
     "projected_at": {
@@ -32,6 +42,9 @@
       "type": "string",
       "x-kn": {
         "fieldId": "organization.tax_id",
+        "key": {
+          "role": "native_id"
+        },
         "updatePolicy": {
           "emptyValueHandling": "review",
           "freshnessSeconds": 0,

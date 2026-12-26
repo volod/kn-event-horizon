@@ -27,6 +27,9 @@
           "targetFields": [
             "id"
           ]
+        },
+        "key": {
+          "role": "logical_id"
         }
       }
     },
@@ -68,7 +71,10 @@
         {
           "type": "string",
           "x-kn": {
-            "fieldId": "semantic.concept_schemes.source_sha256"
+            "fieldId": "semantic.concept_schemes.source_sha256",
+            "key": {
+              "role": "integrity_digest"
+            }
           }
         },
         {

@@ -43,7 +43,10 @@
     "catalog_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.orbital_element_set.catalog_id"
+        "fieldId": "space.orbital_element_set.catalog_id",
+        "key": {
+          "role": "native_id"
+        }
       }
     },
     "claim_id": {
@@ -51,7 +54,14 @@
         {
           "type": "string",
           "x-kn": {
-            "fieldId": "space.orbital_element_set.claim_id"
+            "fieldId": "space.orbital_element_set.claim_id",
+            "key": {
+              "kinds": [
+                "claim"
+              ],
+              "role": "content_key",
+              "unlinked": "other_contract"
+            }
           }
         },
         {
@@ -76,7 +86,13 @@
     "element_set_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.orbital_element_set.element_set_id"
+        "fieldId": "space.orbital_element_set.element_set_id",
+        "key": {
+          "kinds": [
+            "elementset"
+          ],
+          "role": "content_key"
+        }
       }
     },
     "epoch": {
@@ -90,7 +106,14 @@
     "evidence_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.orbital_element_set.evidence_id"
+        "fieldId": "space.orbital_element_set.evidence_id",
+        "key": {
+          "kinds": [
+            "evidence"
+          ],
+          "role": "content_key",
+          "unlinked": "other_contract"
+        }
       }
     },
     "frame": {
@@ -239,13 +262,20 @@
     "source_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.orbital_element_set.source_id"
+        "fieldId": "space.orbital_element_set.source_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "source_version_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.orbital_element_set.source_version_id"
+        "fieldId": "space.orbital_element_set.source_version_id",
+        "key": {
+          "role": "event_identity",
+          "unlinked": "other_contract"
+        }
       }
     },
     "spacecraft_kn_id": {
@@ -253,7 +283,11 @@
         {
           "type": "string",
           "x-kn": {
-            "fieldId": "space.orbital_element_set.spacecraft_kn_id"
+            "fieldId": "space.orbital_element_set.spacecraft_kn_id",
+            "key": {
+              "role": "opaque_id",
+              "unlinked": "projection"
+            }
           }
         },
         {

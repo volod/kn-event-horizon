@@ -10,16 +10,9 @@ from typing import Any, ClassVar, Literal, Self
 from pydantic import model_validator
 
 from kn.identity.model import KnId
+from kn.keys.registry import Digest
 from kn.review.model import Text
-from kn.supply.rows import (
-    Count,
-    Currency,
-    NonNegativeAmount,
-    Observed,
-    PartialDate,
-    PositiveCount,
-    Sha256,
-)
+from kn.supply.rows import Count, Currency, NonNegativeAmount, Observed, PartialDate, PositiveCount
 
 type CustomerClass = Literal["list", "account", "contract"]
 type StockKind = Literal["on_hand", "factory", "on_order"]
@@ -117,7 +110,7 @@ class MediaReference(Observed):
     subject_kn_id: KnId
     kind: MediaKind
     uri: Text
-    sha256: Sha256 | None = None
+    sha256: Digest | None = None
     credit: Text | None = None
 
     def content(self) -> dict[str, Any]:

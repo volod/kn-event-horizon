@@ -57,7 +57,10 @@
     "field_key": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.satcom.field_dictionary.field_key"
+        "fieldId": "space.satcom.field_dictionary.field_key",
+        "key": {
+          "role": "native_id"
+        }
       }
     },
     "import_id": {
@@ -72,6 +75,9 @@
           "targetFields": [
             "import_id"
           ]
+        },
+        "key": {
+          "role": "integrity_digest"
         }
       }
     },

@@ -11,19 +11,29 @@
     "archive_record_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "system.dataset_imports.archive_record_id"
+        "fieldId": "system.dataset_imports.archive_record_id",
+        "key": {
+          "role": "archive_identity",
+          "unlinked": "raw_archive"
+        }
       }
     },
     "contract_digest": {
       "type": "string",
       "x-kn": {
-        "fieldId": "system.dataset_imports.contract_digest"
+        "fieldId": "system.dataset_imports.contract_digest",
+        "key": {
+          "role": "integrity_digest"
+        }
       }
     },
     "contract_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "system.dataset_imports.contract_id"
+        "fieldId": "system.dataset_imports.contract_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "contract_version": {
@@ -35,13 +45,19 @@
     "import_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "system.dataset_imports.import_id"
+        "fieldId": "system.dataset_imports.import_id",
+        "key": {
+          "role": "integrity_digest"
+        }
       }
     },
     "source_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "system.dataset_imports.source_id"
+        "fieldId": "system.dataset_imports.source_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     }
   },

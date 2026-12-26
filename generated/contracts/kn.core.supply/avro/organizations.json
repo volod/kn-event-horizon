@@ -2,7 +2,10 @@
   "fields": [
     {
       "kn.extensions": {
-        "fieldId": "supply.organizations.kn_id"
+        "fieldId": "supply.organizations.kn_id",
+        "key": {
+          "role": "opaque_id"
+        }
       },
       "kn.fieldId": "supply.organizations.kn_id",
       "name": "kn_id",
@@ -38,6 +41,9 @@
       "default": null,
       "kn.extensions": {
         "fieldId": "organization.lei",
+        "key": {
+          "role": "native_id"
+        },
         "updatePolicy": {
           "emptyValueHandling": "review",
           "freshnessSeconds": 0,
@@ -90,6 +96,9 @@
       "default": null,
       "kn.extensions": {
         "fieldId": "organization.domain",
+        "key": {
+          "role": "logical_id"
+        },
         "updatePolicy": {
           "emptyValueHandling": "review",
           "freshnessSeconds": 0,
@@ -151,14 +160,17 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "supply.organizations.fact_digest"
+        "fieldId": "supply.organizations.fact_digest",
+        "key": {
+          "role": "version_digest"
+        }
       },
       "kn.fieldId": "supply.organizations.fact_digest",
       "name": "fact_digest",
       "type": "string"
     }
   ],
-  "kn.contractDigest": "4b93095413366d3df0dfa42a95c4db38f8c0d9f8ed6a19bec68099864351ec09",
+  "kn.contractDigest": "856f4d5a3fe92d263e6458110bc114e7026ab6ffd493805d39529540f8eb951b",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "entityClass": "core.organization",

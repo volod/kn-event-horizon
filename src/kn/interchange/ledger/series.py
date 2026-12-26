@@ -14,8 +14,8 @@ from kn.contracts.diagnostics import ContractError, Location
 from kn.interchange.ledger.checks import kn_id, problem
 from kn.interchange.ledger.keys import digest
 from kn.interchange.ledger.model import Binding
+from kn.keys.registry import DIGEST_TEXT
 
-_DIGEST = re.compile(r"^[0-9a-f]{64}$")
 _FIELD = re.compile(r"^[a-z][a-z0-9_]*(?:\.[a-z0-9_]+)+$")
 _FIELD_LIMIT = 128
 
@@ -63,7 +63,7 @@ def _template(row: Binding, path: Location) -> list[ContractError]:
 
 
 def _observation_key(value: str) -> bool:
-    return _DIGEST.fullmatch(value) is not None or _field_key(value)
+    return DIGEST_TEXT.fullmatch(value) is not None or _field_key(value)
 
 
 def _field_key(value: str) -> bool:

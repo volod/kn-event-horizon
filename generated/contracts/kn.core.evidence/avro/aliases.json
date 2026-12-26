@@ -2,7 +2,13 @@
   "fields": [
     {
       "kn.extensions": {
-        "fieldId": "evidence.aliases.alias_id"
+        "fieldId": "evidence.aliases.alias_id",
+        "key": {
+          "kinds": [
+            "alias"
+          ],
+          "role": "content_key"
+        }
       },
       "kn.fieldId": "evidence.aliases.alias_id",
       "name": "alias_id",
@@ -10,7 +16,11 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "evidence.aliases.kn_id"
+        "fieldId": "evidence.aliases.kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "other_contract"
+        }
       },
       "kn.fieldId": "evidence.aliases.kn_id",
       "name": "kn_id",
@@ -34,7 +44,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "evidence.aliases.normalized_key"
+        "fieldId": "evidence.aliases.normalized_key",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "evidence.aliases.normalized_key",
       "name": "normalized_key",
@@ -42,7 +55,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "evidence.aliases.normalizer"
+        "fieldId": "evidence.aliases.normalizer",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "evidence.aliases.normalizer",
       "name": "normalizer",
@@ -59,6 +75,12 @@
           "targetFields": [
             "claim_key"
           ]
+        },
+        "key": {
+          "kinds": [
+            "claim"
+          ],
+          "role": "content_key"
         }
       },
       "kn.fieldId": "evidence.aliases.claim_key",
@@ -77,7 +99,7 @@
       }
     }
   ],
-  "kn.contractDigest": "fea5bee227c1db2a3e931a1f7c503ba78b083316eab5d0db9009d65adf96a37d",
+  "kn.contractDigest": "c89f238d9b823b11f06dea45c50da90d071127460a24b470fea2e0e81316f8cf",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

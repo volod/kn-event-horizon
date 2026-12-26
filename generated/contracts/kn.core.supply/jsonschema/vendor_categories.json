@@ -23,7 +23,13 @@
     "category_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "supply.vendor_categories.category_id"
+        "fieldId": "supply.vendor_categories.category_id",
+        "key": {
+          "kinds": [
+            "category"
+          ],
+          "role": "content_key"
+        }
       }
     },
     "code": {
@@ -32,6 +38,9 @@
           "type": "string",
           "x-kn": {
             "fieldId": "part.vendor_category_code",
+            "key": {
+              "role": "native_id"
+            },
             "updatePolicy": {
               "emptyValueHandling": "review",
               "freshnessSeconds": 0,
@@ -56,7 +65,14 @@
     "evidence_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "supply.vendor_categories.evidence_id"
+        "fieldId": "supply.vendor_categories.evidence_id",
+        "key": {
+          "kinds": [
+            "evidence"
+          ],
+          "role": "content_key",
+          "unlinked": "other_contract"
+        }
       }
     },
     "label": {
@@ -98,19 +114,30 @@
     "source_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "supply.vendor_categories.source_id"
+        "fieldId": "supply.vendor_categories.source_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "source_version_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "supply.vendor_categories.source_version_id"
+        "fieldId": "supply.vendor_categories.source_version_id",
+        "key": {
+          "role": "event_identity",
+          "unlinked": "other_contract"
+        }
       }
     },
     "subject_kn_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "supply.vendor_categories.subject_kn_id"
+        "fieldId": "supply.vendor_categories.subject_kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "projection"
+        }
       }
     }
   },

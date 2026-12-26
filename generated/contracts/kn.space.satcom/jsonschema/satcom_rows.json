@@ -5,7 +5,8 @@
     "cells_json": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.satcom.satcom_rows.cells_json"
+        "fieldId": "space.satcom.satcom_rows.cells_json",
+        "nestedKeys": []
       }
     },
     "import_id": {
@@ -20,6 +21,9 @@
           "targetFields": [
             "import_id"
           ]
+        },
+        "key": {
+          "role": "integrity_digest"
         }
       }
     },
@@ -34,7 +38,10 @@
     "table_name": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.satcom.satcom_rows.table_name"
+        "fieldId": "space.satcom.satcom_rows.table_name",
+        "key": {
+          "role": "native_id"
+        }
       }
     }
   },

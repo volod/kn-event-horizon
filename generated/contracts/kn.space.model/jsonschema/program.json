@@ -5,13 +5,19 @@
     "fact_digest": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.program.fact_digest"
+        "fieldId": "space.program.fact_digest",
+        "key": {
+          "role": "version_digest"
+        }
       }
     },
     "kn_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.program.kn_id"
+        "fieldId": "space.program.kn_id",
+        "key": {
+          "role": "opaque_id"
+        }
       }
     },
     "lifecycle": {
@@ -74,6 +80,9 @@
           "type": "string",
           "x-kn": {
             "fieldId": "space.program.native_program_id",
+            "key": {
+              "role": "native_id"
+            },
             "updatePolicy": {
               "emptyValueHandling": "review",
               "freshnessSeconds": 0,

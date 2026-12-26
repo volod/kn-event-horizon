@@ -2,7 +2,10 @@
   "fields": [
     {
       "kn.extensions": {
-        "fieldId": "system.source_run_errors.source_id"
+        "fieldId": "system.source_run_errors.source_id",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "system.source_run_errors.source_id",
       "name": "source_id",
@@ -10,7 +13,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "system.source_run_errors.scope"
+        "fieldId": "system.source_run_errors.scope",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "system.source_run_errors.scope",
       "name": "scope",
@@ -18,7 +24,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "system.source_run_errors.cursor_namespace"
+        "fieldId": "system.source_run_errors.cursor_namespace",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "system.source_run_errors.cursor_namespace",
       "name": "cursor_namespace",
@@ -26,7 +35,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "system.source_run_errors.run_id"
+        "fieldId": "system.source_run_errors.run_id",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "system.source_run_errors.run_id",
       "name": "run_id",
@@ -96,7 +108,7 @@
       "type": "string"
     }
   ],
-  "kn.contractDigest": "30561830107a4ed455668342f0323f54a299699e7ddec8a646c8e75eb8d997e9",
+  "kn.contractDigest": "b7fc7c5d60054971f5794b74429d182e49e098c3eeb8dd1c78f53e588abf53cc",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

@@ -6,6 +6,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from kn.keys.registry import Digest
 from kn.semantic.seed_model import encoded
 from kn.semantic.structure import Snapshot
 
@@ -33,7 +34,7 @@ class Publication(BaseModel):
     publisher: str = Field(min_length=1)
     edition: str = Field(min_length=1)
     source_uri: str = Field(min_length=1)
-    source_sha256: str | None = Field(pattern=r"^[0-9a-f]{64}$")
+    source_sha256: Digest | None
     comparison: str = Field(min_length=1)
 
 
@@ -42,7 +43,7 @@ class TextRevision(BaseModel):
 
     model_config = ConfigDict(extra="forbid", strict=True)
 
-    previous_content_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    previous_content_sha256: Digest
     record: str = Field(min_length=1)
     note: str = Field(min_length=1)
     comparison_unchanged: Literal[True]
@@ -53,13 +54,13 @@ class SchemeReview(BaseModel):
 
     scheme_id: str
     origin: Literal["official", "kb_normalized", "kb_extension", "service_extension", "native"]
-    content_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    content_sha256: Digest
     verification_state: Literal["verified", "unverified"]
     verification_reason: str = Field(min_length=1)
     publisher: str | None = None
     edition: str | None = None
     source_uri: str | None = None
-    source_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    source_sha256: Digest | None = None
     scope: str = Field(min_length=1)
     comparison: str = Field(min_length=1)
     findings: list[Finding]

@@ -2,7 +2,13 @@
   "fields": [
     {
       "kn.extensions": {
-        "fieldId": "evidence.text_translations.translation_id"
+        "fieldId": "evidence.text_translations.translation_id",
+        "key": {
+          "kinds": [
+            "translation"
+          ],
+          "role": "content_key"
+        }
       },
       "kn.fieldId": "evidence.text_translations.translation_id",
       "name": "translation_id",
@@ -19,6 +25,12 @@
           "targetFields": [
             "claim_key"
           ]
+        },
+        "key": {
+          "kinds": [
+            "claim"
+          ],
+          "role": "content_key"
         }
       },
       "kn.fieldId": "evidence.text_translations.claim_key",
@@ -74,7 +86,7 @@
       }
     }
   ],
-  "kn.contractDigest": "fea5bee227c1db2a3e931a1f7c503ba78b083316eab5d0db9009d65adf96a37d",
+  "kn.contractDigest": "c89f238d9b823b11f06dea45c50da90d071127460a24b470fea2e0e81316f8cf",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

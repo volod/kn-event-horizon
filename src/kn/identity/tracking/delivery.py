@@ -11,7 +11,8 @@ from kn.evidence.records import SourceString, Time, validity
 from kn.evidence.values import Missing, TextValue, Value
 from kn.evidence.vocabulary import AssertionType, EvidenceClass, LocatorKind, RevisionKind
 from kn.identity.model import FieldHash, ItemHash, SourceKey, Version, item_hash_digest
-from kn.review.model import Digest, Frozen, Instant, Text, digest
+from kn.keys.registry import Digest
+from kn.review.model import Frozen, Instant, Text, digest
 
 # Versions of one record order by this basis, then by fetch time, then by journal position. Except
 # under `fetch`, the version text that the source stated comes before the journal position.

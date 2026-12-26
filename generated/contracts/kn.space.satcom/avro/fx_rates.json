@@ -11,6 +11,9 @@
           "targetFields": [
             "import_id"
           ]
+        },
+        "key": {
+          "role": "integrity_digest"
         }
       },
       "kn.fieldId": "space.satcom.fx_rates.import_id",
@@ -19,7 +22,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "space.satcom.fx_rates.fx_id"
+        "fieldId": "space.satcom.fx_rates.fx_id",
+        "key": {
+          "role": "native_id"
+        }
       },
       "kn.fieldId": "space.satcom.fx_rates.fx_id",
       "name": "fx_id",
@@ -72,6 +78,9 @@
             "import_id",
             "source_id"
           ]
+        },
+        "key": {
+          "role": "native_id"
         }
       },
       "kn.fieldId": "space.satcom.fx_rates.source_id",
@@ -91,7 +100,7 @@
       ]
     }
   ],
-  "kn.contractDigest": "da2abfeadfbdca862c6144358576422fa5b48dcf078aad6a28478f2a65187246",
+  "kn.contractDigest": "1adab0c39f2234c49d8f5075eb28d3bc59fb2339b07d0c2d4fc6917d09583120",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "csv": true,

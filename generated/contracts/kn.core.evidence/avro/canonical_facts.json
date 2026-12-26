@@ -2,7 +2,13 @@
   "fields": [
     {
       "kn.extensions": {
-        "fieldId": "evidence.canonical_facts.fact_version_id"
+        "fieldId": "evidence.canonical_facts.fact_version_id",
+        "key": {
+          "kinds": [
+            "factversion"
+          ],
+          "role": "content_key"
+        }
       },
       "kn.fieldId": "evidence.canonical_facts.fact_version_id",
       "name": "fact_version_id",
@@ -10,7 +16,14 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "evidence.canonical_facts.fact_key"
+        "fieldId": "evidence.canonical_facts.fact_key",
+        "key": {
+          "kinds": [
+            "fact"
+          ],
+          "repeats": true,
+          "role": "content_key"
+        }
       },
       "kn.fieldId": "evidence.canonical_facts.fact_key",
       "name": "fact_key",
@@ -18,7 +31,11 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "evidence.canonical_facts.kn_id"
+        "fieldId": "evidence.canonical_facts.kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "other_contract"
+        }
       },
       "kn.fieldId": "evidence.canonical_facts.kn_id",
       "name": "kn_id",
@@ -26,7 +43,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "evidence.canonical_facts.field_id"
+        "fieldId": "evidence.canonical_facts.field_id",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "evidence.canonical_facts.field_id",
       "name": "field_id",
@@ -34,7 +54,8 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "evidence.canonical_facts.conditions_json"
+        "fieldId": "evidence.canonical_facts.conditions_json",
+        "nestedKeys": []
       },
       "kn.fieldId": "evidence.canonical_facts.conditions_json",
       "name": "conditions_json",
@@ -60,6 +81,12 @@
           "targetFields": [
             "claim_key"
           ]
+        },
+        "key": {
+          "kinds": [
+            "claim"
+          ],
+          "role": "content_key"
         }
       },
       "kn.fieldId": "evidence.canonical_facts.claim_key",
@@ -103,7 +130,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "evidence.canonical_facts.policy_digest"
+        "fieldId": "evidence.canonical_facts.policy_digest",
+        "key": {
+          "role": "version_digest"
+        }
       },
       "kn.fieldId": "evidence.canonical_facts.policy_digest",
       "name": "policy_digest",
@@ -142,7 +172,8 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "evidence.canonical_facts.winner_criteria_json"
+        "fieldId": "evidence.canonical_facts.winner_criteria_json",
+        "nestedKeys": []
       },
       "kn.fieldId": "evidence.canonical_facts.winner_criteria_json",
       "name": "winner_criteria_json",
@@ -151,7 +182,8 @@
     {
       "default": null,
       "kn.extensions": {
-        "fieldId": "evidence.canonical_facts.runner_up_criteria_json"
+        "fieldId": "evidence.canonical_facts.runner_up_criteria_json",
+        "nestedKeys": []
       },
       "kn.fieldId": "evidence.canonical_facts.runner_up_criteria_json",
       "name": "runner_up_criteria_json",
@@ -194,6 +226,12 @@
           "targetFields": [
             "item_id"
           ]
+        },
+        "key": {
+          "kinds": [
+            "reviewitem"
+          ],
+          "role": "content_key"
         }
       },
       "kn.fieldId": "evidence.canonical_facts.review_item_id",
@@ -302,7 +340,7 @@
       ]
     }
   ],
-  "kn.contractDigest": "fea5bee227c1db2a3e931a1f7c503ba78b083316eab5d0db9009d65adf96a37d",
+  "kn.contractDigest": "c89f238d9b823b11f06dea45c50da90d071127460a24b470fea2e0e81316f8cf",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

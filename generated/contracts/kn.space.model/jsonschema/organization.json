@@ -5,7 +5,10 @@
     "fact_digest": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.organization.fact_digest"
+        "fieldId": "space.organization.fact_digest",
+        "key": {
+          "role": "version_digest"
+        }
       }
     },
     "jurisdiction": {
@@ -38,7 +41,10 @@
     "kn_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.organization.kn_id"
+        "fieldId": "space.organization.kn_id",
+        "key": {
+          "role": "opaque_id"
+        }
       }
     },
     "legal_id_scheme": {
@@ -74,6 +80,9 @@
           "type": "string",
           "x-kn": {
             "fieldId": "space.organization.legal_id_value",
+            "key": {
+              "role": "native_id"
+            },
             "updatePolicy": {
               "emptyValueHandling": "review",
               "freshnessSeconds": 0,

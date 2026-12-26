@@ -1,5 +1,5 @@
 {
-  "contract_digest": "985487dad7a3ad5d4b9b5443f5341aeb4e4f6b9f0353f24f63adfc32d493a8e4",
+  "contract_digest": "109d7e90b69dbc62f8fa42f78d5c279fe49c46be99c9eeda4bb37a9d25cdffb8",
   "contract_version": "1.0.0",
   "schema": "space",
   "tables": {
@@ -85,7 +85,8 @@
       "partition_by": null,
       "primary_key": [
         "kn_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "contract_award": {
       "checks": [
@@ -188,7 +189,8 @@
       "partition_by": null,
       "primary_key": [
         "kn_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "coverage_observation": {
       "checks": [
@@ -329,7 +331,8 @@
       "partition_by": null,
       "primary_key": [
         "observation_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "delivery_path_segment": {
       "checks": [
@@ -476,7 +479,8 @@
       "partition_by": null,
       "primary_key": [
         "segment_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "facility": {
       "checks": [
@@ -553,7 +557,8 @@
       "partition_by": null,
       "primary_key": [
         "kn_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "launch_event": {
       "checks": [
@@ -662,7 +667,8 @@
       "partition_by": null,
       "primary_key": [
         "kn_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "launch_payload": {
       "checks": [
@@ -765,7 +771,8 @@
       "partition_by": null,
       "primary_key": [
         "payload_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "launch_performance": {
       "checks": [
@@ -928,7 +935,8 @@
       "partition_by": null,
       "primary_key": [
         "observation_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "launch_vehicle": {
       "checks": [
@@ -1041,7 +1049,8 @@
       "partition_by": null,
       "primary_key": [
         "kn_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "maturity_assessment": {
       "checks": [
@@ -1170,7 +1179,8 @@
       "partition_by": null,
       "primary_key": [
         "assessment_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "orbital_element_set": {
       "checks": [
@@ -1334,7 +1344,8 @@
       "partition_by": null,
       "primary_key": [
         "element_set_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "orbital_shell": {
       "checks": [
@@ -1467,7 +1478,8 @@
       "partition_by": null,
       "primary_key": [
         "shell_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "organization": {
       "checks": [],
@@ -1533,7 +1545,8 @@
       "partition_by": null,
       "primary_key": [
         "kn_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "organization_alias": {
       "checks": [],
@@ -1570,7 +1583,8 @@
       "primary_key": [
         "kn_id",
         "alias"
-      ]
+      ],
+      "unique_keys": []
     },
     "organization_role": {
       "checks": [],
@@ -1607,7 +1621,8 @@
       "primary_key": [
         "kn_id",
         "role"
-      ]
+      ],
+      "unique_keys": []
     },
     "program": {
       "checks": [],
@@ -1655,7 +1670,8 @@
       "partition_by": null,
       "primary_key": [
         "kn_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "regulatory_record": {
       "checks": [
@@ -1738,7 +1754,8 @@
       "partition_by": null,
       "primary_key": [
         "kn_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "service": {
       "checks": [],
@@ -1810,7 +1827,8 @@
       "partition_by": null,
       "primary_key": [
         "kn_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "service_metric": {
       "checks": [
@@ -1955,7 +1973,8 @@
       "partition_by": null,
       "primary_key": [
         "metric_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "space_weather_alert": {
       "checks": [
@@ -2092,7 +2111,8 @@
       "partition_by": null,
       "primary_key": [
         "alert_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "space_weather_observation": {
       "checks": [
@@ -2226,7 +2246,8 @@
       "partition_by": null,
       "primary_key": [
         "observation_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "spacecraft": {
       "checks": [
@@ -2327,7 +2348,8 @@
       "partition_by": null,
       "primary_key": [
         "kn_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "spacecraft_identifier": {
       "checks": [
@@ -2386,7 +2408,8 @@
         "kn_id",
         "scheme",
         "value"
-      ]
+      ],
+      "unique_keys": []
     },
     "spacecraft_model": {
       "checks": [],
@@ -2482,7 +2505,8 @@
       "partition_by": null,
       "primary_key": [
         "kn_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "system_band_assignment": {
       "checks": [
@@ -2655,7 +2679,8 @@
       "partition_by": null,
       "primary_key": [
         "assignment_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "tariff_observation": {
       "checks": [
@@ -2858,7 +2883,8 @@
       "partition_by": null,
       "primary_key": [
         "observation_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "tariff_plan": {
       "checks": [],
@@ -2900,7 +2926,8 @@
       "partition_by": null,
       "primary_key": [
         "kn_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "terminal_model": {
       "checks": [
@@ -3029,7 +3056,8 @@
       "partition_by": null,
       "primary_key": [
         "kn_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "visibility_statistic": {
       "checks": [
@@ -3211,7 +3239,8 @@
       "partition_by": null,
       "primary_key": [
         "statistic_id"
-      ]
+      ],
+      "unique_keys": []
     }
   }
 }

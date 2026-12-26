@@ -5,7 +5,25 @@
     "candidates_json": {
       "type": "string",
       "x-kn": {
-        "fieldId": "identity.matches.candidates_json"
+        "fieldId": "identity.matches.candidates_json",
+        "nestedKeys": [
+          {
+            "path": "/*/kn_id",
+            "role": "opaque_id"
+          },
+          {
+            "path": "/*/features/*/field_id",
+            "role": "logical_id"
+          },
+          {
+            "path": "/*/features/*/left",
+            "role": "opaque_id"
+          },
+          {
+            "path": "/*/features/*/right",
+            "role": "opaque_id"
+          }
+        ]
       }
     },
     "decision": {
@@ -29,7 +47,10 @@
         {
           "type": "string",
           "x-kn": {
-            "fieldId": "identity.matches.decision_ref"
+            "fieldId": "identity.matches.decision_ref",
+            "key": {
+              "role": "logical_id"
+            }
           }
         },
         {
@@ -49,13 +70,19 @@
           "targetFields": [
             "event_id"
           ]
+        },
+        "key": {
+          "role": "event_identity"
         }
       }
     },
     "profile_digest": {
       "type": "string",
       "x-kn": {
-        "fieldId": "identity.matches.profile_digest"
+        "fieldId": "identity.matches.profile_digest",
+        "key": {
+          "role": "integrity_digest"
+        }
       }
     },
     "profile_version": {
@@ -76,6 +103,12 @@
           "targetFields": [
             "record_id"
           ]
+        },
+        "key": {
+          "kinds": [
+            "srcrecord"
+          ],
+          "role": "content_key"
         }
       }
     },
@@ -93,6 +126,9 @@
               "targetFields": [
                 "kn_id"
               ]
+            },
+            "key": {
+              "role": "opaque_id"
             }
           }
         },

@@ -2,7 +2,7 @@
 
 Version: 1.0.0
 
-Digest: `0fb9971b4b55742d2c3855f206bc7a8e25de93ea6beb0ba9be80f6c17e566944`
+Digest: `df9f6ac527221eb98e41ce7ade8f56898c3dbce6e3144b6620ad022ba7422c15`
 
 Storage schema: `semantic`
 

@@ -34,13 +34,19 @@
     "fact_digest": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.constellation.fact_digest"
+        "fieldId": "space.constellation.fact_digest",
+        "key": {
+          "role": "version_digest"
+        }
       }
     },
     "kn_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.constellation.kn_id"
+        "fieldId": "space.constellation.kn_id",
+        "key": {
+          "role": "opaque_id"
+        }
       }
     },
     "lifecycle": {
@@ -76,6 +82,9 @@
           "type": "string",
           "x-kn": {
             "fieldId": "space.constellation.native_system_id",
+            "key": {
+              "role": "native_id"
+            },
             "updatePolicy": {
               "emptyValueHandling": "review",
               "freshnessSeconds": 0,
@@ -159,6 +168,10 @@
           "type": "string",
           "x-kn": {
             "fieldId": "space.constellation.parent_program_kn_id",
+            "key": {
+              "role": "opaque_id",
+              "unlinked": "projection"
+            },
             "updatePolicy": {
               "emptyValueHandling": "review",
               "freshnessSeconds": 0,

@@ -2,7 +2,13 @@
   "fields": [
     {
       "kn.extensions": {
-        "fieldId": "space.space_weather_observation.observation_id"
+        "fieldId": "space.space_weather_observation.observation_id",
+        "key": {
+          "kinds": [
+            "weather"
+          ],
+          "role": "content_key"
+        }
       },
       "kn.fieldId": "space.space_weather_observation.observation_id",
       "name": "observation_id",
@@ -84,7 +90,14 @@
     {
       "default": null,
       "kn.extensions": {
-        "fieldId": "space.space_weather_observation.claim_id"
+        "fieldId": "space.space_weather_observation.claim_id",
+        "key": {
+          "kinds": [
+            "claim"
+          ],
+          "role": "content_key",
+          "unlinked": "other_contract"
+        }
       },
       "kn.fieldId": "space.space_weather_observation.claim_id",
       "name": "claim_id",
@@ -120,7 +133,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "space.space_weather_observation.source_id"
+        "fieldId": "space.space_weather_observation.source_id",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "space.space_weather_observation.source_id",
       "name": "source_id",
@@ -128,7 +144,11 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "space.space_weather_observation.source_version_id"
+        "fieldId": "space.space_weather_observation.source_version_id",
+        "key": {
+          "role": "event_identity",
+          "unlinked": "other_contract"
+        }
       },
       "kn.fieldId": "space.space_weather_observation.source_version_id",
       "name": "source_version_id",
@@ -136,7 +156,14 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "space.space_weather_observation.evidence_id"
+        "fieldId": "space.space_weather_observation.evidence_id",
+        "key": {
+          "kinds": [
+            "evidence"
+          ],
+          "role": "content_key",
+          "unlinked": "other_contract"
+        }
       },
       "kn.fieldId": "space.space_weather_observation.evidence_id",
       "name": "evidence_id",
@@ -179,7 +206,7 @@
       }
     }
   ],
-  "kn.contractDigest": "985487dad7a3ad5d4b9b5443f5341aeb4e4f6b9f0353f24f63adfc32d493a8e4",
+  "kn.contractDigest": "109d7e90b69dbc62f8fa42f78d5c279fe49c46be99c9eeda4bb37a9d25cdffb8",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "evidence": {

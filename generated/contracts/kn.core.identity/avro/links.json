@@ -11,6 +11,9 @@
           "targetFields": [
             "event_id"
           ]
+        },
+        "key": {
+          "role": "event_identity"
         }
       },
       "kn.fieldId": "identity.links.link_id",
@@ -28,6 +31,12 @@
           "targetFields": [
             "record_id"
           ]
+        },
+        "key": {
+          "kinds": [
+            "srcrecord"
+          ],
+          "role": "content_key"
         }
       },
       "kn.fieldId": "identity.links.record_id",
@@ -45,6 +54,9 @@
           "targetFields": [
             "kn_id"
           ]
+        },
+        "key": {
+          "role": "opaque_id"
         }
       },
       "kn.fieldId": "identity.links.kn_id",
@@ -103,7 +115,10 @@
     {
       "default": null,
       "kn.extensions": {
-        "fieldId": "identity.links.profile_digest"
+        "fieldId": "identity.links.profile_digest",
+        "key": {
+          "role": "integrity_digest"
+        }
       },
       "kn.fieldId": "identity.links.profile_digest",
       "name": "profile_digest",
@@ -136,6 +151,9 @@
           "targetFields": [
             "match_id"
           ]
+        },
+        "key": {
+          "role": "event_identity"
         }
       },
       "kn.fieldId": "identity.links.match_id",
@@ -148,7 +166,10 @@
     {
       "default": null,
       "kn.extensions": {
-        "fieldId": "identity.links.decision_ref"
+        "fieldId": "identity.links.decision_ref",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "identity.links.decision_ref",
       "name": "decision_ref",
@@ -169,6 +190,9 @@
           "targetFields": [
             "event_id"
           ]
+        },
+        "key": {
+          "role": "event_identity"
         }
       },
       "kn.fieldId": "identity.links.ended_event",
@@ -179,7 +203,7 @@
       ]
     }
   ],
-  "kn.contractDigest": "30574ce33df4be587e272e68d4644daa102e5df21ccc80bfc399980f2b2144d8",
+  "kn.contractDigest": "3585135875a00f87eb115405d170fb87535a68ab4aca72a8a86ab6e03b9a01ff",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

@@ -5,13 +5,20 @@
     "fact_digest": {
       "type": "string",
       "x-kn": {
-        "fieldId": "supply.organization_roles.fact_digest"
+        "fieldId": "supply.organization_roles.fact_digest",
+        "key": {
+          "role": "version_digest"
+        }
       }
     },
     "kn_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "supply.organization_roles.kn_id"
+        "fieldId": "supply.organization_roles.kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "projection"
+        }
       }
     },
     "projected_at": {

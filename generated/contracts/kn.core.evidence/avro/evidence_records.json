@@ -2,7 +2,13 @@
   "fields": [
     {
       "kn.extensions": {
-        "fieldId": "evidence.evidence_records.evidence_id"
+        "fieldId": "evidence.evidence_records.evidence_id",
+        "key": {
+          "kinds": [
+            "evidence"
+          ],
+          "role": "content_key"
+        }
       },
       "kn.fieldId": "evidence.evidence_records.evidence_id",
       "name": "evidence_id",
@@ -10,7 +16,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "evidence.evidence_records.source_id"
+        "fieldId": "evidence.evidence_records.source_id",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "evidence.evidence_records.source_id",
       "name": "source_id",
@@ -18,7 +27,14 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "evidence.evidence_records.fetch_id"
+        "fieldId": "evidence.evidence_records.fetch_id",
+        "key": {
+          "kinds": [
+            "stagedfetch"
+          ],
+          "role": "archive_identity",
+          "unlinked": "raw_archive"
+        }
       },
       "kn.fieldId": "evidence.evidence_records.fetch_id",
       "name": "fetch_id",
@@ -27,7 +43,11 @@
     {
       "default": null,
       "kn.extensions": {
-        "fieldId": "evidence.evidence_records.archive_record_id"
+        "fieldId": "evidence.evidence_records.archive_record_id",
+        "key": {
+          "role": "archive_identity",
+          "unlinked": "raw_archive"
+        }
       },
       "kn.fieldId": "evidence.evidence_records.archive_record_id",
       "name": "archive_record_id",
@@ -111,7 +131,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "evidence.evidence_records.code_digest"
+        "fieldId": "evidence.evidence_records.code_digest",
+        "key": {
+          "role": "integrity_digest"
+        }
       },
       "kn.fieldId": "evidence.evidence_records.code_digest",
       "name": "code_digest",
@@ -119,7 +142,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "evidence.evidence_records.contract_digest"
+        "fieldId": "evidence.evidence_records.contract_digest",
+        "key": {
+          "role": "integrity_digest"
+        }
       },
       "kn.fieldId": "evidence.evidence_records.contract_digest",
       "name": "contract_digest",
@@ -128,7 +154,10 @@
     {
       "default": null,
       "kn.extensions": {
-        "fieldId": "evidence.evidence_records.curator"
+        "fieldId": "evidence.evidence_records.curator",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "evidence.evidence_records.curator",
       "name": "curator",
@@ -140,7 +169,10 @@
     {
       "default": null,
       "kn.extensions": {
-        "fieldId": "evidence.evidence_records.cited_source_id"
+        "fieldId": "evidence.evidence_records.cited_source_id",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "evidence.evidence_records.cited_source_id",
       "name": "cited_source_id",
@@ -161,7 +193,7 @@
       }
     }
   ],
-  "kn.contractDigest": "fea5bee227c1db2a3e931a1f7c503ba78b083316eab5d0db9009d65adf96a37d",
+  "kn.contractDigest": "c89f238d9b823b11f06dea45c50da90d071127460a24b470fea2e0e81316f8cf",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

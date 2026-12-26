@@ -7,6 +7,7 @@ Patterns use the ECMA-262 subset that JSON Schema recommends, so `format` stays 
 
 from typing import Any
 
+from kn.contracts.key_profile import json_schema_key, native_key
 from kn.contracts.model import Field
 from kn.contracts.physical import extensions
 from kn.contracts.sqlalchemy import INTEGER_MAX, INTEGER_MIN, PARTIAL_DATE
@@ -50,4 +51,6 @@ def json_field(field: Field) -> dict[str, Any]:
         item["pattern"] = decimal_pattern(field.precision, field.scale)
     if field.enum:
         item["enum"] = list(field.enum)
+    if key := native_key(field):
+        item = {**json_schema_key(key), "x-kn": item["x-kn"]}
     return item if field.required else {"anyOf": [item, {"type": "null"}]}

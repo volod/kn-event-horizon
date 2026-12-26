@@ -1,5 +1,5 @@
 {
-  "contract_digest": "30561830107a4ed455668342f0323f54a299699e7ddec8a646c8e75eb8d997e9",
+  "contract_digest": "b7fc7c5d60054971f5794b74429d182e49e098c3eeb8dd1c78f53e588abf53cc",
   "contract_version": "1.0.0",
   "schema": "system",
   "tables": {
@@ -118,7 +118,8 @@
         "scope",
         "cursor_namespace",
         "revision"
-      ]
+      ],
+      "unique_keys": []
     },
     "source_http_requests": {
       "checks": [],
@@ -222,7 +223,8 @@
         "run_id",
         "attempt",
         "request_no"
-      ]
+      ],
+      "unique_keys": []
     },
     "source_loaded_batches": {
       "checks": [],
@@ -325,7 +327,8 @@
         "cursor_namespace",
         "run_id",
         "batch_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "source_run_attempts": {
       "checks": [
@@ -486,7 +489,8 @@
         "cursor_namespace",
         "run_id",
         "attempt"
-      ]
+      ],
+      "unique_keys": []
     },
     "source_run_errors": {
       "checks": [
@@ -576,7 +580,8 @@
         "run_id",
         "attempt",
         "error_no"
-      ]
+      ],
+      "unique_keys": []
     }
   }
 }

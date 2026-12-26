@@ -11,6 +11,9 @@
           "targetFields": [
             "import_id"
           ]
+        },
+        "key": {
+          "role": "integrity_digest"
         }
       },
       "kn.fieldId": "space.satcom.spacecraft_models.import_id",
@@ -19,7 +22,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "space.satcom.spacecraft_models.spacecraft_model_id"
+        "fieldId": "space.satcom.spacecraft_models.spacecraft_model_id",
+        "key": {
+          "role": "native_id"
+        }
       },
       "kn.fieldId": "space.satcom.spacecraft_models.spacecraft_model_id",
       "name": "spacecraft_model_id",
@@ -39,6 +45,9 @@
             "import_id",
             "program_id"
           ]
+        },
+        "key": {
+          "role": "native_id"
         }
       },
       "kn.fieldId": "space.satcom.spacecraft_models.program_id",
@@ -82,6 +91,9 @@
             "import_id",
             "org_id"
           ]
+        },
+        "key": {
+          "role": "native_id"
         }
       },
       "kn.fieldId": "space.satcom.spacecraft_models.manufacturer_org_id",
@@ -250,7 +262,10 @@
     {
       "default": null,
       "kn.extensions": {
-        "fieldId": "space.satcom.spacecraft_models.cospar_id"
+        "fieldId": "space.satcom.spacecraft_models.cospar_id",
+        "key": {
+          "role": "native_id"
+        }
       },
       "kn.fieldId": "space.satcom.spacecraft_models.cospar_id",
       "name": "cospar_id",
@@ -284,7 +299,7 @@
       ]
     }
   ],
-  "kn.contractDigest": "da2abfeadfbdca862c6144358576422fa5b48dcf078aad6a28478f2a65187246",
+  "kn.contractDigest": "1adab0c39f2234c49d8f5075eb28d3bc59fb2339b07d0c2d4fc6917d09583120",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "csv": true,

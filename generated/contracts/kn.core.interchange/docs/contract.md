@@ -2,7 +2,7 @@
 
 Version: 1.0.0
 
-Digest: `b2ad0157e027e62b176978b95fdc158d0f037139b0467c155e779374e249a501`
+Digest: `a4484d3045a68840c03c1b18da88b5d7bab560102102c55b72ffd5217d8f217f`
 
 Storage schema: `interchange`
 

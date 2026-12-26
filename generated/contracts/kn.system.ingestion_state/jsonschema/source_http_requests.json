@@ -30,7 +30,10 @@
     "cursor_namespace": {
       "type": "string",
       "x-kn": {
-        "fieldId": "system.source_http_requests.cursor_namespace"
+        "fieldId": "system.source_http_requests.cursor_namespace",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "request_no": {
@@ -67,19 +70,28 @@
     "run_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "system.source_http_requests.run_id"
+        "fieldId": "system.source_http_requests.run_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "scope": {
       "type": "string",
       "x-kn": {
-        "fieldId": "system.source_http_requests.scope"
+        "fieldId": "system.source_http_requests.scope",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "source_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "system.source_http_requests.source_id"
+        "fieldId": "system.source_http_requests.source_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     }
   },

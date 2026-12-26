@@ -6,9 +6,9 @@ from datetime import datetime
 from decimal import Decimal
 from urllib.parse import urlsplit
 
+from kn.keys.registry import DIGEST_TEXT
 from kn.semantic.structure import Snapshot, indexed, refuse
 
-SHA256 = re.compile(r"[0-9a-f]{64}")
 # RFC 3987 excludes these from an IRI; RDF serializations cannot write them in an IRI reference.
 IRI_EXCLUDED = re.compile(r'[\x00-\x20<>"{}|\\^`\x7f]')
 
@@ -31,7 +31,7 @@ def validate_policies(data: Snapshot, references: ExternalReferences) -> None:
 def _schemes(data: Snapshot) -> None:
     for index, row in enumerate(data.get("concept_schemes", [])):
         checksum = row.get("source_sha256")
-        if checksum is not None and not SHA256.fullmatch(checksum):
+        if checksum is not None and not DIGEST_TEXT.fullmatch(checksum):
             refuse(("concept_schemes", index), "checksum", "use a lowercase SHA-256 checksum")
         if row.get("source_uri") and not _publication_uri(row["source_uri"]):
             refuse(("concept_schemes", index), "uri", "use a credential-free publication URL")

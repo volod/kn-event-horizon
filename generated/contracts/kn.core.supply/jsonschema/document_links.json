@@ -23,19 +23,36 @@
     "document_kn_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "supply.document_links.document_kn_id"
+        "fieldId": "supply.document_links.document_kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "projection"
+        }
       }
     },
     "evidence_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "supply.document_links.evidence_id"
+        "fieldId": "supply.document_links.evidence_id",
+        "key": {
+          "kinds": [
+            "evidence"
+          ],
+          "role": "content_key",
+          "unlinked": "other_contract"
+        }
       }
     },
     "link_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "supply.document_links.link_id"
+        "fieldId": "supply.document_links.link_id",
+        "key": {
+          "kinds": [
+            "doclink"
+          ],
+          "role": "content_key"
+        }
       }
     },
     "observed_at": {
@@ -57,19 +74,30 @@
     "source_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "supply.document_links.source_id"
+        "fieldId": "supply.document_links.source_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "source_version_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "supply.document_links.source_version_id"
+        "fieldId": "supply.document_links.source_version_id",
+        "key": {
+          "role": "event_identity",
+          "unlinked": "other_contract"
+        }
       }
     },
     "subject_kn_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "supply.document_links.subject_kn_id"
+        "fieldId": "supply.document_links.subject_kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "projection"
+        }
       }
     }
   },

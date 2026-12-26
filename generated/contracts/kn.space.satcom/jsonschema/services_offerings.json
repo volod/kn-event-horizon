@@ -31,6 +31,9 @@
                 "import_id",
                 "claim_id"
               ]
+            },
+            "key": {
+              "role": "native_id"
             }
           }
         },
@@ -67,6 +70,9 @@
           "targetFields": [
             "import_id"
           ]
+        },
+        "key": {
+          "role": "integrity_digest"
         }
       }
     },
@@ -121,6 +127,9 @@
                 "import_id",
                 "program_id"
               ]
+            },
+            "key": {
+              "role": "native_id"
             }
           }
         },
@@ -145,6 +154,9 @@
                 "import_id",
                 "org_id"
               ]
+            },
+            "key": {
+              "role": "native_id"
             }
           }
         },
@@ -169,7 +181,10 @@
     "service_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.satcom.services_offerings.service_id"
+        "fieldId": "space.satcom.services_offerings.service_id",
+        "key": {
+          "role": "native_id"
+        }
       }
     },
     "service_type": {

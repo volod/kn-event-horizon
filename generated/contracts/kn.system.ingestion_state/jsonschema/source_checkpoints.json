@@ -60,13 +60,19 @@
             "run_id",
             "batch_id"
           ]
+        },
+        "key": {
+          "role": "logical_id"
         }
       }
     },
     "cursor_namespace": {
       "type": "string",
       "x-kn": {
-        "fieldId": "system.source_checkpoints.cursor_namespace"
+        "fieldId": "system.source_checkpoints.cursor_namespace",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "cursor_strategy": {
@@ -92,7 +98,10 @@
         {
           "type": "string",
           "x-kn": {
-            "fieldId": "system.source_checkpoints.cursor_token"
+            "fieldId": "system.source_checkpoints.cursor_token",
+            "key": {
+              "role": "native_id"
+            }
           }
         },
         {
@@ -111,19 +120,28 @@
     "run_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "system.source_checkpoints.run_id"
+        "fieldId": "system.source_checkpoints.run_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "scope": {
       "type": "string",
       "x-kn": {
-        "fieldId": "system.source_checkpoints.scope"
+        "fieldId": "system.source_checkpoints.scope",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "source_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "system.source_checkpoints.source_id"
+        "fieldId": "system.source_checkpoints.source_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "watermark_at": {

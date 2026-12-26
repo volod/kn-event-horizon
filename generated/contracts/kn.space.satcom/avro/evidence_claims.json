@@ -11,6 +11,9 @@
           "targetFields": [
             "import_id"
           ]
+        },
+        "key": {
+          "role": "integrity_digest"
         }
       },
       "kn.fieldId": "space.satcom.evidence_claims.import_id",
@@ -19,7 +22,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "space.satcom.evidence_claims.claim_id"
+        "fieldId": "space.satcom.evidence_claims.claim_id",
+        "key": {
+          "role": "native_id"
+        }
       },
       "kn.fieldId": "space.satcom.evidence_claims.claim_id",
       "name": "claim_id",
@@ -38,6 +44,9 @@
             "import_id",
             "entity_id"
           ]
+        },
+        "key": {
+          "role": "native_id"
         }
       },
       "kn.fieldId": "space.satcom.evidence_claims.entity_id",
@@ -46,7 +55,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "space.satcom.evidence_claims.field_key"
+        "fieldId": "space.satcom.evidence_claims.field_key",
+        "key": {
+          "role": "native_id"
+        }
       },
       "kn.fieldId": "space.satcom.evidence_claims.field_key",
       "name": "field_key",
@@ -223,6 +235,9 @@
             "import_id",
             "source_id"
           ]
+        },
+        "key": {
+          "role": "native_id"
         }
       },
       "kn.fieldId": "space.satcom.evidence_claims.source_id",
@@ -333,7 +348,10 @@
     {
       "default": null,
       "kn.extensions": {
-        "fieldId": "space.satcom.evidence_claims.input_claim_ids"
+        "fieldId": "space.satcom.evidence_claims.input_claim_ids",
+        "key": {
+          "role": "native_id"
+        }
       },
       "kn.fieldId": "space.satcom.evidence_claims.input_claim_ids",
       "name": "input_claim_ids",
@@ -363,7 +381,7 @@
       ]
     }
   ],
-  "kn.contractDigest": "da2abfeadfbdca862c6144358576422fa5b48dcf078aad6a28478f2a65187246",
+  "kn.contractDigest": "1adab0c39f2234c49d8f5075eb28d3bc59fb2339b07d0c2d4fc6917d09583120",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "csv": true,

@@ -88,6 +88,67 @@
         "table"
       ]
     },
+    "kn.key": {
+      "type": "object",
+      "properties": {
+        "role": {
+          "$ref": "#/$defs/keyRole"
+        },
+        "kinds": {
+          "$ref": "#/$defs/keyKinds"
+        },
+        "unlinked": {
+          "type": "string",
+          "enum": [
+            "other_contract",
+            "other_producer",
+            "raw_archive",
+            "projection",
+            "retained",
+            "versioned",
+            "unstored"
+          ]
+        },
+        "repeats": {
+          "type": "boolean",
+          "const": true
+        }
+      },
+      "required": [
+        "role"
+      ],
+      "additionalProperties": false,
+      "x-kn-scopes": [
+        "field"
+      ]
+    },
+    "kn.nestedKeys": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "pattern": "^(/(\\*|[A-Za-z0-9_]+))*$"
+          },
+          "role": {
+            "$ref": "#/$defs/keyRole"
+          },
+          "kinds": {
+            "$ref": "#/$defs/keyKinds"
+          }
+        },
+        "required": [
+          "path",
+          "role"
+        ],
+        "additionalProperties": false
+      },
+      "uniqueItems": true,
+      "x-kn-scopes": [
+        "field"
+      ]
+    },
     "kn.updatePolicy": {
       "type": "object",
       "properties": {
@@ -759,6 +820,31 @@
         "authority"
       ],
       "additionalProperties": false
+    },
+    "keyKinds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9]{0,11}$"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "keyRole": {
+      "type": "string",
+      "enum": [
+        "content_key",
+        "operation_key",
+        "opaque_id",
+        "archive_identity",
+        "version_digest",
+        "integrity_digest",
+        "identity_digest",
+        "hash_link",
+        "event_identity",
+        "logical_id",
+        "native_id"
+      ]
     }
   }
 }

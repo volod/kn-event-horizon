@@ -14,13 +14,37 @@
           "targetFields": [
             "event_id"
           ]
+        },
+        "key": {
+          "role": "event_identity"
         }
       }
     },
     "changes_json": {
       "type": "string",
       "x-kn": {
-        "fieldId": "identity.change_sets.changes_json"
+        "fieldId": "identity.change_sets.changes_json",
+        "nestedKeys": [
+          {
+            "kinds": [
+              "setitem"
+            ],
+            "path": "/*/item_key",
+            "role": "content_key"
+          },
+          {
+            "path": "/*/previous_hash",
+            "role": "version_digest"
+          },
+          {
+            "path": "/*/current_hash",
+            "role": "version_digest"
+          },
+          {
+            "path": "/*/field_id",
+            "role": "logical_id"
+          }
+        ]
       }
     },
     "version_id": {
@@ -35,6 +59,9 @@
           "targetFields": [
             "version_id"
           ]
+        },
+        "key": {
+          "role": "event_identity"
         }
       }
     }

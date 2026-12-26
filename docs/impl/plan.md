@@ -36,65 +36,6 @@ archive.
 
 ### Compact keys and digest display -- `compact-keys`
 
-#### compact-key-contract
-
-Every content-derived key is 64 characters of text that does not show its kind. Modules validate it
-with at least 15 separate patterns. Keys are derived from whatever columns a record has, so a new or
-renamed column changes them. Foreign keys compare these wide text values.
-
-- Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
-- Agent status: CLEAR
-- Execution stage: MODEL
-- Dependencies: The published kn-ontology `v3.1.0`, which book-ocr `v3.1.0` and KN's development
-  dependency already pin. [Record 0126](records/0126-adhoc-book-ocr-v3-1-repin.md) checked its
-  `archive` recipe type with KN archive IDs, and its registry with KN kinds over the book-ocr
-  manifest. The [identifier design](../design/identifiers.md) and
-  [record 0124](records/0124-adhoc-compact-key-study.md). Use ODCS-native physical types and string
-  formats where they suffice. A new KN extension family needs a specification amendment first.
-- User-visible outcome: Contracts and the compiler state identity explicitly:
-  - Every key, digest and identifier column declares one role from the identifier design: content
-    key, operation key, opaque ID, archive identity, version digest, integrity digest, hash link,
-    journal event identity, logical or source-native ID.
-  - Every content key has a registered KN kind with an explicit recipe of `kn.fieldId` values and a
-    layout.
-  - The compiler generates the storage profile: `uuid`, `bytea` of 32, JSON Schema patterns, a named
-    Avro `fixed` of 16, Pydantic key types and Elasticsearch `keyword`.
-  - It also generates the definite kind, version and variant checks, a non-deferrable unique
-    constraint for `ON CONFLICT`, and a foreign key for each reference within one contract unless a
-    recorded reason exempts it.
-- Scope boundary: kn-ontology `v3.1.0` as a runtime dependency, KN's registry extension with
-  field-to-member mappings, role declarations on the registered contracts, compiler support, and
-  kn-ontology's types in place of the parallel 64-hex patterns. The extension composes over
-  book-ocr's kinds, read from a reviewed copy of its published `registry/key-registry.json` in KN's
-  resources by the pinned digest, because the runtime never imports book-ocr and a package carries
-  only the digest. The book import then derives every document, part and publication key it
-  verifies, in place of the key patterns in `src/kn/books/contract.py`. Patterns come from
-  kn-ontology's `key_pattern` over KN's merged registry. Also the staged-fetch kind, the `archive`
-  recipe type for archive IDs in key input, and typed association tables or declared nested
-  references for keys now held in free JSON. KN calls kn-ontology's key module and does not
-  reimplement it. Existing inventoried derivations stay as explicit transitional allowances.
-  Physical types and producers change in `compact-key-adoption`. Source-native IDs, including
-  qualified book-ocr IDs and `urn:sha256:` origins, archive layout and book-ocr pins are out of
-  scope.
-- Data and artifact paths: `pyproject.toml`, `uv.lock`, `src/kn/`, `src/kn/contracts/`,
-  `src/kn/contracts/resources/`, `contracts/`, `generated/contracts/`, `tests/contracts/`,
-  `tests/books/`.
-- Execution path: Classify every column in the record's contract scan and write each KN recipe. Add
-  failing compiler fixtures for each role, each generated check with its null case, each foreign
-  key, and a planted new column that must not change a key. Add a book package whose document key
-  does not derive from its text, and an archive fetch ID in upper case. Then route every content-key
-  derivation and 64-hex check through kn-ontology.
-- Acceptance gates: The dependency set resolves to one kn-ontology, and the vendored book-ocr
-  manifest has the digest that `KEY_REGISTRY_SHA256` pins. The book package with the underivable key
-  is refused before staging, and the fixture package still imports. The upper-case fetch ID is
-  refused by its recipe's `archive` type. kn-ontology validates KN's registry extension, and
-  every `kn.fieldId` binding is complete and unique. A generated check refuses a non-RFC variant
-  whose version extraction is null, and an optional key column accepts NULL. A new descriptive
-  column leaves every key unchanged. Lint names any column without a role or kind, any reference
-  without a foreign key or a recorded reason, and any key derivation that is neither in kn-ontology
-  nor an inventoried transitional allowance. `kn contract compile --check` and `make ci` pass.
-- Documentation target: [Data contracts](current/data-contracts.md).
-
 #### compact-key-adoption
 
 Registered tables still store 64-character keys and UUIDs as text, so every key index and
@@ -102,10 +43,12 @@ reference is two to four times wider than needed, and a misplaced reference goes
 
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
-- Requires: `compact-key-contract`
 - Dependencies: [Record 0124](records/0124-adhoc-compact-key-study.md) and the key-independent
-  outcomes of [record 0146](records/0146-data-interchange-interchange-key-independent-order.md). KN
-  has no release and no data to keep, so the switch replaces the 64-hex forms and leaves no reader
+  outcomes of [record 0146](records/0146-data-interchange-interchange-key-independent-order.md). The
+  declared roles, recipes and transitional derivations are in the
+  [key reference](current/data-contracts/keys.md), and
+  [record 0153](records/0153-data-contracts-compact-key-contract.md) names five findings for this task.
+  KN has no release and no data to keep, so the switch replaces the 64-hex forms and leaves no reader
   of them.
 - User-visible outcome: Every registered schema stores keys as native `uuid` and digests as 32
   bytes, with the generated checks and foreign keys. Exports and commands use text forms. Journals,
@@ -116,7 +59,9 @@ reference is two to four times wider than needed, and a misplaced reference goes
   - `kn.interchange` 0.1.0, changed in place, with claim provenance as a reference to the
     producer instance, key and record version;
   - the key of a KN source kind in place of the 16-digit checksum in the book scheme namespace;
-  - staged book fetch references;
+  - staged book fetch references, and typed fetch and archive record IDs in identity events;
+  - the registry snapshot digest beside the installed contracts;
+  - the empty `kn_id` of a parameter template in the exchange ledger, which becomes null;
   - the fetch ledger's binary key columns, in place of its text columns;
   - review and identity command input;
   - removal of every transitional derivation allowance and every 64-hex key pattern.
@@ -150,6 +95,10 @@ reference is two to four times wider than needed, and a misplaced reference goes
   - Claims, selections, winners, conflicts, supersession paths, review outcomes, lineage, identity
     assignments and exchange bindings match the reviewed key-independent baseline.
   - The changed-target review turns stale.
+  - A rebuild under another key registry snapshot is refused before it changes a row.
+  - One KN object in conflict on two counterparts that use the same native ID gives two review items.
+  - A parameter template binds and replays without a KN ID, and an identity event with a malformed fetch
+    or archive record ID is refused.
   - The database refuses different content under one key, a key of the wrong kind, and a dangling
     reference that a foreign key covers.
   - The record lists key index bytes before and after.

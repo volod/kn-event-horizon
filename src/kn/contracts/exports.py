@@ -7,13 +7,16 @@ from typing import Any
 from kn.contracts.ddl import postgresql_ddl
 from kn.contracts.diagnostics import ContractError
 from kn.contracts.field_exports import json_field
+from kn.contracts.key_profile import avro_key, native_key
 from kn.contracts.model import Contract, Field, Table
 from kn.contracts.physical import EXACTLY_ONE, column_names, extensions, presence_rules
 from kn.contracts.postgresql import manifest as postgresql_manifest
 from kn.contracts.templates import contract_docs, dbt_sources, pydantic_models
 
 
-def _avro_type(field: Field) -> object:
+def _avro_type(field: Field, defined: set[str]) -> object:
+    if key := native_key(field):
+        return avro_key(key, defined)
     types: dict[str, object] = {
         "string": "string",
         "integer": "long",
@@ -45,15 +48,17 @@ def avro(contract: Contract, table: Table) -> dict[str, Any]:
             "rename tables named after Avro primitive types; those names are reserved",
         )
     fields: list[dict[str, Any]] = []
+    defined: set[str] = set()
     for field in table.fields:
         item: dict[str, Any] = {
             "name": field.name,
-            "type": _avro_type(field),
+            "type": _avro_type(field, defined),
             "kn.fieldId": field.field_id,
             "kn.extensions": extensions(field),
         }
         if not field.required:
-            item.update(type=["null", item["type"]], default=None)
+            accepted = item["type"] if isinstance(item["type"], list) else [item["type"]]
+            item.update(type=["null", *accepted], default=None)
         fields.append(item)
     return {
         "type": "record",

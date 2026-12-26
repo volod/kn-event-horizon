@@ -7,7 +7,8 @@ from pydantic import Field, JsonValue, model_validator
 from kn.evidence.records import Record, Time, json_object, time_columns, validity
 from kn.evidence.vocabulary import CloseReason, RelationReviewState
 from kn.identity.model import KnId
-from kn.review.model import Digest, Instant, Text, digest
+from kn.keys.registry import Digest
+from kn.review.model import Instant, Text, digest
 from kn.review.targets import content_version
 
 

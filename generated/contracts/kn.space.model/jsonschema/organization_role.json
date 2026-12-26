@@ -5,13 +5,20 @@
     "fact_digest": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.organization_role.fact_digest"
+        "fieldId": "space.organization_role.fact_digest",
+        "key": {
+          "role": "version_digest"
+        }
       }
     },
     "kn_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.organization_role.kn_id"
+        "fieldId": "space.organization_role.kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "projection"
+        }
       }
     },
     "projected_at": {
@@ -26,6 +33,9 @@
       "type": "string",
       "x-kn": {
         "fieldId": "space.organization_role.role",
+        "key": {
+          "role": "logical_id"
+        },
         "updatePolicy": {
           "emptyValueHandling": "review",
           "freshnessSeconds": 0,

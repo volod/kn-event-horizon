@@ -2,7 +2,10 @@
   "fields": [
     {
       "kn.extensions": {
-        "fieldId": "evidence.review_decisions.decision_id"
+        "fieldId": "evidence.review_decisions.decision_id",
+        "key": {
+          "role": "event_identity"
+        }
       },
       "kn.fieldId": "evidence.review_decisions.decision_id",
       "name": "decision_id",
@@ -19,6 +22,12 @@
           "targetFields": [
             "item_id"
           ]
+        },
+        "key": {
+          "kinds": [
+            "reviewitem"
+          ],
+          "role": "content_key"
         }
       },
       "kn.fieldId": "evidence.review_decisions.item_id",
@@ -52,6 +61,12 @@
           "targetFields": [
             "claim_key"
           ]
+        },
+        "key": {
+          "kinds": [
+            "claim"
+          ],
+          "role": "content_key"
         }
       },
       "kn.fieldId": "evidence.review_decisions.selected_claim_key",
@@ -73,6 +88,9 @@
           "targetFields": [
             "decision_id"
           ]
+        },
+        "key": {
+          "role": "hash_link"
         }
       },
       "kn.fieldId": "evidence.review_decisions.predecessor",
@@ -84,7 +102,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "evidence.review_decisions.reviewer"
+        "fieldId": "evidence.review_decisions.reviewer",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "evidence.review_decisions.reviewer",
       "name": "reviewer",
@@ -123,7 +144,11 @@
     {
       "default": null,
       "kn.extensions": {
-        "fieldId": "evidence.review_decisions.human_verification_decision_id"
+        "fieldId": "evidence.review_decisions.human_verification_decision_id",
+        "key": {
+          "role": "event_identity",
+          "unlinked": "other_contract"
+        }
       },
       "kn.fieldId": "evidence.review_decisions.human_verification_decision_id",
       "name": "human_verification_decision_id",
@@ -134,14 +159,42 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "evidence.review_decisions.event_json"
+        "fieldId": "evidence.review_decisions.event_json",
+        "nestedKeys": [
+          {
+            "kinds": [
+              "reviewitem"
+            ],
+            "path": "/item_id",
+            "role": "content_key"
+          },
+          {
+            "kinds": [
+              "claim"
+            ],
+            "path": "/selected_claim_key",
+            "role": "content_key"
+          },
+          {
+            "path": "/predecessor",
+            "role": "hash_link"
+          },
+          {
+            "path": "/human_verification_decision_id",
+            "role": "event_identity"
+          },
+          {
+            "path": "/reviewer",
+            "role": "logical_id"
+          }
+        ]
       },
       "kn.fieldId": "evidence.review_decisions.event_json",
       "name": "event_json",
       "type": "string"
     }
   ],
-  "kn.contractDigest": "fea5bee227c1db2a3e931a1f7c503ba78b083316eab5d0db9009d65adf96a37d",
+  "kn.contractDigest": "c89f238d9b823b11f06dea45c50da90d071127460a24b470fea2e0e81316f8cf",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

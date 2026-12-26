@@ -17,6 +17,7 @@ from pydantic import (
 )
 
 from kn.instants import stated
+from kn.keys.registry import Digest
 
 Backend = Literal["warc", "blob"]
 Kind = Literal["response", "resource", "revisit", "blob"]
@@ -26,7 +27,6 @@ Domain = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,127}$")]
 SourceID = Annotated[
     str, Field(pattern=r"^[a-z][a-z0-9_]{0,127}:[A-Za-z0-9][A-Za-z0-9_.-]*$", max_length=257)
 ]
-Digest = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
 RecordID = Annotated[str, Field(pattern=r"^urn:uuid:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$")]
 ByteCount = Annotated[int, Field(ge=0)]
 Position = Annotated[int, Field(ge=0)]

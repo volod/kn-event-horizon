@@ -5,13 +5,20 @@
     "fact_digest": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.spacecraft_identifier.fact_digest"
+        "fieldId": "space.spacecraft_identifier.fact_digest",
+        "key": {
+          "role": "version_digest"
+        }
       }
     },
     "kn_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.spacecraft_identifier.kn_id"
+        "fieldId": "space.spacecraft_identifier.kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "projection"
+        }
       }
     },
     "projected_at": {
@@ -56,6 +63,9 @@
       "type": "string",
       "x-kn": {
         "fieldId": "space.spacecraft_identifier.value",
+        "key": {
+          "role": "native_id"
+        },
         "updatePolicy": {
           "emptyValueHandling": "review",
           "freshnessSeconds": 0,

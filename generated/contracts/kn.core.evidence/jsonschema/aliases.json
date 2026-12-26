@@ -11,7 +11,13 @@
     "alias_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "evidence.aliases.alias_id"
+        "fieldId": "evidence.aliases.alias_id",
+        "key": {
+          "kinds": [
+            "alias"
+          ],
+          "role": "content_key"
+        }
       }
     },
     "claim_key": {
@@ -26,13 +32,23 @@
           "targetFields": [
             "claim_key"
           ]
+        },
+        "key": {
+          "kinds": [
+            "claim"
+          ],
+          "role": "content_key"
         }
       }
     },
     "kn_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "evidence.aliases.kn_id"
+        "fieldId": "evidence.aliases.kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "other_contract"
+        }
       }
     },
     "language": {
@@ -44,13 +60,19 @@
     "normalized_key": {
       "type": "string",
       "x-kn": {
-        "fieldId": "evidence.aliases.normalized_key"
+        "fieldId": "evidence.aliases.normalized_key",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "normalizer": {
       "type": "string",
       "x-kn": {
-        "fieldId": "evidence.aliases.normalizer"
+        "fieldId": "evidence.aliases.normalizer",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "recorded_at": {

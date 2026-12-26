@@ -5,7 +5,13 @@
     "binding_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.bindings.binding_id"
+        "fieldId": "interchange.bindings.binding_id",
+        "key": {
+          "kinds": [
+            "xbinding"
+          ],
+          "role": "content_key"
+        }
       }
     },
     "binding_version": {
@@ -25,25 +31,44 @@
     "claim_key": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.bindings.claim_key"
+        "fieldId": "interchange.bindings.claim_key",
+        "key": {
+          "kinds": [
+            "claim",
+            "srcrecord",
+            "xobject",
+            "xplan"
+          ],
+          "role": "content_key",
+          "unlinked": "other_producer"
+        }
       }
     },
     "class_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.bindings.class_id"
+        "fieldId": "interchange.bindings.class_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "counterpart_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.bindings.counterpart_id"
+        "fieldId": "interchange.bindings.counterpart_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "counterpart_key": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.bindings.counterpart_key"
+        "fieldId": "interchange.bindings.counterpart_key",
+        "key": {
+          "role": "native_id"
+        }
       }
     },
     "ended_at": {
@@ -72,7 +97,11 @@
     "kn_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.bindings.kn_id"
+        "fieldId": "interchange.bindings.kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "other_contract"
+        }
       }
     },
     "licence": {
@@ -98,7 +127,11 @@
         {
           "type": "string",
           "x-kn": {
-            "fieldId": "interchange.bindings.redirect_kn_id"
+            "fieldId": "interchange.bindings.redirect_kn_id",
+            "key": {
+              "role": "opaque_id",
+              "unlinked": "other_contract"
+            }
           }
         },
         {
@@ -123,7 +156,10 @@
     "resource": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.bindings.resource"
+        "fieldId": "interchange.bindings.resource",
+        "key": {
+          "role": "native_id"
+        }
       }
     },
     "rights": {

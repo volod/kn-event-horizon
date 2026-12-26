@@ -19,7 +19,10 @@
     "after_hash": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.plan_operations.after_hash"
+        "fieldId": "interchange.plan_operations.after_hash",
+        "key": {
+          "role": "version_digest"
+        }
       }
     },
     "after_version": {
@@ -31,7 +34,10 @@
     "before_hash": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.plan_operations.before_hash"
+        "fieldId": "interchange.plan_operations.before_hash",
+        "key": {
+          "role": "version_digest"
+        }
       }
     },
     "before_version": {
@@ -52,19 +58,34 @@
           "targetFields": [
             "binding_id"
           ]
+        },
+        "key": {
+          "kinds": [
+            "xbinding"
+          ],
+          "role": "content_key"
         }
       }
     },
     "field_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.plan_operations.field_id"
+        "fieldId": "interchange.plan_operations.field_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "idempotency_key": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.plan_operations.idempotency_key"
+        "fieldId": "interchange.plan_operations.idempotency_key",
+        "key": {
+          "kinds": [
+            "xoperation"
+          ],
+          "role": "operation_key"
+        }
       }
     },
     "owner": {
@@ -93,6 +114,12 @@
           "targetFields": [
             "plan_id"
           ]
+        },
+        "key": {
+          "kinds": [
+            "xplan"
+          ],
+          "role": "operation_key"
         }
       }
     },

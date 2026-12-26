@@ -25,7 +25,14 @@
         {
           "type": "string",
           "x-kn": {
-            "fieldId": "space.service_metric.claim_id"
+            "fieldId": "space.service_metric.claim_id",
+            "key": {
+              "kinds": [
+                "claim"
+              ],
+              "role": "content_key",
+              "unlinked": "other_contract"
+            }
           }
         },
         {
@@ -49,7 +56,14 @@
     "evidence_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.service_metric.evidence_id"
+        "fieldId": "space.service_metric.evidence_id",
+        "key": {
+          "kinds": [
+            "evidence"
+          ],
+          "role": "content_key",
+          "unlinked": "other_contract"
+        }
       }
     },
     "geography": {
@@ -74,7 +88,13 @@
     "metric_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.service_metric.metric_id"
+        "fieldId": "space.service_metric.metric_id",
+        "key": {
+          "kinds": [
+            "metric"
+          ],
+          "role": "content_key"
+        }
       }
     },
     "missing_reason": {
@@ -172,19 +192,30 @@
     "source_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.service_metric.source_id"
+        "fieldId": "space.service_metric.source_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "source_version_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.service_metric.source_version_id"
+        "fieldId": "space.service_metric.source_version_id",
+        "key": {
+          "role": "event_identity",
+          "unlinked": "other_contract"
+        }
       }
     },
     "subject_kn_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.service_metric.subject_kn_id"
+        "fieldId": "space.service_metric.subject_kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "projection"
+        }
       }
     },
     "unit": {

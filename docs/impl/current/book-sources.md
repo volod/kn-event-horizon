@@ -99,6 +99,7 @@ refuses before it commits an archive blob.
 | `source_mismatch` | A record, identity, anchors, scan-condition, or document metadata member names another book by its checksum or citation |
 | `document_key` | A document file is not named by a `book` key |
 | `history_source`, `history_segmentation`, `history_chain`, `history_current` | A publication history or segmentation descriptor that disagrees with the manifest, its digest, or itself |
+| `history_key` | A document part, revision or publication key that does not derive from its own fields, including those of superseded publications |
 | `history_document` | A document is not a current publication, or its bytes or metadata name another one |
 | `missing_citations`, `citation_document`, `citation_page`, `citation_span`, `citation_marker`, `undeclared_marker` | Citation sidecars that cannot back a locator |
 | `scan_condition_source`, `scan_condition_counts`, `scan_condition_page`, `scan_condition_duplicate`, `scan_condition_gap` | A scan-condition record that disagrees with the manifest or itself |
@@ -189,11 +190,11 @@ yet; their plan tasks and audits rerun this fixture.
 | Module | Role |
 | --- | --- |
 | `kn.engine.packages.files` | Dataset-neutral directory and ZIP reader with limits, and the snapshot identity; SATCOM uses the same identity |
-| `kn.books.contract` | Pinned contract and key registry digests, fixed members, classes, key formats, and the marker token |
+| `kn.books.contract` | Pinned contract digests, fixed members, classes, the key patterns of the producer's kinds, and the marker token |
 | `kn.books.profile` | Book source admission on top of `load_runtime_config`, and the options both paths check |
 | `kn.books.package` | Manifest header, class, and book checks, and the order of verification |
 | `kn.books.members` | Member path, digest, role, sidecar, and contract checks |
-| `kn.books.history` | Publication history and segmentation verification, and the corpus check against it |
+| `kn.books.history` | Publication history and segmentation verification, the derivation of every key in it, and the corpus check against it |
 | `kn.books.scan_condition` | Scan-condition verification and first-copy links |
 | `kn.books.locators` | Citation index, integer pages and offsets, evidence spans split around every overlapping marker, and first-copy span resolution |
 | `kn.books.schemes` | Classification, with each malformed row named by its member |
@@ -262,8 +263,6 @@ whole-scan import, archive verification, and unchanged retry.
   that its `snapshot_identity` is not a full lowercase SHA-256 value, the human line stops with a
   `ValueError` traceback after the import has finished; `--json` still prints the stored result.
   KN writes the value only from a SHA-256 digest. A stored-result check reopens this.
-- KN checks a book key's kind and format, not its derivation from its fields, so a producer defect
-  that gives a well-formed but wrong key is not detected. `compact-key-contract` adds the check.
 - A capture of another package version stops `kn source replay` and `kn db rebuild` with
   `package_projection`. The [owner-approved source](#owner-approved-local-reference-source) is such
   a capture and stays with its own checkout.

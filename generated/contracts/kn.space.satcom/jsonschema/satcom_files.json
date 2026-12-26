@@ -14,19 +14,28 @@
           "targetFields": [
             "import_id"
           ]
+        },
+        "key": {
+          "role": "integrity_digest"
         }
       }
     },
     "path": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.satcom.satcom_files.path"
+        "fieldId": "space.satcom.satcom_files.path",
+        "key": {
+          "role": "native_id"
+        }
       }
     },
     "sha256": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.satcom.satcom_files.sha256"
+        "fieldId": "space.satcom.satcom_files.sha256",
+        "key": {
+          "role": "integrity_digest"
+        }
       }
     },
     "size_bytes": {

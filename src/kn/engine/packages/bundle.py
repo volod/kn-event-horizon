@@ -21,7 +21,7 @@ from kn.contracts.model import canonical
 from kn.engine.packages.adapter import PackageProjection
 from kn.engine.packages.files import PackageError, PackageLimits, snapshot_identity, zip_members
 from kn.engine.packages.layout import PackageLayout
-from kn.review.model import Digest
+from kn.keys.registry import Digest
 
 PACKAGE_MIME = "application/vnd.kn.prefetched-package+zip"
 CAPTURE_KEY = "package"

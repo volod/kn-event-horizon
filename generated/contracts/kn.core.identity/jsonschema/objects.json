@@ -14,6 +14,12 @@
           "targetFields": [
             "record_id"
           ]
+        },
+        "key": {
+          "kinds": [
+            "srcrecord"
+          ],
+          "role": "content_key"
         }
       }
     },
@@ -31,6 +37,9 @@
               "targetFields": [
                 "kn_id"
               ]
+            },
+            "key": {
+              "role": "opaque_id"
             }
           }
         },
@@ -42,13 +51,19 @@
     "entity_class": {
       "type": "string",
       "x-kn": {
-        "fieldId": "identity.objects.entity_class"
+        "fieldId": "identity.objects.entity_class",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "kn_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "identity.objects.kn_id"
+        "fieldId": "identity.objects.kn_id",
+        "key": {
+          "role": "opaque_id"
+        }
       }
     },
     "mint_event": {
@@ -63,6 +78,9 @@
           "targetFields": [
             "event_id"
           ]
+        },
+        "key": {
+          "role": "event_identity"
         }
       }
     },
@@ -78,6 +96,9 @@
           "targetFields": [
             "event_id"
           ]
+        },
+        "key": {
+          "role": "event_identity"
         }
       }
     },

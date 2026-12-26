@@ -37,6 +37,7 @@ def manifest(contract: Contract) -> dict[str, Any]:
                 for column in table.columns
             ],
             "primary_key": [column.name for column in table.primary_key],
+            "unique_keys": _unique_keys(table),
             "foreign_keys": [
                 {
                     "name": key.name,
@@ -55,6 +56,18 @@ def manifest(contract: Contract) -> dict[str, Any]:
         "contract_digest": contract.digest,
         "tables": tables,
     }
+
+
+def _unique_keys(table: sa.Table) -> list[dict[str, Any]]:
+    return [
+        {
+            "name": key.name,
+            "columns": [column.name for column in key.columns],
+            "deferrable": bool(key.deferrable),
+        }
+        for key in sorted(table.constraints, key=lambda key: str(key.name))
+        if isinstance(key, sa.UniqueConstraint)
+    ]
 
 
 def _checks(table: sa.Table, postgres: sa.engine.Dialect) -> list[dict[str, str]]:

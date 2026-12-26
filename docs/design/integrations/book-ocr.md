@@ -57,8 +57,8 @@ publications. KN refuses a package unless:
   give the text digest and keys of its publication.
 
 A corrected text is a new `book` key, so its evidence locators and evidence IDs are new. The history
-in the later package names the text it replaced. `compact-key-contract` adds the check that each key
-derives from its fields; until then KN checks a key's kind and format.
+in the later package names the text it replaced. KN derives every part, revision and publication key
+of the history from its fields and refuses the package when one differs.
 
 ## Package members and KN targets
 

@@ -2,7 +2,13 @@
   "fields": [
     {
       "kn.extensions": {
-        "fieldId": "supply.compliance_declarations.declaration_id"
+        "fieldId": "supply.compliance_declarations.declaration_id",
+        "key": {
+          "kinds": [
+            "compliance"
+          ],
+          "role": "content_key"
+        }
       },
       "kn.fieldId": "supply.compliance_declarations.declaration_id",
       "name": "declaration_id",
@@ -10,7 +16,11 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "supply.compliance_declarations.subject_kn_id"
+        "fieldId": "supply.compliance_declarations.subject_kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "projection"
+        }
       },
       "kn.fieldId": "supply.compliance_declarations.subject_kn_id",
       "name": "subject_kn_id",
@@ -19,7 +29,10 @@
     {
       "default": null,
       "kn.extensions": {
-        "fieldId": "supply.compliance_declarations.jurisdiction"
+        "fieldId": "supply.compliance_declarations.jurisdiction",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "supply.compliance_declarations.jurisdiction",
       "name": "jurisdiction",
@@ -229,7 +242,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "supply.compliance_declarations.source_id"
+        "fieldId": "supply.compliance_declarations.source_id",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "supply.compliance_declarations.source_id",
       "name": "source_id",
@@ -237,7 +253,11 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "supply.compliance_declarations.source_version_id"
+        "fieldId": "supply.compliance_declarations.source_version_id",
+        "key": {
+          "role": "event_identity",
+          "unlinked": "other_contract"
+        }
       },
       "kn.fieldId": "supply.compliance_declarations.source_version_id",
       "name": "source_version_id",
@@ -245,7 +265,14 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "supply.compliance_declarations.evidence_id"
+        "fieldId": "supply.compliance_declarations.evidence_id",
+        "key": {
+          "kinds": [
+            "evidence"
+          ],
+          "role": "content_key",
+          "unlinked": "other_contract"
+        }
       },
       "kn.fieldId": "supply.compliance_declarations.evidence_id",
       "name": "evidence_id",
@@ -277,7 +304,7 @@
       }
     }
   ],
-  "kn.contractDigest": "4b93095413366d3df0dfa42a95c4db38f8c0d9f8ed6a19bec68099864351ec09",
+  "kn.contractDigest": "856f4d5a3fe92d263e6458110bc114e7026ab6ffd493805d39529540f8eb951b",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "evidence": {

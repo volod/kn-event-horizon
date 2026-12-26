@@ -2,7 +2,11 @@
   "fields": [
     {
       "kn.extensions": {
-        "fieldId": "supply.organization_aliases.kn_id"
+        "fieldId": "supply.organization_aliases.kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "projection"
+        }
       },
       "kn.fieldId": "supply.organization_aliases.kn_id",
       "name": "kn_id",
@@ -11,6 +15,9 @@
     {
       "kn.extensions": {
         "fieldId": "organization.alias",
+        "key": {
+          "role": "native_id"
+        },
         "updatePolicy": {
           "emptyValueHandling": "review",
           "freshnessSeconds": 0,
@@ -43,14 +50,17 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "supply.organization_aliases.fact_digest"
+        "fieldId": "supply.organization_aliases.fact_digest",
+        "key": {
+          "role": "version_digest"
+        }
       },
       "kn.fieldId": "supply.organization_aliases.fact_digest",
       "name": "fact_digest",
       "type": "string"
     }
   ],
-  "kn.contractDigest": "4b93095413366d3df0dfa42a95c4db38f8c0d9f8ed6a19bec68099864351ec09",
+  "kn.contractDigest": "856f4d5a3fe92d263e6458110bc114e7026ab6ffd493805d39529540f8eb951b",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

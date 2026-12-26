@@ -35,6 +35,9 @@
           "type": "string",
           "x-kn": {
             "fieldId": "organization.domain",
+            "key": {
+              "role": "logical_id"
+            },
             "updatePolicy": {
               "emptyValueHandling": "review",
               "freshnessSeconds": 0,
@@ -59,13 +62,19 @@
     "fact_digest": {
       "type": "string",
       "x-kn": {
-        "fieldId": "supply.organizations.fact_digest"
+        "fieldId": "supply.organizations.fact_digest",
+        "key": {
+          "role": "version_digest"
+        }
       }
     },
     "kn_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "supply.organizations.kn_id"
+        "fieldId": "supply.organizations.kn_id",
+        "key": {
+          "role": "opaque_id"
+        }
       }
     },
     "lei": {
@@ -74,6 +83,9 @@
           "type": "string",
           "x-kn": {
             "fieldId": "organization.lei",
+            "key": {
+              "role": "native_id"
+            },
             "updatePolicy": {
               "emptyValueHandling": "review",
               "freshnessSeconds": 0,

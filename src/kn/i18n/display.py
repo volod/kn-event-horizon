@@ -4,17 +4,16 @@ Stored values, JSON output and values an operator types back as input keep their
 no command resolves a displayed abbreviation.
 """
 
-import re
+from kn.keys.registry import DIGEST_TEXT
 
 # A Git-style prefix: four characters are unique for the current contracts, but two already
 # share three, so twelve leaves margin for growth.
 DISPLAY_DIGEST_LENGTH = 12
-_FULL_DIGEST = re.compile(r"[0-9a-f]{64}")
 
 
 def display_digest(digest: object) -> str:
     """The first 12 characters of a full lowercase SHA-256 digest, for human lines only."""
-    if not isinstance(digest, str) or _FULL_DIGEST.fullmatch(digest) is None:
+    if not isinstance(digest, str) or DIGEST_TEXT.fullmatch(digest) is None:
         raise ValueError("display_digest needs a full lowercase SHA-256 digest")
     return digest[:DISPLAY_DIGEST_LENGTH]
 

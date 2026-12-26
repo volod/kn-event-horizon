@@ -5,13 +5,19 @@
     "label": {
       "type": "string",
       "x-kn": {
-        "fieldId": "semantic.alternative_labels.label"
+        "fieldId": "semantic.alternative_labels.label",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "locale": {
       "type": "string",
       "x-kn": {
-        "fieldId": "semantic.alternative_labels.locale"
+        "fieldId": "semantic.alternative_labels.locale",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "review_reference": {
@@ -19,7 +25,10 @@
         {
           "type": "string",
           "x-kn": {
-            "fieldId": "semantic.alternative_labels.review_reference"
+            "fieldId": "semantic.alternative_labels.review_reference",
+            "key": {
+              "role": "logical_id"
+            }
           }
         },
         {
@@ -52,6 +61,9 @@
           "targetFields": [
             "id"
           ]
+        },
+        "key": {
+          "role": "logical_id"
         }
       }
     }

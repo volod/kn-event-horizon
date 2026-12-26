@@ -1,11 +1,11 @@
 """Versioned, immutable wire contracts; imported text never supplies trusted authority."""
 
-import hashlib
 import re
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Annotated, Literal, Self, get_args
 
+from kn_ontology.keys import version_digest
 from pydantic import (
     BaseModel,
     BeforeValidator,
@@ -19,13 +19,13 @@ from pydantic import (
     model_validator,
 )
 
-from kn.contracts.model import LogicalType, canonical, decimal_text
+from kn.contracts.model import LogicalType, decimal_text
 from kn.contracts.sqlalchemy import INTEGER_MAX, INTEGER_MIN
 from kn.evidence.vocabulary import ReviewKind
 from kn.instants import utc
+from kn.keys.registry import Digest
 
 Text = Annotated[StrictStr, StringConstraints(min_length=1, pattern=r"\S")]
-Digest = Annotated[StrictStr, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
 Purpose = Literal["factual", "publication", "terminology", "integrity", "workflow"]
 Outcome = Literal["accept", "reject", "revoke", "supersede"]
 
@@ -185,4 +185,4 @@ class Projection(Frozen):
 
 
 def digest(value: object) -> str:
-    return hashlib.sha256(canonical(value).encode("ascii")).hexdigest()
+    return version_digest(value)

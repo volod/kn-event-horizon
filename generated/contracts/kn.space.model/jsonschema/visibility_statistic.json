@@ -25,7 +25,14 @@
         {
           "type": "string",
           "x-kn": {
-            "fieldId": "space.visibility_statistic.claim_id"
+            "fieldId": "space.visibility_statistic.claim_id",
+            "key": {
+              "kinds": [
+                "claim"
+              ],
+              "role": "content_key",
+              "unlinked": "other_contract"
+            }
           }
         },
         {
@@ -77,7 +84,14 @@
     "evidence_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.visibility_statistic.evidence_id"
+        "fieldId": "space.visibility_statistic.evidence_id",
+        "key": {
+          "kinds": [
+            "evidence"
+          ],
+          "role": "content_key",
+          "unlinked": "other_contract"
+        }
       }
     },
     "grid_spacing_deg": {
@@ -241,13 +255,20 @@
     "source_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.visibility_statistic.source_id"
+        "fieldId": "space.visibility_statistic.source_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "source_version_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.visibility_statistic.source_version_id"
+        "fieldId": "space.visibility_statistic.source_version_id",
+        "key": {
+          "role": "event_identity",
+          "unlinked": "other_contract"
+        }
       }
     },
     "statistic_date": {
@@ -261,13 +282,23 @@
     "statistic_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.visibility_statistic.statistic_id"
+        "fieldId": "space.visibility_statistic.statistic_id",
+        "key": {
+          "kinds": [
+            "visibility"
+          ],
+          "role": "content_key"
+        }
       }
     },
     "system_kn_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.visibility_statistic.system_kn_id"
+        "fieldId": "space.visibility_statistic.system_kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "projection"
+        }
       }
     },
     "time_step_s": {

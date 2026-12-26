@@ -86,7 +86,10 @@
     "fact_digest": {
       "type": "string",
       "x-kn": {
-        "fieldId": "supply.manufacturer_parts.fact_digest"
+        "fieldId": "supply.manufacturer_parts.fact_digest",
+        "key": {
+          "role": "version_digest"
+        }
       }
     },
     "gtin": {
@@ -95,6 +98,9 @@
           "type": "string",
           "x-kn": {
             "fieldId": "part.gtin",
+            "key": {
+              "role": "native_id"
+            },
             "updatePolicy": {
               "emptyValueHandling": "review",
               "freshnessSeconds": 0,
@@ -180,7 +186,10 @@
     "kn_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "supply.manufacturer_parts.kn_id"
+        "fieldId": "supply.manufacturer_parts.kn_id",
+        "key": {
+          "role": "opaque_id"
+        }
       }
     },
     "length": {
@@ -221,6 +230,10 @@
       "type": "string",
       "x-kn": {
         "fieldId": "part.manufacturer",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "projection"
+        },
         "updatePolicy": {
           "emptyValueHandling": "review",
           "freshnessSeconds": 0,
@@ -243,6 +256,10 @@
           "type": "string",
           "x-kn": {
             "fieldId": "part.model",
+            "key": {
+              "role": "opaque_id",
+              "unlinked": "projection"
+            },
             "updatePolicy": {
               "emptyValueHandling": "review",
               "freshnessSeconds": 0,
@@ -268,6 +285,9 @@
       "type": "string",
       "x-kn": {
         "fieldId": "part.mpn",
+        "key": {
+          "role": "native_id"
+        },
         "updatePolicy": {
           "emptyValueHandling": "review",
           "freshnessSeconds": 0,
@@ -288,6 +308,9 @@
       "type": "string",
       "x-kn": {
         "fieldId": "part.mpn_normalized",
+        "key": {
+          "role": "logical_id"
+        },
         "updatePolicy": {
           "emptyValueHandling": "review",
           "freshnessSeconds": 0,

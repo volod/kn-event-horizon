@@ -5,13 +5,19 @@
     "archive_batch_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "system.source_loaded_batches.archive_batch_id"
+        "fieldId": "system.source_loaded_batches.archive_batch_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "archive_run_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "system.source_loaded_batches.archive_run_id"
+        "fieldId": "system.source_loaded_batches.archive_run_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "attempt": {
@@ -42,13 +48,19 @@
     "batch_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "system.source_loaded_batches.batch_id"
+        "fieldId": "system.source_loaded_batches.batch_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "cursor_namespace": {
       "type": "string",
       "x-kn": {
-        "fieldId": "system.source_loaded_batches.cursor_namespace"
+        "fieldId": "system.source_loaded_batches.cursor_namespace",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "loaded_at": {
@@ -62,19 +74,28 @@
     "run_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "system.source_loaded_batches.run_id"
+        "fieldId": "system.source_loaded_batches.run_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "scope": {
       "type": "string",
       "x-kn": {
-        "fieldId": "system.source_loaded_batches.scope"
+        "fieldId": "system.source_loaded_batches.scope",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "source_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "system.source_loaded_batches.source_id"
+        "fieldId": "system.source_loaded_batches.source_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     }
   },

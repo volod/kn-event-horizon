@@ -1,15 +1,15 @@
 {
   "artifacts": {
-    "avro/source_catalogue.json": "3cd9992a0c52d293bbcf970e8e7a62cb189e3fa7e286e1b7d2e40a932614c44c",
-    "contract.json": "5573894e6f04d2f9fbde23dcf6081a1dd949b27aefaa615aab06c8d20fcca6fa",
-    "dbt/sources.yaml": "ed43aefd25c2e39d49181e292c8c020a0a569fd332ddb3c5c1940ef201bfb520",
-    "docs/contract.md": "9a8f5ed01f36b6397464f611328d360ec3494fea1a18a8d5a735ba8a29f4f3ce",
-    "elasticsearch/source_catalogue.json": "536309e68410ae3429986112f8ce5c33def0cde3ca017ac119a554179ac4cafd",
-    "jsonschema/source_catalogue.json": "b4cffbbfcedc214dfa18691e3b5eadd24db1883215b60292d7fdae4aa46c644b",
-    "postgresql/metadata.json": "3856c1295d10506db3b45c6ae176d7fc593fca395f384ee734475a5219288ea4",
+    "avro/source_catalogue.json": "2d8110c7fd10583556fbf75937a5cb7a155a19bc6b2887f0225116cd740d946e",
+    "contract.json": "edf8f6f8ac274a7424ab4d920b09c116fb4aa9ed92aecd62c27d5bd70df3361d",
+    "dbt/sources.yaml": "0bf68ba4df7716c32bf0fc1d2e967fdcc5034c4a14df79d32f0417838046200a",
+    "docs/contract.md": "44d17a5bcad4f35f57b7c3b8aef3495c989da909501a59863dd19d8b8fcb51e4",
+    "elasticsearch/source_catalogue.json": "19ebc39abfaf055d4c195eaa52cf8eb16bdbdaf2d49783044498f84c3657af5a",
+    "jsonschema/source_catalogue.json": "d881c6ad4d7e45558becdc229a7b6254545bb53a9fd325415928e34ee866165f",
+    "postgresql/metadata.json": "626010e7c54f38743118a4deb7ac8f024cc95a307dc99aa9a5d951bb2c4025c1",
     "postgresql/schema.sql": "16de5e9fb6273fe529841a27f69027ae8f8a6af7e20483e3caeaf6d961633954",
-    "pydantic/models.py": "3beb2379e57ccef74a5b6f927142e5a1069a492a346fb8681086d5c77c8fc75a",
+    "pydantic/models.py": "17fde7cb61220d64d33eda88f1a7191b467235b345c39305ff4cb18851cd47a9",
     "references.json": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
   },
-  "contract_digest": "3f95478ced82bbd471a59b7451e1dbaabe21caf9a633809a402b2c84d75997af"
+  "contract_digest": "54df73c00611ac9eda454afcfc2ce86281bb8cc2042e140e32213b48ce37c501"
 }

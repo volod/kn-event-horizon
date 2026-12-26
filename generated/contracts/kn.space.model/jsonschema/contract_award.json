@@ -76,6 +76,10 @@
           "type": "string",
           "x-kn": {
             "fieldId": "space.contract_award.counterparty_kn_id",
+            "key": {
+              "role": "opaque_id",
+              "unlinked": "projection"
+            },
             "updatePolicy": {
               "emptyValueHandling": "review",
               "freshnessSeconds": 0,
@@ -127,7 +131,10 @@
     "fact_digest": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.contract_award.fact_digest"
+        "fieldId": "space.contract_award.fact_digest",
+        "key": {
+          "role": "version_digest"
+        }
       }
     },
     "financial_basis": {
@@ -174,7 +181,10 @@
     "kn_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.contract_award.kn_id"
+        "fieldId": "space.contract_award.kn_id",
+        "key": {
+          "role": "opaque_id"
+        }
       }
     },
     "milestone": {
@@ -210,6 +220,10 @@
           "type": "string",
           "x-kn": {
             "fieldId": "space.contract_award.party_kn_id",
+            "key": {
+              "role": "opaque_id",
+              "unlinked": "projection"
+            },
             "updatePolicy": {
               "emptyValueHandling": "review",
               "freshnessSeconds": 0,

@@ -74,6 +74,9 @@
           "type": "string",
           "x-kn": {
             "fieldId": "space.spacecraft.cospar_id",
+            "key": {
+              "role": "native_id"
+            },
             "updatePolicy": {
               "emptyValueHandling": "review",
               "freshnessSeconds": 0,
@@ -127,13 +130,19 @@
     "fact_digest": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.spacecraft.fact_digest"
+        "fieldId": "space.spacecraft.fact_digest",
+        "key": {
+          "role": "version_digest"
+        }
       }
     },
     "kn_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.spacecraft.kn_id"
+        "fieldId": "space.spacecraft.kn_id",
+        "key": {
+          "role": "opaque_id"
+        }
       }
     },
     "launch_event_kn_id": {
@@ -142,6 +151,10 @@
           "type": "string",
           "x-kn": {
             "fieldId": "space.spacecraft.launch_event_kn_id",
+            "key": {
+              "role": "opaque_id",
+              "unlinked": "projection"
+            },
             "updatePolicy": {
               "emptyValueHandling": "review",
               "freshnessSeconds": 0,
@@ -196,6 +209,10 @@
           "type": "string",
           "x-kn": {
             "fieldId": "space.spacecraft.model_kn_id",
+            "key": {
+              "role": "opaque_id",
+              "unlinked": "projection"
+            },
             "updatePolicy": {
               "emptyValueHandling": "review",
               "freshnessSeconds": 0,
@@ -223,6 +240,9 @@
           "type": "string",
           "x-kn": {
             "fieldId": "space.spacecraft.norad_id",
+            "key": {
+              "role": "native_id"
+            },
             "updatePolicy": {
               "emptyValueHandling": "review",
               "freshnessSeconds": 0,

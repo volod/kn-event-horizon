@@ -31,6 +31,22 @@
     ],
     "matchProfile": "space.satellite-match"
   },
+  "kn.key": {
+    "role": "content_key",
+    "kinds": [
+      "claim"
+    ],
+    "unlinked": "other_contract"
+  },
+  "kn.nestedKeys": [
+    {
+      "path": "/*/item_key",
+      "role": "content_key",
+      "kinds": [
+        "setitem"
+      ]
+    }
+  ],
   "kn.updatePolicy": {
     "mode": "priority",
     "priorityCriteria": [

@@ -9,10 +9,9 @@ from kn.contracts.field_exports import DATE_PATTERN, TIMESTAMP_PATTERN, decimal_
 from kn.contracts.sqlalchemy import INTEGER_MAX, INTEGER_MIN, PARTIAL_DATE
 from kn.evidence.records import NUMBER_INTEGER_DIGITS, NUMBER_SCALE
 from kn.interchange.model import EXCLUSION_REASONS, FieldSpec, InterchangeContract
+from kn.keys.forms import KN_ID_PATTERN
 
 DRAFT = "https://json-schema.org/draft/2020-12/schema"
-KN_ID_PATTERN = r"^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
-DIGEST_PATTERN = r"^[0-9a-f]{64}$"
 _PRECISION = NUMBER_INTEGER_DIGITS + NUMBER_SCALE
 _SCALAR = {"anyOf": [{"type": "string"}, {"type": "number"}, {"type": "boolean"}, {"type": "null"}]}
 _CONDITIONS = {"type": "object", "additionalProperties": _SCALAR}

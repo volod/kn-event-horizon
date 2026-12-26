@@ -6,15 +6,15 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from book_ocr.contracts import keys
 
 from kn.books import import_book_package
-from tests.books.conftest import edit_json, history_member, refusal, rewrite_member
+from tests.books.conftest import edit_json, history_member, refusal, replace_key, rewrite_member
 
 type Record = dict[str, Any]
 type Change = Callable[[Record], None]
 MANIFEST = "manifest.json"
 OTHER_PART = "bdoc-100797778d1188c28d2dd46a04fc9bfa"
-OTHER_REVISION = "book-101ab0f39f8485cb93538a72568a4106"
 OTHER_PUBLICATION = "bpub-102a3a7fee4985d0be0680d385255fb3"
 
 
@@ -35,18 +35,23 @@ def test_evidence_and_the_report_name_current_documents(
 
 
 def _republish(package: Path) -> None:
-    """Give the first document an earlier publication with another text."""
+    """Give the first document an earlier publication with another text, as its writer would."""
+    history = json.loads((package / history_member(package)).read_bytes())
+    row, name = history["publications"][0], history["history_id"]
+    part = row["document"]
+    revision = keys.revision_identity(part, "3" * 64).text
+    first = keys.publication_identity(part, name, revision, None).text
+    later = keys.publication_identity(part, name, row["revision"], first).text
+    replace_key(package, row["publication"], later)
 
     def precede(record: Record) -> None:
-        row = record["publications"][0]
-        earlier = {**row, "publication": OTHER_PUBLICATION, "revision": OTHER_REVISION}
+        earlier = {**record["publications"][0], "publication": first, "revision": revision}
+        record["publications"][0]["previous"] = first
         record["publications"].insert(0, {**earlier, "text_sha256": "3" * 64})
-        row["previous"] = OTHER_PUBLICATION
 
     edit_json(package, history_member(package), precede)
-    history = json.loads((package / history_member(package)).read_bytes())
-    document = f"corpus/{history['publications'][1]['revision']}.md.metadata.json"
-    edit_json(package, document, lambda row: row.update(previous_publication=OTHER_PUBLICATION))
+    document = f"corpus/{row['revision']}.md.metadata.json"
+    edit_json(package, document, lambda record: record.update(previous_publication=first))
 
 
 def test_a_republished_document_keeps_its_predecessor(

@@ -11,6 +11,9 @@
           "targetFields": [
             "event_id"
           ]
+        },
+        "key": {
+          "role": "event_identity"
         }
       },
       "kn.fieldId": "identity.source_versions.version_id",
@@ -28,6 +31,12 @@
           "targetFields": [
             "record_id"
           ]
+        },
+        "key": {
+          "kinds": [
+            "srcrecord"
+          ],
+          "role": "content_key"
         }
       },
       "kn.fieldId": "identity.source_versions.record_id",
@@ -36,7 +45,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "identity.source_versions.version"
+        "fieldId": "identity.source_versions.version",
+        "key": {
+          "role": "native_id"
+        }
       },
       "kn.fieldId": "identity.source_versions.version",
       "name": "version",
@@ -44,7 +56,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "identity.source_versions.content_digest"
+        "fieldId": "identity.source_versions.content_digest",
+        "key": {
+          "role": "version_digest"
+        }
       },
       "kn.fieldId": "identity.source_versions.content_digest",
       "name": "content_digest",
@@ -52,7 +67,28 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "identity.source_versions.field_hashes_json"
+        "fieldId": "identity.source_versions.field_hashes_json",
+        "nestedKeys": [
+          {
+            "path": "/*/digest",
+            "role": "version_digest"
+          },
+          {
+            "kinds": [
+              "setitem"
+            ],
+            "path": "/*/items/*/item_key",
+            "role": "content_key"
+          },
+          {
+            "path": "/*/items/*/digest",
+            "role": "version_digest"
+          },
+          {
+            "path": "/*/field_id",
+            "role": "logical_id"
+          }
+        ]
       },
       "kn.fieldId": "identity.source_versions.field_hashes_json",
       "name": "field_hashes_json",
@@ -86,7 +122,14 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "identity.source_versions.fetch_id"
+        "fieldId": "identity.source_versions.fetch_id",
+        "key": {
+          "kinds": [
+            "stagedfetch"
+          ],
+          "role": "archive_identity",
+          "unlinked": "raw_archive"
+        }
       },
       "kn.fieldId": "identity.source_versions.fetch_id",
       "name": "fetch_id",
@@ -94,7 +137,11 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "identity.source_versions.archive_record_id"
+        "fieldId": "identity.source_versions.archive_record_id",
+        "key": {
+          "role": "archive_identity",
+          "unlinked": "raw_archive"
+        }
       },
       "kn.fieldId": "identity.source_versions.archive_record_id",
       "name": "archive_record_id",
@@ -102,14 +149,17 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "identity.source_versions.code_digest"
+        "fieldId": "identity.source_versions.code_digest",
+        "key": {
+          "role": "integrity_digest"
+        }
       },
       "kn.fieldId": "identity.source_versions.code_digest",
       "name": "code_digest",
       "type": "string"
     }
   ],
-  "kn.contractDigest": "30574ce33df4be587e272e68d4644daa102e5df21ccc80bfc399980f2b2144d8",
+  "kn.contractDigest": "3585135875a00f87eb115405d170fb87535a68ab4aca72a8a86ab6e03b9a01ff",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

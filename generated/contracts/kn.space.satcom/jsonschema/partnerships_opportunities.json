@@ -31,6 +31,9 @@
                 "import_id",
                 "claim_id"
               ]
+            },
+            "key": {
+              "role": "native_id"
             }
           }
         },
@@ -55,6 +58,9 @@
                 "import_id",
                 "org_id"
               ]
+            },
+            "key": {
+              "role": "native_id"
             }
           }
         },
@@ -94,6 +100,9 @@
           "targetFields": [
             "import_id"
           ]
+        },
+        "key": {
+          "role": "integrity_digest"
         }
       }
     },
@@ -113,7 +122,10 @@
     "opportunity_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.satcom.partnerships_opportunities.opportunity_id"
+        "fieldId": "space.satcom.partnerships_opportunities.opportunity_id",
+        "key": {
+          "role": "native_id"
+        }
       }
     },
     "opportunity_type": {
@@ -160,6 +172,9 @@
                 "import_id",
                 "program_id"
               ]
+            },
+            "key": {
+              "role": "native_id"
             }
           }
         },

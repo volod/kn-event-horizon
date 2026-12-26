@@ -6,8 +6,8 @@ from typing import Any
 from kn.contracts.diagnostics import ContractError, Location
 from kn.interchange.errors import problem
 from kn.interchange.model import CONTRACT_VERSION, EXCLUSION_REASONS, InterchangeContract
-from kn.interchange.schema import KN_ID_PATTERN
 from kn.interchange.values import instant_problems
+from kn.keys.forms import KN_ID_PATTERN
 
 _KN_ID = re.compile(KN_ID_PATTERN)
 

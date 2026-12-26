@@ -2,7 +2,11 @@
   "fields": [
     {
       "kn.extensions": {
-        "fieldId": "space.spacecraft_identifier.kn_id"
+        "fieldId": "space.spacecraft_identifier.kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "projection"
+        }
       },
       "kn.fieldId": "space.spacecraft_identifier.kn_id",
       "name": "kn_id",
@@ -38,6 +42,9 @@
     {
       "kn.extensions": {
         "fieldId": "space.spacecraft_identifier.value",
+        "key": {
+          "role": "native_id"
+        },
         "updatePolicy": {
           "emptyValueHandling": "review",
           "freshnessSeconds": 0,
@@ -70,14 +77,17 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "space.spacecraft_identifier.fact_digest"
+        "fieldId": "space.spacecraft_identifier.fact_digest",
+        "key": {
+          "role": "version_digest"
+        }
       },
       "kn.fieldId": "space.spacecraft_identifier.fact_digest",
       "name": "fact_digest",
       "type": "string"
     }
   ],
-  "kn.contractDigest": "985487dad7a3ad5d4b9b5443f5341aeb4e4f6b9f0353f24f63adfc32d493a8e4",
+  "kn.contractDigest": "109d7e90b69dbc62f8fa42f78d5c279fe49c46be99c9eeda4bb37a9d25cdffb8",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

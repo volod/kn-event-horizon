@@ -5,13 +5,26 @@
     "claim_key": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.plans.claim_key"
+        "fieldId": "interchange.plans.claim_key",
+        "key": {
+          "kinds": [
+            "claim",
+            "srcrecord",
+            "xobject",
+            "xplan"
+          ],
+          "role": "content_key",
+          "unlinked": "other_producer"
+        }
       }
     },
     "contract_digest": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.plans.contract_digest"
+        "fieldId": "interchange.plans.contract_digest",
+        "key": {
+          "role": "integrity_digest"
+        }
       }
     },
     "contract_version": {
@@ -23,7 +36,10 @@
     "counterpart_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.plans.counterpart_id"
+        "fieldId": "interchange.plans.counterpart_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "created_at": {
@@ -45,7 +61,13 @@
     "idempotency_key": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.plans.idempotency_key"
+        "fieldId": "interchange.plans.idempotency_key",
+        "key": {
+          "kinds": [
+            "xplan"
+          ],
+          "role": "operation_key"
+        }
       }
     },
     "licence": {
@@ -63,7 +85,13 @@
     "plan_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.plans.plan_id"
+        "fieldId": "interchange.plans.plan_id",
+        "key": {
+          "kinds": [
+            "xplan"
+          ],
+          "role": "operation_key"
+        }
       }
     },
     "plan_version": {

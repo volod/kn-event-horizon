@@ -48,7 +48,10 @@
         {
           "type": "string",
           "x-kn": {
-            "fieldId": "space.satcom.sources.content_sha256"
+            "fieldId": "space.satcom.sources.content_sha256",
+            "key": {
+              "role": "integrity_digest"
+            }
           }
         },
         {
@@ -158,6 +161,9 @@
           "targetFields": [
             "import_id"
           ]
+        },
+        "key": {
+          "role": "integrity_digest"
         }
       }
     },
@@ -203,7 +209,10 @@
     "source_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.satcom.sources.source_id"
+        "fieldId": "space.satcom.sources.source_id",
+        "key": {
+          "role": "native_id"
+        }
       }
     },
     "title": {

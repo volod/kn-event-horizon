@@ -5,7 +5,10 @@
     "country_iso2": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.satcom.countries.country_iso2"
+        "fieldId": "space.satcom.countries.country_iso2",
+        "key": {
+          "role": "native_id"
+        }
       }
     },
     "import_id": {
@@ -20,6 +23,9 @@
           "targetFields": [
             "import_id"
           ]
+        },
+        "key": {
+          "role": "integrity_digest"
         }
       }
     },

@@ -5,7 +5,13 @@
     "approval_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.approvals.approval_id"
+        "fieldId": "interchange.approvals.approval_id",
+        "key": {
+          "kinds": [
+            "xapproval"
+          ],
+          "role": "content_key"
+        }
       }
     },
     "approved_at": {
@@ -19,13 +25,26 @@
     "approver": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.approvals.approver"
+        "fieldId": "interchange.approvals.approver",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "claim_key": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.approvals.claim_key"
+        "fieldId": "interchange.approvals.claim_key",
+        "key": {
+          "kinds": [
+            "claim",
+            "srcrecord",
+            "xobject",
+            "xplan"
+          ],
+          "role": "content_key",
+          "unlinked": "other_producer"
+        }
       }
     },
     "decision": {
@@ -74,6 +93,12 @@
           "targetFields": [
             "plan_id"
           ]
+        },
+        "key": {
+          "kinds": [
+            "xplan"
+          ],
+          "role": "operation_key"
         }
       }
     },
@@ -126,7 +151,10 @@
     "target_digest": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.approvals.target_digest"
+        "fieldId": "interchange.approvals.target_digest",
+        "key": {
+          "role": "integrity_digest"
+        }
       }
     }
   },

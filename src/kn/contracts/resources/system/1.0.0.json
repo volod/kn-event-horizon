@@ -28,6 +28,12 @@
             {
               "property": "kn.fieldId",
               "value": "system.governance.installed_contracts.contract_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -54,6 +60,12 @@
             {
               "property": "kn.fieldId",
               "value": "system.governance.installed_contracts.digest"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "integrity_digest"
+              }
             }
           ]
         },
@@ -67,6 +79,12 @@
             {
               "property": "kn.fieldId",
               "value": "system.governance.installed_contracts.storage_schema"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -80,6 +98,10 @@
             {
               "property": "kn.fieldId",
               "value": "system.governance.installed_contracts.managed_tables_json"
+            },
+            {
+              "property": "kn.nestedKeys",
+              "value": []
             }
           ]
         }

@@ -2,7 +2,10 @@
   "fields": [
     {
       "kn.extensions": {
-        "fieldId": "space.service.kn_id"
+        "fieldId": "space.service.kn_id",
+        "key": {
+          "role": "opaque_id"
+        }
       },
       "kn.fieldId": "space.service.kn_id",
       "name": "kn_id",
@@ -12,6 +15,10 @@
       "default": null,
       "kn.extensions": {
         "fieldId": "space.service.provider_kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "projection"
+        },
         "updatePolicy": {
           "emptyValueHandling": "review",
           "freshnessSeconds": 0,
@@ -203,14 +210,17 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "space.service.fact_digest"
+        "fieldId": "space.service.fact_digest",
+        "key": {
+          "role": "version_digest"
+        }
       },
       "kn.fieldId": "space.service.fact_digest",
       "name": "fact_digest",
       "type": "string"
     }
   ],
-  "kn.contractDigest": "985487dad7a3ad5d4b9b5443f5341aeb4e4f6b9f0353f24f63adfc32d493a8e4",
+  "kn.contractDigest": "109d7e90b69dbc62f8fa42f78d5c279fe49c46be99c9eeda4bb37a9d25cdffb8",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "entityClass": "space.ontology.Service",

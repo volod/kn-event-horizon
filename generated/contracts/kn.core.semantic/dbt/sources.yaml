@@ -2,7 +2,7 @@
   "sources": [
     {
       "meta": {
-        "contract_digest": "0fb9971b4b55742d2c3855f206bc7a8e25de93ea6beb0ba9be80f6c17e566944",
+        "contract_digest": "df9f6ac527221eb98e41ce7ade8f56898c3dbce6e3144b6620ad022ba7422c15",
         "contract_id": "kn.core.semantic"
       },
       "name": "semantic",
@@ -22,6 +22,9 @@
                   "targetFields": [
                     "id"
                   ]
+                },
+                "key": {
+                  "role": "logical_id"
                 }
               },
               "name": "term_id"
@@ -29,21 +32,30 @@
             {
               "description": "BCP 47 language tag",
               "meta": {
-                "fieldId": "semantic.alternative_labels.locale"
+                "fieldId": "semantic.alternative_labels.locale",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "locale"
             },
             {
               "description": "Alternative label",
               "meta": {
-                "fieldId": "semantic.alternative_labels.label"
+                "fieldId": "semantic.alternative_labels.label",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "label"
             },
             {
               "description": "Durable terminology review reference for derived text",
               "meta": {
-                "fieldId": "semantic.alternative_labels.review_reference"
+                "fieldId": "semantic.alternative_labels.review_reference",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "review_reference"
             },
@@ -87,6 +99,9 @@
                   "targetFields": [
                     "id"
                   ]
+                },
+                "key": {
+                  "role": "logical_id"
                 }
               },
               "name": "id"
@@ -103,6 +118,9 @@
                   "targetFields": [
                     "id"
                   ]
+                },
+                "key": {
+                  "role": "logical_id"
                 }
               },
               "name": "entity_class_id"
@@ -125,14 +143,20 @@
             {
               "description": "Original unit identifier",
               "meta": {
-                "fieldId": "semantic.attribute_definitions.unit"
+                "fieldId": "semantic.attribute_definitions.unit",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "unit"
             },
             {
               "description": "Quantity type identifier",
               "meta": {
-                "fieldId": "semantic.attribute_definitions.quantity_type"
+                "fieldId": "semantic.attribute_definitions.quantity_type",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "quantity_type"
             }
@@ -169,6 +193,9 @@
                   "targetFields": [
                     "id"
                   ]
+                },
+                "key": {
+                  "role": "logical_id"
                 }
               },
               "name": "id"
@@ -185,6 +212,9 @@
                   "targetFields": [
                     "id"
                   ]
+                },
+                "key": {
+                  "role": "logical_id"
                 }
               },
               "name": "entity_class_id"
@@ -201,6 +231,9 @@
                   "targetFields": [
                     "id"
                   ]
+                },
+                "key": {
+                  "role": "logical_id"
                 }
               },
               "name": "condition_set_id"
@@ -236,6 +269,9 @@
                   "targetFields": [
                     "id"
                   ]
+                },
+                "key": {
+                  "role": "logical_id"
                 }
               },
               "name": "id"
@@ -252,6 +288,9 @@
                   "targetFields": [
                     "id"
                   ]
+                },
+                "key": {
+                  "role": "logical_id"
                 }
               },
               "name": "source_id"
@@ -268,6 +307,9 @@
                   "targetFields": [
                     "id"
                   ]
+                },
+                "key": {
+                  "role": "logical_id"
                 }
               },
               "name": "target_id"
@@ -297,7 +339,10 @@
             {
               "description": "Evidence reference resolved by caller",
               "meta": {
-                "fieldId": "semantic.concept_mappings.evidence_id"
+                "fieldId": "semantic.concept_mappings.evidence_id",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "evidence_id"
             }
@@ -335,6 +380,9 @@
                   "targetFields": [
                     "id"
                   ]
+                },
+                "key": {
+                  "role": "logical_id"
                 }
               },
               "name": "id"
@@ -377,7 +425,10 @@
             {
               "description": "Checked publication checksum",
               "meta": {
-                "fieldId": "semantic.concept_schemes.source_sha256"
+                "fieldId": "semantic.concept_schemes.source_sha256",
+                "key": {
+                  "role": "integrity_digest"
+                }
               },
               "name": "source_sha256"
             },
@@ -435,6 +486,9 @@
                   "targetFields": [
                     "id"
                   ]
+                },
+                "key": {
+                  "role": "logical_id"
                 }
               },
               "name": "id"
@@ -451,6 +505,9 @@
                   "targetFields": [
                     "id"
                   ]
+                },
+                "key": {
+                  "role": "logical_id"
                 }
               },
               "name": "scheme_id"
@@ -467,6 +524,9 @@
                   "targetFields": [
                     "id"
                   ]
+                },
+                "key": {
+                  "role": "logical_id"
                 }
               },
               "name": "parent_id"
@@ -483,6 +543,9 @@
                   "targetFields": [
                     "id"
                   ]
+                },
+                "key": {
+                  "role": "logical_id"
                 }
               },
               "name": "replacement_id"
@@ -519,6 +582,9 @@
                   "targetFields": [
                     "id"
                   ]
+                },
+                "key": {
+                  "role": "logical_id"
                 }
               },
               "name": "id"
@@ -552,6 +618,9 @@
                   "targetFields": [
                     "id"
                   ]
+                },
+                "key": {
+                  "role": "logical_id"
                 }
               },
               "name": "condition_set_id"
@@ -568,6 +637,9 @@
                   "targetFields": [
                     "id"
                   ]
+                },
+                "key": {
+                  "role": "logical_id"
                 }
               },
               "name": "attribute_id"
@@ -582,7 +654,10 @@
             {
               "description": "Original unit identifier",
               "meta": {
-                "fieldId": "semantic.condition_values.unit"
+                "fieldId": "semantic.condition_values.unit",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "unit"
             }
@@ -618,6 +693,9 @@
                   "targetFields": [
                     "id"
                   ]
+                },
+                "key": {
+                  "role": "logical_id"
                 }
               },
               "name": "id"
@@ -634,6 +712,9 @@
                   "targetFields": [
                     "id"
                   ]
+                },
+                "key": {
+                  "role": "logical_id"
                 }
               },
               "name": "parent_id"
@@ -668,6 +749,9 @@
                   "targetFields": [
                     "id"
                   ]
+                },
+                "key": {
+                  "role": "logical_id"
                 }
               },
               "name": "id"
@@ -675,7 +759,11 @@
             {
               "description": "KN object reference resolved by caller",
               "meta": {
-                "fieldId": "semantic.entity_tags.entity_id"
+                "fieldId": "semantic.entity_tags.entity_id",
+                "key": {
+                  "role": "opaque_id",
+                  "unlinked": "other_contract"
+                }
               },
               "name": "entity_id"
             },
@@ -691,6 +779,9 @@
                   "targetFields": [
                     "id"
                   ]
+                },
+                "key": {
+                  "role": "logical_id"
                 }
               },
               "name": "concept_id"
@@ -705,7 +796,10 @@
             {
               "description": "Evidence reference resolved by caller",
               "meta": {
-                "fieldId": "semantic.entity_tags.evidence_id"
+                "fieldId": "semantic.entity_tags.evidence_id",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "evidence_id"
             },
@@ -773,6 +867,9 @@
                   "targetFields": [
                     "id"
                   ]
+                },
+                "key": {
+                  "role": "logical_id"
                 }
               },
               "name": "term_id"
@@ -780,7 +877,10 @@
             {
               "description": "BCP 47 language tag",
               "meta": {
-                "fieldId": "semantic.labels.locale"
+                "fieldId": "semantic.labels.locale",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "locale"
             },
@@ -808,7 +908,10 @@
             {
               "description": "Durable terminology review reference for derived text",
               "meta": {
-                "fieldId": "semantic.labels.review_reference"
+                "fieldId": "semantic.labels.review_reference",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "review_reference"
             },
@@ -854,6 +957,9 @@
                   "targetFields": [
                     "id"
                   ]
+                },
+                "key": {
+                  "role": "logical_id"
                 }
               },
               "name": "namespace_id"
@@ -861,7 +967,10 @@
             {
               "description": "BCP 47 language tag",
               "meta": {
-                "fieldId": "semantic.namespace_labels.locale"
+                "fieldId": "semantic.namespace_labels.locale",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "locale"
             },
@@ -875,7 +984,10 @@
             {
               "description": "Durable terminology review reference for derived text",
               "meta": {
-                "fieldId": "semantic.namespace_labels.review_reference"
+                "fieldId": "semantic.namespace_labels.review_reference",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "review_reference"
             },
@@ -910,21 +1022,30 @@
             {
               "description": "Domain-qualified namespace",
               "meta": {
-                "fieldId": "semantic.namespaces.id"
+                "fieldId": "semantic.namespaces.id",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "id"
             },
             {
               "description": "Domain identifier",
               "meta": {
-                "fieldId": "semantic.namespaces.domain"
+                "fieldId": "semantic.namespaces.domain",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "domain"
             },
             {
               "description": "Scheme or edition namespace code",
               "meta": {
-                "fieldId": "semantic.namespaces.code"
+                "fieldId": "semantic.namespaces.code",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "code"
             },
@@ -978,6 +1099,9 @@
                   "targetFields": [
                     "id"
                   ]
+                },
+                "key": {
+                  "role": "logical_id"
                 }
               },
               "name": "profile_id"
@@ -994,6 +1118,9 @@
                   "targetFields": [
                     "id"
                   ]
+                },
+                "key": {
+                  "role": "logical_id"
                 }
               },
               "name": "attribute_id"
@@ -1036,6 +1163,9 @@
                   "targetFields": [
                     "id"
                   ]
+                },
+                "key": {
+                  "role": "logical_id"
                 }
               },
               "name": "id"
@@ -1052,6 +1182,9 @@
                   "targetFields": [
                     "id"
                   ]
+                },
+                "key": {
+                  "role": "logical_id"
                 }
               },
               "name": "source_class_id"
@@ -1068,6 +1201,9 @@
                   "targetFields": [
                     "id"
                   ]
+                },
+                "key": {
+                  "role": "logical_id"
                 }
               },
               "name": "target_class_id"
@@ -1139,6 +1275,9 @@
                   "targetFields": [
                     "id"
                   ]
+                },
+                "key": {
+                  "role": "logical_id"
                 }
               },
               "name": "rubric_id"
@@ -1155,6 +1294,9 @@
                   "targetFields": [
                     "id"
                   ]
+                },
+                "key": {
+                  "role": "logical_id"
                 }
               },
               "name": "attribute_id"
@@ -1209,6 +1351,9 @@
                   "targetFields": [
                     "id"
                   ]
+                },
+                "key": {
+                  "role": "logical_id"
                 }
               },
               "name": "id"
@@ -1225,6 +1370,9 @@
                   "targetFields": [
                     "id"
                   ]
+                },
+                "key": {
+                  "role": "logical_id"
                 }
               },
               "name": "profile_id"
@@ -1250,7 +1398,10 @@
             {
               "description": "Namespace plus native code",
               "meta": {
-                "fieldId": "semantic.terms.id"
+                "fieldId": "semantic.terms.id",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "id"
             },
@@ -1266,6 +1417,9 @@
                   "targetFields": [
                     "id"
                   ]
+                },
+                "key": {
+                  "role": "logical_id"
                 }
               },
               "name": "namespace_id"
@@ -1273,7 +1427,10 @@
             {
               "description": "Original string code, including leading zeroes",
               "meta": {
-                "fieldId": "semantic.terms.code"
+                "fieldId": "semantic.terms.code",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "code"
             },

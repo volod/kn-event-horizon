@@ -12,7 +12,8 @@ from pydantic import model_validator
 from kn.evidence.records import CLAIM_REFERENCE, Record
 from kn.evidence.vocabulary import TranslationMethod
 from kn.i18n.data import SelectedText, SourceText, TextVariant, select_text
-from kn.review.model import Digest, Instant, Text
+from kn.keys.registry import Digest
+from kn.review.model import Instant, Text
 
 
 class Translation(Record):

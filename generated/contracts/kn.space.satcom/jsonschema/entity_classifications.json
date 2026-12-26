@@ -29,6 +29,9 @@
             "import_id",
             "class_id"
           ]
+        },
+        "key": {
+          "role": "native_id"
         }
       }
     },
@@ -46,6 +49,9 @@
             "import_id",
             "entity_id"
           ]
+        },
+        "key": {
+          "role": "native_id"
         }
       }
     },
@@ -61,6 +67,9 @@
           "targetFields": [
             "import_id"
           ]
+        },
+        "key": {
+          "role": "integrity_digest"
         }
       }
     }

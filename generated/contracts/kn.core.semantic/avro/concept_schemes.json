@@ -11,6 +11,9 @@
           "targetFields": [
             "id"
           ]
+        },
+        "key": {
+          "role": "logical_id"
         }
       },
       "kn.fieldId": "semantic.concept_schemes.id",
@@ -71,7 +74,10 @@
     {
       "default": null,
       "kn.extensions": {
-        "fieldId": "semantic.concept_schemes.source_sha256"
+        "fieldId": "semantic.concept_schemes.source_sha256",
+        "key": {
+          "role": "integrity_digest"
+        }
       },
       "kn.fieldId": "semantic.concept_schemes.source_sha256",
       "name": "source_sha256",
@@ -101,7 +107,7 @@
       "type": "string"
     }
   ],
-  "kn.contractDigest": "0fb9971b4b55742d2c3855f206bc7a8e25de93ea6beb0ba9be80f6c17e566944",
+  "kn.contractDigest": "df9f6ac527221eb98e41ce7ade8f56898c3dbce6e3144b6620ad022ba7422c15",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

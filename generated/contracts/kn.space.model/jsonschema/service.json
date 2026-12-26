@@ -59,13 +59,19 @@
     "fact_digest": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.service.fact_digest"
+        "fieldId": "space.service.fact_digest",
+        "key": {
+          "role": "version_digest"
+        }
       }
     },
     "kn_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.service.kn_id"
+        "fieldId": "space.service.kn_id",
+        "key": {
+          "role": "opaque_id"
+        }
       }
     },
     "lifecycle": {
@@ -163,6 +169,10 @@
           "type": "string",
           "x-kn": {
             "fieldId": "space.service.provider_kn_id",
+            "key": {
+              "role": "opaque_id",
+              "unlinked": "projection"
+            },
             "updatePolicy": {
               "emptyValueHandling": "review",
               "freshnessSeconds": 0,

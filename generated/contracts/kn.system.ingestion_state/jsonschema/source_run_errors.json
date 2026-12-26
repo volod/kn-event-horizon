@@ -30,7 +30,10 @@
     "cursor_namespace": {
       "type": "string",
       "x-kn": {
-        "fieldId": "system.source_run_errors.cursor_namespace"
+        "fieldId": "system.source_run_errors.cursor_namespace",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "error_code": {
@@ -80,19 +83,28 @@
     "run_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "system.source_run_errors.run_id"
+        "fieldId": "system.source_run_errors.run_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "scope": {
       "type": "string",
       "x-kn": {
-        "fieldId": "system.source_run_errors.scope"
+        "fieldId": "system.source_run_errors.scope",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "source_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "system.source_run_errors.source_id"
+        "fieldId": "system.source_run_errors.source_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     }
   },

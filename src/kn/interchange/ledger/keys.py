@@ -1,7 +1,8 @@
 """Deterministic ledger ids. The same natural key always yields the same digest."""
 
-import hashlib
 from collections.abc import Sequence
+
+from kn_ontology.keys import text_digest, version_digest
 
 from kn.contracts.model import canonical
 from kn.interchange.ledger.model import (
@@ -16,7 +17,7 @@ from kn.interchange.ledger.model import (
 
 def digest(payload: object) -> str:
     """SHA-256 of canonical JSON."""
-    return hashlib.sha256(canonical(payload).encode("ascii")).hexdigest()
+    return version_digest(payload)
 
 
 def value_text(value: object) -> str:
@@ -26,7 +27,7 @@ def value_text(value: object) -> str:
 
 def value_hash(text: str) -> str:
     """SHA-256 of the stored canonical JSON bytes."""
-    return hashlib.sha256(text.encode("ascii")).hexdigest()
+    return text_digest(text)
 
 
 def binding_id(binding: Binding) -> str:

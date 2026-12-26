@@ -5,7 +5,18 @@
     "candidates_json": {
       "type": "string",
       "x-kn": {
-        "fieldId": "evidence.review_items.candidates_json"
+        "fieldId": "evidence.review_items.candidates_json",
+        "nestedKeys": [
+          {
+            "kinds": [
+              "claim",
+              "bookproposal",
+              "xcandidate"
+            ],
+            "path": "/*",
+            "role": "content_key"
+          }
+        ]
       }
     },
     "fact_key": {
@@ -13,7 +24,14 @@
         {
           "type": "string",
           "x-kn": {
-            "fieldId": "evidence.review_items.fact_key"
+            "fieldId": "evidence.review_items.fact_key",
+            "key": {
+              "kinds": [
+                "fact"
+              ],
+              "role": "content_key",
+              "unlinked": "versioned"
+            }
           }
         },
         {
@@ -26,7 +44,10 @@
         {
           "type": "string",
           "x-kn": {
-            "fieldId": "evidence.review_items.field_id"
+            "fieldId": "evidence.review_items.field_id",
+            "key": {
+              "role": "logical_id"
+            }
           }
         },
         {
@@ -37,7 +58,13 @@
     "item_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "evidence.review_items.item_id"
+        "fieldId": "evidence.review_items.item_id",
+        "key": {
+          "kinds": [
+            "reviewitem"
+          ],
+          "role": "content_key"
+        }
       }
     },
     "kind": {
@@ -73,7 +100,11 @@
         {
           "type": "string",
           "x-kn": {
-            "fieldId": "evidence.review_items.kn_id"
+            "fieldId": "evidence.review_items.kn_id",
+            "key": {
+              "role": "opaque_id",
+              "unlinked": "other_contract"
+            }
           }
         },
         {
@@ -92,7 +123,10 @@
     "opened_by": {
       "type": "string",
       "x-kn": {
-        "fieldId": "evidence.review_items.opened_by"
+        "fieldId": "evidence.review_items.opened_by",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "reason_code": {

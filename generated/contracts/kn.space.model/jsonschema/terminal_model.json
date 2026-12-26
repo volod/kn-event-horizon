@@ -204,13 +204,19 @@
     "fact_digest": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.terminal_model.fact_digest"
+        "fieldId": "space.terminal_model.fact_digest",
+        "key": {
+          "role": "version_digest"
+        }
       }
     },
     "kn_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.terminal_model.kn_id"
+        "fieldId": "space.terminal_model.kn_id",
+        "key": {
+          "role": "opaque_id"
+        }
       }
     },
     "lifecycle": {
@@ -246,6 +252,10 @@
           "type": "string",
           "x-kn": {
             "fieldId": "space.terminal_model.manufacturer_kn_id",
+            "key": {
+              "role": "opaque_id",
+              "unlinked": "projection"
+            },
             "updatePolicy": {
               "emptyValueHandling": "review",
               "freshnessSeconds": 0,
@@ -387,6 +397,9 @@
           "type": "string",
           "x-kn": {
             "fieldId": "space.terminal_model.model_or_mpn",
+            "key": {
+              "role": "native_id"
+            },
             "updatePolicy": {
               "emptyValueHandling": "review",
               "freshnessSeconds": 0,

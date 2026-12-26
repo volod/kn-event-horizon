@@ -193,7 +193,13 @@
     "assertion_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "evidence.relation_assertions.assertion_id"
+        "fieldId": "evidence.relation_assertions.assertion_id",
+        "key": {
+          "kinds": [
+            "assertion"
+          ],
+          "role": "content_key"
+        }
       }
     },
     "close_reason": {
@@ -239,7 +245,10 @@
         {
           "type": "string",
           "x-kn": {
-            "fieldId": "evidence.relation_assertions.decision_ref"
+            "fieldId": "evidence.relation_assertions.decision_ref",
+            "key": {
+              "role": "logical_id"
+            }
           }
         },
         {
@@ -250,7 +259,11 @@
     "object_kn_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "evidence.relation_assertions.object_kn_id"
+        "fieldId": "evidence.relation_assertions.object_kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "other_contract"
+        }
       }
     },
     "opened_at": {
@@ -273,25 +286,42 @@
           "targetFields": [
             "claim_key"
           ]
+        },
+        "key": {
+          "kinds": [
+            "claim"
+          ],
+          "role": "content_key"
         }
       }
     },
     "qualifiers_json": {
       "type": "string",
       "x-kn": {
-        "fieldId": "evidence.relation_assertions.qualifiers_json"
+        "fieldId": "evidence.relation_assertions.qualifiers_json",
+        "nestedKeys": []
       }
     },
     "relation_key": {
       "type": "string",
       "x-kn": {
-        "fieldId": "evidence.relation_assertions.relation_key"
+        "fieldId": "evidence.relation_assertions.relation_key",
+        "key": {
+          "kinds": [
+            "relation"
+          ],
+          "repeats": true,
+          "role": "content_key"
+        }
       }
     },
     "relation_type": {
       "type": "string",
       "x-kn": {
-        "fieldId": "evidence.relation_assertions.relation_type"
+        "fieldId": "evidence.relation_assertions.relation_type",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "review_state": {
@@ -315,7 +345,11 @@
     "subject_kn_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "evidence.relation_assertions.subject_kn_id"
+        "fieldId": "evidence.relation_assertions.subject_kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "other_contract"
+        }
       }
     },
     "valid_from": {

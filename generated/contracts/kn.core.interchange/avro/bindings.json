@@ -2,7 +2,13 @@
   "fields": [
     {
       "kn.extensions": {
-        "fieldId": "interchange.bindings.binding_id"
+        "fieldId": "interchange.bindings.binding_id",
+        "key": {
+          "kinds": [
+            "xbinding"
+          ],
+          "role": "content_key"
+        }
       },
       "kn.fieldId": "interchange.bindings.binding_id",
       "name": "binding_id",
@@ -10,7 +16,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "interchange.bindings.counterpart_id"
+        "fieldId": "interchange.bindings.counterpart_id",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "interchange.bindings.counterpart_id",
       "name": "counterpart_id",
@@ -18,7 +27,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "interchange.bindings.resource"
+        "fieldId": "interchange.bindings.resource",
+        "key": {
+          "role": "native_id"
+        }
       },
       "kn.fieldId": "interchange.bindings.resource",
       "name": "resource",
@@ -26,7 +38,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "interchange.bindings.class_id"
+        "fieldId": "interchange.bindings.class_id",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "interchange.bindings.class_id",
       "name": "class_id",
@@ -34,7 +49,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "interchange.bindings.counterpart_key"
+        "fieldId": "interchange.bindings.counterpart_key",
+        "key": {
+          "role": "native_id"
+        }
       },
       "kn.fieldId": "interchange.bindings.counterpart_key",
       "name": "counterpart_key",
@@ -42,7 +60,11 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "interchange.bindings.kn_id"
+        "fieldId": "interchange.bindings.kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "other_contract"
+        }
       },
       "kn.fieldId": "interchange.bindings.kn_id",
       "name": "kn_id",
@@ -104,7 +126,11 @@
     {
       "default": null,
       "kn.extensions": {
-        "fieldId": "interchange.bindings.redirect_kn_id"
+        "fieldId": "interchange.bindings.redirect_kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "other_contract"
+        }
       },
       "kn.fieldId": "interchange.bindings.redirect_kn_id",
       "name": "redirect_kn_id",
@@ -145,7 +171,17 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "interchange.bindings.claim_key"
+        "fieldId": "interchange.bindings.claim_key",
+        "key": {
+          "kinds": [
+            "claim",
+            "srcrecord",
+            "xobject",
+            "xplan"
+          ],
+          "role": "content_key",
+          "unlinked": "other_producer"
+        }
       },
       "kn.fieldId": "interchange.bindings.claim_key",
       "name": "claim_key",
@@ -187,7 +223,7 @@
       "type": "string"
     }
   ],
-  "kn.contractDigest": "b2ad0157e027e62b176978b95fdc158d0f037139b0467c155e779374e249a501",
+  "kn.contractDigest": "a4484d3045a68840c03c1b18da88b5d7bab560102102c55b72ffd5217d8f217f",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

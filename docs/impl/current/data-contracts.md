@@ -104,6 +104,13 @@ Normal upgrades and the explicit development rebuild both run the Alembic baseli
 contracts' SQLAlchemy metadata. No SQL text reaches the database:
 schema objects come from SQLAlchemy metadata, and the platform policy from typed statements.
 
+## Keys and identity roles
+
+Each key, digest and identifier column declares its role, its registered kind and its target, and
+`kn contract lint` names a column that does not. kn-ontology `3.1.0` owns every key form. The
+[key reference](data-contracts/keys.md) describes the registry of 53 KN kinds, the roles, the native
+forms that the compiler can generate, and the inventory of the derivations that adoption replaces.
+
 ## Human verification metadata
 
 The [shared human verification protocol](evidence-model.md) adds a registered decision-log contract

@@ -6,7 +6,8 @@ from uuid import UUID
 
 from pydantic import AfterValidator, Field, model_validator
 
-from kn.review.model import Digest, Frozen, Instant, Text, digest
+from kn.keys.registry import Digest
+from kn.review.model import Frozen, Instant, Text, digest
 
 Authority = Literal["authoritative", "source_qualified", "weak"]
 Method = Literal["authoritative_key", "existing_link", "scored_match", "review_decision", "minted"]

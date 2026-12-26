@@ -5,13 +5,19 @@
     "class_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.satcom.classifications.class_id"
+        "fieldId": "space.satcom.classifications.class_id",
+        "key": {
+          "role": "native_id"
+        }
       }
     },
     "code": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.satcom.classifications.code"
+        "fieldId": "space.satcom.classifications.code",
+        "key": {
+          "role": "native_id"
+        }
       }
     },
     "definition_uk": {
@@ -39,6 +45,9 @@
           "targetFields": [
             "import_id"
           ]
+        },
+        "key": {
+          "role": "integrity_digest"
         }
       }
     },
@@ -97,6 +106,9 @@
                 "import_id",
                 "class_id"
               ]
+            },
+            "key": {
+              "role": "native_id"
             }
           }
         },

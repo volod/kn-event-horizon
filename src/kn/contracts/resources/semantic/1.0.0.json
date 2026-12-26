@@ -28,6 +28,12 @@
             {
               "property": "kn.fieldId",
               "value": "semantic.namespaces.id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -41,6 +47,12 @@
             {
               "property": "kn.fieldId",
               "value": "semantic.namespaces.domain"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -54,6 +66,12 @@
             {
               "property": "kn.fieldId",
               "value": "semantic.namespaces.code"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -121,6 +139,12 @@
               "value": "semantic.namespace_labels.namespace_id"
             },
             {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
+            },
+            {
               "property": "kn.foreignKey",
               "value": {
                 "table": "namespaces",
@@ -144,6 +168,12 @@
             {
               "property": "kn.fieldId",
               "value": "semantic.namespace_labels.locale"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -170,6 +200,12 @@
             {
               "property": "kn.fieldId",
               "value": "semantic.namespace_labels.review_reference"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -222,6 +258,12 @@
             {
               "property": "kn.fieldId",
               "value": "semantic.terms.id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -235,6 +277,12 @@
             {
               "property": "kn.fieldId",
               "value": "semantic.terms.namespace_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             },
             {
               "property": "kn.foreignKey",
@@ -260,6 +308,12 @@
             {
               "property": "kn.fieldId",
               "value": "semantic.terms.code"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -379,6 +433,12 @@
               "value": "semantic.labels.term_id"
             },
             {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
+            },
+            {
               "property": "kn.foreignKey",
               "value": {
                 "table": "terms",
@@ -402,6 +462,12 @@
             {
               "property": "kn.fieldId",
               "value": "semantic.labels.locale"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -454,6 +520,12 @@
             {
               "property": "kn.fieldId",
               "value": "semantic.labels.review_reference"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -510,6 +582,12 @@
               "value": "semantic.alternative_labels.term_id"
             },
             {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
+            },
+            {
               "property": "kn.foreignKey",
               "value": {
                 "table": "terms",
@@ -533,6 +611,12 @@
             {
               "property": "kn.fieldId",
               "value": "semantic.alternative_labels.locale"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -546,6 +630,12 @@
             {
               "property": "kn.fieldId",
               "value": "semantic.alternative_labels.label"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -559,6 +649,12 @@
             {
               "property": "kn.fieldId",
               "value": "semantic.alternative_labels.review_reference"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -613,6 +709,12 @@
               "value": "semantic.entity_classes.id"
             },
             {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
+            },
+            {
               "property": "kn.foreignKey",
               "value": {
                 "table": "terms",
@@ -636,6 +738,12 @@
             {
               "property": "kn.fieldId",
               "value": "semantic.entity_classes.parent_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             },
             {
               "property": "kn.foreignKey",
@@ -686,6 +794,12 @@
               "value": "semantic.relation_types.id"
             },
             {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
+            },
+            {
               "property": "kn.foreignKey",
               "value": {
                 "table": "terms",
@@ -711,6 +825,12 @@
               "value": "semantic.relation_types.source_class_id"
             },
             {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
+            },
+            {
               "property": "kn.foreignKey",
               "value": {
                 "table": "entity_classes",
@@ -734,6 +854,12 @@
             {
               "property": "kn.fieldId",
               "value": "semantic.relation_types.target_class_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             },
             {
               "property": "kn.foreignKey",
@@ -845,6 +971,12 @@
               "value": "semantic.concept_schemes.id"
             },
             {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
+            },
+            {
               "property": "kn.foreignKey",
               "value": {
                 "table": "terms",
@@ -930,6 +1062,12 @@
             {
               "property": "kn.fieldId",
               "value": "semantic.concept_schemes.source_sha256"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "integrity_digest"
+              }
             }
           ]
         },
@@ -1007,6 +1145,12 @@
               "value": "semantic.concepts.id"
             },
             {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
+            },
+            {
               "property": "kn.foreignKey",
               "value": {
                 "table": "terms",
@@ -1030,6 +1174,12 @@
             {
               "property": "kn.fieldId",
               "value": "semantic.concepts.scheme_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             },
             {
               "property": "kn.foreignKey",
@@ -1057,6 +1207,12 @@
               "value": "semantic.concepts.parent_id"
             },
             {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
+            },
+            {
               "property": "kn.foreignKey",
               "value": {
                 "table": "concepts",
@@ -1080,6 +1236,12 @@
             {
               "property": "kn.fieldId",
               "value": "semantic.concepts.replacement_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             },
             {
               "property": "kn.foreignKey",
@@ -1132,6 +1294,12 @@
               "value": "semantic.concept_mappings.id"
             },
             {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
+            },
+            {
               "property": "kn.foreignKey",
               "value": {
                 "table": "terms",
@@ -1157,6 +1325,12 @@
               "value": "semantic.concept_mappings.source_id"
             },
             {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
+            },
+            {
               "property": "kn.foreignKey",
               "value": {
                 "table": "concepts",
@@ -1180,6 +1354,12 @@
             {
               "property": "kn.fieldId",
               "value": "semantic.concept_mappings.target_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             },
             {
               "property": "kn.foreignKey",
@@ -1242,6 +1422,12 @@
             {
               "property": "kn.fieldId",
               "value": "semantic.concept_mappings.evidence_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         }
@@ -1284,6 +1470,12 @@
               "value": "semantic.entity_tags.id"
             },
             {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
+            },
+            {
               "property": "kn.foreignKey",
               "value": {
                 "table": "terms",
@@ -1307,6 +1499,13 @@
             {
               "property": "kn.fieldId",
               "value": "semantic.entity_tags.entity_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "other_contract"
+              }
             }
           ]
         },
@@ -1320,6 +1519,12 @@
             {
               "property": "kn.fieldId",
               "value": "semantic.entity_tags.concept_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             },
             {
               "property": "kn.foreignKey",
@@ -1358,6 +1563,12 @@
             {
               "property": "kn.fieldId",
               "value": "semantic.entity_tags.evidence_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -1451,6 +1662,12 @@
               "value": "semantic.attribute_definitions.id"
             },
             {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
+            },
+            {
               "property": "kn.foreignKey",
               "value": {
                 "table": "terms",
@@ -1474,6 +1691,12 @@
             {
               "property": "kn.fieldId",
               "value": "semantic.attribute_definitions.entity_class_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             },
             {
               "property": "kn.foreignKey",
@@ -1523,6 +1746,12 @@
             {
               "property": "kn.fieldId",
               "value": "semantic.attribute_definitions.unit"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -1536,6 +1765,12 @@
             {
               "property": "kn.fieldId",
               "value": "semantic.attribute_definitions.quantity_type"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         }
@@ -1575,6 +1810,12 @@
             {
               "property": "kn.fieldId",
               "value": "semantic.condition_sets.id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             },
             {
               "property": "kn.foreignKey",
@@ -1624,6 +1865,12 @@
               "value": "semantic.condition_values.condition_set_id"
             },
             {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
+            },
+            {
               "property": "kn.foreignKey",
               "value": {
                 "table": "condition_sets",
@@ -1647,6 +1894,12 @@
             {
               "property": "kn.fieldId",
               "value": "semantic.condition_values.attribute_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             },
             {
               "property": "kn.foreignKey",
@@ -1685,6 +1938,12 @@
             {
               "property": "kn.fieldId",
               "value": "semantic.condition_values.unit"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         }
@@ -1725,6 +1984,12 @@
               "value": "semantic.comparison_profiles.id"
             },
             {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
+            },
+            {
               "property": "kn.foreignKey",
               "value": {
                 "table": "terms",
@@ -1750,6 +2015,12 @@
               "value": "semantic.comparison_profiles.entity_class_id"
             },
             {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
+            },
+            {
               "property": "kn.foreignKey",
               "value": {
                 "table": "entity_classes",
@@ -1773,6 +2044,12 @@
             {
               "property": "kn.fieldId",
               "value": "semantic.comparison_profiles.condition_set_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             },
             {
               "property": "kn.foreignKey",
@@ -1824,6 +2101,12 @@
               "value": "semantic.profile_attributes.profile_id"
             },
             {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
+            },
+            {
               "property": "kn.foreignKey",
               "value": {
                 "table": "comparison_profiles",
@@ -1847,6 +2130,12 @@
             {
               "property": "kn.fieldId",
               "value": "semantic.profile_attributes.attribute_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             },
             {
               "property": "kn.foreignKey",
@@ -1911,6 +2200,12 @@
               "value": "semantic.rubrics.id"
             },
             {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
+            },
+            {
               "property": "kn.foreignKey",
               "value": {
                 "table": "terms",
@@ -1934,6 +2229,12 @@
             {
               "property": "kn.fieldId",
               "value": "semantic.rubrics.profile_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             },
             {
               "property": "kn.foreignKey",
@@ -1984,6 +2285,12 @@
               "value": "semantic.rubric_criteria.rubric_id"
             },
             {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
+            },
+            {
               "property": "kn.foreignKey",
               "value": {
                 "table": "rubrics",
@@ -2007,6 +2314,12 @@
             {
               "property": "kn.fieldId",
               "value": "semantic.rubric_criteria.attribute_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             },
             {
               "property": "kn.foreignKey",

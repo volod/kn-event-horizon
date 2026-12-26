@@ -4,7 +4,8 @@ import json
 from typing import Any
 
 from kn.contracts.diagnostics import ContractError, Location
-from kn.contracts.model import Field, Table
+from kn.contracts.key_owners import owned_keys
+from kn.contracts.model import Contract, Field, Table
 from kn.contracts.names import (
     IDENTIFIER,
     check_name,
@@ -12,12 +13,15 @@ from kn.contracts.names import (
     presence_name,
     primary_key_name,
     table_references,
+    unique_name,
 )
+from kn.keys.forms import KIND_ROLES
 
 UNIQUE_METHOD = "btree"
 GEOMETRY_CHECK = "geometry"
 ENUM_CHECK = "enum"
 PRECISION_CHECK = "precision"
+KEY_CHECK = "key"
 EXACTLY_ONE = "exactly_one"
 
 
@@ -32,6 +36,9 @@ def check_kinds(field: Field) -> tuple[str, ...]:
         kinds.append(ENUM_CHECK)
     if field.partial_date:
         kinds.append(PRECISION_CHECK)
+    # Lint admits a physical type only for the native form of a key or digest.
+    if field.physical_type:
+        kinds.append(KEY_CHECK)
     return tuple(kinds)
 
 
@@ -53,20 +60,71 @@ def column_names(table: Table, refs: list[str], path: Location = ()) -> list[str
     return result
 
 
-def relation_names(tables: tuple[Table, ...]) -> list[str]:
-    """Tables and indexes, including primary key indexes, which share one namespace per schema."""
+def owned_fields(owner: str, table: Table) -> tuple[Field, ...]:
+    """The content and operation keys that `owner`, a `<contract>/<table>`, derives for its rows."""
+    keys = {
+        field.name: key["kinds"]
+        for field in table.fields
+        if (key := extensions(field).get("key")) and key["role"] in KIND_ROLES
+    }
+    owned = owned_keys(
+        owner,
+        keys,
+        primary=table.primary_key,
+        linked={name for item in table_references(table) for name in item.fields},
+        unique=_singly_unique(table),
+    )
+    return tuple(field for field in table.fields if field.name in owned)
+
+
+def _singly_unique(table: Table) -> set[str]:
+    """Columns that a complete unique index covers alone; a partial index leaves rows out."""
+    covered = {
+        index["fields"][0]
+        for index in extensions(table).get("index", [])
+        if index["unique"] and "whereNull" not in index and len(index["fields"]) == 1
+    }
+    return {field.name for field in table.fields if {field.name, field.field_id} & covered}
+
+
+def unique_keys(owner: str, table: Table) -> tuple[Field, ...]:
+    """Keys that this table derives apart from its primary key, one row each.
+
+    A writer names such a key in `ON CONFLICT`, so its constraint is never deferrable. A key that a
+    complete unique index already covers, or that several rows share, needs none.
+    """
+    covered = _singly_unique(table)
+    return tuple(
+        field
+        for field in owned_fields(owner, table)
+        if field.name not in covered
+        and "repeats" not in extensions(field)["key"]
+        and table.primary_key != (field.name,)
+    )
+
+
+def relation_names(contract: Contract) -> list[str]:
+    """Tables and indexes, with those of primary and unique keys, share one namespace per schema."""
+    tables = contract.tables
     names = [name for table in tables for name in (table.name, primary_key_name(table))]
+    names.extend(
+        unique_name(table, field)
+        for table in tables
+        for field in unique_keys(f"{contract.contract_id}/{table.name}", table)
+    )
     names.extend(index["name"] for table in tables for index in extensions(table).get("index", []))
     return names
 
 
-def validate_physical(tables: tuple[Table, ...]) -> None:
+def validate_physical(contract_id: str, tables: tuple[Table, ...]) -> None:
     """Fail closed for combinations PostgreSQL cannot implement without more intent."""
     # Tables and indexes, including primary key indexes, share one namespace per schema.
     relations: dict[str, Location] = {}
     for number, table in enumerate(tables):
         _unique(relations, table.name, ("schema", number, "name"))
         _unique(relations, primary_key_name(table), ("schema", number, "name"))
+        for field in unique_keys(f"{contract_id}/{table.name}", table):
+            _unique(relations, unique_name(table, field), ("schema", number, "name"))
     for number, table in enumerate(tables):
         path: Location = ("schema", number)
         meta = extensions(table)

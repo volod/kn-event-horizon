@@ -11,7 +11,10 @@
     "contract_digest": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.satcom.satcom_imports.contract_digest"
+        "fieldId": "space.satcom.satcom_imports.contract_digest",
+        "key": {
+          "role": "integrity_digest"
+        }
       }
     },
     "contract_version": {
@@ -23,7 +26,10 @@
     "import_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.satcom.satcom_imports.import_id"
+        "fieldId": "space.satcom.satcom_imports.import_id",
+        "key": {
+          "role": "integrity_digest"
+        }
       }
     }
   },

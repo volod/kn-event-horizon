@@ -31,7 +31,8 @@ from kn.evidence.vocabulary import (
 )
 from kn.i18n.data import TextVariant
 from kn.identity.model import KnId
-from kn.review.model import Digest, Instant, Text
+from kn.keys.registry import Digest
+from kn.review.model import Instant, Text
 
 # userinfo with a password, as in scheme://user:secret@host; never stored.
 _CREDENTIALS = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*://[^/?#@]*:[^/?#@]*@")

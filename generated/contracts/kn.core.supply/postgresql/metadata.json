@@ -1,5 +1,5 @@
 {
-  "contract_digest": "4b93095413366d3df0dfa42a95c4db38f8c0d9f8ed6a19bec68099864351ec09",
+  "contract_digest": "856f4d5a3fe92d263e6458110bc114e7026ab6ffd493805d39529540f8eb951b",
   "contract_version": "1.0.0",
   "schema": "supply",
   "tables": {
@@ -131,7 +131,8 @@
       "partition_by": null,
       "primary_key": [
         "declaration_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "document_links": {
       "checks": [
@@ -211,7 +212,8 @@
       "partition_by": null,
       "primary_key": [
         "link_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "document_references": {
       "checks": [
@@ -347,7 +349,8 @@
       "partition_by": null,
       "primary_key": [
         "kn_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "leadtime_observations": {
       "checks": [
@@ -428,7 +431,8 @@
       "partition_by": null,
       "primary_key": [
         "leadtime_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "lifecycle_declarations": {
       "checks": [
@@ -559,7 +563,8 @@
       "partition_by": null,
       "primary_key": [
         "declaration_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "manufacturer_parts": {
       "checks": [
@@ -750,7 +755,8 @@
       "partition_by": null,
       "primary_key": [
         "kn_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "media_references": {
       "checks": [
@@ -852,7 +858,8 @@
       "partition_by": null,
       "primary_key": [
         "media_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "orderable_variants": {
       "checks": [],
@@ -939,7 +946,8 @@
       "partition_by": null,
       "primary_key": [
         "kn_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "organization_aliases": {
       "checks": [],
@@ -976,7 +984,8 @@
       "primary_key": [
         "kn_id",
         "alias"
-      ]
+      ],
+      "unique_keys": []
     },
     "organization_brands": {
       "checks": [],
@@ -1013,7 +1022,8 @@
       "primary_key": [
         "kn_id",
         "brand"
-      ]
+      ],
+      "unique_keys": []
     },
     "organization_control": {
       "checks": [
@@ -1113,7 +1123,8 @@
       "partition_by": null,
       "primary_key": [
         "control_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "organization_roles": {
       "checks": [
@@ -1155,7 +1166,8 @@
       "primary_key": [
         "kn_id",
         "role"
-      ]
+      ],
+      "unique_keys": []
     },
     "organization_tax_ids": {
       "checks": [],
@@ -1199,7 +1211,8 @@
         "kn_id",
         "jurisdiction",
         "tax_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "organizations": {
       "checks": [],
@@ -1276,7 +1289,8 @@
       "partition_by": null,
       "primary_key": [
         "kn_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "parameter_observations": {
       "checks": [
@@ -1437,7 +1451,8 @@
       "partition_by": null,
       "primary_key": [
         "observation_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "part_aliases": {
       "checks": [],
@@ -1474,7 +1489,8 @@
       "primary_key": [
         "kn_id",
         "alias"
-      ]
+      ],
+      "unique_keys": []
     },
     "price_observations": {
       "checks": [
@@ -1583,7 +1599,8 @@
       "partition_by": null,
       "primary_key": [
         "price_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "product_families": {
       "checks": [],
@@ -1625,7 +1642,8 @@
       "partition_by": null,
       "primary_key": [
         "kn_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "product_models": {
       "checks": [],
@@ -1673,7 +1691,8 @@
       "partition_by": null,
       "primary_key": [
         "kn_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "stock_observations": {
       "checks": [
@@ -1774,7 +1793,8 @@
       "partition_by": null,
       "primary_key": [
         "stock_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "substitute_relations": {
       "checks": [
@@ -1874,7 +1894,8 @@
       "partition_by": null,
       "primary_key": [
         "relation_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "supplier_offers": {
       "checks": [],
@@ -1988,7 +2009,8 @@
       "partition_by": null,
       "primary_key": [
         "kn_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "trade_declarations": {
       "checks": [
@@ -2091,7 +2113,8 @@
       "partition_by": null,
       "primary_key": [
         "declaration_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "vendor_categories": {
       "checks": [
@@ -2177,7 +2200,8 @@
       "partition_by": null,
       "primary_key": [
         "category_id"
-      ]
+      ],
+      "unique_keys": []
     }
   }
 }

@@ -1,5 +1,5 @@
 {
-  "contract_digest": "30574ce33df4be587e272e68d4644daa102e5df21ccc80bfc399980f2b2144d8",
+  "contract_digest": "3585135875a00f87eb115405d170fb87535a68ab4aca72a8a86ab6e03b9a01ff",
   "contract_version": "1.0.0",
   "schema": "identity",
   "tables": {
@@ -84,7 +84,8 @@
       "partition_by": null,
       "primary_key": [
         "attribute_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "change_sets": {
       "checks": [],
@@ -146,7 +147,8 @@
       "partition_by": null,
       "primary_key": [
         "change_set_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "identifiers": {
       "checks": [
@@ -240,7 +242,8 @@
       "partition_by": null,
       "primary_key": [
         "identifier_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "lifecycle_events": {
       "checks": [
@@ -338,7 +341,8 @@
       "partition_by": null,
       "primary_key": [
         "event_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "links": {
       "checks": [
@@ -487,7 +491,8 @@
       "partition_by": null,
       "primary_key": [
         "link_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "matches": {
       "checks": [
@@ -586,7 +591,8 @@
       "partition_by": null,
       "primary_key": [
         "match_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "objects": {
       "checks": [
@@ -699,7 +705,8 @@
       "partition_by": null,
       "primary_key": [
         "kn_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "redirects": {
       "checks": [],
@@ -747,7 +754,8 @@
       "primary_key": [
         "kn_id",
         "successor"
-      ]
+      ],
+      "unique_keys": []
     },
     "source_records": {
       "checks": [],
@@ -793,7 +801,8 @@
       "partition_by": null,
       "primary_key": [
         "record_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "source_versions": {
       "checks": [],
@@ -898,7 +907,8 @@
       "partition_by": null,
       "primary_key": [
         "version_id"
-      ]
+      ],
+      "unique_keys": []
     }
   }
 }

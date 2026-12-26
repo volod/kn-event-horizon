@@ -53,6 +53,12 @@
             {
               "property": "kn.fieldId",
               "value": "space.fixture.gauges.dataset_source_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -65,6 +71,12 @@
             {
               "property": "kn.fieldId",
               "value": "space.fixture.gauges.import_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "integrity_digest"
+              }
             }
           ]
         },
@@ -77,6 +89,12 @@
             {
               "property": "kn.fieldId",
               "value": "space.fixture.gauges.id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "native_id"
+              }
             }
           ]
         },

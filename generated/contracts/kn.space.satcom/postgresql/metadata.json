@@ -1,5 +1,5 @@
 {
-  "contract_digest": "da2abfeadfbdca862c6144358576422fa5b48dcf078aad6a28478f2a65187246",
+  "contract_digest": "1adab0c39f2234c49d8f5075eb28d3bc59fb2339b07d0c2d4fc6917d09583120",
   "contract_version": "1.0.0",
   "schema": "space",
   "tables": {
@@ -115,7 +115,8 @@
       "primary_key": [
         "import_id",
         "alias_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "classifications": {
       "checks": [],
@@ -207,7 +208,8 @@
       "primary_key": [
         "import_id",
         "class_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "compatibility": {
       "checks": [],
@@ -313,7 +315,8 @@
       "primary_key": [
         "import_id",
         "compatibility_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "constellations_programs": {
       "checks": [
@@ -546,7 +549,8 @@
       "primary_key": [
         "import_id",
         "program_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "countries": {
       "checks": [
@@ -612,7 +616,8 @@
       "primary_key": [
         "import_id",
         "country_iso2"
-      ]
+      ],
+      "unique_keys": []
     },
     "deployment_observations": {
       "checks": [
@@ -749,7 +754,8 @@
       "primary_key": [
         "import_id",
         "observation_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "enabling_devices_technologies": {
       "checks": [
@@ -899,7 +905,8 @@
       "primary_key": [
         "import_id",
         "tech_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "entity_classifications": {
       "checks": [],
@@ -975,7 +982,8 @@
         "import_id",
         "entity_id",
         "class_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "entity_registry": {
       "checks": [],
@@ -1024,7 +1032,8 @@
       "primary_key": [
         "import_id",
         "entity_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "evidence_claims": {
       "checks": [
@@ -1258,7 +1267,8 @@
       "primary_key": [
         "import_id",
         "claim_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "field_dictionary": {
       "checks": [],
@@ -1325,7 +1335,8 @@
       "primary_key": [
         "import_id",
         "field_key"
-      ]
+      ],
+      "unique_keys": []
     },
     "financial_observations": {
       "checks": [
@@ -1521,7 +1532,8 @@
       "primary_key": [
         "import_id",
         "fin_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "fx_rates": {
       "checks": [],
@@ -1601,7 +1613,8 @@
       "primary_key": [
         "import_id",
         "fx_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "ground_infrastructure": {
       "checks": [
@@ -1761,7 +1774,8 @@
       "primary_key": [
         "import_id",
         "ground_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "launch_configurations": {
       "checks": [
@@ -1895,7 +1909,8 @@
       "primary_key": [
         "import_id",
         "config_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "launch_events_contracts": {
       "checks": [
@@ -2102,7 +2117,8 @@
       "primary_key": [
         "import_id",
         "event_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "launch_vehicles": {
       "checks": [
@@ -2282,7 +2298,8 @@
       "primary_key": [
         "import_id",
         "lv_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "opportunity_evidence": {
       "checks": [],
@@ -2352,7 +2369,8 @@
         "import_id",
         "opportunity_id",
         "claim_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "organization_relationships": {
       "checks": [
@@ -2508,7 +2526,8 @@
       "primary_key": [
         "import_id",
         "relationship_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "organizations": {
       "checks": [
@@ -2646,7 +2665,8 @@
       "primary_key": [
         "import_id",
         "org_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "parameter_gaps": {
       "checks": [],
@@ -2732,7 +2752,8 @@
       "primary_key": [
         "import_id",
         "gap_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "partnerships_opportunities": {
       "checks": [
@@ -2885,7 +2906,8 @@
       "primary_key": [
         "import_id",
         "opportunity_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "program_organizations": {
       "checks": [
@@ -2986,7 +3008,8 @@
         "program_id",
         "org_id",
         "role"
-      ]
+      ],
+      "unique_keys": []
     },
     "satcom_files": {
       "checks": [],
@@ -3035,7 +3058,8 @@
       "primary_key": [
         "import_id",
         "path"
-      ]
+      ],
+      "unique_keys": []
     },
     "satcom_imports": {
       "checks": [],
@@ -3071,7 +3095,8 @@
       "partition_by": null,
       "primary_key": [
         "import_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "satcom_rows": {
       "checks": [],
@@ -3121,7 +3146,8 @@
         "import_id",
         "table_name",
         "row_number"
-      ]
+      ],
+      "unique_keys": []
     },
     "search_coverage": {
       "checks": [],
@@ -3200,7 +3226,8 @@
       "primary_key": [
         "import_id",
         "coverage_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "services_offerings": {
       "checks": [
@@ -3369,7 +3396,8 @@
       "primary_key": [
         "import_id",
         "service_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "sources": {
       "checks": [
@@ -3503,7 +3531,8 @@
       "primary_key": [
         "import_id",
         "source_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "spacecraft_models": {
       "checks": [
@@ -3673,7 +3702,8 @@
       "primary_key": [
         "import_id",
         "spacecraft_model_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "terminal_models": {
       "checks": [
@@ -4007,7 +4037,8 @@
       "primary_key": [
         "import_id",
         "terminal_id"
-      ]
+      ],
+      "unique_keys": []
     }
   }
 }

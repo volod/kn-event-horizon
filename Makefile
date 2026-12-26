@@ -346,6 +346,7 @@ quality-report: ## Report Python/shell files over the 250-line soft limit
 contract-check: ## Validate open contracts and check committed generated/ output byte for byte
 	@cd "$(PROJECT_ROOT)" && "$(VENV)/bin/kn" contract lint
 	@cd "$(PROJECT_ROOT)" && "$(VENV)/bin/kn" contract compile --check
+	@"$(PY)" -m kn.quality.key_derivations --root "$(PROJECT_ROOT)"
 
 contract-compile: ## Refresh the committed generated/contracts/ output for review
 	@cd "$(PROJECT_ROOT)" && "$(VENV)/bin/kn" contract compile

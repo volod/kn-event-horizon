@@ -2,7 +2,10 @@
   "fields": [
     {
       "kn.extensions": {
-        "fieldId": "system.source_catalogue.source_id"
+        "fieldId": "system.source_catalogue.source_id",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "system.source_catalogue.source_id",
       "name": "source_id",
@@ -24,7 +27,10 @@
     {
       "default": null,
       "kn.extensions": {
-        "fieldId": "system.source_catalogue.original_id"
+        "fieldId": "system.source_catalogue.original_id",
+        "key": {
+          "role": "native_id"
+        }
       },
       "kn.fieldId": "system.source_catalogue.original_id",
       "name": "original_id",
@@ -64,7 +70,8 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "system.source_catalogue.access_notes_json"
+        "fieldId": "system.source_catalogue.access_notes_json",
+        "nestedKeys": []
       },
       "kn.fieldId": "system.source_catalogue.access_notes_json",
       "name": "access_notes_json",
@@ -126,7 +133,10 @@
     {
       "default": null,
       "kn.extensions": {
-        "fieldId": "system.source_catalogue.proposal_sha256"
+        "fieldId": "system.source_catalogue.proposal_sha256",
+        "key": {
+          "role": "integrity_digest"
+        }
       },
       "kn.fieldId": "system.source_catalogue.proposal_sha256",
       "name": "proposal_sha256",
@@ -150,7 +160,8 @@
     {
       "default": null,
       "kn.extensions": {
-        "fieldId": "system.source_catalogue.proposal_values_json"
+        "fieldId": "system.source_catalogue.proposal_values_json",
+        "nestedKeys": []
       },
       "kn.fieldId": "system.source_catalogue.proposal_values_json",
       "name": "proposal_values_json",
@@ -162,7 +173,8 @@
     {
       "default": null,
       "kn.extensions": {
-        "fieldId": "system.source_catalogue.registration_json"
+        "fieldId": "system.source_catalogue.registration_json",
+        "nestedKeys": []
       },
       "kn.fieldId": "system.source_catalogue.registration_json",
       "name": "registration_json",
@@ -173,14 +185,15 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "system.source_catalogue.lifecycle_decisions_json"
+        "fieldId": "system.source_catalogue.lifecycle_decisions_json",
+        "nestedKeys": []
       },
       "kn.fieldId": "system.source_catalogue.lifecycle_decisions_json",
       "name": "lifecycle_decisions_json",
       "type": "string"
     }
   ],
-  "kn.contractDigest": "3f95478ced82bbd471a59b7451e1dbaabe21caf9a633809a402b2c84d75997af",
+  "kn.contractDigest": "54df73c00611ac9eda454afcfc2ce86281bb8cc2042e140e32213b48ce37c501",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

@@ -1,9 +1,10 @@
 """Shape checks for one ledger row. Cross-row rules live in `validate`."""
 
-import hashlib
 import json
 import re
 from datetime import datetime
+
+from kn_ontology.keys import text_digest
 
 from kn.contracts.diagnostics import ContractError, Location
 from kn.contracts.model import canonical
@@ -28,13 +29,13 @@ from kn.interchange.ledger.model import (
     ValueHash,
     Verification,
 )
-from kn.interchange.schema import KN_ID_PATTERN
 from kn.interchange.values import origin_problems
+from kn.keys.forms import KN_ID_PATTERN
+from kn.keys.registry import DIGEST_TEXT
 
 _VERSION = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
 _COUNTERPART = re.compile(r"^[a-z][a-z0-9-]{0,62}$")
 _TOKEN = re.compile(r"^[a-z][a-z0-9_-]{0,63}$")
-_HASH = re.compile(r"^[0-9a-f]{64}$")
 _KN = re.compile(KN_ID_PATTERN)
 _CREDENTIALS = frozenset({"authorization", "password", "secret", "token"})
 
@@ -83,7 +84,7 @@ def subject_id(value: str, path: Location) -> list[ContractError]:
 
 
 def digest(value: str, path: Location) -> list[ContractError]:
-    if _HASH.fullmatch(value) is None:
+    if DIGEST_TEXT.fullmatch(value) is None:
         return [problem(path, "hash", "use a SHA-256 hex digest")]
     return []
 
@@ -200,14 +201,13 @@ def _redirect_target(
 
 
 def _canonical(text: str, digest_value: str, path: Location) -> list[ContractError]:
-    if _HASH.fullmatch(digest_value) is None:
+    if DIGEST_TEXT.fullmatch(digest_value) is None:
         return []
     try:
         parsed = json.loads(text)
-        encoded = text.encode("ascii")
-    except (json.JSONDecodeError, UnicodeEncodeError):
+    except json.JSONDecodeError:
         return [problem(path, "hash", "match the hash to the canonical value")]
-    if canonical(parsed) != text or hashlib.sha256(encoded).hexdigest() != digest_value:
+    if canonical(parsed) != text or text_digest(text) != digest_value:
         return [problem(path, "hash", "match the hash to the canonical value")]
     return []
 

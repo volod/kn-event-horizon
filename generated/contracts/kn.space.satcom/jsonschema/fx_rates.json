@@ -11,7 +11,10 @@
     "fx_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.satcom.fx_rates.fx_id"
+        "fieldId": "space.satcom.fx_rates.fx_id",
+        "key": {
+          "role": "native_id"
+        }
       }
     },
     "import_id": {
@@ -26,6 +29,9 @@
           "targetFields": [
             "import_id"
           ]
+        },
+        "key": {
+          "role": "integrity_digest"
         }
       }
     },
@@ -64,6 +70,9 @@
             "import_id",
             "source_id"
           ]
+        },
+        "key": {
+          "role": "native_id"
         }
       }
     },

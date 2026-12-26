@@ -10,8 +10,8 @@ from contextlib import contextmanager
 from uuid import NAMESPACE_URL, uuid5
 
 import pytest
+from kn_ontology.keys import version_digest
 
-from kn.contracts.model import canonical
 from kn.review import model
 
 ORIGINAL = "original"
@@ -23,7 +23,7 @@ SCHEMES = (ORIGINAL, *(f"scheme-{number}" for number in range(1, 9)))
 def keys_from(scheme: str) -> Iterator[None]:
     with pytest.MonkeyPatch.context() as patch:
         if scheme != ORIGINAL:
-            patch.setattr(model, "canonical", lambda value: canonical([scheme, value]))
+            patch.setattr(model, "version_digest", lambda value: version_digest([scheme, value]))
         yield
 
 

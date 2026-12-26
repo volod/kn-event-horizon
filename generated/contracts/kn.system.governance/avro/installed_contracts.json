@@ -2,7 +2,10 @@
   "fields": [
     {
       "kn.extensions": {
-        "fieldId": "system.governance.installed_contracts.contract_id"
+        "fieldId": "system.governance.installed_contracts.contract_id",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "system.governance.installed_contracts.contract_id",
       "name": "contract_id",
@@ -18,7 +21,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "system.governance.installed_contracts.digest"
+        "fieldId": "system.governance.installed_contracts.digest",
+        "key": {
+          "role": "integrity_digest"
+        }
       },
       "kn.fieldId": "system.governance.installed_contracts.digest",
       "name": "digest",
@@ -26,7 +32,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "system.governance.installed_contracts.storage_schema"
+        "fieldId": "system.governance.installed_contracts.storage_schema",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "system.governance.installed_contracts.storage_schema",
       "name": "storage_schema",
@@ -34,14 +43,15 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "system.governance.installed_contracts.managed_tables_json"
+        "fieldId": "system.governance.installed_contracts.managed_tables_json",
+        "nestedKeys": []
       },
       "kn.fieldId": "system.governance.installed_contracts.managed_tables_json",
       "name": "managed_tables_json",
       "type": "string"
     }
   ],
-  "kn.contractDigest": "e7000add899f2410545fcecfce284780101ecde63c854c3a17a128ffcb7f008e",
+  "kn.contractDigest": "f8fc4fa106afe0bcf02e9ce39758d65c25ea3b040a1496071a5eb65886a23080",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

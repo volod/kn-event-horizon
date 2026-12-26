@@ -1,5 +1,5 @@
 {
-  "contract_digest": "f44250816c6f42f2bcc1803c1a3b4af31b6293615739b729be51fedfa72e1524",
+  "contract_digest": "099df67914af40031b6009215350d821081084ac56ba2a89180baa285fa1b15f",
   "contract_version": "1.0.0",
   "schema": "system",
   "tables": {
@@ -59,7 +59,8 @@
         "source_id",
         "import_id",
         "path"
-      ]
+      ],
+      "unique_keys": []
     },
     "dataset_imports": {
       "checks": [],
@@ -114,7 +115,8 @@
       "primary_key": [
         "source_id",
         "import_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "dataset_rows": {
       "checks": [],
@@ -173,7 +175,8 @@
         "import_id",
         "table_name",
         "row_number"
-      ]
+      ],
+      "unique_keys": []
     }
   }
 }

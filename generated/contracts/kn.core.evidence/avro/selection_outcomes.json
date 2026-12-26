@@ -2,7 +2,13 @@
   "fields": [
     {
       "kn.extensions": {
-        "fieldId": "evidence.selection_outcomes.outcome_id"
+        "fieldId": "evidence.selection_outcomes.outcome_id",
+        "key": {
+          "kinds": [
+            "outcome"
+          ],
+          "role": "content_key"
+        }
       },
       "kn.fieldId": "evidence.selection_outcomes.outcome_id",
       "name": "outcome_id",
@@ -10,7 +16,14 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "evidence.selection_outcomes.fact_key"
+        "fieldId": "evidence.selection_outcomes.fact_key",
+        "key": {
+          "kinds": [
+            "fact"
+          ],
+          "role": "content_key",
+          "unlinked": "versioned"
+        }
       },
       "kn.fieldId": "evidence.selection_outcomes.fact_key",
       "name": "fact_key",
@@ -27,6 +40,12 @@
           "targetFields": [
             "claim_key"
           ]
+        },
+        "key": {
+          "kinds": [
+            "claim"
+          ],
+          "role": "content_key"
         }
       },
       "kn.fieldId": "evidence.selection_outcomes.claim_key",
@@ -44,6 +63,12 @@
           "targetFields": [
             "fact_version_id"
           ]
+        },
+        "key": {
+          "kinds": [
+            "factversion"
+          ],
+          "role": "content_key"
         }
       },
       "kn.fieldId": "evidence.selection_outcomes.fact_version_id",
@@ -84,7 +109,8 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "evidence.selection_outcomes.criteria_json"
+        "fieldId": "evidence.selection_outcomes.criteria_json",
+        "nestedKeys": []
       },
       "kn.fieldId": "evidence.selection_outcomes.criteria_json",
       "name": "criteria_json",
@@ -102,7 +128,7 @@
       }
     }
   ],
-  "kn.contractDigest": "fea5bee227c1db2a3e931a1f7c503ba78b083316eab5d0db9009d65adf96a37d",
+  "kn.contractDigest": "c89f238d9b823b11f06dea45c50da90d071127460a24b470fea2e0e81316f8cf",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

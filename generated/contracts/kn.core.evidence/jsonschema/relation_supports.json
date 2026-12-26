@@ -14,6 +14,12 @@
           "targetFields": [
             "assertion_id"
           ]
+        },
+        "key": {
+          "kinds": [
+            "assertion"
+          ],
+          "role": "content_key"
         }
       }
     },
@@ -29,6 +35,12 @@
           "targetFields": [
             "claim_key"
           ]
+        },
+        "key": {
+          "kinds": [
+            "claim"
+          ],
+          "role": "content_key"
         }
       }
     },

@@ -11,7 +11,10 @@
     "alias_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.satcom.aliases_crosswalk.alias_id"
+        "fieldId": "space.satcom.aliases_crosswalk.alias_id",
+        "key": {
+          "role": "native_id"
+        }
       }
     },
     "alias_type": {
@@ -34,6 +37,9 @@
             "import_id",
             "entity_id"
           ]
+        },
+        "key": {
+          "role": "native_id"
         }
       }
     },
@@ -49,6 +55,9 @@
           "targetFields": [
             "import_id"
           ]
+        },
+        "key": {
+          "role": "integrity_digest"
         }
       }
     },
@@ -81,6 +90,9 @@
                 "import_id",
                 "source_id"
               ]
+            },
+            "key": {
+              "role": "native_id"
             }
           }
         },

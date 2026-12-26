@@ -12,7 +12,6 @@ from kn.archive.model import (
     BatchKey,
     ByteCount,
     CaptureOrder,
-    Digest,
     Document,
     Domain,
     Kind,
@@ -25,6 +24,7 @@ from kn.archive.model import (
     Status,
     capture_order,
 )
+from kn.keys.registry import Digest
 
 LEDGER_VERSION = 2
 

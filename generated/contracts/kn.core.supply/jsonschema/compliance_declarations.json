@@ -128,13 +128,26 @@
     "declaration_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "supply.compliance_declarations.declaration_id"
+        "fieldId": "supply.compliance_declarations.declaration_id",
+        "key": {
+          "kinds": [
+            "compliance"
+          ],
+          "role": "content_key"
+        }
       }
     },
     "evidence_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "supply.compliance_declarations.evidence_id"
+        "fieldId": "supply.compliance_declarations.evidence_id",
+        "key": {
+          "kinds": [
+            "evidence"
+          ],
+          "role": "content_key",
+          "unlinked": "other_contract"
+        }
       }
     },
     "halogen_free": {
@@ -169,7 +182,10 @@
         {
           "type": "string",
           "x-kn": {
-            "fieldId": "supply.compliance_declarations.jurisdiction"
+            "fieldId": "supply.compliance_declarations.jurisdiction",
+            "key": {
+              "role": "logical_id"
+            }
           }
         },
         {
@@ -343,19 +359,30 @@
     "source_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "supply.compliance_declarations.source_id"
+        "fieldId": "supply.compliance_declarations.source_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "source_version_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "supply.compliance_declarations.source_version_id"
+        "fieldId": "supply.compliance_declarations.source_version_id",
+        "key": {
+          "role": "event_identity",
+          "unlinked": "other_contract"
+        }
       }
     },
     "subject_kn_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "supply.compliance_declarations.subject_kn_id"
+        "fieldId": "supply.compliance_declarations.subject_kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "projection"
+        }
       }
     }
   },

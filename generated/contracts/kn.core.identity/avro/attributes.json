@@ -11,6 +11,9 @@
           "targetFields": [
             "event_id"
           ]
+        },
+        "key": {
+          "role": "event_identity"
         }
       },
       "kn.fieldId": "identity.attributes.attribute_id",
@@ -28,6 +31,9 @@
           "targetFields": [
             "kn_id"
           ]
+        },
+        "key": {
+          "role": "opaque_id"
         }
       },
       "kn.fieldId": "identity.attributes.kn_id",
@@ -36,7 +42,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "identity.attributes.field_id"
+        "fieldId": "identity.attributes.field_id",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "identity.attributes.field_id",
       "name": "field_id",
@@ -68,7 +77,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "identity.attributes.profile_digest"
+        "fieldId": "identity.attributes.profile_digest",
+        "key": {
+          "role": "integrity_digest"
+        }
       },
       "kn.fieldId": "identity.attributes.profile_digest",
       "name": "profile_digest",
@@ -76,14 +88,17 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "identity.attributes.evidence"
+        "fieldId": "identity.attributes.evidence",
+        "key": {
+          "role": "native_id"
+        }
       },
       "kn.fieldId": "identity.attributes.evidence",
       "name": "evidence",
       "type": "string"
     }
   ],
-  "kn.contractDigest": "30574ce33df4be587e272e68d4644daa102e5df21ccc80bfc399980f2b2144d8",
+  "kn.contractDigest": "3585135875a00f87eb115405d170fb87535a68ab4aca72a8a86ab6e03b9a01ff",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

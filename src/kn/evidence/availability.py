@@ -9,7 +9,8 @@ from kn.archive.model import RecordID
 from kn.evidence.model import Claim
 from kn.evidence.records import Record
 from kn.evidence.vocabulary import ClaimAvailability
-from kn.review.model import Digest, Instant, Text
+from kn.keys.registry import Digest
+from kn.review.model import Instant, Text
 
 TOMBSTONED = "evidence_tombstoned"
 
