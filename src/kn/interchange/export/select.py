@@ -6,6 +6,7 @@ from datetime import datetime
 from typing import Any
 
 from kn.evidence.ranking import Audience
+from kn.instants import utc
 from kn.interchange.errors import InterchangeError, problem
 from kn.interchange.export.model import ObjectSnapshot, Reading, Selection, Snapshot
 from kn.interchange.export.render import (
@@ -20,7 +21,6 @@ from kn.interchange.export.render import (
 )
 from kn.interchange.export.ties import CONDITION_SETS, one_per_field
 from kn.interchange.model import EXCLUSION_REASONS, LOSS_KINDS, InterchangeContract
-from kn.review.model import utc
 
 _LOSS_KIND = {
     RIGHTS_REASON: "rights_excluded",

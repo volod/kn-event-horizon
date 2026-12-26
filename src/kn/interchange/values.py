@@ -11,10 +11,10 @@ from kn.contracts.sqlalchemy import INTEGER_MAX, INTEGER_MIN, PARTIAL_DATE
 from kn.evidence.model import _redacted
 from kn.evidence.records import NUMBER_INTEGER_DIGITS, NUMBER_SCALE, exact
 from kn.identity.model import uuid7
+from kn.instants import utc
 from kn.interchange.errors import problem
 from kn.interchange.model import FieldSpec
 from kn.interchange.schema import DIGEST_PATTERN, KN_ID_PATTERN
-from kn.review.model import utc
 
 _PARTIAL = re.compile(PARTIAL_DATE)
 _COMPLETE = re.compile(DATE_PATTERN)

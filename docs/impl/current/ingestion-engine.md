@@ -383,7 +383,8 @@ every restored claim and evidence field with the original load.
 ## Capture retention
 
 Run `kn raw enforce-retention` with the configured archive and PostgreSQL database. The sweep
-uses the current UTC time by default. `--at` accepts an ISO 8601 timestamp with a UTC offset.
+uses the current UTC time by default. `--at` accepts an ISO 8601 timestamp with a UTC offset
+and refuses any other value with `withdrawal_input` before it reads the database.
 A recorded `expires_at` at or before that cutoff causes a withdrawal with reason
 `retention_expired`. A later reviewed rule can shorten the maximum age or end retention for a
 source. The command processes captures fetched at or before the cutoff and records withdrawals

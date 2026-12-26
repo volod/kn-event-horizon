@@ -7,9 +7,9 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 
+from kn.instants import utc
 from kn.interchange.inventree.mapping import KEY
 from kn.interchange.inventree.session import InstanceError
-from kn.review.model import utc
 
 type Native = Mapping[str, Any]
 RESULTS = "results"

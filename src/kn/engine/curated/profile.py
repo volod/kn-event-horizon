@@ -18,7 +18,8 @@ from kn.engine.mapping.rules import MappingRules, compile_mapping
 from kn.engine.outcomes import RunFailure
 from kn.engine.quality.rules import QualityRules
 from kn.identity.tracking.delivery import Citation
-from kn.review.model import digest, utc
+from kn.instants import utc
+from kn.review.model import digest
 from kn.sources.catalogue import catalogue_table
 from kn.sources.config.schema import CrawlerConfigError, valid_offset_timestamp, valid_web_uri
 

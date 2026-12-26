@@ -15,7 +15,7 @@ from kn.identity.journal import Journal, LockedJournal
 from kn.identity.tracking.changes import Tracked, prepare
 from kn.identity.tracking.claims import evidence_rows
 from kn.identity.tracking.delivery import Delivery
-from kn.review.model import utc
+from kn.instants import utc
 
 
 @dataclass(frozen=True)

@@ -12,7 +12,7 @@ from kn.books.contract import PINNED_CONTRACTS
 from kn.books.locators import parse_locator
 from kn.books.package import read_book_package
 from kn.engine.packages.files import PackageError
-from kn.review.model import utc
+from kn.instants import utc
 from kn.sources.config.schema import CrawlerConfigError
 from tests.books.conftest import (
     refusal,

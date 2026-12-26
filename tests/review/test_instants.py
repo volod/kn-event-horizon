@@ -10,7 +10,8 @@ from kn.contracts.model import canonical
 from kn.evidence.records import Time
 from kn.identity.calibration.samples import load_samples
 from kn.identity.lifecycle_reviews import ReviewDetails
-from kn.review.model import KeyPart, utc
+from kn.instants import utc
+from kn.review.model import KeyPart
 from tests.identity.calibration_fixtures import organization_pair
 from tests.instants import LIMITS, OUTSIDE
 from tests.review.test_protocol import request

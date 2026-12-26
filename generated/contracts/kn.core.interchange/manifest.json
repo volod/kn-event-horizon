@@ -29,7 +29,7 @@
     "jsonschema/receipts.json": "cb685070157df3d31e09567a983923ffcb772d5981e6c5dc6085bd26e9199683",
     "postgresql/metadata.json": "2a99141ebfab146e1520e7be208cd82b33a222751823bd6de5a94ac958bf91e6",
     "postgresql/schema.sql": "08e140bd555832d711317e0b532bcac14d23e7bc8f287e233eecee2c564e2ba3",
-    "pydantic/models.py": "764221eee006f60831787d9cc37fd9945fc11de0cf6c36d29e943848383cd01f",
+    "pydantic/models.py": "57c141840b7034e43dbf14fefc09f87ce0d410283cbc1845a8d512e3219d0450",
     "references.json": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
   },
   "contract_digest": "b2ad0157e027e62b176978b95fdc158d0f037139b0467c155e779374e249a501"

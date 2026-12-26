@@ -23,7 +23,8 @@ from kn.books.rights import BookRights, book_rights
 from kn.books.schemes import BookScheme, classify
 from kn.engine.packages.files import PackageError
 from kn.evidence.model import Evidence
-from kn.review.model import digest, utc
+from kn.instants import utc
+from kn.review.model import digest
 from kn.semantic.seeds import reviewed_snapshot
 from kn.semantic.terms import normalized_label
 

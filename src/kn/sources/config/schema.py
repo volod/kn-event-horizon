@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 from jsonschema import Draft202012Validator, FormatChecker, ValidationError
 
 from kn.contracts.diagnostics import ContractError, Location
+from kn.instants import utc
 
 _RETRY_CLASSES = ("transient", "rate_limit", "permanent", "none")
 _FORMATS = FormatChecker()
@@ -30,7 +31,7 @@ def valid_offset_timestamp(value: object) -> bool:
         return True
     if not _TIMESTAMP.fullmatch(value):
         return False
-    datetime.fromisoformat(value)
+    utc(datetime.fromisoformat(value))
     return value.endswith("Z") or int(value[-2:]) < 60
 
 

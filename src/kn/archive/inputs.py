@@ -3,7 +3,7 @@
 import json
 import re
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import datetime
 from hashlib import sha256
 from urllib.parse import SplitResult, unquote, unquote_plus, urlsplit
 
@@ -14,6 +14,7 @@ from kn.archive.model import (
     Kind,
     Redaction,
 )
+from kn.instants import utc
 
 _HEADER_TOKEN = re.compile(r"[!#$%&'*+.^_`|~0-9A-Za-z-]+")
 _IDENTIFIER = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,127}")
@@ -235,8 +236,10 @@ def valid_key(value: str) -> bool:
 def prepare(capture: Capture, policy: Redaction) -> Prepared:
     if not valid_key(capture.key) or _has_secret(capture.key, policy.secret_values):
         raise ArchiveError("capture_key")
-    if capture.fetched_at.utcoffset() is None:
-        raise ArchiveError("capture_time")
+    try:
+        fetched_at = utc(capture.fetched_at)
+    except ValueError:
+        raise ArchiveError("capture_time") from None
     if capture.backend not in {"warc", "blob"}:
         raise ArchiveError("capture_backend")
     origin, secrets, changed = _origin(
@@ -259,7 +262,7 @@ def prepare(capture: Capture, policy: Redaction) -> Prepared:
         kind = "response"
     return Prepared(
         origin,
-        capture.fetched_at.astimezone(UTC),
+        fetched_at,
         kind,
         mime,
         sent,

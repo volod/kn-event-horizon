@@ -14,8 +14,9 @@ from kn.contracts.model import canonical
 from kn.identity.events import Event, event
 from kn.identity.model import Mint, SourceKey
 from kn.identity.state import PENDING_MATCH, ChangedRows, State, record_key, replay
+from kn.instants import utc
 from kn.review.journal import _sync_directory
-from kn.review.model import Instant, utc
+from kn.review.model import Instant
 
 JOURNAL_NAME = "events-v1.jsonl"
 UUID_EPOCH = datetime(1970, 1, 1, tzinfo=UTC)

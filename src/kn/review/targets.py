@@ -13,7 +13,8 @@ from kn.contracts.model import Contract, Field, Table, decimal_text
 from kn.contracts.physical import extensions
 from kn.contracts.sqlalchemy import deployment_metadata
 from kn.contracts.verification import field_contexts
-from kn.review.model import KeyPart, Purpose, Target, digest, utc
+from kn.instants import utc
+from kn.review.model import KeyPart, Purpose, Target, digest
 
 type Row = Mapping[str, object]
 type Unavailable = Literal["missing", "stale", "incompatible"]

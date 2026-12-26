@@ -1,7 +1,7 @@
 """Durable logical withdrawals with optional deletion of isolated objects."""
 
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import datetime
 from pathlib import Path
 
 from kn.archive.catalog import Catalog, Located, tombstone_path
@@ -17,6 +17,7 @@ from kn.archive.files import (
 from kn.archive.inputs import valid_key
 from kn.archive.model import ArchiveError, BatchKey, Tombstone, encode
 from kn.archive.purges import persist_purge, purge_objects
+from kn.instants import utc
 
 
 @dataclass(frozen=True, slots=True)
@@ -25,6 +26,13 @@ class Withdrawal:
     reason: str
     at: datetime
     purge: bool
+
+
+def withdrawal_time(value: datetime) -> datetime:
+    try:
+        return utc(value)
+    except ValueError:
+        raise ArchiveError("withdrawal_input") from None
 
 
 def withdraw(
@@ -37,8 +45,9 @@ def withdraw(
     batch: BatchKey | None = None,
 ) -> tuple[Tombstone, ...]:
     """Withdraw a capture and its revisits; `batch` is an index hint that avoids a full scan."""
-    if not valid_key(reason) or withdrawn_at.utcoffset() is None:
+    if not valid_key(reason):
         raise ArchiveError("withdrawal_input")
+    withdrawn_at = withdrawal_time(withdrawn_at)
     if batch is None:
         batch = Catalog.load(root).lookup(identifier).batch
     domain, source, *_ = batch.parts()
@@ -67,10 +76,7 @@ def withdraw_locked(
     catalog: Catalog,
     plans: tuple[Withdrawal, ...],
 ) -> tuple[Tombstone, ...]:
-    stones = tuple(
-        _persist(root, catalog, plan.located, plan.reason, plan.at.astimezone(UTC))
-        for plan in plans
-    )
+    stones = tuple(_persist(root, catalog, plan.located, plan.reason, plan.at) for plan in plans)
     catalog.tombstones.update((stone.record_id, stone) for stone in stones)
     purges = [(plan, stone) for plan, stone in zip(plans, stones, strict=True) if plan.purge]
     for _, stone in purges:

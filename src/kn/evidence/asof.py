@@ -12,7 +12,7 @@ from datetime import datetime
 import sqlalchemy as sa
 
 from kn.evidence.supersession import SCHEDULED
-from kn.review.model import utc
+from kn.instants import utc
 
 
 def claims_as_of(

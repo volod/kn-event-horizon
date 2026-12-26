@@ -7,6 +7,7 @@ from datetime import datetime
 
 from kn.contracts.diagnostics import ContractError, Location
 from kn.contracts.model import canonical
+from kn.instants import utc
 from kn.interchange.ledger.model import (
     ACTIONS,
     APPROVAL_DECISIONS,
@@ -29,7 +30,6 @@ from kn.interchange.ledger.model import (
 )
 from kn.interchange.schema import KN_ID_PATTERN
 from kn.interchange.values import origin_problems
-from kn.review.model import utc
 
 _VERSION = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
 _COUNTERPART = re.compile(r"^[a-z][a-z0-9-]{0,62}$")

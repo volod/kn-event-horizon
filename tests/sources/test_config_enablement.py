@@ -13,6 +13,7 @@ from kn.contracts.document import read_document
 from kn.i18n import Translator
 from kn.sources.config import load_crawler_config
 from kn.sources.config.schema import CrawlerConfigError
+from tests.instants import LIMITS, OUTSIDE
 
 CONFIG = Path(__file__).parent / "fixtures" / "config" / "http.yaml"
 PACKAGE_CONFIG = CONFIG.with_name("package.yaml")
@@ -128,6 +129,8 @@ def test_enablement_requires_every_review_and_evidence_field(
         ("rights", "reviewed_at", "2026-02-31T00:00:00Z", "format"),
         ("rights", "reviewed_at", "2026-11-23T00:00:00", "format"),
         ("rights", "reviewed_at", "2026-11-23T00:00:00+05:99", "format"),
+        ("rights", "reviewed_at", OUTSIDE[0], "format"),
+        ("rights", "reviewed_at", OUTSIDE[1], "format"),
         ("rights", "retention_days", 15, "range"),
         ("approval", "reference", "", "pattern"),
         ("identity", "source_id", "space:unknown", "catalogueReference"),
@@ -146,6 +149,14 @@ def test_enabled_config_validates_review_and_artifacts(
     location = ("raw", "retention_days") if key == "retention_days" else (block, key)
     suffix = "/0" if key == "fixtures" else ""
     assert (exc.value.path, exc.value.rule) == ("$/" + "/".join(location) + suffix, rule)
+
+
+@pytest.mark.parametrize("value", LIMITS)
+def test_a_review_time_accepts_the_first_and_last_instants(
+    enabled: dict[str, Any], tmp_path: Path, value: str
+) -> None:
+    enabled["rights"]["reviewed_at"] = value
+    assert load_crawler_config(_write(tmp_path, enabled))["rights"]["reviewed_at"] == value
 
 
 @pytest.mark.parametrize(

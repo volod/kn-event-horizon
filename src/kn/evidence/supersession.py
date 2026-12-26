@@ -12,7 +12,7 @@ from collections.abc import Collection, Iterable, Mapping
 from datetime import datetime
 
 from kn.evidence.model import Claim
-from kn.review.model import utc
+from kn.instants import utc
 
 SCHEDULED = "scheduled"
 CORRECTION = "correction"

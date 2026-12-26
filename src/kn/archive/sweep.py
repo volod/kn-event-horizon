@@ -10,9 +10,9 @@ from pydantic import Field
 
 from kn.archive.catalog import Catalog, Located
 from kn.archive.files import checked_path, reclaim_staging, source_lock, source_staging
-from kn.archive.model import ArchiveError, Document, Segment, SourceID
+from kn.archive.model import Document, Segment, SourceID
 from kn.archive.reader import read_metadata
-from kn.archive.retention import Withdrawal, withdraw_locked
+from kn.archive.retention import Withdrawal, withdraw_locked, withdrawal_time
 
 EXPIRED = "retention_expired"
 POLICY_ENDED = "source_retention_ended"
@@ -44,8 +44,7 @@ def enforce(
     before_withdrawal: BeforeWithdrawal | None,
     withdrawn_at: datetime,
 ) -> list[str]:
-    if at.utcoffset() is None or withdrawn_at.utcoffset() is None:
-        raise ArchiveError("withdrawal_input")
+    at, withdrawn_at = withdrawal_time(at), withdrawal_time(withdrawn_at)
     sources = {item.batch.parts()[:2] for item in catalog.records.values()}
     sources.update(stone.batch.parts()[:2] for stone in catalog.tombstones.values())
     changed: list[str] = []

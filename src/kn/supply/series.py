@@ -15,7 +15,8 @@ from collections.abc import Iterable, Iterator, Mapping
 from datetime import datetime
 from typing import Literal
 
-from kn.review.model import Frozen, utc
+from kn.instants import utc
+from kn.review.model import Frozen
 from kn.supply.contract import policies, supply_contract
 from kn.supply.observations import LeadTime, PriceBreak, SeriesRow, StockReading
 

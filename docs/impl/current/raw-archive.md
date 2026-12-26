@@ -92,7 +92,10 @@ kn raw reindex --domain space --source space:example \
 ```
 
 All scope options are optional. A qualified source ID implies its domain. Times include a UTC
-offset, with an inclusive lower bound and an exclusive upper bound. A scoped rebuild keeps
+offset, with an inclusive lower bound and an exclusive upper bound. A time without an offset, or
+[outside the calendar](data-contracts.md#stated-timestamps) in UTC, fails with `index_scope` before the
+index changes. A capture time, a withdrawal time or the `--at` of `kn raw enforce-retention` fails in
+the same way with `capture_time` or `withdrawal_input`. A scoped rebuild keeps
 coverage outside that scope, including outside rows on the same day. The result reports schema
 version, partition count, covered captures, and retained captures as counted at publication.
 

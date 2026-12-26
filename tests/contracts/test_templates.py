@@ -1,9 +1,11 @@
 """Generated native models and physical templates handle edge cases without coercion."""
 
 import json
+from collections.abc import Callable
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from pathlib import Path
+from typing import Any
 
 import pytest
 from pydantic import ValidationError
@@ -16,6 +18,7 @@ from kn.contracts.exports import artifacts
 from kn.contracts.registry import registered_contracts
 from kn.domains.space.satcom import SATCOM_CONTRACT
 from tests.contracts.test_compiler import compiler_document, write_document
+from tests.instants import LIMITS, OUTSIDE
 
 
 def test_native_models_preserve_exact_types_and_reject_lossy_values() -> None:
@@ -83,6 +86,46 @@ def test_models_handle_python_reserved_names_dates_and_timestamp(tmp_path: Path)
     with pytest.raises(ValidationError):
         model(**{**values, "model_dump": values["model_dump"].replace(tzinfo=None)})
     assert "TIMESTAMP WITH TIME ZONE" in artifacts(contract)["postgresql/schema.sql"]
+
+
+def _generated(contract_id: str, model: str) -> Any:
+    contract = next(item for item in registered_contracts() if item.contract_id == contract_id)
+    namespace: dict[str, Any] = {}
+    exec(compile(artifacts(contract)["pydantic/models.py"], "models.py", "exec"), namespace)
+    return namespace[model]
+
+
+def _generated_times(value: str) -> list[Callable[[], Any]]:
+    """The ways a row model reads a time: native and JSON, for a required and an optional field."""
+    alias = _generated("kn.core.evidence", "Aliases")
+    record = {
+        name: "example"
+        for name, field in alias.model_fields.items()
+        if field.is_required() and name != "recorded_at"
+    }
+    tag = _generated("kn.core.semantic", "EntityTags")
+    model = json.loads((Path(__file__).parents[1] / "semantic/fixtures/model.json").read_text())
+    row = {**model["entity_tags"][0], "valid_from": None}
+    native = datetime.fromisoformat(value)
+    return [
+        lambda: alias(**{**record, "recorded_at": native}).recorded_at,
+        lambda: alias.model_validate_json(json.dumps({**record, "recorded_at": value})).recorded_at,
+        lambda: tag(**{**row, "valid_to": native}).valid_to,
+        lambda: tag.model_validate_json(json.dumps({**row, "valid_to": value})).valid_to,
+    ]
+
+
+@pytest.mark.parametrize("value", OUTSIDE)
+def test_row_models_refuse_a_time_outside_the_calendar(value: str) -> None:
+    for read in _generated_times(value):
+        with pytest.raises(ValidationError, match="outside the calendar"):
+            read()
+
+
+@pytest.mark.parametrize("value", LIMITS)
+def test_row_models_keep_the_first_and_last_instants_as_stated(value: str) -> None:
+    for read in _generated_times(value):
+        assert read().isoformat() == value.replace("Z", "+00:00")
 
 
 @pytest.mark.parametrize(

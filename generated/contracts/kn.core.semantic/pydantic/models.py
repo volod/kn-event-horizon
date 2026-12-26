@@ -7,6 +7,21 @@ import typing as _kn_typing
 import pydantic as _kn_pydantic
 
 
+def _kn_instant(value: _kn_datetime.datetime) -> _kn_datetime.datetime:
+    try:
+        value.astimezone(_kn_datetime.UTC)
+    except OverflowError:
+        raise ValueError(
+            'the UTC value of this timestamp is outside the calendar'
+        ) from None
+    return value
+
+
+_KnInstant = _kn_typing.Annotated[
+    _kn_pydantic.AwareDatetime, _kn_pydantic.AfterValidator(_kn_instant)
+]
+
+
 class AlternativeLabels(_kn_pydantic.BaseModel):
     model_config = _kn_pydantic.ConfigDict(extra='forbid', strict=True)
     term_id: _kn_builtins.str = _kn_pydantic.Field(alias='term_id', description='Reference to terms', json_schema_extra={'x-kn': {'fieldId': 'semantic.alternative_labels.term_id', 'foreignKey': {'fields': ['term_id'], 'table': 'terms', 'targetFields': ['id']}}})
@@ -80,8 +95,8 @@ class EntityTags(_kn_pydantic.BaseModel):
     method: _kn_builtins.str = _kn_pydantic.Field(alias='method', description='Tagging method', json_schema_extra={'x-kn': {'fieldId': 'semantic.entity_tags.method'}})
     evidence_id: _kn_builtins.str = _kn_pydantic.Field(alias='evidence_id', description='Evidence reference resolved by caller', json_schema_extra={'x-kn': {'fieldId': 'semantic.entity_tags.evidence_id'}})
     verification_state: _kn_typing.Literal['unreviewed', 'corroborated', 'verified', 'disputed', 'rejected'] = _kn_pydantic.Field(alias='verification_state', description='Tag review state', json_schema_extra={'x-kn': {'enum': ['unreviewed', 'corroborated', 'verified', 'disputed', 'rejected'], 'fieldId': 'semantic.entity_tags.verification_state'}})
-    valid_from: _kn_pydantic.AwareDatetime | None = _kn_pydantic.Field(default=None, alias='valid_from', description='Inclusive validity start', json_schema_extra={'x-kn': {'fieldId': 'semantic.entity_tags.valid_from'}})
-    valid_to: _kn_pydantic.AwareDatetime | None = _kn_pydantic.Field(default=None, alias='valid_to', description='Exclusive validity end', json_schema_extra={'x-kn': {'fieldId': 'semantic.entity_tags.valid_to'}})
+    valid_from: _KnInstant | None = _kn_pydantic.Field(default=None, alias='valid_from', description='Inclusive validity start', json_schema_extra={'x-kn': {'fieldId': 'semantic.entity_tags.valid_from'}})
+    valid_to: _KnInstant | None = _kn_pydantic.Field(default=None, alias='valid_to', description='Exclusive validity end', json_schema_extra={'x-kn': {'fieldId': 'semantic.entity_tags.valid_to'}})
 
 class Labels(_kn_pydantic.BaseModel):
     model_config = _kn_pydantic.ConfigDict(extra='forbid', strict=True)

@@ -7,6 +7,21 @@ import typing as _kn_typing
 import pydantic as _kn_pydantic
 
 
+def _kn_instant(value: _kn_datetime.datetime) -> _kn_datetime.datetime:
+    try:
+        value.astimezone(_kn_datetime.UTC)
+    except OverflowError:
+        raise ValueError(
+            'the UTC value of this timestamp is outside the calendar'
+        ) from None
+    return value
+
+
+_KnInstant = _kn_typing.Annotated[
+    _kn_pydantic.AwareDatetime, _kn_pydantic.AfterValidator(_kn_instant)
+]
+
+
 class Attributes(_kn_pydantic.BaseModel):
     model_config = _kn_pydantic.ConfigDict(extra='forbid', strict=True)
     attribute_id: _kn_builtins.str = _kn_pydantic.Field(alias='attribute_id', description='attributes: attribute id.', json_schema_extra={'x-kn': {'fieldId': 'identity.attributes.attribute_id', 'foreignKey': {'fields': ['attribute_id'], 'table': 'lifecycle_events', 'targetFields': ['event_id']}}})
@@ -32,8 +47,8 @@ class Identifiers(_kn_pydantic.BaseModel):
     value: _kn_builtins.str = _kn_pydantic.Field(alias='value', description='identifiers: value.', json_schema_extra={'x-kn': {'fieldId': 'identity.identifiers.value'}})
     issuer: _kn_builtins.str = _kn_pydantic.Field(alias='issuer', description='identifiers: issuer.', json_schema_extra={'x-kn': {'fieldId': 'identity.identifiers.issuer'}})
     authority: _kn_typing.Literal['authoritative', 'source_qualified', 'weak'] = _kn_pydantic.Field(alias='authority', description='identifiers: authority.', json_schema_extra={'x-kn': {'enum': ['authoritative', 'source_qualified', 'weak'], 'fieldId': 'identity.identifiers.authority'}})
-    valid_from: _kn_pydantic.AwareDatetime = _kn_pydantic.Field(alias='valid_from', description='identifiers: valid from.', json_schema_extra={'x-kn': {'fieldId': 'identity.identifiers.valid_from'}})
-    valid_to: _kn_pydantic.AwareDatetime | None = _kn_pydantic.Field(default=None, alias='valid_to', description='identifiers: valid to.', json_schema_extra={'x-kn': {'fieldId': 'identity.identifiers.valid_to'}})
+    valid_from: _KnInstant = _kn_pydantic.Field(alias='valid_from', description='identifiers: valid from.', json_schema_extra={'x-kn': {'fieldId': 'identity.identifiers.valid_from'}})
+    valid_to: _KnInstant | None = _kn_pydantic.Field(default=None, alias='valid_to', description='identifiers: valid to.', json_schema_extra={'x-kn': {'fieldId': 'identity.identifiers.valid_to'}})
     evidence: _kn_builtins.str = _kn_pydantic.Field(alias='evidence', description='identifiers: evidence.', json_schema_extra={'x-kn': {'fieldId': 'identity.identifiers.evidence'}})
 
 class LifecycleEvents(_kn_pydantic.BaseModel):
@@ -42,7 +57,7 @@ class LifecycleEvents(_kn_pydantic.BaseModel):
     sequence: _kn_typing.Annotated[_kn_builtins.int, _kn_pydantic.Field(ge=-9223372036854775808, le=9223372036854775807)] = _kn_pydantic.Field(alias='sequence', description='lifecycle_events: sequence.', json_schema_extra={'x-kn': {'fieldId': 'identity.lifecycle_events.sequence'}})
     previous: _kn_builtins.str | None = _kn_pydantic.Field(default=None, alias='previous', description='lifecycle_events: previous.', json_schema_extra={'x-kn': {'fieldId': 'identity.lifecycle_events.previous', 'foreignKey': {'fields': ['previous'], 'table': 'lifecycle_events', 'targetFields': ['event_id']}}})
     kind: _kn_typing.Literal['minted', 'linked', 'unlinked', 'merged', 'split', 'reclassified', 'retired', 'restored', 'identifier_recorded', 'attribute_recorded', 'version_recorded', 'match_recorded', 'changes_recorded', 'record_seen'] = _kn_pydantic.Field(alias='kind', description='lifecycle_events: kind.', json_schema_extra={'x-kn': {'enum': ['minted', 'linked', 'unlinked', 'merged', 'split', 'reclassified', 'retired', 'restored', 'identifier_recorded', 'attribute_recorded', 'version_recorded', 'match_recorded', 'changes_recorded', 'record_seen'], 'fieldId': 'identity.lifecycle_events.kind'}})
-    occurred_at: _kn_pydantic.AwareDatetime = _kn_pydantic.Field(alias='occurred_at', description='lifecycle_events: occurred at.', json_schema_extra={'x-kn': {'fieldId': 'identity.lifecycle_events.occurred_at'}})
+    occurred_at: _KnInstant = _kn_pydantic.Field(alias='occurred_at', description='lifecycle_events: occurred at.', json_schema_extra={'x-kn': {'fieldId': 'identity.lifecycle_events.occurred_at'}})
     actor: _kn_builtins.str = _kn_pydantic.Field(alias='actor', description='lifecycle_events: actor.', json_schema_extra={'x-kn': {'fieldId': 'identity.lifecycle_events.actor'}})
     reason: _kn_builtins.str = _kn_pydantic.Field(alias='reason', description='lifecycle_events: reason.', json_schema_extra={'x-kn': {'fieldId': 'identity.lifecycle_events.reason'}})
     evidence: _kn_builtins.str = _kn_pydantic.Field(alias='evidence', description='lifecycle_events: evidence.', json_schema_extra={'x-kn': {'fieldId': 'identity.lifecycle_events.evidence'}})
@@ -94,7 +109,7 @@ class SourceRecords(_kn_pydantic.BaseModel):
     record_id: _kn_builtins.str = _kn_pydantic.Field(alias='record_id', description='source_records: record id.', json_schema_extra={'x-kn': {'fieldId': 'identity.source_records.record_id'}})
     source: _kn_builtins.str = _kn_pydantic.Field(alias='source', description='source_records: source.', json_schema_extra={'x-kn': {'fieldId': 'identity.source_records.source'}})
     native_key: _kn_builtins.str = _kn_pydantic.Field(alias='native_key', description='source_records: native key.', json_schema_extra={'x-kn': {'fieldId': 'identity.source_records.native_key'}})
-    last_seen: _kn_pydantic.AwareDatetime | None = _kn_pydantic.Field(default=None, alias='last_seen', description='source_records: last seen.', json_schema_extra={'x-kn': {'fieldId': 'identity.source_records.last_seen'}})
+    last_seen: _KnInstant | None = _kn_pydantic.Field(default=None, alias='last_seen', description='source_records: last seen.', json_schema_extra={'x-kn': {'fieldId': 'identity.source_records.last_seen'}})
 
 class SourceVersions(_kn_pydantic.BaseModel):
     model_config = _kn_pydantic.ConfigDict(extra='forbid', strict=True)
@@ -103,8 +118,8 @@ class SourceVersions(_kn_pydantic.BaseModel):
     version: _kn_builtins.str = _kn_pydantic.Field(alias='version', description='source_versions: version.', json_schema_extra={'x-kn': {'fieldId': 'identity.source_versions.version'}})
     content_digest: _kn_builtins.str = _kn_pydantic.Field(alias='content_digest', description='source_versions: content digest.', json_schema_extra={'x-kn': {'fieldId': 'identity.source_versions.content_digest'}})
     field_hashes_json: _kn_builtins.str = _kn_pydantic.Field(alias='field_hashes_json', description='source_versions: field hashes json.', json_schema_extra={'x-kn': {'fieldId': 'identity.source_versions.field_hashes_json'}})
-    observed_at: _kn_pydantic.AwareDatetime = _kn_pydantic.Field(alias='observed_at', description='source_versions: observed at.', json_schema_extra={'x-kn': {'fieldId': 'identity.source_versions.observed_at'}})
-    source_updated_at: _kn_pydantic.AwareDatetime | None = _kn_pydantic.Field(default=None, alias='source_updated_at', description='source_versions: source updated at.', json_schema_extra={'x-kn': {'fieldId': 'identity.source_versions.source_updated_at'}})
+    observed_at: _KnInstant = _kn_pydantic.Field(alias='observed_at', description='source_versions: observed at.', json_schema_extra={'x-kn': {'fieldId': 'identity.source_versions.observed_at'}})
+    source_updated_at: _KnInstant | None = _kn_pydantic.Field(default=None, alias='source_updated_at', description='source_versions: source updated at.', json_schema_extra={'x-kn': {'fieldId': 'identity.source_versions.source_updated_at'}})
     fetch_id: _kn_builtins.str = _kn_pydantic.Field(alias='fetch_id', description='source_versions: fetch id.', json_schema_extra={'x-kn': {'fieldId': 'identity.source_versions.fetch_id'}})
     archive_record_id: _kn_builtins.str = _kn_pydantic.Field(alias='archive_record_id', description='source_versions: archive record id.', json_schema_extra={'x-kn': {'fieldId': 'identity.source_versions.archive_record_id'}})
     code_digest: _kn_builtins.str = _kn_pydantic.Field(alias='code_digest', description='source_versions: code digest.', json_schema_extra={'x-kn': {'fieldId': 'identity.source_versions.code_digest'}})

@@ -36,39 +36,6 @@ archive.
 
 ### Compact keys and digest display -- `compact-keys`
 
-#### out-of-range-source-instants
-
-A source package or a semantic snapshot can state a timestamp whose UTC value is outside the
-calendar. PostgreSQL stores it, and every later read of that row fails.
-
-- Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
-- Agent status: CLEAR
-- Dependencies: [Record 0147](records/0147-evidence-model-out-of-range-instants.md), discovered work
-  D-1 and D-2. Observed for `0001-01-01T00:00:00+01:00` and `9999-12-31T23:59:59-01:00`:
-  - `_timestamp` in `src/kn/engine/packages/cells.py` and the row check in
-    `src/kn/semantic/structure.py` accept both. PostgreSQL keeps them in the years 1 BC and 10000,
-    which psycopg refuses to load.
-  - `kn raw enforce-retention --at` ends in an `OverflowError` traceback, from `read_policy` in
-    `src/kn/engine/retention.py`. `_utc` in `src/kn/engine/checkpoints.py` raises the same error.
-  - `valid_offset_timestamp` in `src/kn/sources/config/schema.py` accepts both in a source
-    configuration, and `CaptureScope` in `src/kn/archive/ledger_model.py` in a reindex scope.
-- User-visible outcome: Each of these inputs refuses such a timestamp with its normal error, and no
-  stored row becomes unreadable.
-- Scope boundary: Timestamps stated in source packages, semantic snapshots, source configurations and
-  `kn raw` options, and the row models generated from contracts. Accepted timestamps and their stored
-  form stay unchanged.
-- Data and artifact paths: `src/kn/engine/`, `src/kn/semantic/`, `src/kn/sources/`,
-  `src/kn/archive/`, `src/kn/contracts/`, `generated/`, `tests/`.
-- Execution path: Add both values of `tests/instants.py` as failing cases at each input and to a
-  generated row model. Then check them with `utc` of `src/kn/review/model.py`, or move that rule to a
-  module that every input can import.
-- Acceptance gates: Each input refuses both values with its normal error before it changes the
-  archive, a journal or a table. Each accepts the first and last UTC instants. A search for
-  `astimezone` and `fromisoformat` in `src/kn/` finds no stated time that skips the rule. `make ci`
-  passes.
-- Documentation target: [Data contracts](current/data-contracts.md) and
-  [Raw archive](current/raw-archive.md).
-
 #### record-index-check
 
 A task record can be missing from the records index, and the index can name a sequence number that is
@@ -210,6 +177,54 @@ so the mechanism costs time and nothing would notice if it broke.
 - Acceptance gates: No code or documentation names an unused marker, or a check fails when a
   `serial` test overlaps another. `make ci-local` passes in parallel with the same test counts.
 - Documentation target: [Runtime platform](current/runtime-platform.md).
+
+#### utc-database-sessions
+
+A stored time near either end of the calendar cannot be read in a database session whose time zone is
+not UTC, and KN does not choose the zone of its sessions.
+
+- Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
+- Agent status: CLEAR
+- Dependencies: The integration database and
+  [record 0148](records/0148-data-contracts-out-of-range-source-instants.md), discovered work D-1.
+  Observed: `engine_from_env` in `src/kn/db/connection.py` sets no time zone, so a session takes the
+  zone of the server or of `PGTZ`. psycopg converts a loaded time to that zone. It raises `DataError`
+  for `9999-12-31T23:59:59.999999Z` in `Europe/Kyiv` and for `0001-01-01T00:00:00Z` in
+  `America/New_York`. Every input accepts both values. The Compose server uses UTC, so its reads work.
+- User-visible outcome: Every accepted time can be read back, whatever zone the server or the
+  environment of the command sets.
+- Scope boundary: The sessions that KN opens. Stored values, accepted input and SQL sessions outside
+  KN stay unchanged.
+- Data and artifact paths: `src/kn/db/connection.py`, `tests/integration/`.
+- Execution path: Add a failing case that reads both ends of the calendar through `engine_from_env`
+  with `PGTZ` set to each of the two zones. Then set the session zone where KN opens the connection.
+- Acceptance gates: The case fails without the fix and passes for both zones. A search for
+  `create_engine` in `src/kn/` finds no connection that skips the setting. `make ci-task` passes.
+- Documentation target: [Data contracts](current/data-contracts.md).
+
+#### row-timestamp-precision
+
+A source package or a generated row model silently drops the digits of a timestamp below a
+microsecond, while the JSON Schema of the same field refuses them.
+
+- Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
+- Agent status: CLEAR
+- Dependencies: [Record 0148](records/0148-data-contracts-out-of-range-source-instants.md), discovered
+  work D-2. Observed: `cell` in `src/kn/engine/packages/cells.py` and the JSON mode of a generated
+  Pydantic model read `2026-01-01T00:00:00.1234567Z` as `.123456`. `TIMESTAMP_PATTERN` in
+  `src/kn/contracts/field_exports.py` refuses the value. No registered package dataset has a
+  timestamp column yet, so no stored row is affected.
+- User-visible outcome: A timestamp that KN cannot store exactly is refused, not shortened.
+- Scope boundary: Timestamp cells of source packages and the generated row models. Accepted timestamps
+  and their stored form stay unchanged.
+- Data and artifact paths: `src/kn/engine/packages/cells.py`, `src/kn/contracts/`, `generated/`,
+  `tests/`.
+- Execution path: Add the value as a failing case for a cell and for a model in JSON mode. Then apply
+  the digit limit of `src/kn/contracts/field_exports.py` to both.
+- Acceptance gates: Both refuse a seventh fraction digit with their normal error and accept six. The
+  cell, the model and the JSON Schema agree on each case of `tests/contracts/test_type_mapping.py`.
+  `make contract-check` and `make ci-task` pass.
+- Documentation target: [Data contracts](current/data-contracts.md).
 
 #### compact-key-contract
 
@@ -434,7 +449,8 @@ leaves.
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
 - Requires: `substitute-relation-grouping`, `emptied-observation-conditions`,
-  `interchange-import-validity`, `price-break-without-price`, `out-of-range-source-instants`,
+  `interchange-import-validity`, `price-break-without-price`, `utc-database-sessions`,
+  `row-timestamp-precision`,
   `record-index-check`, `rebuild-reader-deadlock`, `batch-reference-check-cost`, `lifecycle-replay-scale`,
   `unused-serial-test-lock`, `compact-key-adoption`
 - Dependencies: The accepted task records of the group and the [implementation

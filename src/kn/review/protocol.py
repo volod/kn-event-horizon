@@ -4,7 +4,8 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
 
-from kn.review.model import Decision, Projection, Request, Stamp, Target, digest, utc
+from kn.instants import utc
+from kn.review.model import Decision, Projection, Request, Stamp, Target, digest
 
 
 @dataclass(frozen=True)

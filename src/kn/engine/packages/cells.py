@@ -6,6 +6,7 @@ from decimal import Decimal, InvalidOperation
 
 from kn.contracts.model import Field, Table
 from kn.contracts.sqlalchemy import PARTIAL_DATE
+from kn.instants import stated
 
 Cell = str | int | bool | Decimal | date | datetime | None
 Row = dict[str, Cell]
@@ -47,10 +48,7 @@ def cell(field: Field, value: str) -> Cell:
 
 
 def _timestamp(value: str) -> datetime:
-    timestamp = datetime.fromisoformat(value)
-    if timestamp.tzinfo is None:
-        raise ValueError("expected an ISO timestamp with a UTC offset")
-    return timestamp
+    return stated(datetime.fromisoformat(value))
 
 
 def _partial_date(value: str) -> None:

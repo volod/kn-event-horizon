@@ -2,7 +2,7 @@
 
 import hashlib
 import re
-from datetime import UTC, date, datetime
+from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Annotated, Literal, Self, get_args
 
@@ -22,23 +22,12 @@ from pydantic import (
 from kn.contracts.model import LogicalType, canonical, decimal_text
 from kn.contracts.sqlalchemy import INTEGER_MAX, INTEGER_MIN
 from kn.evidence.vocabulary import ReviewKind
+from kn.instants import utc
 
 Text = Annotated[StrictStr, StringConstraints(min_length=1, pattern=r"\S")]
 Digest = Annotated[StrictStr, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
 Purpose = Literal["factual", "publication", "terminology", "integrity", "workflow"]
 Outcome = Literal["accept", "reject", "revoke", "supersede"]
-
-
-def utc(value: object) -> datetime:
-    """Require an actual instant; never infer midnight, a timezone or epoch seconds."""
-    if isinstance(value, str) and re.match(r"^\d{4}-\d{2}-\d{2}T", value):
-        value = datetime.fromisoformat(value)
-    if not isinstance(value, datetime) or value.tzinfo is None or value.utcoffset() is None:
-        raise ValueError("use an exact timestamp with an explicit UTC offset")
-    try:
-        return value.astimezone(UTC)
-    except OverflowError:
-        raise ValueError("the UTC value of this timestamp is outside the calendar") from None
 
 
 Instant = Annotated[datetime, BeforeValidator(utc)]

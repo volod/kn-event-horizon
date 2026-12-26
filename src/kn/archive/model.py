@@ -6,7 +6,17 @@ from datetime import datetime
 from typing import Annotated, BinaryIO, Literal
 from uuid import NAMESPACE_URL, uuid5
 
-from pydantic import AwareDatetime, BaseModel, BeforeValidator, ConfigDict, Field, ValidationError
+from pydantic import (
+    AfterValidator,
+    AwareDatetime,
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    ValidationError,
+)
+
+from kn.instants import stated
 
 Backend = Literal["warc", "blob"]
 Kind = Literal["response", "resource", "revisit", "blob"]
@@ -21,6 +31,7 @@ RecordID = Annotated[str, Field(pattern=r"^urn:uuid:[0-9a-f]{8}-(?:[0-9a-f]{4}-)
 ByteCount = Annotated[int, Field(ge=0)]
 Position = Annotated[int, Field(ge=0)]
 Status = Annotated[int, Field(ge=100, le=599)]
+Moment = Annotated[AwareDatetime, AfterValidator(stated)]
 
 MIB = 1024 * 1024
 MAX_WARC_BODY = 16 * MIB
@@ -69,7 +80,7 @@ class Retention(Document):
 
     access: Segment
     deletion_scope: Segment
-    expires_at: AwareDatetime | None = None
+    expires_at: Moment | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -125,7 +136,7 @@ class Metadata(Document):
     record_id: RecordID
     fetch_id: RecordID
     origin_uri: Annotated[str, Field(min_length=1, max_length=8192)]
-    fetched_at: AwareDatetime
+    fetched_at: Moment
     kind: Kind
     status: Status | None
     mime_type: Annotated[str, Field(max_length=256)] | None
@@ -164,14 +175,14 @@ class Entry(Document):
     request_member: Member | None = None
     revisit_of: RecordID | None
     payload_sha256: Digest
-    fetched_at: AwareDatetime
+    fetched_at: Moment
 
 
 class Manifest(Document):
     version: VersionOne
     batch: BatchKey
-    first_capture_at: AwareDatetime
-    last_capture_at: AwareDatetime
+    first_capture_at: Moment
+    last_capture_at: Moment
     captures: Annotated[tuple[Entry, ...], Field(min_length=1, max_length=MAX_CAPTURES)]
 
 
@@ -182,7 +193,7 @@ class Tombstone(Document):
     batch: BatchKey
     objects: tuple[str, ...]
     reason: Segment
-    withdrawn_at: AwareDatetime
+    withdrawn_at: Moment
 
 
 type CaptureOrder = tuple[datetime, tuple[str, str, str, str], int]

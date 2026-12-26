@@ -3,7 +3,7 @@
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
-from pydantic import AwareDatetime, model_validator
+from pydantic import model_validator
 
 from kn.archive.catalog import Located
 from kn.archive.model import (
@@ -17,6 +17,7 @@ from kn.archive.model import (
     Domain,
     Kind,
     Metadata,
+    Moment,
     Position,
     RecordID,
     Segment,
@@ -31,8 +32,8 @@ LEDGER_VERSION = 2
 class CaptureScope(Document):
     domain: Domain | None = None
     source_id: SourceID | None = None
-    since: AwareDatetime | None = None
-    before: AwareDatetime | None = None
+    since: Moment | None = None
+    before: Moment | None = None
 
     @model_validator(mode="after")
     def check_scope(self) -> "CaptureScope":
@@ -109,7 +110,7 @@ class CoverageRow(Document):
     batch_id: Segment
     # The place of the capture in its batch, in commit order.
     position: Position
-    fetched_at: AwareDatetime
+    fetched_at: Moment
     revisit_of: RecordID | None
     withdrawn_by: RecordID | None
 
