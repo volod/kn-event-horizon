@@ -9,6 +9,7 @@ from itertools import pairwise
 from pathlib import Path
 
 from kn.quality.doc_links import definitions, link_targets
+from kn.quality.markdown_fences import without_fences
 from kn.quality.project_root import discover_project_root
 
 _LOG = logging.getLogger(__name__)
@@ -56,21 +57,10 @@ def _cells(line: str) -> list[str]:
     return [cell.strip() for cell in _CELL_BORDER.split(line.strip())[1:-1]]
 
 
-def _without_fences(text: str) -> str:
-    """Blank the fenced code blocks and keep the line numbers."""
-    fenced = False
-    kept: list[str] = []
-    for line in text.splitlines():
-        fence = line.lstrip().startswith("```")
-        kept.append("" if fenced or fence else line)
-        fenced ^= fence
-    return "\n".join(kept)
-
-
 def _visible_lines(text: str) -> list[str]:
-    """Blank the comments and fenced code, and keep the line numbers."""
-    shown = _COMMENT.sub(lambda comment: "\n" * comment[0].count("\n"), text)
-    return _without_fences(shown).split("\n")
+    """Blank the fenced code and comments, and keep the line numbers."""
+    shown = without_fences(text)
+    return _COMMENT.sub(lambda comment: "\n" * comment[0].count("\n"), shown).split("\n")
 
 
 def _table_start(lines: list[str]) -> int | None:

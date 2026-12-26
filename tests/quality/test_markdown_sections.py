@@ -31,3 +31,14 @@ def test_document_without_headings_has_no_sections(tmp_path: Path) -> None:
     document.write_text("Only text.\n")
 
     assert read_sections(document) == []
+
+
+def test_a_section_keeps_its_fenced_text_and_line_numbers(tmp_path: Path) -> None:
+    document = tmp_path / "page.md"
+    fence = "````text\n```\n# one\n```\n# two\n````\n\n~~~\n# three\n~~~"
+    document.write_text(f"# Page\f\n\n{fence}\n\n## Next\n")
+
+    page, following = read_sections(document)
+
+    assert page.lead == f"# Page\f\n\n{fence}"
+    assert (following.title, following.start) == ("Next", 14)

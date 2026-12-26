@@ -152,7 +152,7 @@ lint-md: format-md ## Format changed Markdown, lint all of it, and then validate
 		xargs -0 -n 8 -P 4 "$(PY)" -m pymarkdown scan
 	@$(MAKE) --no-print-directory lint-doc-links
 
-lint-doc-links: ## Check that relative Markdown links and anchors resolve
+lint-doc-links: ## Check that relative Markdown links and anchors resolve and code fences close
 	@"$(PY)" -m kn.quality.doc_links --root "$(PROJECT_ROOT)"
 
 lint-spec-plan: ## Check capability registry, plan tasks, closed-research register and records index

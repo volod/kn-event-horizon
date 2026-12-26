@@ -78,8 +78,8 @@ Only tests and documentation change. `src/` is unchanged.
 
 | Note and evidence | Outcome |
 | --- | --- |
-| D-1: Replay is quadratic for histories that the fixture does not have. A chain of merges takes 0.17 s for 400 objects and 2.74 s for 1,600, and relinking one record takes 0.010 s for 400 rounds and 0.124 s for 1,600. Merges into one survivor stay linear. Affects `object-identity` | New task [`lifecycle-replay-scale`](../plan.md#lifecycle-replay-scale) in `compact-keys`, required by the group audit |
-| D-2: No test carries the `serial` marker now, while each test of a parallel database run still takes its lock. Affects `runtime-platform` | New task [`unused-serial-test-lock`](../plan.md#unused-serial-test-lock) in `compact-keys`, required by the group audit |
+| D-1: Replay is quadratic for histories that the fixture does not have. A chain of merges takes 0.17 s for 400 objects and 2.74 s for 1,600, and relinking one record takes 0.010 s for 400 rounds and 0.124 s for 1,600. Merges into one survivor stay linear. Affects `object-identity` | New task [`lifecycle-replay-scale`](../plan.md#lifecycle-replay-scale) in `compact-keys`, moved to `operations-hardening` in [record 0152](0152-adhoc-task-growth-control.md) |
+| D-2: No test carries the `serial` marker now, while each test of a parallel database run still takes its lock. Affects `runtime-platform` | Task `unused-serial-test-lock`, dropped in [record 0152](0152-adhoc-task-growth-control.md): the lock causes no failure. Reopen when it does, or when a test needs the marker |
 
 ## Acceptance evidence
 

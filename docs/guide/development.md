@@ -333,8 +333,8 @@ describes the per-group fixture and integrated release checks.
 `make plan-prompt LANE=agent|human` (or `kn-plan prompt <lane>`) prints only that prompt for an
 agent CLI. `plan_prompt.py` keeps one template per lane and fills in only the task ID, so a
 hand-edited task cannot break it. The prompt sends the agent to `make plan-task`, the project rules
-and [discovered work](planning-workflow.md#discovered-work). A lane with no ready task gets no
-prompt, and `plan-prompt` exits with status 1.
+and the [threshold for new tasks](planning-workflow.md#task-threshold). A lane with no ready task
+gets no prompt, and `plan-prompt` exits with status 1.
 
 `make plan-diff` (or `kn-plan diff [BASE]`) compares the plan at a Git revision with the working
 tree by task ID. `plan_diff.py` lists removed tasks with their task records, added tasks, and
@@ -407,13 +407,21 @@ and line:
 - an inline link or image whose file or heading is missing;
 - a link definition, `[label]: target`, whose file or heading is missing. It is reported once at its
   own line, whether or not a reference uses it;
-- a reference, `[text][label]` or `[label][]`, without a definition in the same document.
+- a reference, `[text][label]` or `[label][]`, without a definition in the same document;
+- a code fence that never closes, at the line where it opens. It turns the rest of the page, list item
+  or quotation into code. A closing line has the same mark as the opening one, is at least as long and
+  has no other text.
 
 External links are not checked. Code, comments and footnote marks give no finding, and neither does
 a single bracketed word, which Markdown shows as text when nothing defines it. Brackets directly
 after a word, as in `matrix[0][1]`, count as an index when their label has no definition.
 Put other adjacent brackets that are not a link, such as `[a-z][0-9]`, in a code span.
 `record_index.py` resolves the links of its rows by the same rule.
+
+`markdown_fences.py` holds the one rule for fenced code: backtick, tilde and nested fences, as the
+rendered document shows them. The link check uses it for headings, so a link to a heading in a fence
+is a missing anchor. The plan, specification, register and index checks use it to skip fenced
+headings, fields and rows. Fenced text still counts as the content of a register part.
 
 Fixtures in `tests/quality/` exercise the failure cases of every check, including invalid task
 graphs, cross-lane scheduling, and refused register shapes, rather than only asserting that the

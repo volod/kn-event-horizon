@@ -103,8 +103,10 @@ Tool-specific files contain only integration-specific routing.
   [forward plan](docs/impl/plan.md), update dependent tasks and registry status as needed, and report
   before/after task counts and the capabilities affected.
 - Note findings outside the task scope as [discovered work](docs/guide/planning-workflow.md#discovered-work)
-  in the task record while working, and turn each into a forward task, a register section, or a
-  recorded drop before the task closes.
+  in the task record while working, and give each an outcome before the task closes. Add a forward task
+  only when the note meets the [task threshold](docs/guide/planning-workflow.md#task-threshold), and
+  drop the others with a reason. Place a new task after the planned work of its group, except as the
+  guide allows.
 - When research closes negative, add its section to the
   [closed-research register](docs/impl/future-research.md) in the same change.
 - Run the relevant gates above. Report failures and skipped gates explicitly. Leave unresolved

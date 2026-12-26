@@ -1,4 +1,4 @@
-"""Validate relative links, their definitions and heading anchors across project documentation."""
+"""Validate relative links, heading anchors and closed fences across project documentation."""
 
 import argparse
 import logging
@@ -13,6 +13,7 @@ from markdown_it.rules_block import StateBlock, reference
 from markdown_it.rules_inline import StateInline, image, link
 from markdown_it.token import Token
 
+from kn.quality.markdown_fences import unclosed_fences
 from kn.quality.markdown_sections import read_sections
 from kn.quality.project_root import discover_project_root
 
@@ -168,7 +169,9 @@ def _document_failures(
 ) -> Iterator[tuple[int, str]]:
     """Yield the line and description of each failure. A definition fails once, at its line."""
     environment: dict[str, Any] = {}
-    blocks = _PARSER.parse(document.read_text(encoding="utf-8"), environment)
+    text = document.read_text(encoding="utf-8")
+    yield from ((line, "unclosed code fence") for line in unclosed_fences(text))
+    blocks = _PARSER.parse(text, environment)
     defined = [*environment.get("references", {}).values(), *environment.get("duplicate_refs", [])]
     targets = [(entry["map"][0] + 1, _project_target(entry["href"])) for entry in defined]
     for line, token in _links(blocks):
@@ -183,7 +186,7 @@ def _document_failures(
 
 
 def broken_links(project_root: Path) -> list[str]:
-    """Return every broken relative file or heading target and every undefined reference."""
+    """Return every broken relative target, undefined reference and unclosed code fence."""
     known_anchors: dict[Path, set[str]] = {}
     return [
         f"{document.relative_to(project_root)}:{line}: {failure}"
@@ -195,14 +198,16 @@ def broken_links(project_root: Path) -> list[str]:
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the documentation-link gate."""
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    parser = argparse.ArgumentParser(description="check relative documentation links")
+    parser = argparse.ArgumentParser(
+        description="check relative documentation links and code fences"
+    )
     parser.add_argument("--root", type=Path, default=None)
     args = parser.parse_args(argv)
     root = args.root.resolve() if args.root else discover_project_root()
     findings = broken_links(root)
     for finding in findings:
         _LOG.error("ERROR: %s", finding)
-    _LOG.info("[doc-links] %d broken link(s)", len(findings))
+    _LOG.info("[doc-links] %d finding(s)", len(findings))
     return 1 if findings else 0
 
 

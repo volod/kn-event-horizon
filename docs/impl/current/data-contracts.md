@@ -318,6 +318,9 @@ compiles through `kn.interchange` to JSON Schema only, as described in
 
 Known limitations, with what would reopen them:
 
+- A timestamp cell of a source package and a generated row model drop digits below a microsecond, while
+  the JSON Schema of the field refuses them. No registered package dataset has a timestamp column.
+  Reopen it before the first one is registered.
 - Registered contracts are package resources under `src/kn/contracts/resources/`, so source
   installations and wheels deploy the same bytes. Reviewed space copies under
   `domains/space/contracts/` stay identical to those packaged bytes. The registry still loads

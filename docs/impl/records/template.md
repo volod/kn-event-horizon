@@ -23,7 +23,8 @@ Summarize the change and any material tradeoffs or authorized scope changes.
 
 Note each defect, idea or question outside the scope boundary when it is found, with its evidence.
 Before the task closes, give each one its [outcome](../../guide/planning-workflow.md#discovered-work):
-a linked task ID, a register section, a specification change, or why it was dropped. Write `None.`
+a linked task ID with the [threshold](../../guide/planning-workflow.md#task-threshold) condition it
+meets, a register section, a specification change, or why it was dropped. Write `None.`
 when nothing was found.
 
 | Note and evidence | Outcome |

@@ -229,3 +229,33 @@ def test_main_returns_failure_for_a_broken_link(tmp_path: Path) -> None:
     _write(tmp_path, "README.md", "# Root\n\n[x](missing.md)\n")
 
     assert main(["--root", str(tmp_path)]) == 1
+
+
+@pytest.mark.parametrize(
+    "fence",
+    [
+        pytest.param("```text\n# Example\n```", id="backticks"),
+        pytest.param("~~~text\n# Example\n~~~", id="tildes"),
+        pytest.param("````text\n```\ncode\n```\n# Example\n````", id="nested"),
+        pytest.param("````text\n```\n# Example\n```\n````", id="inner-of-nested"),
+        pytest.param("<!--\n```\n# Example\n```\n-->", id="comment"),
+    ],
+)
+def test_a_link_to_a_heading_in_code_is_a_missing_anchor(tmp_path: Path, fence: str) -> None:
+    _write(tmp_path, "README.md", "[x](docs/topic.md#example)\n[y](docs/topic.md#shown)\n")
+    _write(tmp_path, "docs/topic.md", f"# Topic\n\n{fence}\n\n# Shown\n")
+
+    assert broken_links(tmp_path) == ["README.md:1: missing anchor -> docs/topic.md#example"]
+
+
+@pytest.mark.parametrize("mark", ["```", "~~~", "````"])
+def test_an_unclosed_fence_is_reported_where_it_opens(tmp_path: Path, mark: str) -> None:
+    closing = "```\n" if mark == "````" else ""
+    _write(tmp_path, "README.md", "# Root\n\n[x](docs/topic.md#hidden)\n[y](gone.md)\n")
+    _write(tmp_path, "docs/topic.md", f"# Topic\n\n{mark}text\ncode\n{closing}\n# Hidden\n")
+
+    assert broken_links(tmp_path) == [
+        "README.md:3: missing anchor -> docs/topic.md#hidden",
+        "README.md:4: missing file -> gone.md",
+        "docs/topic.md:3: unclosed code fence",
+    ]

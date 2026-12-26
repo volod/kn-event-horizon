@@ -35,6 +35,8 @@ def test_agent_prompt_carries_discovered_work_and_review_rules() -> None:
     prompt = task_prompt("build-feature", AGENT_LANE)
 
     assert "Discovered work" in prompt
+    assert "only for a finding that meets the task threshold" in prompt
+    assert "drop the others with a reason" in prompt
     assert "task review" in prompt
     assert "Do not commit." in prompt
 
