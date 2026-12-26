@@ -54,9 +54,9 @@ def test_backends_replay_and_relocate(tmp_path: Path) -> None:
         assert metadata.payload_sha256 == sha256(expected).hexdigest()
         assert metadata.payload_size == len(expected)
     assert restored.verify() == {"status": "verified", "batches": 1, "captures": 3, "tombstones": 0}
-    assert [row.fetch_id for row in restored.iter_metadata()] == sorted(
+    assert [row.fetch_id for row in restored.iter_metadata()] == [
         row.fetch_id for row in manifest.captures
-    )
+    ]
 
 
 def test_warc_standard_reader_and_metadata_locator(tmp_path: Path) -> None:

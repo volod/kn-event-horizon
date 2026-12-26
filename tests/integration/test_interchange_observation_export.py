@@ -11,6 +11,9 @@ from kn.db.rebuild import rebuild
 from kn.evidence.ranking import Audience
 from kn.evidence.read import claims
 from kn.evidence.store import evidence_tables
+from kn.identity.journal import Journal
+from kn.interchange.export.claim_read import _claims
+from kn.interchange.export.observations import linked_fields
 from kn.interchange.export.package import build_package
 from kn.interchange.export.query import read_snapshot
 from kn.interchange.import_read import open_package
@@ -40,6 +43,7 @@ def test_an_export_round_trips_each_observation_and_the_substitute(
     assert imported["status"] == "imported"
     assert int(str(imported["claims"])) > 0
     snapshot = read_snapshot(rebuild_connection, "internal")
+    _in_journal_order(rebuild_connection, data, contract)
     audience = Audience()
     first = build_package(
         snapshot, contract, audience, producer_instance_id=PRODUCER, watermark=None
@@ -60,6 +64,16 @@ def test_an_export_round_trips_each_observation_and_the_substitute(
     again = import_package(exported, fresh, connection=rebuild_connection, producer=PRODUCER)
     assert again["status"] == "imported"
     _rebuilt(rebuild_connection, contract, records)
+
+
+def _in_journal_order(connection: Connection, data: Path, contract: InterchangeContract) -> None:
+    """Of equal statements the export cites the one journaled first, so it reads them that way."""
+    state = Journal(data).state()
+    found = _claims(connection, frozenset(linked_fields(contract)), frozenset(state.objects))
+    places = [state.positions[str(item.source_version_id)] for item in found]
+    assert len(places) > 1
+    assert places == sorted(places)
+    assert [item.key for item in found] != sorted(item.key for item in found)
 
 
 def _exported(payload: bytes, records: tuple[dict[str, Any], ...]) -> None:

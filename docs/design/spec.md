@@ -1699,8 +1699,9 @@ Evaluation:
 - Two exports of one snapshot are byte-identical. Exporting and then importing into an empty
   rebuild reproduces objects, KN IDs, values, missing reasons, and provenance references.
 - A full package and its delta give the same current facts whichever is imported first, and a
-  repeated import adds nothing. A package with a member, hash, or count that disagrees with its
-  manifest is refused by validation and import.
+  repeated import adds nothing. A package that states different values of one field of a record at
+  one fetch time, or different missing reasons without a value, is refused. A package with a member,
+  hash, or count that disagrees with its manifest is refused by validation and import.
 - Unknown fields and classes of a newer minor are reported and stay in the archived package. An older
   version and a newer major are refused.
 - Restricted-rights fields are absent and counted as excluded in the manifest.

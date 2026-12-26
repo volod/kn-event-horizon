@@ -19,6 +19,7 @@ from kn.interchange.import_identity import (
 )
 from kn.interchange.import_known import Known
 from kn.interchange.import_model import PACKAGE_CODE, OpenedPackage
+from kn.interchange.import_order import load_order
 from kn.interchange.import_values import applied_rights, fetched_at, field_statement, field_version
 from kn.interchange.model import ClassSpec, FieldSpec, InterchangeContract
 
@@ -220,7 +221,7 @@ def _groups(
 ) -> tuple[tuple[Profile, tuple[MappedRecord, ...]], ...]:
     rows = sorted(
         ((item.profile, row) for item in items for row in item.rows),
-        key=lambda pair: (pair[1].delivery.fetched_at, pair[1].delivery.version_text),
+        key=lambda pair: load_order(pair[1].delivery),
     )
     ordered: dict[str, tuple[Profile, list[MappedRecord]]] = {}
     for profile, row in rows:

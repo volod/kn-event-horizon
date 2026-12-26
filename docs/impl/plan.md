@@ -36,41 +36,6 @@ archive.
 
 ### Compact keys and digest display -- `compact-keys`
 
-#### interchange-key-independent-order
-
-An export or a first load can pick a different value for the same data when keys change, because
-some ties are still broken by a record ID, an event ID, a fact key or a fetch ID.
-
-- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
-- Agent status: CLEAR
-- Dependencies: [Record 0138](records/0138-evidence-model-key-independent-tie-breaks.md), discovered
-  work D-1 and D-2, and the replay order rule of the
-  [identifier design](../design/identifiers.md#lake-files). Observed:
-  - `_later` in `src/kn/interchange/export/observations.py` picks the greater `record_id` when two
-    current statements share their change time.
-  - `_rows` in `src/kn/interchange/export/query.py` orders `identity.attributes` by event ID, and
-    `_table_attributes` keeps the last row, so an older reading can be exported.
-  - `_object_fields` in `src/kn/interchange/inventree/export/choose.py` keeps the last reading of a
-    field, and readings of one field under several condition sets arrive in `fact_key` order.
-  - `iter_metadata` in `src/kn/archive/__init__.py`, `LedgerRow.order` and `kn.archive.ledger` order
-    captures of one instant by fetch ID. `_groups` in `src/kn/interchange/import_load.py` orders
-    deliveries by version text, which can be a fetch ID.
-- User-visible outcome: Exports, replays and first loads give the same values under any key scheme,
-  and a tie that no rule decides is reported.
-- Scope boundary: Every selection or load order that decides meaning from a key in the interchange,
-  archive, engine and book code. Sorting by key for deterministic output stays.
-- Data and artifact paths: `src/kn/interchange/`, `src/kn/archive/`, `src/kn/engine/`,
-  `src/kn/books/`, `tests/`.
-- Execution path: Add failing fixtures for each observed case and rerun them under replaced keys
-  with `tests/key_schemes.py`. Search the scoped packages for further uses. Then give each a declared
-  rule, a causal order or an explicit conflict, and give archive replay a declared capture order.
-- Acceptance gates: Every fixture gives the same exported values, conflicts and current versions
-  under the original and the replaced keys. Archive-only and ledger-backed replay give the same order
-  for captures of one instant. A search for key comparisons in the scoped packages finds only output
-  ordering. `make ci` passes.
-- Documentation target: [Data interchange](current/data-interchange.md) and
-  [Raw archive](current/raw-archive.md).
-
 #### out-of-range-instants
 
 A timestamp whose UTC value falls outside the calendar crashes a command with a traceback instead of
@@ -307,10 +272,11 @@ reference is two to four times wider than needed, and a misplaced reference goes
 
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
-- Requires: `compact-key-contract`,
-  `interchange-key-independent-order`
-- Dependencies: [Record 0124](records/0124-adhoc-compact-key-study.md). KN has no release and no
-  data to keep, so the switch replaces the 64-hex forms and leaves no reader of them.
+- Requires: `compact-key-contract`
+- Dependencies: [Record 0124](records/0124-adhoc-compact-key-study.md) and the key-independent
+  outcomes of [record 0146](records/0146-data-interchange-interchange-key-independent-order.md). KN
+  has no release and no data to keep, so the switch replaces the 64-hex forms and leaves no reader
+  of them.
 - User-visible outcome: Every registered schema stores keys as native `uuid` and digests as 32
   bytes, with the generated checks and foreign keys. Exports and commands use text forms. Journals,
   ledgers, interchange packages and archived book packages written with the new keys replay to
@@ -362,6 +328,99 @@ reference is two to four times wider than needed, and a misplaced reference goes
   [Evidence model](current/evidence-model.md), [Object identity](current/object-identity.md),
   [Data interchange](current/data-interchange.md) and [Book sources](current/book-sources.md).
 
+#### substitute-relation-grouping
+
+A part with several substitutes exports at most one of them, so a package or a second KN instance
+misses declared alternatives.
+
+- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
+- Agent status: CLEAR
+- Dependencies: [Record 0146](records/0146-data-interchange-interchange-key-independent-order.md),
+  discovered work D-1. Observed: `_grouped` in `src/kn/interchange/export/observations.py` groups
+  relation claims by subject, class and condition set. For two substitutes without conditions the later
+  one replaces the earlier, and two of one time are both left out as disputed. Import gives each target
+  its own record.
+- User-visible outcome: Every declared substitute of a part is exported with its own kind and declarer.
+- Scope boundary: How the export groups relation claims. Observations keep their grouping. The choice
+  between statements of one relation keeps the rules of `src/kn/interchange/export/ties.py`, and no
+  record ID or key decides a value.
+- Data and artifact paths: `src/kn/interchange/export/`, `tests/interchange/`,
+  `tests/integration/test_interchange_observation_export.py`.
+- Execution path: Add failing fixtures with two substitutes of one part, at one time and at different
+  times. Then group the claims of a relation by the target that their source record states.
+- Acceptance gates: Both substitutes are exported and return after import into an empty rebuild. Two
+  targets that one record states at one time stay a reported conflict. The result is the same under
+  every scheme of `tests/key_schemes.py`. `make ci` passes.
+- Documentation target: [Data interchange](current/data-interchange.md).
+
+#### emptied-observation-conditions
+
+A stock or price reading that a source later empties stays current in the KN instance that imports the
+packages.
+
+- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
+- Agent status: CLEAR
+- Dependencies: [Record 0146](records/0146-data-interchange-interchange-key-independent-order.md),
+  discovered work D-2. Observed: the contract allows conditions only beside a value, and
+  `record_source` in `src/kn/interchange/import_identity.py` builds the record key from them. The
+  export therefore leaves out and reports an observation with conditions that has only emptied
+  fields or missing reasons.
+- User-visible outcome: A package that empties a conditioned observation clears that reading on import,
+  and no other.
+- Scope boundary: The conditions of emptied fields and missing reasons in `kn.interchange` 0.1.0,
+  changed in place, with its schema, export and import. Fields that are not stated keep their form.
+- Data and artifact paths: `interchange/`, `src/kn/interchange/`, `tests/interchange/`.
+- Execution path: Add a failing import of a full package and a delta that empties one of two
+  conditioned stock readings. Then carry the conditions on the field without a value, and remove the
+  loss.
+- Acceptance gates: The delta empties the matching reading and leaves the other current, in either
+  import order. Export and import round-trip the emptied reading. `make ci` passes.
+- Documentation target: [Data interchange](current/data-interchange.md).
+
+#### interchange-import-validity
+
+A value with a limited validity becomes valid without limit when another KN instance imports it.
+
+- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
+- Agent status: CLEAR
+- Dependencies: [Record 0146](records/0146-data-interchange-interchange-key-independent-order.md),
+  discovered work D-3. Observed: `field_statement` in `src/kn/interchange/import_values.py` passes no
+  `valid_from` or `valid_to` to the statement, although the contract carries both and the statement
+  accepts them.
+- User-visible outcome: An imported claim has the validity interval that the package states.
+- Scope boundary: Validity of fields in package import, including the version of a field whose interval
+  alone changes. The contract does not change.
+- Data and artifact paths: `src/kn/interchange/`, `tests/interchange/`,
+  `tests/integration/test_interchange_import.py`.
+- Execution path: Add a failing import of a field with an interval and with an open end. Then pass the
+  interval to the statement and include it in the field version and in the tie check of `src/kn/interchange/import_order.py`.
+- Acceptance gates: Export, import and export again give the same interval, with an open end as JSON
+  null. A package that changes only the interval gives a new current version, and a repeated import adds
+  nothing. `make ci` passes.
+- Documentation target: [Data interchange](current/data-interchange.md).
+
+#### price-break-without-price
+
+An InvenTree plan can create a price break without its price when the audience may not receive the
+price.
+
+- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
+- Agent status: CLEAR
+- Dependencies: [Record 0146](records/0146-data-interchange-interchange-key-independent-order.md),
+  discovered work D-4. Observed: with `price.unit_price` restricted and the other fields permitted,
+  `build_plan` creates a `supplier_price_break` from currency and quantity and counts one excluded
+  reading.
+- User-visible outcome: A price break is planned only with its price. Otherwise the plan reports it as
+  blocked and names the missing field.
+- Scope boundary: Creation of price breaks in the InvenTree plan. An update of a bound price break
+  still sends only the changed fields.
+- Data and artifact paths: `src/kn/interchange/inventree/export/`, `tests/interchange/inventree/`.
+- Execution path: Add failing plans with a restricted price, an emptied price and a missing quantity.
+  Then block the creation when a field that InvenTree requires is absent.
+- Acceptance gates: Each plan has a blocked entry and no create for the price break, and no supplier
+  part is created only for it. A complete price break is planned as before. `make ci` passes.
+- Documentation target: [InvenTree exchange](current/inventree-exchange.md).
+
 #### compact-keys-implementation-audit
 
 Later contracts and domain pipelines will copy whichever key and digest conventions this group
@@ -369,7 +428,8 @@ leaves.
 
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
-- Requires: `interchange-key-independent-order`, `out-of-range-instants`, `record-index-check`,
+- Requires: `substitute-relation-grouping`, `emptied-observation-conditions`,
+  `interchange-import-validity`, `price-break-without-price`, `out-of-range-instants`, `record-index-check`,
   `rebuild-reader-deadlock`, `batch-reference-check-cost`, `lifecycle-replay-scale`,
   `unused-serial-test-lock`, `compact-key-adoption`
 - Dependencies: The accepted task records of the group and the [implementation

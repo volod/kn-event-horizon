@@ -197,6 +197,12 @@ keeps its purpose and target version. An unknown key, a partial stamp, or a purp
 contract is `verification_unsupported`. The field value can still be exported without that stamp.
 A validity end of JSON null is preserved.
 
+An object record holds one reading of a field. When canonical facts state the field under several
+condition sets, the reading without conditions is exported. Without one, no reading is. Each reading
+left out is `unrepresentable`, reason `a record holds one condition set of a field`. A delta counts
+only those that changed after the watermark. An object that took over the identity attributes or
+identifiers of a merged object exports the ones journaled last.
+
 An unknown field is `unrepresentable`, reason `field is not in the interchange catalog`, with no
 field ID. A known field on the wrong class uses reason `field does not belong to this class` and
 includes the field ID. A class outside the catalog is `unrepresentable`, reason
@@ -211,20 +217,28 @@ current claims. A fact whose field belongs to an observation or relation class i
 the object, so it is not a loss for belonging to the wrong class. A high-impact field that stays
 `review_pending`, including stock, is still exported from its claim.
 
-Claims that share a subject, a class and a condition set are one record. One field in that set
-keeps the later statement: the later evidence fetch time, then the higher record id. A claim that
-another claim supersedes is not current. A delta includes an observation or relation only when
-that revision is strictly after the watermark, and then includes every field the audience may
-receive. A record with no remaining fields is omitted. Each field uses the same rights and loss
-rules as an object field. A subject that is not a class of the observation, or a relation whose
-target is missing or the wrong class, is `unrepresentable`. The reasons are
-`subject is not a class of this observation` and
+Claims that share a subject, a class and a condition set are one record. One field in that set keeps
+the statement with the latest evidence fetch time. At one time a value stands before a missing
+reason, and that before an empty statement. Statements with equal content differ only in what they
+cite: the export cites the first by source, rights and origin, then by journal position. Different
+values of one time, or different missing reasons without a value, have no order, so the record is
+left out, and each disputed field is `unrepresentable` with reason
+`statements of one time disagree on this field`. Keys, record IDs and version IDs take no part
+(`kn.interchange.export.ties`). A claim that another claim supersedes is not current. A delta
+includes an observation or relation only when that revision is strictly after the watermark, and
+then includes every field the audience may receive. A record with no remaining fields is omitted.
+Each field uses the same rights and loss rules as an object field. A subject that is not a class of
+the observation, or a relation whose target is missing or the wrong class, is `unrepresentable`. The
+reasons are `subject is not a class of this observation` and
 `relation target is not an object in this snapshot`. The loss does not include the value.
 
 Condition keys must match `^[a-z][a-z0-9_]*$`, and values must be strings without NUL, finite
 numbers, booleans or null. A set the wire cannot carry, such as InvenTree's `price.quantity`, is
 written as `series` with the SHA-256 of the canonical set. Import stores that key, and the next
-export groups the same way. Empty conditions are omitted.
+export groups the same way: an original set and its imported `series` are one record. Empty
+conditions are omitted. Only a value carries conditions, so an observation or relation with
+conditions and no exported value is left out. It is `unrepresentable`, reason
+`only a value carries the conditions of an observation`.
 
 Class files sort objects by KN ID. Observations sort by subject and canonical fields. Relations
 sort by source, target and canonical fields. A decimal is the shortest exact text, so a stored
@@ -255,13 +269,16 @@ Links, traversal, duplicate names, encrypted members and compression other than 
 deflated are refused. A corrupt member is `refuse an incomplete package`, and too many or too
 large members are `refuse an oversized package`.
 
-The manifest and the loss report are required. The loss report must match
-`loss_report_sha256`. The member set must equal the manifest, the loss report and the listed files,
-with rule `manifest` and hint `list each package file once`. Each listed file must match its
-SHA-256, contain no blank line, and hold exactly `count` lines (`count the records`). A final line
-without a newline is accepted. Each line and the manifest are strict UTF-8 JSON objects:
-duplicate keys, NUL and nesting deeper than 32 are refused. An object KN ID may appear once in a
-package, with hint `list each object once`. Observations of one subject may repeat.
+The manifest and the loss report are required. The loss report must match `loss_report_sha256`. The
+member set must equal the manifest, the loss report and the listed files, with rule `manifest` and
+hint `list each package file once`. Each listed file must match its SHA-256, contain no blank line,
+and hold exactly `count` lines (`count the records`). A final line without a newline is accepted.
+Each line and the manifest are strict UTF-8 JSON objects: duplicate keys, NUL and nesting deeper
+than 32 are refused. An object KN ID may appear once in a package, with hint
+`list each object once`. Observations of one subject may repeat. Two of them with the same
+conditions are fetches of one record, so different values of one field at one fetch time, or
+different missing reasons without a value, are refused with rule `conflict` and hint
+`state one value or missing reason of a field at one fetch time`.
 
 ```bash
 uv run pytest tests/interchange/test_package_integrity.py
@@ -322,7 +339,10 @@ same local id when its fetch time is strictly later.
 
 Each stated field is one delivery of its own tracked record, `<producer>:<kn-id>#<field-id>`, whose
 parent is the object's source record. Each field therefore orders by its own fetch time: a delta
-imported before its full package leaves every other field of the full package current. An
+imported before its full package leaves every other field of the full package current. Within one
+package, deliveries load by fetch time. Of one time an empty statement loads first, then a missing
+reason, then a value, so the strongest is current. Equal ones follow their content and the order of
+the package, never a claim key or a fetch ID (`kn.interchange.import_order`). An
 omitted field is not a delivery. A field that is empty on first sight is an omission: it is not
 delivered and creates no claim, so it cannot make an earlier package's value of that field
 history. A later delta that empties a stated field records `source_empty`. Any other missing reason
@@ -645,7 +665,8 @@ uv run pytest tests/integration/test_exchange_sync.py
 - KN reads and writes version `0.1.0` only, apart from the newer minors that import accepts. An older
   package has no upgrade path, and its producer exports it again.
 - Two observations that share a subject, a class and a condition set are one record. A second
-  statement of the same field keeps the later fetch. Readings that must stay apart need different
+  statement of the same field keeps the later fetch, and two values of one fetch time are a
+  conflict. Readings that must stay apart need different
   conditions. A condition key the wire cannot carry is exported as `series`, the digest of the
   set, and the original keys are not on the wire (finding DIA-14, resolved by reading claims).
   Identity attributes stay on an object when field values are withheld, because the object record

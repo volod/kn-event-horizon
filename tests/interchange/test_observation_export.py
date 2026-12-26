@@ -94,8 +94,8 @@ def test_a_restricted_price_is_absent_and_counted() -> None:
 def test_dotted_conditions_keep_two_price_breaks_apart() -> None:
     contract = load(discover_project_root())
     statements = (
-        *_break("1", _PRICE, "rec-1", EARLY_CHANGE),
-        *_break("100", _LATER_PRICE, "rec-2", LATE_CHANGE),
+        *_break("1", _PRICE, EARLY_CHANGE),
+        *_break("100", _LATER_PRICE, LATE_CHANGE),
     )
     observations, relations, omissions = collect_observations(
         statements, {OFFER: "core.supplier_offer"}, contract
@@ -121,9 +121,9 @@ def test_a_later_statement_of_one_break_replaces_the_earlier() -> None:
     contract = load(discover_project_root())
     conditions = {"break_qty": 1}
     statements = (
-        _stated("price.unit_price", conditions, _PRICE, "early", EARLY_CHANGE),
-        _stated("price.quantity", conditions, 1, "qty", EARLY_CHANGE),
-        _stated("price.unit_price", conditions, _LATER_PRICE, "late", LATE_CHANGE),
+        _stated("price.unit_price", conditions, _PRICE, EARLY_CHANGE),
+        _stated("price.quantity", conditions, 1, EARLY_CHANGE),
+        _stated("price.unit_price", conditions, _LATER_PRICE, LATE_CHANGE),
     )
     observations, _relations, omissions = collect_observations(
         statements, {OFFER: "core.supplier_offer"}, contract
@@ -161,8 +161,8 @@ def _priced(quantity: int) -> dict[str, object]:
 def test_a_substitute_without_its_target_is_a_loss() -> None:
     contract = load(discover_project_root())
     statements = (
-        _stated("substitute.kind", {}, "drop_in", "kind", FETCHED, kn_id=PART),
-        _stated("substitute.target_part", {}, OTHER_PART, "target", FETCHED, kn_id=PART),
+        _stated("substitute.kind", {}, "drop_in", FETCHED, kn_id=PART),
+        _stated("substitute.target_part", {}, OTHER_PART, FETCHED, kn_id=PART),
     )
     _observations, relations, omissions = collect_observations(
         statements, {PART: "core.manufacturer_part"}, contract
@@ -270,17 +270,17 @@ def _reading(field_id: str, value: object, changed_at: str, *, rights: str = "CC
     )
 
 
-def _break(quantity: str, price: str, record: str, changed_at: str) -> tuple[Statement, ...]:
+def _break(quantity: str, price: str, changed_at: str) -> tuple[Statement, ...]:
     conditions = {
         "price.currency": "USD",
         "price.customer_class": "list",
         "price.quantity": quantity,
     }
     return (
-        _stated("price.quantity", conditions, int(quantity), record + "-qty", changed_at),
-        _stated("price.unit_price", conditions, price, record + "-price", changed_at),
-        _stated("price.currency", conditions, "USD", record + "-currency", changed_at),
-        _stated("price.customer_class", conditions, "list", record + "-class", changed_at),
+        _stated("price.quantity", conditions, int(quantity), changed_at),
+        _stated("price.unit_price", conditions, price, changed_at),
+        _stated("price.currency", conditions, "USD", changed_at),
+        _stated("price.customer_class", conditions, "list", changed_at),
     )
 
 
@@ -288,7 +288,6 @@ def _stated(
     field_id: str,
     conditions: dict[str, object],
     value: object,
-    record: str,
     changed_at: str,
     *,
     kn_id: str = OFFER,
@@ -301,9 +300,7 @@ def _stated(
         "stock": "core.stock_observation",
         "substitute": "core.substitute_relation",
     }[prefix]
-    return Statement(
-        kn_id, class_id, field_id, conditions, record, _reading(field_id, value, changed_at)
-    )
+    return Statement(kn_id, class_id, field_id, conditions, _reading(field_id, value, changed_at))
 
 
 def _subject(payload: bytes, class_id: str, kn_id: str) -> dict[str, object]:

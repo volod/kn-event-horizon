@@ -111,3 +111,15 @@ def test_waiting_packages_replay_until_a_round_restores_none(
     else:
         run()
     assert next(left, None) is None
+
+
+def test_tied_batches_that_the_journal_does_not_name_are_reported(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    tied = [_capture("a", 1), _capture("b", 1), _capture("page", 1, "run"), _capture("c", 2)]
+    assert _order(tied, {}) == ["page", "a", "b", "c"]
+    (message,) = [item.getMessage() for item in caplog.records]
+    assert message.startswith("2 batches of fixture:package captured at 2026-01-01T00:00:00+00:00")
+    caplog.clear()
+    assert _order(tied, {"b": 1}) == ["page", "b", "a", "c"]
+    assert not caplog.records

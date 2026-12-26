@@ -1,8 +1,9 @@
 """Group current claims into observation and relation records.
 
 Claims that share a subject, a class and a condition set are one record. A field stated
-more than once keeps the later statement, so the snapshot has one current reading. A
-condition set whose keys the interchange conditions cannot carry is written as `series`,
+more than once keeps the later statement, so the snapshot has one current reading. A record
+whose latest statements disagree on a field is left out and reported. A condition set whose keys
+the interchange conditions cannot carry is written as `series`,
 the digest of that set, on every field. Import stores it, and the next export groups the
 same way.
 """
@@ -20,6 +21,7 @@ from kn.interchange.export.model import (
     Reading,
     RelationSnapshot,
 )
+from kn.interchange.export.ties import DISPUTED, changed, latest
 from kn.interchange.model import ClassSpec, InterchangeContract
 from kn.review.model import digest
 
@@ -38,7 +40,6 @@ class Statement:
     class_id: str
     field_id: str
     conditions: dict[str, Any]
-    record_id: str
     reading: Reading
 
 
@@ -61,7 +62,7 @@ def collect_observations(
     classes: Mapping[str, str],
     contract: InterchangeContract,
 ) -> tuple[tuple[ObservationSnapshot, ...], tuple[RelationSnapshot, ...], tuple[ExportLoss, ...]]:
-    """The records and the omissions one set of statements produces."""
+    """The records and the omissions one set of statements, in journal order, produces."""
     observations: list[ObservationSnapshot] = []
     relations: list[RelationSnapshot] = []
     omissions: list[ExportLoss] = []
@@ -69,7 +70,10 @@ def collect_observations(
         spec = contract.classes_by_id.get(class_id)
         if spec is None:
             continue
-        current = _current(items)
+        current, disputed = _current(items)
+        if disputed:
+            omissions.extend(ExportLoss(DISPUTED, class_id, kn_id, item) for item in disputed)
+            continue
         if spec.kind == "observation":
             _observation(kn_id, spec, current, classes, observations, omissions)
         else:
@@ -91,27 +95,21 @@ def wire_conditions(conditions: Mapping[str, Any]) -> dict[str, Any] | None:
 
 
 def _grouped(statements: Sequence[Statement]) -> dict[tuple[str, str, str], list[Statement]]:
+    """Statements by the record they become. An imported set has only its wire form."""
     found: dict[tuple[str, str, str], list[Statement]] = defaultdict(list)
     for item in statements:
-        found[(item.kn_id, item.class_id, canonical(item.conditions))].append(item)
+        found[(item.kn_id, item.class_id, canonical(wire_conditions(item.conditions)))].append(item)
     return found
 
 
-def _current(items: Sequence[Statement]) -> tuple[Statement, ...]:
-    chosen: dict[str, Statement] = {}
+def _current(items: Sequence[Statement]) -> tuple[tuple[Statement, ...], tuple[str, ...]]:
+    """The current statement of each field, and the fields whose latest statements disagree."""
+    stated: dict[str, list[Statement]] = defaultdict(list)
     for item in items:
-        held = chosen.get(item.field_id)
-        if held is None or _later(item, held):
-            chosen[item.field_id] = item
-    return tuple(chosen[key] for key in sorted(chosen))
-
-
-def _later(item: Statement, held: Statement) -> bool:
-    left = item.reading.changed_at or ""
-    right = held.reading.changed_at or ""
-    if left != right:
-        return left > right
-    return item.record_id > held.record_id
+        stated[item.field_id].append(item)
+    chosen = {key: latest(stated[key], lambda item: item.reading) for key in sorted(stated)}
+    current = tuple(item for item in chosen.values() if item is not None)
+    return current, tuple(key for key, item in chosen.items() if item is None)
 
 
 def _observation(
@@ -167,8 +165,7 @@ def _wired(items: Sequence[Statement]) -> tuple[Reading, ...]:
 
 
 def _revised(readings: Sequence[Reading]) -> str | None:
-    times = [item.changed_at for item in readings if item.changed_at is not None]
-    return max(times) if times else None
+    return max(readings, key=changed).changed_at if readings else None
 
 
 def _key(key: object) -> bool:
@@ -192,5 +189,5 @@ def _relation_order(item: RelationSnapshot) -> tuple[str, str, str]:
     return (item.class_id, item.source_kn_id, item.target_kn_id)
 
 
-def _omission_order(item: ExportLoss) -> tuple[str, str, str]:
-    return (item.reason, item.class_id or "", item.kn_id or "")
+def _omission_order(item: ExportLoss) -> tuple[str, str, str, str]:
+    return (item.reason, item.class_id or "", item.kn_id or "", item.field_id or "")

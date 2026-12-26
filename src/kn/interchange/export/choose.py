@@ -1,13 +1,15 @@
 """Select observation and relation records under the object export rules."""
 
 from collections import Counter
+from collections.abc import Sequence
 from datetime import datetime
 from typing import Any
 
 from kn.evidence.ranking import Audience
-from kn.interchange.export.model import ObservationSnapshot, RelationSnapshot, Snapshot
+from kn.interchange.export.model import ObservationSnapshot, Reading, RelationSnapshot, Snapshot
 from kn.interchange.export.render import observation_document, relation_document
 from kn.interchange.export.select import _after, _fields, _lose
+from kn.interchange.export.ties import UNADDRESSED
 from kn.interchange.model import InterchangeContract
 
 
@@ -69,7 +71,7 @@ def _observation(
 ) -> dict[str, Any] | None:
     if not _covered(item.class_id, classes) or _before(item.revised_at, since):
         return None
-    fields = _fields(
+    fields = _record_fields(
         item.class_id,
         item.subject_kn_id,
         item.readings,
@@ -79,7 +81,6 @@ def _observation(
         losses,
         written,
         excluded,
-        complete=True,
     )
     if not fields:
         return None
@@ -98,7 +99,7 @@ def _relation(
 ) -> dict[str, Any] | None:
     if not _covered(item.class_id, classes) or _before(item.revised_at, since):
         return None
-    fields = _fields(
+    fields = _record_fields(
         item.class_id,
         item.source_kn_id,
         item.readings,
@@ -108,11 +109,47 @@ def _relation(
         losses,
         written,
         excluded,
-        complete=True,
     )
     if not fields:
         return None
     return relation_document(item, fields, contract)
+
+
+def _record_fields(
+    class_id: str,
+    kn_id: str,
+    readings: Sequence[Reading],
+    contract: InterchangeContract,
+    audience: Audience,
+    since: datetime | None,
+    losses: Counter[tuple[str, str, str | None, str | None, str | None]],
+    written: Counter[str],
+    excluded: Counter[str],
+) -> list[dict[str, Any]]:
+    """Every field of one record, or none when the record would lose its conditions.
+
+    The conditions tell the records of one subject apart. Without a value to carry them, the record
+    would state its missing reasons for the readings that have no conditions.
+    """
+    held: Counter[str] = Counter()
+    fields = _fields(
+        class_id,
+        kn_id,
+        readings,
+        contract,
+        audience,
+        since,
+        losses,
+        held,
+        excluded,
+        complete=True,
+    )
+    conditioned = any(reading.conditions for reading in readings)
+    if fields and conditioned and not any("conditions" in field for field in fields):
+        _lose(losses, "unrepresentable", UNADDRESSED, class_id=class_id, kn_id=kn_id)
+        return []
+    written.update(held)
+    return fields
 
 
 def _covered(class_id: str, classes: frozenset[str] | None) -> bool:

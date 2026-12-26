@@ -13,6 +13,7 @@ from kn.evidence.ranking import Audience
 from kn.interchange.errors import InterchangeError, problem
 from kn.interchange.export.model import Snapshot
 from kn.interchange.export.select import select
+from kn.interchange.import_order import refuse_ties
 from kn.interchange.model import (
     CONTRACT_VERSION,
     EXCLUSION_REASONS,
@@ -210,6 +211,7 @@ def _verify_members(frame: PackageFrame, contract: InterchangeContract) -> dict[
         name = document_name(contract, str(record.get("class")))
         validate(record, name or "object_record", contract)
     unique_objects(records)
+    refuse_ties(records, contract)
     return {
         "contract_version": contract.version,
         "files": len(frame.files),

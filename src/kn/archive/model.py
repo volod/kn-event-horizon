@@ -19,6 +19,7 @@ SourceID = Annotated[
 Digest = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
 RecordID = Annotated[str, Field(pattern=r"^urn:uuid:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$")]
 ByteCount = Annotated[int, Field(ge=0)]
+Position = Annotated[int, Field(ge=0)]
 Status = Annotated[int, Field(ge=100, le=599)]
 
 MIB = 1024 * 1024
@@ -182,6 +183,18 @@ class Tombstone(Document):
     objects: tuple[str, ...]
     reason: Segment
     withdrawn_at: AwareDatetime
+
+
+type CaptureOrder = tuple[datetime, tuple[str, str, str, str], int]
+
+
+def capture_order(fetched_at: datetime, batch: BatchKey, position: int) -> CaptureOrder:
+    """The declared replay order: capture time, then batch key, then commit order in the batch.
+
+    Archive IDs take no part. Batches of one instant have no order in time here, and their keys only
+    make the listing deterministic: what depends on their order reads the identity journal.
+    """
+    return fetched_at, batch.parts(), position
 
 
 def stable_id(batch: BatchKey, key: str, role: str) -> str:

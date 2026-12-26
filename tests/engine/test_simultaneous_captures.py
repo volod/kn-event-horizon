@@ -29,8 +29,8 @@ class Stopped(datetime):
         return INSTANT
 
 
-# The archive derives fetch IDs from run IDs, so each pair gives the captures another fetch ID order.
-@pytest.mark.parametrize(("runs", "follows_archive"), [((1, 2), False), ((11, 12), True)])
+# The archive lists batches of one instant by run ID, so the second pair is listed against its loads.
+@pytest.mark.parametrize(("runs", "follows_archive"), [((1, 2), True), ((2, 1), False)])
 def test_rebuild_restores_two_captures_of_one_instant(
     engine: sa.Engine,
     site: Site,
@@ -67,7 +67,7 @@ def test_rebuild_restores_two_captures_of_one_instant(
         assert rows(engine, claims, "claim_key") == stored
 
 
-@pytest.mark.parametrize("runs", [(1, 2), (11, 12)])
+@pytest.mark.parametrize("runs", [(1, 2), (2, 1)])
 def test_the_later_of_two_values_of_one_instant_is_the_fact(
     engine: sa.Engine,
     site: Site,

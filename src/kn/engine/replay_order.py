@@ -6,14 +6,18 @@ recorded every load that stated something, and it decides which version is curre
 supersedes which, and so which review items were opened.
 """
 
+import logging
 import math
-from collections.abc import Iterable, Mapping
+from collections import Counter
+from collections.abc import Iterable, Mapping, Sequence
 from datetime import datetime
 from itertools import accumulate
 
 from kn.archive.model import BatchKey, Metadata
 from kn.identity.journal import Journal
 from kn.identity.model import Seen, Version
+
+_LOG = logging.getLogger(__name__)
 
 
 def recorded_positions(journal: Journal) -> dict[str, int]:
@@ -38,6 +42,7 @@ def as_loaded(captures: Iterable[Metadata], recorded: Mapping[str, int]) -> list
     because its replay records its versions now.
     """
     captures = list(captures)
+    _report_ties(captures, recorded)
     positions: dict[BatchKey, float] = {}
     streams: dict[str, dict[BatchKey, datetime]] = {}
     for item in captures:
@@ -50,6 +55,28 @@ def as_loaded(captures: Iterable[Metadata], recorded: Mapping[str, int]) -> list
     for times in streams.values():
         places.update(_stream_places(times, positions))
     return sorted(captures, key=lambda item: places[item.batch])
+
+
+def _report_ties(captures: Sequence[Metadata], recorded: Mapping[str, int]) -> None:
+    """Report batches of one source and instant that the journal does not name.
+
+    Nothing orders their loads, so they replay in the archive's order. Batches that state nothing,
+    such as unchanged pages, are not affected.
+    """
+    named = {item.batch for item in captures if item.record_id in recorded}
+    times: dict[BatchKey, datetime] = {}
+    for item in captures:
+        times[item.batch] = max(item.fetched_at, times.get(item.batch, item.fetched_at))
+    tied = Counter((batch.source_id, time) for batch, time in times.items() if batch not in named)
+    for (source_id, time), count in tied.items():
+        if count > 1:
+            _LOG.warning(
+                "%d batches of %s captured at %s are not in the identity journal; "
+                "they replay in archive order",
+                count,
+                source_id,
+                time.isoformat(),
+            )
 
 
 def _stream_places(

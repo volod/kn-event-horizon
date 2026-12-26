@@ -1,4 +1,4 @@
-"""Version 1 of the logical fetch ledger and its published coverage."""
+"""Version 2 of the logical fetch ledger and its published coverage."""
 
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
@@ -9,19 +9,23 @@ from kn.archive.catalog import Located
 from kn.archive.model import (
     ArchiveError,
     Backend,
+    BatchKey,
     ByteCount,
+    CaptureOrder,
     Digest,
     Document,
     Domain,
     Kind,
     Metadata,
+    Position,
     RecordID,
     Segment,
     SourceID,
     Status,
+    capture_order,
 )
 
-LEDGER_VERSION = 1
+LEDGER_VERSION = 2
 
 
 class CaptureScope(Document):
@@ -103,6 +107,8 @@ class CoverageRow(Document):
     source_id: SourceID
     run_id: Segment
     batch_id: Segment
+    # The place of the capture in its batch, in commit order.
+    position: Position
     fetched_at: AwareDatetime
     revisit_of: RecordID | None
     withdrawn_by: RecordID | None
@@ -121,8 +127,14 @@ class LedgerRow(CoverageRow):
             raise ArchiveError("index_row")
         return self
 
-    def order(self) -> tuple[datetime, str]:
-        return self.fetched_at, self.fetch_id
+    def order(self) -> CaptureOrder:
+        batch = BatchKey(
+            domain=self.domain,
+            source_id=self.source_id,
+            run_id=self.run_id,
+            batch_id=self.batch_id,
+        )
+        return capture_order(self.fetched_at, batch, self.position)
 
 
 class LedgerCoverage(Document):
@@ -140,6 +152,7 @@ def ledger_row(
         **located.batch.model_dump(),
         record_id=entry.record_id,
         fetch_id=entry.fetch_id,
+        position=located.position,
         fetched_at=entry.fetched_at.astimezone(UTC),
         revisit_of=entry.revisit_of,
         withdrawn_by=withdrawn_by,
