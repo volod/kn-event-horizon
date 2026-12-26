@@ -2,7 +2,7 @@
 
 ## Work contract
 
-````markdown
+```markdown
 #### source-onboarding-workflow
 
 Coding-agent source investigation needs a fixed, safe procedure before the first real source.

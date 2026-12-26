@@ -36,28 +36,32 @@ archive.
 
 ### Compact keys and digest display -- `compact-keys`
 
-#### reference-link-check
+#### markdown-fence-rule
 
-A document can link a missing file or heading by reference, and the link check does not notice.
+A document can hide its own text in a code fence that never closes, and a link can point to a heading
+that is only an example in code, without any check noticing.
 
 - Serves: `documentation-integrity` --
   [Documentation and planning integrity](../design/spec.md#documentation-and-planning-integrity)
 - Agent status: CLEAR
-- Dependencies: [Record 0149](records/0149-documentation-integrity-record-index-check.md), discovered
-  work D-1. Observed: a document with `[x][ref]` and `[ref]: missing.md` passes
-  `make lint-doc-links`, and an inline link to the same file does not. `part-supply-model.md`,
-  `ingestion-engine.md` and the records index link project files by reference.
-- User-visible outcome: A reader can follow every project link in the documentation, in either form.
-- Scope boundary: Relative reference links and their definitions in the checked documents. External
-  links stay unchecked.
-- Data and artifact paths: `src/kn/quality/doc_links.py`, `src/kn/quality/record_index.py`,
-  `tests/quality/`.
-- Execution path: Add failing fixtures for a definition with a missing file, one with a missing
-  heading and a reference without a definition. Then resolve references in `doc_links.py` and let
-  `record_index.py` use the same rule for its rows.
-- Acceptance gates: Each fixture gives a finding with the document and line. Bracketed text that is
-  not a link, and text in fenced code or a code span, gives none. The current documentation passes, and
-  one module holds the reference rule. `make ci` passes.
+- Dependencies: [Record 0150](records/0150-documentation-integrity-reference-link-check.md), discovered
+  work D-1 and D-2. Observed: a fence that opens with four backticks and closes with three turns the
+  rest of a page into code, and `make lint-md` passes. A link to a heading inside a `~~~` fence, or
+  inside a fence of four backticks that holds one of three, also passes.
+- User-visible outcome: A reader sees every page as its author meant it, and each heading link lands
+  on a heading that the page shows.
+- Scope boundary: Fenced code in the checked documents, the plan, the closed-research register and the
+  records index. Other Markdown syntax is out of scope.
+- Data and artifact paths: `src/kn/quality/markdown_sections.py`, `src/kn/quality/plan_model.py`,
+  `src/kn/quality/research_register.py`, `src/kn/quality/record_index.py`,
+  `src/kn/quality/doc_links.py`, `tests/quality/`.
+- Execution path: Add failing fixtures for an unclosed fence, a heading in a `~~~` fence and a heading
+  in a nested fence. Then give the fence rule one owner, and let the four modules that each toggle on
+  three backticks use it.
+- Acceptance gates: An unclosed fence gives a finding with the document and the line where it opens.
+  A link to a heading in either kind of fence, or in a nested one, is a missing anchor. The plan,
+  register and index checks ignore the same fenced text. The current documentation passes, and one
+  module holds the fence rule. `make ci` passes.
 - Documentation target: [Development guide](../guide/development.md).
 
 #### rebuild-reader-deadlock
@@ -452,7 +456,7 @@ leaves.
 - Requires: `substitute-relation-grouping`, `emptied-observation-conditions`,
   `interchange-import-validity`, `price-break-without-price`, `utc-database-sessions`,
   `row-timestamp-precision`,
-  `reference-link-check`, `rebuild-reader-deadlock`, `batch-reference-check-cost`, `lifecycle-replay-scale`,
+  `markdown-fence-rule`, `rebuild-reader-deadlock`, `batch-reference-check-cost`, `lifecycle-replay-scale`,
   `unused-serial-test-lock`, `compact-key-adoption`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.

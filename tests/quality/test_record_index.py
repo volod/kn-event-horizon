@@ -51,6 +51,13 @@ def test_a_row_can_link_its_record_by_reference(tmp_path: Path) -> None:
     assert index_findings(_write(tmp_path, index)) == []
 
 
+def test_a_repeated_definition_does_not_change_the_record_of_a_row(tmp_path: Path) -> None:
+    rows = _row(FIRST) + "| 0002 | `task` | [Second][record] |\n" + _row(THIRD)
+    index = _index(rows) + f"\n[record]: {SECOND}\n[record]: {THIRD}\n"
+
+    assert index_findings(_write(tmp_path, index)) == []
+
+
 def test_an_unused_number_between_records_is_not_a_finding(tmp_path: Path) -> None:
     index = _index(_row(FIRST) + _row(THIRD))
 

@@ -401,10 +401,23 @@ A file is written only when the rendered document stays the same; otherwise the 
 warning and the lint reports the long line.
 
 `make lint-doc-links` uses `doc_links.py` to validate relative links and heading anchors before a
-Git commit is required. It follows links that wrap over lines and ignores fenced code. Fixtures in
-`tests/quality/` exercise the failure cases of every check, including invalid task graphs,
-cross-lane scheduling, and refused register shapes, rather than only asserting that the repository
-passes.
+Git commit is required. It reads each document as rendered Markdown and reports, with the document
+and line:
+
+- an inline link or image whose file or heading is missing;
+- a link definition, `[label]: target`, whose file or heading is missing. It is reported once at its
+  own line, whether or not a reference uses it;
+- a reference, `[text][label]` or `[label][]`, without a definition in the same document.
+
+External links are not checked. Code, comments and footnote marks give no finding, and neither does
+a single bracketed word, which Markdown shows as text when nothing defines it. Brackets directly
+after a word, as in `matrix[0][1]`, count as an index when their label has no definition.
+Put other adjacent brackets that are not a link, such as `[a-z][0-9]`, in a code span.
+`record_index.py` resolves the links of its rows by the same rule.
+
+Fixtures in `tests/quality/` exercise the failure cases of every check, including invalid task
+graphs, cross-lane scheduling, and refused register shapes, rather than only asserting that the
+repository passes.
 
 ## Agent instructions
 

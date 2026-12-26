@@ -164,8 +164,9 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0147 | `out-of-range-instants` | [Out-of-range instants](0147-evidence-model-out-of-range-instants.md) |
 | 0148 | `out-of-range-source-instants` | [Out-of-range source instants](0148-data-contracts-out-of-range-source-instants.md) |
 | 0149 | `record-index-check` | [Record index check](0149-documentation-integrity-record-index-check.md) |
+| 0150 | `reference-link-check` | [Reference link check](0150-documentation-integrity-reference-link-check.md) |
 
-Next unused sequence is `0150`.
+Next unused sequence is `0151`.
 
 [retention-record]: 0073-ingestion-engine-capture-retention-enforcement.md
 [rebuild-record]: 0074-ingestion-engine-rebuild-from-raw.md

@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from itertools import pairwise
 from pathlib import Path
 
-from kn.quality.doc_links import link_targets, without_fences
+from kn.quality.doc_links import definitions, link_targets
 from kn.quality.project_root import discover_project_root
 
 _LOG = logging.getLogger(__name__)
@@ -23,8 +23,6 @@ _SEQUENCE = re.compile(r"[0-9]{4}")
 _NEXT = re.compile(r"Next unused sequence is `([^`]*)`")
 _CELL_BORDER = re.compile(r"(?<!\\)\|")
 _DELIMITER = re.compile(r":?-+:?")
-_REFERENCE = re.compile(r"\[[^\]]*\]\[([^\]]+)\]")
-_DEFINITION = re.compile(r" {0,3}\[([^\]]+)\]:\s*(\S+)")
 _COMMENT = re.compile(r"<!--.*?(?:-->|\Z)", re.DOTALL)
 
 
@@ -58,10 +56,21 @@ def _cells(line: str) -> list[str]:
     return [cell.strip() for cell in _CELL_BORDER.split(line.strip())[1:-1]]
 
 
+def _without_fences(text: str) -> str:
+    """Blank the fenced code blocks and keep the line numbers."""
+    fenced = False
+    kept: list[str] = []
+    for line in text.splitlines():
+        fence = line.lstrip().startswith("```")
+        kept.append("" if fenced or fence else line)
+        fenced ^= fence
+    return "\n".join(kept)
+
+
 def _visible_lines(text: str) -> list[str]:
     """Blank the comments and fenced code, and keep the line numbers."""
     shown = _COMMENT.sub(lambda comment: "\n" * comment[0].count("\n"), text)
-    return without_fences(shown).split("\n")
+    return _without_fences(shown).split("\n")
 
 
 def _table_start(lines: list[str]) -> int | None:
@@ -75,14 +84,13 @@ def _table_start(lines: list[str]) -> int | None:
 
 def _rows(lines: list[str]) -> Iterator[_Row]:
     """Yield every line with cells, in the index table or outside it."""
-    definitions = {m[1].lower(): m[2] for line in lines if (m := _DEFINITION.match(line))}
+    known = definitions("\n".join(lines))
     for number, line in enumerate(lines, 1):
         cells = _cells(line)
         if not cells:
             continue
         link = cells[2] if len(cells) == len(COLUMNS) else ""
-        labels = [label.lower() for label in _REFERENCE.findall(link)]
-        targets = link_targets(link) + [definitions[x] for x in labels if x in definitions]
+        targets = link_targets(link, known)
         yield _Row(number, cells[0], targets[0] if len(targets) == 1 else None)
 
 
