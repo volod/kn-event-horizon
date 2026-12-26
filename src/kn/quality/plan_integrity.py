@@ -7,6 +7,7 @@ from collections import defaultdict
 from collections.abc import Sequence
 from pathlib import Path
 
+from kn.quality.markdown_fences import without_fences
 from kn.quality.plan_dependencies import dependency_findings
 from kn.quality.plan_model import (
     AGENT_LANE,
@@ -156,13 +157,13 @@ def _order_findings(tasks: list[Task]) -> list[str]:
 
 def _plan_text_findings(plan: Path) -> list[str]:
     findings: list[str] = []
-    text = plan.read_text(encoding="utf-8")
-    for number, line in enumerate(text.splitlines(), 1):
+    lines = without_fences(plan.read_text(encoding="utf-8")).split("\n")
+    for number, line in enumerate(lines, 1):
         if _TASK_HEADING.match(line) and not _VALID_TASK_HEADING.match(line):
             findings.append(f"{PLAN_DOC}:{number}: malformed task heading")
         if _HISTORY_WORD.search(line) or _ISO_DATE.search(line):
             findings.append(f"{PLAN_DOC}:{number}: forward plan contains history or a date")
-    if f"## {PLAN_SECTION}" not in text.splitlines():
+    if f"## {PLAN_SECTION}" not in lines:
         findings.append(f"{PLAN_DOC}: missing required section '{PLAN_SECTION}'")
     return findings
 

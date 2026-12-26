@@ -95,7 +95,7 @@ The search of the acceptance gate, over `astimezone`, `fromisoformat`, `strptime
 | Note and evidence | Outcome |
 | --- | --- |
 | D-1: KN does not set the time zone of its database sessions. In a session of `America/New_York`, psycopg raises `DataError` for the first UTC instant, and in one of `Europe/Kyiv` for the last. The Compose server uses `Etc/UTC`, so the reads work there. Affects `data-contracts` | Task `utc-database-sessions` |
-| D-2: A package cell and a generated row model cut `2026-01-01T00:00:00.1234567Z` to `.123456` without an error, while the JSON Schema of the same field refuses it. No registered package dataset has a timestamp column. Affects `data-contracts` | Task `row-timestamp-precision` |
+| D-2: A package cell and a generated row model cut `2026-01-01T00:00:00.1234567Z` to `.123456` without an error, while the JSON Schema of the same field refuses it. No registered package dataset has a timestamp column. Affects `data-contracts` | Task `row-timestamp-precision`, dropped in [record 0152](0152-adhoc-task-growth-control.md) and listed as a [known limitation](../current/data-contracts.md#observed-package-and-limitations) |
 
 ## Acceptance evidence
 
@@ -132,7 +132,7 @@ finding.
 
 ## Handoff
 
-`utc-database-sessions` and `row-timestamp-precision` own the discovered work. No other work remains.
+`utc-database-sessions` owns the remaining discovered work. No other work remains.
 
 Plan: `out-of-range-source-instants` removed from `compact-keys` and from the `Requires` of
 `compact-keys-implementation-audit`. Both new tasks added to the group and to that list. Before: 169

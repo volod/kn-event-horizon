@@ -10,10 +10,11 @@ from kn.quality.plan_model import AGENT_LANE, HUMAN_LANE
 AGENT_PROMPT = (
     "Implement plan task `{task}`. Run `make plan-task TASK={task}` and treat its output as the "
     'contract. Follow AGENTS.md "Start work" and "Finish work", including the independent task '
-    "review. Record findings outside the task scope as Discovered work in the task record and "
-    "turn them into plan tasks at the end. Stop and report if a dependency is unmet. Report gate "
-    "results, the review verdict, skipped gates, task counts before and after, and new tasks. "
-    "Do not commit."
+    "review. Record findings outside the task scope as Discovered work in the task record. Add a "
+    "plan task only for a finding that meets the task threshold in "
+    "docs/guide/planning-workflow.md, and drop the others with a reason. Stop and report if a "
+    "dependency is unmet. Report gate results, the review verdict, skipped gates, task counts "
+    "before and after, and each new task with the threshold condition it meets. Do not commit."
 )
 
 HUMAN_PROMPT = (

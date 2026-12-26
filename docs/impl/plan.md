@@ -36,197 +36,6 @@ archive.
 
 ### Compact keys and digest display -- `compact-keys`
 
-#### reference-link-check
-
-A document can link a missing file or heading by reference, and the link check does not notice.
-
-- Serves: `documentation-integrity` --
-  [Documentation and planning integrity](../design/spec.md#documentation-and-planning-integrity)
-- Agent status: CLEAR
-- Dependencies: [Record 0149](records/0149-documentation-integrity-record-index-check.md), discovered
-  work D-1. Observed: a document with `[x][ref]` and `[ref]: missing.md` passes
-  `make lint-doc-links`, and an inline link to the same file does not. `part-supply-model.md`,
-  `ingestion-engine.md` and the records index link project files by reference.
-- User-visible outcome: A reader can follow every project link in the documentation, in either form.
-- Scope boundary: Relative reference links and their definitions in the checked documents. External
-  links stay unchecked.
-- Data and artifact paths: `src/kn/quality/doc_links.py`, `src/kn/quality/record_index.py`,
-  `tests/quality/`.
-- Execution path: Add failing fixtures for a definition with a missing file, one with a missing
-  heading and a reference without a definition. Then resolve references in `doc_links.py` and let
-  `record_index.py` use the same rule for its rows.
-- Acceptance gates: Each fixture gives a finding with the document and line. Bracketed text that is
-  not a link, and text in fenced code or a code span, gives none. The current documentation passes, and
-  one module holds the reference rule. `make ci` passes.
-- Documentation target: [Development guide](../guide/development.md).
-
-#### rebuild-reader-deadlock
-
-An export or a review listing that runs while `kn db rebuild` starts can end either command with a
-database deadlock.
-
-- Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
-- Agent status: CLEAR
-- Dependencies: The integration database and
-  [record 0142](records/0142-data-contracts-rebuild-autovacuum-deadlock.md), discovered work D-1.
-  Observed: `read_snapshot` in `src/kn/interchange/export/query.py` reads `identity.objects` and
-  then the evidence tables in one transaction without a KN lock. A rebuild that starts between the
-  two reads holds the evidence tables and waits for `identity.objects`, and PostgreSQL reports
-  `DeadlockDetected`. No data is lost: a cancelled rebuild restores the previous schemas.
-- User-visible outcome: A rebuild waits for a running export, listing or verification, and both
-  finish.
-- Scope boundary: The KN commands that read several tables in one transaction. A reader must not
-  block other readers, writers or source runs, and an export stays read-only. SQL sessions outside
-  KN are out of scope.
-- Data and artifact paths: `src/kn/db/`, `src/kn/interchange/export/`, `src/kn/review/`,
-  `tests/integration/test_rebuild_locks.py`.
-- Execution path: List the commands that read several tables without a lock. Add each as a failing
-  session to `test_a_rebuild_waits_for_a_running_session_and_both_finish`. Then let them share a lock
-  that the rebuild takes exclusively before it locks tables.
-- Acceptance gates: Each listed command and a rebuild both finish, and each case deadlocks before the
-  fix. Two readers, and a reader with a source run, do not wait for each other. `make ci-task` passes.
-- Documentation target: [Development rebuild](current/data-contracts/rebuild.md).
-
-#### batch-reference-check-cost
-
-Loading a large batch gets slower with every record, and a long session can check references by
-scanning whole tables outside the identity schema.
-
-- Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
-- Agent status: CLEAR
-- Dependencies: The integration database and
-  [record 0136](records/0136-object-identity-identity-reference-check-scale.md), findings D-1 and D-2.
-  Observed:
-  - `load_records` in `src/kn/engine/loader.py` tracks every record of a batch in one transaction.
-    PostgreSQL keeps the fired foreign key events of that transaction, and the reference check of
-    each write walks all of them. The median check took 1.5 ms near submit 500 and 2.7 ms near submit
-    2,000 of one transaction, and 21 ms after an uncommitted load of 50,000 objects.
-  - Foreign keys outside the `identity` schema are checked at commit with plans cached for the
-    session. A plan made while the referenced table filled one page scans the table after it has
-    grown: a two-table reproduction read 40,012 rows for one check.
-
-  Impact: the time of a batch grows faster than its size, and evidence, review and supply writes can
-  read a whole table for one reference.
-- User-visible outcome: The cost of each record in a batch stays flat as the batch grows, and no
-  reference check scans a table that grows with the registry.
-- Scope boundary: Reference checks of batch loads, and of writes to the other KN schemas. A batch
-  stays atomic, and every reference is still checked before its transaction commits. Key types change
-  in `compact-key-adoption`.
-- Data and artifact paths: `src/kn/engine/`, `src/kn/identity/`, `src/kn/evidence/`, `src/kn/db/`,
-  `tests/integration/`, and the task record.
-- Execution path: Add a failing regression that measures the event queue
-  (`pg_backend_memory_contexts`, `AfterTriggerEvents`) between the writes of one batch, and one that
-  counts the scans of an evidence, a review and a supply commit after their tables grew under cached
-  plans. Then fix each cause.
-- Acceptance gates: Between the writes of one batch the event queue does not grow with the records
-  already written. The commit of an evidence, a review and a supply write starts no sequential scan
-  of a grown referenced table. Both regressions fail without the fix. A dangling reference refuses
-  the whole batch, and two rebuilds give identical rows. `make ci` and `make ci-local` pass.
-- Documentation target: [Object identity](current/object-identity.md) and
-  [Ingestion engine](current/ingestion-engine.md).
-
-#### lifecycle-replay-scale
-
-Replay slows down with the square of a merge chain, and of the links that one source record has had,
-and the scale test of replay has neither history.
-
-- Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
-- Agent status: CLEAR
-- Dependencies: [Record 0145](records/0145-object-identity-replay-scale-variance.md), discovered
-  work D-1, and the counters in `tests/identity/work_counter.py`. Observed on `replay`:
-  - A chain in which each object merges into the next takes 0.17 s for 400 objects and 2.74 s for
-    1,600. `State.redirect` rewrites the redirect of every earlier object at each merge.
-  - Unlinking and relinking one record takes 0.010 s for 400 rounds and 0.124 s for 1,600.
-    `State.links` reads every closed link of the record to find the active one.
-  - Merging every object into one survivor stays linear.
-
-  Impact: each command that reads the journal afresh pays this. Every step needs a review decision,
-  so today's histories are short.
-- User-visible outcome: Replay time follows the length of the history whatever its merges and
-  relinks.
-- Scope boundary: Replay and projection of merge chains and of repeated links of one record.
-  Redirects still resolve in one step, and as-of lookups, rows and event content do not change.
-- Data and artifact paths: `src/kn/identity/state.py`, `src/kn/identity/transitions.py`,
-  `tests/identity/test_replay_scale.py`, and the task record.
-- Execution path: Add both histories to the scale test as failing cases. Keep the active link of a
-  record in an index. Then avoid the rewrite of all earlier redirects at each merge, or record the
-  longest chain that KN supports with its cost as a known limitation.
-- Acceptance gates: The relink history stays below the existing limit in each phase and fails without
-  the fix. The merge chain does too, or its limitation names a measured bound. Identity rows of
-  every existing fixture are identical before and after. `make ci` and `make ci-local` pass.
-- Documentation target: [Object identity](current/object-identity.md).
-
-#### unused-serial-test-lock
-
-Every test of a parallel database run takes a lock for `serial` tests, but no test carries that marker,
-so the mechanism costs time and nothing would notice if it broke.
-
-- Serves: `runtime-platform` -- [Runtime platform](../design/spec.md#runtime-platform)
-- Agent status: CLEAR
-- Dependencies: [Record 0145](records/0145-object-identity-replay-scale-variance.md), discovered
-  work D-2. Observed: the scale tests count work instead of time, and `grep -rn "mark.serial" tests`
-  finds nothing. `tests/parallel_runs.py` still orders such tests last and takes and releases an
-  advisory lock around each test.
-- User-visible outcome: The test harness holds only mechanisms that a test uses and checks.
-- Scope boundary: The `serial` marker, its ordering and its lock. Worker counts, databases per
-  process and the memory pause stay unchanged.
-- Data and artifact paths: `tests/parallel_runs.py`, `tests/conftest.py`,
-  `docs/guide/development.md` and `docs/impl/current/runtime-platform.md`.
-- Execution path: Search for a test that still needs to run alone. If there is none, remove the
-  marker, the lock and their documentation. Otherwise mark that test and add a check that it runs
-  alone.
-- Acceptance gates: No code or documentation names an unused marker, or a check fails when a
-  `serial` test overlaps another. `make ci-local` passes in parallel with the same test counts.
-- Documentation target: [Runtime platform](current/runtime-platform.md).
-
-#### utc-database-sessions
-
-A stored time near either end of the calendar cannot be read in a database session whose time zone is
-not UTC, and KN does not choose the zone of its sessions.
-
-- Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
-- Agent status: CLEAR
-- Dependencies: The integration database and
-  [record 0148](records/0148-data-contracts-out-of-range-source-instants.md), discovered work D-1.
-  Observed: `engine_from_env` in `src/kn/db/connection.py` sets no time zone, so a session takes the
-  zone of the server or of `PGTZ`. psycopg converts a loaded time to that zone. It raises `DataError`
-  for `9999-12-31T23:59:59.999999Z` in `Europe/Kyiv` and for `0001-01-01T00:00:00Z` in
-  `America/New_York`. Every input accepts both values. The Compose server uses UTC, so its reads work.
-- User-visible outcome: Every accepted time can be read back, whatever zone the server or the
-  environment of the command sets.
-- Scope boundary: The sessions that KN opens. Stored values, accepted input and SQL sessions outside
-  KN stay unchanged.
-- Data and artifact paths: `src/kn/db/connection.py`, `tests/integration/`.
-- Execution path: Add a failing case that reads both ends of the calendar through `engine_from_env`
-  with `PGTZ` set to each of the two zones. Then set the session zone where KN opens the connection.
-- Acceptance gates: The case fails without the fix and passes for both zones. A search for
-  `create_engine` in `src/kn/` finds no connection that skips the setting. `make ci-task` passes.
-- Documentation target: [Data contracts](current/data-contracts.md).
-
-#### row-timestamp-precision
-
-A source package or a generated row model silently drops the digits of a timestamp below a
-microsecond, while the JSON Schema of the same field refuses them.
-
-- Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
-- Agent status: CLEAR
-- Dependencies: [Record 0148](records/0148-data-contracts-out-of-range-source-instants.md), discovered
-  work D-2. Observed: `cell` in `src/kn/engine/packages/cells.py` and the JSON mode of a generated
-  Pydantic model read `2026-01-01T00:00:00.1234567Z` as `.123456`. `TIMESTAMP_PATTERN` in
-  `src/kn/contracts/field_exports.py` refuses the value. No registered package dataset has a
-  timestamp column yet, so no stored row is affected.
-- User-visible outcome: A timestamp that KN cannot store exactly is refused, not shortened.
-- Scope boundary: Timestamp cells of source packages and the generated row models. Accepted timestamps
-  and their stored form stay unchanged.
-- Data and artifact paths: `src/kn/engine/packages/cells.py`, `src/kn/contracts/`, `generated/`,
-  `tests/`.
-- Execution path: Add the value as a failing case for a cell and for a model in JSON mode. Then apply
-  the digit limit of `src/kn/contracts/field_exports.py` to both.
-- Acceptance gates: Both refuse a seventh fraction digit with their normal error and accept six. The
-  cell, the model and the JSON Schema agree on each case of `tests/contracts/test_type_mapping.py`.
-  `make contract-check` and `make ci-task` pass.
-- Documentation target: [Data contracts](current/data-contracts.md).
-
 #### compact-key-contract
 
 Every content-derived key is 64 characters of text that does not show its kind. Modules validate it
@@ -349,6 +158,59 @@ reference is two to four times wider than needed, and a misplaced reference goes
   [Evidence model](current/evidence-model.md), [Object identity](current/object-identity.md),
   [Data interchange](current/data-interchange.md) and [Book sources](current/book-sources.md).
 
+#### rebuild-reader-deadlock
+
+An export or a review listing that runs while `kn db rebuild` starts can end either command with a
+database deadlock.
+
+- Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
+- Agent status: CLEAR
+- Dependencies: The integration database and
+  [record 0142](records/0142-data-contracts-rebuild-autovacuum-deadlock.md), discovered work D-1.
+  Observed: `read_snapshot` in `src/kn/interchange/export/query.py` reads `identity.objects` and
+  then the evidence tables in one transaction without a KN lock. A rebuild that starts between the
+  two reads holds the evidence tables and waits for `identity.objects`, and PostgreSQL reports
+  `DeadlockDetected`. No data is lost: a cancelled rebuild restores the previous schemas.
+- User-visible outcome: A rebuild waits for a running export, listing or verification, and both
+  finish.
+- Scope boundary: The KN commands that read several tables in one transaction. A reader must not
+  block other readers, writers or source runs, and an export stays read-only. SQL sessions outside
+  KN are out of scope.
+- Data and artifact paths: `src/kn/db/`, `src/kn/interchange/export/`, `src/kn/review/`,
+  `tests/integration/test_rebuild_locks.py`.
+- Execution path: List the commands that read several tables without a lock. Add each as a failing
+  session to `test_a_rebuild_waits_for_a_running_session_and_both_finish`. Then let them share a lock
+  that the rebuild takes exclusively before it locks tables.
+- Acceptance gates: Each listed command and a rebuild both finish, and each case deadlocks before the
+  fix. Two readers, and a reader with a source run, do not wait for each other. `make ci-task` passes.
+- Documentation target: [Development rebuild](current/data-contracts/rebuild.md).
+
+#### utc-database-sessions
+
+A stored time near either end of the calendar cannot be read in a database session whose time zone is
+not UTC, and KN does not choose the zone of its sessions.
+
+- Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
+- Agent status: CLEAR
+- Dependencies: The integration database and
+  [record 0148](records/0148-data-contracts-out-of-range-source-instants.md), discovered work D-1.
+  Observed: `engine_from_env` in `src/kn/db/connection.py` sets no time zone, so a session takes the
+  zone of the server or of `PGTZ`. psycopg converts a loaded time to that zone. It raises `DataError`
+  for `9999-12-31T23:59:59.999999Z` in `Europe/Kyiv` and for `0001-01-01T00:00:00Z` in
+  `America/New_York`. Every input accepts both values. The Compose server uses UTC, so its reads work.
+  The owner requires this task, because correct time zone handling is essential
+  ([record 0152](records/0152-adhoc-task-growth-control.md)).
+- User-visible outcome: Every accepted time can be read back, whatever zone the server or the
+  environment of the command sets.
+- Scope boundary: The sessions that KN opens. Stored values, accepted input and SQL sessions outside
+  KN stay unchanged.
+- Data and artifact paths: `src/kn/db/connection.py`, `tests/integration/`.
+- Execution path: Add a failing case that reads both ends of the calendar through `engine_from_env`
+  with `PGTZ` set to each of the two zones. Then set the session zone where KN opens the connection.
+- Acceptance gates: The case fails without the fix and passes for both zones. A search for
+  `create_engine` in `src/kn/` finds no connection that skips the setting. `make ci-task` passes.
+- Documentation target: [Data contracts](current/data-contracts.md).
+
 #### substitute-relation-grouping
 
 A part with several substitutes exports at most one of them, so a package or a second KN instance
@@ -449,11 +311,9 @@ leaves.
 
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
-- Requires: `substitute-relation-grouping`, `emptied-observation-conditions`,
-  `interchange-import-validity`, `price-break-without-price`, `utc-database-sessions`,
-  `row-timestamp-precision`,
-  `reference-link-check`, `rebuild-reader-deadlock`, `batch-reference-check-cost`, `lifecycle-replay-scale`,
-  `unused-serial-test-lock`, `compact-key-adoption`
+- Requires: `compact-key-adoption`, `rebuild-reader-deadlock`, `utc-database-sessions`,
+  `substitute-relation-grouping`, `emptied-observation-conditions`, `interchange-import-validity`,
+  `price-break-without-price`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Key and digest roles are verified end to end, and every finding has a
@@ -3752,6 +3612,75 @@ Recovery objectives must be measured, not assumed.
   reproduce the topic investigation answers.
 - Documentation target: `current/operations.md` listed in the [areas index](current.md#areas).
 
+#### batch-reference-check-cost
+
+Loading a large batch gets slower with every record, and a long session can check references by
+scanning whole tables outside the identity schema.
+
+- Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
+- Agent status: CLEAR
+- Dependencies: The integration database and
+  [record 0136](records/0136-object-identity-identity-reference-check-scale.md), findings D-1 and D-2.
+  Observed:
+  - `load_records` in `src/kn/engine/loader.py` tracks every record of a batch in one transaction.
+    PostgreSQL keeps the fired foreign key events of that transaction, and the reference check of
+    each write walks all of them. The median check took 1.5 ms near submit 500 and 2.7 ms near submit
+    2,000 of one transaction, and 21 ms after an uncommitted load of 50,000 objects.
+  - Foreign keys outside the `identity` schema are checked at commit with plans cached for the
+    session. A plan made while the referenced table filled one page scans the table after it has
+    grown: a two-table reproduction read 40,012 rows for one check.
+
+  Impact: the time of a batch grows faster than its size, and evidence, review and supply writes can
+  read a whole table for one reference.
+- User-visible outcome: The cost of each record in a batch stays flat as the batch grows, and no
+  reference check scans a table that grows with the registry.
+- Scope boundary: Reference checks of batch loads, and of writes to the other KN schemas. A batch
+  stays atomic, and every reference is still checked before its transaction commits. Key types change
+  in `compact-key-adoption`.
+- Data and artifact paths: `src/kn/engine/`, `src/kn/identity/`, `src/kn/evidence/`, `src/kn/db/`,
+  `tests/integration/`, and the task record.
+- Execution path: Add a failing regression that measures the event queue
+  (`pg_backend_memory_contexts`, `AfterTriggerEvents`) between the writes of one batch, and one that
+  counts the scans of an evidence, a review and a supply commit after their tables grew under cached
+  plans. Then fix each cause.
+- Acceptance gates: Between the writes of one batch the event queue does not grow with the records
+  already written. The commit of an evidence, a review and a supply write starts no sequential scan
+  of a grown referenced table. Both regressions fail without the fix. A dangling reference refuses
+  the whole batch, and two rebuilds give identical rows. `make ci` and `make ci-local` pass.
+- Documentation target: [Object identity](current/object-identity.md) and
+  [Ingestion engine](current/ingestion-engine.md).
+
+#### lifecycle-replay-scale
+
+Replay slows down with the square of a merge chain, and of the links that one source record has had,
+and the scale test of replay has neither history.
+
+- Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
+- Agent status: CLEAR
+- Dependencies: [Record 0145](records/0145-object-identity-replay-scale-variance.md), discovered
+  work D-1, and the counters in `tests/identity/work_counter.py`. Observed on `replay`:
+  - A chain in which each object merges into the next takes 0.17 s for 400 objects and 2.74 s for
+    1,600. `State.redirect` rewrites the redirect of every earlier object at each merge.
+  - Unlinking and relinking one record takes 0.010 s for 400 rounds and 0.124 s for 1,600.
+    `State.links` reads every closed link of the record to find the active one.
+  - Merging every object into one survivor stays linear.
+
+  Impact: each command that reads the journal afresh pays this. Every step needs a review decision,
+  so today's histories are short.
+- User-visible outcome: Replay time follows the length of the history whatever its merges and
+  relinks.
+- Scope boundary: Replay and projection of merge chains and of repeated links of one record.
+  Redirects still resolve in one step, and as-of lookups, rows and event content do not change.
+- Data and artifact paths: `src/kn/identity/state.py`, `src/kn/identity/transitions.py`,
+  `tests/identity/test_replay_scale.py`, and the task record.
+- Execution path: Add both histories to the scale test as failing cases. Keep the active link of a
+  record in an index. Then avoid the rewrite of all earlier redirects at each merge, or record the
+  longest chain that KN supports with its cost as a known limitation.
+- Acceptance gates: The relink history stays below the existing limit in each phase and fails without
+  the fix. The merge chain does too, or its limitation names a measured bound. Identity rows of
+  every existing fixture are identical before and after. `make ci` and `make ci-local` pass.
+- Documentation target: [Object identity](current/object-identity.md).
+
 #### performance-gate
 
 The target host must handle the declared load within the memory budget.
@@ -3793,7 +3722,7 @@ exposes the whole host.
 - Serves: `operations-hardening` -- [Operations hardening](../design/spec.md#operations-hardening)
 - Agent status: RUN NEEDED
 - Requires: `reverse-proxy-auth`, `security-test-suite`, `backup-restore-drill`,
-  `performance-gate`
+  `batch-reference-check-cost`, `lifecycle-replay-scale`, `performance-gate`
 - Human prerequisites: `approve-space-source-enablement`, `authorize-gdelt-collection`,
   `authorize-space-source-sampling`, `provide-target-server-and-backup`
 - Dependencies: The accepted task records of the group and the [implementation

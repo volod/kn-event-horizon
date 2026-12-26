@@ -153,3 +153,29 @@ def test_a_task_can_only_ask_for_a_strong_computer(tmp_path: Path) -> None:
     assert integrity_findings(healthy) == []
     unknown = write_project(tmp_path / "unknown", plan=plan_with(block.replace("{}", "weak")))
     assert any("Host can only be STRONG" in finding for finding in integrity_findings(unknown))
+
+
+@pytest.mark.parametrize("mark", ["```", "~~~"])
+def test_fenced_plan_text_is_not_checked(tmp_path: Path, mark: str) -> None:
+    fence = f"{mark}text\n#### Build feature\nDONE on 2026-01-01.\n{mark}\n\n"
+    plan = plan_with(task_block()).replace("- Serves:", f"{fence}- Serves:", 1)
+
+    assert integrity_findings(write_project(tmp_path, plan=plan)) == []
+
+
+def test_an_open_comment_does_not_hide_the_plan_after_it(tmp_path: Path) -> None:
+    plan = f"{plan_with(task_block())}\n<!-- open note\n\n#### Bad heading\n\nDONE\n"
+
+    findings = integrity_findings(write_project(tmp_path, plan=plan))
+
+    assert any("malformed task heading" in finding for finding in findings)
+    assert any("history or a date" in finding for finding in findings)
+
+
+def test_the_sequence_heading_does_not_count_in_a_fence(tmp_path: Path) -> None:
+    heading = "## Implementation Tasks"
+    plan = plan_with(task_block()).replace(heading, f"~~~text\n{heading}\n~~~")
+
+    findings = integrity_findings(write_project(tmp_path, plan=plan))
+
+    assert "docs/impl/plan.md: missing required section 'Implementation Tasks'" in findings

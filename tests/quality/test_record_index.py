@@ -51,6 +51,13 @@ def test_a_row_can_link_its_record_by_reference(tmp_path: Path) -> None:
     assert index_findings(_write(tmp_path, index)) == []
 
 
+def test_a_repeated_definition_does_not_change_the_record_of_a_row(tmp_path: Path) -> None:
+    rows = _row(FIRST) + "| 0002 | `task` | [Second][record] |\n" + _row(THIRD)
+    index = _index(rows) + f"\n[record]: {SECOND}\n[record]: {THIRD}\n"
+
+    assert index_findings(_write(tmp_path, index)) == []
+
+
 def test_an_unused_number_between_records_is_not_a_finding(tmp_path: Path) -> None:
     index = _index(_row(FIRST) + _row(THIRD))
 
@@ -244,3 +251,24 @@ def test_main_reports_findings_and_sets_the_exit_status(
     assert main(["--root", str(stale)]) == 1
     assert THIRD in caplog.text
     assert "[record-index] 1 finding(s)" in caplog.text
+
+
+def test_an_unclosed_fence_in_a_comment_does_not_hide_the_index(tmp_path: Path) -> None:
+    index = f"<!--\n```text\nHidden\n-->\n{_index()}"
+
+    assert index_findings(_write(tmp_path, index)) == []
+
+
+@pytest.mark.parametrize(
+    "fence",
+    [
+        pytest.param("~~~text\n{}~~~\n", id="tildes"),
+        pytest.param("````text\n```\n{}```\n````\n", id="nested"),
+        pytest.param("```html\n<!--\n{}```\n", id="comment-mark"),
+    ],
+)
+def test_every_kind_of_fence_hides_its_rows_and_sequence(tmp_path: Path, fence: str) -> None:
+    example = _row("0009-feature-example.md") + "Next unused sequence is `0010`.\n"
+    index = fence.format(example) + "\n" + _index()
+
+    assert index_findings(_write(tmp_path, index)) == []
