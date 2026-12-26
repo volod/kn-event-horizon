@@ -14,8 +14,7 @@ from kn.evidence.reviews import ReviewDecision, ReviewItem
 from kn.identity.events import Event
 from kn.identity.model import Candidate, FieldChange, FieldHash
 from kn.interchange.ledger.keys import value_text
-from kn.keys.forms import DIGEST_ROLES, KIND_ROLES, KN_ID_PATTERN
-from kn.keys.registry import DIGEST_PATTERN
+from kn.keys.forms import DIGEST_ROLES, KIND_ROLES, KN_ID_PATTERN, KeyForm
 from kn.review.model import Decision
 from kn.review.targets import declared_coverage
 from tests.evidence.fixtures import one_of_each
@@ -83,16 +82,27 @@ def _at(path: str, root: Node) -> list[Node]:
     return [node for node in nodes if node.get("type") == "string"]
 
 
+def _forms(declared: Node) -> tuple[str, ...]:
+    return KeyForm(declared["role"], tuple(declared.get("kinds", ()))).patterns
+
+
+def _forms_at(declared: list[Node], path: str) -> set[str] | None:
+    """A queue candidate is a key, a KN ID or an event, so its model holds text: no form."""
+    same = [item for item in declared if item["path"] == path]
+    if not {item["role"] for item in same} <= DIGEST_ROLES | KIND_ROLES:
+        return None
+    return {form for item in same for form in _forms(item)}
+
+
 @pytest.mark.parametrize("field_id", MODELS)
 def test_a_declared_path_leads_to_a_key_of_the_writing_model(field_id: str) -> None:
     root = TypeAdapter(MODELS[field_id]).json_schema()
-    for item in _declared()[field_id]:
+    declared = _declared()[field_id]
+    for item in declared:
         nodes = _at(item["path"], root)
         assert nodes, item["path"]
-        # A queue candidate is a key, a KN ID or an event, so its model holds text.
-        roles = {other["role"] for other in _declared()[field_id] if other["path"] == item["path"]}
-        if roles <= DIGEST_ROLES | KIND_ROLES:
-            assert {node.get("pattern") for node in nodes} == {DIGEST_PATTERN}, item["path"]
+        forms = _forms_at(declared, item["path"])
+        assert forms is None or {node.get("pattern") for node in nodes} == forms, item["path"]
 
 
 def _texts(node: Node, root: Node, path: str = "") -> Iterator[str]:

@@ -32,6 +32,7 @@ from kn.archive.sweep import CaptureIDs
 from kn.evidence.availability import TOMBSTONED, ClaimEvidenceStatus
 from kn.evidence.store import evidence_tables
 from kn.keys.registry import Digest
+from kn.keys.typed import ClaimKey, RecordKey, SetItemKey
 from kn.review.model import Text
 
 _DIRECTORY = "claim-withdrawals"
@@ -41,12 +42,12 @@ _LOOKUP_BATCH = 500
 
 class ClaimWithdrawal(Document):
     version: VersionOne
-    claim_key: Digest
+    claim_key: ClaimKey
     archive_record_id: RecordID
-    record_id: Digest
+    record_id: RecordKey
     source_version_id: Digest
     field_id: Text
-    source_item_key: Digest | None
+    source_item_key: SetItemKey | None
 
     def status(self) -> ClaimEvidenceStatus:
         return ClaimEvidenceStatus(**self.model_dump(exclude={"version", "archive_record_id"}))

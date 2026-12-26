@@ -12,7 +12,12 @@
       },
       "kn.fieldId": "interchange.conflicts.conflict_id",
       "name": "conflict_id",
-      "type": "string"
+      "type": {
+        "name": "xconflict",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -50,7 +55,12 @@
       },
       "kn.fieldId": "interchange.conflicts.binding_id",
       "name": "binding_id",
-      "type": "string"
+      "type": {
+        "name": "xbinding",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "default": null,
@@ -76,7 +86,7 @@
       "name": "other_binding_id",
       "type": [
         "null",
-        "string"
+        "kn.key.xbinding"
       ]
     },
     {
@@ -91,6 +101,7 @@
       "type": "string"
     },
     {
+      "default": null,
       "kn.extensions": {
         "fieldId": "interchange.conflicts.kn_id",
         "key": {
@@ -100,7 +111,15 @@
       },
       "kn.fieldId": "interchange.conflicts.kn_id",
       "name": "kn_id",
-      "type": "string"
+      "type": [
+        "null",
+        {
+          "name": "kn_id",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        }
+      ]
     },
     {
       "kn.extensions": {
@@ -196,7 +215,12 @@
       "name": "plan_id",
       "type": [
         "null",
-        "string"
+        {
+          "name": "xplan",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        }
       ]
     },
     {
@@ -239,7 +263,27 @@
       },
       "kn.fieldId": "interchange.conflicts.claim_key",
       "name": "claim_key",
-      "type": "string"
+      "type": [
+        {
+          "name": "claim",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        },
+        {
+          "name": "srcrecord",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        },
+        {
+          "name": "xobject",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        },
+        "kn.key.xplan"
+      ]
     },
     {
       "kn.extensions": {
@@ -277,7 +321,7 @@
       "type": "string"
     }
   ],
-  "kn.contractDigest": "a4484d3045a68840c03c1b18da88b5d7bab560102102c55b72ffd5217d8f217f",
+  "kn.contractDigest": "45894fa6885b90e5e2b889108ed6842a9d7bfc1b5763f4b2cc503401303f2495",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

@@ -4,9 +4,17 @@
       "additionalProperties": false,
       "properties": {
         "item_id": {
-          "pattern": "^[0-9a-f]{64}$",
-          "title": "Item Id",
-          "type": "string"
+          "anyOf": [
+            {
+              "pattern": "^(?:reviewitem-21a[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+              "type": "string"
+            },
+            {
+              "pattern": "^(?:idreview-206[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+              "type": "string"
+            }
+          ],
+          "title": "Item Id"
         },
         "kind": {
           "minLength": 1,

@@ -255,6 +255,7 @@
           "description": "SHA-256 of the original proposal workbook",
           "logicalType": "string",
           "name": "proposal_sha256",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": false
         },

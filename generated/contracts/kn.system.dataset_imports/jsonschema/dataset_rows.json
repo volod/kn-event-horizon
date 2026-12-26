@@ -10,6 +10,7 @@
       }
     },
     "import_id": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
         "fieldId": "system.dataset_rows.import_id",

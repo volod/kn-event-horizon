@@ -180,6 +180,7 @@
         {
           "name": "config_sha256",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "description": "SHA-256 of the crawler configuration used by this attempt",
@@ -199,6 +200,7 @@
         {
           "name": "code_sha256",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "description": "SHA-256 of the code used by this attempt",

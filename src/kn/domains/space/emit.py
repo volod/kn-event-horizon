@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from kn.contracts.key_roles import stored_type
 from kn.domains.space.keys import identity
 from kn.domains.space.model import Field, Table
 from kn.domains.space.schema import field_id
@@ -163,7 +164,9 @@ def _property(table: Table, field: Field) -> dict[str, Any]:
     custom: list[dict[str, Any]] = [
         {"property": "kn.fieldId", "value": field_id(table.name, field.name)}
     ]
-    if key := identity(table, field):
+    key = identity(table, field)
+    stored = stored_type(key["role"]) if key else None
+    if key:
         custom.append({"property": "kn.key", "value": key})
     if field.policy:
         custom.insert(0, {"property": "kn.updatePolicy", "value": POLICIES[field.policy]})
@@ -200,6 +203,7 @@ def _property(table: Table, field: Field) -> dict[str, Any]:
     return {
         "name": field.name,
         "logicalType": field.logical,
+        **({"physicalType": stored} if stored else {}),
         "required": field.required,
         "primaryKey": field.pk,
         "customProperties": custom,

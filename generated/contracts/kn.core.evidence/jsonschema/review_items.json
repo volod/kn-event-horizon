@@ -22,6 +22,7 @@
     "fact_key": {
       "anyOf": [
         {
+          "pattern": "^(?:fact-217[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
           "type": "string",
           "x-kn": {
             "fieldId": "evidence.review_items.fact_key",
@@ -56,6 +57,7 @@
       ]
     },
     "item_id": {
+      "pattern": "^(?:reviewitem-21a[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "evidence.review_items.item_id",
@@ -98,6 +100,7 @@
     "kn_id": {
       "anyOf": [
         {
+          "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
           "type": "string",
           "x-kn": {
             "fieldId": "evidence.review_items.kn_id",

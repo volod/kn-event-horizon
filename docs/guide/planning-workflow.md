@@ -121,8 +121,8 @@ remains, keep its heading and run it against accepted records.
 ### Sequence and test cost
 
 Group work by outcomes that can be checked together. A task count does not establish safety. At each
-group audit require `make ci-local` on the audited content. Reuse its recorded pass when the tested
-inputs match. Explicit acceptance gates still apply.
+group audit require `make ci-release` on the audited content. It reuses the recorded pass of
+`make ci-local` when the tested inputs match. Explicit acceptance gates still apply.
 
 - Define the observable failure and the smallest check that can expose it. Include a real
   transaction when persistence, isolation or permissions are at risk. Record any additional checks
@@ -133,13 +133,29 @@ inputs match. Explicit acceptance gates still apply.
 - Keep separate checks for independent sessions, grants, constraints, upgrades and failed recovery.
   At acceptance also exercise one connected history through normal entry points, verify independent
   expected results and check durable inputs after replay.
-- Before merge run `make ci`. Reserve broad scale and enabled adapter acceptance for
-  `make ci-release` unless a change or explicit gate requires earlier evidence.
+- Before merge run `make ci`. Only group audits and releases name `make ci-release` as a gate. A task
+  that needs evidence from one heavy test or adapter names that check.
+- [Split a task](#split-wide-tasks) that changes every contract, producer or consumer.
 - List in `Requires` only tasks whose result is used. The written order already gives the sequence, and
   a needless entry makes one missing approval, curator or account hold up unrelated work.
 - Place work that waits for a person after work of the group that does not.
 - Keep a `Host: STRONG` task out of the path of earlier groups. Give it to the group that uses its
   result.
+
+### Split wide tasks
+
+Before planning a task, list the contracts, producers and consumers that it changes. When it touches
+all of them, a small mistake repeats everywhere, every check widens to the whole suite, and one
+reviewer cannot see the whole change. Split it into parts that each leave the project working:
+
+1. The shared mechanism with one contract that uses it, and the regressions for the hard cases.
+2. The other contracts, by owner, in parts that one review can cover. Order them by dependency.
+3. The removal of the old form, with the check that finds any use that is left.
+
+Parts 2 and 3 name the earlier part in `Requires`. When a mixed state cannot work, for example because
+one key joins two contracts, move those contracts together and keep the others apart. If no part can
+stand alone, say why in `Dependencies`. A checkpoint that only verifies every contract is not a wide
+change, but its missing fixtures and fixes are work of their own.
 
 ## Implementation audits
 
@@ -161,10 +177,11 @@ to its `Requires`. A blocker keeps the audit open. For nonblocking follow-ups, g
 consumers where necessary and document the residual risk. A clean audit records commands, results
 and the boundaries actually checked.
 
-The audit requires `make ci-local` on the audited inputs. Task checks are focused, so a failure can
-come from any change since the last group pass. `make plan-task` reports whether the recorded digest
-covers the current inputs. Rerun after fixes that change those inputs and verify any additional
-group-specific gates. Record each gate once when the same execution covers several tasks.
+The audit requires `make ci-release` on the audited inputs. It reuses a recorded group pass for
+identical inputs. Task checks are focused, so a failure can come from any change since the last
+group pass. `make plan-task` reports whether the recorded digest covers the current inputs. Rerun
+after fixes that change those inputs and verify any additional group-specific gates. Record each
+gate once when the same execution covers several tasks.
 
 The record gives each check a result:
 

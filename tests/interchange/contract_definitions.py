@@ -10,13 +10,14 @@ from kn.interchange.model import (
     VERIFICATION_SCOPES,
 )
 from kn.keys.forms import KN_ID_PATTERN
-from kn.keys.registry import DIGEST_PATTERN
+from kn.keys.registry import DIGEST_PATTERN, pattern
 from tests.interchange.contract_nodes import (
     FIELD_ID,
     LICENCE,
     NAMESPACE,
     NATIVE,
     NORMALIZER,
+    PRODUCER,
     RECORD_VERSION,
     REVIEWER,
     URI,
@@ -94,14 +95,21 @@ def _attribute() -> tuple[str, list[dict[str, Any]]]:
 
 def _provenance() -> tuple[str, list[dict[str, Any]]]:
     return (
-        "Provenance of one stated field. The claim itself stays in the evidence store.",
+        "The claim that states one field, by its producer instance, key and record version.",
         [
             _text(
                 "provenance",
                 "claim_key",
                 required=True,
-                description="SHA-256 claim key.",
-                pattern=DIGEST_PATTERN,
+                description="Claim key of the producer instance.",
+                pattern=pattern("claim"),
+            ),
+            _text(
+                "provenance",
+                "producer_instance_id",
+                required=True,
+                description="Instance that produced the claim; an importer never replaces it.",
+                pattern=PRODUCER,
             ),
             _text(
                 "provenance",

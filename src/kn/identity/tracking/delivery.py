@@ -1,6 +1,8 @@
 """One mapped delivery of a source record: the fields it states and where it came from."""
 
+import json
 import re
+from collections.abc import Iterator
 from datetime import datetime
 from typing import Literal, Self
 
@@ -11,7 +13,8 @@ from kn.evidence.records import SourceString, Time, validity
 from kn.evidence.values import Missing, TextValue, Value
 from kn.evidence.vocabulary import AssertionType, EvidenceClass, LocatorKind, RevisionKind
 from kn.identity.model import FieldHash, ItemHash, SourceKey, Version, item_hash_digest
-from kn.keys.registry import Digest
+from kn.keys.registry import Digest, derive, fits_key
+from kn.keys.typed import ArchiveId, FetchRef
 from kn.review.model import Frozen, Instant, Text, digest
 
 # Versions of one record order by this basis, then by fetch time, then by journal position. Except
@@ -76,7 +79,9 @@ class SetItem(Reading):
     def item_key(self) -> str:
         # A conversion rule describes how the value was obtained, not the value itself.
         value = self.value.model_dump(mode="json", exclude={"conversion_rule"})
-        return digest({"value": value, "conditions": self.conditions})
+        conditions = digest(self.conditions)
+        fields = {"value_sha256": digest(value), "conditions_sha256": conditions}
+        return derive("setitem", fields).text
 
 
 class SetStatement(Frozen):
@@ -98,6 +103,16 @@ class SetStatement(Frozen):
         return FieldHash(field_id=self.field_id, digest=item_hash_digest(items), items=items)
 
 
+def _claim_texts(reading: Reading) -> Iterator[str]:
+    """The texts that a claim key holds as text. The value text enters as a digest."""
+    if reading.original_unit is not None:
+        yield reading.original_unit
+    if reading.value is not None:
+        for name, column in reading.value.columns().items():
+            if isinstance(column, str) and name != "value_text":
+                yield column
+
+
 class Citation(Frozen):
     origin_uri: Text
     captured_at: Instant
@@ -114,8 +129,8 @@ class Delivery(Frozen):
     version: Text | None = None
     source_updated_at: Instant | None = None
     ordering: Ordering
-    fetch_id: Text
-    archive_record_id: Text
+    fetch_id: FetchRef
+    archive_record_id: ArchiveId
     fetched_at: Instant
     origin_uri: Text
     locator_kind: LocatorKind
@@ -144,8 +159,21 @@ class Delivery(Frozen):
         if self.ordering == "updated" and self.source_updated_at is None:
             raise ValueError("ordering by updated time requires the source updated time")
         # Refuse unusable provenance before anything reaches the durable journal.
-        self.evidence(fields[0].locator if fields else "/", self.fetched_at)
+        self._check_keys()
         return self
+
+    def _check_keys(self) -> None:
+        """Refuse a delivery whose evidence or claims would have no key."""
+        readings: list[Reading] = [
+            *self.statements,
+            *(item for group in self.sets for item in group.items),
+        ]
+        locators = {"/", *(item.locator for item in readings)}
+        locators.update(group.locator for group in self.sets)
+        longest = max(locators, key=lambda text: len(json.dumps(text)))
+        _ = self.evidence(longest, self.fetched_at).key
+        if not all(fits_key(*_claim_texts(item)) for item in readings):
+            raise ValueError("the unit or language of a statement is too long for a key input")
 
     @property
     def version_text(self) -> str:

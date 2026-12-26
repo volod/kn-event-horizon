@@ -9,7 +9,12 @@
       },
       "kn.fieldId": "evidence.human_verification_decisions.decision_id",
       "name": "decision_id",
-      "type": "string"
+      "type": {
+        "name": "sha256",
+        "namespace": "kn.key",
+        "size": 32,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -20,7 +25,7 @@
       },
       "kn.fieldId": "evidence.human_verification_decisions.target_id",
       "name": "target_id",
-      "type": "string"
+      "type": "kn.key.sha256"
     },
     {
       "kn.extensions": {
@@ -34,7 +39,12 @@
       },
       "kn.fieldId": "evidence.human_verification_decisions.request_key",
       "name": "request_key",
-      "type": "string"
+      "type": {
+        "name": "hvrequest",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -249,7 +259,7 @@
       "type": "string"
     }
   ],
-  "kn.contractDigest": "934a6d43c0528578689ab2de7c83e16fd0028bc5e41b6d073eb8b8fba2c6a31a",
+  "kn.contractDigest": "8a79e1283e9c3d6457b265f55527d03ff961417578a660954de5d8bab249766f",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

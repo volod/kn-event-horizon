@@ -445,7 +445,7 @@ raw:
 parse:
   entry_point: kn.domains.space.satcom.adapter:adapter
   native_schema: satcom-csv/1
-  schema_fingerprint: 1adab0c39f2234c49d8f5075eb28d3bc59fb2339b07d0c2d4fc6917d09583120
+  schema_fingerprint: 8c1acb70d943fbe065759f154043ccae0e737bf648eb99dda5ea3bc3389bd8a8
 mapping:
   record_key:
   - import_id

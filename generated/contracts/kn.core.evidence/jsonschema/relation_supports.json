@@ -3,6 +3,7 @@
   "additionalProperties": false,
   "properties": {
     "assertion_id": {
+      "pattern": "^(?:assertion-216[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "evidence.relation_supports.assertion_id",
@@ -24,6 +25,7 @@
       }
     },
     "claim_key": {
+      "pattern": "^(?:claim-211[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "evidence.relation_supports.claim_key",

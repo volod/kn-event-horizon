@@ -193,7 +193,7 @@ def _verify_compiled_table(inspector: Inspector, table: sa.Table) -> None:
         str(item.name) for item in table.foreign_key_constraints
     }:
         raise ValueError(f"compiled foreign key mismatch: {table.fullname}")
-    _verify_index_predicates(inspector, table)
+    _verify_index_options(inspector, table)
     comment = inspector.get_table_comment(table.name, schema=table.schema)["text"]
     columns = inspector.get_columns(table.name, schema=table.schema)
     if comment != table.comment or any(
@@ -202,12 +202,16 @@ def _verify_compiled_table(inspector: Inspector, table: sa.Table) -> None:
         raise ValueError(f"compiled comment mismatch: {table.fullname}")
 
 
-def _verify_index_predicates(inspector: Inspector, table: sa.Table) -> None:
+def _verify_index_options(inspector: Inspector, table: sa.Table) -> None:
     actual = {
-        item["name"]: item.get("dialect_options", {}).get("postgresql_where")
+        item["name"]: item.get("dialect_options", {})
         for item in inspector.get_indexes(table.name, schema=table.schema)
     }
     for index in table.indexes:
+        found = actual.get(str(index.name), {})
+        same_nulls = bool(index.dialect_options["postgresql"].get("nulls_not_distinct"))
+        if bool(found.get("postgresql_nulls_not_distinct")) != same_nulls:
+            raise ValueError(f"compiled index null rule mismatch: {table.fullname}")
         predicate = index.dialect_options["postgresql"].get("where")
         expected = (
             ""
@@ -219,5 +223,5 @@ def _verify_index_predicates(inspector: Inspector, table: sa.Table) -> None:
                 )
             )
         )
-        if str(actual.get(str(index.name)) or "").strip("() ") != expected:
+        if str(found.get("postgresql_where") or "").strip("() ") != expected:
             raise ValueError(f"compiled index predicate mismatch: {table.fullname}")

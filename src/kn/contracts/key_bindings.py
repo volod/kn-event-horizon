@@ -126,7 +126,8 @@ def _holds(field: Field, value: Value) -> bool:
         return _holds_document(declared["nestedKeys"], value)
     key = declared.get("key")
     if key is None:
-        return value.type == "string"
+        # Source text of any length enters a key by its digest, because key input is bounded.
+        return value.type in {"string", "digest"}
     role, kinds = key["role"], tuple(key.get("kinds", ()))
     if value == FETCH:
         staged = next(item.value.accepts for item in FETCH.members if item.name == "staged")

@@ -27,7 +27,8 @@ from kn.books.verification import (
     verify_book,
 )
 from kn.evidence.model import Evidence
-from kn.review.model import digest
+from kn.keys.recipe import STAGED_FETCH
+from kn.keys.registry import derive
 
 _LOG = logging.getLogger(__name__)
 IMPORT_DIRECTORY = "book-import"
@@ -40,7 +41,12 @@ def import_book_package(package_path: Path, config_path: Path, data_dir: Path) -
     package = read_book_package(package_path, profile.limits)
     vocabulary = reviewed_vocabulary()
     code = code_digest(vocabulary)
-    key = digest({"snapshot": package.identity, "config": profile.config_digest, "code": code})
+    fields = {
+        "snapshot": package.identity,
+        "config_sha256": profile.config_digest,
+        "code_sha256": code,
+    }
+    key = derive("bookimport", fields).text
     destination = data_dir / IMPORT_DIRECTORY / _UNSAFE.sub("_", profile.source_id) / key
     if (destination / IMPORT_FILE).is_file():
         return _unchanged(destination, package)
@@ -50,7 +56,7 @@ def import_book_package(package_path: Path, config_path: Path, data_dir: Path) -
             book.documents,
             book.rights,
             profile.source_id,
-            f"book-package:{package.identity}",
+            derive(STAGED_FETCH, {"snapshot": package.identity}).text,
             book.origin_uri,
             book.captured_at,
             code,

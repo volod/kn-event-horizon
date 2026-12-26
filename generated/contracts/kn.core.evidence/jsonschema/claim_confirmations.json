@@ -3,6 +3,7 @@
   "additionalProperties": false,
   "properties": {
     "claim_key": {
+      "pattern": "^(?:claim-211[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "evidence.claim_confirmations.claim_key",
@@ -24,6 +25,7 @@
       }
     },
     "confirmation_id": {
+      "pattern": "^(?:confirmation-212[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "evidence.claim_confirmations.confirmation_id",
@@ -36,6 +38,7 @@
       }
     },
     "evidence_id": {
+      "pattern": "^(?:evidence-210[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "evidence.claim_confirmations.evidence_id",
@@ -57,7 +60,16 @@
       }
     },
     "fetch_id": {
-      "type": "string",
+      "anyOf": [
+        {
+          "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "type": "string"
+        },
+        {
+          "pattern": "^(?:stagedfetch-200[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+          "type": "string"
+        }
+      ],
       "x-kn": {
         "fieldId": "evidence.claim_confirmations.fetch_id",
         "key": {
@@ -86,6 +98,7 @@
       }
     },
     "source_version_id": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
         "fieldId": "evidence.claim_confirmations.source_version_id",

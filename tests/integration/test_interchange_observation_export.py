@@ -21,11 +21,11 @@ from kn.interchange.importer import import_package
 from kn.interchange.load import load
 from kn.interchange.model import CONTRACT_VERSION, InterchangeContract
 from kn.quality.project_root import discover_project_root
-from kn.review.model import digest
 from tests.integration.test_interchange_import import _ready, _settle, _stored
 from tests.interchange.builders import OFFER, ORG, OTHER_PART, PART, _object, attribute
 from tests.interchange.supply_package import FETCHED, PRODUCER
 from tests.interchange.test_package_export import _field
+from tests.sample_keys import sample_key
 
 _PRICE = "0.42"
 _LATER = "1.25"
@@ -113,7 +113,9 @@ def _rebuilt(
             provenance = field["provenance"]
             assert claim.evidence.origin_uri == provenance["origin_uri"]
             assert claim.evidence.rights == provenance["licence"]
-            assert claim.evidence.locator.startswith(f"claim:{provenance['claim_key']}/")
+            assert claim.evidence.locator.startswith(
+                f"claim:other-instance/{provenance['claim_key']}/"
+            )
             spec = contract.fields_by_id[str(field["field_id"])]
             assert _stored(claim.value, field, spec)
 
@@ -267,9 +269,9 @@ def _stated(
         "change": "added",
         "field_id": field_id,
         "provenance": {
-            "claim_key": digest(
-                {"conditions": conditions or {}, "field": field_id, "value": value}
-            ),
+            # A claim of another instance than the package's: every step must keep its reference.
+            "producer_instance_id": "other-instance",
+            "claim_key": sample_key("claim", (sorted((conditions or {}).items()), field_id, value)),
             "fetched_at": FETCHED,
             "licence": "CC0-1.0",
             "origin_uri": "https://example.invalid/supply/1",

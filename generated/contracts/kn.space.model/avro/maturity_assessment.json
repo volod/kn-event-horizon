@@ -12,7 +12,12 @@
       },
       "kn.fieldId": "space.maturity_assessment.assessment_id",
       "name": "assessment_id",
-      "type": "string"
+      "type": {
+        "name": "maturity",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -24,7 +29,12 @@
       },
       "kn.fieldId": "space.maturity_assessment.subject_kn_id",
       "name": "subject_kn_id",
-      "type": "string"
+      "type": {
+        "name": "kn_id",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -86,7 +96,12 @@
       "name": "claim_id",
       "type": [
         "null",
-        "string"
+        {
+          "name": "claim",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        }
       ]
     },
     {
@@ -135,7 +150,12 @@
       },
       "kn.fieldId": "space.maturity_assessment.source_version_id",
       "name": "source_version_id",
-      "type": "string"
+      "type": {
+        "name": "sha256",
+        "namespace": "kn.key",
+        "size": 32,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -150,7 +170,12 @@
       },
       "kn.fieldId": "space.maturity_assessment.evidence_id",
       "name": "evidence_id",
-      "type": "string"
+      "type": {
+        "name": "evidence",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -189,7 +214,7 @@
       }
     }
   ],
-  "kn.contractDigest": "109d7e90b69dbc62f8fa42f78d5c279fe49c46be99c9eeda4bb37a9d25cdffb8",
+  "kn.contractDigest": "8c778eafc06143af4158c78604bb47fc261c18c80bb31182eb490da84d479f3f",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "evidence": {

@@ -70,15 +70,12 @@ of the history from its fields and refuses the package when one differs.
 | `corpus/publication-history-<source-sha256>.json`, `corpus/segmentation-<sha256>.json` | Verification, and counts in the import report | The rules in [keys and publication history](#keys-and-publication-history) |
 | `identity/document_identity.json`, `identity/content_anchors.json` | Book check; kept in the archived package | Name the manifest's source; the identity record's citation equals the manifest's |
 | `corpus/<doc>.md.references.json` | Kept in the archived package | Printed cross-references; not imported yet |
-| `ontology/ontology.json` | Concept scheme proposal | Namespace `<domain>.book_<first 16 hex of the book digest>`, origin `native`, `unverified`; concepts and open proposals classified |
+| `ontology/ontology.json` | Concept scheme proposal | Namespace `<domain>.<booksource key of the book digest>`, origin `native`, `unverified`; concepts and open proposals classified |
 | `ontology/book.ttl` | Consistency check | One scheme with the class as `dcterms:accessRights`; its concepts, named `urn:book-ocr:ontology:<key>`, equal the record's concepts and typed terms |
 | `ontology/mappings.json` | Mapping candidates | Never accepted on import |
 | `ontology/graph.json` | Typed terms and relation candidates | `entity` nodes are identity questions; only `asserted` edges become reported relation candidates |
 | `review/summary.json` | Import quality result | Queue entries and open markers per page, checked against the corpus markers |
 | `corpus/scan-condition-<source-sha256>.json` | First-copy links and import quality | One record matching the manifest source, citation, and page count. The report lists repeated pages, first-copy locators, missing printed pages and chapters, and other defects. |
-
-The scheme namespace keeps the 16-digit checksum prefix until `compact-key-adoption` replaces it
-with the key of a KN kind.
 
 ## Classification
 

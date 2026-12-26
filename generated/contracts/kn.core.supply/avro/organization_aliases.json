@@ -10,7 +10,12 @@
       },
       "kn.fieldId": "supply.organization_aliases.kn_id",
       "name": "kn_id",
-      "type": "string"
+      "type": {
+        "name": "kn_id",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -57,10 +62,15 @@
       },
       "kn.fieldId": "supply.organization_aliases.fact_digest",
       "name": "fact_digest",
-      "type": "string"
+      "type": {
+        "name": "sha256",
+        "namespace": "kn.key",
+        "size": 32,
+        "type": "fixed"
+      }
     }
   ],
-  "kn.contractDigest": "856f4d5a3fe92d263e6458110bc114e7026ab6ffd493805d39529540f8eb951b",
+  "kn.contractDigest": "22f842b963290a9278b88fbfe934ab3f2433afe3b7db5fd606f488e952740b13",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

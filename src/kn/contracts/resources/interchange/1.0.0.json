@@ -21,6 +21,7 @@
         {
           "name": "binding_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": true,
           "customProperties": [
@@ -119,7 +120,8 @@
         {
           "name": "kn_id",
           "logicalType": "string",
-          "required": true,
+          "physicalType": "uuid",
+          "required": false,
           "primaryKey": false,
           "customProperties": [
             {
@@ -134,7 +136,7 @@
               }
             }
           ],
-          "description": "Subject KN ID; empty when the binding is a parameter template"
+          "description": "Subject KN ID; null when the binding is a parameter template"
         },
         {
           "name": "series",
@@ -220,6 +222,7 @@
         {
           "name": "redirect_kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": false,
           "primaryKey": false,
           "customProperties": [
@@ -276,6 +279,7 @@
         {
           "name": "claim_key",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -407,7 +411,8 @@
               ],
               "method": "btree",
               "unique": true,
-              "whereNull": "ended_at"
+              "whereNull": "ended_at",
+              "nullsNotDistinct": true
             }
           ]
         }
@@ -568,6 +573,7 @@
         {
           "name": "binding_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": true,
           "customProperties": [
@@ -676,6 +682,7 @@
         {
           "name": "base_hash",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -730,6 +737,7 @@
         {
           "name": "kn_hash",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -784,6 +792,7 @@
         {
           "name": "counterpart_hash",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -859,6 +868,7 @@
         {
           "name": "plan_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": true,
           "customProperties": [
@@ -881,6 +891,7 @@
         {
           "name": "idempotency_key",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -984,6 +995,7 @@
         {
           "name": "contract_digest",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -1026,6 +1038,7 @@
         {
           "name": "claim_key",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -1152,6 +1165,7 @@
         {
           "name": "idempotency_key",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": true,
           "customProperties": [
@@ -1174,6 +1188,7 @@
         {
           "name": "plan_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -1208,6 +1223,7 @@
         {
           "name": "binding_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -1350,6 +1366,7 @@
         {
           "name": "before_hash",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -1382,6 +1399,7 @@
         {
           "name": "after_hash",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -1449,6 +1467,7 @@
         {
           "name": "approval_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": true,
           "customProperties": [
@@ -1471,6 +1490,7 @@
         {
           "name": "plan_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -1580,6 +1600,7 @@
         {
           "name": "target_digest",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -1622,6 +1643,7 @@
         {
           "name": "claim_key",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -1747,6 +1769,7 @@
         {
           "name": "conflict_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": true,
           "customProperties": [
@@ -1792,6 +1815,7 @@
         {
           "name": "binding_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -1826,6 +1850,7 @@
         {
           "name": "other_binding_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": false,
           "primaryKey": false,
           "customProperties": [
@@ -1879,7 +1904,8 @@
         {
           "name": "kn_id",
           "logicalType": "string",
-          "required": true,
+          "physicalType": "uuid",
+          "required": false,
           "primaryKey": false,
           "customProperties": [
             {
@@ -1894,7 +1920,7 @@
               }
             }
           ],
-          "description": "KN ID named by the conflict"
+          "description": "KN ID named by the conflict; null for a parameter template"
         },
         {
           "name": "counterpart_id",
@@ -2001,6 +2027,7 @@
         {
           "name": "plan_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": false,
           "primaryKey": false,
           "customProperties": [
@@ -2075,6 +2102,7 @@
         {
           "name": "claim_key",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -2212,6 +2240,7 @@
         {
           "name": "receipt_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": true,
           "customProperties": [
@@ -2234,6 +2263,7 @@
         {
           "name": "idempotency_key",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -2268,6 +2298,7 @@
         {
           "name": "plan_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -2302,6 +2333,7 @@
         {
           "name": "approval_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -2336,6 +2368,7 @@
         {
           "name": "binding_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -2370,6 +2403,7 @@
         {
           "name": "conflict_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": false,
           "primaryKey": false,
           "customProperties": [
@@ -2404,7 +2438,8 @@
         {
           "name": "kn_id",
           "logicalType": "string",
-          "required": true,
+          "physicalType": "uuid",
+          "required": false,
           "primaryKey": false,
           "customProperties": [
             {
@@ -2419,7 +2454,7 @@
               }
             }
           ],
-          "description": "Subject KN ID at receipt time; empty for a parameter template"
+          "description": "Subject KN ID at receipt time; null for a parameter template"
         },
         {
           "name": "counterpart_id",
@@ -2630,6 +2665,7 @@
         {
           "name": "base_hash",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -2684,6 +2720,7 @@
         {
           "name": "kn_hash",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -2738,6 +2775,7 @@
         {
           "name": "counterpart_hash",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -2792,6 +2830,7 @@
         {
           "name": "written_hash",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": false,
           "primaryKey": false,
           "customProperties": [
@@ -2846,6 +2885,7 @@
         {
           "name": "read_back_hash",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": false,
           "primaryKey": false,
           "customProperties": [
@@ -2936,6 +2976,7 @@
         {
           "name": "contract_digest",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -2955,6 +2996,7 @@
         {
           "name": "claim_key",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -3033,6 +3075,7 @@
         {
           "name": "verification_ref",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": false,
           "primaryKey": false,
           "customProperties": [

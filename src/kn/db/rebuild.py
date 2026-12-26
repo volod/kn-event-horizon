@@ -8,7 +8,7 @@ import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 
 from kn.contracts import Contract
-from kn.db.governance import deployment, upgrade, verify
+from kn.db.governance import deployment, upgrade, verify, verify_key_registry
 from kn.db.platform import SCHEMAS, apply_platform, lock_platform, lock_tables
 from kn.db.seeds import load_reviewed_seeds
 from kn.db.verification import verify_compiled_catalog
@@ -70,6 +70,7 @@ def rebuild(
         # Every session takes its locks in this order: a source run holds the platform lock when it
         # takes the identity lock, and a writer holds the identity or review lock when it writes.
         lock_platform(connection)
+        verify_key_registry(connection)
         identity_lock(connection)
         review_lock(connection)
         lock_tables(connection)

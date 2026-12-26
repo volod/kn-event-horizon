@@ -1,6 +1,7 @@
 """What enters a KN key and what does not."""
 
 import json
+from datetime import UTC, datetime
 from functools import cache
 from pathlib import Path
 from typing import Any
@@ -8,7 +9,9 @@ from typing import Any
 import pytest
 from kn_ontology.keys import KeyErrorDetail
 
-from kn.keys.registry import derive, derived
+from kn.evidence.reviews import ReviewItem
+from kn.keys.registry import derive, derived, fits_key
+from tests.sample_keys import sample_key
 
 VECTORS = Path(__file__).parents[2] / "src/kn/contracts/resources/keys/kn-vectors.json"
 ARCHIVE = "3f2b7c1e-6a5d-5e4f-9a1b-0c2d3e4f5a6b"
@@ -82,15 +85,30 @@ def test_a_large_count_is_exact_key_input() -> None:
     assert len(keys) == 2
 
 
-def test_candidate_order_does_not_enter_a_review_item() -> None:
-    fields = _example("reviewitem")
-    other = derive("bookproposal", _example("bookproposal")).text
-    candidates = [*fields["candidates"], other]
-    assert (
-        derive("reviewitem", {**fields, "candidates": candidates}).text
-        == derive("reviewitem", {**fields, "candidates": candidates[::-1]}).text
-        != derive("reviewitem", fields).text
-    )
+def test_a_review_item_has_a_key_for_any_number_of_candidates_in_any_order() -> None:
+    # One tied field of a large source; a list of keys would pass the canonical input limit.
+    candidates = tuple(sample_key("claim", number) for number in range(5_000))
+
+    def item(keys: tuple[str, ...]) -> str:
+        return ReviewItem(
+            kind="relation_candidate",
+            candidates=keys,
+            reason_code="reported_relation",
+            opened_by="engine:fixture",
+            opened_at=datetime(2026, 1, 1, tzinfo=UTC),
+        ).key
+
+    assert item(candidates) == item(candidates[::-1]) != item(candidates[1:])
+
+
+def test_fitting_texts_leave_room_for_the_rest_of_every_recipe() -> None:
+    assert fits_key("a" * 59_000)
+    assert not fits_key("a" * 61_000)
+    # An escaped character takes six bytes, and one outside the basic plane twelve.
+    assert not fits_key("\u0457" * 11_000) and not fits_key("\U0001f680" * 5_100)
+    assert not fits_key("a" * 31_000, "b" * 31_000)
+    fields = {"reviewer": "person:fixture", "request_id": "a" * 59_000}
+    assert derive("hvrequest", fields).text
 
 
 @pytest.mark.parametrize("label", ["xobject", "xcandidate", "xbinding", "xconflict"])

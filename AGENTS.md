@@ -46,22 +46,23 @@ Tool-specific files contain only integration-specific routing.
 - GitHub Actions runs only `make ci-github`: lightweight unit tests without a service endpoint,
   large memory, or a long run time. Mark tests that need those `integration` or `heavy`; they run
   locally. `make ci-local` meets a plan gate that names CI for `integration` tests, and
-  `make ci-release` one for `heavy` tests.
+  `make test-heavy TESTS=<path>` one for a `heavy` test.
 - Check the computer before database or heavy tests: `free -g`, and the containers that run. The test
   targets size themselves to the free memory, run heavy tests one at a time below 24 GiB of total
   memory, and refuse to start without memory for one worker. Do not raise `PYTEST_WORKERS` to get
-  past this, and do not run two database or heavy test commands at once on such a computer.
+  past this. Below 24 GiB run one database or heavy test command at a time. With more, two can run at
+  once on their own databases: follow the [parallel run rules](docs/guide/development.md#parallel-runs).
 - During editing, run the smallest check for the failure. Finish with `make ci-task` and every named
   acceptance gate. Include the regression and the smallest real transaction or recovery check for
   changes that can corrupt data, even if the selector misses it. Widen uncertain impact.
-- Run `make ci-local` at group audits, before merging shared storage, format or privilege changes,
-  and before depending on an unfinished group. Reuse a recorded pass only for identical tested
-  inputs. Task counts do not schedule tests.
+- Run `make ci-local` before merging shared storage, format or privilege changes, and before depending
+  on an unfinished group. Run `make ci-release` at group audits and before a release, and nowhere else.
+  Both reuse a recorded group pass only for identical tested inputs. Task counts do not schedule tests.
 - Keep one direct check per meaningful failure. Add another level only for a distinct risk.
   Before removing coverage, name the surviving assertion and show it catches the defect.
 - Run changed heavy tests separately when the task selection did not run them. Use
-  `make test-heavy TESTS=<path>` for a specific file. Run `make ci-release` before release and
-  honor any earlier explicit gates. Skips cannot certify required behavior.
+  `make test-heavy TESTS=<path>` for a specific file. A task that needs a heavy or
+  adapter check names that check, not `make ci-release`. Skips cannot certify required behavior.
 - The group gate includes the isolated recovery history. Use scripted InvenTree inputs for mapping
   and `make test-inventree` for adapter groups, compatibility, access or write changes. Use only
   disposable pinned services during development. Reserve real-instance reads for release review.

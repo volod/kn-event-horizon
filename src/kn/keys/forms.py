@@ -1,6 +1,14 @@
 """The identity roles of the identifier design and the text form that each one writes."""
 
-from typing import Final, Literal, get_args
+import re
+from dataclasses import dataclass
+from functools import cache
+from typing import Any, Final, Literal, get_args
+
+from pydantic import GetCoreSchemaHandler, GetJsonSchemaHandler
+from pydantic.json_schema import JsonSchemaValue
+from pydantic_core import CoreSchema, core_schema
+from sqlalchemy.exc import DontWrapMixin
 
 from kn.keys.recipe import ARCHIVE_PREFIX, KN_ID_PREFIX
 from kn.keys.registry import DIGEST_PATTERN, pattern
@@ -54,3 +62,71 @@ def text_patterns(role: str, kinds: tuple[str, ...] = ()) -> tuple[str, ...]:
         return (DIGEST_PATTERN,)
     fixed = {"opaque_id": (KN_ID_PATTERN,), "archive_identity": (ARCHIVE_ID_PATTERN,)}
     return fixed.get(role, ()) + tuple(pattern(kind) for kind in kinds)
+
+
+class KeyFormError(ValueError, DontWrapMixin):
+    """A value without the text form of a key that its place accepts, such as a SHA-256 key.
+
+    The message names the accepted forms and never repeats the value. SQLAlchemy passes it on
+    unchanged when a statement binds such a value.
+    """
+
+    code: Final = "key.form"
+
+    def __init__(self, form: "KeyForm") -> None:
+        self.hint = f"use the text form of {form.expected}"
+        super().__init__(f"{self.code}: {self.hint}")
+
+
+@dataclass(frozen=True)
+class KeyForm:
+    """The text form that one role and its kinds accept; usable as a Pydantic annotation."""
+
+    role: str
+    kinds: tuple[str, ...] = ()
+
+    @property
+    def expected(self) -> str:
+        fixed = {"opaque_id": ("a KN ID",), "archive_identity": ("an archive ID",)}
+        if self.role in DIGEST_ROLES:
+            return "a SHA-256 digest"
+        return " or ".join((*fixed.get(self.role, ()), *(f"a {kind} key" for kind in self.kinds)))
+
+    @property
+    def patterns(self) -> tuple[str, ...]:
+        return text_patterns(self.role, self.kinds)
+
+    def accepts(self, value: str) -> bool:
+        return _matcher(self).fullmatch(value) is not None
+
+    def check(self, value: str) -> str:
+        if not self.accepts(value):
+            raise KeyFormError(self)
+        return value
+
+    def __get_pydantic_core_schema__(
+        self, source: Any, handler: GetCoreSchemaHandler
+    ) -> CoreSchema:
+        return core_schema.no_info_after_validator_function(self.check, handler(source))
+
+    def __get_pydantic_json_schema__(
+        self, schema: CoreSchema, handler: GetJsonSchemaHandler
+    ) -> JsonSchemaValue:
+        forms = [{"type": "string", "pattern": pattern} for pattern in self.patterns]
+        return forms[0] if len(forms) == 1 else {"anyOf": forms}
+
+
+@cache
+def _matcher(form: KeyForm) -> re.Pattern[str]:
+    return re.compile("|".join(form.patterns))
+
+
+def key_form_error(error: BaseException) -> KeyFormError | None:
+    """The key form error behind `error`, which a journal reader or a model may have wrapped."""
+    if isinstance(error, KeyFormError):
+        return error
+    details = getattr(error, "errors", None)
+    if not callable(details):
+        return None
+    causes = (item.get("ctx", {}).get("error") for item in details())
+    return next((item for item in causes if isinstance(item, KeyFormError)), None)

@@ -9,20 +9,22 @@ from kn.evidence.records import Record
 from kn.evidence.vocabulary import FACT_REVIEW_KINDS, ReviewKind, ReviewOutcome
 from kn.identity.model import KnId
 from kn.keys.registry import Digest
+from kn.keys.typed import CandidateKey, ClaimKey, FactKey, ReviewItemKey
 from kn.review.model import Instant, Text, digest
 
 
 class ReviewItem(Record):
     TABLE: ClassVar[str] = "review_items"
     KEY: ClassVar[str] = "item_id"
+    LABEL: ClassVar[str] = "reviewitem"
     FIRST_SEEN: ClassVar[frozenset[str]] = frozenset({"opened_by", "opened_at"})
 
     kind: ReviewKind
     kn_id: KnId | None = None
     field_id: Text | None = None
-    fact_key: Digest | None = None
+    fact_key: FactKey | None = None
     # `kn.nestedKeys` of `candidates_json` declares these keys; each one is checked here.
-    candidates: tuple[Digest, ...] = Field(min_length=1)
+    candidates: tuple[CandidateKey, ...] = Field(min_length=1)
     reason_code: Text
     opened_by: Text
     opened_at: Instant
@@ -49,9 +51,9 @@ class ReviewDecision(Record):
     FIRST_SEEN: ClassVar[frozenset[str]] = frozenset()
 
     schema_version: Literal[1] = 1
-    item_id: Digest
+    item_id: ReviewItemKey
     outcome: ReviewOutcome
-    selected_claim_key: Digest | None = None
+    selected_claim_key: ClaimKey | None = None
     predecessor: Digest | None = None
     reviewer: Text
     reason: Text
@@ -67,8 +69,8 @@ class ReviewDecision(Record):
             raise ValueError("a decision cannot be performed after it was recorded")
         return self
 
-    @property
-    def key(self) -> str:
+    def _key(self, columns: dict[str, Any]) -> str:
+        """The digest of the event document, as an append-only event has."""
         return digest(self.model_dump(mode="json"))
 
     def columns(self) -> dict[str, Any]:

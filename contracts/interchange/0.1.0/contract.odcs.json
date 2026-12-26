@@ -168,7 +168,7 @@
       ]
     },
     {
-      "description": "Provenance of one stated field. The claim itself stays in the evidence store.",
+      "description": "The claim that states one field, by its producer instance, key and record version.",
       "logicalType": "object",
       "name": "provenance",
       "physicalType": "definition",
@@ -180,12 +180,27 @@
               "value": "interchange.provenance.claim_key"
             }
           ],
-          "description": "SHA-256 claim key.",
+          "description": "Claim key of the producer instance.",
           "logicalType": "string",
           "logicalTypeOptions": {
-            "pattern": "^[0-9a-f]{64}$"
+            "pattern": "^(?:claim-211[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$"
           },
           "name": "claim_key",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.provenance.producer_instance_id"
+            }
+          ],
+          "description": "Instance that produced the claim; an importer never replaces it.",
+          "logicalType": "string",
+          "logicalTypeOptions": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+          },
+          "name": "producer_instance_id",
           "required": true
         },
         {

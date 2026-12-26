@@ -165,6 +165,7 @@
     "claim_key": {
       "anyOf": [
         {
+          "pattern": "^(?:claim-211[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
           "type": "string",
           "x-kn": {
             "fieldId": "evidence.canonical_facts.claim_key",
@@ -222,6 +223,7 @@
       }
     },
     "fact_key": {
+      "pattern": "^(?:fact-217[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "evidence.canonical_facts.fact_key",
@@ -235,6 +237,7 @@
       }
     },
     "fact_version_id": {
+      "pattern": "^(?:factversion-218[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "evidence.canonical_facts.fact_version_id",
@@ -256,6 +259,7 @@
       }
     },
     "kn_id": {
+      "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
       "type": "string",
       "x-kn": {
         "fieldId": "evidence.canonical_facts.kn_id",
@@ -331,6 +335,7 @@
       }
     },
     "policy_digest": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
         "fieldId": "evidence.canonical_facts.policy_digest",
@@ -342,6 +347,7 @@
     "review_item_id": {
       "anyOf": [
         {
+          "pattern": "^(?:reviewitem-21a[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
           "type": "string",
           "x-kn": {
             "fieldId": "evidence.canonical_facts.review_item_id",

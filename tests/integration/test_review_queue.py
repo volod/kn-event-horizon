@@ -3,6 +3,7 @@
 from datetime import timedelta
 from pathlib import Path
 
+import pytest
 from sqlalchemy.engine import Connection
 
 from kn.contracts.registry import registered_contracts
@@ -15,17 +16,21 @@ from kn.evidence.store import evidence_tables, record
 from kn.identity.journal import Journal as IdentityJournal
 from kn.identity.matching.ingest import submit as ingest
 from kn.identity.model import Attribute, Identifier, Link
+from kn.interchange.inventree.export.review import review_items
+from kn.keys.forms import KeyFormError
 from kn.review.facts import applied
 from kn.review.journal import Journal
-from kn.review.model import Request
+from kn.review.model import Decision, Request
 from kn.review.protocol import Reviewer
 from kn.review.queue import items
-from kn.review.queue_replay import reattach
+from kn.review.queue_replay import attachment_state, reattach
 from kn.review.queue_store import submit
 from kn.review.selection import accepted_reviews
 from kn.review.targets import ContractResolver
 from tests.evidence.selection_fixtures import CONTEXT, MAKER, MAKER_TWO, T0, policy, stated
 from tests.identity.test_matching import observation, profile
+from tests.interchange.inventree.test_conflict_items import _conflict as conflict_of
+from tests.sample_keys import sample_key
 
 ACTOR = Reviewer("person:reviewer", "human", True, frozenset({"workflow", "factual"}))
 
@@ -210,3 +215,33 @@ def test_accepted_identity_match_records_link_keys_attributes_and_replays(
 
     identity_store.replay(connection, identity)
     assert accepted.decision_id in {e.decision_id for e in applied(connection)}
+
+
+def test_an_exchange_conflict_is_listed_beside_the_claims(rebuild_connection, tmp_path):
+    """Its candidate names a counterpart value, which no claim query can bind."""
+    connection = rebuild_connection
+    resolver, _ = prepare(connection, tmp_path)
+    (conflict,) = review_items((conflict_of(),), "fixture-one", T0)
+    record(connection, [conflict])
+    item = items(connection, resolver, IdentityJournal(tmp_path))[conflict.key]
+    assert item.candidates == conflict.candidates
+    assert item.details["claims"] == []
+
+
+def test_a_direct_decision_on_a_retired_key_is_refused_and_not_an_orphan(
+    rebuild_connection, tmp_path
+):
+    connection = rebuild_connection
+    resolver, _ = prepare(connection, tmp_path)
+    claim = stated(MAKER, "1250")
+    record(connection, [claim])
+    target = resolver.dataset("kn.core.evidence", "claims").target(claim.row(), "workflow")
+    (part,) = target.key
+    for value, state in ((sample_key("claim", "absent"), "orphan"), ("a" * 64, None)):
+        cited = target.model_copy(update={"key": (part.model_copy(update={"value": value}),)})
+        event = Decision.model_construct(queue=None, target=cited)
+        if state is None:
+            with pytest.raises(KeyFormError):
+                attachment_state(connection, resolver, {}, event)
+        else:
+            assert attachment_state(connection, resolver, {}, event) == state

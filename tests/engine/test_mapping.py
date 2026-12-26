@@ -99,6 +99,14 @@ def test_versions_and_declared_times_reach_the_delivery() -> None:
     assert delivery.fetched_at == FETCHED and mass.locator == "/records/0/mass"
 
 
+def test_a_native_key_too_long_for_a_kn_key_quarantines_its_record() -> None:
+    long = "x" * 66_000
+    row = NativeRecord("/records/0", native(id=long), "uk", "satellite")
+    assert problems(row) == (Problem("value_invalid", "id"),)
+    row = NativeRecord("/records/0", native(operator=long), "uk", "satellite")
+    assert problems(row) == (Problem("value_invalid", "operator"),)
+
+
 def test_unmapped_codes_stay_strings_and_unknown_numbers_never_become_zero() -> None:
     stated = values(mapped(status="007", mass=None, count=" "))
     assert stated["fixture.record.status"] == TextValue(text="007", language=CODE_LANGUAGE)

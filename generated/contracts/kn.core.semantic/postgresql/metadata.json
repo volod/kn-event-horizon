@@ -1,5 +1,5 @@
 {
-  "contract_digest": "df9f6ac527221eb98e41ce7ade8f56898c3dbce6e3144b6620ad022ba7422c15",
+  "contract_digest": "76746915c4208d62a099b7fc737232a2caf815ddf3e751a42191d7df8bdefb7f",
   "contract_version": "1.0.0",
   "schema": "semantic",
   "tables": {
@@ -291,6 +291,10 @@
           "name": "ck_concept_schemes_origin_enum"
         },
         {
+          "expression": "semantic.concept_schemes.source_sha256 IS NULL OR (octet_length(semantic.concept_schemes.source_sha256) = 32) IS true",
+          "name": "ck_concept_schemes_source_sha256_key"
+        },
+        {
           "expression": "semantic.concept_schemes.verification_state IN ('unverified', 'verified')",
           "name": "ck_concept_schemes_verification_state_enum"
         }
@@ -330,7 +334,7 @@
           "comment": "Checked publication checksum",
           "name": "source_sha256",
           "nullable": true,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "Official publication verification",
@@ -591,6 +595,10 @@
     "entity_tags": {
       "checks": [
         {
+          "expression": "(get_byte(uuid_send(semantic.entity_tags.entity_id), 8) & 192 = 128 AND get_byte(uuid_send(semantic.entity_tags.entity_id), 6) >> 4 = 7) IS true",
+          "name": "ck_entity_tags_entity_id_key"
+        },
+        {
           "expression": "semantic.entity_tags.verification_state IN ('unreviewed', 'corroborated', 'verified', 'disputed', 'rejected')",
           "name": "ck_entity_tags_verification_state_enum"
         }
@@ -606,7 +614,7 @@
           "comment": "KN object reference resolved by caller",
           "name": "entity_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Reference to concepts",

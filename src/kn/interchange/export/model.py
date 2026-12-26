@@ -1,7 +1,9 @@
 """One interchange snapshot: identity objects and the field readings to package."""
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
+
+from kn.interchange.claim_reference import PRODUCER
 
 
 @dataclass(frozen=True, slots=True)
@@ -95,3 +97,26 @@ class Selection:
     excluded: dict[str, int] = field(default_factory=dict)
     written_sources: dict[str, int] = field(default_factory=dict)
     excluded_sources: dict[str, int] = field(default_factory=dict)
+
+
+def attributed(snapshot: Snapshot, producer: str) -> Snapshot:
+    """The snapshot with `producer` on every claim that no other instance produced."""
+
+    def named(readings: tuple[Reading, ...]) -> tuple[Reading, ...]:
+        return tuple(
+            item
+            if item.provenance is None
+            else replace(item, provenance={PRODUCER: producer, **item.provenance})
+            for item in readings
+        )
+
+    return replace(
+        snapshot,
+        objects=tuple(replace(item, readings=named(item.readings)) for item in snapshot.objects),
+        observations=tuple(
+            replace(item, readings=named(item.readings)) for item in snapshot.observations
+        ),
+        relations=tuple(
+            replace(item, readings=named(item.readings)) for item in snapshot.relations
+        ),
+    )

@@ -2,6 +2,7 @@
 
 from datetime import timedelta
 from pathlib import Path
+from typing import Any
 
 import pytest
 from pydantic import ValidationError
@@ -16,7 +17,7 @@ from kn.identity.events import Event, event
 from kn.identity.journal import Journal
 from kn.identity.model import ChangeSet, FieldChange, FieldHash
 from kn.identity.state import replay
-from kn.identity.tracking.delivery import SetItem, Statement
+from kn.identity.tracking.delivery import Delivery, SetItem, Statement
 from kn.review.model import digest
 from tests.evidence.selection_fixtures import policy
 from tests.identity.tracking_fixtures import (
@@ -140,12 +141,10 @@ def test_tracking_bytes_and_evidence_keys_match_the_golden_journal(
         "unchanged",
     ]
     assert tuple(claims.claims) == (
-        "14b9325bca8a35079461bfff6cc01c5676e1f2c7a4bd8de7e7a2c59469aecbb6",
-        "ee99623ba5621cb84c26298af707e50c882c0d4ac39d96c98a9b97f36562e43c",
+        "claim-21150409004b880c8eeca88e09fc8e7a",
+        "claim-2115040bbb3f8221b0765fdd0072ad6a",
     )
-    assert tuple(claims.confirmations) == (
-        "805116563236d553431cd9a411f881870d86d316b44f60f6754e57143246c37a",
-    )
+    assert tuple(claims.confirmations) == ("confirmation-212d936640b88d6c8b65267edb6fb4ed",)
     assert journal.path.read_bytes() == original
 
 
@@ -227,6 +226,40 @@ def test_delivery_refuses_ambiguous_sets_and_invalid_times() -> None:
     same = Time(at=T0, precision="day")
     with pytest.raises(ValidationError, match="half-open interval"):
         Statement(field_id=DOCUMENTS, locator="/", valid_from=same, valid_to=same)
+
+
+def test_a_delivery_whose_evidence_has_no_key_is_refused_before_the_journal() -> None:
+    stated = delivery(fetch=1, sets=(documents("A"),)).model_dump()
+    early = {
+        "origin_uri": "https://example.org/a",
+        "captured_at": T0.replace(year=1969),
+        "curator": "analyst",
+    }
+    with pytest.raises(ValidationError, match="day_range"):
+        Delivery.model_validate({**stated, "citation": early})
+    with pytest.raises(ValidationError, match=r"shape\.size"):
+        Delivery.model_validate({**stated, "origin_uri": "https://example.org/" + "a" * 66_000})
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"locator": "/" + "a" * 66_000},
+        {"original_unit": "g" * 66_000},
+        {"value": TextValue(text="B", language="en" + "-abcdefgh" * 8_000)},
+    ],
+)
+def test_a_delivery_checks_the_keys_of_every_statement(change: dict[str, Any]) -> None:
+    first = Statement(field_id=DOCUMENTS, locator="/documents")
+    later = Statement(field_id=PACKAGE, locator="/package").model_copy(update=change)
+    with pytest.raises(ValidationError, match=r"shape\.size|key input"):
+        delivery(first, later, fetch=1)
+    group = documents("A")
+    item = group.items[0].model_copy(update=change)
+    with pytest.raises(ValidationError, match=r"shape\.size|key input"):
+        delivery(
+            first, fetch=1, sets=(group.model_copy(update={"field_id": PACKAGE, "items": (item,)}),)
+        )
 
 
 def test_replay_requires_matching_set_item_hashes(tmp_path: Path) -> None:

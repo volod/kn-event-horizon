@@ -6,10 +6,11 @@ from typing import Annotated, Any, ClassVar
 
 from pydantic import AfterValidator, JsonValue, StrictStr
 
-from kn.contracts.model import canonical
+from kn.contracts.model import Contract, canonical
+from kn.contracts.row_keys import row_key
+from kn.evidence.contract import evidence_contract
 from kn.evidence.vocabulary import TimePrecision
 from kn.review.model import Frozen, Instant
-from kn.review.targets import content_version
 
 NUMBER_SCALE = 18
 NUMBER_INTEGER_DIGITS = 20
@@ -70,33 +71,35 @@ def validity(valid_from: Time | None, valid_to: Time | None) -> None:
 
 
 class Record(Frozen):
-    """A row of one evidence table with a deterministic primary key.
+    """A row of one contract table with a key that its registered recipe derives.
 
-    `FIRST_SEEN` columns record when KN first wrote the row; they are not part of the key, so a
-    rerun at a later time adds nothing. `MUTABLE` columns belong to projection writers.
+    `LABEL` names the kind of the key. The recipe lists what identifies the row, so a new column
+    changes no key. `FIRST_SEEN` columns record when KN first wrote the row and `MUTABLE` columns
+    belong to projection writers: a repeated row may differ in them, and in nothing else.
     """
 
     TABLE: ClassVar[str]
     KEY: ClassVar[str]
+    LABEL: ClassVar[str]
     FIRST_SEEN: ClassVar[frozenset[str]] = frozenset({"recorded_at"})
     MUTABLE: ClassVar[frozenset[str]] = frozenset()
-    KEY_OMIT_NULL: ClassVar[frozenset[str]] = frozenset()
+
+    @classmethod
+    def contract(cls) -> Contract:
+        """The contract that stores the row."""
+        return evidence_contract()
 
     def columns(self) -> dict[str, Any]:
-        """Column values other than the key, in native SQL types."""
+        """Column values other than the key, in their Python types."""
         raise NotImplementedError
 
     def row(self) -> dict[str, Any]:
-        return {self.KEY: self.key, **self.columns()}
+        columns = self.columns()
+        return {self.KEY: self._key(columns), **columns}
 
     @property
     def key(self) -> str:
-        """The same content digest as human verification uses, over the identifying columns."""
-        excluded = self.FIRST_SEEN | self.MUTABLE
-        return content_version(
-            {
-                name: value
-                for name, value in self.columns().items()
-                if name not in excluded and (value is not None or name not in self.KEY_OMIT_NULL)
-            }
-        )
+        return self._key(self.columns())
+
+    def _key(self, columns: dict[str, Any]) -> str:
+        return row_key(self.contract(), self.LABEL, columns)

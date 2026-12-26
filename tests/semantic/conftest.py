@@ -7,7 +7,9 @@ import pytest
 
 from kn.semantic import ExternalReferences, Snapshot
 
-REFERENCES = ExternalReferences(frozenset({"fixture.entity"}), frozenset({"fixture.evidence"}))
+REFERENCES = ExternalReferences(
+    frozenset({"kn:019b76da-a800-7000-8000-0000000000e1"}), frozenset({"fixture.evidence"})
+)
 
 
 @pytest.fixture(autouse=True)

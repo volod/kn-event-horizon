@@ -12,7 +12,12 @@
       },
       "kn.fieldId": "evidence.claim_confirmations.confirmation_id",
       "name": "confirmation_id",
-      "type": "string"
+      "type": {
+        "name": "confirmation",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -35,7 +40,12 @@
       },
       "kn.fieldId": "evidence.claim_confirmations.claim_key",
       "name": "claim_key",
-      "type": "string"
+      "type": {
+        "name": "claim",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -47,7 +57,12 @@
       },
       "kn.fieldId": "evidence.claim_confirmations.source_version_id",
       "name": "source_version_id",
-      "type": "string"
+      "type": {
+        "name": "sha256",
+        "namespace": "kn.key",
+        "size": 32,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -70,7 +85,12 @@
       },
       "kn.fieldId": "evidence.claim_confirmations.evidence_id",
       "name": "evidence_id",
-      "type": "string"
+      "type": {
+        "name": "evidence",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -85,7 +105,20 @@
       },
       "kn.fieldId": "evidence.claim_confirmations.fetch_id",
       "name": "fetch_id",
-      "type": "string"
+      "type": [
+        {
+          "name": "archive_id",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        },
+        {
+          "name": "stagedfetch",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        }
+      ]
     },
     {
       "kn.extensions": {
@@ -110,7 +143,7 @@
       }
     }
   ],
-  "kn.contractDigest": "c89f238d9b823b11f06dea45c50da90d071127460a24b470fea2e0e81316f8cf",
+  "kn.contractDigest": "98c9e7108a79cc5f95e0679b3e899db7e5656a641e12a796bbadf9babeae456d",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

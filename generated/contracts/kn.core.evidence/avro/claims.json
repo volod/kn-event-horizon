@@ -12,7 +12,12 @@
       },
       "kn.fieldId": "evidence.claims.claim_key",
       "name": "claim_key",
-      "type": "string"
+      "type": {
+        "name": "claim",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -24,7 +29,12 @@
       },
       "kn.fieldId": "evidence.claims.kn_id",
       "name": "kn_id",
-      "type": "string"
+      "type": {
+        "name": "kn_id",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -53,7 +63,12 @@
       "name": "source_item_key",
       "type": [
         "null",
-        "string"
+        {
+          "name": "setitem",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        }
       ]
     },
     {
@@ -89,7 +104,12 @@
       },
       "kn.fieldId": "evidence.claims.record_id",
       "name": "record_id",
-      "type": "string"
+      "type": {
+        "name": "srcrecord",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -101,7 +121,12 @@
       },
       "kn.fieldId": "evidence.claims.source_version_id",
       "name": "source_version_id",
-      "type": "string"
+      "type": {
+        "name": "sha256",
+        "namespace": "kn.key",
+        "size": 32,
+        "type": "fixed"
+      }
     },
     {
       "default": null,
@@ -116,7 +141,7 @@
       "name": "change_set_id",
       "type": [
         "null",
-        "string"
+        "kn.key.sha256"
       ]
     },
     {
@@ -157,7 +182,7 @@
       "name": "supersedes",
       "type": [
         "null",
-        "string"
+        "kn.key.claim"
       ]
     },
     {
@@ -212,7 +237,12 @@
       },
       "kn.fieldId": "evidence.claims.evidence_id",
       "name": "evidence_id",
-      "type": "string"
+      "type": {
+        "name": "evidence",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -227,7 +257,20 @@
       },
       "kn.fieldId": "evidence.claims.fetch_id",
       "name": "fetch_id",
-      "type": "string"
+      "type": [
+        {
+          "name": "archive_id",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        },
+        {
+          "name": "stagedfetch",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        }
+      ]
     },
     {
       "kn.extensions": {
@@ -366,7 +409,7 @@
       "name": "value_kn_id",
       "type": [
         "null",
-        "string"
+        "kn.key.kn_id"
       ]
     },
     {
@@ -639,7 +682,7 @@
       }
     }
   ],
-  "kn.contractDigest": "c89f238d9b823b11f06dea45c50da90d071127460a24b470fea2e0e81316f8cf",
+  "kn.contractDigest": "98c9e7108a79cc5f95e0679b3e899db7e5656a641e12a796bbadf9babeae456d",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "evidence": {

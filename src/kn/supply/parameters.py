@@ -69,6 +69,7 @@ class Reading(Frozen):
 class ParameterObservation(Observed):
     TABLE: ClassVar[str] = "parameter_observations"
     KEY: ClassVar[str] = "observation_id"
+    LABEL: ClassVar[str] = "parameter"
     subject_kn_id: KnId
     field_id: Text
     raw_value: Text

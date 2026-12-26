@@ -21,6 +21,7 @@
         {
           "name": "evidence_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": true,
           "customProperties": [
@@ -62,6 +63,7 @@
         {
           "name": "fetch_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -85,6 +87,7 @@
         {
           "name": "archive_record_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": false,
           "primaryKey": false,
           "customProperties": [
@@ -205,6 +208,7 @@
         {
           "name": "code_digest",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -224,6 +228,7 @@
         {
           "name": "contract_digest",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -365,6 +370,7 @@
         {
           "name": "claim_key",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": true,
           "customProperties": [
@@ -388,6 +394,7 @@
         {
           "name": "record_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -411,6 +418,7 @@
         {
           "name": "source_version_id",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -450,6 +458,7 @@
         {
           "name": "source_item_key",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": false,
           "primaryKey": false,
           "customProperties": [
@@ -473,6 +482,7 @@
         {
           "name": "archive_record_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": false,
           "primaryKey": false,
           "customProperties": [
@@ -583,6 +593,7 @@
         {
           "name": "claim_key",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": true,
           "customProperties": [
@@ -605,6 +616,7 @@
         {
           "name": "kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -644,6 +656,7 @@
         {
           "name": "source_item_key",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": false,
           "primaryKey": false,
           "customProperties": [
@@ -703,6 +716,7 @@
         {
           "name": "record_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -726,6 +740,7 @@
         {
           "name": "source_version_id",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -746,6 +761,7 @@
         {
           "name": "change_set_id",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": false,
           "primaryKey": false,
           "customProperties": [
@@ -788,6 +804,7 @@
         {
           "name": "supersedes",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": false,
           "primaryKey": false,
           "customProperties": [
@@ -861,6 +878,7 @@
         {
           "name": "evidence_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -895,6 +913,7 @@
         {
           "name": "fetch_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -1058,6 +1077,7 @@
         {
           "name": "value_kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": false,
           "primaryKey": false,
           "customProperties": [
@@ -1572,6 +1592,7 @@
         {
           "name": "confirmation_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": true,
           "customProperties": [
@@ -1594,6 +1615,7 @@
         {
           "name": "claim_key",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -1628,6 +1650,7 @@
         {
           "name": "source_version_id",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -1648,6 +1671,7 @@
         {
           "name": "evidence_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -1682,6 +1706,7 @@
         {
           "name": "fetch_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -1781,6 +1806,7 @@
         {
           "name": "alias_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": true,
           "customProperties": [
@@ -1803,6 +1829,7 @@
         {
           "name": "kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -1887,6 +1914,7 @@
         {
           "name": "claim_key",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -1976,6 +2004,7 @@
         {
           "name": "translation_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": true,
           "customProperties": [
@@ -1998,6 +2027,7 @@
         {
           "name": "claim_key",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -2147,6 +2177,7 @@
         {
           "name": "assertion_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": true,
           "customProperties": [
@@ -2169,6 +2200,7 @@
         {
           "name": "relation_key",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -2192,6 +2224,7 @@
         {
           "name": "subject_kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -2231,6 +2264,7 @@
         {
           "name": "object_kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -2385,6 +2419,7 @@
         {
           "name": "opened_by",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -2563,6 +2598,7 @@
         {
           "name": "assertion_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": true,
           "customProperties": [
@@ -2597,6 +2633,7 @@
         {
           "name": "claim_key",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": true,
           "customProperties": [
@@ -2668,6 +2705,7 @@
         {
           "name": "fact_version_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": true,
           "customProperties": [
@@ -2690,6 +2728,7 @@
         {
           "name": "fact_key",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -2713,6 +2752,7 @@
         {
           "name": "kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -2782,6 +2822,7 @@
         {
           "name": "claim_key",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": false,
           "primaryKey": false,
           "customProperties": [
@@ -2860,6 +2901,7 @@
         {
           "name": "policy_digest",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -2995,6 +3037,7 @@
         {
           "name": "review_item_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": false,
           "primaryKey": false,
           "customProperties": [
@@ -3235,6 +3278,7 @@
         {
           "name": "outcome_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": true,
           "customProperties": [
@@ -3257,6 +3301,7 @@
         {
           "name": "fact_key",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -3280,6 +3325,7 @@
         {
           "name": "claim_key",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -3314,6 +3360,7 @@
         {
           "name": "fact_version_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -3468,6 +3515,7 @@
         {
           "name": "item_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": true,
           "customProperties": [
@@ -3517,6 +3565,7 @@
         {
           "name": "kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": false,
           "primaryKey": false,
           "customProperties": [
@@ -3556,6 +3605,7 @@
         {
           "name": "fact_key",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": false,
           "primaryKey": false,
           "customProperties": [
@@ -3695,6 +3745,7 @@
         {
           "name": "decision_id",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": true,
           "customProperties": [
@@ -3714,6 +3765,7 @@
         {
           "name": "item_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -3771,6 +3823,7 @@
         {
           "name": "selected_claim_key",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": false,
           "primaryKey": false,
           "customProperties": [
@@ -3805,6 +3858,7 @@
         {
           "name": "predecessor",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": false,
           "primaryKey": false,
           "customProperties": [
@@ -3894,6 +3948,7 @@
         {
           "name": "human_verification_decision_id",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": false,
           "primaryKey": false,
           "customProperties": [

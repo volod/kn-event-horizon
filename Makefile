@@ -207,8 +207,16 @@ ci-local: full-suite-start ci test-group ## Record the group gate including dura
 	@"$(PY)" -m kn.quality.full_suite record --root "$(PROJECT_ROOT)" --data-dir "$(DATA_ROOT)"
 
 .NOTPARALLEL: ci-release ci-local
-ci-release: ci-local release-heavy test-inventree ## Full suite, scale and the pinned disposable adapter
-.PHONY: release-heavy
+# The group gate reuses a pass that tested the same content, as ci-task does. The heavy tests and the
+# adapter run together when memory allows it, on one server that outlives both. The adapter is one
+# process, so it gets the smaller share.
+ci-release: group-gate ## Group gate or its recorded pass, scale and the pinned disposable adapter, for group audits and releases
+	@source "$(PROJECT_ROOT)/scripts/shared/common.sh"; kn_load_env; kn_with_test_database \
+		"$(PY)" -m tests.shared_runs --data-dir "$(DATA_ROOT)" release-heavy=75 test-inventree=25
+.PHONY: release-heavy group-gate
+group-gate:
+	@env -u KN_TEST_DATABASE_URL "$(PY)" -m tests.task_gate --group --data-dir "$(DATA_ROOT)"
+
 release-heavy:
 	@$(LOCAL_PYTEST) --require-runs=release -m "heavy and not inventree" --ignore=tests/integration/test_integrity_history.py
 

@@ -3,6 +3,7 @@
   "additionalProperties": false,
   "properties": {
     "base_hash": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
         "fieldId": "interchange.field_sync.base_hash",
@@ -30,6 +31,7 @@
       }
     },
     "binding_id": {
+      "pattern": "^(?:xbinding-240[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "interchange.field_sync.binding_id",
@@ -51,6 +53,7 @@
       }
     },
     "counterpart_hash": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
         "fieldId": "interchange.field_sync.counterpart_hash",
@@ -87,6 +90,7 @@
       }
     },
     "kn_hash": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
         "fieldId": "interchange.field_sync.kn_hash",

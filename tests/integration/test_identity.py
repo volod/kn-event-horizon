@@ -17,6 +17,8 @@ from tests.identity.test_state import append
 from tests.integration.identity_fixtures import seed_identity_fixture as seed_journal
 from tests.integration.test_model_baseline import _snapshot
 
+OBJECTS = metadata(store.contract()).tables["identity.objects"]
+
 
 def test_identity_replay_twice_and_database_drop_preserve_all_rows(
     rebuild_connection: Connection,
@@ -52,7 +54,7 @@ def test_durable_append_survives_sql_rollback_and_retry(
     assert connection.scalar(sa.text("SELECT count(*) FROM identity.objects")) == 0
     assert journal.read() == (value,)
     store.replay(connection, journal)
-    assert connection.scalar(sa.text("SELECT kn_id FROM identity.objects")) == A
+    assert connection.scalar(sa.select(OBJECTS.c.kn_id)) == A
     assert not store.apply(connection, journal, lambda locked: locked.append(value))
 
 
@@ -172,7 +174,9 @@ def test_apply_writes_only_affected_rows_and_refuses_a_changed_sql_prefix(
     journal = Journal(tmp_path)
     first, second, third, *_ = history()
     store.apply(connection, journal, lambda locked: locked.append(first))
-    unchanged = sa.text("SELECT ctid FROM identity.objects WHERE kn_id = :key").bindparams(key=A)
+    unchanged = (
+        sa.select(sa.literal_column("ctid")).select_from(OBJECTS).where(OBJECTS.c.kn_id == A)
+    )
     original = connection.scalar(unchanged)
     store.apply(connection, journal, lambda locked: locked.append(second))
     assert connection.scalar(unchanged) == original

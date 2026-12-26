@@ -123,7 +123,7 @@ def _binding(row: Binding, path: Location, catalog: InterchangeContract) -> list
         found.extend(instant(row.ended_at, (*path, "ended_at")))
     found.extend(
         binding_shape(
-            row.status, row.redirect_state, row.redirect_kn_id, row.kn_id, row.ended_at, path
+            row.status, row.redirect_state, row.redirect_kn_id, row.subject, row.ended_at, path
         )
     )
     found.extend(rights(row.rights, (*path, "rights")))
@@ -138,7 +138,7 @@ def _active(
     subjects: set[tuple[str, str, str, str]],
 ) -> list[ContractError]:
     object_key = (row.counterpart_id, row.resource, row.counterpart_key)
-    subject_key = (row.kn_id, row.counterpart_id, row.resource, row.series)
+    subject_key = (row.subject, row.counterpart_id, row.resource, row.series)
     if object_key in objects or subject_key in subjects:
         return [problem(path, "duplicate_binding", "keep one active binding")]
     objects.add(object_key)

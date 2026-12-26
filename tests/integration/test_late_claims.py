@@ -33,6 +33,7 @@ from tests.evidence.selection_fixtures import (
 from tests.identity.tracking_fixtures import delivery, link
 from tests.integration.test_identity_tracking import _track
 from tests.integration.test_review_refresh import _contract
+from tests.sample_keys import archive_id
 
 HOUR = timedelta(hours=1)
 
@@ -144,7 +145,7 @@ def test_a_value_moved_to_other_conditions_at_one_instant_leaves_no_old_fact(
             conditions=conditions,
             locator="/mass",
         )
-        item = delivery(statement, fetch=1, record=source, fetch_id=f"fetch-{number}")
+        item = delivery(statement, fetch=1, record=source, fetch_id=archive_id(f"fetch-{number}"))
         receipt = _track(connection, identity, item)
         arrived = {row.key for row in receipt.rows if isinstance(row, Claim)}
         refresh(connection, identity, (_contract(),), arrived=arrived)

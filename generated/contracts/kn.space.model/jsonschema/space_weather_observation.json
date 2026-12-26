@@ -23,6 +23,7 @@
     "claim_id": {
       "anyOf": [
         {
+          "pattern": "^(?:claim-211[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
           "type": "string",
           "x-kn": {
             "fieldId": "space.space_weather_observation.claim_id",
@@ -41,6 +42,7 @@
       ]
     },
     "evidence_id": {
+      "pattern": "^(?:evidence-210[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "space.space_weather_observation.evidence_id",
@@ -121,6 +123,7 @@
       ]
     },
     "observation_id": {
+      "pattern": "^(?:weather-26a[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "space.space_weather_observation.observation_id",
@@ -164,6 +167,7 @@
       }
     },
     "source_version_id": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
         "fieldId": "space.space_weather_observation.source_version_id",

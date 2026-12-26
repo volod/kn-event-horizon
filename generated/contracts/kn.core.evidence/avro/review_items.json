@@ -12,7 +12,12 @@
       },
       "kn.fieldId": "evidence.review_items.item_id",
       "name": "item_id",
-      "type": "string"
+      "type": {
+        "name": "reviewitem",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -46,7 +51,12 @@
       "name": "kn_id",
       "type": [
         "null",
-        "string"
+        {
+          "name": "kn_id",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        }
       ]
     },
     {
@@ -80,7 +90,12 @@
       "name": "fact_key",
       "type": [
         "null",
-        "string"
+        {
+          "name": "fact",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        }
       ]
     },
     {
@@ -133,7 +148,7 @@
       }
     }
   ],
-  "kn.contractDigest": "c89f238d9b823b11f06dea45c50da90d071127460a24b470fea2e0e81316f8cf",
+  "kn.contractDigest": "98c9e7108a79cc5f95e0679b3e899db7e5656a641e12a796bbadf9babeae456d",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

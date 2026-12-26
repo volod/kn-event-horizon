@@ -3,6 +3,7 @@
   "additionalProperties": false,
   "properties": {
     "anchor_record_id": {
+      "pattern": "^(?:srcrecord-201[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "identity.objects.anchor_record_id",
@@ -26,6 +27,7 @@
     "current_redirect": {
       "anyOf": [
         {
+          "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
           "type": "string",
           "x-kn": {
             "fieldId": "identity.objects.current_redirect",
@@ -58,6 +60,7 @@
       }
     },
     "kn_id": {
+      "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
       "type": "string",
       "x-kn": {
         "fieldId": "identity.objects.kn_id",
@@ -67,6 +70,7 @@
       }
     },
     "mint_event": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
         "fieldId": "identity.objects.mint_event",
@@ -85,6 +89,7 @@
       }
     },
     "revision_event": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
         "fieldId": "identity.objects.revision_event",

@@ -6,10 +6,11 @@
       "change": "added",
       "field_id": "parameter.field_id",
       "provenance": {
-        "claim_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "claim_key": "claim-211674ffba148f6a8b42aa7f16a33e86",
         "fetched_at": "2026-01-15T12:00:00Z",
         "licence": "CC0-1.0",
         "origin_uri": "https://example.invalid/parts/lm358",
+        "producer_instance_id": "other-instance",
         "record_version": "1"
       },
       "value": "electrical.vcc"
@@ -21,10 +22,11 @@
       },
       "field_id": "parameter.min",
       "provenance": {
-        "claim_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "claim_key": "claim-211674ffba148f6a8b42aa7f16a33e86",
         "fetched_at": "2026-01-15T12:00:00Z",
         "licence": "CC0-1.0",
         "origin_uri": "https://example.invalid/parts/lm358",
+        "producer_instance_id": "other-instance",
         "record_version": "1"
       },
       "qualifier": "declared",
@@ -34,10 +36,11 @@
       "change": "added",
       "field_id": "parameter.unit",
       "provenance": {
-        "claim_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "claim_key": "claim-211674ffba148f6a8b42aa7f16a33e86",
         "fetched_at": "2026-01-15T12:00:00Z",
         "licence": "CC0-1.0",
         "origin_uri": "https://example.invalid/parts/lm358",
+        "producer_instance_id": "other-instance",
         "record_version": "1"
       },
       "value": "V"
@@ -46,10 +49,11 @@
       "change": "added",
       "field_id": "parameter.qualifier",
       "provenance": {
-        "claim_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "claim_key": "claim-211674ffba148f6a8b42aa7f16a33e86",
         "fetched_at": "2026-01-15T12:00:00Z",
         "licence": "CC0-1.0",
         "origin_uri": "https://example.invalid/parts/lm358",
+        "producer_instance_id": "other-instance",
         "record_version": "1"
       },
       "value": "measured"
@@ -58,10 +62,11 @@
       "change": "added",
       "field_id": "parameter.conditions",
       "provenance": {
-        "claim_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "claim_key": "claim-211674ffba148f6a8b42aa7f16a33e86",
         "fetched_at": "2026-01-15T12:00:00Z",
         "licence": "CC0-1.0",
         "origin_uri": "https://example.invalid/parts/lm358",
+        "producer_instance_id": "other-instance",
         "record_version": "1"
       },
       "value": {
@@ -72,10 +77,11 @@
       "change": "added",
       "field_id": "parameter.normalized_unit",
       "provenance": {
-        "claim_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "claim_key": "claim-211674ffba148f6a8b42aa7f16a33e86",
         "fetched_at": "2026-01-15T12:00:00Z",
         "licence": "CC0-1.0",
         "origin_uri": "https://example.invalid/parts/lm358",
+        "producer_instance_id": "other-instance",
         "record_version": "1"
       },
       "value": "V"

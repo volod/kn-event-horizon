@@ -19,6 +19,7 @@ from kn.review.model import digest
 from tests.evidence.fixtures import VERSION_2, claim, evidence
 from tests.evidence.selection_fixtures import POLICY
 from tests.integration.harness import IntegrationDatabase, ScratchSchemas
+from tests.sample_keys import archive_id
 
 Tables = dict[str, sa.Table]
 JAN = datetime(2026, 1, 1, tzinfo=UTC)
@@ -73,7 +74,7 @@ def _successor(previous: Claim, *, recorded: datetime, fetch: str, **changes: ob
         value=NumberValue(number=Decimal("1300"), normalized_unit="kg", conversion_rule="identity"),
         observed_at=recorded,
         recorded_at=stamped,
-        evidence=evidence(fetch_id=fetch, fetched_at=recorded, recorded_at=stamped),
+        evidence=evidence(fetch_id=archive_id(fetch), fetched_at=recorded, recorded_at=stamped),
         **changes,
     )
 

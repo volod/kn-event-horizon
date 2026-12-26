@@ -19,6 +19,7 @@ from kn.engine.outcomes import RunFailure
 from kn.engine.quality.rules import QualityRules
 from kn.identity.tracking.delivery import Citation
 from kn.instants import utc
+from kn.keys.registry import in_key_range
 from kn.review.model import digest
 from kn.sources.catalogue import catalogue_table
 from kn.sources.config.schema import CrawlerConfigError, valid_offset_timestamp, valid_web_uri
@@ -167,4 +168,5 @@ def _capture_time(value: object, archived_at: datetime) -> datetime | None:
         parsed = utc(value)
     except (ValueError, OverflowError):
         return None
-    return parsed if parsed <= archived_at else None
+    # A time outside the key range would stop the run, and every rebuild, after the archive write.
+    return parsed if parsed <= archived_at and in_key_range(parsed) else None

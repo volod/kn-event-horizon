@@ -8,6 +8,7 @@ from kn.contracts.model import canonical
 from kn.evidence.values import BooleanValue, DateValue, Missing, NumberValue, ObjectValue, TextValue
 from kn.evidence.vocabulary import MissingReason
 from kn.identity.tracking.delivery import Statement
+from kn.interchange.claim_reference import locator, reference
 from kn.interchange.errors import InterchangeError, problem
 from kn.interchange.import_model import OWNER_PRIVATE
 from kn.interchange.model import FieldSpec
@@ -30,7 +31,7 @@ def field_statement(field: dict[str, Any], spec: FieldSpec) -> Statement | None:
         return Statement(
             field_id=spec.field_id,
             value=_value(field, spec),
-            locator=_locator(provenance),
+            locator=locator(provenance),
             conditions=_conditions(field),
         )
     except ValueError:
@@ -44,9 +45,8 @@ def field_version(statement: Statement, provenance: dict[str, Any]) -> str:
     value = None if statement.value is None else statement.value.model_dump(mode="json")
     return digest(
         {
-            "claim": provenance["claim_key"],
+            "claim": reference(provenance),
             "field": statement.field_id,
-            "record": provenance["record_version"],
             "value": value,
         }
     )
@@ -58,13 +58,6 @@ def fetched_at(value: str) -> datetime:
     if parsed.tzinfo is None or parsed.utcoffset() is None:
         raise InterchangeError([problem(("fetched_at",), "provenance", "use a UTC timestamp")])
     return parsed
-
-
-def _locator(provenance: dict[str, Any]) -> str:
-    claim = provenance["claim_key"]
-    version = provenance["record_version"]
-    licence = provenance["licence"]
-    return f"claim:{claim}/{version}/{licence}"
 
 
 def _conditions(field: dict[str, Any]) -> dict[str, Any]:

@@ -254,6 +254,7 @@ LIFECYCLE_STUBS = """
 kn_db_up() { echo up >>"$KN_TEST_CALLS"; return "${KN_TEST_UP_STATUS:-0}"; }
 kn_db_down() { echo down >>"$KN_TEST_CALLS"; }
 kn_db_running() { [ "${KN_TEST_RUNNING:-0}" = 1 ]; }
+kn_db_in_use() { [ "${KN_TEST_IN_USE:-0}" = 1 ]; }
 run_tests() { echo "tests $KN_TEST_DATABASE_URL" >>"$KN_TEST_CALLS"; return "${KN_TEST_STATUS:-0}"; }
 """
 WITH_DATABASE = f"{LIFECYCLE_STUBS}\nkn_with_test_database run_tests"
@@ -269,6 +270,14 @@ def test_a_stopped_database_is_started_for_the_run_and_stopped_after_it(
     assert result.returncode == int(status), result.stderr
     assert _calls(tmp_path) == ["up", TESTS_CALL, "down"]
     assert "Stopped the database that this run started." in result.stdout
+
+
+def test_a_started_database_stays_up_while_another_run_uses_it(tmp_path: Path) -> None:
+    result = _run(tmp_path, WITH_DATABASE, KN_TEST_IN_USE="1", KN_TEST_STATUS="1")
+
+    assert result.returncode == 1
+    assert _calls(tmp_path) == ["up", TESTS_CALL]
+    assert "make db-down" in result.stdout
 
 
 def test_a_running_database_is_used_and_left_running(tmp_path: Path) -> None:

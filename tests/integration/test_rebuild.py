@@ -46,7 +46,8 @@ def test_rebuild_from_empty_is_identical_and_loads_seeds_as_loader(
     def seed(conn: Connection) -> None:
         seen.append(str(conn.scalar(sa.text("SELECT current_user"))))
         conn.exec_driver_sql(
-            "INSERT INTO space.satcom_imports VALUES ('reviewed-seed', '1.0.0', 'seed', 'seed')"
+            "INSERT INTO space.satcom_imports"
+            " VALUES (sha256('import'), '1.0.0', sha256('contract'), 'seed')"
         )
 
     monkeypatch.setattr(seeds, "REVIEWED_SEED_LOADERS", (("space", seed),))

@@ -146,10 +146,13 @@ def _add_unique_keys(table: sa.Table, owner: str, model: Table) -> None:
 
 
 def _index_options(model: Table, table: sa.Table, index: dict[str, Any]) -> dict[str, Any]:
-    if "whereNull" not in index:
-        return {}
-    name = column_names(model, [index["whereNull"]])[0]
-    return {"postgresql_where": table.c[name].is_(None)}
+    options: dict[str, Any] = {}
+    if "whereNull" in index:
+        name = column_names(model, [index["whereNull"]])[0]
+        options["postgresql_where"] = table.c[name].is_(None)
+    if index.get("nullsNotDistinct"):
+        options["postgresql_nulls_not_distinct"] = True
+    return options
 
 
 def _table_options(model: Table) -> dict[str, Any]:

@@ -6,7 +6,7 @@ not repeat the source, fetch and origin of that evidence. A fact version embeds 
 
 from typing import Final
 
-from kn_ontology.contracts.key_registry import Member, Value
+from kn_ontology.contracts.key_registry import Member
 
 from kn.keys.recipe import (
     ARCHIVE_ID,
@@ -50,7 +50,7 @@ EVIDENCE: Final = (
     member("fetched_at", "evidence.evidence_records.fetched_at", INSTANT),
     member("locator_kind", "evidence.evidence_records.locator_kind"),
     member("locator", "evidence.evidence_records.locator"),
-    optional("excerpt", "evidence.evidence_records.excerpt"),
+    optional("excerpt_sha256", "evidence.evidence_records.excerpt", DIGEST),
     optional("excerpt_rights", "evidence.evidence_records.excerpt_rights"),
     member("rights", "evidence.evidence_records.rights"),
     member("code_sha256", "evidence.evidence_records.code_digest", DIGEST),
@@ -71,9 +71,9 @@ CLAIM: Final = (
     optional("revision_kind", "evidence.claims.revision_kind"),
     optional("decision_ref", "evidence.claims.decision_ref"),
     member("evidence", "evidence.claims.evidence_id", key("evidence")),
-    optional("original_value", "evidence.claims.original_value"),
+    optional("original_value_sha256", "evidence.claims.original_value", DIGEST),
     optional("original_unit", "evidence.claims.original_unit"),
-    optional("value_text", "evidence.claims.value_text"),
+    optional("value_text_sha256", "evidence.claims.value_text", DIGEST),
     optional("value_language", "evidence.claims.value_language"),
     optional("value_number", "evidence.claims.value_number", NUMBER),
     optional("value_boolean", "evidence.claims.value_boolean", FLAG),
@@ -106,7 +106,6 @@ FACT_VERSION: Final = (
     *_period("canonical_facts", "valid_from", "valid_to"),
     member("knowledge_from", "evidence.canonical_facts.knowledge_from", INSTANT),
 )
-CANDIDATES: Final = Value(type="set", item=key("claim", "bookproposal", "xcandidate"))
 
 
 def _recipe(
@@ -170,7 +169,7 @@ KINDS: Final = (
         (
             member("claim", "evidence.text_translations.claim_key", key("claim")),
             member("language", "evidence.text_translations.language"),
-            member("text", "evidence.text_translations.text"),
+            member("text_sha256", "evidence.text_translations.text", DIGEST),
             member("method", "evidence.text_translations.method"),
             member("provenance", "evidence.text_translations.provenance"),
         ),
@@ -240,7 +239,8 @@ KINDS: Final = (
             optional("subject", "evidence.review_items.kn_id", KN_ID),
             optional("field", "evidence.review_items.field_id"),
             optional("fact", "evidence.review_items.fact_key", key("fact")),
-            member("candidates", "evidence.review_items.candidates_json", CANDIDATES),
+            # A digest, because one tied field of a large source can have thousands of candidates.
+            member("candidates_sha256", "evidence.review_items.candidates_json", DIGEST),
             member("reason", "evidence.review_items.reason_code"),
         ),
     ),

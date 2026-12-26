@@ -347,7 +347,7 @@ def _conflict(
 
 def _bindings(bindings: tuple[Binding, ...]) -> dict[tuple[str, str, str], Binding]:
     return {
-        (item.resource, item.kn_id, item.series): item
+        (item.resource, item.subject, item.series): item
         for item in bindings
         if item.ended_at is None and item.status == "active"
     }

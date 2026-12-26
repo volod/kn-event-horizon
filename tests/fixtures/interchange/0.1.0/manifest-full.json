@@ -1,6 +1,6 @@
 {
   "as_of": "2026-01-15T12:00:00Z",
-  "contract_digest": "772cec9f5adfe3dca9524068a81f0c57e298e4642e1dc4e2989442276f780b28",
+  "contract_digest": "2db127dec7a4c1f6ae5a0a44014822fc21f89d4fd9c4665f59de05456e133090",
   "contract_version": "0.1.0",
   "counts": {
     "files": 12,
@@ -26,14 +26,14 @@
       "count": 1,
       "media_type": "application/x-ndjson",
       "path": "classes/object-document-reference.jsonl",
-      "sha256": "a02d0bb21059b5a4029ad08c638902678fa7542d0eb4a61dd57fb9b13fcde882"
+      "sha256": "bb968d9af04325e872d0e2af9c34410837ba03f9826e3a9fcb36c458b8061228"
     },
     {
       "class": "core.manufacturer_part",
       "count": 1,
       "media_type": "application/x-ndjson",
       "path": "classes/object-manufacturer-part.jsonl",
-      "sha256": "cfa69d786d5e5dd2f4b0b6c5241b3049f63573f2966437f36a2fb4b607cb6f42"
+      "sha256": "d96ff6bd512dd5ba93247ab98d2001df6691fbc214ecc4998a6422898112285a"
     },
     {
       "class": "core.orderable_variant",
@@ -47,7 +47,7 @@
       "count": 1,
       "media_type": "application/x-ndjson",
       "path": "classes/object-organization.jsonl",
-      "sha256": "21b9a2d5137204e0b77429a6ff45d8e2ab9f3a2b326415ceae88082b0cff7695"
+      "sha256": "b1c15e4e911d479f7a5ed3c9a0c0c46404ee31a67a399130465a0f6e161169c9"
     },
     {
       "class": "core.product_family",
@@ -75,35 +75,35 @@
       "count": 1,
       "media_type": "application/x-ndjson",
       "path": "classes/observation-leadtime.jsonl",
-      "sha256": "b9d9077b1ad8591b47b617dff7c7ef3db962f9aa7205c440e519fd19480b1404"
+      "sha256": "d83fdd77438743bbd8b1314ebd78241a3300d76f263c41d6b14d51319348ab02"
     },
     {
       "class": "core.parameter_observation",
       "count": 1,
       "media_type": "application/x-ndjson",
       "path": "classes/observation-parameter.jsonl",
-      "sha256": "0bb669b073be33dd47078646e32e8b037d18577a47acb2d6c925feda46968eee"
+      "sha256": "3dc394de27808e8d286d77f3fcba4a72ba80289707a14c2accb1b751401bf38f"
     },
     {
       "class": "core.price_observation",
       "count": 1,
       "media_type": "application/x-ndjson",
       "path": "classes/observation-price.jsonl",
-      "sha256": "abbd8ff1ff077c7e2372f92fd0c09749aa2a4ebb5fa7b8c9a64d6a09f14e337a"
+      "sha256": "33b6ca9a97b6194659f8b57ffd9876d37abc446c53bc5aa1627e3b4560a08914"
     },
     {
       "class": "core.stock_observation",
       "count": 1,
       "media_type": "application/x-ndjson",
       "path": "classes/observation-stock.jsonl",
-      "sha256": "fee2a8d21bdc1bc140408476886c2970c826b9521219bd15f073a69a9093ddea"
+      "sha256": "3d2b04fd091c85cc47f487b437343bbf6b33ce85594509936d3fddafc0dea65b"
     },
     {
       "class": "core.substitute_relation",
       "count": 1,
       "media_type": "application/x-ndjson",
       "path": "classes/relation-substitute.jsonl",
-      "sha256": "ee9da9e72b69b9c644dfa098eb4c5e48fec6205f9bcc7f776f6eaecfd466e296"
+      "sha256": "ab65535c0378a86ecf0238c247594a15d5921c0e4673f26820a46d28c5b37ed8"
     }
   ],
   "generator_digest": "cded2807f8c379dff77eb53b3fb8f613e4a1dccce309842201a8502395878c53",

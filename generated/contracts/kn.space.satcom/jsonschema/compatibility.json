@@ -45,6 +45,7 @@
       }
     },
     "import_id": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
         "fieldId": "space.satcom.compatibility.import_id",

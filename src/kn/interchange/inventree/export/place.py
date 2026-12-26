@@ -13,7 +13,7 @@ from kn.interchange.inventree.export.errors import ExportError
 from kn.interchange.inventree.export.model import ExportPlan, ObjectChange, PlanConflict
 from kn.interchange.inventree.mapping import ResourceMapping
 from kn.interchange.inventree.profiles import InventreeProfile
-from kn.interchange.ledger.keys import digest
+from kn.interchange.ledger.keys import object_reference
 from kn.interchange.ledger.model import Binding, Provenance
 from kn.interchange.model import EXPORT_POLICIES
 from kn.interchange.sync.session import Session
@@ -154,7 +154,7 @@ def _binding(session: Session, item: ObjectChange, key: str, at: datetime, origi
         item.resource,
         item.class_id,
         key,
-        item.kn_id,
+        item.kn_id or None,
         BINDING_VERSION,
         at,
         "active",
@@ -163,7 +163,7 @@ def _binding(session: Session, item: ObjectChange, key: str, at: datetime, origi
         None,
         rights,
         Provenance(
-            digest({"key": key, "resource": item.resource, "series": item.series}),
+            object_reference(session.counterpart_id, item.resource, key, item.series),
             f"{origin.rstrip('/')}/{item.resource}/{key}",
             at,
             rights,
@@ -179,7 +179,7 @@ def _stored(session: Session, item: ObjectChange) -> Binding | None:
 
 def active_binding(session: Session, resource: str, kn_id: str, series: str) -> Binding | None:
     for item in session.rows().bindings:
-        if item.ended_at is None and (item.resource, item.kn_id, item.series) == (
+        if item.ended_at is None and (item.resource, item.subject, item.series) == (
             resource,
             kn_id,
             series,
@@ -190,7 +190,7 @@ def active_binding(session: Session, resource: str, kn_id: str, series: str) -> 
 
 def bound_keys(session: Session) -> dict[tuple[str, str, str], str]:
     return {
-        (item.resource, item.kn_id, item.series): item.counterpart_key
+        (item.resource, item.subject, item.series): item.counterpart_key
         for item in session.rows().bindings
         if item.ended_at is None
     }

@@ -52,6 +52,7 @@
     "claim_id": {
       "anyOf": [
         {
+          "pattern": "^(?:claim-211[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
           "type": "string",
           "x-kn": {
             "fieldId": "space.orbital_element_set.claim_id",
@@ -84,6 +85,7 @@
       ]
     },
     "element_set_id": {
+      "pattern": "^(?:elementset-263[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "space.orbital_element_set.element_set_id",
@@ -104,6 +106,7 @@
       }
     },
     "evidence_id": {
+      "pattern": "^(?:evidence-210[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "space.orbital_element_set.evidence_id",
@@ -269,6 +272,7 @@
       }
     },
     "source_version_id": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
         "fieldId": "space.orbital_element_set.source_version_id",
@@ -281,6 +285,7 @@
     "spacecraft_kn_id": {
       "anyOf": [
         {
+          "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
           "type": "string",
           "x-kn": {
             "fieldId": "space.orbital_element_set.spacecraft_kn_id",

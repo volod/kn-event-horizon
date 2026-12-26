@@ -503,6 +503,7 @@
     "change_set_id": {
       "anyOf": [
         {
+          "pattern": "^[0-9a-f]{64}$",
           "type": "string",
           "x-kn": {
             "fieldId": "evidence.claims.change_set_id",
@@ -518,6 +519,7 @@
       ]
     },
     "claim_key": {
+      "pattern": "^(?:claim-211[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "evidence.claims.claim_key",
@@ -630,6 +632,7 @@
       }
     },
     "evidence_id": {
+      "pattern": "^(?:evidence-210[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "evidence.claims.evidence_id",
@@ -667,7 +670,16 @@
       ]
     },
     "fetch_id": {
-      "type": "string",
+      "anyOf": [
+        {
+          "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "type": "string"
+        },
+        {
+          "pattern": "^(?:stagedfetch-200[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+          "type": "string"
+        }
+      ],
       "x-kn": {
         "fieldId": "evidence.claims.fetch_id",
         "key": {
@@ -697,6 +709,7 @@
       }
     },
     "kn_id": {
+      "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
       "type": "string",
       "x-kn": {
         "fieldId": "evidence.claims.kn_id",
@@ -835,6 +848,7 @@
       ]
     },
     "record_id": {
+      "pattern": "^(?:srcrecord-201[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "evidence.claims.record_id",
@@ -888,6 +902,7 @@
     "source_item_key": {
       "anyOf": [
         {
+          "pattern": "^(?:setitem-202[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
           "type": "string",
           "x-kn": {
             "fieldId": "evidence.claims.source_item_key",
@@ -919,6 +934,7 @@
       ]
     },
     "source_version_id": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
         "fieldId": "evidence.claims.source_version_id",
@@ -931,6 +947,7 @@
     "supersedes": {
       "anyOf": [
         {
+          "pattern": "^(?:claim-211[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
           "type": "string",
           "x-kn": {
             "fieldId": "evidence.claims.supersedes",
@@ -1095,6 +1112,7 @@
     "value_kn_id": {
       "anyOf": [
         {
+          "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
           "type": "string",
           "x-kn": {
             "fieldId": "evidence.claims.value_kn_id",

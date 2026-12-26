@@ -40,7 +40,7 @@ def test_rebuild_creates_and_records_every_registered_contract(
 DAMAGES = (
     ("DROP TABLE semantic.fixture_terms", "structure"),
     (
-        "UPDATE system.installed_contracts SET digest = 'old' "
+        "UPDATE system.installed_contracts SET digest = sha256('old') "
         "WHERE contract_id = 'kn.space.fixture_observations'",
         "digest drift",
     ),

@@ -12,6 +12,7 @@ from kn.contracts.exports import artifacts
 from kn.contracts.field_exports import json_field
 from kn.domains.space.satcom import SATCOM_CONTRACT
 from tests.contracts.test_compiler import compiler_document, write_document
+from tests.sample_keys import sample_text
 
 BIGINT_MIN = -(2**63)
 BIGINT_MAX = 2**63 - 1
@@ -84,7 +85,7 @@ def test_native_integers_have_the_bigint_range() -> None:
     exec(compile(artifacts(contract)["pydantic/models.py"], "models.py", "exec"), namespace)
     model = namespace["".join(part.capitalize() for part in table.name.split("_"))]
     integer = next(field for field in table.fields if field.logical_type == "integer")
-    values = {field.name: "x" for field in table.fields if field.required}
+    values = {field.name: sample_text(field) for field in table.fields if field.required}
     values.update({field.name: field.enum[0] for field in table.fields if field.enum})
     assert getattr(model(**{**values, integer.name: BIGINT_MAX}), integer.name) == BIGINT_MAX
     with pytest.raises(ModelError):

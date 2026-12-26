@@ -3,6 +3,7 @@
   "additionalProperties": false,
   "properties": {
     "decision_id": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
         "fieldId": "evidence.review_decisions.decision_id",
@@ -48,6 +49,7 @@
     "human_verification_decision_id": {
       "anyOf": [
         {
+          "pattern": "^[0-9a-f]{64}$",
           "type": "string",
           "x-kn": {
             "fieldId": "evidence.review_decisions.human_verification_decision_id",
@@ -63,6 +65,7 @@
       ]
     },
     "item_id": {
+      "pattern": "^(?:reviewitem-21a[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "evidence.review_decisions.item_id",
@@ -114,6 +117,7 @@
     "predecessor": {
       "anyOf": [
         {
+          "pattern": "^[0-9a-f]{64}$",
           "type": "string",
           "x-kn": {
             "fieldId": "evidence.review_decisions.predecessor",
@@ -162,6 +166,7 @@
     "selected_claim_key": {
       "anyOf": [
         {
+          "pattern": "^(?:claim-211[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
           "type": "string",
           "x-kn": {
             "fieldId": "evidence.review_decisions.selected_claim_key",

@@ -12,8 +12,9 @@ from kn.contracts.loader import load_contract
 from kn.contracts.model import canonical
 from kn.contracts.schemas import RESOURCES
 from kn.contracts.sqlalchemy import metadata
+from kn.keys.registry import derive
 from kn.review.journal import Journal
-from kn.review.model import Decision, Projection, Request, Target, digest
+from kn.review.model import Decision, Projection, Request, Target
 from kn.review.protocol import Reviewer, decide, project
 from kn.review.reports import ReplayEntry, ReplayReport, ReplayState
 from kn.review.targets import TargetResolver, TargetUnavailable
@@ -202,6 +203,11 @@ def replay_selected(
             _insert(connection, by_id[key])
 
 
+def _request_key(event: Decision) -> str:
+    fields = {"reviewer": event.reviewer, "request_id": event.request_id}
+    return derive("hvrequest", fields).text
+
+
 def _insert(connection: Connection, event: Decision) -> None:
     table = decision_table()
     document = canonical(event.model_dump(mode="json"))
@@ -210,7 +216,7 @@ def _insert(connection: Connection, event: Decision) -> None:
         .values(
             decision_id=event.decision_id,
             target_id=event.target.target_id,
-            request_key=digest([event.reviewer, event.request_id]),
+            request_key=_request_key(event),
             reviewer=event.reviewer,
             performed_at=event.performed_at,
             recorded_at=event.recorded_at,

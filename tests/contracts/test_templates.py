@@ -17,8 +17,10 @@ from kn.contracts.diagnostics import ContractError
 from kn.contracts.exports import artifacts
 from kn.contracts.registry import registered_contracts
 from kn.domains.space.satcom import SATCOM_CONTRACT
+from kn.evidence.contract import evidence_contract
 from tests.contracts.test_compiler import compiler_document, write_document
 from tests.instants import LIMITS, OUTSIDE
+from tests.sample_keys import sample_text
 
 
 def test_native_models_preserve_exact_types_and_reject_lossy_values() -> None:
@@ -27,7 +29,7 @@ def test_native_models_preserve_exact_types_and_reject_lossy_values() -> None:
     exec(compile(artifacts(contract)["pydantic/models.py"], "models.py", "exec"), namespace)
     model = namespace["EvidenceClaims"]
     values = {
-        field.name: "example"
+        field.name: sample_text(field)
         for field in contract.table("evidence_claims").fields
         if field.required
     }
@@ -99,9 +101,9 @@ def _generated_times(value: str) -> list[Callable[[], Any]]:
     """The ways a row model reads a time: native and JSON, for a required and an optional field."""
     alias = _generated("kn.core.evidence", "Aliases")
     record = {
-        name: "example"
-        for name, field in alias.model_fields.items()
-        if field.is_required() and name != "recorded_at"
+        field.name: sample_text(field)
+        for field in evidence_contract().table("aliases").fields
+        if field.required and field.name != "recorded_at"
     }
     tag = _generated("kn.core.semantic", "EntityTags")
     model = json.loads((Path(__file__).parents[1] / "semantic/fixtures/model.json").read_text())

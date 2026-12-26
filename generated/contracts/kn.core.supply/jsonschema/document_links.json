@@ -21,6 +21,7 @@
       }
     },
     "document_kn_id": {
+      "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
       "type": "string",
       "x-kn": {
         "fieldId": "supply.document_links.document_kn_id",
@@ -31,6 +32,7 @@
       }
     },
     "evidence_id": {
+      "pattern": "^(?:evidence-210[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "supply.document_links.evidence_id",
@@ -44,6 +46,7 @@
       }
     },
     "link_id": {
+      "pattern": "^(?:doclink-228[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "supply.document_links.link_id",
@@ -81,6 +84,7 @@
       }
     },
     "source_version_id": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
         "fieldId": "supply.document_links.source_version_id",
@@ -91,6 +95,7 @@
       }
     },
     "subject_kn_id": {
+      "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
       "type": "string",
       "x-kn": {
         "fieldId": "supply.document_links.subject_kn_id",

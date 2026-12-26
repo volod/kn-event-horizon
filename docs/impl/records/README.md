@@ -168,8 +168,9 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0151 | `markdown-fence-rule` | [Markdown fence rule](0151-documentation-integrity-markdown-fence-rule.md) |
 | 0152 | `adhoc` task growth control | [Task growth control](0152-adhoc-task-growth-control.md) |
 | 0153 | `compact-key-contract` | [Compact key contract](0153-data-contracts-compact-key-contract.md) |
+| 0154 | `compact-key-adoption` | [Compact key adoption](0154-data-contracts-compact-key-adoption.md) |
 
-Next unused sequence is `0154`.
+Next unused sequence is `0155`.
 
 [retention-record]: 0073-ingestion-engine-capture-retention-enforcement.md
 [rebuild-record]: 0074-ingestion-engine-rebuild-from-raw.md

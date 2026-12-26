@@ -116,7 +116,7 @@ def test_rebuild_projects_each_observation_once(
     rebuild(rebuild_connection, data_dir=data)
     first = _stored(rebuild_connection)
     assert len(first["bindings"]) == len(bindings)
-    assert {row["kn_id"] for row in first["bindings"] if row["series"] == "param.a"} == {""}
+    assert {row["kn_id"] for row in first["bindings"] if row["series"] == "param.a"} == {None}
     _drain_references(rebuild_connection, ledger_contract())
     rebuild_connection.exec_driver_sql("DROP SCHEMA interchange CASCADE")
     rebuild(rebuild_connection, data_dir=data)
@@ -130,10 +130,10 @@ def _observed(
 
 
 def _template(key: str, field_id: str) -> Binding:
-    return _row("parameter_template", "core.parameter_observation", key, "", field_id)
+    return _row("parameter_template", "core.parameter_observation", key, None, field_id)
 
 
-def _row(resource: str, class_id: str, key: str, subject: str, series: str) -> Binding:
+def _row(resource: str, class_id: str, key: str, subject: str | None, series: str) -> Binding:
     return Binding(
         COUNTERPART,
         resource,

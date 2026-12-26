@@ -32,6 +32,7 @@ from kn.evidence.vocabulary import (
 from kn.i18n.data import TextVariant
 from kn.identity.model import KnId
 from kn.keys.registry import Digest
+from kn.keys.typed import ArchiveId, ClaimKey, FetchRef, RecordKey, SetItemKey
 from kn.review.model import Instant, Text
 
 # userinfo with a password, as in scheme://user:secret@host; never stored.
@@ -50,11 +51,11 @@ OriginUri = Annotated[Text, Field(pattern=r"^[A-Za-z][A-Za-z0-9+.-]*:\S+$")]
 class Evidence(Record):
     TABLE: ClassVar[str] = "evidence_records"
     KEY: ClassVar[str] = "evidence_id"
-    KEY_OMIT_NULL: ClassVar[frozenset[str]] = frozenset({"cited_source_id"})
+    LABEL: ClassVar[str] = "evidence"
 
     source_id: Text
-    fetch_id: Text
-    archive_record_id: Text | None = None
+    fetch_id: FetchRef
+    archive_record_id: ArchiveId | None = None
     origin_uri: OriginUri
     fetched_at: Instant
     locator_kind: LocatorKind
@@ -86,19 +87,18 @@ class Evidence(Record):
 class Claim(Record):
     TABLE: ClassVar[str] = "claims"
     KEY: ClassVar[str] = "claim_key"
-    # Scalar claims keep their original content keys.
-    KEY_OMIT_NULL: ClassVar[frozenset[str]] = frozenset({"source_item_key", "revision_kind"})
+    LABEL: ClassVar[str] = "claim"
 
     kn_id: KnId
     field_id: Text
-    source_item_key: Digest | None = Field(default=None, exclude_if=lambda value: value is None)
+    source_item_key: SetItemKey | None = Field(default=None, exclude_if=lambda value: value is None)
     conditions: dict[str, JsonValue] = Field(default_factory=dict)
     source_id: Text
-    record_id: Digest
+    record_id: RecordKey
     source_version_id: Digest
     change_set_id: Digest | None = None
     change_kind: ChangeKind
-    supersedes: Digest | None = None
+    supersedes: ClaimKey | None = None
     revision_kind: RevisionKind | None = Field(default=None, exclude_if=lambda value: value is None)
     decision_ref: Text | None = None
     evidence: Evidence
@@ -178,9 +178,10 @@ class Confirmation(Record):
 
     TABLE: ClassVar[str] = "claim_confirmations"
     KEY: ClassVar[str] = "confirmation_id"
+    LABEL: ClassVar[str] = "confirmation"
     FIRST_SEEN: ClassVar[frozenset[str]] = frozenset({"recorded_at", "evidence_id", "observed_at"})
 
-    claim_key: Digest
+    claim_key: ClaimKey
     source_version_id: Digest
     evidence: Evidence
     observed_at: Instant
@@ -200,13 +201,14 @@ class Confirmation(Record):
 class Alias(Record):
     TABLE: ClassVar[str] = "aliases"
     KEY: ClassVar[str] = "alias_id"
+    LABEL: ClassVar[str] = "alias"
 
     kn_id: KnId
     alias: SourceString
     language: Text
     normalized_key: Text
     normalizer: Text
-    claim_key: Digest
+    claim_key: ClaimKey
     recorded_at: Instant
 
     @model_validator(mode="after")

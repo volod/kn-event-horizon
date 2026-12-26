@@ -115,6 +115,7 @@
           "description": "KN ID of the object",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -333,6 +334,7 @@
           "description": "SHA-256 of selected fact versions",
           "logicalType": "string",
           "name": "fact_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         }
@@ -395,6 +397,7 @@
           "description": "kn_id",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -463,6 +466,7 @@
           "description": "SHA-256 of selected fact versions",
           "logicalType": "string",
           "name": "fact_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         }
@@ -525,6 +529,7 @@
           "description": "kn_id",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -593,6 +598,7 @@
           "description": "SHA-256 of selected fact versions",
           "logicalType": "string",
           "name": "fact_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         }
@@ -703,6 +709,7 @@
           "description": "KN ID of the object",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -800,6 +807,7 @@
           "description": "manufacturer_kn_id",
           "logicalType": "string",
           "name": "manufacturer_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -837,6 +845,7 @@
           "description": "provider_kn_id",
           "logicalType": "string",
           "name": "provider_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -1188,6 +1197,7 @@
           "description": "SHA-256 of selected fact versions",
           "logicalType": "string",
           "name": "fact_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         }
@@ -1290,6 +1300,7 @@
           "description": "observation_id",
           "logicalType": "string",
           "name": "observation_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -1310,6 +1321,7 @@
           "description": "vehicle_kn_id",
           "logicalType": "string",
           "name": "vehicle_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -1536,6 +1548,7 @@
           "description": "Opening claim; engines check the KN claim key",
           "logicalType": "string",
           "name": "claim_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -1604,6 +1617,7 @@
           "description": "source_version_id",
           "logicalType": "string",
           "name": "source_version_id",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -1627,6 +1641,7 @@
           "description": "evidence_id",
           "logicalType": "string",
           "name": "evidence_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -1804,6 +1819,7 @@
           "description": "KN ID of the object",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -1877,6 +1893,7 @@
           "description": "vehicle_kn_id",
           "logicalType": "string",
           "name": "vehicle_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -1914,6 +1931,7 @@
           "description": "provider_kn_id",
           "logicalType": "string",
           "name": "provider_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -1951,6 +1969,7 @@
           "description": "site_kn_id",
           "logicalType": "string",
           "name": "site_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -2202,6 +2221,7 @@
           "description": "SHA-256 of selected fact versions",
           "logicalType": "string",
           "name": "fact_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         }
@@ -2293,6 +2313,7 @@
           "description": "payload_id",
           "logicalType": "string",
           "name": "payload_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -2313,6 +2334,7 @@
           "description": "event_kn_id",
           "logicalType": "string",
           "name": "event_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -2333,6 +2355,7 @@
           "description": "spacecraft_kn_id",
           "logicalType": "string",
           "name": "spacecraft_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -2382,6 +2405,7 @@
           "description": "Opening claim; engines check the KN claim key",
           "logicalType": "string",
           "name": "claim_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -2450,6 +2474,7 @@
           "description": "source_version_id",
           "logicalType": "string",
           "name": "source_version_id",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -2473,6 +2498,7 @@
           "description": "evidence_id",
           "logicalType": "string",
           "name": "evidence_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -2627,6 +2653,7 @@
           "description": "KN ID of the object",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -2820,6 +2847,7 @@
           "description": "parent_program_kn_id",
           "logicalType": "string",
           "name": "parent_program_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -2942,6 +2970,7 @@
           "description": "SHA-256 of selected fact versions",
           "logicalType": "string",
           "name": "fact_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         }
@@ -3025,6 +3054,7 @@
           "description": "shell_id",
           "logicalType": "string",
           "name": "shell_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -3045,6 +3075,7 @@
           "description": "constellation_kn_id",
           "logicalType": "string",
           "name": "constellation_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -3204,6 +3235,7 @@
           "description": "Opening claim; engines check the KN claim key",
           "logicalType": "string",
           "name": "claim_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -3272,6 +3304,7 @@
           "description": "source_version_id",
           "logicalType": "string",
           "name": "source_version_id",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -3295,6 +3328,7 @@
           "description": "evidence_id",
           "logicalType": "string",
           "name": "evidence_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -3451,6 +3485,7 @@
           "description": "KN ID of the object",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -3518,6 +3553,7 @@
           "description": "manufacturer_kn_id",
           "logicalType": "string",
           "name": "manufacturer_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -3847,6 +3883,7 @@
           "description": "SHA-256 of selected fact versions",
           "logicalType": "string",
           "name": "fact_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         }
@@ -3953,6 +3990,7 @@
           "description": "KN ID of the object",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -3990,6 +4028,7 @@
           "description": "model_kn_id",
           "logicalType": "string",
           "name": "model_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -4099,6 +4138,7 @@
           "description": "launch_event_kn_id",
           "logicalType": "string",
           "name": "launch_event_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -4305,6 +4345,7 @@
           "description": "SHA-256 of selected fact versions",
           "logicalType": "string",
           "name": "fact_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         }
@@ -4382,6 +4423,7 @@
           "description": "kn_id",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -4488,6 +4530,7 @@
           "description": "SHA-256 of selected fact versions",
           "logicalType": "string",
           "name": "fact_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         }
@@ -4590,6 +4633,7 @@
           "description": "element_set_id",
           "logicalType": "string",
           "name": "element_set_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -4629,6 +4673,7 @@
           "description": "spacecraft_kn_id",
           "logicalType": "string",
           "name": "spacecraft_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -4831,6 +4876,7 @@
           "description": "Opening claim; engines check the KN claim key",
           "logicalType": "string",
           "name": "claim_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -4899,6 +4945,7 @@
           "description": "source_version_id",
           "logicalType": "string",
           "name": "source_version_id",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -4922,6 +4969,7 @@
           "description": "evidence_id",
           "logicalType": "string",
           "name": "evidence_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -5080,6 +5128,7 @@
           "description": "KN ID of the object",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -5147,6 +5196,7 @@
           "description": "organization_kn_id",
           "logicalType": "string",
           "name": "organization_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -5305,6 +5355,7 @@
           "description": "SHA-256 of selected fact versions",
           "logicalType": "string",
           "name": "fact_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         }
@@ -5430,6 +5481,7 @@
           "description": "KN ID of the object",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -5503,6 +5555,7 @@
           "description": "manufacturer_kn_id",
           "logicalType": "string",
           "name": "manufacturer_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -5968,6 +6021,7 @@
           "description": "SHA-256 of selected fact versions",
           "logicalType": "string",
           "name": "fact_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         }
@@ -6072,6 +6126,7 @@
           "description": "KN ID of the object",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -6109,6 +6164,7 @@
           "description": "provider_kn_id",
           "logicalType": "string",
           "name": "provider_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -6321,6 +6377,7 @@
           "description": "SHA-256 of selected fact versions",
           "logicalType": "string",
           "name": "fact_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         }
@@ -6420,6 +6477,7 @@
           "description": "KN ID of the object",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -6457,6 +6515,7 @@
           "description": "service_kn_id",
           "logicalType": "string",
           "name": "service_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -6519,6 +6578,7 @@
           "description": "SHA-256 of selected fact versions",
           "logicalType": "string",
           "name": "fact_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         }
@@ -6626,6 +6686,7 @@
           "description": "observation_id",
           "logicalType": "string",
           "name": "observation_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -6646,6 +6707,7 @@
           "description": "plan_kn_id",
           "logicalType": "string",
           "name": "plan_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -6666,6 +6728,7 @@
           "description": "service_kn_id",
           "logicalType": "string",
           "name": "service_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -6933,6 +6996,7 @@
           "description": "Opening claim; engines check the KN claim key",
           "logicalType": "string",
           "name": "claim_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -7001,6 +7065,7 @@
           "description": "source_version_id",
           "logicalType": "string",
           "name": "source_version_id",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -7024,6 +7089,7 @@
           "description": "evidence_id",
           "logicalType": "string",
           "name": "evidence_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -7157,6 +7223,7 @@
           "description": "metric_id",
           "logicalType": "string",
           "name": "metric_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -7177,6 +7244,7 @@
           "description": "subject_kn_id",
           "logicalType": "string",
           "name": "subject_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -7345,6 +7413,7 @@
           "description": "Opening claim; engines check the KN claim key",
           "logicalType": "string",
           "name": "claim_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -7413,6 +7482,7 @@
           "description": "source_version_id",
           "logicalType": "string",
           "name": "source_version_id",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -7436,6 +7506,7 @@
           "description": "evidence_id",
           "logicalType": "string",
           "name": "evidence_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -7567,6 +7638,7 @@
           "description": "observation_id",
           "logicalType": "string",
           "name": "observation_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -7587,6 +7659,7 @@
           "description": "subject_kn_id",
           "logicalType": "string",
           "name": "subject_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -7745,6 +7818,7 @@
           "description": "Opening claim; engines check the KN claim key",
           "logicalType": "string",
           "name": "claim_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -7813,6 +7887,7 @@
           "description": "source_version_id",
           "logicalType": "string",
           "name": "source_version_id",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -7836,6 +7911,7 @@
           "description": "evidence_id",
           "logicalType": "string",
           "name": "evidence_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -7989,6 +8065,7 @@
           "description": "KN ID of the object",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -8092,6 +8169,7 @@
           "description": "holder_kn_id",
           "logicalType": "string",
           "name": "holder_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -8278,6 +8356,7 @@
           "description": "SHA-256 of selected fact versions",
           "logicalType": "string",
           "name": "fact_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         }
@@ -8378,6 +8457,7 @@
           "description": "KN ID of the object",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -8506,6 +8586,7 @@
           "description": "SHA-256 of selected fact versions",
           "logicalType": "string",
           "name": "fact_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         }
@@ -8613,6 +8694,7 @@
           "description": "KN ID of the object",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -8680,6 +8762,7 @@
           "description": "party_kn_id",
           "logicalType": "string",
           "name": "party_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -8717,6 +8800,7 @@
           "description": "counterparty_kn_id",
           "logicalType": "string",
           "name": "counterparty_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -8982,6 +9066,7 @@
           "description": "SHA-256 of selected fact versions",
           "logicalType": "string",
           "name": "fact_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         }
@@ -9079,6 +9164,7 @@
           "description": "segment_id",
           "logicalType": "string",
           "name": "segment_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -9260,6 +9346,7 @@
           "description": "Opening claim; engines check the KN claim key",
           "logicalType": "string",
           "name": "claim_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -9328,6 +9415,7 @@
           "description": "source_version_id",
           "logicalType": "string",
           "name": "source_version_id",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -9351,6 +9439,7 @@
           "description": "evidence_id",
           "logicalType": "string",
           "name": "evidence_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -9494,6 +9583,7 @@
           "description": "assessment_id",
           "logicalType": "string",
           "name": "assessment_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -9514,6 +9604,7 @@
           "description": "subject_kn_id",
           "logicalType": "string",
           "name": "subject_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -9610,6 +9701,7 @@
           "description": "Opening claim; engines check the KN claim key",
           "logicalType": "string",
           "name": "claim_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -9678,6 +9770,7 @@
           "description": "source_version_id",
           "logicalType": "string",
           "name": "source_version_id",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -9701,6 +9794,7 @@
           "description": "evidence_id",
           "logicalType": "string",
           "name": "evidence_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -9864,6 +9958,7 @@
           "description": "statistic_id",
           "logicalType": "string",
           "name": "statistic_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -9884,6 +9979,7 @@
           "description": "system_kn_id",
           "logicalType": "string",
           "name": "system_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -10120,6 +10216,7 @@
           "description": "Opening claim; engines check the KN claim key",
           "logicalType": "string",
           "name": "claim_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -10188,6 +10285,7 @@
           "description": "source_version_id",
           "logicalType": "string",
           "name": "source_version_id",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -10211,6 +10309,7 @@
           "description": "evidence_id",
           "logicalType": "string",
           "name": "evidence_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -10357,6 +10456,7 @@
           "description": "observation_id",
           "logicalType": "string",
           "name": "observation_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -10478,6 +10578,7 @@
           "description": "Opening claim; engines check the KN claim key",
           "logicalType": "string",
           "name": "claim_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -10546,6 +10647,7 @@
           "description": "source_version_id",
           "logicalType": "string",
           "name": "source_version_id",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -10569,6 +10671,7 @@
           "description": "evidence_id",
           "logicalType": "string",
           "name": "evidence_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -10713,6 +10816,7 @@
           "description": "alert_id",
           "logicalType": "string",
           "name": "alert_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -10855,6 +10959,7 @@
           "description": "Opening claim; engines check the KN claim key",
           "logicalType": "string",
           "name": "claim_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -10923,6 +11028,7 @@
           "description": "source_version_id",
           "logicalType": "string",
           "name": "source_version_id",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -10946,6 +11052,7 @@
           "description": "evidence_id",
           "logicalType": "string",
           "name": "evidence_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -11103,6 +11210,7 @@
           "description": "assignment_id",
           "logicalType": "string",
           "name": "assignment_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -11123,6 +11231,7 @@
           "description": "system_kn_id",
           "logicalType": "string",
           "name": "system_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -11365,6 +11474,7 @@
           "description": "Opening claim; engines check the KN claim key",
           "logicalType": "string",
           "name": "claim_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -11433,6 +11543,7 @@
           "description": "source_version_id",
           "logicalType": "string",
           "name": "source_version_id",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -11456,6 +11567,7 @@
           "description": "evidence_id",
           "logicalType": "string",
           "name": "evidence_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },

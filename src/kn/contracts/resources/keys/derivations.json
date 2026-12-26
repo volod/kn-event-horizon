@@ -47,22 +47,6 @@
       "role": "integrity_digest"
     }
   ],
-  "kn.books.archive_load:BookProjection.load": [
-    {
-      "role": "content_key",
-      "kinds": [
-        "bookproposal"
-      ]
-    }
-  ],
-  "kn.books.archive_load:_proposals": [
-    {
-      "role": "content_key",
-      "kinds": [
-        "bookproposal"
-      ]
-    }
-  ],
   "kn.books.history:_places": [
     {
       "role": "integrity_digest"
@@ -71,14 +55,6 @@
   "kn.books.history:check_documents": [
     {
       "role": "integrity_digest"
-    }
-  ],
-  "kn.books.importer:import_book_package": [
-    {
-      "role": "content_key",
-      "kinds": [
-        "bookimport"
-      ]
     }
   ],
   "kn.books.members:_check_member": [
@@ -94,11 +70,6 @@
   "kn.books.profile:book_source_profile": [
     {
       "role": "integrity_digest"
-    }
-  ],
-  "kn.books.schemes:classify": [
-    {
-      "role": "label"
     }
   ],
   "kn.books.verification:code_digest": [
@@ -135,6 +106,11 @@
     },
     {
       "role": "label"
+    }
+  ],
+  "kn.contracts.row_keys:_value": [
+    {
+      "role": "version_digest"
     }
   ],
   "kn.contracts.schemas:_pinned_contents": [
@@ -257,63 +233,12 @@
       "role": "integrity_digest"
     }
   ],
-  "kn.evidence.facts:fact_key": [
-    {
-      "role": "content_key",
-      "kinds": [
-        "fact"
-      ]
-    }
-  ],
   "kn.evidence.policy:UpdatePolicy.digest": [
     {
       "role": "version_digest"
     }
   ],
-  "kn.evidence.records:Record.key": [
-    {
-      "role": "content_key",
-      "kinds": [
-        "evidence",
-        "claim",
-        "confirmation",
-        "alias",
-        "translation",
-        "factversion",
-        "outcome",
-        "reviewitem",
-        "price",
-        "stock",
-        "leadtime",
-        "parameter",
-        "lifecycle",
-        "compliance",
-        "trade",
-        "orgcontrol",
-        "doclink",
-        "media",
-        "category",
-        "substitute"
-      ]
-    }
-  ],
-  "kn.evidence.relations:RelationAssertion.key": [
-    {
-      "role": "content_key",
-      "kinds": [
-        "assertion"
-      ]
-    }
-  ],
-  "kn.evidence.relations:RelationAssertion.relation_key": [
-    {
-      "role": "content_key",
-      "kinds": [
-        "relation"
-      ]
-    }
-  ],
-  "kn.evidence.reviews:ReviewDecision.key": [
+  "kn.evidence.reviews:ReviewDecision._key": [
     {
       "role": "event_identity"
     }
@@ -351,14 +276,6 @@
       "role": "version_digest"
     }
   ],
-  "kn.identity.model:SourceKey.record_id": [
-    {
-      "role": "content_key",
-      "kinds": [
-        "srcrecord"
-      ]
-    }
-  ],
   "kn.identity.model:item_hash_digest": [
     {
       "role": "version_digest"
@@ -389,10 +306,10 @@
   ],
   "kn.identity.tracking.delivery:SetItem.item_key": [
     {
-      "role": "content_key",
-      "kinds": [
-        "setitem"
-      ]
+      "role": "version_digest"
+    },
+    {
+      "role": "version_digest"
     }
   ],
   "kn.identity.tracking.fields:<module>": [
@@ -435,10 +352,7 @@
   ],
   "kn.interchange.import_identity:record_source": [
     {
-      "role": "content_key",
-      "kinds": [
-        "pkgrecord"
-      ]
+      "role": "version_digest"
     }
   ],
   "kn.interchange.import_model:<module>": [
@@ -480,30 +394,6 @@
   "kn.interchange.inventree.export.model:ExportPlan.plan_id": [
     {
       "role": "version_digest"
-    }
-  ],
-  "kn.interchange.inventree.export.place:_binding": [
-    {
-      "role": "content_key",
-      "kinds": [
-        "xobject"
-      ]
-    }
-  ],
-  "kn.interchange.inventree.export.prepare:_session": [
-    {
-      "role": "operation_key",
-      "kinds": [
-        "xplan"
-      ]
-    }
-  ],
-  "kn.interchange.inventree.export.review:_item": [
-    {
-      "role": "content_key",
-      "kinds": [
-        "xcandidate"
-      ]
     }
   ],
   "kn.interchange.inventree.export.store:load_plan": [
@@ -562,70 +452,14 @@
       "role": "version_digest"
     }
   ],
-  "kn.interchange.ledger.keys:approval_id": [
-    {
-      "role": "content_key",
-      "kinds": [
-        "xapproval"
-      ]
-    }
-  ],
-  "kn.interchange.ledger.keys:binding_id": [
-    {
-      "role": "content_key",
-      "kinds": [
-        "xbinding"
-      ]
-    }
-  ],
-  "kn.interchange.ledger.keys:conflict_id": [
-    {
-      "role": "content_key",
-      "kinds": [
-        "xconflict"
-      ]
-    }
-  ],
   "kn.interchange.ledger.keys:digest": [
     {
       "role": "version_digest"
     }
   ],
-  "kn.interchange.ledger.keys:operation_key": [
-    {
-      "role": "operation_key",
-      "kinds": [
-        "xoperation"
-      ]
-    }
-  ],
-  "kn.interchange.ledger.keys:plan_id": [
-    {
-      "role": "operation_key",
-      "kinds": [
-        "xplan"
-      ]
-    }
-  ],
-  "kn.interchange.ledger.keys:plan_key": [
-    {
-      "role": "operation_key",
-      "kinds": [
-        "xplan"
-      ]
-    }
-  ],
   "kn.interchange.ledger.keys:plan_target": [
     {
       "role": "integrity_digest"
-    }
-  ],
-  "kn.interchange.ledger.keys:receipt_id": [
-    {
-      "role": "content_key",
-      "kinds": [
-        "xreceipt"
-      ]
     }
   ],
   "kn.interchange.ledger.keys:value_hash": [
@@ -710,21 +544,7 @@
   ],
   "kn.review.queue:identity_item": [
     {
-      "role": "content_key",
-      "kinds": [
-        "idreview"
-      ]
-    },
-    {
       "role": "version_digest"
-    }
-  ],
-  "kn.review.store:_insert": [
-    {
-      "role": "operation_key",
-      "kinds": [
-        "hvrequest"
-      ]
     }
   ],
   "kn.review.targets:Dataset.version": [

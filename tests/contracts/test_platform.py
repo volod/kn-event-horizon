@@ -9,6 +9,7 @@ from sqlalchemy.dialects import postgresql
 from kn.contracts.registry import registered_contracts
 from kn.contracts.sqlalchemy import Geometry, deployment_metadata
 from kn.db import governance, platform, verification
+from kn.keys.registry import KN_REGISTRY_SHA256
 
 
 def connection() -> MagicMock:
@@ -125,6 +126,7 @@ def test_contract_verification_refuses_missing_marker_and_digest_drift(
             "contract_id": item.contract_id,
             "version": item.version,
             "digest": item.digest,
+            "key_registry_digest": KN_REGISTRY_SHA256,
             "storage_schema": item.schema,
             "managed_tables_json": canonical([table.name for table in item.tables]),
         }
@@ -137,6 +139,7 @@ def test_contract_verification_refuses_missing_marker_and_digest_drift(
             [rows[0], {**rows[1], field: value}, *rows[2:]]
             for field, value in (
                 ("digest", "old"),
+                ("key_registry_digest", "0" * 64),
                 ("storage_schema", "identity"),
                 ("managed_tables_json", "[]"),
             )

@@ -56,6 +56,7 @@
           ],
           "logicalType": "string",
           "name": "import_id",
+          "physicalType": "bytea",
           "primaryKey": true,
           "required": true
         },
@@ -86,6 +87,7 @@
           ],
           "logicalType": "string",
           "name": "contract_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -156,6 +158,7 @@
           ],
           "logicalType": "string",
           "name": "import_id",
+          "physicalType": "bytea",
           "primaryKey": true,
           "required": true
         },
@@ -192,6 +195,7 @@
           ],
           "logicalType": "string",
           "name": "sha256",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -262,6 +266,7 @@
           ],
           "logicalType": "string",
           "name": "import_id",
+          "physicalType": "bytea",
           "primaryKey": true,
           "required": true
         },
@@ -368,6 +373,7 @@
           ],
           "logicalType": "string",
           "name": "import_id",
+          "physicalType": "bytea",
           "primaryKey": true,
           "required": true
         },
@@ -515,6 +521,7 @@
           ],
           "logicalType": "string",
           "name": "import_id",
+          "physicalType": "bytea",
           "primaryKey": true,
           "required": true
         },
@@ -721,6 +728,7 @@
           ],
           "logicalType": "string",
           "name": "import_id",
+          "physicalType": "bytea",
           "primaryKey": true,
           "required": true
         },
@@ -913,6 +921,7 @@
           "description": "SHA-256 \u0437\u0430\u0432\u0430\u043d\u0442\u0430\u0436\u0435\u043d\u043e\u0433\u043e \u0432\u043c\u0456\u0441\u0442\u0443 (\u043a\u0435\u0448 output/cache/sources)",
           "logicalType": "string",
           "name": "content_sha256",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": false
         },
@@ -1022,6 +1031,7 @@
           ],
           "logicalType": "string",
           "name": "import_id",
+          "physicalType": "bytea",
           "primaryKey": true,
           "required": true
         },
@@ -1134,6 +1144,7 @@
           ],
           "logicalType": "string",
           "name": "import_id",
+          "physicalType": "bytea",
           "primaryKey": true,
           "required": true
         },
@@ -1431,6 +1442,7 @@
           ],
           "logicalType": "string",
           "name": "import_id",
+          "physicalType": "bytea",
           "primaryKey": true,
           "required": true
         },
@@ -1615,6 +1627,7 @@
           ],
           "logicalType": "string",
           "name": "import_id",
+          "physicalType": "bytea",
           "primaryKey": true,
           "required": true
         },
@@ -2143,6 +2156,7 @@
           ],
           "logicalType": "string",
           "name": "import_id",
+          "physicalType": "bytea",
           "primaryKey": true,
           "required": true
         },
@@ -2663,6 +2677,7 @@
           ],
           "logicalType": "string",
           "name": "import_id",
+          "physicalType": "bytea",
           "primaryKey": true,
           "required": true
         },
@@ -2973,6 +2988,7 @@
           ],
           "logicalType": "string",
           "name": "import_id",
+          "physicalType": "bytea",
           "primaryKey": true,
           "required": true
         },
@@ -3174,6 +3190,7 @@
           ],
           "logicalType": "string",
           "name": "import_id",
+          "physicalType": "bytea",
           "primaryKey": true,
           "required": true
         },
@@ -3568,6 +3585,7 @@
           ],
           "logicalType": "string",
           "name": "import_id",
+          "physicalType": "bytea",
           "primaryKey": true,
           "required": true
         },
@@ -3860,6 +3878,7 @@
           ],
           "logicalType": "string",
           "name": "import_id",
+          "physicalType": "bytea",
           "primaryKey": true,
           "required": true
         },
@@ -4270,6 +4289,7 @@
           ],
           "logicalType": "string",
           "name": "import_id",
+          "physicalType": "bytea",
           "primaryKey": true,
           "required": true
         },
@@ -4584,6 +4604,7 @@
           ],
           "logicalType": "string",
           "name": "import_id",
+          "physicalType": "bytea",
           "primaryKey": true,
           "required": true
         },
@@ -4976,6 +4997,7 @@
           ],
           "logicalType": "string",
           "name": "import_id",
+          "physicalType": "bytea",
           "primaryKey": true,
           "required": true
         },
@@ -5363,6 +5385,7 @@
           ],
           "logicalType": "string",
           "name": "import_id",
+          "physicalType": "bytea",
           "primaryKey": true,
           "required": true
         },
@@ -5713,6 +5736,7 @@
           ],
           "logicalType": "string",
           "name": "import_id",
+          "physicalType": "bytea",
           "primaryKey": true,
           "required": true
         },
@@ -6638,6 +6662,7 @@
           ],
           "logicalType": "string",
           "name": "import_id",
+          "physicalType": "bytea",
           "primaryKey": true,
           "required": true
         },
@@ -6953,6 +6978,7 @@
           ],
           "logicalType": "string",
           "name": "import_id",
+          "physicalType": "bytea",
           "primaryKey": true,
           "required": true
         },
@@ -7164,6 +7190,7 @@
           ],
           "logicalType": "string",
           "name": "import_id",
+          "physicalType": "bytea",
           "primaryKey": true,
           "required": true
         },
@@ -7468,6 +7495,7 @@
           ],
           "logicalType": "string",
           "name": "import_id",
+          "physicalType": "bytea",
           "primaryKey": true,
           "required": true
         },
@@ -7603,6 +7631,7 @@
           ],
           "logicalType": "string",
           "name": "import_id",
+          "physicalType": "bytea",
           "primaryKey": true,
           "required": true
         },
@@ -8004,6 +8033,7 @@
           ],
           "logicalType": "string",
           "name": "import_id",
+          "physicalType": "bytea",
           "primaryKey": true,
           "required": true
         },
@@ -8213,6 +8243,7 @@
           ],
           "logicalType": "string",
           "name": "import_id",
+          "physicalType": "bytea",
           "primaryKey": true,
           "required": true
         },
@@ -8351,6 +8382,7 @@
           ],
           "logicalType": "string",
           "name": "import_id",
+          "physicalType": "bytea",
           "primaryKey": true,
           "required": true
         },
@@ -8494,6 +8526,7 @@
           ],
           "logicalType": "string",
           "name": "import_id",
+          "physicalType": "bytea",
           "primaryKey": true,
           "required": true
         },
@@ -8676,6 +8709,7 @@
           ],
           "logicalType": "string",
           "name": "import_id",
+          "physicalType": "bytea",
           "primaryKey": true,
           "required": true
         },

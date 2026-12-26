@@ -3,6 +3,7 @@
   "additionalProperties": false,
   "properties": {
     "decision_id": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
         "fieldId": "evidence.human_verification_decisions.decision_id",
@@ -209,6 +210,7 @@
       }
     },
     "request_key": {
+      "pattern": "^(?:hvrequest-207[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "evidence.human_verification_decisions.request_key",
@@ -230,6 +232,7 @@
       }
     },
     "target_id": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
         "fieldId": "evidence.human_verification_decisions.target_id",

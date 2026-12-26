@@ -13,6 +13,7 @@ from kn.identity.profiles import Profile
 from kn.identity.state import State
 from kn.interchange.errors import InterchangeError, problem
 from kn.interchange.import_model import ACTOR, IDENTITY_AT, PACKAGE_SOURCE_ID
+from kn.keys.registry import derive
 from kn.quality.project_root import discover_project_root
 from kn.review.model import digest
 
@@ -58,15 +59,15 @@ def record_source(producer: str, record: dict[str, Any]) -> SourceKey:
     """
     if "lifecycle" in record and isinstance(record.get("kn_id"), str):
         return object_source(producer, str(record["kn_id"]))
-    identity: dict[str, Any] = {
-        "class": record.get("class"),
+    conditions = _condition_sets(record)
+    fields = {
+        "producer": producer,
+        "record_class": record.get("class"),
         "owner": owner_id(record),
         "target": record.get("target_kn_id"),
+        "conditions_sha256": digest(conditions) if conditions else None,
     }
-    conditions = _condition_sets(record)
-    if conditions:
-        identity["conditions"] = conditions
-    return SourceKey(source=PACKAGE_SOURCE_ID, key=f"{producer}:{digest(identity)}")
+    return SourceKey(source=PACKAGE_SOURCE_ID, key=derive("pkgrecord", fields).text)
 
 
 def _condition_sets(record: dict[str, Any]) -> list[dict[str, Any]]:

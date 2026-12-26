@@ -64,7 +64,11 @@ def _run_cli(caplog: pytest.LogCaptureFixture, action: str, *args: str) -> dict:
 
 def _decision_ids(connection: Connection) -> set[str]:
     return set(
-        connection.scalars(sa.text("SELECT decision_id FROM evidence.human_verification_decisions"))
+        connection.scalars(
+            sa.select(sa.func.encode(sa.column("decision_id", sa.LargeBinary), "hex")).select_from(
+                sa.table("human_verification_decisions", schema="evidence")
+            )
+        )
     )
 
 

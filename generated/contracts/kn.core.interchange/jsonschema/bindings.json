@@ -3,6 +3,7 @@
   "additionalProperties": false,
   "properties": {
     "binding_id": {
+      "pattern": "^(?:xbinding-240[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "interchange.bindings.binding_id",
@@ -29,7 +30,24 @@
       }
     },
     "claim_key": {
-      "type": "string",
+      "anyOf": [
+        {
+          "pattern": "^(?:claim-211[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+          "type": "string"
+        },
+        {
+          "pattern": "^(?:srcrecord-201[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+          "type": "string"
+        },
+        {
+          "pattern": "^(?:xobject-246[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+          "type": "string"
+        },
+        {
+          "pattern": "^(?:xplan-241[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+          "type": "string"
+        }
+      ],
       "x-kn": {
         "fieldId": "interchange.bindings.claim_key",
         "key": {
@@ -95,14 +113,22 @@
       }
     },
     "kn_id": {
-      "type": "string",
-      "x-kn": {
-        "fieldId": "interchange.bindings.kn_id",
-        "key": {
-          "role": "opaque_id",
-          "unlinked": "other_contract"
+      "anyOf": [
+        {
+          "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "interchange.bindings.kn_id",
+            "key": {
+              "role": "opaque_id",
+              "unlinked": "other_contract"
+            }
+          }
+        },
+        {
+          "type": "null"
         }
-      }
+      ]
     },
     "licence": {
       "type": "string",
@@ -125,6 +151,7 @@
     "redirect_kn_id": {
       "anyOf": [
         {
+          "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
           "type": "string",
           "x-kn": {
             "fieldId": "interchange.bindings.redirect_kn_id",
@@ -213,7 +240,6 @@
     "resource",
     "class_id",
     "counterpart_key",
-    "kn_id",
     "series",
     "binding_version",
     "bound_at",
@@ -276,6 +302,7 @@
         ],
         "method": "btree",
         "name": "bindings_active_subject_idx",
+        "nullsNotDistinct": true,
         "unique": true,
         "whereNull": "ended_at"
       }

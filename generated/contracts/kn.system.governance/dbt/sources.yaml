@@ -2,7 +2,7 @@
   "sources": [
     {
       "meta": {
-        "contract_digest": "f8fc4fa106afe0bcf02e9ce39758d65c25ea3b040a1496071a5eb65886a23080",
+        "contract_digest": "25817ad5f7b8430b17ec992f04ee4571f150dd505b841009a9e3aeac08af98f9",
         "contract_id": "kn.system.governance"
       },
       "name": "system",
@@ -38,6 +38,16 @@
               "name": "digest"
             },
             {
+              "description": "Digest of the key registry snapshot that derived the stored keys",
+              "meta": {
+                "fieldId": "system.governance.installed_contracts.key_registry_digest",
+                "key": {
+                  "role": "integrity_digest"
+                }
+              },
+              "name": "key_registry_digest"
+            },
+            {
               "description": "KN schema that holds the contract's tables",
               "meta": {
                 "fieldId": "system.governance.installed_contracts.storage_schema",
@@ -65,6 +75,7 @@
                 "system.governance.installed_contracts.contract_id",
                 "system.governance.installed_contracts.version",
                 "system.governance.installed_contracts.digest",
+                "system.governance.installed_contracts.key_registry_digest",
                 "system.governance.installed_contracts.storage_schema",
                 "system.governance.installed_contracts.managed_tables_json"
               ],

@@ -179,6 +179,8 @@ def _index(table: Table, index: dict[str, Any], names: dict[str, Location], path
         name = column_names(table, [index["whereNull"]], path)[0]
         if next(field for field in table.fields if field.name == name).required:
             raise ContractError(path, "index", "partial index predicate requires a nullable field")
+    if index.get("nullsNotDistinct"):
+        _nulls_not_distinct(table, index["unique"], set(columns), path)
     partition = extensions(table).get("partition")
     if (
         partition
@@ -186,6 +188,14 @@ def _index(table: Table, index: dict[str, Any], names: dict[str, Location], path
         and not set(column_names(table, partition["fields"], path)) <= set(columns)
     ):
         raise ContractError(path, "partition", "unique indexes must include partition columns")
+
+
+def _nulls_not_distinct(table: Table, unique: bool, columns: set[str], path: Location) -> None:
+    nullable = {field.name for field in table.fields if not field.required}
+    if not unique or not nullable & columns:
+        raise ContractError(
+            path, "index", "nullsNotDistinct requires a unique index with a nullable field"
+        )
 
 
 def _spatial(field: Field, path: Location) -> None:

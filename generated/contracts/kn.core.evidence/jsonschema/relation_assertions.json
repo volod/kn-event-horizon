@@ -191,6 +191,7 @@
   ],
   "properties": {
     "assertion_id": {
+      "pattern": "^(?:assertion-216[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "evidence.relation_assertions.assertion_id",
@@ -257,6 +258,7 @@
       ]
     },
     "object_kn_id": {
+      "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
       "type": "string",
       "x-kn": {
         "fieldId": "evidence.relation_assertions.object_kn_id",
@@ -275,6 +277,7 @@
       }
     },
     "opened_by": {
+      "pattern": "^(?:claim-211[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "evidence.relation_assertions.opened_by",
@@ -303,6 +306,7 @@
       }
     },
     "relation_key": {
+      "pattern": "^(?:relation-215[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "evidence.relation_assertions.relation_key",
@@ -343,6 +347,7 @@
       }
     },
     "subject_kn_id": {
+      "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
       "type": "string",
       "x-kn": {
         "fieldId": "evidence.relation_assertions.subject_kn_id",

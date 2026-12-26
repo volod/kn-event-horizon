@@ -12,7 +12,12 @@
       },
       "kn.fieldId": "evidence.relation_assertions.assertion_id",
       "name": "assertion_id",
-      "type": "string"
+      "type": {
+        "name": "assertion",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -27,7 +32,12 @@
       },
       "kn.fieldId": "evidence.relation_assertions.relation_key",
       "name": "relation_key",
-      "type": "string"
+      "type": {
+        "name": "relation",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -39,7 +49,12 @@
       },
       "kn.fieldId": "evidence.relation_assertions.subject_kn_id",
       "name": "subject_kn_id",
-      "type": "string"
+      "type": {
+        "name": "kn_id",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -62,7 +77,7 @@
       },
       "kn.fieldId": "evidence.relation_assertions.object_kn_id",
       "name": "object_kn_id",
-      "type": "string"
+      "type": "kn.key.kn_id"
     },
     {
       "kn.extensions": {
@@ -195,7 +210,12 @@
       },
       "kn.fieldId": "evidence.relation_assertions.opened_by",
       "name": "opened_by",
-      "type": "string"
+      "type": {
+        "name": "claim",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -241,7 +261,7 @@
       ]
     }
   ],
-  "kn.contractDigest": "c89f238d9b823b11f06dea45c50da90d071127460a24b470fea2e0e81316f8cf",
+  "kn.contractDigest": "98c9e7108a79cc5f95e0679b3e899db7e5656a641e12a796bbadf9babeae456d",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

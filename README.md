@@ -51,7 +51,7 @@ session prompt for it. `make agent` starts an interactive agent session on the n
 | `make ci-task` | Check affected behavior and static rules, widening to the group gate for shared or unknown impact |
 | `make ci-dev` | Development tier: run `make ci` and the integration tests that are not heavy |
 | `make ci-local` | Record the group gate with `make ci`, ordinary database checks, `make test-history` and SKOS |
-| `make ci-release` | Run the group gate, remaining heavy tests and the pinned InvenTree test stack |
+| `make ci-release` | For group audits and releases: the group gate or its recorded pass, remaining heavy tests and the pinned InvenTree test stack |
 | `make skos-reference-tools` | Install the pinned Java 21 runtime and Apache Jena that `make skos-reference-check` runs |
 | `make skos-reference-check` | Validate every SKOS export with the pinned Apache Jena RIOT |
 | `make quality` | Run CI checks, coverage, and package build |

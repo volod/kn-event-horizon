@@ -46,7 +46,8 @@ The interchange entry deploys the [exchange ledger](data-interchange.md#exchange
 The semantic entry deploys the [ontology meta-model](ontology-taxonomy.md), with no content import.
 The first entry is the governance contract `kn.system.governance`. Its table
 `system.installed_contracts` is the installed-contract marker: one row per registered contract with
-version, digest, storage schema and table names. The next entry deploys the
+version, digest, [key registry digest](data-contracts/keys.md#text-forms-at-each-boundary), storage schema
+and table names. The next entry deploys the
 [source catalogue](source-management.md) beside it. `kn.contracts.registry.registered_contracts()`
 loads and validates every entry without touching a database. It refuses a file outside the registry
 directory, a registry that does not start with the governance contract, a repeated contract ID, a
@@ -109,7 +110,7 @@ schema objects come from SQLAlchemy metadata, and the platform policy from typed
 Each key, digest and identifier column declares its role, its registered kind and its target, and
 `kn contract lint` names a column that does not. kn-ontology `3.1.0` owns every key form. The
 [key reference](data-contracts/keys.md) describes the registry of 53 KN kinds, the roles, the native
-forms that the compiler can generate, and the inventory of the derivations that adoption replaces.
+forms, how each boundary refuses another form, and the inventory of the hashes that are not keys.
 
 ## Human verification metadata
 

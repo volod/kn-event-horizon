@@ -12,7 +12,12 @@
       },
       "kn.fieldId": "interchange.approvals.approval_id",
       "name": "approval_id",
-      "type": "string"
+      "type": {
+        "name": "xapproval",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -35,7 +40,12 @@
       },
       "kn.fieldId": "interchange.approvals.plan_id",
       "name": "plan_id",
-      "type": "string"
+      "type": {
+        "name": "xplan",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -95,7 +105,12 @@
       },
       "kn.fieldId": "interchange.approvals.target_digest",
       "name": "target_digest",
-      "type": "string"
+      "type": {
+        "name": "sha256",
+        "namespace": "kn.key",
+        "size": 32,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -128,7 +143,27 @@
       },
       "kn.fieldId": "interchange.approvals.claim_key",
       "name": "claim_key",
-      "type": "string"
+      "type": [
+        {
+          "name": "claim",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        },
+        {
+          "name": "srcrecord",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        },
+        {
+          "name": "xobject",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        },
+        "kn.key.xplan"
+      ]
     },
     {
       "kn.extensions": {
@@ -166,7 +201,7 @@
       "type": "string"
     }
   ],
-  "kn.contractDigest": "a4484d3045a68840c03c1b18da88b5d7bab560102102c55b72ffd5217d8f217f",
+  "kn.contractDigest": "45894fa6885b90e5e2b889108ed6842a9d7bfc1b5763f4b2cc503401303f2495",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

@@ -3,6 +3,7 @@
   "additionalProperties": false,
   "properties": {
     "import_id": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
         "fieldId": "system.dataset_files.import_id",
@@ -32,6 +33,7 @@
       }
     },
     "sha256": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
         "fieldId": "system.dataset_files.sha256",

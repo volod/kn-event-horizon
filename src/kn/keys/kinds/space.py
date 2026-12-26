@@ -230,7 +230,7 @@ KINDS: Final = (
         member("issue_time", "space.space_weather_alert.issue_time", INSTANT),
         optional("valid_from", "space.space_weather_alert.valid_from", INSTANT),
         optional("valid_to", "space.space_weather_alert.valid_to", INSTANT),
-        optional("message_text", "space.space_weather_alert.message_text"),
+        optional("message_text_sha256", "space.space_weather_alert.message_text", DIGEST),
     ),
     _observation(
         0x26C,

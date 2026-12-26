@@ -10,6 +10,7 @@ from kn.evidence.model import Claim
 from kn.evidence.records import Record
 from kn.evidence.vocabulary import ClaimAvailability
 from kn.keys.registry import Digest
+from kn.keys.typed import ClaimKey, RecordKey, SetItemKey
 from kn.review.model import Instant, Text
 
 TOMBSTONED = "evidence_tombstoned"
@@ -20,11 +21,11 @@ class ClaimEvidenceStatus(Record):
     KEY: ClassVar[str] = "claim_key"
     MUTABLE: ClassVar[frozenset[str]] = frozenset({"archive_record_id", "status", "tombstoned_at"})
 
-    claim_key: Digest
-    record_id: Digest
+    claim_key: ClaimKey
+    record_id: RecordKey
     source_version_id: Digest
     field_id: Text
-    source_item_key: Digest | None
+    source_item_key: SetItemKey | None
     archive_record_id: RecordID | None = None
     tombstoned_at: Instant | None = None
     status: ClaimAvailability = "available"
@@ -48,8 +49,7 @@ class ClaimEvidenceStatus(Record):
             source_item_key=claim.source_item_key,
         )
 
-    @property
-    def key(self) -> str:
+    def _key(self, columns: dict[str, Any]) -> str:
         return self.claim_key
 
     def withdraw(self, archive_id: str, at: datetime) -> Self:

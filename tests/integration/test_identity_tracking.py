@@ -29,6 +29,7 @@ from tests.identity.tracking_fixtures import (
     voltage,
 )
 from tests.integration.test_model_baseline import _snapshot
+from tests.sample_keys import sample_key
 
 
 def _track(connection: Connection, journal: Journal, item: Delivery) -> Receipt:
@@ -116,7 +117,7 @@ def test_a_version_with_two_claims_for_one_field_is_refused_before_the_journal_c
     _track(connection, journal, delivery(price("1.20"), fetch=1))
     status = evidence_tables()["claim_evidence_status"]
     row = dict(connection.execute(sa.select(status)).mappings().one())
-    connection.execute(status.insert(), {**row, "claim_key": "0" * 64})
+    connection.execute(status.insert(), {**row, "claim_key": sample_key("claim", "second")})
     count = len(journal.read())
     with pytest.raises(ValueError, match=f"several claims for {PRICE}"):
         _track(connection, journal, delivery(price("1.25"), fetch=2))

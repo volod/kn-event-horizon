@@ -62,7 +62,8 @@ and showing that a representative defect still fails it.
 | Editing | The smallest relevant example or regression |
 | Finish a task | `make ci-task` plus named gates and any missing risk-specific checks |
 | Merge | Complete service-free `make ci` on supported Python versions |
-| Group audit | `make ci-local` on the tested inputs and the group's own boundary checks |
+| Shared storage, format or privileges | `make ci-local` before the merge |
+| Group audit | `make ci-release` on the audited inputs and the group's own boundary checks |
 | Release | `make ci-release` plus installation, upgrade, recovery and environment evidence |
 
 ### How a task selects tests
@@ -103,8 +104,9 @@ stay byte-identical. The remaining boundary tests cover independent sessions, gr
 and migrations. See [where tests run](../impl/current/runtime-platform.md#where-tests-run).
 
 `make ci-dev` runs `make ci` and ordinary database tests. `make test-integration` runs just those
-database tests. Use `TESTS=<path>` to narrow that command or `make test-heavy`. `make ci-release`
-runs the group gate, remaining heavy checks and the seeded local InvenTree gate once each. Check
+database tests. Use `TESTS=<path>` to narrow that command or `make test-heavy`. `make ci-release`,
+for group audits and releases, runs the group gate unless its recorded pass covers the content, then
+the remaining heavy checks and the seeded local InvenTree gate. Check
 fresh installation, upgrade from the supported predecessor and restore on disposable data before
 signing off a release. Record versions and actual outcomes, including every unresolved skip.
 
@@ -124,6 +126,23 @@ one at a time, and the run says how many waited. `PYTEST_WORKERS=<n>` overrides 
 `PYTEST_WORKERS=0` runs one process, with the same results. Each database worker works on a clone of
 its own, and the local targets record each run under `$DATA_DIR/test-runs/<run-id>/run.json`. See
 [where tests run](../impl/current/runtime-platform.md#where-tests-run).
+
+### Parallel runs
+
+On a computer with at least 24 GiB of memory, two database or heavy test commands can run at the same
+time. Each uses its own databases on the shared server. `make ci-release` does this for the heavy tests
+and the InvenTree gate when each has room for one heavy worker, and otherwise runs them in turn.
+
+To run two commands yourself:
+
+1. Check `free -g` and the containers that run. Run `make db-up` first, so that no run owns the server.
+2. Start each command with `PYTEST_SHARE=<percent>`, for example 50 and 50. Each then takes that
+   part of the free memory, CPUs and connections. Without it both count the same free memory. Give
+   the larger share to the command that gains from more workers.
+3. Do not include a `serial` test. It measures time, and a run with a share refuses it.
+4. Keep the checkout unchanged until both end, then run `make db-down`.
+
+Do not run two InvenTree gates at once: they share one seeded stack.
 
 ### Database tests
 

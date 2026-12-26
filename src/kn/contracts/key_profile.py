@@ -1,7 +1,7 @@
 """The native storage form of a key column in every artifact that the compiler writes.
 
-A field's `kn.key` role and its ODCS `physicalType` select the form. A field without a physical type
-still stores text, so its artifacts stay as they are until its producers write the native form.
+A field's `kn.key` role and its ODCS `physicalType` select the form. A key without a physical type
+stores text, as a logical or source-native ID does.
 """
 
 from dataclasses import dataclass
@@ -10,6 +10,7 @@ from typing import Any
 import sqlalchemy as sa
 
 from kn.contracts.key_roles import BYTES, UUID
+from kn.contracts.key_storage import storage_type
 from kn.contracts.model import Field
 from kn.contracts.physical import extensions
 from kn.keys.forms import (
@@ -17,12 +18,12 @@ from kn.keys.forms import (
     DIGEST_ROLES,
     KEY_VERSION,
     OPAQUE_VERSION,
+    KeyForm,
     text_patterns,
 )
+from kn.keys.native import DIGEST_BYTES, KEY_BYTES
 from kn.keys.registry import registry
 
-KEY_BYTES = 16
-DIGEST_BYTES = 32
 AVRO_NAMESPACE = "kn.key"
 _AVRO_NAMES = {"opaque_id": "kn_id", "archive_identity": "archive_id"}
 _AVRO_DIGEST = "sha256"
@@ -58,7 +59,7 @@ def native_key(field: Field) -> NativeKey | None:
 
 
 def native_column_type(key: NativeKey) -> sa.types.TypeEngine[Any]:
-    return sa.LargeBinary() if key.is_digest else sa.Uuid()
+    return storage_type(KeyForm(key.role, key.kinds))
 
 
 def key_check(field: Field, column: sa.Column[Any]) -> sa.ColumnElement[bool]:

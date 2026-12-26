@@ -20,7 +20,12 @@
       },
       "kn.fieldId": "system.dataset_imports.import_id",
       "name": "import_id",
-      "type": "string"
+      "type": {
+        "name": "sha256",
+        "namespace": "kn.key",
+        "size": 32,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -50,7 +55,7 @@
       },
       "kn.fieldId": "system.dataset_imports.contract_digest",
       "name": "contract_digest",
-      "type": "string"
+      "type": "kn.key.sha256"
     },
     {
       "kn.extensions": {
@@ -70,10 +75,15 @@
       },
       "kn.fieldId": "system.dataset_imports.archive_record_id",
       "name": "archive_record_id",
-      "type": "string"
+      "type": {
+        "name": "archive_id",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     }
   ],
-  "kn.contractDigest": "099df67914af40031b6009215350d821081084ac56ba2a89180baa285fa1b15f",
+  "kn.contractDigest": "c3600d6cb0e820cf6ab519383726003b47d71fc797d856dd816269982711cf1e",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

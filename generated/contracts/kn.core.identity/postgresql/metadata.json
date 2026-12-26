@@ -1,22 +1,35 @@
 {
-  "contract_digest": "3585135875a00f87eb115405d170fb87535a68ab4aca72a8a86ab6e03b9a01ff",
+  "contract_digest": "62962b0b9108dfe587beb68aa1c495d50f36516a9aa9c81eb2f701e2fbe15ae5",
   "contract_version": "1.0.0",
   "schema": "identity",
   "tables": {
     "attributes": {
-      "checks": [],
+      "checks": [
+        {
+          "expression": "(octet_length(identity.attributes.attribute_id) = 32) IS true",
+          "name": "ck_attributes_attribute_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(identity.attributes.kn_id), 8) & 192 = 128 AND get_byte(uuid_send(identity.attributes.kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_attributes_kn_id_key"
+        },
+        {
+          "expression": "(octet_length(identity.attributes.profile_digest) = 32) IS true",
+          "name": "ck_attributes_profile_digest_key"
+        }
+      ],
       "columns": [
         {
           "comment": "attributes: attribute id.",
           "name": "attribute_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "attributes: kn id.",
           "name": "kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "attributes: field id.",
@@ -46,7 +59,7 @@
           "comment": "attributes: profile digest.",
           "name": "profile_digest",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "attributes: evidence.",
@@ -88,19 +101,28 @@
       "unique_keys": []
     },
     "change_sets": {
-      "checks": [],
+      "checks": [
+        {
+          "expression": "(octet_length(identity.change_sets.change_set_id) = 32) IS true",
+          "name": "ck_change_sets_change_set_id_key"
+        },
+        {
+          "expression": "(octet_length(identity.change_sets.version_id) = 32) IS true",
+          "name": "ck_change_sets_version_id_key"
+        }
+      ],
       "columns": [
         {
           "comment": "change_sets: change set id.",
           "name": "change_set_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "change_sets: version id.",
           "name": "version_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "change_sets: changes json.",
@@ -155,6 +177,14 @@
         {
           "expression": "identity.identifiers.authority IN ('authoritative', 'source_qualified', 'weak')",
           "name": "ck_identifiers_authority_enum"
+        },
+        {
+          "expression": "(octet_length(identity.identifiers.identifier_id) = 32) IS true",
+          "name": "ck_identifiers_identifier_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(identity.identifiers.kn_id), 8) & 192 = 128 AND get_byte(uuid_send(identity.identifiers.kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_identifiers_kn_id_key"
         }
       ],
       "columns": [
@@ -162,13 +192,13 @@
           "comment": "identifiers: identifier id.",
           "name": "identifier_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "identifiers: kn id.",
           "name": "kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "identifiers: namespace.",
@@ -248,8 +278,16 @@
     "lifecycle_events": {
       "checks": [
         {
+          "expression": "(octet_length(identity.lifecycle_events.event_id) = 32) IS true",
+          "name": "ck_lifecycle_events_event_id_key"
+        },
+        {
           "expression": "identity.lifecycle_events.kind IN ('minted', 'linked', 'unlinked', 'merged', 'split', 'reclassified', 'retired', 'restored', 'identifier_recorded', 'attribute_recorded', 'version_recorded', 'match_recorded', 'changes_recorded', 'record_seen')",
           "name": "ck_lifecycle_events_kind_enum"
+        },
+        {
+          "expression": "identity.lifecycle_events.previous IS NULL OR (octet_length(identity.lifecycle_events.previous) = 32) IS true",
+          "name": "ck_lifecycle_events_previous_key"
         }
       ],
       "columns": [
@@ -257,7 +295,7 @@
           "comment": "lifecycle_events: event id.",
           "name": "event_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "lifecycle_events: sequence.",
@@ -269,7 +307,7 @@
           "comment": "lifecycle_events: previous.",
           "name": "previous",
           "nullable": true,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "lifecycle_events: kind.",
@@ -347,8 +385,32 @@
     "links": {
       "checks": [
         {
+          "expression": "identity.links.ended_event IS NULL OR (octet_length(identity.links.ended_event) = 32) IS true",
+          "name": "ck_links_ended_event_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(identity.links.kn_id), 8) & 192 = 128 AND get_byte(uuid_send(identity.links.kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_links_kn_id_key"
+        },
+        {
+          "expression": "(octet_length(identity.links.link_id) = 32) IS true",
+          "name": "ck_links_link_id_key"
+        },
+        {
+          "expression": "identity.links.match_id IS NULL OR (octet_length(identity.links.match_id) = 32) IS true",
+          "name": "ck_links_match_id_key"
+        },
+        {
           "expression": "identity.links.method IN ('authoritative_key', 'existing_link', 'scored_match', 'review_decision', 'minted')",
           "name": "ck_links_method_enum"
+        },
+        {
+          "expression": "identity.links.profile_digest IS NULL OR (octet_length(identity.links.profile_digest) = 32) IS true",
+          "name": "ck_links_profile_digest_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(identity.links.record_id), 8) & 192 = 128 AND get_byte(uuid_send(identity.links.record_id), 6) >> 4 = 8 AND (get_byte(uuid_send(identity.links.record_id), 0) << 4) | (get_byte(uuid_send(identity.links.record_id), 1) >> 4) IN (513)) IS true",
+          "name": "ck_links_record_id_key"
         }
       ],
       "columns": [
@@ -356,19 +418,19 @@
           "comment": "links: link id.",
           "name": "link_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "links: record id.",
           "name": "record_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "links: kn id.",
           "name": "kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "links: method.",
@@ -392,7 +454,7 @@
           "comment": "links: profile digest.",
           "name": "profile_digest",
           "nullable": true,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "links: profile version.",
@@ -404,7 +466,7 @@
           "comment": "links: match id.",
           "name": "match_id",
           "nullable": true,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "links: decision ref.",
@@ -416,7 +478,7 @@
           "comment": "links: ended event.",
           "name": "ended_event",
           "nullable": true,
-          "type": "TEXT"
+          "type": "BYTEA"
         }
       ],
       "comment": "Disposable projection of identity events: links.",
@@ -499,6 +561,22 @@
         {
           "expression": "identity.matches.decision IN ('link', 'review', 'mint')",
           "name": "ck_matches_decision_enum"
+        },
+        {
+          "expression": "(octet_length(identity.matches.match_id) = 32) IS true",
+          "name": "ck_matches_match_id_key"
+        },
+        {
+          "expression": "(octet_length(identity.matches.profile_digest) = 32) IS true",
+          "name": "ck_matches_profile_digest_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(identity.matches.record_id), 8) & 192 = 128 AND get_byte(uuid_send(identity.matches.record_id), 6) >> 4 = 8 AND (get_byte(uuid_send(identity.matches.record_id), 0) << 4) | (get_byte(uuid_send(identity.matches.record_id), 1) >> 4) IN (513)) IS true",
+          "name": "ck_matches_record_id_key"
+        },
+        {
+          "expression": "identity.matches.selected IS NULL OR (get_byte(uuid_send(identity.matches.selected), 8) & 192 = 128 AND get_byte(uuid_send(identity.matches.selected), 6) >> 4 = 7) IS true",
+          "name": "ck_matches_selected_key"
         }
       ],
       "columns": [
@@ -506,19 +584,19 @@
           "comment": "matches: match id.",
           "name": "match_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "matches: record id.",
           "name": "record_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "matches: profile digest.",
           "name": "profile_digest",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "matches: profile version.",
@@ -542,7 +620,7 @@
           "comment": "matches: selected.",
           "name": "selected",
           "nullable": true,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "matches: decision ref.",
@@ -597,6 +675,26 @@
     "objects": {
       "checks": [
         {
+          "expression": "(get_byte(uuid_send(identity.objects.anchor_record_id), 8) & 192 = 128 AND get_byte(uuid_send(identity.objects.anchor_record_id), 6) >> 4 = 8 AND (get_byte(uuid_send(identity.objects.anchor_record_id), 0) << 4) | (get_byte(uuid_send(identity.objects.anchor_record_id), 1) >> 4) IN (513)) IS true",
+          "name": "ck_objects_anchor_record_id_key"
+        },
+        {
+          "expression": "identity.objects.current_redirect IS NULL OR (get_byte(uuid_send(identity.objects.current_redirect), 8) & 192 = 128 AND get_byte(uuid_send(identity.objects.current_redirect), 6) >> 4 = 7) IS true",
+          "name": "ck_objects_current_redirect_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(identity.objects.kn_id), 8) & 192 = 128 AND get_byte(uuid_send(identity.objects.kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_objects_kn_id_key"
+        },
+        {
+          "expression": "(octet_length(identity.objects.mint_event) = 32) IS true",
+          "name": "ck_objects_mint_event_key"
+        },
+        {
+          "expression": "(octet_length(identity.objects.revision_event) = 32) IS true",
+          "name": "ck_objects_revision_event_key"
+        },
+        {
           "expression": "identity.objects.state IN ('active', 'merged', 'split', 'retired')",
           "name": "ck_objects_state_enum"
         }
@@ -606,7 +704,7 @@
           "comment": "objects: kn id.",
           "name": "kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "objects: entity class.",
@@ -624,25 +722,25 @@
           "comment": "objects: anchor record id.",
           "name": "anchor_record_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "objects: mint event.",
           "name": "mint_event",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "objects: current redirect.",
           "name": "current_redirect",
           "nullable": true,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Lifecycle event defining the current object revision.",
           "name": "revision_event",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         }
       ],
       "comment": "Disposable projection of identity events: objects.",
@@ -709,19 +807,28 @@
       "unique_keys": []
     },
     "redirects": {
-      "checks": [],
+      "checks": [
+        {
+          "expression": "(get_byte(uuid_send(identity.redirects.kn_id), 8) & 192 = 128 AND get_byte(uuid_send(identity.redirects.kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_redirects_kn_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(identity.redirects.successor), 8) & 192 = 128 AND get_byte(uuid_send(identity.redirects.successor), 6) >> 4 = 7) IS true",
+          "name": "ck_redirects_successor_key"
+        }
+      ],
       "columns": [
         {
           "comment": "redirects: kn id.",
           "name": "kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "redirects: successor.",
           "name": "successor",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         }
       ],
       "comment": "Disposable projection of identity events: redirects.",
@@ -758,13 +865,18 @@
       "unique_keys": []
     },
     "source_records": {
-      "checks": [],
+      "checks": [
+        {
+          "expression": "(get_byte(uuid_send(identity.source_records.record_id), 8) & 192 = 128 AND get_byte(uuid_send(identity.source_records.record_id), 6) >> 4 = 8 AND (get_byte(uuid_send(identity.source_records.record_id), 0) << 4) | (get_byte(uuid_send(identity.source_records.record_id), 1) >> 4) IN (513)) IS true",
+          "name": "ck_source_records_record_id_key"
+        }
+      ],
       "columns": [
         {
           "comment": "source_records: record id.",
           "name": "record_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "source_records: source.",
@@ -805,19 +917,44 @@
       "unique_keys": []
     },
     "source_versions": {
-      "checks": [],
+      "checks": [
+        {
+          "expression": "(get_byte(uuid_send(identity.source_versions.archive_record_id), 8) & 192 = 128 AND get_byte(uuid_send(identity.source_versions.archive_record_id), 6) >> 4 = 5) IS true",
+          "name": "ck_source_versions_archive_record_id_key"
+        },
+        {
+          "expression": "(octet_length(identity.source_versions.code_digest) = 32) IS true",
+          "name": "ck_source_versions_code_digest_key"
+        },
+        {
+          "expression": "(octet_length(identity.source_versions.content_digest) = 32) IS true",
+          "name": "ck_source_versions_content_digest_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(identity.source_versions.fetch_id), 8) & 192 = 128 AND (get_byte(uuid_send(identity.source_versions.fetch_id), 6) >> 4 = 5 OR get_byte(uuid_send(identity.source_versions.fetch_id), 6) >> 4 = 8 AND (get_byte(uuid_send(identity.source_versions.fetch_id), 0) << 4) | (get_byte(uuid_send(identity.source_versions.fetch_id), 1) >> 4) IN (512))) IS true",
+          "name": "ck_source_versions_fetch_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(identity.source_versions.record_id), 8) & 192 = 128 AND get_byte(uuid_send(identity.source_versions.record_id), 6) >> 4 = 8 AND (get_byte(uuid_send(identity.source_versions.record_id), 0) << 4) | (get_byte(uuid_send(identity.source_versions.record_id), 1) >> 4) IN (513)) IS true",
+          "name": "ck_source_versions_record_id_key"
+        },
+        {
+          "expression": "(octet_length(identity.source_versions.version_id) = 32) IS true",
+          "name": "ck_source_versions_version_id_key"
+        }
+      ],
       "columns": [
         {
           "comment": "source_versions: version id.",
           "name": "version_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "source_versions: record id.",
           "name": "record_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "source_versions: version.",
@@ -829,7 +966,7 @@
           "comment": "source_versions: content digest.",
           "name": "content_digest",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "source_versions: field hashes json.",
@@ -853,19 +990,19 @@
           "comment": "source_versions: fetch id.",
           "name": "fetch_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "source_versions: archive record id.",
           "name": "archive_record_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "source_versions: code digest.",
           "name": "code_digest",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         }
       ],
       "comment": "Disposable projection of identity events: source versions.",

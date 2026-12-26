@@ -193,9 +193,14 @@ def _kinds(column: Column, value: dict[str, Any]) -> None:
         raise _error(column, "kind", "accept only kinds of the KN key registry")
 
 
+def stored_type(role: str) -> str | None:
+    """The `physicalType` that a role requires, or None for text of another owner."""
+    return UUID if role in UUID_ROLES else BYTES if role in DIGEST_ROLES else None
+
+
 def _physical(column: Column, role: str) -> None:
     """The native form follows from the role. A column without one still stores text."""
-    expected = UUID if role in UUID_ROLES else BYTES if role in DIGEST_ROLES else None
+    expected = stored_type(role)
     if column.physical is not None and column.physical != expected:
         hint = f"use physicalType {expected}" if expected else "leave out physicalType for text"
         raise ContractError((*column.path, "physicalType"), "physicalType", hint)

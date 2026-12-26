@@ -21,6 +21,7 @@ from kn.identity.model import (
 )
 from kn.identity.state import replay
 from tests.identity.calibration_fixtures import NOW
+from tests.sample_keys import archive_id
 
 ROOT = Path(__file__).resolve().parents[2]
 ORGANIZATION = "core.organization"
@@ -55,8 +56,8 @@ def _observe(events: list[Event], kn_id: str, record: SourceKey, name: str) -> N
             content_digest=DIGEST,
             field_hashes=(FieldHash(field_id="organization.name", digest=DIGEST),),
             observed_at=NOW,
-            fetch_id=f"fetch:{record.source}",
-            archive_record_id=f"archive:{record.source}",
+            fetch_id=archive_id(f"fetch:{record.source}"),
+            archive_record_id=archive_id(f"archive:{record.source}"),
             code_digest=DIGEST,
         ),
     )

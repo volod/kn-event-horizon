@@ -74,6 +74,7 @@
           "description": "Deterministic SHA-256 of the canonical typed event",
           "logicalType": "string",
           "name": "decision_id",
+          "physicalType": "bytea",
           "primaryKey": true,
           "required": true
         },
@@ -93,6 +94,7 @@
           "description": "SHA-256 of the exact typed target including scope, version and purpose",
           "logicalType": "string",
           "name": "target_id",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -115,6 +117,7 @@
           "description": "SHA-256 of authenticated reviewer and client request ID",
           "logicalType": "string",
           "name": "request_key",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },

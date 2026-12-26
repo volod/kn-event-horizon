@@ -10,9 +10,11 @@ from kn.evidence.ranking import Context, RankTable, Reviews
 from kn.evidence.records import Time
 from kn.evidence.selection import Selection, Subject, select
 from kn.evidence.values import Missing, NumberValue, ObjectValue, TextValue, Value
+from kn.identity.model import SourceKey
 from kn.review.model import digest
 from kn.sources.ranks import Override
 from tests.evidence.fixtures import claim, evidence
+from tests.sample_keys import archive_id
 
 T0 = datetime(2026, 3, 1, 12, tzinfo=UTC)
 PART = "kn:0190a5f0-0000-7000-8000-0000000000a1"
@@ -84,11 +86,11 @@ def stated(
         "field_id": MASS,
         "kn_id": PART,
         "source_id": source,
-        "record_id": digest([source, record]),
+        "record_id": SourceKey(source=source, key=str(record)).record_id,
         "source_version_id": digest([source, record, "v1"]),
         "evidence": evidence(
             source_id=source,
-            fetch_id=f"{source}/{record}",
+            fetch_id=archive_id(f"{source}/{record}"),
             fetched_at=fetched,
             recorded_at=at,
             rights=rights,
@@ -114,7 +116,7 @@ def emptied(previous: Claim, at: datetime) -> Claim:
         valid_from=None,
         recorded_at=at,
     )
-    fetch = f"{previous.evidence.fetch_id}/next"
+    fetch = archive_id(f"{previous.evidence.fetch_id}/next")
     data["evidence"] = {**data["evidence"], "fetch_id": fetch, "recorded_at": at}
     return Claim.model_validate(data)
 

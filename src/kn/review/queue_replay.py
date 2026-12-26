@@ -10,6 +10,7 @@ from kn.identity import store as identity_store
 from kn.identity.events import Event
 from kn.identity.journal import Journal as IdentityJournal
 from kn.identity.journal import LockedJournal
+from kn.keys.forms import KeyFormError
 from kn.review import store
 from kn.review.identity import REVIEW_REF, effects, validate_reference
 from kn.review.journal import Journal
@@ -119,6 +120,8 @@ def attachment_state(
                 return "incompatible"
     except TargetUnavailable as error:
         return "orphan" if error.state == "missing" else error.state
+    except KeyFormError:
+        raise
     except ValueError:
         return "orphan"
     return "applied"

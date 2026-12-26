@@ -38,6 +38,7 @@
         {
           "name": "import_id",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": true,
           "customProperties": [
@@ -86,6 +87,7 @@
         {
           "name": "contract_digest",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -116,6 +118,7 @@
         {
           "name": "archive_record_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -180,6 +183,7 @@
         {
           "name": "import_id",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": true,
           "customProperties": [
@@ -230,6 +234,7 @@
         {
           "name": "sha256",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -303,6 +308,7 @@
         {
           "name": "import_id",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": true,
           "customProperties": [

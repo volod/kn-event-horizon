@@ -522,6 +522,9 @@
           },
           "whereNull": {
             "$ref": "#/$defs/reference"
+          },
+          "nullsNotDistinct": {
+            "type": "boolean"
           }
         },
         "required": [

@@ -277,6 +277,7 @@
       }
     },
     "approval_id": {
+      "pattern": "^(?:xapproval-243[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "interchange.receipts.approval_id",
@@ -298,6 +299,7 @@
       }
     },
     "base_hash": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
         "fieldId": "interchange.receipts.base_hash",
@@ -325,6 +327,7 @@
       }
     },
     "binding_id": {
+      "pattern": "^(?:xbinding-240[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "interchange.receipts.binding_id",
@@ -352,7 +355,24 @@
       }
     },
     "claim_key": {
-      "type": "string",
+      "anyOf": [
+        {
+          "pattern": "^(?:claim-211[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+          "type": "string"
+        },
+        {
+          "pattern": "^(?:srcrecord-201[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+          "type": "string"
+        },
+        {
+          "pattern": "^(?:xobject-246[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+          "type": "string"
+        },
+        {
+          "pattern": "^(?:xplan-241[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+          "type": "string"
+        }
+      ],
       "x-kn": {
         "fieldId": "interchange.receipts.claim_key",
         "key": {
@@ -379,6 +399,7 @@
     "conflict_id": {
       "anyOf": [
         {
+          "pattern": "^(?:xconflict-244[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
           "type": "string",
           "x-kn": {
             "fieldId": "interchange.receipts.conflict_id",
@@ -405,6 +426,7 @@
       ]
     },
     "contract_digest": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
         "fieldId": "interchange.receipts.contract_digest",
@@ -420,6 +442,7 @@
       }
     },
     "counterpart_hash": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
         "fieldId": "interchange.receipts.counterpart_hash",
@@ -482,6 +505,7 @@
       }
     },
     "idempotency_key": {
+      "pattern": "^(?:xoperation-242[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "interchange.receipts.idempotency_key",
@@ -503,6 +527,7 @@
       }
     },
     "kn_hash": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
         "fieldId": "interchange.receipts.kn_hash",
@@ -512,14 +537,22 @@
       }
     },
     "kn_id": {
-      "type": "string",
-      "x-kn": {
-        "fieldId": "interchange.receipts.kn_id",
-        "key": {
-          "role": "opaque_id",
-          "unlinked": "other_contract"
+      "anyOf": [
+        {
+          "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "interchange.receipts.kn_id",
+            "key": {
+              "role": "opaque_id",
+              "unlinked": "other_contract"
+            }
+          }
+        },
+        {
+          "type": "null"
         }
-      }
+      ]
     },
     "kn_value": {
       "type": "string",
@@ -609,6 +642,7 @@
       }
     },
     "plan_id": {
+      "pattern": "^(?:xplan-241[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "interchange.receipts.plan_id",
@@ -632,6 +666,7 @@
     "read_back_hash": {
       "anyOf": [
         {
+          "pattern": "^[0-9a-f]{64}$",
           "type": "string",
           "x-kn": {
             "fieldId": "interchange.receipts.read_back_hash",
@@ -678,6 +713,7 @@
       ]
     },
     "receipt_id": {
+      "pattern": "^(?:xreceipt-245[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "interchange.receipts.receipt_id",
@@ -801,6 +837,7 @@
     "verification_ref": {
       "anyOf": [
         {
+          "pattern": "^[0-9a-f]{64}$",
           "type": "string",
           "x-kn": {
             "fieldId": "interchange.receipts.verification_ref",
@@ -818,6 +855,7 @@
     "written_hash": {
       "anyOf": [
         {
+          "pattern": "^[0-9a-f]{64}$",
           "type": "string",
           "x-kn": {
             "fieldId": "interchange.receipts.written_hash",
@@ -870,7 +908,6 @@
     "plan_id",
     "approval_id",
     "binding_id",
-    "kn_id",
     "counterpart_id",
     "resource",
     "class_id",

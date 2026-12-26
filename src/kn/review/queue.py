@@ -15,6 +15,8 @@ from kn.identity.events import Event
 from kn.identity.journal import Journal as IdentityJournal
 from kn.identity.model import Match
 from kn.identity.state import State
+from kn.keys.registry import derive
+from kn.keys.typed import CLAIM_FORM
 from kn.review.model import Decision, KeyPart, Target, digest
 from kn.review.protocol import project
 from kn.review.queue_model import KINDS, Choice
@@ -72,7 +74,7 @@ def items(
                 jsonable(dict(claim))
                 for claim in connection.execute(
                     sa.select(claim_table)
-                    .where(claim_table.c.claim_key.in_(candidates))
+                    .where(claim_table.c.claim_key.in_(_claim_keys(candidates)))
                     .order_by(claim_table.c.claim_key)
                 ).mappings()
             ]
@@ -107,7 +109,7 @@ def identity_item(event: Event) -> Item:
     # A no-candidate quarantine is still reviewable as an accept/reject workflow item.
     choices = candidates or (event.event_id,)
     return Item(
-        digest({"kind": kind, "match": event.event_id}),
+        derive("idreview", {"item_kind": kind, "match": event.event_id}).text,
         kind,
         choices,
         Target(
@@ -130,6 +132,11 @@ def identity_item(event: Event) -> Item:
     )
 
 
+def _claim_keys(candidates: tuple[str, ...]) -> list[str]:
+    """The claims among the candidates; an exchange conflict offers a counterpart value instead."""
+    return [key for key in candidates if CLAIM_FORM.accepts(key)]
+
+
 def validate_item(connection: Connection, resolver: ContractResolver, item: Item) -> None:
     if item.kind.startswith("identity_"):
         return
@@ -138,7 +145,9 @@ def validate_item(connection: Connection, resolver: ContractResolver, item: Item
         claims = resolver.dataset(EVIDENCE, "claims").table
         found: set[str] = set(
             connection.scalars(
-                sa.select(claims.c.claim_key).where(claims.c.claim_key.in_(item.candidates))
+                sa.select(claims.c.claim_key).where(
+                    claims.c.claim_key.in_(_claim_keys(item.candidates))
+                )
             )
         )
         if found != set(item.candidates):

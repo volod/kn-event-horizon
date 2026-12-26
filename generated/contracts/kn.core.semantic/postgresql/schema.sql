@@ -41,11 +41,12 @@ CREATE TABLE semantic.concept_schemes (
 	publisher TEXT,
 	edition TEXT,
 	source_uri TEXT,
-	source_sha256 TEXT,
+	source_sha256 BYTEA,
 	verification_state TEXT NOT NULL,
 	verification_reason TEXT NOT NULL,
 	CONSTRAINT pk_concept_schemes PRIMARY KEY (id),
 	CONSTRAINT ck_concept_schemes_origin_enum CHECK (origin IN ('official', 'kb_normalized', 'kb_extension', 'service_extension', 'native')),
+	CONSTRAINT ck_concept_schemes_source_sha256_key CHECK (source_sha256 IS NULL OR (octet_length(source_sha256) = 32) IS true),
 	CONSTRAINT ck_concept_schemes_verification_state_enum CHECK (verification_state IN ('unverified', 'verified'))
 );
 
@@ -78,7 +79,7 @@ CREATE TABLE semantic.entity_classes (
 
 CREATE TABLE semantic.entity_tags (
 	id TEXT NOT NULL,
-	entity_id TEXT NOT NULL,
+	entity_id UUID NOT NULL,
 	concept_id TEXT NOT NULL,
 	method TEXT NOT NULL,
 	evidence_id TEXT NOT NULL,
@@ -86,6 +87,7 @@ CREATE TABLE semantic.entity_tags (
 	valid_from TIMESTAMP WITH TIME ZONE,
 	valid_to TIMESTAMP WITH TIME ZONE,
 	CONSTRAINT pk_entity_tags PRIMARY KEY (id),
+	CONSTRAINT ck_entity_tags_entity_id_key CHECK ((get_byte(uuid_send(entity_id), 8) & 192 = 128 AND get_byte(uuid_send(entity_id), 6) >> 4 = 7) IS true),
 	CONSTRAINT ck_entity_tags_verification_state_enum CHECK (verification_state IN ('unreviewed', 'corroborated', 'verified', 'disputed', 'rejected'))
 );
 

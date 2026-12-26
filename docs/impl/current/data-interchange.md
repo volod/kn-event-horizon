@@ -94,8 +94,13 @@ fails. So does a value whose UTC time falls before year 1 or after year 9999, su
 JSON values and condition sets are objects with snake_case keys and scalar values.
 `parameter.field_id` is free text and is not checked against the attribute dictionary.
 
-Provenance is the claim key, a redacted origin URI, the fetch time, a licence token, and the
-record version. An origin URI with userinfo is refused, and the diagnostic does not echo it.
+Provenance is a reference to the claim, a redacted origin URI, the fetch time and a licence token.
+The reference is the producer instance, the claim key and the record version. Claim keys of two
+instances name different claims, so a package states the instance of each claim, and an instance
+that passes a claim on keeps the reference of its first producer. An origin URI with userinfo is
+refused, and the diagnostic does not echo it. A fetch time outside 1970-01-01 to 2149-06-06 is refused
+with rule `key.day`, and an origin URI, record version and licence of more than 64,000 bytes together
+with rule `key.size`, because their evidence would have [no key](data-contracts/keys.md#text-forms-at-each-boundary).
 
 ## Identity and lifecycle
 
@@ -345,21 +350,21 @@ parent is the object's source record. Each field therefore orders by its own fet
 imported before its full package leaves every other field of the full package current. Within one
 package, deliveries load by fetch time. Of one time an empty statement loads first, then a missing
 reason, then a value, so the strongest is current. Equal ones follow their content and the order of
-the package, never a claim key or a fetch ID (`kn.interchange.import_order`). An
-omitted field is not a delivery. A field that is empty on first sight is an omission: it is not
-delivered and creates no claim, so it cannot make an earlier package's value of that field
-history. A later delta that empties a stated field records `source_empty`. Any other missing reason
-is stored on the claim and is not selected as
-a canonical fact. The locator is `claim:<claim_key>/<record_version>/<licence>`. Export reads
-the claim key and the record version from that locator. The licence on the claim is the
-evidence rights.
+the package, never a claim key or a fetch ID (`kn.interchange.import_order`). An omitted field is
+not a delivery. A field that is empty on first sight is an omission: it is not delivered and creates
+no claim, so it cannot make an earlier package's value of that field history. A later delta that
+empties a stated field records `source_empty`. Any other missing reason is stored on the claim and
+is not selected as a canonical fact. The locator is
+`claim:<producer_instance_id>/<claim_key>/<record_version>/<licence>`. Export states that reference
+again and never replaces it with a local key; a claim that KN made itself names the exporting
+instance. The licence on the claim is the evidence rights.
 
-An observation or relation is its own source record. The key is `<producer>:<digest>` of the
-class, the owner, the relation target when there is one, and the condition sets when any field
-has them. Each of its fields is `<that key>#<field-id>`. Two price breaks of one offer are two
+An observation or relation is its own source record. Its key is a `pkgrecord` key of the
+producer, the class, the owner, the relation target when there is one, and the condition sets when any
+field has them. Each of its fields is `<that key>#<field-id>`. Two price breaks of one offer are two
 source records, so neither supersedes the other. A later package with the same conditions is a
-new version of that record. An observation with no conditions keeps the digest of class, owner
-and target.
+new version of that record. The key of an observation with no conditions has
+no condition member.
 
 Evidence class is `secondary` and assertion type is `declared`. `interchange:package` ranks as
 `first_party`, which meets a third-party minimum. A field that requires primary evidence keeps
@@ -510,10 +515,10 @@ use the same counterpart key. `field_owners` has primary key `counterpart_id`, `
 `field_id`, so KN can own a field on `manufacturer_part` while the counterpart owns the same field
 on `part`.
 
-Ids and the plan idempotency key are SHA-256 digests of canonical JSON. A binding id covers the
-counterpart, resource, counterpart key and binding version. A plan key uses kind `plan-key`. An
-operation key uses kind `operation` and covers the action, binding version, counterpart, object
-key, field, plan version and resource. A changed payload keeps this key, and the store refuses
+Ids are [registered keys](data-contracts/keys.md#key-registry). A binding id (`xbinding`) covers the
+counterpart, resource, counterpart key and binding version. A plan (`xplan`) has one key, over the
+counterpart and plan version, which is also its idempotency key. An operation key (`xoperation`) covers
+the plan, the binding, the field and the action. A changed payload keeps this key, and the store refuses
 the new content. `plan_operations.idempotency_key` is the primary key so a receipt can cite it.
 Receipts are unique on that key. Plans are unique on their plan key.
 
@@ -527,8 +532,8 @@ history. Replay reports a second active row as rule `duplicate_binding` before a
 each resource. An observation's series is the SHA-256 of its canonical condition set, from
 `kn.interchange.ledger.series.observation_series`. That digest is the `series` condition package
 export writes when the condition keys cannot travel on the wire. A parameter with no conditions
-uses its interchange field id, such as `offer.authorized`. A parameter template stores an empty
-`kn_id`, which the unique index treats as one value, and its series is the attribute-dictionary
+uses its interchange field id, such as `offer.authorized`. A parameter template has no KN
+object, so its `kn_id` is null, which the unique index treats as one value, and its series is the attribute-dictionary
 field it stands for, such as `param.operating_temp_min_max`. A template does not redirect. The
 binding id still covers only the counterpart, resource, counterpart key and binding version.
 

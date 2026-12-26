@@ -17,6 +17,7 @@
       }
     },
     "after_hash": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
         "fieldId": "interchange.plan_operations.after_hash",
@@ -32,6 +33,7 @@
       }
     },
     "before_hash": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
         "fieldId": "interchange.plan_operations.before_hash",
@@ -47,6 +49,7 @@
       }
     },
     "binding_id": {
+      "pattern": "^(?:xbinding-240[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "interchange.plan_operations.binding_id",
@@ -77,6 +80,7 @@
       }
     },
     "idempotency_key": {
+      "pattern": "^(?:xoperation-242[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "interchange.plan_operations.idempotency_key",
@@ -103,6 +107,7 @@
       }
     },
     "plan_id": {
+      "pattern": "^(?:xplan-241[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "interchange.plan_operations.plan_id",

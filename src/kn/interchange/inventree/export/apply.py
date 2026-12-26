@@ -86,7 +86,7 @@ def apply_plan(
                 continue
             calls = _Calls(writer, value_text(field.after))
             receipts.append(session.perform(calls, _write(binding, field, at)))
-    items = review_items(plan.conflicts, at)
+    items = review_items(plan.conflicts, plan.instance, at)
     record_reviews(items)
     logger.info(
         "applied inventree plan %s receipts=%s claims=%s skipped=%s",

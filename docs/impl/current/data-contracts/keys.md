@@ -2,8 +2,8 @@
 
 Every key, digest and identifier column of a registered contract states what it identifies. The
 [identifier design](../../../design/identifiers.md) is normative; this page describes what the code
-does now. Producers still write SHA-256 text keys. `compact-key-adoption` in the [plan](../../plan.md)
-switches them to the native forms below.
+does now. Every registered contract stores a key as a native `uuid` and a digest as 32 bytes. KN's
+code, exports, journals and commands use the text forms.
 
 ## Key registry
 
@@ -29,6 +29,49 @@ in upper case is refused as `type.union`.
 Loading the reviewed deployment set checks each recipe against the contracts
 (`kn.contracts.key_bindings`). Each member must name one stored or logical field of its table, with the
 same presence and with a type, role and kind that can hold it. The table of a kind must hold its key.
+
+A long source text enters a recipe by its SHA-256 (`excerpt_sha256`, `original_value_sha256`,
+`value_text_sha256`, `text_sha256`, `raw_value_sha256`, `message_text_sha256`), because kn-ontology
+limits a canonical input to 65,536 bytes.
+
+`kn.contracts.row_keys.row_key` derives the key of a row from its columns by the recipe of the kind,
+so one rule serves evidence, supply and domain rows. A producer without a table row, such as a
+staged book fetch, calls `kn.keys.registry.derive`.
+
+## Text forms at each boundary
+
+`kn.keys.typed` names the text form of each reference that a model holds. A value of another form, such
+as a 64-hex key, is a `KeyFormError` with code `key.form`. Its message names the accepted forms and never
+repeats the value. No code reads, maps or translates a 64-hex key.
+
+| Boundary | Refusal |
+| --- | --- |
+| Decision, identity and exchange journals | `KeyFormError` when the journal is read; the file is unchanged |
+| Interchange package | A diagnostic with rule `key.form` at the claim key |
+| Review and identity commands | `E_KEY_FORM` with a hint |
+| A statement that binds a value | `KeyFormError` before PostgreSQL runs it (`kn.contracts.key_storage`) |
+| PostgreSQL | The generated check of the column |
+
+`make db-rebuild` and `kn db verify` compare the digest of the key registry with
+`system.installed_contracts.key_registry_digest`. A rebuild under another registry snapshot is refused
+with `E_KEY_REGISTRY` before it changes a row, because it would replace every key that journals and
+packages cite. `make db-reset` starts a new development database.
+
+A key has two limits. A kind whose key starts with a day accepts 1970-01-01 to 2149-06-06, and a
+canonical input has at most 65,536 bytes. Outside data that breaks a limit is refused before anything
+that a rebuild reads again is stored, because the derivation would then stop every rebuild:
+
+| Input | Refusal |
+| --- | --- |
+| Interchange package | A diagnostic with rule `key.day` or `key.size` |
+| Book package | `member_shape` with the member that holds the capture time or the row ID |
+| Row of a curated file | Quarantine as `citation_invalid` for the capture time |
+| Record of a mapped source | Quarantine as `value_invalid` for a native key, locator, unit or language that is too long |
+| Review decision | A request ID that is too long is refused before the journal |
+
+`fits_key` in `src/kn/keys/registry.py` is the size rule for outside text. A member that can grow with
+the data enters its key as a digest: a review item can name any number of candidates. A new producer
+applies `fits_key` to each outside text that a recipe holds as text.
 
 ## Declared roles
 
@@ -88,14 +131,14 @@ when the decision is accepted.
 The typed models that write these documents check the values: review
 candidates, decision events and identity events accept only their declared digest or KN ID form. The
 candidates of a queue choice, the key of a decision target and an exchange value are typed as text or
-as a JSON value. Archive and
-fetch IDs in identity events are still plain text, because producers write other forms.
+as a JSON value. A queue choice checks its candidates by the kind of its item. A fetch reference in an
+identity event is an archive fetch ID or a `stagedfetch` key, and an archive record ID is always an
+archive ID.
 
 ## Generated native forms
 
-ODCS `physicalType` selects the native form of a column. No registered contract sets it yet, so the
-generated SQL, JSON Schema and models of the registered contracts did not change. For a native column
-the compiler generates:
+ODCS `physicalType` selects the native form of a column, and every key and digest column of a
+registered contract sets it. For a native column the compiler generates:
 
 - `uuid` or `bytea`, and a check named `ck_<table>_<field>_key`. It reads the kind code, version and
   variant from the bytes of the value. PostgreSQL's `uuid_extract_version` is null for another variant,
@@ -106,16 +149,18 @@ the compiler generates:
 - One JSON Schema alternative and one Pydantic pattern for each accepted kind, a named Avro `fixed` in
   namespace `kn.key`, and an Elasticsearch `keyword`.
 
+A unique index over a column that can be null can declare `nullsNotDistinct`. The active subject of an
+exchange binding uses it, because a parameter template has no KN ID.
+
 ## Derivation inventory
 
-`src/kn/contracts/resources/keys/derivations.json` lists each function that hashes, with one entry per
-hash: its role, and the intended kinds when the result is a key. Every key entry is a transitional
-allowance that adoption removes. `make contract-check` compares the inventory with the code. It refuses
-a new hash, a stale entry, a shortened digest without an entry, and a 64-hex or key pattern outside
-`kn.keys`. The check follows imports and aliases of `hashlib`, `hmac`, `uuid` and KN's own digest
-functions, and it sees a slice of a value whose name says that it is a digest. It does not follow a hash
-that another library computes, and a call to any other KN function counts only where that function hashes.
+`src/kn/contracts/resources/keys/derivations.json` lists each function that hashes, with one entry
+per hash that states its role. A hash is never a key, so the check refuses an entry with a key role.
+`make contract-check` compares the inventory with the code. It refuses a new hash, a stale entry, a
+shortened digest without an entry, and a 64-hex or key pattern outside `kn.keys`. The check follows
+imports and aliases of `hashlib`, `hmac`, `uuid` and KN's own digest functions, and it sees a slice
+of a value whose name says that it is a digest. It does not follow a hash that another library
+computes, and a call to any other KN function counts only where that function hashes.
 
-A staged book fetch and the source of a scan are cited by name today, without a hash, so no entry names
-the kinds `stagedfetch` and `booksource`. No producer writes the 13 observation tables of the space
-model.
+No producer writes the 13 observation tables of the space model yet, so their kinds have recipes and
+vectors only.

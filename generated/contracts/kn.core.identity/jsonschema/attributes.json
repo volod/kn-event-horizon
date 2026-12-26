@@ -3,6 +3,7 @@
   "additionalProperties": false,
   "properties": {
     "attribute_id": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
         "fieldId": "identity.attributes.attribute_id",
@@ -39,6 +40,7 @@
       }
     },
     "kn_id": {
+      "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
       "type": "string",
       "x-kn": {
         "fieldId": "identity.attributes.kn_id",
@@ -75,6 +77,7 @@
       }
     },
     "profile_digest": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
         "fieldId": "identity.attributes.profile_digest",

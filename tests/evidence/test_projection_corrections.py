@@ -12,6 +12,7 @@ from kn.evidence.ranking import Context, Reviews, ReviewSnapshot
 from kn.evidence.selection import Subject
 from kn.review.model import digest
 from tests.evidence.selection_fixtures import CONTEXT, MAKER, MAKER_TWO, RANKS, T0, policy, stated
+from tests.sample_keys import archive_id
 
 STEP = timedelta(hours=1)
 COLD = {"temperature_c": 25}
@@ -30,7 +31,7 @@ def _next(previous: Claim, at: datetime, **changes: Any) -> Claim:
             **changes,
         }
     )
-    data["evidence"] = {**data["evidence"], "fetch_id": "fetch-next", "recorded_at": at}
+    data["evidence"] = {**data["evidence"], "fetch_id": archive_id("fetch-next"), "recorded_at": at}
     return Claim.model_validate(data)
 
 

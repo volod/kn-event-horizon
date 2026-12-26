@@ -28,6 +28,7 @@
       ]
     },
     "event_id": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
         "fieldId": "identity.lifecycle_events.event_id",
@@ -335,6 +336,7 @@
     "previous": {
       "anyOf": [
         {
+          "pattern": "^[0-9a-f]{64}$",
           "type": "string",
           "x-kn": {
             "fieldId": "identity.lifecycle_events.previous",

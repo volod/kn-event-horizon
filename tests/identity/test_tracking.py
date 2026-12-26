@@ -26,6 +26,7 @@ from tests.identity.tracking_fixtures import (
     track,
     voltage,
 )
+from tests.sample_keys import archive_id
 
 FULL = (price("1.20"), package("SOT-23"), voltage("5.5"))
 
@@ -52,7 +53,10 @@ def test_a_first_delivery_adds_one_claim_per_stated_field(tmp_path: Path) -> Non
     assert {row.supersedes for row in rows if isinstance(row, Claim)} == {None}
     state = journal.state()
     (version,) = (e.payload for e in state.events if isinstance(e.payload, Version))
-    assert (version.fetch_id, version.archive_record_id) == ("fetch-1", "warc:1")
+    assert (version.fetch_id, version.archive_record_id) == (
+        archive_id("fetch-1"),
+        archive_id("warc:1"),
+    )
     assert state.last_seen[RECORD.record_id] == T0 + timedelta(hours=1)
 
 

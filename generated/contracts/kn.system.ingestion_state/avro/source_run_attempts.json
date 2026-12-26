@@ -119,7 +119,12 @@
       },
       "kn.fieldId": "system.source_run_attempts.config_sha256",
       "name": "config_sha256",
-      "type": "string"
+      "type": {
+        "name": "sha256",
+        "namespace": "kn.key",
+        "size": 32,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -130,7 +135,7 @@
       },
       "kn.fieldId": "system.source_run_attempts.code_sha256",
       "name": "code_sha256",
-      "type": "string"
+      "type": "kn.key.sha256"
     },
     {
       "default": null,
@@ -244,7 +249,7 @@
       ]
     }
   ],
-  "kn.contractDigest": "b7fc7c5d60054971f5794b74429d182e49e098c3eeb8dd1c78f53e588abf53cc",
+  "kn.contractDigest": "97a967c1d807c1b853812cace8143c6b14e494359b6b76eb704548a6d327513d",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

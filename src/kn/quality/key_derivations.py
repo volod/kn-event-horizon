@@ -1,7 +1,7 @@
 """Hold every hash that production code computes to one reviewed inventory.
 
-Content keys come from kn-ontology. A producer that still derives a key as a SHA-256 is an explicit
-transitional allowance with its intended kind, and every other hash states the role of its result.
+Content keys come from kn-ontology, so no hash of KN's own is a key: every hash states another role
+of its result.
 The check reads the syntax tree, so it follows imports and aliases and never runs the code.
 """
 
@@ -12,12 +12,10 @@ import logging
 import re
 from collections import Counter
 from collections.abc import Iterator
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Final
 
 from kn.keys.forms import DIGEST_ROLES, KIND_ROLES
-from kn.keys.registry import registry
 from kn.quality.project_root import discover_project_root
 
 INVENTORY: Final = Path("src/kn/contracts/resources/keys/derivations.json")
@@ -25,7 +23,7 @@ PACKAGE: Final = Path("src/kn")
 # `label` is a hash that only names or spreads something: a lock number, a run, a file, an index or
 # a value on a screen. No stored record refers to it as a key.
 LABEL: Final = "label"
-_ROLES: Final = KIND_ROLES | DIGEST_ROLES | {"archive_identity", LABEL}
+_ROLES: Final = DIGEST_ROLES | {"archive_identity", LABEL}
 _ALL: Final = frozenset({"*"})
 # The functions that turn content into a digest or a name-based UUID, by the module that has them.
 _SOURCES: Final[dict[str, frozenset[str]]] = {
@@ -43,16 +41,13 @@ _PARALLEL: Final = re.compile(rf"{_HEX}\{{(?:64|32)\}}|{_HEX}\{{9\}}8")
 # Random run and generation names, which are neither digests nor keys.
 _NAMES: Final = frozenset({"kn.archive.ledger_views", "kn.engine.packages.staging"})
 _DIGEST_NAME: Final = re.compile(r"(?:^|_)(?:sha256|digest|hexdigest|hash)$")
+_ROLE_HINT: Final = "state a registered role"
+_KEY_HINT: Final = "derive a key with kn.keys.registry.derive, never as a hash"
 _LOG = logging.getLogger(__name__)
 
 
-@dataclass(frozen=True)
-class Allowance:
-    role: str
-    kinds: tuple[str, ...] = ()
-
-
-type Inventory = dict[str, tuple[Allowance, ...]]
+# The role of each hash in a function.
+type Inventory = dict[str, tuple[str, ...]]
 
 
 def problems(root: Path, inventory: Inventory) -> list[str]:
@@ -89,29 +84,17 @@ def _differences(sites: Counter[str], inventory: Inventory) -> list[str]:
 
 
 def _entry_problems(inventory: Inventory) -> list[str]:
-    known = {kind.label for kind in registry().kinds}
     return [
-        f"{site}: {hint}"
-        for site, items in sorted(inventory.items())
-        for item in items
-        if (hint := _refused(item, known))
+        f"{site}: {_KEY_HINT if role in KIND_ROLES else _ROLE_HINT}"
+        for site, roles in sorted(inventory.items())
+        for role in roles
+        if role not in _ROLES
     ]
-
-
-def _refused(item: Allowance, known: set[str]) -> str | None:
-    if item.role not in _ROLES:
-        return "state a registered role"
-    if (item.role in KIND_ROLES) != bool(item.kinds):
-        return "name the intended kinds of a key, and of nothing else"
-    return None if set(item.kinds) <= known else "name kinds of the KN key registry"
 
 
 def read_inventory(path: Path) -> Inventory:
     data: dict[str, list[dict[str, Any]]] = json.loads(path.read_text(encoding="ascii"))
-    return {
-        site: tuple(Allowance(item["role"], tuple(item.get("kinds", ()))) for item in items)
-        for site, items in data.items()
-    }
+    return {site: tuple(item["role"] for item in items) for site, items in data.items()}
 
 
 def _module(path: Path) -> str:

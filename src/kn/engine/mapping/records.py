@@ -40,6 +40,9 @@ def map_record(
         record = tracking.record_key(rules.source, context.source_id, native)
         if "\x00" in record.key:
             raise ValueError("record_key_missing")
+    except ValidationError:
+        problems.append(Problem("value_invalid", ",".join(rules.source["record_key"])))
+        record = None
     except ValueError:
         problems.append(Problem("record_key_missing", ",".join(rules.source["record_key"])))
         record = None

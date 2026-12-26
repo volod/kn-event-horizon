@@ -2,6 +2,8 @@
 
 from typing import Any, Final
 
+from kn.contracts.key_roles import KEY, stored_type
+
 # Rows cite the record that a counterpart value came from: a claim, or where none exists yet a
 # source record, a counterpart object or a plan. No single table holds all of them.
 _CITED: Final = {
@@ -62,3 +64,10 @@ def identity(table: str, name: str) -> list[dict[str, Any]]:
         return [{"property": "kn.nestedKeys", "value": [dict(item) for item in _DOCUMENTS[name]]}]
     role = _ROLES.get(f"{table}.{name}", _ROLES.get(name))
     return [] if role is None else [{"property": "kn.key", "value": dict(role)}]
+
+
+def native_type(declared: list[dict[str, Any]]) -> dict[str, str]:
+    """The `physicalType` entry of a column that holds a key or a digest."""
+    role = next((item["value"]["role"] for item in declared if item["property"] == KEY), "")
+    stored = stored_type(role)
+    return {} if stored is None else {"physicalType": stored}

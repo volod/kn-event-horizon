@@ -21,6 +21,7 @@
       }
     },
     "declaration_id": {
+      "pattern": "^(?:lifecycle-224[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "supply.lifecycle_declarations.declaration_id",
@@ -63,6 +64,7 @@
       ]
     },
     "evidence_id": {
+      "pattern": "^(?:evidence-210[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "supply.lifecycle_declarations.evidence_id",
@@ -167,6 +169,7 @@
     "notice_kn_id": {
       "anyOf": [
         {
+          "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
           "type": "string",
           "x-kn": {
             "fieldId": "supply.lifecycle_declarations.notice_kn_id",
@@ -207,6 +210,7 @@
       }
     },
     "source_version_id": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
         "fieldId": "supply.lifecycle_declarations.source_version_id",
@@ -260,6 +264,7 @@
       }
     },
     "subject_kn_id": {
+      "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
       "type": "string",
       "x-kn": {
         "fieldId": "supply.lifecycle_declarations.subject_kn_id",

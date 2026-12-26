@@ -235,5 +235,7 @@
   "cli.book_package_help": "book package directory or ZIP",
   "cli.book_source_help": "reviewed book source configuration",
   "cli.book_ok": "Book package {snapshot_identity}: {status}. Report: {report}",
-  "cli.package_error": "E_PACKAGE: package refused ({reason}) {member}"
+  "cli.package_error": "E_PACKAGE: package refused ({reason}) {member}",
+  "cli.key_form_error": "E_KEY_FORM: a key has another form; {hint}.",
+  "cli.key_registry_error": "E_KEY_REGISTRY: the database was built under another key registry snapshot; restore that snapshot, or run make db-reset."
 }

@@ -21,6 +21,7 @@
         {
           "name": "kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": true,
           "customProperties": [
@@ -215,6 +216,7 @@
         {
           "name": "fact_digest",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -350,6 +352,7 @@
         {
           "name": "kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": true,
           "customProperties": [
@@ -423,6 +426,7 @@
         {
           "name": "fact_digest",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -484,6 +488,7 @@
         {
           "name": "kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": true,
           "customProperties": [
@@ -553,6 +558,7 @@
         {
           "name": "fact_digest",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -614,6 +620,7 @@
         {
           "name": "kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": true,
           "customProperties": [
@@ -683,6 +690,7 @@
         {
           "name": "fact_digest",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -744,6 +752,7 @@
         {
           "name": "kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": true,
           "customProperties": [
@@ -832,6 +841,7 @@
         {
           "name": "fact_digest",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -894,6 +904,7 @@
         {
           "name": "control_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": true,
           "customProperties": [
@@ -916,6 +927,7 @@
         {
           "name": "subject_kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -936,6 +948,7 @@
         {
           "name": "parent_kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -1044,6 +1057,7 @@
         {
           "name": "source_version_id",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -1064,6 +1078,7 @@
         {
           "name": "evidence_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -1197,6 +1212,7 @@
         {
           "name": "kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": true,
           "customProperties": [
@@ -1216,6 +1232,7 @@
         {
           "name": "manufacturer_kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -1296,6 +1313,7 @@
         {
           "name": "fact_digest",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -1395,6 +1413,7 @@
         {
           "name": "kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": true,
           "customProperties": [
@@ -1414,6 +1433,7 @@
         {
           "name": "manufacturer_kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -1451,6 +1471,7 @@
         {
           "name": "family_kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": false,
           "primaryKey": false,
           "customProperties": [
@@ -1531,6 +1552,7 @@
         {
           "name": "fact_digest",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -1637,6 +1659,7 @@
         {
           "name": "kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": true,
           "customProperties": [
@@ -1656,6 +1679,7 @@
         {
           "name": "manufacturer_kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -1765,6 +1789,7 @@
         {
           "name": "model_kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": false,
           "primaryKey": false,
           "customProperties": [
@@ -2458,6 +2483,7 @@
         {
           "name": "fact_digest",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -2618,6 +2644,7 @@
         {
           "name": "kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": true,
           "customProperties": [
@@ -2687,6 +2714,7 @@
         {
           "name": "fact_digest",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -2748,6 +2776,7 @@
         {
           "name": "kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": true,
           "customProperties": [
@@ -2767,6 +2796,7 @@
         {
           "name": "part_kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -3039,6 +3069,7 @@
         {
           "name": "fact_digest",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -3169,6 +3200,7 @@
         {
           "name": "kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": true,
           "customProperties": [
@@ -3188,6 +3220,7 @@
         {
           "name": "supplier_kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -3261,6 +3294,7 @@
         {
           "name": "variant_kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -3551,6 +3585,7 @@
         {
           "name": "fact_digest",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -3687,6 +3722,7 @@
         {
           "name": "price_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": true,
           "customProperties": [
@@ -3709,6 +3745,7 @@
         {
           "name": "offer_kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -3936,6 +3973,7 @@
         {
           "name": "source_version_id",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -3956,6 +3994,7 @@
         {
           "name": "evidence_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -4098,6 +4137,7 @@
         {
           "name": "stock_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": true,
           "customProperties": [
@@ -4120,6 +4160,7 @@
         {
           "name": "offer_kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -4295,6 +4336,7 @@
         {
           "name": "source_version_id",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -4315,6 +4357,7 @@
         {
           "name": "evidence_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -4455,6 +4498,7 @@
         {
           "name": "leadtime_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": true,
           "customProperties": [
@@ -4477,6 +4521,7 @@
         {
           "name": "offer_kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -4576,6 +4621,7 @@
         {
           "name": "source_version_id",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -4596,6 +4642,7 @@
         {
           "name": "evidence_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -4734,6 +4781,7 @@
         {
           "name": "declaration_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": true,
           "customProperties": [
@@ -4756,6 +4804,7 @@
         {
           "name": "subject_kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -4960,6 +5009,7 @@
         {
           "name": "notice_kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": false,
           "primaryKey": false,
           "customProperties": [
@@ -5012,6 +5062,7 @@
         {
           "name": "source_version_id",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -5032,6 +5083,7 @@
         {
           "name": "evidence_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -5161,6 +5213,7 @@
         {
           "name": "declaration_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": true,
           "customProperties": [
@@ -5183,6 +5236,7 @@
         {
           "name": "subject_kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -5473,6 +5527,7 @@
         {
           "name": "source_version_id",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -5493,6 +5548,7 @@
         {
           "name": "evidence_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -5640,6 +5696,7 @@
         {
           "name": "declaration_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": true,
           "customProperties": [
@@ -5662,6 +5719,7 @@
         {
           "name": "subject_kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -5840,6 +5898,7 @@
         {
           "name": "source_version_id",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -5860,6 +5919,7 @@
         {
           "name": "evidence_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -6001,6 +6061,7 @@
         {
           "name": "observation_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": true,
           "customProperties": [
@@ -6023,6 +6084,7 @@
         {
           "name": "subject_kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -6508,6 +6570,7 @@
         {
           "name": "source_version_id",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -6528,6 +6591,7 @@
         {
           "name": "evidence_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -6681,6 +6745,7 @@
         {
           "name": "kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": true,
           "customProperties": [
@@ -6911,6 +6976,7 @@
         {
           "name": "sha256",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": false,
           "primaryKey": false,
           "customProperties": [
@@ -7132,6 +7198,7 @@
         {
           "name": "fact_digest",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -7292,6 +7359,7 @@
         {
           "name": "link_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": true,
           "customProperties": [
@@ -7314,6 +7382,7 @@
         {
           "name": "subject_kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -7334,6 +7403,7 @@
         {
           "name": "document_kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -7386,6 +7456,7 @@
         {
           "name": "source_version_id",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -7406,6 +7477,7 @@
         {
           "name": "evidence_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -7529,6 +7601,7 @@
         {
           "name": "media_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": true,
           "customProperties": [
@@ -7551,6 +7624,7 @@
         {
           "name": "subject_kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -7639,6 +7713,7 @@
         {
           "name": "sha256",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": false,
           "primaryKey": false,
           "customProperties": [
@@ -7737,6 +7812,7 @@
         {
           "name": "source_version_id",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -7757,6 +7833,7 @@
         {
           "name": "evidence_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -7896,6 +7973,7 @@
         {
           "name": "category_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": true,
           "customProperties": [
@@ -7918,6 +7996,7 @@
         {
           "name": "subject_kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -8036,6 +8115,7 @@
         {
           "name": "source_version_id",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -8056,6 +8136,7 @@
         {
           "name": "evidence_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -8180,6 +8261,7 @@
         {
           "name": "relation_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": true,
           "customProperties": [
@@ -8202,6 +8284,7 @@
         {
           "name": "source_part_kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -8239,6 +8322,7 @@
         {
           "name": "target_part_kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -8386,6 +8470,7 @@
         {
           "name": "source_version_id",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "customProperties": [
@@ -8406,6 +8491,7 @@
         {
           "name": "evidence_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [

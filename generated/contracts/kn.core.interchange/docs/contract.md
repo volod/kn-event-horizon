@@ -2,7 +2,7 @@
 
 Version: 1.0.0
 
-Digest: `a4484d3045a68840c03c1b18da88b5d7bab560102102c55b72ffd5217d8f217f`
+Digest: `45894fa6885b90e5e2b889108ed6842a9d7bfc1b5763f4b2cc503401303f2495`
 
 Storage schema: `interchange`
 
@@ -37,7 +37,7 @@ Counterpart bindings. An active binding leaves ended_at null.
 | resource | interchange.bindings.resource | string | True | False | Counterpart resource name |
 | class_id | interchange.bindings.class_id | string | True | False | Interchange class id of the bound KN object |
 | counterpart_key | interchange.bindings.counterpart_key | string | True | False | Counterpart object key |
-| kn_id | interchange.bindings.kn_id | string | True | False | Subject KN ID; empty when the binding is a parameter template |
+| kn_id | interchange.bindings.kn_id | string | False | False | Subject KN ID; null when the binding is a parameter template |
 | series | interchange.bindings.series | string | True | False | Observation series or template field; empty for an object |
 | binding_version | interchange.bindings.binding_version | string | True | False | Binding generation |
 | bound_at | interchange.bindings.bound_at | timestamp | True | False | UTC instant the binding was recorded |
@@ -63,7 +63,7 @@ Recorded conflicts. field_id is binding when the conflict names the whole bindin
 | binding_id | interchange.conflicts.binding_id | string | True | False | Binding this conflict cites |
 | other_binding_id | interchange.conflicts.other_binding_id | string | False | False | Second binding of a duplicate-binding conflict |
 | field_id | interchange.conflicts.field_id | string | True | False | Interchange field ID, or binding |
-| kn_id | interchange.conflicts.kn_id | string | True | False | KN ID named by the conflict |
+| kn_id | interchange.conflicts.kn_id | string | False | False | KN ID named by the conflict; null for a parameter template |
 | counterpart_id | interchange.conflicts.counterpart_id | string | True | False | Counterpart instance id |
 | resource | interchange.conflicts.resource | string | True | False | Counterpart resource name |
 | class_id | interchange.conflicts.class_id | string | True | False | Interchange class id of the bound KN object |
@@ -164,7 +164,7 @@ Read-back receipts. Columns cover later apply, echo, conflict, loss and verifica
 | approval_id | interchange.receipts.approval_id | string | True | False | Approval that authorized the plan |
 | binding_id | interchange.receipts.binding_id | string | True | False | Binding the receipt addresses |
 | conflict_id | interchange.receipts.conflict_id | string | False | False | Conflict cited by a conflict outcome |
-| kn_id | interchange.receipts.kn_id | string | True | False | Subject KN ID at receipt time; empty for a parameter template |
+| kn_id | interchange.receipts.kn_id | string | False | False | Subject KN ID at receipt time; null for a parameter template |
 | counterpart_id | interchange.receipts.counterpart_id | string | True | False | Counterpart instance id |
 | resource | interchange.receipts.resource | string | True | False | Counterpart resource name |
 | class_id | interchange.receipts.class_id | string | True | False | Interchange class id of the bound KN object |

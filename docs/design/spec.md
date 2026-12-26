@@ -1521,10 +1521,10 @@ safety rules. Google Drive publication and package import are possible future ex
 source then adds failing fixture tests first, then the general engine change that makes them pass.
 The core never branches on a source ID. For changes to source processing, `make ci-task` checks
 affected suites and an appropriate ingestion or recovery path. Shared or uncertain impact widens to
-the group gate. At each group audit, `make ci-local` verifies the ordinary suites and a synthetic
-history across transactions and clean rebuilds. Before release, `make ci-release` adds the remaining
-heavy checks, full fixture replay and the pinned disposable adapter. Logs are structured English
-JSON with secrets redacted.
+the group gate. `make ci-local` verifies the ordinary suites and a synthetic history across
+transactions and clean rebuilds. At each group audit and before release, `make ci-release` adds the
+remaining heavy checks, full fixture replay and the pinned disposable adapter. Logs are structured
+English JSON with secrets redacted.
 
 Boundary: no exactly-once network claim, and no per-source special cases inside the core.
 Prefetched datasets use local paths.

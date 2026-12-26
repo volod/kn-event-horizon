@@ -11,14 +11,11 @@ ROOT = Path(__file__).resolve().parents[2]
 INHERITED_VARIABLES = ("MAKEFLAGS", "MFLAGS", "MAKELEVEL", "MAKEOVERRIDES", "PROJECT_ROOT")
 
 
-def pytest_commands(
-    target: str | tuple[str, ...], directory: Path = ROOT, unset: Iterable[str] = (), **env: str
-) -> list[list[str]]:
-    """The arguments after `pytest` of every pytest command that make would run for the target."""
+def dry_run(*targets: str, directory: Path = ROOT, unset: Iterable[str] = (), **env: str) -> str:
+    """What make would run for the targets, with one command on each line."""
     dropped = {*INHERITED_VARIABLES, *unset}
     environment = {key: value for key, value in os.environ.items() if key not in dropped}
     environment.update(env)
-    targets = (target,) if isinstance(target, str) else target
     result = subprocess.run(
         ["make", "--no-print-directory", "-n", "-C", str(directory), *targets],
         env=environment,
@@ -26,8 +23,16 @@ def pytest_commands(
         text=True,
         check=True,
     )
+    return result.stdout.replace("\\\n", "")
+
+
+def pytest_commands(
+    target: str | tuple[str, ...], directory: Path = ROOT, unset: Iterable[str] = (), **env: str
+) -> list[list[str]]:
+    """The arguments after `pytest` of every pytest command that make would run for the target."""
+    targets = (target,) if isinstance(target, str) else target
     commands = []
-    for line in result.stdout.replace("\\\n", "").splitlines():
+    for line in dry_run(*targets, directory=directory, unset=unset, **env).splitlines():
         if " pytest " not in line:
             continue
         words = shlex.split(line.rsplit(";", 1)[-1])

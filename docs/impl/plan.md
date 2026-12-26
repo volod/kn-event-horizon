@@ -36,77 +36,6 @@ archive.
 
 ### Compact keys and digest display -- `compact-keys`
 
-#### compact-key-adoption
-
-Registered tables still store 64-character keys and UUIDs as text, so every key index and
-reference is two to four times wider than needed, and a misplaced reference goes unnoticed.
-
-- Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
-- Agent status: CLEAR
-- Dependencies: [Record 0124](records/0124-adhoc-compact-key-study.md) and the key-independent
-  outcomes of [record 0146](records/0146-data-interchange-interchange-key-independent-order.md). The
-  declared roles, recipes and transitional derivations are in the
-  [key reference](current/data-contracts/keys.md), and
-  [record 0153](records/0153-data-contracts-compact-key-contract.md) names five findings for this task.
-  KN has no release and no data to keep, so the switch replaces the 64-hex forms and leaves no reader
-  of them.
-- User-visible outcome: Every registered schema stores keys as native `uuid` and digests as 32
-  bytes, with the generated checks and foreign keys. Exports and commands use text forms. Journals,
-  ledgers, interchange packages and archived book packages written with the new keys replay to
-  identical rows and decisions.
-- Scope boundary: The switch covers these parts:
-  - registered contracts with their producers and consumers;
-  - `kn.interchange` 0.1.0, changed in place, with claim provenance as a reference to the
-    producer instance, key and record version;
-  - the key of a KN source kind in place of the 16-digit checksum in the book scheme namespace;
-  - staged book fetch references, and typed fetch and archive record IDs in identity events;
-  - the registry snapshot digest beside the installed contracts;
-  - the empty `kn_id` of a parameter template in the exchange ledger, which becomes null;
-  - the fetch ledger's binary key columns, in place of its text columns;
-  - review and identity command input;
-  - removal of every transitional derivation allowance and every 64-hex key pattern.
-
-  A crosswalk, a migration tool and any reader of the 64-hex forms are out of scope, as the
-  [identifier design](../design/identifiers.md#durable-inputs) states.
-  Integrity digests, hash links, journal event identities, archive files and pinned contract digests
-  keep their values. KN IDs and archive record and fetch IDs keep their values. No internal
-  serials.
-- Data and artifact paths: `src/kn/evidence/`, `src/kn/supply/`, `src/kn/identity/`,
-  `src/kn/review/`, `src/kn/interchange/`, `src/kn/books/`, `src/kn/archive/`, `src/kn/domains/`,
-  `src/kn/contracts/resources/`, `generated/`, `interchange/`, `tests/`,
-  `$DATA_DIR/compact-keys/<run-id>/`.
-- Execution path: First add failing regressions that write and replay with the new keys:
-  - a decision journal and an exchange ledger;
-  - an interchange package, with a claim from another producer;
-  - an archived book package with its proposals and relation review items;
-  - a withdrawn claim kept without full content.
-
-  Add a journal, a ledger and command input that hold a 64-hex key, a reference of the wrong kind
-  that the database refuses, and a review whose target text changed. Switch contracts and producers
-  together, and rewrite the fixtures. Rebuild the development database twice from the fixture inputs.
-  Measure heap and index bytes of keyed tables before and after on the same fixture load.
-- Acceptance gates: All of these hold:
-  - Two rebuilds give identical keys, rows and decisions.
-  - A 64-hex key in a journal, ledger, package or command is refused with a named error, and no code
-    path reads, maps or translates one.
-  - A claim key from another producer round-trips as that producer's reference and is never replaced
-    by a local key.
-  - Archive-only and ledger-backed replay agree.
-  - Claims, selections, winners, conflicts, supersession paths, review outcomes, lineage, identity
-    assignments and exchange bindings match the reviewed key-independent baseline.
-  - The changed-target review turns stale.
-  - A rebuild under another key registry snapshot is refused before it changes a row.
-  - One KN object in conflict on two counterparts that use the same native ID gives two review items.
-  - A parameter template binds and replays without a KN ID, and an identity event with a malformed fetch
-    or archive record ID is refused.
-  - The database refuses different content under one key, a key of the wrong kind, and a dangling
-    reference that a foreign key covers.
-  - The record lists key index bytes before and after.
-  - `make ci` and `make ci-release` pass.
-- Documentation target: [Data contracts](current/data-contracts.md),
-  [Evidence model](current/evidence-model.md), [Object identity](current/object-identity.md),
-  [Data interchange](current/data-interchange.md) and [Book sources](current/book-sources.md).
-
 #### rebuild-reader-deadlock
 
 An export or a review listing that runs while `kn db rebuild` starts can end either command with a
@@ -253,6 +182,31 @@ price.
   part is created only for it. A complete price break is planned as before. `make ci` passes.
 - Documentation target: [InvenTree exchange](current/inventree-exchange.md).
 
+#### exchange-conflict-decision
+
+An operator can list a conflict with InvenTree in the review queue but can neither accept nor reject
+it.
+
+- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
+- Agent status: CLEAR
+- Dependencies: [Record 0154](records/0154-data-contracts-compact-key-adoption.md), discovered work D-1.
+  Observed: `review_items` in `src/kn/interchange/inventree/export/review.py` gives a `fact_conflict`
+  or `owner_override` item whose candidate names a counterpart value. `validate_item` in
+  `src/kn/review/queue.py` asks for a stored claim behind each candidate, so every decision on such
+  an item fails with "review item has orphaned claim candidates".
+- User-visible outcome: An operator accepts or rejects an exchange conflict with `kn review`, and the
+  item leaves the open queue.
+- Scope boundary: Decisions on the items that an InvenTree apply records. The item shows both values.
+  A decision never writes to InvenTree by itself, and the next plan reads it.
+- Data and artifact paths: `src/kn/review/`, `src/kn/interchange/inventree/export/`,
+  `tests/interchange/inventree/`, `tests/integration/test_review_queue.py`.
+- Execution path: Add failing decisions for both kinds of item and both outcomes. Then accept a
+  candidate of the `xcandidate` kind in the queue, and state in the item what each outcome selects.
+- Acceptance gates: Both outcomes are recorded for both kinds of item and survive two rebuilds. A second
+  plan does not open a decided conflict again while both values are unchanged, and a changed value
+  opens a new item. An item with an absent claim is still refused. `make ci` passes.
+- Documentation target: [InvenTree exchange](current/inventree-exchange.md).
+
 #### compact-keys-implementation-audit
 
 Later contracts and domain pipelines will copy whichever key and digest conventions this group
@@ -260,9 +214,9 @@ leaves.
 
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
-- Requires: `compact-key-adoption`, `rebuild-reader-deadlock`, `utc-database-sessions`,
+- Requires: `rebuild-reader-deadlock`, `utc-database-sessions`,
   `substitute-relation-grouping`, `emptied-observation-conditions`, `interchange-import-validity`,
-  `price-break-without-price`
+  `price-break-without-price`, `exchange-conflict-decision`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Key and digest roles are verified end to end, and every finding has a
@@ -3295,6 +3249,29 @@ checks.
   reopen it.
 - Documentation target: [Data contracts](current/data-contracts.md) and the task record.
 
+#### model-baseline-coverage
+
+The baseline checkpoint can only verify when every registered model already has fixtures and checks.
+
+- Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
+- Agent status: CLEAR
+- Execution stage: MODEL
+- Requires: `compact-keys-implementation-audit`
+- Dependencies: The [registered-subset check](current/data-contracts/model-baseline.md) and the
+  registered core contracts. Models that later groups register add their fixtures in those groups.
+- User-visible outcome: `make model-baseline` covers the exchange file journal and reports a key, trait,
+  field ID or permission that two owners define differently.
+- Scope boundary: The missing core fixtures and the checks that compare owners. Exclude the domain
+  models of unfinished groups, the shared-database backfill and the checkpoint itself.
+- Data and artifact paths: `tests/integration/test_model_baseline.py`, its fixtures, and
+  `$DATA_DIR/model-baseline/<run-id>/`.
+- Execution path: Add the exchange journal to the fixture replay, compare common traits, field IDs,
+  references and permissions over the whole registry, and run `make model-baseline`.
+- Acceptance gates: The check fails for a registered owner without a fixture, for a planted trait or
+  field ID conflict, for a reference with another key form, and for a missing permission. The exchange
+  journal round trip is identical in two rebuilds. `make ci` and `make ci-local` pass.
+- Documentation target: [Registered model baseline](current/data-contracts/model-baseline.md).
+
 #### development-model-baseline
 
 Release evaluation needs one integrated rebuild and backfill across the complete registry.
@@ -3302,7 +3279,7 @@ Release evaluation needs one integrated rebuild and backfill across the complete
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
 - Execution stage: MODEL
-- Requires: `internal-surrogate-evaluation`, `compact-keys-implementation-audit`,
+- Requires: `model-baseline-coverage`, `internal-surrogate-evaluation`, `compact-keys-implementation-audit`,
   `space-elt-implementation-audit`, `gdelt-elt-implementation-audit`,
   `microelectronics-elt-implementation-audit`, `roboai-elt-implementation-audit`,
   `distedge-elt-implementation-audit`, `supplier-inquiries-implementation-audit`
@@ -3312,8 +3289,8 @@ Release evaluation needs one integrated rebuild and backfill across the complete
 - Dependencies: The [contract workflow](../guide/schema-first-development.md), registered
   core/domain contracts, reviewed seeds and deterministic fixture data. No live source is needed.
   [Record 0030](records/0030-data-contracts-development-model-baseline.md) prepares the
-  [registered-subset check](current/data-contracts/model-baseline.md); the complete checkpoint
-  also needs fixtures from every registered owner.
+  [registered-subset check](current/data-contracts/model-baseline.md); `model-baseline-coverage`
+  completes its fixtures and cross-owner checks, so this task only verifies.
 - User-visible outcome: One compiled development baseline contains the identity, evidence, human
   verification, supply/measurement, inquiry, source/run, exchange and five domain models together.
   Runtime tasks can use these definitions without introducing another interpretation of a key,
@@ -3325,14 +3302,14 @@ Release evaluation needs one integrated rebuild and backfill across the complete
   `src/kn/db/`, `tests/integration/`, `$DATA_DIR/model-baseline/<run-id>/`.
 - Execution path: Compile the complete registry, load representative fixtures for every model,
   rebuild twice, and compare identifiers, values, review metadata and all contract markers.
-  Extend `make model-baseline` and its fixture-owner coverage as prerequisite models register;
-  the registered-subset run alone does not satisfy this checkpoint.
+  The registered-subset run alone does not satisfy this checkpoint. A defect in one owner's model is
+  fixed in that owner's contract with its own regression.
 - Acceptance gates: Every registered contract compiles and rebuilds as one set. IDs and references,
   typed measurements, multilingual text, verification targets, cursors and exchange keys agree
   across owners. The real SATCOM fixture remains lossless. Two rebuilds preserve deterministic
   model data and human decision provenance; no live fetch or runtime engine is required. Review
   the generated diff as one baseline. Record recovery inputs, the development database backfill
-  and post-rebuild verification in the checkpoint record. `make ci` and `make ci-release` pass.
+  and post-rebuild verification in the checkpoint record. `make ci` and `make ci-local` pass.
   Existing snapshot-shaped SATCOM tables and new canonical tables have explicit ownership and
   non-colliding names/field IDs; original source fields are not silently reinterpreted.
 - Documentation target: [Data contracts](current/data-contracts.md).
@@ -3584,8 +3561,8 @@ scanning whole tables outside the identity schema.
 - User-visible outcome: The cost of each record in a batch stays flat as the batch grows, and no
   reference check scans a table that grows with the registry.
 - Scope boundary: Reference checks of batch loads, and of writes to the other KN schemas. A batch
-  stays atomic, and every reference is still checked before its transaction commits. Key types change
-  in `compact-key-adoption`.
+  stays atomic, and every reference is still checked before its transaction commits. Key types stay
+  as they are.
 - Data and artifact paths: `src/kn/engine/`, `src/kn/identity/`, `src/kn/evidence/`, `src/kn/db/`,
   `tests/integration/`, and the task record.
 - Execution path: Add a failing regression that measures the event queue

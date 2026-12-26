@@ -1,15 +1,15 @@
-"""Every hash in production code has a reviewed role, and every derived key an intended kind."""
+"""Every hash in production code has a reviewed role, and none of them is a key."""
 
 import re
 from pathlib import Path
 
 import pytest
 
-from kn.keys.registry import DIGEST_PATTERN, registry
-from kn.quality.key_derivations import INVENTORY, Allowance, problems, read_inventory
+from kn.keys.registry import DIGEST_PATTERN
+from kn.quality.key_derivations import INVENTORY, problems, read_inventory
 
 ROOT = Path(__file__).parents[2]
-CLAIM = Allowance("content_key", ("claim",))
+VERSION = "version_digest"
 
 
 def tree(tmp_path: Path, source: str, module: str = "sample.py") -> Path:
@@ -48,18 +48,18 @@ def test_the_reviewed_inventory_describes_the_code() -> None:
 def test_a_new_hash_needs_an_entry(tmp_path: Path, source: str) -> None:
     root = tree(tmp_path, source)
     assert problems(root, {}) == ["kn.sample:key: 1 hash(es), 0 inventory entry(ies)"]
-    assert problems(root, {"kn.sample:key": (CLAIM,)}) == []
+    assert problems(root, {"kn.sample:key": (VERSION,)}) == []
 
 
 def test_a_second_hash_in_a_reviewed_function_needs_its_own_entry(tmp_path: Path) -> None:
     source = "from hashlib import sha256\ndef key(v): return sha256(v), sha256(b'x')\n"
-    found = problems(tree(tmp_path, source), {"kn.sample:key": (CLAIM,)})
+    found = problems(tree(tmp_path, source), {"kn.sample:key": (VERSION,)})
     assert found == ["kn.sample:key: 2 hash(es), 1 inventory entry(ies)"]
 
 
 def test_an_entry_without_a_hash_is_stale(tmp_path: Path) -> None:
     root = tree(tmp_path, "def key(v): return v\n")
-    found = problems(root, {"kn.sample:key": (CLAIM,)})
+    found = problems(root, {"kn.sample:key": (VERSION,)})
     assert found == ["kn.sample:key: 0 hash(es), 1 inventory entry(ies)"]
 
 
@@ -69,19 +69,16 @@ def test_a_read_digest_is_not_a_derivation(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    ("entry", "hint"),
+    ("role", "hint"),
     [
-        (Allowance("key"), "registered role"),
-        (Allowance("content_key"), "intended kinds"),
-        (Allowance("version_digest", ("claim",)), "intended kinds"),
-        (Allowance("content_key", ("invented",)), "KN key registry"),
+        ("key", "registered role"),
+        ("content_key", "never as a hash"),
+        ("operation_key", "never as a hash"),
     ],
 )
-def test_an_entry_states_a_role_and_known_kinds(
-    tmp_path: Path, entry: Allowance, hint: str
-) -> None:
+def test_no_entry_can_allow_a_hash_to_be_a_key(tmp_path: Path, role: str, hint: str) -> None:
     root = tree(tmp_path, "from hashlib import sha256\ndef key(v): return sha256(v)\n")
-    (found,) = problems(root, {"kn.sample:key": (entry,)})
+    (found,) = problems(root, {"kn.sample:key": (role,)})
     assert hint in found
 
 
@@ -106,18 +103,3 @@ def test_the_static_source_schema_uses_the_shared_digest_form() -> None:
     copies = re.findall(r'"pattern": "(\^\[0-9a-f\]\{64\}[^"]*)"', text)
     assert len(copies) == 2
     assert {item.replace("(?!\\\\n)", "") for item in copies} == {DIGEST_PATTERN}
-
-
-def test_every_intended_kind_of_a_stored_key_has_a_producer_or_waits_for_one() -> None:
-    """The kinds that no code derives yet are named, so a forgotten producer shows here."""
-    derived = {
-        kind
-        for items in read_inventory(ROOT / INVENTORY).values()
-        for item in items
-        for kind in item.kinds
-    }
-    own = {kind.label for kind in registry().kinds if kind.owner == "kn-event-horizon"}
-    waiting = own - derived
-    # A staged fetch and a scan are cited by name today, and no producer writes space observations.
-    assert {"stagedfetch", "booksource"} <= waiting
-    assert len(waiting - {"stagedfetch", "booksource"}) == 13

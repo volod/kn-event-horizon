@@ -22,6 +22,7 @@ from kn.db.platform import (
 )
 from kn.db.statements import ResetRole, SetRole
 from kn.db.verification import verify_privileges, verify_registered_tables, verify_structure
+from kn.keys.registry import KN_REGISTRY_SHA256
 
 MIGRATIONS = Path(__file__).parent / "migrations"
 # The baseline reads the deployment set from here; tests supply a fixture registry.
@@ -29,12 +30,14 @@ CONTRACTS_ATTRIBUTE = "contracts"
 __all__ = [
     "CONTRACTS_ATTRIBUTE",
     "MIGRATION_SCHEMA",
+    "KeyRegistryChanged",
     "deployment",
     "governed_migrations",
     "record_installed",
     "upgrade",
     "verify",
     "verify_contracts",
+    "verify_key_registry",
 ]
 
 
@@ -125,6 +128,31 @@ def verify_contracts(connection: Connection, contracts: Sequence[Contract] | Non
     verify_registered_tables(connection, deployed)
 
 
+class KeyRegistryChanged(ValueError):
+    """The stored keys were derived under another snapshot of the key registry."""
+
+
+def verify_key_registry(connection: Connection) -> None:
+    """Refuse a database whose keys another registry snapshot derived.
+
+    A rebuild derives every key again, so it would replace the keys that journals and packages
+    cite with others. A database from before the marker held a snapshot has nothing to compare.
+    """
+    marker = marker_table()
+    inspector = sa.inspect(connection)
+    if not inspector.has_table(marker.name, schema=marker.schema):
+        return
+    columns = {item["name"] for item in inspector.get_columns(marker.name, schema=marker.schema)}
+    if marker.c.key_registry_digest.name not in columns:
+        return
+    installed: set[str] = set(connection.scalars(sa.select(marker.c.key_registry_digest)))
+    if installed - {KN_REGISTRY_SHA256}:
+        raise KeyRegistryChanged(
+            "the database was built under another key registry snapshot; restore that snapshot, or"
+            " reset the development database"
+        )
+
+
 def record_installed(
     connection: Connection, contracts: Sequence[Contract], *, marker_schema: str | None = None
 ) -> None:
@@ -141,6 +169,7 @@ def _contract_marker(contract: Contract) -> dict[str, str]:
         "contract_id": contract.contract_id,
         "version": contract.version,
         "digest": contract.digest,
+        "key_registry_digest": KN_REGISTRY_SHA256,
         "storage_schema": contract.schema,
         "managed_tables_json": canonical([table.name for table in contract.tables]),
     }

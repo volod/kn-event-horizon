@@ -3,6 +3,7 @@
   "additionalProperties": false,
   "properties": {
     "claim_key": {
+      "pattern": "^(?:claim-211[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "evidence.selection_outcomes.claim_key",
@@ -55,6 +56,7 @@
       }
     },
     "fact_key": {
+      "pattern": "^(?:fact-217[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "evidence.selection_outcomes.fact_key",
@@ -68,6 +70,7 @@
       }
     },
     "fact_version_id": {
+      "pattern": "^(?:factversion-218[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "evidence.selection_outcomes.fact_version_id",
@@ -109,6 +112,7 @@
       }
     },
     "outcome_id": {
+      "pattern": "^(?:outcome-219[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "evidence.selection_outcomes.outcome_id",

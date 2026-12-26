@@ -68,6 +68,7 @@
           "description": "lifecycle_events: event id.",
           "logicalType": "string",
           "name": "event_id",
+          "physicalType": "bytea",
           "primaryKey": true,
           "required": true
         },
@@ -112,6 +113,7 @@
           "description": "lifecycle_events: previous.",
           "logicalType": "string",
           "name": "previous",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": false
         },
@@ -565,6 +567,7 @@
           "description": "objects: kn id.",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -640,6 +643,7 @@
           "description": "objects: anchor record id.",
           "logicalType": "string",
           "name": "anchor_record_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -671,6 +675,7 @@
           "description": "objects: mint event.",
           "logicalType": "string",
           "name": "mint_event",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -702,6 +707,7 @@
           "description": "objects: current redirect.",
           "logicalType": "string",
           "name": "current_redirect",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -733,6 +739,7 @@
           "description": "Lifecycle event defining the current object revision.",
           "logicalType": "string",
           "name": "revision_event",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         }
@@ -820,6 +827,7 @@
           "description": "source_records: record id.",
           "logicalType": "string",
           "name": "record_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -947,6 +955,7 @@
           "description": "source_versions: version id.",
           "logicalType": "string",
           "name": "version_id",
+          "physicalType": "bytea",
           "primaryKey": true,
           "required": true
         },
@@ -981,6 +990,7 @@
           "description": "source_versions: record id.",
           "logicalType": "string",
           "name": "record_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -1019,6 +1029,7 @@
           "description": "source_versions: content digest.",
           "logicalType": "string",
           "name": "content_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -1105,6 +1116,7 @@
           "description": "source_versions: fetch id.",
           "logicalType": "string",
           "name": "fetch_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -1125,6 +1137,7 @@
           "description": "source_versions: archive record id.",
           "logicalType": "string",
           "name": "archive_record_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -1144,6 +1157,7 @@
           "description": "source_versions: code digest.",
           "logicalType": "string",
           "name": "code_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         }
@@ -1205,6 +1219,7 @@
           "description": "identifiers: identifier id.",
           "logicalType": "string",
           "name": "identifier_id",
+          "physicalType": "bytea",
           "primaryKey": true,
           "required": true
         },
@@ -1236,6 +1251,7 @@
           "description": "identifiers: kn id.",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -1419,6 +1435,7 @@
           "description": "attributes: attribute id.",
           "logicalType": "string",
           "name": "attribute_id",
+          "physicalType": "bytea",
           "primaryKey": true,
           "required": true
         },
@@ -1450,6 +1467,7 @@
           "description": "attributes: kn id.",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -1527,6 +1545,7 @@
           "description": "attributes: profile digest.",
           "logicalType": "string",
           "name": "profile_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -1623,6 +1642,7 @@
           "description": "links: link id.",
           "logicalType": "string",
           "name": "link_id",
+          "physicalType": "bytea",
           "primaryKey": true,
           "required": true
         },
@@ -1657,6 +1677,7 @@
           "description": "links: record id.",
           "logicalType": "string",
           "name": "record_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -1688,6 +1709,7 @@
           "description": "links: kn id.",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -1756,6 +1778,7 @@
           "description": "links: profile digest.",
           "logicalType": "string",
           "name": "profile_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": false
         },
@@ -1800,6 +1823,7 @@
           "description": "links: match id.",
           "logicalType": "string",
           "name": "match_id",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": false
         },
@@ -1850,6 +1874,7 @@
           "description": "links: ended event.",
           "logicalType": "string",
           "name": "ended_event",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": false
         }
@@ -1910,6 +1935,7 @@
           "description": "matches: match id.",
           "logicalType": "string",
           "name": "match_id",
+          "physicalType": "bytea",
           "primaryKey": true,
           "required": true
         },
@@ -1944,6 +1970,7 @@
           "description": "matches: record id.",
           "logicalType": "string",
           "name": "record_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -1963,6 +1990,7 @@
           "description": "matches: profile digest.",
           "logicalType": "string",
           "name": "profile_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -2062,6 +2090,7 @@
           "description": "matches: selected.",
           "logicalType": "string",
           "name": "selected",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -2149,6 +2178,7 @@
           "description": "change_sets: change set id.",
           "logicalType": "string",
           "name": "change_set_id",
+          "physicalType": "bytea",
           "primaryKey": true,
           "required": true
         },
@@ -2180,6 +2210,7 @@
           "description": "change_sets: version id.",
           "logicalType": "string",
           "name": "version_id",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -2271,6 +2302,7 @@
           "description": "redirects: kn id.",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -2302,6 +2334,7 @@
           "description": "redirects: successor.",
           "logicalType": "string",
           "name": "successor",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         }

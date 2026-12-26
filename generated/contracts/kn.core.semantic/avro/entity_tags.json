@@ -30,7 +30,12 @@
       },
       "kn.fieldId": "semantic.entity_tags.entity_id",
       "name": "entity_id",
-      "type": "string"
+      "type": {
+        "name": "kn_id",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -117,7 +122,7 @@
       ]
     }
   ],
-  "kn.contractDigest": "df9f6ac527221eb98e41ce7ade8f56898c3dbce6e3144b6620ad022ba7422c15",
+  "kn.contractDigest": "76746915c4208d62a099b7fc737232a2caf815ddf3e751a42191d7df8bdefb7f",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

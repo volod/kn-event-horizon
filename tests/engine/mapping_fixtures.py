@@ -6,6 +6,7 @@ from typing import Any
 from kn.archive.model import BatchKey, Metadata, Retention
 from kn.engine.mapping.model import Context
 from kn.engine.mapping.rules import MappingRules, compile_mapping
+from tests.sample_keys import archive_id
 
 SOURCE = "space:fixture-snapshot"
 FETCHED = datetime(2026, 5, 1, 12, tzinfo=UTC)
@@ -84,8 +85,8 @@ def capture(number: int = 1) -> Metadata:
     return Metadata(
         key="response",
         batch=BatchKey(domain="space", source_id=SOURCE, run_id="run-1", batch_id="snapshot"),
-        record_id=f"urn:uuid:00000000-0000-4000-8000-{number:012d}",
-        fetch_id=f"urn:uuid:00000000-0000-4000-9000-{number:012d}",
+        record_id=archive_id(f"record-{number}"),
+        fetch_id=archive_id(number),
         origin_uri="https://fixture.localhost/records",
         fetched_at=FETCHED,
         kind="response",

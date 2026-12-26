@@ -32,6 +32,7 @@ from tests.interchange.inventree.import_support import (  # noqa: F401
     signature,
     stage_instance,
 )
+from tests.sample_keys import sample_key
 
 pytestmark = pytest.mark.inventree
 VARIABLES = ("URL", "CA_FILE", "TOKEN_FILE")
@@ -166,7 +167,7 @@ def test_the_live_instance_confirms_a_missing_object(
     run(instance_profile, caplog)
     first = current_ledger(instance_profile).bindings[0]
     provenance = Provenance(
-        "a" * 64, "https://example.com/plan", first.bound_at, "owner_private", "1"
+        sample_key("claim"), "https://example.com/plan", first.bound_at, "owner_private", "1"
     )
     part = next(row for row in claims(import_engine) if row["field_id"] == "variant.part")
     gone = Binding(

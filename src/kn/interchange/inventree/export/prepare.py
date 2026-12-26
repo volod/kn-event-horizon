@@ -38,7 +38,7 @@ from kn.interchange.inventree.release import load_release
 from kn.interchange.inventree.session import Connection, probe
 from kn.interchange.inventree.snapshots import compare
 from kn.interchange.ledger.errors import LedgerError
-from kn.interchange.ledger.keys import digest
+from kn.interchange.ledger.keys import plan_reference
 from kn.interchange.ledger.model import Binding, FieldOwner, Provenance, Receipt
 from kn.interchange.load import load
 from kn.interchange.model import InterchangeContract
@@ -210,7 +210,8 @@ def _session(
     at: datetime,
     contract: InterchangeContract,
 ) -> Session:
-    provenance = Provenance(digest({"plan": plan_id}), f"{url}/api/", at, _RIGHTS, _VERSION)
+    cited = plan_reference(instance_id, plan_id)
+    provenance = Provenance(cited, f"{url}/api/", at, _RIGHTS, _VERSION)
     return Session(data_dir, instance_id, contract, provenance)
 
 

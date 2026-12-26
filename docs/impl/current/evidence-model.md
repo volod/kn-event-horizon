@@ -89,19 +89,17 @@ condition reports the refusal as `DictionaryError` "would round", and the mappin
 `value_invalid`. `exact` checks the integer digits before quantizing, so any oversized number is a
 `ValueError`, never a decimal signal.
 
-Keys are the shared `content_version` digest of the identifying columns. Recording times are
-first-seen columns outside the key, so rerunning the same raw record with the same code yields the
-same evidence ID and claim key. Any change to code digest, locator, source version, conditions or
-value gives a new key. A tracked set claim also binds its `source_item_key` in the claim key.
-A null `revision_kind` is omitted from the claim key, so existing keys stay unchanged; an
-explicit `correction` or `scheduled` value is part of the key. Scalar claim keys and record
-review target hashes retain their original format. The item key is
-available as a field review target. A confirmation is keyed by claim, source version and fetch.
-Claim writes register the claim
-identity in `claim_evidence_status`. Its status defaults to `available`. A
-[retention sweep](ingestion-engine.md#capture-retention) marks the identity
-`evidence_tombstoned`. Predecessors and confirmations reference that identity, which survives
-even when a rebuild has no payload for the withdrawn claim.
+Keys come from the [registered recipe](data-contracts/keys.md#key-registry) of the row's kind, which
+names the identifying columns. Recording times are first-seen columns outside the key, so rerunning
+the same raw record with the same code yields the same evidence ID and claim key. Any change to code
+digest, locator, source version, conditions or value gives a new key. A tracked set claim also binds
+its `source_item_key` in the claim key. A null `revision_kind` is omitted from the claim key; an
+explicit `correction` or `scheduled` value is part of the key. The item key is available as a field
+review target. A confirmation is keyed by claim, source version and fetch. Claim writes register the
+claim identity in `claim_evidence_status`. Its status defaults to `available`. A
+[retention sweep](ingestion-engine.md#capture-retention) marks the identity `evidence_tombstoned`.
+Predecessors and confirmations reference that identity, which survives even when a rebuild has no
+payload for the withdrawn claim.
 
 ## Idempotent writes
 
@@ -502,12 +500,12 @@ use it to replace or revoke a decision, or consume all conflicting heads with `s
 decisions on a target stay in its original domain log. Same-reviewer/request-ID retries preserve
 the original event; cross-domain request-ID reuse fails.
 
-The CLI obtains the principal from the local OS account. It requires private operator-owned
-storage and explicit `yes` on `/dev/tty`, displaying the escaped reviewed values and the exact
-request, scope and version before application. Neither source data nor flags can supply a reviewer.
-An agent or redirected stdin cannot approve a human decision. Unavailable or declined local
-approval returns `E_REVIEW_AUTH`; invalid input returns `E_INPUT`, and SQL failures return
-`E_DATABASE`. Listing and replay do not create human acceptance.
+The CLI obtains the principal from the local OS account. It requires private operator-owned storage
+and explicit `yes` on `/dev/tty`, displaying the escaped reviewed values and the exact request,
+scope and version before application. Neither source data nor flags can supply a reviewer. An agent
+or redirected stdin cannot approve a human decision. Unavailable or declined local approval returns
+`E_REVIEW_AUTH`; invalid input returns `E_INPUT`, a key of another form returns `E_KEY_FORM`, and
+SQL failures return `E_DATABASE`. Listing and replay do not create human acceptance.
 
 Fact decisions append a shared decision and an evidence `review_decisions` row. A selected existing
 claim ranks `owner_entered` through `kn.review.selection.accepted_reviews(applied_events)`;

@@ -1,13 +1,18 @@
 """Package import refuses a forbidden licence and another contract version before use."""
 
 import hashlib
+import json
+from bisect import bisect_left
+from datetime import datetime
 from pathlib import Path
 
 import pytest
 
 from kn.contracts.exports import artifact_json
 from kn.contracts.model import canonical
+from kn.evidence.model import Evidence
 from kn.evidence.ranking import RankTable
+from kn.interchange.claim_reference import locator
 from kn.interchange.errors import InterchangeError
 from kn.interchange.export.query import _provenance
 from kn.interchange.import_identity import load_profiles
@@ -20,8 +25,17 @@ from kn.interchange.model import CONTRACT_VERSION, EXCLUSION_REASONS, Interchang
 from kn.interchange.package_files import LOSS_NAME, MANIFEST_NAME, zip_members
 from kn.quality.project_root import discover_project_root
 from kn.supply.contract import supply_contract
-from tests.interchange.builders import FETCHED, ORG, PART, attribute, not_stated, stated
+from tests.interchange.builders import (
+    FETCHED,
+    ORG,
+    PART,
+    attribute,
+    examples,
+    not_stated,
+    stated,
+)
 from tests.interchange.supply_package import PRODUCER, supply_package
+from tests.sample_keys import archive_id, sample_key
 from tests.supply.fixtures import PART as SUPPLY_PART
 
 _DIGEST = "a" * 64
@@ -33,16 +47,17 @@ def test_interchange_package_source_ranks_as_first_party() -> None:
 
 
 def test_export_reads_claim_key_and_version_from_the_locator() -> None:
-    claim_key = "a" * 64
+    claim_key = sample_key("claim")
     evidence = {
         "fetched_at": FETCHED,
-        "locator": f"claim:{claim_key}/fixture-1/permitted",
+        "locator": f"claim:other/{claim_key}/fixture-1/permitted",
         "origin_uri": "urn:kn:supply:manufacturer_parts",
         "rights": "owner_private",
     }
-    claim = {"claim_key": "b" * 64, "source_version_id": "version-event"}
+    claim = {"claim_key": sample_key("claim", "own"), "source_version_id": "version-event"}
     found = _provenance(claim, evidence)
     assert found["claim_key"] == claim_key
+    assert found["producer_instance_id"] == "other"
     assert found["record_version"] == "fixture-1"
     assert found["licence"] == "owner_private"
 
@@ -56,8 +71,8 @@ def test_not_stated_field_is_omitted_from_the_plan() -> None:
         load_profiles(),
         package_producer=PRODUCER,
         same_producer=True,
-        record_id=_DIGEST,
-        fetch_id=_DIGEST,
+        record_id=archive_id("record"),
+        fetch_id=archive_id("fetch"),
         inactive=frozenset(),
         known=lambda *_: False,
     )
@@ -220,3 +235,75 @@ def _at_version(
 def _archive(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("KN_RAW_ARCHIVE_DIR", str(tmp_path / "archive"))
     monkeypatch.setenv("KN_RAW_INDEX_DIR", str(tmp_path / "index"))
+
+
+def _provenance_with(**changes: str) -> dict[str, object]:
+    record = examples(load(discover_project_root()))["object-manufacturer-part.json"][1]
+    record = json.loads(json.dumps(record))
+    for field in record["fields"]:
+        if "provenance" in field:
+            field["provenance"].update(changes)
+    return record
+
+
+@pytest.mark.parametrize(
+    ("changes", "rule"),
+    [
+        ({"fetched_at": "1969-12-31T23:59:59Z"}, "key.day"),
+        ({"fetched_at": "2149-06-07T00:00:00Z"}, "key.day"),
+        ({"origin_uri": "https://example.com/" + "a" * 70_000}, "key.size"),
+    ],
+)
+def test_a_provenance_that_derives_no_key_is_refused_before_anything_is_stored(
+    changes: dict[str, str], rule: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """An archived package that has no evidence key would stop every later rebuild."""
+    archive = tmp_path / "archive"
+    monkeypatch.setenv("KN_RAW_ARCHIVE_DIR", str(archive))
+    path = tmp_path / "package.zip"
+    path.write_bytes(_sealed(_provenance_with(**changes)))
+    with pytest.raises(InterchangeError) as refused:
+        import_package(path, tmp_path / "data")
+    assert {item.rule for item in refused.value.diagnostics} == {rule}
+    assert not archive.exists() and not (tmp_path / "data").exists()
+
+
+@pytest.mark.parametrize("at", ["1970-01-01T00:00:00Z", "2149-06-06T23:59:59Z"])
+def test_the_first_and_last_day_of_a_key_are_accepted(at: str) -> None:
+    contract = load(discover_project_root())
+    assert open_package(_sealed(_provenance_with(fetched_at=at)), contract).records
+
+
+@pytest.mark.parametrize("letter", ["a", "\u0444"])
+def test_the_longest_accepted_provenance_has_an_evidence_key(letter: str) -> None:
+    contract = load(discover_project_root())
+    prefix = "https://example.com/"
+    width = len(json.dumps(letter)) - 2
+
+    def accepted(count: int) -> bool:
+        payload = _sealed(_provenance_with(origin_uri=prefix + letter * count))
+        try:
+            return bool(open_package(payload, contract).records)
+        except InterchangeError:
+            return False
+
+    count = bisect_left(range(66_000 // width), True, key=lambda count: not accepted(count)) - 1
+    assert count * width > 60_000
+    (record,) = open_package(
+        _sealed(_provenance_with(origin_uri=prefix + letter * count)), contract
+    ).records
+    stated = record["fields"][0]["provenance"]
+    longest = Evidence(
+        source_id=PACKAGE_SOURCE_ID,
+        fetch_id=archive_id("fetch"),
+        archive_record_id=archive_id("record"),
+        origin_uri=stated["origin_uri"],
+        fetched_at=datetime.fromisoformat(stated["fetched_at"]),
+        locator_kind="json_pointer",
+        locator=locator(stated),
+        rights="owner_private",
+        code_digest="a" * 64,
+        contract_digest="a" * 64,
+        recorded_at=datetime.fromisoformat(stated["fetched_at"]),
+    )
+    assert longest.key.startswith("evidence-")

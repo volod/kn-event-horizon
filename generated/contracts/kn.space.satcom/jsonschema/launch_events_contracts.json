@@ -116,6 +116,7 @@
       }
     },
     "import_id": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
         "fieldId": "space.satcom.launch_events_contracts.import_id",

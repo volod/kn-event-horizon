@@ -119,6 +119,33 @@ def test_citations_capture_conflict_and_rebuild(
     assert Archive.configured().verify()["status"] == "verified"
 
 
+@pytest.mark.parametrize("captured", ["1969-12-31T23:59:59Z", "0026-01-05T08:00:00Z"])
+def test_a_capture_time_without_a_key_quarantines_its_row_only(
+    engine: sa.Engine,
+    profile: ProfileFile,
+    caplog: pytest.LogCaptureFixture,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    captured: str,
+) -> None:
+    monkeypatch.setattr(runner, "deployed_contracts", policy_contract)
+    monkeypatch.setattr("kn.engine.curated.runner.deployed_contracts", policy_contract)
+    monkeypatch.setattr(operations, "engine_from_env", lambda: engine)
+    filename = tmp_path / "domains/space/curation/observations.json"
+    payload = json.loads(filename.read_text(encoding="ascii"))
+    payload["records"][0]["captured_at"] = captured
+    filename.write_text(json.dumps(payload), encoding="ascii")
+
+    result = invoke(profile, caplog)
+    assert result["status"] == "partial"
+    assert result["quality"]["rules"] == {"citation_invalid": 1, "citation_missing": 2}
+    before = _fact_state(engine)
+    assert before["claims"]
+    assert invoke(profile, caplog)["status"] == "not_modified"
+    assert main(["--json", "db", "rebuild"]) == 0
+    assert _fact_state(engine) == before
+
+
 def _assert_claims_and_review(
     engine: sa.Engine, original: dict[str, list[dict[str, Any]]], caplog: pytest.LogCaptureFixture
 ) -> None:

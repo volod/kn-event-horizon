@@ -233,7 +233,7 @@ def _rows(connection: sa.Connection) -> dict[str, list[tuple[object, ...]]]:
     assert {"id": "B", "label": "", "height": "0"} in cells
     satcom = connection.execute(
         sa.text(
-            "SELECT import_id, table_name, row_number, cells_json FROM space.satcom_rows "
+            "SELECT encode(import_id, 'hex'), table_name, row_number, cells_json FROM space.satcom_rows "
             "ORDER BY import_id, table_name, row_number"
         )
     )

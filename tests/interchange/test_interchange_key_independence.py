@@ -37,6 +37,7 @@ from kn.review import model
 from tests.interchange.builders import OFFER, ORG, OTHER_PART, PART, SUCCESSOR
 from tests.interchange.inventree.test_write_export import _plan
 from tests.key_schemes import SCHEMES, keys_from
+from tests.sample_keys import archive_id, sample_key
 
 EARLY = "2026-01-15T00:00:00Z"
 LATE = "2026-06-01T00:00:00Z"
@@ -62,7 +63,8 @@ def _reading(name: str, field_id: str, value: object, at: str, **extra: Any) -> 
     missing = value.reason if isinstance(value, Missing) else None
     stated = value is not None and missing is None
     provenance = {
-        "claim_key": model.digest(name),
+        "claim_key": sample_key("claim", model.digest(name)),
+        "producer_instance_id": "other",
         "fetched_at": at,
         "licence": "permitted",
         "origin_uri": "https://example.invalid/1",
@@ -464,7 +466,8 @@ def _stock(
         "change": "emptied" if value is None else "added",
         "field_id": field_id,
         "provenance": {
-            "claim_key": model.digest(name),
+            "claim_key": sample_key("claim", model.digest(name)),
+            "producer_instance_id": "other",
             "fetched_at": at,
             "licence": "permitted",
             "origin_uri": origin,
@@ -495,8 +498,8 @@ def _loaded(records: list[dict[str, Any]]) -> list[tuple[object, str]]:
         load_profiles(),
         package_producer="other",
         same_producer=False,
-        record_id=model.digest("record"),
-        fetch_id=model.digest("fetch"),
+        record_id=archive_id("record"),
+        fetch_id=archive_id("fetch"),
         inactive=frozenset(),
         known=lambda *_: True,
     )

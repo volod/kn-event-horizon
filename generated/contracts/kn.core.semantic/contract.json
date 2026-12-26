@@ -1087,6 +1087,7 @@
           "description": "Checked publication checksum",
           "logicalType": "string",
           "name": "source_sha256",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": false
         },
@@ -1525,6 +1526,7 @@
           "description": "KN object reference resolved by caller",
           "logicalType": "string",
           "name": "entity_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },

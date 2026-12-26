@@ -12,7 +12,12 @@
       },
       "kn.fieldId": "identity.source_records.record_id",
       "name": "record_id",
-      "type": "string"
+      "type": {
+        "name": "srcrecord",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -52,7 +57,7 @@
       ]
     }
   ],
-  "kn.contractDigest": "3585135875a00f87eb115405d170fb87535a68ab4aca72a8a86ab6e03b9a01ff",
+  "kn.contractDigest": "62962b0b9108dfe587beb68aa1c495d50f36516a9aa9c81eb2f701e2fbe15ae5",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

@@ -8,6 +8,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
+from kn.review.model import digest
 from kn.supply.declarations import (
     ComplianceDeclaration,
     LifecycleDeclaration,
@@ -42,6 +43,7 @@ from kn.supply.observations import (
 from kn.supply.parameters import Reading, observe
 from kn.supply.rows import Observed, Provenance
 from kn.supply.store import SupplyRow
+from tests.sample_keys import sample_key
 
 ROOT = Path(__file__).resolve().parents[2]
 T0 = datetime(2026, 12, 1, 9, 30, tzinfo=UTC)
@@ -73,8 +75,8 @@ def provenance(
     return Provenance.model_validate(
         {
             "source_id": source,
-            "source_version_id": version,
-            "evidence_id": f"evidence:{version}",
+            "source_version_id": digest(version),
+            "evidence_id": sample_key("evidence", version),
             "assertion_type": assertion,
             "observed_at": at,
             "recorded_at": at + timedelta(minutes=5),

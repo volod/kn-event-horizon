@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "contract_digest": "f8fc4fa106afe0bcf02e9ce39758d65c25ea3b040a1496071a5eb65886a23080",
+    "contract_digest": "25817ad5f7b8430b17ec992f04ee4571f150dd505b841009a9e3aeac08af98f9",
     "contract_version": "1.0.0",
     "decimal_encoding": "exact base-10 strings"
   },
@@ -12,6 +12,9 @@
       "type": "keyword"
     },
     "digest": {
+      "type": "keyword"
+    },
+    "key_registry_digest": {
       "type": "keyword"
     },
     "managed_tables_json": {

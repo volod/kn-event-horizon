@@ -65,6 +65,7 @@
               ],
               "method": "btree",
               "name": "bindings_active_subject_idx",
+              "nullsNotDistinct": true,
               "unique": true,
               "whereNull": "ended_at"
             }
@@ -95,6 +96,7 @@
           "description": "Deterministic binding id",
           "logicalType": "string",
           "name": "binding_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -188,11 +190,12 @@
               }
             }
           ],
-          "description": "Subject KN ID; empty when the binding is a parameter template",
+          "description": "Subject KN ID; null when the binding is a parameter template",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
-          "required": true
+          "required": false
         },
         {
           "customProperties": [
@@ -292,6 +295,7 @@
           "description": "KN ID the binding redirects to",
           "logicalType": "string",
           "name": "redirect_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -354,6 +358,7 @@
           "description": "SHA-256 claim key cited by this row",
           "logicalType": "string",
           "name": "claim_key",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -620,6 +625,7 @@
           "description": "Binding that holds this field",
           "logicalType": "string",
           "name": "binding_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -713,6 +719,7 @@
           "description": "SHA-256 of the base value",
           "logicalType": "string",
           "name": "base_hash",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -767,6 +774,7 @@
           "description": "SHA-256 of the KN value",
           "logicalType": "string",
           "name": "kn_hash",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -821,6 +829,7 @@
           "description": "SHA-256 of the counterpart value",
           "logicalType": "string",
           "name": "counterpart_hash",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -913,6 +922,7 @@
           "description": "Deterministic plan id",
           "logicalType": "string",
           "name": "plan_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -935,6 +945,7 @@
           "description": "Resumable plan key",
           "logicalType": "string",
           "name": "idempotency_key",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -1035,6 +1046,7 @@
           "description": "Interchange contract digest",
           "logicalType": "string",
           "name": "contract_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -1084,6 +1096,7 @@
           "description": "SHA-256 claim key cited by this row",
           "logicalType": "string",
           "name": "claim_key",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -1206,6 +1219,7 @@
           "description": "Resumable operation key",
           "logicalType": "string",
           "name": "idempotency_key",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -1240,6 +1254,7 @@
           "description": "Plan that contains this action",
           "logicalType": "string",
           "name": "plan_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -1274,6 +1289,7 @@
           "description": "Binding this action addresses",
           "logicalType": "string",
           "name": "binding_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -1401,6 +1417,7 @@
           "description": "Hash before the action",
           "logicalType": "string",
           "name": "before_hash",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -1433,6 +1450,7 @@
           "description": "Hash the action proposes",
           "logicalType": "string",
           "name": "after_hash",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         }
@@ -1502,6 +1520,7 @@
           "description": "Deterministic approval id",
           "logicalType": "string",
           "name": "approval_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -1536,6 +1555,7 @@
           "description": "Plan this decision covers",
           "logicalType": "string",
           "name": "plan_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -1630,6 +1650,7 @@
           "description": "Digest of the exact plan content",
           "logicalType": "string",
           "name": "target_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -1679,6 +1700,7 @@
           "description": "SHA-256 claim key cited by this row",
           "logicalType": "string",
           "name": "claim_key",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -1812,6 +1834,7 @@
           "description": "Deterministic conflict id",
           "logicalType": "string",
           "name": "conflict_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -1869,6 +1892,7 @@
           "description": "Binding this conflict cites",
           "logicalType": "string",
           "name": "binding_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -1903,6 +1927,7 @@
           "description": "Second binding of a duplicate-binding conflict",
           "logicalType": "string",
           "name": "other_binding_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -1939,11 +1964,12 @@
               }
             }
           ],
-          "description": "KN ID named by the conflict",
+          "description": "KN ID named by the conflict; null for a parameter template",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
-          "required": true
+          "required": false
         },
         {
           "customProperties": [
@@ -2078,6 +2104,7 @@
           "description": "Plan that recorded the conflict",
           "logicalType": "string",
           "name": "plan_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -2144,6 +2171,7 @@
           "description": "SHA-256 claim key cited by this row",
           "logicalType": "string",
           "name": "claim_key",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -2329,6 +2357,7 @@
           "description": "Deterministic receipt id",
           "logicalType": "string",
           "name": "receipt_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -2363,6 +2392,7 @@
           "description": "Operation key this receipt closes",
           "logicalType": "string",
           "name": "idempotency_key",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -2397,6 +2427,7 @@
           "description": "Plan the operation belongs to",
           "logicalType": "string",
           "name": "plan_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -2431,6 +2462,7 @@
           "description": "Approval that authorized the plan",
           "logicalType": "string",
           "name": "approval_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -2465,6 +2497,7 @@
           "description": "Binding the receipt addresses",
           "logicalType": "string",
           "name": "binding_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -2499,6 +2532,7 @@
           "description": "Conflict cited by a conflict outcome",
           "logicalType": "string",
           "name": "conflict_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -2516,11 +2550,12 @@
               }
             }
           ],
-          "description": "Subject KN ID at receipt time; empty for a parameter template",
+          "description": "Subject KN ID at receipt time; null for a parameter template",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
-          "required": true
+          "required": false
         },
         {
           "customProperties": [
@@ -2744,6 +2779,7 @@
           "description": "SHA-256 of the base value",
           "logicalType": "string",
           "name": "base_hash",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -2798,6 +2834,7 @@
           "description": "SHA-256 of the KN value",
           "logicalType": "string",
           "name": "kn_hash",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -2852,6 +2889,7 @@
           "description": "SHA-256 of the counterpart value",
           "logicalType": "string",
           "name": "counterpart_hash",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -2906,6 +2944,7 @@
           "description": "SHA-256 of the written value",
           "logicalType": "string",
           "name": "written_hash",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": false
         },
@@ -2960,6 +2999,7 @@
           "description": "SHA-256 of the read-back value",
           "logicalType": "string",
           "name": "read_back_hash",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": false
         },
@@ -3050,6 +3090,7 @@
           "description": "Interchange contract digest",
           "logicalType": "string",
           "name": "contract_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -3076,6 +3117,7 @@
           "description": "SHA-256 claim key cited by this row",
           "logicalType": "string",
           "name": "claim_key",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -3148,6 +3190,7 @@
           "description": "Digest of a referenced review",
           "logicalType": "string",
           "name": "verification_ref",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": false
         },

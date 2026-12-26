@@ -132,6 +132,7 @@
     "proposal_sha256": {
       "anyOf": [
         {
+          "pattern": "^[0-9a-f]{64}$",
           "type": "string",
           "x-kn": {
             "fieldId": "system.source_catalogue.proposal_sha256",

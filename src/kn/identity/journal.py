@@ -15,6 +15,7 @@ from kn.identity.events import Event, event
 from kn.identity.model import Mint, SourceKey
 from kn.identity.state import PENDING_MATCH, ChangedRows, State, record_key, replay
 from kn.instants import utc
+from kn.keys.forms import key_form_error
 from kn.review.journal import _sync_directory
 from kn.review.model import Instant
 
@@ -36,7 +37,10 @@ def _load(stream: BinaryIO) -> State:
         for line in stream:
             if not line.endswith(b"\n"):
                 raise ValueError("incomplete identity journal; restore before appending")
-            yield Event.model_validate_json(line)
+            try:
+                yield Event.model_validate_json(line)
+            except ValueError as error:
+                raise key_form_error(error) or error from None
 
     return replay(entries())
 

@@ -68,6 +68,7 @@
           ],
           "logicalType": "string",
           "name": "import_id",
+          "physicalType": "bytea",
           "primaryKey": true,
           "required": true
         },
@@ -116,6 +117,7 @@
           ],
           "logicalType": "string",
           "name": "contract_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -147,6 +149,7 @@
           ],
           "logicalType": "string",
           "name": "archive_record_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         }
@@ -222,6 +225,7 @@
           ],
           "logicalType": "string",
           "name": "import_id",
+          "physicalType": "bytea",
           "primaryKey": true,
           "required": true
         },
@@ -258,6 +262,7 @@
           ],
           "logicalType": "string",
           "name": "sha256",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -345,6 +350,7 @@
           ],
           "logicalType": "string",
           "name": "import_id",
+          "physicalType": "bytea",
           "primaryKey": true,
           "required": true
         },

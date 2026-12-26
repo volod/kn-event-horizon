@@ -12,15 +12,16 @@ from pydantic import model_validator
 from kn.evidence.records import CLAIM_REFERENCE, Record
 from kn.evidence.vocabulary import TranslationMethod
 from kn.i18n.data import SelectedText, SourceText, TextVariant, select_text
-from kn.keys.registry import Digest
+from kn.keys.typed import ClaimKey
 from kn.review.model import Instant, Text
 
 
 class Translation(Record):
     TABLE: ClassVar[str] = "text_translations"
     KEY: ClassVar[str] = "translation_id"
+    LABEL: ClassVar[str] = "translation"
 
-    claim_key: Digest
+    claim_key: ClaimKey
     language: Text
     text: Text
     method: TranslationMethod

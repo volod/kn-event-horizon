@@ -12,7 +12,12 @@
       },
       "kn.fieldId": "interchange.bindings.binding_id",
       "name": "binding_id",
-      "type": "string"
+      "type": {
+        "name": "xbinding",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -59,6 +64,7 @@
       "type": "string"
     },
     {
+      "default": null,
       "kn.extensions": {
         "fieldId": "interchange.bindings.kn_id",
         "key": {
@@ -68,7 +74,15 @@
       },
       "kn.fieldId": "interchange.bindings.kn_id",
       "name": "kn_id",
-      "type": "string"
+      "type": [
+        "null",
+        {
+          "name": "kn_id",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        }
+      ]
     },
     {
       "kn.extensions": {
@@ -136,7 +150,7 @@
       "name": "redirect_kn_id",
       "type": [
         "null",
-        "string"
+        "kn.key.kn_id"
       ]
     },
     {
@@ -185,7 +199,32 @@
       },
       "kn.fieldId": "interchange.bindings.claim_key",
       "name": "claim_key",
-      "type": "string"
+      "type": [
+        {
+          "name": "claim",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        },
+        {
+          "name": "srcrecord",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        },
+        {
+          "name": "xobject",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        },
+        {
+          "name": "xplan",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        }
+      ]
     },
     {
       "kn.extensions": {
@@ -223,7 +262,7 @@
       "type": "string"
     }
   ],
-  "kn.contractDigest": "a4484d3045a68840c03c1b18da88b5d7bab560102102c55b72ffd5217d8f217f",
+  "kn.contractDigest": "45894fa6885b90e5e2b889108ed6842a9d7bfc1b5763f4b2cc503401303f2495",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {
@@ -274,6 +313,7 @@
         ],
         "method": "btree",
         "name": "bindings_active_subject_idx",
+        "nullsNotDistinct": true,
         "unique": true,
         "whereNull": "ended_at"
       }

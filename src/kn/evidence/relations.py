@@ -4,17 +4,18 @@ from typing import Any, ClassVar, Self
 
 from pydantic import Field, JsonValue, model_validator
 
+from kn.contracts.row_keys import row_key
 from kn.evidence.records import Record, Time, json_object, time_columns, validity
 from kn.evidence.vocabulary import CloseReason, RelationReviewState
 from kn.identity.model import KnId
-from kn.keys.registry import Digest
-from kn.review.model import Instant, Text, digest
-from kn.review.targets import content_version
+from kn.keys.typed import AssertionKey, ClaimKey
+from kn.review.model import Instant, Text
 
 
 class RelationAssertion(Record):
     TABLE: ClassVar[str] = "relation_assertions"
     KEY: ClassVar[str] = "assertion_id"
+    LABEL: ClassVar[str] = "assertion"
     FIRST_SEEN: ClassVar[frozenset[str]] = frozenset({"opened_at"})
     MUTABLE: ClassVar[frozenset[str]] = frozenset(
         {"review_state", "decision_ref", "closed_at", "close_reason"}
@@ -28,7 +29,7 @@ class RelationAssertion(Record):
     valid_to: Time | None = None
     review_state: RelationReviewState = "unreviewed"
     decision_ref: Text | None = None
-    opened_by: Digest
+    opened_by: ClaimKey
     opened_at: Instant
     closed_at: Instant | None = None
     close_reason: CloseReason | None = None
@@ -45,7 +46,9 @@ class RelationAssertion(Record):
     @property
     def relation_key(self) -> str:
         """Two active assertions with this key would be duplicates."""
-        return content_version(
+        return row_key(
+            self.contract(),
+            "relation",
             {
                 "subject_kn_id": self.subject_kn_id,
                 "relation_type": self.relation_type,
@@ -53,12 +56,8 @@ class RelationAssertion(Record):
                 "qualifiers_json": json_object(self.qualifiers),
                 **time_columns("valid_from", self.valid_from),
                 **time_columns("valid_to", self.valid_to),
-            }
+            },
         )
-
-    @property
-    def key(self) -> str:
-        return digest([self.relation_key, self.opened_by])
 
     def columns(self) -> dict[str, Any]:
         return {
@@ -84,8 +83,8 @@ class RelationSupport(Record):
     TABLE: ClassVar[str] = "relation_supports"
     KEY: ClassVar[str] = "assertion_id"
 
-    assertion_id: Digest
-    claim_key: Digest
+    assertion_id: AssertionKey
+    claim_key: ClaimKey
     recorded_at: Instant
 
     def columns(self) -> dict[str, Any]:

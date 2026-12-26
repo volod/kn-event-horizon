@@ -14,7 +14,7 @@ from kn.books.rights import export_evidence, export_proposals, named_audience, r
 from kn.evidence.lineage import evidence_view
 from kn.evidence.model import Claim, Evidence
 from kn.evidence.ranking import Audience, Context, assess
-from kn.review.model import digest
+from kn.identity.model import SourceKey
 from kn.semantic.seeds import reviewed_snapshot
 from kn.semantic.skos import export_scheme
 from tests.books.export_rights import BookCase, Exported, audience_for, check_export
@@ -32,7 +32,7 @@ def book_claim(case: BookCase, kn_id: str = SUBJECT) -> Claim:
     return claim(
         kn_id=kn_id,
         source_id=case.source_id,
-        record_id=digest([case.source_id, "page-claim"]),
+        record_id=SourceKey(source=case.source_id, key="page-claim").record_id,
         evidence=Evidence.model_validate(row),
         observed_at=row["fetched_at"],
         recorded_at=row["recorded_at"],

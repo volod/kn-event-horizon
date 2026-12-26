@@ -7,6 +7,7 @@ from typing import Any
 
 from kn.contracts.diagnostics import ContractError, Location
 from kn.contracts.field_exports import DATE_PATTERN, TIMESTAMP_PATTERN
+from kn.contracts.model import canonical
 from kn.contracts.sqlalchemy import INTEGER_MAX, INTEGER_MIN, PARTIAL_DATE
 from kn.evidence.model import _redacted
 from kn.evidence.records import NUMBER_INTEGER_DIGITS, NUMBER_SCALE, exact
@@ -14,13 +15,17 @@ from kn.identity.model import uuid7
 from kn.instants import utc
 from kn.interchange.errors import problem
 from kn.interchange.model import FieldSpec
-from kn.keys.forms import KN_ID_PATTERN
-from kn.keys.registry import DIGEST_TEXT
+from kn.keys.forms import KN_ID_PATTERN, KeyFormError
+from kn.keys.registry import DIGEST_TEXT, in_key_range
+from kn.keys.typed import CLAIM_FORM
 
 _PARTIAL = re.compile(PARTIAL_DATE)
 _COMPLETE = re.compile(DATE_PATTERN)
 _INSTANT = re.compile(TIMESTAMP_PATTERN)
 _KN_ID = re.compile(KN_ID_PATTERN)
+# kn-ontology derives a key from at most 65,536 bytes. The parts of an evidence key that a package
+# does not state need less than the rest.
+_MAX_PROVENANCE_BYTES = 64_000
 _CONDITION = re.compile(r"^[a-z][a-z0-9_]*$")
 
 
@@ -67,13 +72,38 @@ def origin_problems(value: object, path: Location) -> list[ContractError]:
     return []
 
 
+def claim_key_problem(path: Location) -> ContractError:
+    error = KeyFormError(CLAIM_FORM)
+    return problem(path, error.code, error.hint)
+
+
 def provenance_problems(value: dict[str, Any], path: Location) -> list[ContractError]:
     found = origin_problems(value.get("origin_uri"), (*path, "origin_uri"))
     found.extend(instant_problems(value.get("fetched_at"), (*path, "fetched_at")))
     claim = value.get("claim_key")
-    if not isinstance(claim, str) or DIGEST_TEXT.fullmatch(claim) is None:
-        found.append(problem((*path, "claim_key"), "provenance", "use a SHA-256 claim key"))
-    return found
+    if not isinstance(claim, str) or not CLAIM_FORM.accepts(claim):
+        found.append(claim_key_problem((*path, "claim_key")))
+    return found or key_problems(value, path)
+
+
+def key_problems(value: dict[str, Any], path: Location) -> list[ContractError]:
+    """Refuse a provenance whose evidence would have no key.
+
+    The import derives that key after it has archived the package, and a rebuild derives it again,
+    so such a package would stop every later rebuild.
+    """
+    fetched = datetime.fromisoformat(value["fetched_at"])
+    if not in_key_range(fetched):
+        hint = "use a capture time from 1970-01-01 to 2149-06-06"
+        return [problem((*path, "fetched_at"), "key.day", hint)]
+    # The locator repeats the licence that the rights state.
+    licence = str(value.get("licence"))
+    stated = [value["origin_uri"], licence, licence]
+    stated += [str(value.get(name)) for name in ("producer_instance_id", "record_version")]
+    if len(canonical(stated).encode("ascii")) > _MAX_PROVENANCE_BYTES:
+        hint = "shorten the origin URI, the record version and the licence"
+        return [problem(path, "key.size", hint)]
+    return []
 
 
 def verification_problems(

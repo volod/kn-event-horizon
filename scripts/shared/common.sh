@@ -193,9 +193,17 @@ kn_db_running() {
   [ -n "$(kn_compose ps --status running --quiet "$KN_DB_SERVICE" 2>/dev/null)" ]
 }
 
+# kn_db_in_use: whether another client is connected, such as a test run that shares the database.
+kn_db_in_use() {
+  local clients
+  clients="$(kn_db_psql -At -c "SELECT count(*) FROM pg_stat_activity
+    WHERE backend_type = 'client backend' AND pid <> pg_backend_pid()" 2>/dev/null)" || return 1
+  [ "${clients:-0}" -gt 0 ]
+}
+
 # kn_with_test_database COMMAND...: run COMMAND against the test database. A database that is not
 # running is started for the run and stopped when it ends, also after a failure or an interrupt.
-# A database that was already running is left running.
+# A database that was already running, or that another run uses by then, is left running.
 kn_with_test_database() {
   local status=0
   if kn_db_running; then
@@ -212,6 +220,10 @@ kn_with_test_database() {
     status=1
   fi
   trap - INT TERM
+  if kn_db_in_use; then
+    echo "Another run uses the database, so it stays up; stop it later with make db-down."
+    return "$status"
+  fi
   kn_db_down >/dev/null 2>&1 || echo "WARNING: could not stop the database; run make db-down" >&2
   echo "Stopped the database that this run started."
   return "$status"

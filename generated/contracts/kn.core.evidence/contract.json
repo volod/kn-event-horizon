@@ -98,6 +98,7 @@
           "description": "SHA-256 of the canonical provenance content",
           "logicalType": "string",
           "name": "evidence_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -140,6 +141,7 @@
           "description": "Fetch run that retrieved the bytes",
           "logicalType": "string",
           "name": "fetch_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -160,6 +162,7 @@
           "description": "Raw archive record; null only for review decisions and curated entries",
           "logicalType": "string",
           "name": "archive_record_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -279,6 +282,7 @@
           "description": "SHA-256 of the parser or mapping code",
           "logicalType": "string",
           "name": "code_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -298,6 +302,7 @@
           "description": "Digest of the contract the parser applied",
           "logicalType": "string",
           "name": "contract_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -429,6 +434,7 @@
           "description": "Stable claim key, including claims whose payload cannot be rebuilt",
           "logicalType": "string",
           "name": "claim_key",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -452,6 +458,7 @@
           "description": "Source record identity",
           "logicalType": "string",
           "name": "record_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -472,6 +479,7 @@
           "description": "Source record version that made the claim",
           "logicalType": "string",
           "name": "source_version_id",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -514,6 +522,7 @@
           "description": "Set member identity when the claim describes a set item",
           "logicalType": "string",
           "name": "source_item_key",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -534,6 +543,7 @@
           "description": "Withdrawn archive record ID when evidence is tombstoned",
           "logicalType": "string",
           "name": "archive_record_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -777,6 +787,7 @@
           "description": "Deterministic SHA-256 of the claim content and its evidence",
           "logicalType": "string",
           "name": "claim_key",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -797,6 +808,7 @@
           "description": "KN ID of the object the claim is about",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -839,6 +851,7 @@
           "description": "Stable SHA-256 key of a tracked set member, null for scalar claims",
           "logicalType": "string",
           "name": "source_item_key",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -898,6 +911,7 @@
           "description": "Identity source record that stated the value",
           "logicalType": "string",
           "name": "record_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -918,6 +932,7 @@
           "description": "Identity source record version that stated the value",
           "logicalType": "string",
           "name": "source_version_id",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -938,6 +953,7 @@
           "description": "Identity change set that produced the claim, when tracked",
           "logicalType": "string",
           "name": "change_set_id",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": false
         },
@@ -994,6 +1010,7 @@
           "description": "Earlier claim of the same record and field",
           "logicalType": "string",
           "name": "supersedes",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -1067,6 +1084,7 @@
           "description": "Evidence that carries the full provenance",
           "logicalType": "string",
           "name": "evidence_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -1090,6 +1108,7 @@
           "description": "Fetch ID of the evidence",
           "logicalType": "string",
           "name": "fetch_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -1250,6 +1269,7 @@
           "description": "KN ID of a referenced object",
           "logicalType": "string",
           "name": "value_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -1628,6 +1648,7 @@
           "description": "SHA-256 of the claim key, source version and fetch",
           "logicalType": "string",
           "name": "confirmation_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -1662,6 +1683,7 @@
           "description": "Unchanged claim that was observed again",
           "logicalType": "string",
           "name": "claim_key",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -1682,6 +1704,7 @@
           "description": "Source record version that repeated the value",
           "logicalType": "string",
           "name": "source_version_id",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -1716,6 +1739,7 @@
           "description": "Evidence of the re-observation",
           "logicalType": "string",
           "name": "evidence_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -1739,6 +1763,7 @@
           "description": "Fetch ID of the re-observation",
           "logicalType": "string",
           "name": "fetch_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -1829,6 +1854,7 @@
           "description": "SHA-256 of the object, text, language and claim",
           "logicalType": "string",
           "name": "alias_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -1849,6 +1875,7 @@
           "description": "Object the alias weakly identifies",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -1947,6 +1974,7 @@
           "description": "Claim that states the alias",
           "logicalType": "string",
           "name": "claim_key",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -2024,6 +2052,7 @@
           "description": "SHA-256 of the claim, language, text and provenance",
           "logicalType": "string",
           "name": "translation_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -2058,6 +2087,7 @@
           "description": "Text claim whose original stays unchanged",
           "logicalType": "string",
           "name": "claim_key",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -2250,6 +2280,7 @@
           "description": "SHA-256 of the relation key and the claim that opened it",
           "logicalType": "string",
           "name": "assertion_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -2273,6 +2304,7 @@
           "description": "SHA-256 of subject, type, object, qualifiers and validity",
           "logicalType": "string",
           "name": "relation_key",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -2293,6 +2325,7 @@
           "description": "Subject object",
           "logicalType": "string",
           "name": "subject_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -2332,6 +2365,7 @@
           "description": "Object at the other endpoint",
           "logicalType": "string",
           "name": "object_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -2500,6 +2534,7 @@
           "description": "Claim that first asserted the relation",
           "logicalType": "string",
           "name": "opened_by",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -2605,6 +2640,7 @@
           "description": "Supported relation assertion",
           "logicalType": "string",
           "name": "assertion_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -2639,6 +2675,7 @@
           "description": "Claim that supports the assertion",
           "logicalType": "string",
           "name": "claim_key",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -2778,6 +2815,7 @@
           "description": "SHA-256 of the fact key, selection content and knowledge start",
           "logicalType": "string",
           "name": "fact_version_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -2801,6 +2839,7 @@
           "description": "SHA-256 of object, field, conditions and audience",
           "logicalType": "string",
           "name": "fact_key",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -2821,6 +2860,7 @@
           "description": "Object of the fact; a survivor after merges",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -2904,6 +2944,7 @@
           "description": "Selected claim; null when unresolved",
           "logicalType": "string",
           "name": "claim_key",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -2967,6 +3008,7 @@
           "description": "SHA-256 of the canonical update policy",
           "logicalType": "string",
           "name": "policy_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -3117,6 +3159,7 @@
           "description": "Open review item for this version",
           "logicalType": "string",
           "name": "review_item_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -3283,6 +3326,7 @@
           "description": "SHA-256 of the fact version and evaluated claim",
           "logicalType": "string",
           "name": "outcome_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -3306,6 +3350,7 @@
           "description": "Fact whose selection evaluated the claim",
           "logicalType": "string",
           "name": "fact_key",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -3340,6 +3385,7 @@
           "description": "Evaluated claim",
           "logicalType": "string",
           "name": "claim_key",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -3374,6 +3420,7 @@
           "description": "Fact version current after the evaluation",
           "logicalType": "string",
           "name": "fact_version_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -3518,6 +3565,7 @@
           "description": "SHA-256 of the kind, subject and sorted candidates",
           "logicalType": "string",
           "name": "item_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -3565,6 +3613,7 @@
           "description": "Object under review, when the item has one",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -3607,6 +3656,7 @@
           "description": "Fact under review, when the item has one",
           "logicalType": "string",
           "name": "fact_key",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -3743,6 +3793,7 @@
           "description": "SHA-256 of the canonical decision event",
           "logicalType": "string",
           "name": "decision_id",
+          "physicalType": "bytea",
           "primaryKey": true,
           "required": true
         },
@@ -3777,6 +3828,7 @@
           "description": "Decided review item",
           "logicalType": "string",
           "name": "item_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -3834,6 +3886,7 @@
           "description": "Claim selected by a select decision",
           "logicalType": "string",
           "name": "selected_claim_key",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -3865,6 +3918,7 @@
           "description": "Earlier decision this one supersedes",
           "logicalType": "string",
           "name": "predecessor",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": false
         },
@@ -3943,6 +3997,7 @@
           "description": "Shared human verification decision, when the decision also verifies",
           "logicalType": "string",
           "name": "human_verification_decision_id",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": false
         },

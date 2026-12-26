@@ -139,11 +139,11 @@ access:
     capture_hosts: [operator-a.example]
 ```
 
-Each row provides an HTTP(S) citation URI, an ISO 8601 capture time with an explicit offset at
-or before ingestion, and a curator handle. Missing or invalid citation fields quarantine that
-row as `citation_missing` or `citation_invalid`. A citation with user information or a secret
-parameter in its query or fragment fails as `payload_invalid` before archiving. The record key
-identifies one statement across snapshots. Give independent statements distinct keys and use the
+Each row provides an HTTP(S) citation URI, an ISO 8601 capture time with an explicit offset from
+1970-01-01, at or before ingestion, and a curator handle. Missing or invalid citation fields
+quarantine that row as `citation_missing` or `citation_invalid`. A citation with user information or
+a secret parameter in its query or fragment fails as `payload_invalid` before archiving. The record
+key identifies one statement across snapshots. Give independent statements distinct keys and use the
 domain's identity mapping to link them to the same object. They go through the usual mapping and
 quality rules. Where a field has an update policy, equal-rank conflicting values reach
 `kn review list` through canonical selection.

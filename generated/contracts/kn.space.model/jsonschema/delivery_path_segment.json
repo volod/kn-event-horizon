@@ -36,6 +36,7 @@
     "claim_id": {
       "anyOf": [
         {
+          "pattern": "^(?:claim-211[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
           "type": "string",
           "x-kn": {
             "fieldId": "space.delivery_path_segment.claim_id",
@@ -80,6 +81,7 @@
       }
     },
     "evidence_id": {
+      "pattern": "^(?:evidence-210[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "space.delivery_path_segment.evidence_id",
@@ -210,6 +212,7 @@
       }
     },
     "segment_id": {
+      "pattern": "^(?:pathsegment-267[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "space.delivery_path_segment.segment_id",
@@ -231,6 +234,7 @@
       }
     },
     "source_version_id": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
         "fieldId": "space.delivery_path_segment.source_version_id",

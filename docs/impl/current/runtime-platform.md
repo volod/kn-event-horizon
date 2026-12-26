@@ -185,8 +185,8 @@ image's default version and the manifest. The tests change nothing on a database
 | Task | `make ci-task` | Static checks and affected tests selected by changed inputs ([Task tests](#task-tests)) |
 | Merge and GitHub Actions | `make ci` or `make ci-github` | Static checks and all lightweight unit tests |
 | Optional development run | `make ci-dev` | `make ci` and ordinary integration tests |
-| Group or escalation | `make ci-local` | `make ci`, ordinary transaction checks, `make test-history` and Jena SKOS, with a [recorded pass](#full-suite) |
-| Release | `make ci-release` | Group checks followed by the remaining heavy tests and the seeded local InvenTree gate |
+| Escalation | `make ci-local` | `make ci`, ordinary transaction checks, `make test-history` and Jena SKOS, with a [recorded pass](#full-suite) |
+| Group audit and release | `make ci-release` | Group checks, or their [recorded pass](#full-suite) for the same content, then the remaining heavy tests and the seeded local InvenTree gate, [together](#shared-runs) when memory allows it |
 
 GitHub Actions runs only lightweight unit tests: no test there needs a service endpoint, large
 memory, or a long run time. Its workflow has the `quality` job alone, which runs `make ci-github`
@@ -315,8 +315,26 @@ compares SQL projections and durable input bytes. See
 `make ci-local` records the time and the tested content digest of its pass in
 `$DATA_DIR/cache/full-suite.json`. The file stays outside Git, so each computer has its own pass and
 a missing one only means another run. Input changes during the run prevent recording.
-`make plan-status` and `make plan-task` report whether the pass covers the current inputs. Group
-audits and changes to shared persistence require a pass. There is no periodic task counter.
+`make plan-status` and `make plan-task` report whether the pass covers the current inputs. Changes
+to shared persistence require a pass, and group audits require `make ci-release`. Both that gate and
+`make ci-task` call `tests/task_gate.py`, which reuses a pass that covers the content and then repeats
+only the static checks. The heavy and adapter tests of `make ci-release` always run. There is no
+periodic task counter.
+
+### Shared runs
+
+`tests/shared_runs.py` runs `release-heavy` and `test-inventree` at the same time when the computer
+has at least 24 GiB of memory in total and each run would have room for one heavy worker, its
+controller and the reserve. Otherwise it runs them in turn and stops at the first failure. Together,
+each run writes `$DATA_DIR/test-runs/shared/<target>.log`, every run finishes, and one failure fails
+the gate.
+
+`PYTEST_SHARE=<percent>` gives a run its part. `tests/worker_sizing.py` then takes that part of the
+CPUs, free memory, connections and lock table. The heavy tests get 75 and the InvenTree gate, which
+is one process, 25. On the 16-CPU, 30 GiB development host the stage took 4.5 minutes together and
+about 6.3 minutes in turn. Equal halves left the heavy tests 3 workers and saved nothing. A run with
+a share refuses `serial` tests, because the lock that keeps them alone belongs to one run. A run
+that started the database leaves it running while another client is connected, and says so.
 
 ### Weak computers
 

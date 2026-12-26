@@ -19,6 +19,8 @@ from kn.identity.lineage_records import records
 from kn.identity.model import Attribute, Identifier, Link, Match, uuid7
 from kn.identity.queries import participants
 from kn.identity.state import Holding, State
+from kn.keys.forms import KeyFormError
+from kn.keys.typed import KN_ID_FORM
 
 KN_PREFIX = "kn:"
 QUALIFIER = ":"
@@ -31,6 +33,8 @@ def target(state: State, reference: str) -> str:
     if reference.startswith(KN_PREFIX):
         state.resolve(uuid7(reference))
         return reference
+    if QUALIFIER not in reference:
+        raise KeyFormError(KN_ID_FORM)
     owners = {
         holding.kn_id
         for index, character in enumerate(reference)

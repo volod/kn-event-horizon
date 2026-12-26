@@ -28,7 +28,23 @@
       },
       "kn.fieldId": "system.governance.installed_contracts.digest",
       "name": "digest",
-      "type": "string"
+      "type": {
+        "name": "sha256",
+        "namespace": "kn.key",
+        "size": 32,
+        "type": "fixed"
+      }
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "system.governance.installed_contracts.key_registry_digest",
+        "key": {
+          "role": "integrity_digest"
+        }
+      },
+      "kn.fieldId": "system.governance.installed_contracts.key_registry_digest",
+      "name": "key_registry_digest",
+      "type": "kn.key.sha256"
     },
     {
       "kn.extensions": {
@@ -51,7 +67,7 @@
       "type": "string"
     }
   ],
-  "kn.contractDigest": "f8fc4fa106afe0bcf02e9ce39758d65c25ea3b040a1496071a5eb65886a23080",
+  "kn.contractDigest": "25817ad5f7b8430b17ec992f04ee4571f150dd505b841009a9e3aeac08af98f9",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {
@@ -61,6 +77,7 @@
         "system.governance.installed_contracts.contract_id",
         "system.governance.installed_contracts.version",
         "system.governance.installed_contracts.digest",
+        "system.governance.installed_contracts.key_registry_digest",
         "system.governance.installed_contracts.storage_schema",
         "system.governance.installed_contracts.managed_tables_json"
       ],

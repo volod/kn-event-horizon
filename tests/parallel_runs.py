@@ -29,11 +29,14 @@ from tests.worker_sizing import (
     HEAVY,
     INTEGRATION,
     UNIT,
+    WHOLE,
     Load,
     Sizing,
     host_resources,
     override_from,
     selects_heavy,
+    share_from,
+    shared,
     shortage,
     size_workers,
 )
@@ -144,7 +147,7 @@ def run_load(database: bool, markexpr: str) -> Load:
 def pytest_xdist_auto_num_workers(config: pytest.Config) -> int:
     # pytest-xdist asks before pytest_configure runs.
     base = _base_database()
-    resources = host_resources(*server_capacity(base))
+    resources = shared(host_resources(*server_capacity(base)), share_from(os.environ))
     load = run_load(base is not None, config.getoption("markexpr", "") or "")
     override = override_from(os.environ)
     problem = shortage(resources, load, override=override)
@@ -180,6 +183,10 @@ def pytest_sessionstart(session: pytest.Session) -> None:
 
 @pytest.hookimpl(trylast=True)
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    serial = [item for item in items if item.get_closest_marker(SERIAL_MARKER) is not None]
+    if serial and share_from(os.environ) < WHOLE:
+        # The lock below orders the tests of one run only.
+        raise pytest.UsageError("serial tests measure time; run them without PYTEST_SHARE")
     # Stable: serial tests keep their order, after every other test.
     items.sort(key=lambda item: item.get_closest_marker(SERIAL_MARKER) is not None)
 

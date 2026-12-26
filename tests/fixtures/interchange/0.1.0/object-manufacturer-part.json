@@ -6,10 +6,11 @@
       "change": "added",
       "field_id": "part.package_code",
       "provenance": {
-        "claim_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "claim_key": "claim-211674ffba148f6a8b42aa7f16a33e86",
         "fetched_at": "2026-01-15T12:00:00Z",
         "licence": "CC0-1.0",
         "origin_uri": "https://example.invalid/parts/lm358",
+        "producer_instance_id": "other-instance",
         "record_version": "1"
       },
       "value": "SOIC-8"
@@ -18,10 +19,11 @@
       "change": "added",
       "field_id": "physical.length",
       "provenance": {
-        "claim_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "claim_key": "claim-211674ffba148f6a8b42aa7f16a33e86",
         "fetched_at": "2026-01-15T12:00:00Z",
         "licence": "CC0-1.0",
         "origin_uri": "https://example.invalid/parts/lm358",
+        "producer_instance_id": "other-instance",
         "record_version": "1"
       },
       "unit": "m",
@@ -35,10 +37,11 @@
       "change": "changed",
       "field_id": "lifecycle.status",
       "provenance": {
-        "claim_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "claim_key": "claim-211674ffba148f6a8b42aa7f16a33e86",
         "fetched_at": "2026-01-15T12:00:00Z",
         "licence": "CC0-1.0",
         "origin_uri": "https://example.invalid/parts/lm358",
+        "producer_instance_id": "other-instance",
         "record_version": "1"
       },
       "value": "nrnd",
@@ -57,10 +60,11 @@
       "change": "unchanged",
       "field_id": "compliance.lead_free",
       "provenance": {
-        "claim_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "claim_key": "claim-211674ffba148f6a8b42aa7f16a33e86",
         "fetched_at": "2026-01-15T12:00:00Z",
         "licence": "CC0-1.0",
         "origin_uri": "https://example.invalid/parts/lm358",
+        "producer_instance_id": "other-instance",
         "record_version": "1"
       },
       "value": true
@@ -70,10 +74,11 @@
       "field_id": "physical.weight",
       "missing_reason": "source_empty",
       "provenance": {
-        "claim_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "claim_key": "claim-211674ffba148f6a8b42aa7f16a33e86",
         "fetched_at": "2026-01-15T12:00:00Z",
         "licence": "CC0-1.0",
         "origin_uri": "https://example.invalid/parts/lm358",
+        "producer_instance_id": "other-instance",
         "record_version": "1"
       }
     },

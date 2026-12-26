@@ -12,7 +12,12 @@
       },
       "kn.fieldId": "supply.trade_declarations.declaration_id",
       "name": "declaration_id",
-      "type": "string"
+      "type": {
+        "name": "trade",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -24,7 +29,12 @@
       },
       "kn.fieldId": "supply.trade_declarations.subject_kn_id",
       "name": "subject_kn_id",
-      "type": "string"
+      "type": {
+        "name": "kn_id",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -161,7 +171,12 @@
       },
       "kn.fieldId": "supply.trade_declarations.source_version_id",
       "name": "source_version_id",
-      "type": "string"
+      "type": {
+        "name": "sha256",
+        "namespace": "kn.key",
+        "size": 32,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -176,7 +191,12 @@
       },
       "kn.fieldId": "supply.trade_declarations.evidence_id",
       "name": "evidence_id",
-      "type": "string"
+      "type": {
+        "name": "evidence",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -204,7 +224,7 @@
       }
     }
   ],
-  "kn.contractDigest": "856f4d5a3fe92d263e6458110bc114e7026ab6ffd493805d39529540f8eb951b",
+  "kn.contractDigest": "22f842b963290a9278b88fbfe934ab3f2433afe3b7db5fd606f488e952740b13",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "evidence": {

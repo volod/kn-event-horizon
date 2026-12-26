@@ -2,7 +2,6 @@
 
 import hashlib
 import logging
-import re
 from collections.abc import Callable
 from pathlib import Path
 
@@ -10,8 +9,9 @@ from kn.archive.files import mkdirs, publish, synced_write
 from kn.contracts.exports import artifact_json
 from kn.contracts.model import canonical
 from kn.evidence.ranking import Audience
+from kn.interchange.claim_reference import PRODUCER_ID
 from kn.interchange.errors import InterchangeError, problem
-from kn.interchange.export.model import Snapshot
+from kn.interchange.export.model import Snapshot, attributed
 from kn.interchange.export.select import select
 from kn.interchange.import_order import refuse_ties
 from kn.interchange.model import (
@@ -33,7 +33,6 @@ from kn.interchange.package_files import (
 from kn.interchange.validate import validate
 
 _LOG = logging.getLogger(__name__)
-_PRODUCER = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
 _GENERATOR = hashlib.sha256(b"kn.interchange.export 0.1.0\n").hexdigest()
 PACKAGE_NAME = "package.zip"
 PARTIAL_NAME = ".package.zip.partial"
@@ -53,7 +52,8 @@ def build_package(
 ) -> bytes:
     """ZIP bytes for one snapshot. The same snapshot and options produce the same bytes."""
     _producer(producer_instance_id)
-    chosen = select(snapshot, contract, audience, watermark=watermark, classes=classes)
+    stated = attributed(snapshot, producer_instance_id)
+    chosen = select(stated, contract, audience, watermark=watermark, classes=classes)
     members = _class_files(chosen.documents)
     loss = {"contract_version": CONTRACT_VERSION, "items": list(chosen.losses)}
     loss_bytes = artifact_json(loss).encode("ascii")
@@ -220,7 +220,7 @@ def _verify_members(frame: PackageFrame, contract: InterchangeContract) -> dict[
 
 
 def _producer(value: str) -> None:
-    if _PRODUCER.fullmatch(value) is None:
+    if PRODUCER_ID.fullmatch(value) is None:
         raise InterchangeError(
             [problem(("producer_instance_id",), "manifest", "use a producer instance id")]
         )

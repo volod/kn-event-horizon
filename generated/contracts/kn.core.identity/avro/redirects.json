@@ -18,7 +18,12 @@
       },
       "kn.fieldId": "identity.redirects.kn_id",
       "name": "kn_id",
-      "type": "string"
+      "type": {
+        "name": "kn_id",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -38,10 +43,10 @@
       },
       "kn.fieldId": "identity.redirects.successor",
       "name": "successor",
-      "type": "string"
+      "type": "kn.key.kn_id"
     }
   ],
-  "kn.contractDigest": "3585135875a00f87eb115405d170fb87535a68ab4aca72a8a86ab6e03b9a01ff",
+  "kn.contractDigest": "62962b0b9108dfe587beb68aa1c495d50f36516a9aa9c81eb2f701e2fbe15ae5",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

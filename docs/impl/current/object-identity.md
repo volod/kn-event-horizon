@@ -39,12 +39,13 @@ file, and the identity and evidence loader privileges on an upgraded database.
 
 `kn identity --data-dir PATH ACTION ...` overrides `DATA_DIR`; relative paths resolve from the
 project root. When using a project's `.env`, load it with `scripts/shared/common.sh` and
-`kn_load_env` before running the CLI. Help, headings, confirmations and diagnostics use English.
-Use `--json` for structured output.
-Success for a mutation returns the full identity event and `decision_id`. Input or transition
-errors report `E_INPUT`, terminal or owner refusals report `E_IDENTITY_AUTH`, and SQL errors report
-`E_DATABASE`. While a source adapter's interrupted match waits for its retry, a mutation reports
-`E_INPUT` before the confirmation prompt and writes no review decision. Rerun the adapter first.
+`kn_load_env` before running the CLI. Help, headings, confirmations and diagnostics use English. Use
+`--json` for structured output. Success for a mutation returns the full identity event and
+`decision_id`. Input or transition errors report `E_INPUT`, a key of
+[another form](data-contracts/keys.md#text-forms-at-each-boundary) reports `E_KEY_FORM`, terminal or
+owner refusals report `E_IDENTITY_AUTH`, and SQL errors report `E_DATABASE`. While a source
+adapter's interrupted match waits for its retry, a mutation reports `E_INPUT` before the
+confirmation prompt and writes no review decision. Rerun the adapter first.
 
 Merge, split and reclassification preserve the original link ID and source record ID while
 changing link ownership. Later claim lineage can follow that source record through the move.
@@ -55,7 +56,8 @@ The original link and every move remain in history.
 `kn lineage REFERENCE [--field FIELD_ID] [--audience NAME] [--permit RIGHTS ...]` traces an object
 or one field to every record and decision behind it. `REFERENCE` is a KN ID or a qualified
 identifier `NAMESPACE:VALUE`, such as `inventree:vl-itree:part:42`; every colon is tried as the
-separator, and an identifier held by more than one object, or by none, reports `E_INPUT`. The
+separator, and an identifier held by more than one object, or by none, reports `E_INPUT`. A
+reference without a colon can only be a malformed KN ID, so it reports `E_KEY_FORM`. The
 command reads the identity journal, resolves the reference before it opens the database, and then
 reads the evidence schema in a PostgreSQL read-only transaction. It also reads
 `$DATA_DIR/exchange/` for outbound receipts. A missing exchange directory leaves that count at
@@ -126,7 +128,7 @@ Pydantic, wire and engine artifacts under `generated/contracts/kn.core.identity/
 | `objects` | KN UUIDv7, entity class, lifecycle state, anchoring source record, mint event, revision event and current single redirect |
 | `identifiers` | Namespace/native value, issuer, authority level, half-open validity and evidence |
 | `attributes` | Original and normalized values, field ID, normalizer, profile digest and evidence |
-| `source_records` | Source-qualified key digest, original source/key and last-seen instant |
+| `source_records` | `srcrecord` key of the source and its key, original source/key and last-seen instant |
 | `source_versions` | Opaque version, content/per-field hashes, source/observed times, fetch/archive references and code digest |
 | `links` | Historical and current record ownership, method, score/probability, profile version/digest, match/decision and closing event |
 | `matches` | Candidate set, features, comparator outcomes/weights, scores/probabilities, selected candidate and decision/profile references |
@@ -295,10 +297,10 @@ and set member. If the evidence tables hold several, the delivery is refused bef
 changes. Each field hash covers the typed value, original value, original unit, conditions and any
 stated times with their precision. A `scheduled` revision kind is part of that hash; `correction`
 and an omitted kind hash alike. An empty statement hashes alike whatever its original text. A set
-member key hashes its normalized typed value and conditions. Original text, unit conversion rule,
-times and locators do not affect member identity. Each set hash binds the ordered list of member
-keys and their reading hashes, so source list order has no effect. Partial versions compare stated
-fields or members with their latest claims:
+member key is a `setitem` key of its normalized typed value and conditions. Original text, unit
+conversion rule, times and locators do not affect member identity. Each set hash binds the ordered
+list of member keys and their reading hashes, so source list order has no effect. Partial versions
+compare stated fields or members with their latest claims:
 
 | Class | Condition | Evidence rows |
 | --- | --- | --- |
@@ -315,16 +317,16 @@ earlier deliveries with their original scalar shape. A dropped member stays in t
 union while another record still supports it. [Canonical selection](evidence-model.md#canonical-selection)
 
 The change set records scalar fields and member-level changes. It is a journal event citing its
-version, which carries the fetch ID, archive record ID and code digest. A set field hash nests its
-member hashes, including an empty list for a stated empty set. Claims cite the version and change
-set. Set claims also store the member as `source_item_key` so retries and confirmations address the
-exact claim.
-A delivery whose content equals the current version without a new source version, or a repeat
-of a recorded source version in another fetch, appends a
-`record_seen` event instead of a version. It advances `last_seen` and confirms the current claims.
-A version that orders before the current one is kept as history: it records its hashes and
-advances `last_seen`, but has no change set, claims or confirmations. A record that stops
-appearing keeps its claims, its `last_seen` stops advancing and nothing is deleted.
+version, which carries the fetch ID, archive record ID and code digest. Events refuse a fetch or
+archive record ID of [another form](data-contracts/keys.md#text-forms-at-each-boundary). A set field
+hash nests its member hashes, including an empty list for a stated empty set. Claims cite the
+version and change set. Set claims also store the member as `source_item_key` so retries and
+confirmations address the exact claim. A delivery whose content equals the current version without a
+new source version, or a repeat of a recorded source version in another fetch, appends a
+`record_seen` event instead of a version. It advances `last_seen` and confirms the current claims. A
+version that orders before the current one is kept as history: it records its hashes and advances
+`last_seen`, but has no change set, claims or confirmations. A record that stops appearing keeps its
+claims, its `last_seen` stops advancing and nothing is deleted.
 
 A record with an active link claims about its owner, following merges and splits; a weak-key
 fragment without one uses its parent record's link. The fragment's `version_recorded` payload

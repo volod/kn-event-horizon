@@ -27,6 +27,7 @@ from tests.identity.tracking_fixtures import (
     price,
     track,
 )
+from tests.sample_keys import archive_id
 
 
 @dataclass(frozen=True)
@@ -86,8 +87,10 @@ def test_the_selected_facts_trace_to_their_archives_and_keep_the_late_version(
     (record,) = (item for item in result["records"] if item["record_id"] == RECORD.record_id)
     versions = {item["version"]: item for item in record["versions"]}
     assert versions["2"]["change_set"] is None
-    assert versions["2"]["archive_record_id"] == "warc:3"
-    assert [item["archive_record_id"] for item in versions["3"]["sightings"]] == ["warc:4"]
+    assert versions["2"]["archive_record_id"] == archive_id("warc:3")
+    assert [item["archive_record_id"] for item in versions["3"]["sightings"]] == [
+        archive_id("warc:4")
+    ]
     assert [row["claim_key"] for row in result["confirmations"]] == [current[PRICE].key]
     assert record["last_seen"] == "2026-04-01T12:00:00Z"
 

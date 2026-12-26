@@ -9,6 +9,7 @@ from typing import Literal, Protocol, Self
 import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 
+from kn.contracts.key_storage import key_form
 from kn.contracts.model import Contract, Field, Table, decimal_text
 from kn.contracts.physical import extensions
 from kn.contracts.sqlalchemy import deployment_metadata
@@ -80,7 +81,10 @@ class Dataset:
                 raise TargetUnavailable(
                     "incompatible", "target key type differs from the registered field"
                 )
-            clauses.append(self.table.c[field.name] == part.native())
+            value = part.native()
+            if (form := key_form(self.table.c[field.name])) is not None:
+                form.check(str(value))
+            clauses.append(self.table.c[field.name] == value)
         query = sa.select(self.table).where(*clauses)
         row = (
             connection.execute(query.with_for_update() if lock else query).mappings().one_or_none()

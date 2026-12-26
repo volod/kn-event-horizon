@@ -39,7 +39,8 @@ checkpoint. A rebuilt ZIP may hold the empty folder entries that `zip -r` and
 vocabulary, so a vocabulary change archives a new capture with a new classification.
 
 An applied snapshot writes page-and-span evidence with the raw capture's fetch and record IDs,
-the book's recorded capture time, and the citation contract digest. The operator queue lists
+the book's recorded capture time, and the citation contract digest. A staged import that has no archive
+fetch cites a `stagedfetch` key of the package's snapshot identity instead. The operator queue lists
 reported relations as open `relation_candidate` items. The candidates name proposal keys in
 `$DATA_DIR/book-import/<domain>/<source-slug>/<archive-run-id>/reconciliation.json`.
 That report also contains the native, unverified scheme, classified rows, their evidence IDs,
@@ -103,7 +104,7 @@ refuses before it commits an archive blob.
 | `history_document` | A document is not a current publication, or its bytes or metadata name another one |
 | `missing_citations`, `citation_document`, `citation_page`, `citation_span`, `citation_marker`, `undeclared_marker` | Citation sidecars that cannot back a locator |
 | `scan_condition_source`, `scan_condition_counts`, `scan_condition_page`, `scan_condition_duplicate`, `scan_condition_gap` | A scan-condition record that disagrees with the manifest or itself |
-| `skos_mismatch`, `member_json`, `member_encoding`, `member_shape` | Members that do not parse or disagree with each other. `member_shape` names the member with a missing field or a page, offset, or count that is not an integer |
+| `skos_mismatch`, `member_json`, `member_encoding`, `member_shape` | Members that do not parse or disagree with each other. `member_shape` names the member with a missing field a page, offset, or count that is not an integer, or a capture time outside 1970-01-01 to 2149-06-06 |
 | `document_count`, `duplicate_proposal` | The document count is outside `quality.expected_volume`, or two proposals share a kind and book ID |
 
 Replay and rebuild verify the retained package again. A capture whose projection no longer

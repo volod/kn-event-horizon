@@ -11,7 +11,7 @@ from tests.conftest import (
     HEAVY_SELECTION,
     UNIT_SELECTION,
 )
-from tests.deploy.make_dry_run import ROOT, pytest_commands
+from tests.deploy.make_dry_run import ROOT, dry_run, pytest_commands
 
 WORKFLOW = yaml.safe_load((ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
 GITHUB_TARGET = "ci-github"
@@ -59,13 +59,11 @@ def test_the_development_gate_adds_the_integration_tests_that_are_not_heavy() ->
 
 def test_group_history_runs_once_and_release_requires_the_local_adapter() -> None:
     assert _pytest_selections("ci-local") == [UNIT_SELECTION, DEV_SELECTION, HEAVY_SELECTION]
-    assert _pytest_selections("ci-release") == [
-        UNIT_SELECTION,
-        DEV_SELECTION,
-        HEAVY_SELECTION,
-        "heavy and not inventree",
-        "inventree",
-    ]
+    release = dry_run("ci-release")
+    assert "tests.task_gate --group" in release
+    assert release.rstrip().endswith("release-heavy=75 test-inventree=25")
+    assert _pytest_selections("release-heavy") == ["heavy and not inventree"]
+    assert _pytest_selections("test-inventree") == ["inventree"]
     assert "--require-runs=live" in pytest_commands("test-inventree")[0]
 
 

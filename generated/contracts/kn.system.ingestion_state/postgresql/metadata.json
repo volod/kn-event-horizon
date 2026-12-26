@@ -1,5 +1,5 @@
 {
-  "contract_digest": "b7fc7c5d60054971f5794b74429d182e49e098c3eeb8dd1c78f53e588abf53cc",
+  "contract_digest": "97a967c1d807c1b853812cace8143c6b14e494359b6b76eb704548a6d327513d",
   "contract_version": "1.0.0",
   "schema": "system",
   "tables": {
@@ -333,6 +333,14 @@
     "source_run_attempts": {
       "checks": [
         {
+          "expression": "(octet_length(system.source_run_attempts.code_sha256) = 32) IS true",
+          "name": "ck_source_run_attempts_code_sha256_key"
+        },
+        {
+          "expression": "(octet_length(system.source_run_attempts.config_sha256) = 32) IS true",
+          "name": "ck_source_run_attempts_config_sha256_key"
+        },
+        {
           "expression": "system.source_run_attempts.mode IN ('fetch', 'replay')",
           "name": "ck_source_run_attempts_mode_enum"
         },
@@ -404,13 +412,13 @@
           "comment": "SHA-256 of the crawler configuration used by this attempt",
           "name": "config_sha256",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "SHA-256 of the code used by this attempt",
           "name": "code_sha256",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "Reviewed reason identifier for accepting incomplete or invalid input as success",
