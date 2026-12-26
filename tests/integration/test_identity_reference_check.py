@@ -1,6 +1,7 @@
 """The rows a submit reads to check its foreign keys, counted instead of timed."""
 
 from collections import Counter
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -54,6 +55,11 @@ def _write_journal(journal: Journal, size: int) -> None:
 
 
 def _submit(connection: Connection, journal: Journal, number: int) -> None:
+    _prepare_submit(connection, journal, number)()
+
+
+def _prepare_submit(connection: Connection, journal: Journal, number: int) -> Callable[[], None]:
+    config = profile()
     incoming = Observation(
         record=SourceKey(source="fixture:submit", key=str(number)),
         version="1",
@@ -61,15 +67,19 @@ def _submit(connection: Connection, journal: Journal, number: int) -> None:
         authoritative=(Key(namespace="lei", issuer="fixture:lei", value=f"{number:020d}"),),
         attributes=(Reading(field_id="organization.name", value=f"Fixture {number}"),),
     )
-    receipt = submit(
-        connection,
-        journal,
-        profile(),
-        incoming,
-        actor="engine:fixture",
-        evidence="archive:fixture",
-    )
-    assert receipt.match.decision == "mint"
+
+    def run() -> None:
+        receipt = submit(
+            connection,
+            journal,
+            config,
+            incoming,
+            actor="engine:fixture",
+            evidence="archive:fixture",
+        )
+        assert receipt.match.decision == "mint"
+
+    return run
 
 
 def _cache_small_plans(connection: Connection, data_dir: Path) -> None:

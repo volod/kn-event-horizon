@@ -42,7 +42,7 @@ include the resulting `uv.lock` change.
 
 ## Quality workflows
 
-`make ci` is the required fast gate. GitHub Actions runs its explicit alias, `make ci-github`, on
+`make ci` is the required merge gate. GitHub Actions runs its explicit alias, `make ci-github`, on
 Python 3.12 and 3.13 after `uv sync --locked --extra dev`. It checks formatting, Ruff rules, mypy,
 complexity, shell scripts, fixture sanitization, Markdown style, documentation links, specification
 and plan integrity, message catalogs, and tests. `make catalog-check` checks interface key coverage
@@ -51,25 +51,61 @@ Ruff also refuses `print()` (`T20`), an `except` that swallows every exception (
 without a time zone (`DTZ`). mypy runs in strict mode; `pyproject.toml` names the third-party
 packages whose untyped functions it accepts.
 
-Tests run in five tiers. See
-[where tests run](../impl/current/runtime-platform.md#where-tests-run).
+Start with a failure that matters to a user. Keep a direct check at the lowest level that can catch
+it. Combine permutations of one rule. Keep separate tests for distinct risks such as a wrong owner
+in the resolver and a second active owner under concurrent SQL writes. Avoid testing helper call
+order without a behavioral reason. Retire a redundant case only after naming the surviving assertion
+and showing that a representative defect still fails it.
 
-- `make ci`, the minimal tier and the GitHub Actions gate: the checks and the lightweight unit
-  tests, in parallel processes. Run it on every change.
-- `make ci-task`, the tier for work on a task: `make ci`, six end-to-end database tests, one for each
-  main path, and the test files that changed since the last commit. `BASE=<revision>` compares with
-  another revision. `make test-task` runs only the database tests of this tier.
-- `make ci-dev`, regular development: `make ci` and the database integration tests that are not
-  `heavy`, against the database from `make db-up`. Run it before pushing a change that touches the
-  database, ingestion, or rebuild. `make test-integration` runs only those integration tests.
-- `make ci-local`, the full suite: `make ci`, every `integration` test that is not `heavy`, and the
-  Jena SKOS check. It records its pass in `docs/impl/full-suite.json`, and `make plan-status` says
-  when the next run is due: at each group audit, and after five finished tasks. A pass holds until a
-  file outside the documentation changes. It meets a plan gate that names CI for a test that needs a
-  service.
-- `make ci-release`, the release gate: `make ci-local` and then the `heavy` tests. Run it before a
-  release and once at the end of a change to the storage design, the contracts or the rebuild.
-  `make test-heavy` runs only the `heavy` tests, and `make test-heavy TESTS=<path>` some of them.
+| When | Required evidence |
+| --- | --- |
+| Editing | The smallest relevant example or regression |
+| Finish a task | `make ci-task` plus named gates and any missing risk-specific checks |
+| Merge | Complete service-free `make ci` on supported Python versions |
+| Group audit | `make ci-local` on the tested inputs and the group's own boundary checks |
+| Release | `make ci-release` plus installation, upgrade, recovery and environment evidence |
+
+### How a task selects tests
+
+`make test-task` runs the tests without the static checks. `make ci-task` adds static checks and
+runs only Markdown, links and plan checks for prose alone. Both compare the working tree with HEAD,
+including staged and untracked files. Use `BASE=<revision>` for an earlier starting point. The
+selection includes any other pending work in that diff.
+
+`src/kn/quality/task_policy.py` maps production paths to unit suites and named transaction cases.
+Paths under `BOUNDARIES` also run the corresponding service-free domain suite. `tests/task_gate.py`
+collects candidate files without starting services. It uses pytest markers after fixture resolution
+to run ordinary changed tests and the required service cases once. Heavy tests in changed files run
+separately. A missing case or a skipped required test fails the gate.
+
+Use the selection as a minimum. Run the actual regression even when its file did not change. For
+persistence, permissions or concurrency, verify the smallest real failure across that boundary.
+Update the map when ownership changes. Unmapped inputs, shared fixtures, deleted tests, migrations,
+shared contracts, journals and an empty diff widen to the group gate. Before an unfinished group
+hands off a result or another group builds on it, run the group gate early. Use the full gate
+directly whenever impact is unclear.
+
+`make ci-local` records a successful run in `docs/impl/full-suite.json`. `make plan-status` reports
+whether the pass covers current inputs. The digest includes new files and configuration templates
+under `docs/`. It excludes prose, owner helpers and the pass file itself. A change to tested inputs
+during the run prevents recording. A task that widens to a covered group run still runs static
+checks. For changed services or environment, run the gate again. Never edit the pass file by hand.
+
+### Group and release checks
+
+`make ci-local` runs `make ci`, all ordinary database tests, `make test-history` and the Jena SKOS
+check. The history deliberately runs alone on small hosts. It imports two synthetic producers,
+interrupts a transaction after a durable append, retries, corrects and clears fields, merges
+identities under review, and checks public output. It compares explicit expected claims, rights,
+decision and lineage with the live projection and two clean rebuilds. The journals and archive must
+stay byte-identical. The remaining boundary tests cover independent sessions, grants, constraints
+and migrations. See [where tests run](../impl/current/runtime-platform.md#where-tests-run).
+
+`make ci-dev` runs `make ci` and ordinary database tests. `make test-integration` runs just those
+database tests. Use `TESTS=<path>` to narrow that command or `make test-heavy`. `make ci-release`
+runs the group gate, remaining heavy checks and the seeded local InvenTree gate once each. Check
+fresh installation, upgrade from the supported predecessor and restore on disposable data before
+signing off a release. Record versions and actual outcomes, including every unresolved skip.
 
 Mark a test `heavy` when one run takes about 10 seconds or more or needs large memory. Judge the
 time in one process (`PYTEST_WORKERS=0`): parallel workers stretch each other's calls, so the
@@ -91,7 +127,11 @@ its own, and the local targets record each run under `$DATA_DIR/test-runs/<run-i
 
 Each test process creates its databases once and shares them between its tests:
 
-- `rebuild_connection` gives a transaction that is rolled back after the test. Use it by default.
+- Use `seeded_connection` for ordinary checks. The worker clones a template with reviewed seeds.
+  Each case gets a new transaction, rolled back on exit. Keep journals and archives under the case's
+  own `tmp_path`.
+- Use `rebuild_connection` to exercise a rebuild, specific contracts or custom input. It also rolls
+  back after each case.
 - `committed_engine` gives the one database of the process for tests that commit, such as CLI runs. The
   test starts with a rebuild, which empties the tables that an earlier test filled.
 - `scratch_database` creates another database. Use it only in a `heavy` test that drops the schemas,
@@ -105,7 +145,10 @@ intact schemas instead of recreating them; mark a test of the rebuild itself `fu
 `make test-inventree` runs the tests marked `inventree` against the seeded InvenTree test stack,
 which it starts and stops like the database
 ([InvenTree instance setup](inventree-instance.md#test-runs)). Those tests are also `integration`
-and `heavy`, and they skip in the other tiers.
+and `heavy`. Mapping cases use scripted responses. The task gate adds this stack for compatibility,
+authentication and write paths in `LOCAL_ADAPTERS`. Run it at adapter group acceptance too. Missing
+or skipped required cases fail. Follow the
+[release verification rules](inventree-instance.md#test-runs) for the real installation.
 
 The local tiers leave the services as they found them: a database that is not running is started
 for the run and stopped when it ends, also after a failure or Ctrl-C; one started with
@@ -122,6 +165,39 @@ project infrastructure. `make coverage` measures the unit and database integrati
 without the `heavy` ones, and requires 90%. It uses the database like the local tiers.
 `make quality-report` reports files over the 250-line soft limit without turning cohesion into a
 numeric failure.
+
+### A work count test fails
+
+The identity write checks use worker-local counts. Their timing log is diagnostic, so they can run
+on a worker alongside tests in other processes. Keep the entire failure of
+`tests/integration/test_identity_write_scale.py` in the task record. Do not raise a limit or retry
+until green.
+
+1. Identify the failed check. The heavy check compares warm submits. Its log includes one ordinary
+   warm submit per size with wall and client CPU time for context. The regular check also plants
+   faults. If a plant reports no growth, check the measurement and the plant before investigating
+   the write. The plant counts are the reads above an ordinary submit of that size.
+2. For growth, start with the named small and large submits and their phases. Compare the other
+   samples within each size. For `rows`, `scans` or `blocks`, inspect the listed relations and SQL
+   inventory, including foreign key checks. An unchanged query can scan more rows. Check the plan
+   and old row versions, especially of `projection_checkpoint`. Up to twice the blocks is allowed
+   for index depth. A decrease alone is expected with a cheaper plan.
+3. For `steps` or `elements`, inspect the named functions or collections. Check for lazy
+   initialization and differences between the proxy and the real collection. Native serialization of
+   guarded state or another connection means the measurement cannot cover that operation. Inspect
+   its traceback. A missing warm cache means the sample was not a warm write. For `file_bytes`,
+   trace reads on the submitting thread, starting with the journal. Linux `/proc/thread-self/io`
+   counts other descriptors too. Missing proc access or no available `sys.monitoring` slot is an
+   instrumentation failure.
+4. Reproduce once in isolation using
+   `make test-integration TESTS=tests/integration/test_identity_write_scale.py PYTEST_WORKERS=0` or,
+   for the heavy check,
+   `make test-heavy TESTS="tests/integration/test_identity_write_scale.py -rP"`. Verify the
+   operation on ordinary data before attributing a difference to production. Add a failing
+   regression and fix the cause in the write or the test.
+5. A passing second run leaves the first failure open. Preserve its evidence. If the cause remains
+   unknown or lies outside this task, record [discovered work](planning-workflow.md#discovered-work)
+   with the message and give it an owner in the plan.
 
 ## Direct uv commands
 

@@ -231,14 +231,12 @@ def test_brief_names_the_test_runs_of_a_task_and_of_an_audit(
 ) -> None:
     strong = task_block().replace("- Agent status:", "- Host: STRONG\n- Agent status:")
     root = write_project(tmp_path, plan=plan_with(strong))
-    monkeypatch.setattr(plan_brief, "is_due", lambda root: True)
     monkeypatch.setattr(plan_brief, "total_memory", lambda: 15 * GIB)
     runs = _part(task_brief(root, "build-feature"), "Test runs")
-    assert "The full suite is due. Run `make ci-local` before this task." in runs
+    assert "make ci-task" in runs and "full suite" not in runs
     assert "needs a strong computer" in runs
 
     monkeypatch.setattr(plan_brief, "total_memory", lambda: 64 * GIB)
-    monkeypatch.setattr(plan_brief, "is_due", lambda root: False)
     runs = _part(task_brief(root, "build-feature"), "Test runs")
     assert runs.strip().endswith("- `make ci-task` during and after the task.")
     audit = _part(task_brief(root, "feature-implementation-audit"), "Test runs")

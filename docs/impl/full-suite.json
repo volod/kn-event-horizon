@@ -1,18 +1,7 @@
 {
-  "passed_at": "2026-12-25T16:54:30Z",
-  "revision": "8a9574eef009ace2774ec00f5c8c8abae46e9133",
-  "content": "6e0aede486760a6992d7075ba36e0d41b5b11f81607bd6a622c80bf3183426ed",
+  "passed_at": "2026-12-26T05:44:15Z",
+  "revision": "e8944f4c4a13b5fc76b2e3b52d555f9390c1770f",
+  "content": "8031a91d735e78a2f38df2011c2c141bc771fd689a18f0d70dd604a8ecd23a86",
   "uncommitted_changes": true,
-  "memory_gib": 14.7,
-  "last_record": "0141",
-  "open_records": [
-    "0003",
-    "0013",
-    "0030",
-    "0034",
-    "0050",
-    "0054",
-    "0077",
-    "0078"
-  ]
+  "memory_gib": 14.7
 }

@@ -36,39 +36,31 @@ archive.
 
 ### Compact keys and digest display -- `compact-keys`
 
-#### identity-write-scale-variance
+#### replay-scale-variance
 
-The scale test of identity writes sometimes fails on unchanged code, so a full local run can fail
-without a defect, and a real slowdown can be taken for noise.
+The scale test of identity replay compares times, so a full release run can fail without a defect when
+the computer changes the speed of its CPU cores.
 
 - Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
 - Agent status: CLEAR
-- Dependencies: The integration database and
-  [record 0138](records/0138-evidence-model-key-independent-tie-breaks.md), discovered work D-5.
-  Observed for `tests/integration/test_identity_write_scale.py`, whose limit is a ratio of 2 between
-  the medians of five writes at 50,000 and 5,000 objects:
-  - 3 of 11 runs failed, with 2.36, 2.52 and 2.76; the others gave 0.87 to 1.26. Two failures came at
-    the end of a run of the affected tests, one with this test alone.
-  - The first samples at 50,000 objects are slow, 15 to 22 ms against about 7 ms, and later ones
-    faster.
-    Eight runs on revision `472d4ec65c12c7635da3667407e1ce80cfee4311` passed with 1.00 to 1.54, and
-    two of them also start with a sample above 20 ms.
-  - In a trace with registries of 200 and 2,000 objects, a write after the first makes the same 497
-    KN function calls and 16 SQL statements at both sizes and on both revisions. The sizes of the test
-    were not traced. Autovacuum was not active during the slow samples of the failed run that was watched,
-    and it was active during the samples of a run that passed.
-- User-visible outcome: The test fails when a write reads more as the registry grows, and only then.
-- Scope boundary: The cause of the slow samples and how the test measures. If a write does more work
-  after a bulk load, fix the write. Do not raise the limit or repeat the test until it passes.
-- Data and artifact paths: `tests/integration/test_identity_write_scale.py`,
-  `src/kn/identity/store.py`, and the task record.
-- Execution path: Split the time of each sample into statements, commit and client work, and record
-  the buffers read, the WAL written, checkpoints and garbage collection for slow and fast samples.
-  Name the cause, then measure work that grows with the registry instead of time that the cause
-  disturbs, or remove the cause from the measured interval.
-- Acceptance gates: The record names the cause with measurements of a slow and a fast run. Twenty runs
-  in a row pass, ten of them right after the database tests. A planted scan of a registry table in the
-  write path fails the test. `make ci` and `make ci-local` pass.
+- Dependencies: [Record
+  0143](records/0143-object-identity-identity-write-scale-variance.md), discovered work D-1, and the
+  counters in `tests/identity/work_counter.py`. Observed for
+  `tests/identity/test_replay_scale.py`, whose limit is a ratio of 8 between histories of 1,600 and
+  400 records: eight runs gave 4.04 to 4.25, and 8.86 to 9.24 when the large history ran on slower CPU
+  cores than the small one.
+- User-visible outcome: The test fails when replay or row projection grows faster than the history,
+  and only then.
+- Scope boundary: How the test measures. The replay and the projection do not change. Do not raise the
+  limit or repeat the test until it passes.
+- Data and artifact paths: `tests/identity/test_replay_scale.py`, `tests/identity/work_counter.py`, and
+  the task record.
+- Execution path: Measure replay and projection separately. Count KN steps and reads of the input
+  tuple and the state created inside replay. Verify that both histories are actually observed.
+  Preserve the fourfold size change, the row correctness check and the existing upper bound.
+- Acceptance gates: Counts repeat on both core types. A linear control passes. Plant a Python scan
+  and a native bulk copy per event in each phase separately. Each regression must fail in its own
+  phase. `make ci` passes and the test passes in `make test-heavy`.
 - Documentation target: [Object identity](current/object-identity.md).
 
 #### interchange-key-independent-order
@@ -350,9 +342,9 @@ leaves.
 
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
-- Requires: `identity-write-scale-variance`, `interchange-key-independent-order`,
-  `out-of-range-instants`, `record-index-check`, `rebuild-reader-deadlock`,
-  `batch-reference-check-cost`, `compact-key-adoption`
+- Requires: `replay-scale-variance`, `interchange-key-independent-order`, `out-of-range-instants`,
+  `record-index-check`, `rebuild-reader-deadlock`, `batch-reference-check-cost`,
+  `compact-key-adoption`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Key and digest roles are verified end to end, and every finding has a
@@ -372,6 +364,12 @@ leaves.
   - G8 covers each adopted engine and the fetch ledger;
   - G9 covers restore, withdrawal, purge, re-ingestion and audience filtering;
   - G10 records the declared budgets and the measured logged-table writes with full validation.
+
+  The record keeps the counts of `tests/integration/test_identity_write_scale.py` from
+  `make test-heavy TESTS="tests/integration/test_identity_write_scale.py -rP"`, which prints them.
+  Investigate increases beyond the test's limits using the
+  [steps for a work count test](../guide/development.md#a-work-count-test-fails).
+  Decreases and block growth up to twice the small baseline are allowed.
 
   Every finding has a severity, evidence and a disposition, no `blocker` is accepted, and every fix
   starts from a failing regression test. `make ci` and `make ci-release` pass.

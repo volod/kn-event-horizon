@@ -1,18 +1,8 @@
-"""Record the last pass of the full suite, and tell when the next one is due.
-
-Tasks run the unit tests and a few database tests. `make ci-local` runs every test that is not heavy
-and then writes `docs/impl/full-suite.json`, which is committed, so every computer and
-agent sees the same state. The full suite is due at each group audit, and after TASK_LIMIT finished
-tasks: accepted task records that the recorded pass did not cover.
-
-The state names the content that passed: every project file except the documentation. While that content
-stays the same, the pass still holds, and neither an audit nor the limit asks for another run.
-"""
+"""Record the tested content for group audits and escalated checks."""
 
 import argparse
 import json
 import logging
-import re
 import subprocess
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass
@@ -26,41 +16,23 @@ from kn.quality.project_root import discover_project_root
 _LOG = logging.getLogger(__name__)
 
 STATE_DOC = Path("docs/impl/full-suite.json")
-RECORDS_DIR = Path("docs/impl/records")
 FULL_SUITE_COMMAND = "make ci-local"
-TASK_LIMIT = 5
-_RECORD = re.compile(r"^(\d{4})-.+\.md$")
-_ACCEPTED = re.compile(r"^(?:(?:- )?Status: accepted|Accepted)\b", re.MULTILINE)
 
 
 @dataclass(frozen=True, slots=True)
 class FullSuite:
-    """The last pass: when, on which commit and computer, and the task records it covers."""
+    """The content, revision and host of the last successful full run."""
 
     passed_at: str
     revision: str
-    # Digest of every project file that a test can read, without the documentation.
+    # Digest of the tested tree, including data and templates under docs/.
     content: str
     uncommitted_changes: bool
     memory_gib: float | None
-    last_record: str
-    # Records up to the last one that were not accepted yet, so their tasks count when they finish.
-    open_records: tuple[str, ...]
 
 
 class FullSuiteError(Exception):
     """The recorded state cannot be read or written."""
-
-
-def _records(root: Path) -> dict[str, bool]:
-    """Record numbers, and whether each record is accepted."""
-    found = {}
-    for path in sorted((root / RECORDS_DIR).glob("*.md")):
-        matched = _RECORD.match(path.name)
-        if matched:
-            accepted = _ACCEPTED.search(path.read_text(encoding="utf-8")) is not None
-            found[matched.group(1)] = accepted
-    return found
 
 
 def read_state(root: Path) -> FullSuite | None:
@@ -70,7 +42,12 @@ def read_state(root: Path) -> FullSuite | None:
         return None
     try:
         state = json.loads(path.read_text(encoding="utf-8"))
-        return FullSuite(**{**state, "open_records": tuple(state["open_records"])})
+        if not isinstance(state, dict):
+            raise ValueError("expected an object")
+        # Older passes included a task counter.
+        state.pop("last_record", None)
+        state.pop("open_records", None)
+        return FullSuite(**state)
     except (ValueError, TypeError, KeyError) as error:
         raise FullSuiteError(f"{STATE_DOC} is not a recorded pass: {error}") from error
 
@@ -78,7 +55,7 @@ def read_state(root: Path) -> FullSuite | None:
 def current_content(root: Path) -> str:
     """Digest of the project files that the full suite tests."""
     try:
-        return content_digest(manifest(root, UNRELATED))
+        return content_digest(manifest(root, UNRELATED, skip_prose=True))
     except ManifestError as error:
         raise FullSuiteError(str(error)) from error
 
@@ -92,41 +69,17 @@ def is_covered(root: Path) -> bool:
         return False
 
 
-def finished_since(root: Path, state: FullSuite | None) -> list[str]:
-    """Numbers of the accepted records that no pass covers: all of them before the first pass."""
-    return [
-        number
-        for number, accepted in _records(root).items()
-        if accepted
-        and (state is None or number > state.last_record or number in state.open_records)
-    ]
-
-
-def is_due(root: Path) -> bool:
-    """Whether TASK_LIMIT tasks finished without a full run, or the state cannot be read."""
-    try:
-        state = read_state(root)
-    except FullSuiteError:
-        return True
-    return len(finished_since(root, state)) >= TASK_LIMIT and not is_covered(root)
-
-
 def status_line(root: Path) -> str:
-    """One line for the plan summary: the last pass, the tasks since, and whether a run is due."""
+    """Show evidence for the next audit without scheduling work by task count."""
     try:
         state = read_state(root)
     except FullSuiteError as error:
-        return f"full suite: DUE, run {FULL_SUITE_COMMAND}; {error}"
-    count = len(finished_since(root, state))
-    since = (
-        "; no pass is recorded" if state is None else f" since the pass of {state.passed_at[:10]}"
-    )
-    facts = f"{count} of {TASK_LIMIT} tasks finished{since}"
-    if is_due(root):
-        return f"full suite: DUE, run {FULL_SUITE_COMMAND}; {facts}"
+        return f"full suite: {error}. Run {FULL_SUITE_COMMAND} for the group audit"
+    if state is None:
+        return "full suite: no pass recorded, required at group audit"
     if is_covered(root):
-        return f"full suite: {facts}; the pass covers the current content"
-    return f"full suite: {facts}; due at the next group audit"
+        return f"full suite: the pass covers the current content ({state.passed_at})"
+    return f"full suite: changed since {state.passed_at}, run {FULL_SUITE_COMMAND} at group audit"
 
 
 def _git(root: Path, *args: str) -> str:
@@ -142,7 +95,6 @@ def record(root: Path, started_on: str) -> FullSuite:
         raise FullSuiteError(
             "project files changed during the full suite; its pass is not recorded"
         )
-    records = _records(root)
     memory = total_memory()
     state = FullSuite(
         passed_at=f"{datetime.now(UTC):%Y-%m-%dT%H:%M:%SZ}",
@@ -150,8 +102,6 @@ def record(root: Path, started_on: str) -> FullSuite:
         content=started_on,
         uncommitted_changes=bool(_git(root, "status", "--porcelain")),
         memory_gib=None if memory is None else round(memory / GIB, 1),
-        last_record=max(records, default="0000"),
-        open_records=tuple(number for number, accepted in records.items() if not accepted),
     )
     path = root / STATE_DOC
     path.write_text(json.dumps(asdict(state), indent=2) + "\n", encoding="utf-8")

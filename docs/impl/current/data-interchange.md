@@ -306,11 +306,14 @@ current, and a rebuild gives the same facts (`tests/integration/test_package_cor
 package that states an earlier value of that capture again only confirms the version that it had, so
 the newer value stays current.
 
-The local producer is `--producer`, else `KN_INSTANCE_ID`, else `local`. When the package
-producer equals that id, an object keeps its KN ID. Import appends a mint for that id before
-the engine load, so resolution does not assign a new id. A second import of the same object
-appends no second mint. A class that does not match the stored class is refused with hint
-`keep the class of this kn identifier`. An inactive package id is skipped.
+The local producer is `--producer`, else `KN_INSTANCE_ID`, else `local`. When the package producer
+equals that id, an object keeps its KN ID. Import appends a mint for that id before the engine load,
+so resolution does not assign a new id. A second import of the same object appends no second mint. A
+class that does not match the stored class is refused with hint
+`keep the class of this kn identifier`. Live imports skip inactive package IDs. During rebuild,
+fields already journaled for a later merged or retired ID replay at their original positions. This
+restores historical claims without creating links or admitting new deliveries for that ID. The
+[group history](runtime-platform.md#full-suite) covers the merge and an attempted late delivery.
 
 Another producer does not mint the foreign KN ID. Identifiers and identity attributes resolve a
 local id. Evidence rights are `owner_private`, and the original licence stays in the claim

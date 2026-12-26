@@ -31,10 +31,11 @@ when nothing was found.
 
 ## Acceptance evidence
 
-Start with the line `Status: open.` or `Status: accepted.`: `make plan-status` counts the accepted
-records since the last full suite. List commands or artifacts, their results, and any gate that
-still needs evidence. For research, explain how a negative result meets the declared gate and link
-the question's section in the [closed-research register](../future-research.md).
+Start with `Status: open.` or `Status: accepted.` Record the changed behavior, selected checks, any
+extra transaction or recovery case, their results and unresolved gates. For a reused group pass,
+identify the tested content. A skip cannot certify a required check. For research, explain how a
+negative result meets the declared gate and link the question's section in the
+[closed-research register](../future-research.md).
 
 ## Task review
 

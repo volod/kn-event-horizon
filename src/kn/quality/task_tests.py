@@ -1,36 +1,22 @@
-"""List the database tests of a task: a few end-to-end tests, and the test files that it changed.
+"""Resolve a Git change to a task gate. Pytest resolves fixture and marker dependencies."""
 
-Unit tests and these few give enough assurance while a task is in work. The other database tests run
-in `make ci-local`, and the heavy ones in `make ci-release`.
-"""
-
-import argparse
-import logging
 import subprocess
-import sys
 from collections.abc import Sequence
+from dataclasses import dataclass
 from pathlib import Path
 
-from kn.quality.project_root import discover_project_root
+from kn.quality.project_content import prose
+from kn.quality.task_policy import BOUNDARIES, FULL, LOCAL_ADAPTERS, UNITS
 
-_LOG = logging.getLogger(__name__)
+SOURCE = "src/kn/"
 
-TESTS = "tests/"
-# One test for each main path through the database. Replace a test here before adding another one.
-END_TO_END = (
-    # An empty database is rebuilt twice with the same schemas and seeds.
-    "tests/integration/test_rebuild.py::test_rebuild_from_empty_is_identical_and_loads_seeds_as_loader",
-    # Fetch, archive, load, repeat and replay a source.
-    "tests/engine/test_snapshot.py::test_snapshot_is_idempotent_and_offline_replay_restores_claims",
-    # Reviewed identity changes through the CLI survive rebuilds.
-    "tests/integration/test_identity_lifecycle.py::test_cli_merge_split_rebuild_and_reclassify",
-    # An instance import becomes objects and claims.
-    "tests/integration/test_inventree_import.py::test_the_catalogue_becomes_objects_and_private_claims",
-    # Imported packages, their corrections and the rebuild agree.
-    "tests/integration/test_package_corrections.py::test_a_value_stated_again_is_a_sighting_and_not_a_correction",
-    # A book becomes evidence and replays from the archive.
-    "tests/books/test_archive_load.py::test_scan_condition_survives_archive_replay",
-)
+
+@dataclass(frozen=True)
+class Selection:
+    mode: str
+    units: tuple[str, ...] = ()
+    files: tuple[str, ...] = ()
+    boundaries: tuple[str, ...] = ()
 
 
 class ChangeError(Exception):
@@ -46,40 +32,61 @@ def _git(root: Path, *args: str) -> str:
 
 def changed_paths(root: Path, base: str | None = None) -> list[str]:
     """Paths that differ from `base`, by default the last commit, and new files."""
-    changed = _git(root, "diff", "--name-only", "--no-renames", "--relative", "-z", base or "HEAD")
+    if base and base.startswith("-"):
+        raise ChangeError("expected a revision for BASE")
+    changed = _git(
+        root, "diff", "--name-only", "--no-renames", "--relative", "-z", base or "HEAD", "--"
+    )
     new = _git(root, "ls-files", "--others", "--exclude-standard", "-z")
     return sorted({path for path in (changed + new).split("\0") if path})
 
 
-def task_tests(root: Path, changed: Sequence[str]) -> list[str]:
-    """The changed test files, and the end-to-end tests that they do not contain, sorted by path."""
-    files = [
-        path
-        for path in changed
-        if path.startswith(TESTS) and Path(path).match("test_*.py") and (root / path).is_file()
-    ]
-    chosen = [*files, *(test for test in END_TO_END if test.partition("::")[0] not in files)]
-    # pytest forgets the fixtures of a directory when its tests are not named one after the other.
-    return sorted(chosen)
+def _impact(path: str) -> tuple[str, tuple[str, ...]] | None:
+    if path.startswith(FULL) or Path(path).name == "journal.py":
+        return None
+    for prefix, suite in UNITS.items():
+        if path.startswith(prefix):
+            return suite, ()
+    for prefix, cases in BOUNDARIES.items():
+        if path.startswith(SOURCE + prefix) and cases:
+            return "tests/" + prefix.partition("/")[0], cases
+    return None
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    """Print the pytest arguments, one per line."""
-    parser = argparse.ArgumentParser(description="list the database tests of a task")
-    parser.add_argument("--root", type=Path, default=None)
-    parser.add_argument("--base", default=None, help="revision to compare with")
-    args = parser.parse_args(argv)
-    logging.basicConfig(level=logging.INFO, format="%(message)s")
-    root = args.root.resolve() if args.root else discover_project_root()
-    try:
-        tests = task_tests(root, changed_paths(root, args.base or None))
-    except ChangeError as error:
-        _LOG.error("ERROR: %s", error)
-        return 1
-    # The Makefile captures standard output as the pytest arguments.
-    sys.stdout.write("\n".join(tests) + "\n")
-    return 0
+def adapters(changed: Sequence[str]) -> tuple[str, ...]:
+    """Disposable services needed even if the broader group gate runs."""
+    return tuple(
+        name for name, paths in LOCAL_ADAPTERS.items() if any(p.startswith(paths) for p in changed)
+    )
 
 
-if __name__ == "__main__":
-    raise SystemExit(main())
+def _separate(path: str) -> bool:
+    return (
+        prose(path)
+        or path == "docs/impl/full-suite.json"
+        or (path.startswith("tests/") and bool(adapters([path])))
+    )
+
+
+def task_tests(root: Path, changed: Sequence[str]) -> Selection:
+    """No diff, deleted tests, shared setup and unknown impact call for the full gate."""
+    if not changed:
+        return Selection("full")
+    units, files, boundaries = set[str](), set[str](), set[str]()
+    for path in changed:
+        if _separate(path):
+            continue
+        if path.startswith("tests/") and Path(path).match("test_*.py") and (root / path).is_file():
+            files.add(path)
+            continue
+        impact = _impact(path)
+        if not impact:
+            return Selection("full")
+        suite, cases = impact
+        units.add(suite)
+        boundaries.update(cases)
+    if not units and not files:
+        return Selection("adapter" if adapters(changed) else "docs")
+    return Selection(
+        "focused", tuple(sorted(units)), tuple(sorted(files)), tuple(sorted(boundaries))
+    )

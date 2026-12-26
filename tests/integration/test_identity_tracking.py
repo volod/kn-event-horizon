@@ -46,11 +46,10 @@ def _count(connection: Connection, table: sa.Table) -> int:
 
 
 def test_partial_updates_claim_confirm_and_survive_rollback_and_rebuild(
-    rebuild_connection: Connection, tmp_path: Path
+    seeded_connection: Connection, tmp_path: Path
 ) -> None:
-    connection = rebuild_connection
+    connection = seeded_connection
     journal = Journal(tmp_path)
-    rebuild(connection, data_dir=tmp_path)
     link(journal, RECORD)
     other = RECORD.model_copy(update={"key": "OFFER-00043"})
     link(journal, other)
@@ -110,10 +109,9 @@ def test_partial_updates_claim_confirm_and_survive_rollback_and_rebuild(
 
 
 def test_a_version_with_two_claims_for_one_field_is_refused_before_the_journal_changes(
-    rebuild_connection: Connection, tmp_path: Path
+    seeded_connection: Connection, tmp_path: Path
 ) -> None:
-    connection, journal = rebuild_connection, Journal(tmp_path)
-    rebuild(connection, data_dir=tmp_path)
+    connection, journal = seeded_connection, Journal(tmp_path)
     link(journal, RECORD)
     _track(connection, journal, delivery(price("1.20"), fetch=1))
     status = evidence_tables()["claim_evidence_status"]

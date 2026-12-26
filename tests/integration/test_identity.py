@@ -40,12 +40,11 @@ def test_identity_replay_twice_and_database_drop_preserve_all_rows(
 
 
 def test_durable_append_survives_sql_rollback_and_retry(
-    rebuild_connection: Connection,
+    seeded_connection: Connection,
     tmp_path: Path,
 ) -> None:
-    connection = rebuild_connection
+    connection = seeded_connection
     journal = Journal(tmp_path)
-    rebuild(connection, data_dir=tmp_path)
     value = history()[0]
     with pytest.raises(RuntimeError), connection.begin_nested():
         assert store.apply(connection, journal, lambda locked: locked.append(value))
@@ -167,11 +166,10 @@ def test_missing_partial_predicate_is_detected_by_compiled_verification(
 
 
 def test_apply_writes_only_affected_rows_and_refuses_a_changed_sql_prefix(
-    rebuild_connection: Connection, tmp_path: Path
+    seeded_connection: Connection, tmp_path: Path
 ) -> None:
-    connection = rebuild_connection
+    connection = seeded_connection
     journal = Journal(tmp_path)
-    rebuild(connection, data_dir=tmp_path)
     first, second, third, *_ = history()
     store.apply(connection, journal, lambda locked: locked.append(first))
     unchanged = sa.text("SELECT ctid FROM identity.objects WHERE kn_id = :key").bindparams(key=A)

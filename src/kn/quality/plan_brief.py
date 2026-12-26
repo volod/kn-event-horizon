@@ -6,7 +6,7 @@ from difflib import get_close_matches
 from pathlib import Path
 
 from kn.quality.doc_links import link_targets
-from kn.quality.full_suite import FULL_SUITE_COMMAND, is_covered, is_due
+from kn.quality.full_suite import FULL_SUITE_COMMAND, is_covered
 from kn.quality.host import is_weak, total_memory
 from kn.quality.markdown_sections import Section, read_sections
 from kn.quality.plan_dependencies import prerequisites
@@ -179,15 +179,13 @@ def _test_block(root: Path, task: Task) -> str:
             lines.append(
                 "- The recorded pass covers the current content. Repeat it after a change."
             )
-    elif is_due(root):
-        lines.append(f"- The full suite is due. Run `{FULL_SUITE_COMMAND}` before this task.")
+    else:
+        lines.append("- `make ci-task` during and after the task.")
     if task.needs_strong_host and is_weak(total_memory()):
         lines.append(
             "- This task needs a strong computer, and this one is weak. Ask before starting."
         )
-    return "\n".join(
-        ["## Test runs", "", *(lines or ["- `make ci-task` during and after the task."])]
-    )
+    return "\n".join(["## Test runs", "", *lines])
 
 
 def task_brief(project_root: Path, identifier: str) -> str:

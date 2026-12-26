@@ -7,15 +7,19 @@ from pathlib import Path
 
 Manifest = dict[str, str]
 """Content digests of the project files, by path."""
-# No database test reads these.
-UNRELATED = ("docs/", ".github/", "scripts/human/", "README.md", "AGENTS.md", "CLAUDE.md")
+# Some tests consume templates and data under docs/. Only prose is exempt.
+UNRELATED = ("scripts/human/", "docs/impl/full-suite.json")
+
+
+def prose(path: str) -> bool:
+    return path.endswith(".md") and (path.startswith("docs/") or "/" not in path)
 
 
 class ManifestError(Exception):
     """The project files cannot be read from Git."""
 
 
-def manifest(root: Path, ignored: tuple[str, ...] = ()) -> Manifest:
+def manifest(root: Path, ignored: tuple[str, ...] = (), *, skip_prose: bool = False) -> Manifest:
     """Digest every tracked and new file of the project except those below `ignored`."""
     command = ["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"]
     result = subprocess.run(command, cwd=root, capture_output=True, text=True, check=False)
@@ -25,7 +29,7 @@ def manifest(root: Path, ignored: tuple[str, ...] = ()) -> Manifest:
     return {
         path: hashlib.sha256((root / path).read_bytes()).hexdigest()
         for path in sorted(paths)
-        if (root / path).is_file()
+        if not (skip_prose and prose(path)) and (root / path).is_file()
     }
 
 

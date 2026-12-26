@@ -24,7 +24,7 @@ from tests.integration.test_interchange_import import (
     _LEI,
     _OTHER,
     _organization,
-    _ready,
+    _package_paths,
     _sealed,
     _settle,
 )
@@ -41,14 +41,14 @@ type Rows = dict[str, list[dict[str, object]]]
 @pytest.mark.parametrize("dates", [(0, 1, 2), (2, 1, 0), (1, 2, 0)])
 @pytest.mark.parametrize("names", [(0, 1, 2), (2, 1, 0)])
 def test_the_last_imported_value_of_one_capture_is_current(
-    rebuild_connection: Connection,
+    seeded_connection: Connection,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     dates: tuple[int, ...],
     names: tuple[int, ...],
 ) -> None:
-    connection = rebuild_connection
-    data = _ready(connection, monkeypatch, tmp_path)
+    connection = seeded_connection
+    data = _package_paths(monkeypatch, tmp_path)
     contract = load(discover_project_root())
     for number, (date, name) in enumerate(zip(dates, names, strict=True)):
         path = tmp_path / f"{number}.zip"
@@ -71,10 +71,10 @@ def test_the_last_imported_value_of_one_capture_is_current(
 
 
 def test_a_value_stated_again_is_a_sighting_and_not_a_correction(
-    rebuild_connection: Connection, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    seeded_connection: Connection, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    connection = rebuild_connection
-    data = _ready(connection, monkeypatch, tmp_path)
+    connection = seeded_connection
+    data = _package_paths(monkeypatch, tmp_path)
     contract = load(discover_project_root())
     for number, name in enumerate((NAMES[0], NAMES[1], NAMES[0])):
         path = tmp_path / f"{number}.zip"
@@ -85,10 +85,10 @@ def test_a_value_stated_again_is_a_sighting_and_not_a_correction(
 
 
 def test_a_rebuild_restores_an_import_repeated_after_another_package(
-    rebuild_connection: Connection, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    seeded_connection: Connection, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    connection = rebuild_connection
-    data = _ready(connection, monkeypatch, tmp_path)
+    connection = seeded_connection
+    data = _package_paths(monkeypatch, tmp_path)
     both = _package(tmp_path, 0, ORG, _OTHER)
     track, tracked = loader.track, []
 
@@ -119,15 +119,15 @@ def test_a_rebuild_restores_an_import_repeated_after_another_package(
 @pytest.mark.parametrize("fetched", [FETCHED, "2026-01-14T12:00:00Z", "2026-01-16T12:00:00Z"])
 @pytest.mark.parametrize("repeated", [False, True])
 def test_a_rebuild_leaves_out_a_field_that_was_empty_on_first_sight(
-    rebuild_connection: Connection,
+    seeded_connection: Connection,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     dates: tuple[int, int],
     fetched: str,
     repeated: bool,
 ) -> None:
-    connection = rebuild_connection
-    data = _ready(connection, monkeypatch, tmp_path)
+    connection = seeded_connection
+    data = _package_paths(monkeypatch, tmp_path)
     contract = load(discover_project_root())
     empty = _organization(ORG, NAMES[1])
     empty["fields"] = [emptied("organization.name")]
@@ -147,10 +147,10 @@ def test_a_rebuild_leaves_out_a_field_that_was_empty_on_first_sight(
 
 
 def test_a_rebuild_completes_an_import_that_the_journal_does_not_name(
-    rebuild_connection: Connection, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    seeded_connection: Connection, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    connection = rebuild_connection
-    data = _ready(connection, monkeypatch, tmp_path)
+    connection = seeded_connection
+    data = _package_paths(monkeypatch, tmp_path)
     contract = load(discover_project_root())
     both = [_organization(ORG, name) for name in NAMES[:2]]
     both[0]["fields"].append(stated("organization.website", "added", value="https://a.invalid"))
@@ -180,10 +180,10 @@ def _interrupted(*_: Any, **__: Any) -> Any:
 
 
 def test_an_import_without_the_previous_claim_is_refused(
-    rebuild_connection: Connection, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    seeded_connection: Connection, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    connection = rebuild_connection
-    data = _ready(connection, monkeypatch, tmp_path)
+    connection = seeded_connection
+    data = _package_paths(monkeypatch, tmp_path)
     paths = [_package(tmp_path, number, ORG) for number in range(2)]
     import_package(paths[0], data, connection=connection, producer=PRODUCER)
     stored = _rows(connection)

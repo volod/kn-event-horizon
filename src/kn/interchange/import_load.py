@@ -7,6 +7,8 @@ from kn.engine.mapping.model import MappedRecord
 from kn.identity.matching.observe import Observation
 from kn.identity.model import SourceKey
 from kn.identity.profiles import Profile
+from kn.identity.state import State
+from kn.identity.tracking.changes import delivery_position
 from kn.identity.tracking.delivery import Delivery
 from kn.interchange.import_identity import (
     field_record,
@@ -49,6 +51,7 @@ def plan_import(
     fetch_id: str,
     inactive: frozenset[str],
     known: Known,
+    replay_state: State | None = None,
 ) -> Planned:
     """Map stated fields. An inactive object is skipped so a second import does not relink it.
 
@@ -69,6 +72,7 @@ def plan_import(
                 record_id=record_id,
                 fetch_id=fetch_id,
                 inactive=inactive,
+                replay_state=replay_state,
             )
         )
         is not None
@@ -102,10 +106,11 @@ def _record(
     record_id: str,
     fetch_id: str,
     inactive: frozenset[str],
+    replay_state: State | None,
 ) -> _Built | None:
     spec = contract.classes_by_id[str(record["class"])]
     owner = owner_id(record)
-    if owner in inactive:
+    if owner in inactive and replay_state is None:
         return None
     source = record_source(package_producer, record)
     profile = require_profile(profiles, _profile_class(spec, record))
@@ -121,9 +126,15 @@ def _record(
         fetch_id=fetch_id,
         contract_digest=contract.digest,
     )
+    # A later merge or retirement cannot erase a delivery. Restore only the
+    # journaled fields at their original positions, never a new link to this owner.
+    if owner in inactive and replay_state is not None:
+        rows = tuple(
+            row for row in rows if delivery_position(replay_state, row.delivery) is not None
+        )
     if not rows:
         return None
-    links = () if spec.kind == "object" else ((source, owner),)
+    links = () if spec.kind == "object" or owner in inactive else ((source, owner),)
     return _Built(spec.kind, profile, rows, links)
 
 

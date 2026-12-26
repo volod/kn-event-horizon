@@ -8,7 +8,6 @@ import pytest
 import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 
-from kn.db.rebuild import rebuild
 from kn.evidence.fact_store import write
 from kn.evidence.facts import SelectionOutcome
 from kn.evidence.model import Claim
@@ -54,10 +53,9 @@ def _rows(connection: Connection) -> Rows:
 
 
 def test_a_late_claim_gives_the_history_of_an_ordered_load(
-    rebuild_connection: Connection, tmp_path: Path
+    seeded_connection: Connection, tmp_path: Path
 ) -> None:
-    connection = rebuild_connection
-    rebuild(connection, data_dir=tmp_path)
+    connection = seeded_connection
     late_claims = [
         (AGGREGATOR, "9"),
         (MAKER_TWO, "9"),
@@ -84,10 +82,9 @@ def test_a_late_claim_gives_the_history_of_an_ordered_load(
 
 
 def test_a_late_claim_replaces_an_outcome_of_a_version_that_stays(
-    rebuild_connection: Connection, tmp_path: Path
+    seeded_connection: Connection, tmp_path: Path
 ) -> None:
-    connection = rebuild_connection
-    rebuild(connection, data_dir=tmp_path)
+    connection = seeded_connection
     known = [stated(MAKER, "5"), stated(AGGREGATOR, "9", at=T0 + HOUR)]
     late = stated(MAKER_TWO, "5", at=T0 + HOUR)
     record(connection, [*known, late])
@@ -105,10 +102,9 @@ def test_a_late_claim_replaces_an_outcome_of_a_version_that_stays(
 
 
 def test_a_version_that_the_claims_do_not_explain_is_refused(
-    rebuild_connection: Connection, tmp_path: Path
+    seeded_connection: Connection, tmp_path: Path
 ) -> None:
-    connection = rebuild_connection
-    rebuild(connection, data_dir=tmp_path)
+    connection = seeded_connection
     first, second = stated(MAKER, "5"), stated(MAKER_TWO, "9")
     record(connection, [first, second])
     write(connection, _history([first], valueTolerance=1))
@@ -120,10 +116,9 @@ def test_a_version_that_the_claims_do_not_explain_is_refused(
 
 
 def test_an_unchanged_history_is_not_replayed_twice(
-    rebuild_connection: Connection, tmp_path: Path
+    seeded_connection: Connection, tmp_path: Path
 ) -> None:
-    connection = rebuild_connection
-    rebuild(connection, data_dir=tmp_path)
+    connection = seeded_connection
     first, later = stated(MAKER, "5"), stated(MAKER_TWO, "5", at=T0 + HOUR)
     record(connection, [first, later])
     write(connection, _history([first]))
@@ -135,10 +130,9 @@ def test_an_unchanged_history_is_not_replayed_twice(
 
 
 def test_a_value_moved_to_other_conditions_at_one_instant_leaves_no_old_fact(
-    rebuild_connection: Connection, tmp_path: Path
+    seeded_connection: Connection, tmp_path: Path
 ) -> None:
-    connection = rebuild_connection
-    rebuild(connection, data_dir=tmp_path)
+    connection = seeded_connection
     identity = Journal(tmp_path)
     source = SourceKey(source=MAKER, key="1")
     link(identity, source)

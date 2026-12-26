@@ -34,6 +34,7 @@ from psycopg import errors, sql
 from psycopg.conninfo import make_conninfo
 
 from kn.db.platform import apply_platform
+from kn.db.seeds import load_reviewed_seeds
 from kn.operations import database_operation
 from tests.integration.harness import (
     DATABASE_URL_VARIABLE,
@@ -267,6 +268,12 @@ def _build_template(
         target = IntegrationDatabase(make_conninfo(base.conninfo, dbname=template), base.password)
         try:
             _upgrade(target)
+            engine = _engine(target)
+            try:
+                with engine.begin() as connection:
+                    load_reviewed_seeds(connection)
+            finally:
+                engine.dispose()
         except BaseException:
             drop_databases(admin, [template])
             raise

@@ -47,7 +47,8 @@ rules for new tests in [database tests](../../guide/development.md#database-test
 ## Discovered work
 
 - `test_postgresql_submit_cost_stays_flat` compares two short times and can fail on a busy computer.
-  The open task [`identity-write-scale-variance`](../plan.md#identity-write-scale-variance) owns it.
+  Task `identity-write-scale-variance` fixed it in
+  [record 0143](0143-object-identity-identity-write-scale-variance.md).
 
 ## Acceptance evidence
 

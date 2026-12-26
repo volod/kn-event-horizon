@@ -214,6 +214,7 @@ def _apply(
         record_id=record_id,
         fetch_id=fetch_id,
         inactive=inactive,
+        replay_state=state if deferred is not None else None,
         known=at_import(state) if deferred is None else at_replay(state, record_id, fetch_id),
     )
     try:

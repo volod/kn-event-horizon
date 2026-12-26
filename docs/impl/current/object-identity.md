@@ -506,8 +506,27 @@ CLI matches the text goldens and structured results through a read-only transact
 parent's split, retries the delivery, and refreshes the successor's fact and lineage in the same
 database. `make model-baseline` now includes identity history before SATCOM import and compares
 every registered column after two rebuilds. Run `make ci` and `make test-integration` against local
-PostGIS. The integration suite times warmed PostgreSQL submits against 5,000 and 50,000 synthetic
-organizations, each load and submit in a transaction of its own.
+PostGIS. `tests/integration/test_identity_write_scale.py` measures warm submits after committed
+loads of 5,000 and 50,000 synthetic organizations. It prepares the observation and profile first. An
+ordinary warm submit logs elapsed and client CPU time. Core placement affects both and timing alone
+cannot isolate a change in work.
+
+The heavy test compares the largest count at 50,000 with the smallest at 5,000 across five submits
+before and five after an explicit `ANALYZE`. Statements, scans, rows, KN steps, history elements and
+bytes read must not increase. Blocks can grow up to twice with index depth. The regular test at 500
+and 1,500 objects plants a table scan, replay, event copy and journal file read, measuring each
+above an ordinary write of its size. It also checks rejection of a second connection and a native
+Pydantic read of the full history.
+
+The counters cover the submitting thread, its guarded cached state and the caller's PostgreSQL
+transaction. They require Linux `/proc/thread-self/io` and a free `sys.monitoring` slot. The file
+count includes other reads on the thread. Proxies preserve bounded lookups and expose traversal.
+Unsupported native consumers can fail on the proxy. Sets, containers inside a large mapping, other
+processes, independent engines, `mmap` and database work without table reads remain outside this
+check. Aggregate counts can hide offsetting changes. See the
+[failure guide](../../guide/development.md#a-work-count-test-fails) and
+[write scale record](../records/0143-object-identity-identity-write-scale-variance.md).
+
 `tests/integration/test_identity_reference_check.py` counts the scans and index entries of one
 submit's reference check at 2,000 and 50,000 objects, after the session cached its plans on a small
 registry, and checks that a dangling reference is refused inside the submit. The suite also compares
@@ -524,7 +543,12 @@ These are accepted or scheduled findings of the
 the [object identity audit](../records/0049-object-identity-object-identity-implementation-audit.md#findings)
 and the [evidence model audit](../records/0053-evidence-model-evidence-model-implementation-audit.md#findings).
 
-- A new `Journal` instance or a write by another instance requires full file validation. The
+- The test proxy for a large mapping compares entries in its own insertion order. A plain dictionary
+  on the left may use another order and stop earlier. The warm submit uses keyed lookups. Revisit
+  this limitation if a write compares whole mappings or the counter flags a mapping comparison.
+- A new `Journal` instance or a write by another instance requires full file validation. It takes
+  about 1.4 s at 5,000 objects and 13 s at 50,000, once in each command that writes identity.
+  Reopen this when an operator command or a scheduled import at registry scale is too slow. The
   first scored request for each field and normalizer builds its blocking index. Broad blocking
   keys and long attribute histories can still produce expensive candidate sets. Reviewed history
   still validates and checks its decision projection when a write runs.

@@ -289,6 +289,21 @@ stays up. The tests read `KN_TEST_INVENTREE_URL`, `KN_TEST_INVENTREE_CA_FILE`,
 `make ci-local` need no InvenTree. The import tests among them also need the KN database, which
 `make test-inventree` starts like `make test-integration` does.
 
+### Release verification
+
+During planned development use scripted API inputs and the pinned disposable development or test
+instance only. The current contract is vl-itree v2.1.0, InvenTree 1.7.6 and API 570. Keep
+`deploy/versions.yaml`, the reviewed profile and the full schema digest together. KN uses the API.
+Never seed or reset the owner's installation. The local adapter gate requires executed schema,
+permission, import, read-back, retry and recovery cases.
+
+After planned implementation, before release, verify the real instance version, schema and
+permissions read-only. Use an approved representative production subset on an isolated instance for
+data-dependent checks and all writes. Compare expected ownership, bindings, prices, provenance,
+visibility and repeat behavior. Record the revision, versions, digest and results without
+credentials or private values. Resolve differences and rerun affected checks before approval. The
+synthetic stack alone cannot certify a production installation.
+
 ## Separate node
 
 The owner runs these steps on the node, in its vl-itree checkout, following that repository's

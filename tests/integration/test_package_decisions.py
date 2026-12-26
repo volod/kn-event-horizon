@@ -18,7 +18,7 @@ from kn.review.facts import refresh
 from kn.review.queue import items
 from kn.review.queue_store import submit
 from kn.review.targets import ContractResolver
-from tests.integration.test_interchange_import import _OTHER, _organization, _ready
+from tests.integration.test_interchange_import import _OTHER, _organization, _package_paths
 from tests.integration.test_package_corrections import (
     DATES,
     NAMES,
@@ -33,13 +33,13 @@ from tests.interchange.supply_package import PRODUCER
 
 @pytest.mark.parametrize("dates", [(1, 2, 0), (0, 1, 2)])
 def test_a_decision_survives_a_correction_dated_before_the_reviewed_packages(
-    rebuild_connection: Connection,
+    seeded_connection: Connection,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     dates: tuple[int, ...],
 ) -> None:
-    connection = rebuild_connection
-    data = _ready(connection, monkeypatch, tmp_path)
+    connection = seeded_connection
+    data = _package_paths(monkeypatch, tmp_path)
     paths = [
         _package(tmp_path, kn_id, name, DATES[date])
         for kn_id, name, date in zip((ORG, _OTHER, ORG), NAMES, dates, strict=True)

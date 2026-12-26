@@ -14,8 +14,8 @@ DATA_ROOT := $(shell source "$(PROJECT_ROOT)/scripts/shared/common.sh" && kn_loa
 	printf '%s' "$$DATA_DIR")
 $(if $(DATA_ROOT),,$(error cannot resolve DATA_DIR with scripts/shared/common.sh))
 PYTEST_CACHE := -o "cache_dir=$(DATA_ROOT)/cache/pytest"
-# Test tiers. GitHub Actions runs only the lightweight unit tests (make ci). A task adds a few
-# end-to-end database tests and the test files that it changed (make ci-task, kn.quality.task_tests).
+# Test tiers. GitHub Actions runs only the lightweight unit tests (make ci). A task runs the
+# affected suites and required database checks (make ci-task, kn.quality.task_policy).
 # The full suite adds every database test that is not heavy and the Jena check (make ci-local). The
 # heavy tests, which need large memory or a long run time, run before a release or after a change of
 # the storage design (make ci-release), one at a time on a computer with less than 24 GiB of memory.
@@ -98,7 +98,7 @@ typecheck: ## Run mypy over production code
 	@"$(VENV)/bin/mypy" --python-version "$(PYTHON_VERSION)"
 
 test: ## Run the lightweight unit tests in parallel, the set that GitHub Actions runs
-	@"$(PY)" -m pytest $(PYTEST_CACHE) $(PARALLEL) -m "$(UNIT_TESTS)"
+	@env -u KN_TEST_DATABASE_URL "$(PY)" -m pytest $(PYTEST_CACHE) $(PARALLEL) -m "$(UNIT_TESTS)"
 
 coverage: ## Run the unit and integration tests that are not heavy and enforce the coverage floor (starts the database if needed)
 	@$(LOCAL_PYTEST) -m "$(COVERAGE_TESTS)" --cov=kn --cov-report=term-missing
@@ -111,9 +111,18 @@ test-heavy: ## Run the heavy tests: long runs, scale, and large memory (starts t
 
 FULL_SUITE_START := $(DATA_ROOT)/cache/full-suite-start
 
-test-task: ## Run the end-to-end database tests and the test files changed since the last commit (BASE=<revision>)
-	@tests="$$("$(PY)" -m kn.quality.task_tests --root "$(PROJECT_ROOT)" --base "$(BASE)")" || exit 1; \
-	$(LOCAL_PYTEST) -m "$(DEV_TESTS)" $$tests
+.PHONY: task-unit task-local task-heavy
+test-task: ## Run affected tests for the working tree (BASE=<revision>)
+	@env -u KN_TEST_DATABASE_URL "$(PY)" -m tests.task_gate --base "$(BASE)"
+
+task-unit:
+	@env -u KN_TEST_DATABASE_URL "$(PY)" -m pytest $(PYTEST_CACHE) $(PARALLEL) --require-runs=task -m "$(UNIT_TESTS)" "@$$TASK_LIST"
+
+task-heavy:
+	@$(LOCAL_PYTEST) --require-runs=task -m "heavy" "@$$TASK_LIST"
+
+task-local:
+	@$(LOCAL_PYTEST) --require-runs=task -m "not heavy" "@$$TASK_LIST"
 
 .PHONY: model-baseline
 model-baseline: ## Check registered-model fixture rebuilds and retain evidence (make db-up first)
@@ -174,7 +183,8 @@ ci: ci-checks test ## Run the required gate: checks and lightweight unit tests
 
 ci-github: ci ## GitHub Actions entrypoint, the same gate as make ci
 
-ci-task: ci test-task ## Gate during a task: make ci and make test-task
+ci-task: ## Check affected behavior and static rules, widening for shared inputs
+	@env -u KN_TEST_DATABASE_URL "$(PY)" -m tests.task_gate --checks --base "$(BASE)"
 
 ci-dev: ci ## Development gate: make ci and the integration tests that are not heavy (make db-up first)
 	@$(LOCAL_PYTEST) -m "$(DEV_TESTS)"
@@ -183,12 +193,23 @@ ci-dev: ci ## Development gate: make ci and the integration tests that are not h
 full-suite-start:
 	@"$(PY)" -m kn.quality.full_suite start --root "$(PROJECT_ROOT)" --started "$(FULL_SUITE_START)"
 
-ci-local: full-suite-start ci ## Full suite: make ci, every database test that is not heavy and the Jena SKOS check; records its pass
-	@$(LOCAL_PYTEST) -m "$(DEV_TESTS)"
+.PHONY: test-group test-history
+test-history: ## Recover the synthetic group history from durable inputs
+	@$(LOCAL_PYTEST) --require-runs=group -m "heavy" tests/integration/test_integrity_history.py
+
+test-group: ## Run transaction checks and the isolated group history in sequence
+	@$(LOCAL_PYTEST) --require-runs=boundary -m "$(DEV_TESTS)"
+	@$(MAKE) --no-print-directory test-history
+
+ci-local: full-suite-start ci test-group ## Record the group gate including durable recovery and SKOS
 	@$(MAKE) --no-print-directory skos-reference-check
 	@"$(PY)" -m kn.quality.full_suite record --root "$(PROJECT_ROOT)" --started "$(FULL_SUITE_START)"
 
-ci-release: ci-local test-heavy ## Release gate: make ci-local and the heavy tests, one after the other
+.NOTPARALLEL: ci-release ci-local
+ci-release: ci-local release-heavy test-inventree ## Full suite, scale and the pinned disposable adapter
+.PHONY: release-heavy
+release-heavy:
+	@$(LOCAL_PYTEST) --require-runs=release -m "heavy and not inventree" --ignore=tests/integration/test_integrity_history.py
 
 skos-reference-tools: ## Install the pinned Java 21 runtime and Apache Jena for skos-reference-check
 	@test -x "$(PY)" || { echo "ERROR: run 'make bootstrap' first"; exit 1; }
@@ -314,7 +335,7 @@ inventree-candidate-reset: ## Stop the candidate stack and delete its data, CA a
 
 test-inventree: ## Run the inventree tests on the seeded test stack; starts and stops it and the database when needed
 	@test -x "$(PY)" || { echo "ERROR: run 'make bootstrap' first"; exit 1; }; \
-		$(INVENTREE_SHELL); kn_with_test_database kn_with_inventree_test_stack "$(PY)" -m pytest $(PYTEST_CACHE) -m inventree
+		$(INVENTREE_SHELL); kn_with_test_database kn_with_inventree_test_stack "$(PY)" -m pytest $(PYTEST_CACHE) --require-runs=live -m "inventree"
 
 quality-report: ## Report Python/shell files over the 250-line soft limit
 	@find src tests scripts -type f \( -name '*.py' -o -name '*.sh' \) -print0 | \

@@ -84,3 +84,17 @@ def test_a_fast_rebuild_equals_a_full_one_and_needs_intact_schemas(
         patched.setattr(module, "verify", lambda *args: real(*args))
         assert not fast.intact(connection, deployed)
     assert fast.intact(connection, deployed)
+
+
+def test_worker_seed_matches_clean_rebuild_and_rolls_back(
+    seeded_connection: Connection, tmp_path: Path
+) -> None:
+    connection = seeded_connection
+    initial = _content(connection)
+    with connection.begin_nested() as probe:
+        connection.exec_driver_sql("DELETE FROM system.source_catalogue")
+        assert _content(connection) != initial
+        probe.rollback()
+    assert _content(connection) == initial
+    rebuild(connection, data_dir=tmp_path)
+    assert _content(connection) == initial

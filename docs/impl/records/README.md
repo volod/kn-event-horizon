@@ -157,8 +157,10 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0140 | `adhoc` test run time | [Test run time](0140-adhoc-test-run-time.md) |
 | 0141 | `adhoc` plan sequence | [Plan sequence and test cost](0141-adhoc-plan-sequence-and-test-cost.md) |
 | 0142 | `rebuild-autovacuum-deadlock` | [Rebuild and autovacuum deadlock](0142-data-contracts-rebuild-autovacuum-deadlock.md) |
+| 0143 | `identity-write-scale-variance` | [Identity write scale variance](0143-object-identity-identity-write-scale-variance.md) |
+| 0144 | `adhoc` test boundaries | [Development and acceptance checks](0144-adhoc-test-boundaries.md) |
 
-Next unused sequence is `0143`.
+Next unused sequence is `0145`.
 
 [retention-record]: 0073-ingestion-engine-capture-retention-enforcement.md
 [rebuild-record]: 0074-ingestion-engine-rebuild-from-raw.md

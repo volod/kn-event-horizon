@@ -32,6 +32,7 @@ from tests.integration.worker_databases import WorkerDatabase, scratch_database
 # tests without the heavy marker (tests/tier_report.py), and the parallel runs.
 # Parallel runs with a database per process (tests/parallel_runs.py).
 pytest_plugins = (
+    "tests.gate_evidence",
     "tests.books.export_rights",
     "tests.garbage_guard",
     "tests.parallel_runs",

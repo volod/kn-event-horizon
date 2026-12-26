@@ -2,7 +2,7 @@
 
 A fresh reviewer checks each planned code task before it is accepted. The reviewer sees the task,
 the specification and the code, and not the implementation conversation. The review looks for
-defects in behavior; `make ci` covers style, types and links.
+defects in behavior; `make ci-task` covers style, types and links.
 
 ## When a review is required
 
@@ -18,7 +18,7 @@ A skipped review is named in the task record with its reason.
 
 ## Start the review
 
-Start it after the acceptance checks and `make ci` pass, and before the task leaves the plan:
+Start it after the acceptance checks and `make ci-task` pass, and before the task leaves the plan:
 `make plan-task` reads open tasks only.
 
 The implementing agent starts the review itself, without asking the user. Use a new subagent with
@@ -62,7 +62,7 @@ touches. Then check:
 5. **Scale.** No write or read repeats work over the whole history without a declared limit.
 6. **Weak tests.** No test passes when the behavior it names is broken.
 
-Run the tests that the change touches. The author has already run `make ci`, so do not repeat it.
+Run the tests that the change touches. The author has already run `make ci-task`, so do not repeat it.
 Test caches written under `DATA_DIR` are not edits.
 
 Skip a check that cannot apply to the change, and say so in one line. Do not report style.
@@ -86,7 +86,7 @@ name the checks and commands that support it.
 - Fix a `minor` finding, or give it a disposition from the [audit rules](planning-workflow.md#implementation-audits).
 - Reject a finding that does not reproduce or lies outside the contract, and record the reason.
   Investigate an `unverified` one before you reject it.
-- Run `make ci` and the affected acceptance checks again. Send the fixes to the same reviewer, or
+- Run `make ci-task` and the affected acceptance checks again. Send the fixes to the same reviewer, or
   to a new one, for a recheck of those fixes only. Repeat this for findings that stay open or that
   a recheck adds, up to three rechecks.
 - If a `blocker` or `major` finding is still open after the third recheck, keep the task open and
