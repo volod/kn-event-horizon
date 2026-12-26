@@ -217,14 +217,11 @@ def _after(value: str | None, since: datetime) -> bool:
 
 def _watermark(value: str) -> datetime:
     try:
-        parsed = datetime.fromisoformat(value)
+        return utc(datetime.fromisoformat(value))
     except ValueError:
-        parsed = None
-    if parsed is None or parsed.tzinfo is None or parsed.utcoffset() is None:
         raise InterchangeError(
             [problem(("watermark",), "manifest", "use a UTC timestamp with an explicit offset")]
-        )
-    return utc(parsed)
+        ) from None
 
 
 def _lose(

@@ -411,7 +411,9 @@ its workflow decisions. The review CLI uses the same local-account and controlli
 boundary. Broader service authentication remains outside this local operator workflow.
 
 Performed times require explicit offsets and normalize to UTC. Date-only, naive, invalid and
-future performed times relative to the trusted recording clock fail. Recording time remains
+future performed times relative to the trusted recording clock fail. A time whose UTC value falls
+before year 1 or after year 9999 is invalid input like any other, in every review, identity and
+evidence model; the first and last UTC instants of that range are accepted. Recording time remains
 separate. The SHA-256 decision ID binds the normalized event, including reason, evidence reference,
 request ID and schema version. No backfill invents a date or actor.
 
@@ -567,13 +569,13 @@ entries. Missing evidence targets are orphaned. Missing targets from separately 
 stay pending. Changed targets stay stale and retain their original decisions only in the journal.
 New domain journals create both `decisions/` and the domain directory with owner-only access.
 
-Verification is network-free: `tests/review/` covers protocol, causal selection, safe paths and
-English/JSON goldens; `tests/integration/test_review_queue.py`,
+Verification is network-free: `tests/review/` covers protocol, the ends of the calendar, causal
+selection, safe paths and English/JSON goldens; `tests/integration/test_review_queue.py`,
 `test_review_recovery.py`, `test_review_refresh.py`, `test_identity_review_recovery.py` and
-`test_review_operator.py` cover SQL effects, rollback recovery,
-two rebuilds, missing claims, scope isolation, actual CLI approval and override listing.
-Run these against `make db-up`, then `make ci`. The acceptance commands and implementation findings
-are in [record 0052](../records/0052-evidence-model-review-queue-cli.md).
+`test_review_operator.py` cover SQL effects, rollback recovery, two rebuilds, missing claims, scope
+isolation, actual CLI approval and override listing. Run these against `make db-up`, then `make ci`.
+The acceptance commands and implementation findings are in
+[record 0052](../records/0052-evidence-model-review-queue-cli.md).
 
 ## Known limitations
 

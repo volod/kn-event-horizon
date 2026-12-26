@@ -87,10 +87,12 @@ the catalog's normalized unit. Omit the unit when the field has no value. Qualif
 conditions travel only with a value.
 
 Integers are JSON integers in the BIGINT range. Decimals, including prices, are exact decimal
-strings. Dates from the matrix are partial ISO dates. Timestamps are UTC instants with an
-explicit offset; a value that matches the pattern but names an impossible calendar time, such as
-month 13, fails. JSON values and condition sets are objects with snake_case keys and scalar
-values. `parameter.field_id` is free text and is not checked against the attribute dictionary.
+strings. Dates from the matrix are partial ISO dates. Timestamps are UTC instants with an explicit
+offset; a value that matches the pattern but names an impossible calendar time, such as month 13,
+fails. So does a value whose UTC time falls before year 1 or after year 9999, such as
+`0001-01-01T00:00:00+01:00`. The export watermark and exchange ledger rows follow the same rule.
+JSON values and condition sets are objects with snake_case keys and scalar values.
+`parameter.field_id` is free text and is not checked against the attribute dictionary.
 
 Provenance is the claim key, a redacted origin URI, the fetch time, a licence token, and the
 record version. An origin URI with userinfo is refused, and the diagnostic does not echo it.
@@ -174,7 +176,8 @@ Publish verifies the bytes, writes `.package.zip.partial`, verifies that file, a
 it. A failed check removes the partial file and an empty run directory. `package.zip` appears
 only after both checks pass. Publishing those same bytes again returns the existing path.
 
-A full export sets `watermark` to JSON null. `--since` stores that string unchanged and keeps an
+A full export sets `watermark` to JSON null. `--since` takes a timestamp with an offset and refuses
+any other text with `E_CONTRACT`. It stores that string unchanged and keeps an
 object or field only when its revision is strictly later. A merge revises the survivor, so the
 survivor and the merged object's redirect are in a delta after the merge. An object whose only
 revision is an earlier mint stays out.

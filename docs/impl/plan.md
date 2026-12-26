@@ -36,33 +36,38 @@ archive.
 
 ### Compact keys and digest display -- `compact-keys`
 
-#### out-of-range-instants
+#### out-of-range-source-instants
 
-A timestamp whose UTC value falls outside the calendar crashes a command with a traceback instead of
-being refused as bad input.
+A source package or a semantic snapshot can state a timestamp whose UTC value is outside the
+calendar. PostgreSQL stores it, and every later read of that row fails.
 
-- Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
+- Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
-- Dependencies: [Record 0135](records/0135-object-identity-uuid7-integer-timestamp.md), discovered
-  work D-1. Observed: `utc` in `src/kn/review/model.py` lets the `OverflowError` of `astimezone`
-  escape, and Pydantic turns only `ValueError` into a validation error.
-  - `kn identity retire` with `--performed-at 0001-01-01T00:00:00+01:00` ends in a traceback, while
-    `1969-02-30T00:00:00Z` gives `E_INPUT`.
-  - A timestamp `KeyPart` and the export watermark in `src/kn/interchange/export/select.py` raise
-    `OverflowError` for the same value and for `9999-12-31T23:59:59-01:00`.
-  - `instant_problems` in `src/kn/interchange/values.py` reports no problem for the first value.
-- User-visible outcome: Every command and package check refuses such a timestamp with its normal
-  input error.
-- Scope boundary: Conversion of a stated instant to UTC in review, identity, evidence and
-  interchange input. Accepted timestamps and their stored form stay unchanged.
-- Data and artifact paths: `src/kn/review/`, `src/kn/interchange/`, `tests/`.
-- Execution path: Add failing regressions with both values through the CLI, a `KeyPart`, the
-  watermark and a package import. Then refuse the value in `utc` and in the package timestamp check.
-- Acceptance gates: Both values are refused with `E_INPUT` on the command line, with a validation
-  error in models and with a named problem in packages, and no journal or table changes. The first
-  and last representable UTC instants are still accepted. `make ci` passes.
-- Documentation target: [Evidence model](current/evidence-model.md) and
-  [Data interchange](current/data-interchange.md).
+- Dependencies: [Record 0147](records/0147-evidence-model-out-of-range-instants.md), discovered work
+  D-1 and D-2. Observed for `0001-01-01T00:00:00+01:00` and `9999-12-31T23:59:59-01:00`:
+  - `_timestamp` in `src/kn/engine/packages/cells.py` and the row check in
+    `src/kn/semantic/structure.py` accept both. PostgreSQL keeps them in the years 1 BC and 10000,
+    which psycopg refuses to load.
+  - `kn raw enforce-retention --at` ends in an `OverflowError` traceback, from `read_policy` in
+    `src/kn/engine/retention.py`. `_utc` in `src/kn/engine/checkpoints.py` raises the same error.
+  - `valid_offset_timestamp` in `src/kn/sources/config/schema.py` accepts both in a source
+    configuration, and `CaptureScope` in `src/kn/archive/ledger_model.py` in a reindex scope.
+- User-visible outcome: Each of these inputs refuses such a timestamp with its normal error, and no
+  stored row becomes unreadable.
+- Scope boundary: Timestamps stated in source packages, semantic snapshots, source configurations and
+  `kn raw` options, and the row models generated from contracts. Accepted timestamps and their stored
+  form stay unchanged.
+- Data and artifact paths: `src/kn/engine/`, `src/kn/semantic/`, `src/kn/sources/`,
+  `src/kn/archive/`, `src/kn/contracts/`, `generated/`, `tests/`.
+- Execution path: Add both values of `tests/instants.py` as failing cases at each input and to a
+  generated row model. Then check them with `utc` of `src/kn/review/model.py`, or move that rule to a
+  module that every input can import.
+- Acceptance gates: Each input refuses both values with its normal error before it changes the
+  archive, a journal or a table. Each accepts the first and last UTC instants. A search for
+  `astimezone` and `fromisoformat` in `src/kn/` finds no stated time that skips the rule. `make ci`
+  passes.
+- Documentation target: [Data contracts](current/data-contracts.md) and
+  [Raw archive](current/raw-archive.md).
 
 #### record-index-check
 
@@ -429,8 +434,8 @@ leaves.
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
 - Requires: `substitute-relation-grouping`, `emptied-observation-conditions`,
-  `interchange-import-validity`, `price-break-without-price`, `out-of-range-instants`, `record-index-check`,
-  `rebuild-reader-deadlock`, `batch-reference-check-cost`, `lifecycle-replay-scale`,
+  `interchange-import-validity`, `price-break-without-price`, `out-of-range-source-instants`,
+  `record-index-check`, `rebuild-reader-deadlock`, `batch-reference-check-cost`, `lifecycle-replay-scale`,
   `unused-serial-test-lock`, `compact-key-adoption`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.

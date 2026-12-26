@@ -29,6 +29,7 @@ from kn.interchange.ledger.model import (
 )
 from kn.interchange.schema import KN_ID_PATTERN
 from kn.interchange.values import origin_problems
+from kn.review.model import utc
 
 _VERSION = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
 _COUNTERPART = re.compile(r"^[a-z][a-z0-9-]{0,62}$")
@@ -94,7 +95,9 @@ def member(value: str, allowed: tuple[str, ...], path: Location, hint: str) -> l
 
 
 def instant(value: datetime, path: Location) -> list[ContractError]:
-    if value.tzinfo is None or value.utcoffset() is None:
+    try:
+        utc(value)
+    except ValueError:
         return [problem(path, "provenance", "use a UTC timestamp with an explicit offset")]
     return []
 

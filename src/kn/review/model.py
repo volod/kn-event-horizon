@@ -35,7 +35,10 @@ def utc(value: object) -> datetime:
         value = datetime.fromisoformat(value)
     if not isinstance(value, datetime) or value.tzinfo is None or value.utcoffset() is None:
         raise ValueError("use an exact timestamp with an explicit UTC offset")
-    return value.astimezone(UTC)
+    try:
+        return value.astimezone(UTC)
+    except OverflowError:
+        raise ValueError("the UTC value of this timestamp is outside the calendar") from None
 
 
 Instant = Annotated[datetime, BeforeValidator(utc)]

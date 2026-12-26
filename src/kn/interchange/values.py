@@ -14,6 +14,7 @@ from kn.identity.model import uuid7
 from kn.interchange.errors import problem
 from kn.interchange.model import FieldSpec
 from kn.interchange.schema import DIGEST_PATTERN, KN_ID_PATTERN
+from kn.review.model import utc
 
 _PARTIAL = re.compile(PARTIAL_DATE)
 _COMPLETE = re.compile(DATE_PATTERN)
@@ -26,15 +27,13 @@ _CONDITION = re.compile(r"^[a-z][a-z0-9_]*$")
 def instant_problems(
     value: object, path: Location, *, rule: str = "provenance"
 ) -> list[ContractError]:
-    """Reject a timestamp the pattern accepts but no calendar can place."""
+    """Reject a timestamp the pattern accepts but the calendar cannot place in UTC."""
     hint = "use a UTC timestamp with an explicit offset"
     if not isinstance(value, str) or _INSTANT.fullmatch(value) is None:
         return [problem(path, rule, hint)]
     try:
-        parsed = datetime.fromisoformat(value)
+        utc(datetime.fromisoformat(value))
     except ValueError:
-        return [problem(path, rule, hint)]
-    if parsed.tzinfo is None or parsed.utcoffset() is None:
         return [problem(path, rule, hint)]
     return []
 

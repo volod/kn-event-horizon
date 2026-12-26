@@ -161,8 +161,9 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0144 | `adhoc` test boundaries | [Development and acceptance checks](0144-adhoc-test-boundaries.md) |
 | 0145 | `replay-scale-variance` | [Replay scale variance](0145-object-identity-replay-scale-variance.md) |
 | 0146 | `interchange-key-independent-order` | [Key-independent interchange order](0146-data-interchange-interchange-key-independent-order.md) |
+| 0147 | `out-of-range-instants` | [Out-of-range instants](0147-evidence-model-out-of-range-instants.md) |
 
-Next unused sequence is `0147`.
+Next unused sequence is `0148`.
 
 [retention-record]: 0073-ingestion-engine-capture-retention-enforcement.md
 [rebuild-record]: 0074-ingestion-engine-rebuild-from-raw.md
