@@ -36,6 +36,9 @@ Measured from the revisions of `docs/impl/plan.md`, up to and including record 0
   capability each, so it places a new task by the capability whose promise the defect breaks.
 - At the owner's request the template also has the checks of records 0149, 0150 and 0151: the records
   index, reference links and code fences.
+- The plan command imports `markdown-it-py` since record 0150, which only the `dev` extra installed,
+  so `kn-plan` failed in a plain install. It is now a runtime dependency here and in the template,
+  and `tests/test_installed_commands.py` guards every installed command.
 
 | Open discovered task | Decision |
 | --- | --- |

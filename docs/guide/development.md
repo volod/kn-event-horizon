@@ -356,7 +356,10 @@ current files:
 
 The brief goes to standard output. An unknown ID exits with status 1 and names close matches. A plan
 with integrity findings is still printed, with a warning. `markdown_sections.py` splits a document
-into headings and line ranges for this command and for the link check.
+into headings and line ranges for this command and for the link check. The plan and documentation
+commands read Markdown with the runtime dependency `markdown-it-py`.
+`tests/test_installed_commands.py` fails when an installed command needs a package that only the `dev`
+extra installs.
 
 `make lint-spec-plan` also runs `research_register.py` over the
 [closed-research register](../impl/future-research.md). It reports, with the register line:
