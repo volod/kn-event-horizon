@@ -85,11 +85,12 @@ shared contracts, journals and an empty diff widen to the group gate. Before an 
 hands off a result or another group builds on it, run the group gate early. Use the full gate
 directly whenever impact is unclear.
 
-`make ci-local` records a successful run in `docs/impl/full-suite.json`. `make plan-status` reports
-whether the pass covers current inputs. The digest includes new files and configuration templates
-under `docs/`. It excludes prose, owner helpers and the pass file itself. A change to tested inputs
-during the run prevents recording. A task that widens to a covered group run still runs static
-checks. For changed services or environment, run the gate again. Never edit the pass file by hand.
+`make ci-local` records a successful run in `$DATA_DIR/cache/full-suite.json`, outside Git.
+`make plan-status` reports whether the pass covers current inputs. The digest includes new files and
+configuration templates under `docs/`. It excludes prose and owner helpers. A change to tested
+inputs during the run prevents recording. A task that widens to a covered group run still runs
+static checks. For changed services or environment, run the gate again. Each computer keeps its own
+pass, and without one the gate runs.
 
 ### Group and release checks
 

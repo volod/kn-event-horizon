@@ -56,7 +56,7 @@ Tool-specific files contain only integration-specific routing.
   changes that can corrupt data, even if the selector misses it. Widen uncertain impact.
 - Run `make ci-local` at group audits, before merging shared storage, format or privilege changes,
   and before depending on an unfinished group. Reuse a recorded pass only for identical tested
-  inputs. Never edit `docs/impl/full-suite.json` by hand. Task counts do not schedule tests.
+  inputs. Task counts do not schedule tests.
 - Keep one direct check per meaningful failure. Add another level only for a distinct risk.
   Before removing coverage, name the surviving assertion and show it catches the defect.
 - Run changed heavy tests separately when the task selection did not run them. Use

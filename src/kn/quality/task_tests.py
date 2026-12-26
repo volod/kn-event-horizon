@@ -61,11 +61,7 @@ def adapters(changed: Sequence[str]) -> tuple[str, ...]:
 
 
 def _separate(path: str) -> bool:
-    return (
-        prose(path)
-        or path == "docs/impl/full-suite.json"
-        or (path.startswith("tests/") and bool(adapters([path])))
-    )
+    return prose(path) or (path.startswith("tests/") and bool(adapters([path])))
 
 
 def task_tests(root: Path, changed: Sequence[str]) -> Selection:

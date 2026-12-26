@@ -242,7 +242,7 @@ def test_brief_names_the_test_runs_of_a_task_and_of_an_audit(
     audit = _part(task_brief(root, "feature-implementation-audit"), "Test runs")
     assert "needs a pass of the full suite: `make ci-local`" in audit
     assert "The recorded pass covers" not in audit
-    monkeypatch.setattr(plan_brief, "is_covered", lambda root: True)
+    monkeypatch.setattr(plan_brief, "is_covered", lambda root, data_dir: True)
     identifier = "feature-implementation-audit"
     audit = _part(task_brief(root, identifier), "Test runs")
     assert "The recorded pass covers the current content." in audit

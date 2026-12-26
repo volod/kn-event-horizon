@@ -67,7 +67,9 @@ def _prompt_lines(tasks: list[Task], weak_host: bool) -> list[str]:
     return lines
 
 
-def summary_lines(project_root: Path, memory: int | None = None) -> list[str]:
+def summary_lines(
+    project_root: Path, memory: int | None = None, data_dir: Path | None = None
+) -> list[str]:
     """Render lane counts, lane priority and next-task prompts after validating the plan.
 
     `memory` is the total memory of the computer in bytes; an unknown size holds no task back.
@@ -94,16 +96,16 @@ def summary_lines(project_root: Path, memory: int | None = None) -> list[str]:
         "execution stages: "
         + ", ".join(f"{stage}={count}" for stage, count in sorted(stages.items()))
     )
-    lines += [status_line(project_root), _host_line(tasks, memory)]
+    lines += [status_line(project_root, data_dir), _host_line(tasks, memory)]
     weak_host = is_weak(memory)
     lines.append(f"priority agent task: {_lane_priority(tasks, AGENT_LANE, weak_host)}")
     lines.append(f"priority human task: {_lane_priority(tasks, HUMAN_LANE, weak_host)}")
     return lines + _prompt_lines(tasks, weak_host)
 
 
-def _print_brief(project_root: Path, identifier: str) -> int:
+def _print_brief(project_root: Path, identifier: str, data_dir: Path | None) -> int:
     try:
-        brief = task_brief(project_root, identifier)
+        brief = task_brief(project_root, identifier, data_dir)
     except UnknownTaskError as error:
         _LOG.error("ERROR: %s", error)
         return 1
@@ -140,6 +142,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     parser = argparse.ArgumentParser(description="summarize the forward implementation plan")
     parser.add_argument("--root", type=Path, default=None)
+    parser.add_argument("--data-dir", type=Path, help="default: .data in the project root")
     commands = parser.add_subparsers(dest="command")
     task = commands.add_parser("task", help="print one open task with the context to start it")
     task.add_argument("identifier", metavar="ID", help="task ID from its plan heading")
@@ -152,12 +155,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     root = args.root.resolve() if args.root else discover_project_root()
     if args.command == "task":
-        return _print_brief(root, args.identifier)
+        return _print_brief(root, args.identifier, args.data_dir)
     if args.command == "diff":
         return _print_diff(root, args.base)
     if args.command == "prompt":
         return _print_prompt(root, args.lane.upper())
-    lines = summary_lines(root, total_memory())
+    lines = summary_lines(root, total_memory(), args.data_dir)
     for line in lines:
         _LOG.info("%s", line)
     return 1 if lines == [INVALID_PLAN_MESSAGE] else 0

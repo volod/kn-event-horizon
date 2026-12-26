@@ -109,11 +109,9 @@ test-integration: ## Run the database integration tests that are not heavy, in p
 test-heavy: ## Run the heavy tests: long runs, scale, and large memory (starts the database if needed; TESTS=<path>)
 	@$(LOCAL_PYTEST) -m "$(HEAVY_TESTS)" $(TESTS)
 
-FULL_SUITE_START := $(DATA_ROOT)/cache/full-suite-start
-
 .PHONY: task-unit task-local task-heavy
 test-task: ## Run affected tests for the working tree (BASE=<revision>)
-	@env -u KN_TEST_DATABASE_URL "$(PY)" -m tests.task_gate --base "$(BASE)"
+	@env -u KN_TEST_DATABASE_URL "$(PY)" -m tests.task_gate --data-dir "$(DATA_ROOT)" --base "$(BASE)"
 
 task-unit:
 	@env -u KN_TEST_DATABASE_URL "$(PY)" -m pytest $(PYTEST_CACHE) $(PARALLEL) --require-runs=task -m "$(UNIT_TESTS)" "@$$TASK_LIST"
@@ -162,11 +160,13 @@ lint-spec-plan: ## Check capability registry, plan tasks, and the closed-researc
 	@"$(PY)" -m kn.quality.research_register --root "$(PROJECT_ROOT)"
 
 plan-status: ## Count tasks by lane/status and show priority and next-task prompts
-	@"$(PY)" -m kn.quality.plan_summary --root "$(PROJECT_ROOT)"
+	@"$(PY)" -m kn.quality.plan_summary --root "$(PROJECT_ROOT)" \
+		--data-dir "$(DATA_ROOT)"
 
 plan-task: ## Print one open task with its rules, dependencies and specification section (TASK=<id>)
 	@test -n "$(TASK)" || { echo "ERROR: set TASK=<task id>"; exit 1; }
-	@"$(PY)" -m kn.quality.plan_summary --root "$(PROJECT_ROOT)" task "$(TASK)"
+	@"$(PY)" -m kn.quality.plan_summary --root "$(PROJECT_ROOT)" \
+		--data-dir "$(DATA_ROOT)" task "$(TASK)"
 
 plan-prompt: ## Print only the next task prompt for an agent CLI (LANE=agent|human)
 	@"$(PY)" -m kn.quality.plan_summary --root "$(PROJECT_ROOT)" prompt "$(or $(LANE),agent)"
@@ -184,14 +184,14 @@ ci: ci-checks test ## Run the required gate: checks and lightweight unit tests
 ci-github: ci ## GitHub Actions entrypoint, the same gate as make ci
 
 ci-task: ## Check affected behavior and static rules, widening for shared inputs
-	@env -u KN_TEST_DATABASE_URL "$(PY)" -m tests.task_gate --checks --base "$(BASE)"
+	@env -u KN_TEST_DATABASE_URL "$(PY)" -m tests.task_gate --checks --data-dir "$(DATA_ROOT)" --base "$(BASE)"
 
 ci-dev: ci ## Development gate: make ci and the integration tests that are not heavy (make db-up first)
 	@$(LOCAL_PYTEST) -m "$(DEV_TESTS)"
 
 # The content that the full suite starts on; its pass holds only for that content.
 full-suite-start:
-	@"$(PY)" -m kn.quality.full_suite start --root "$(PROJECT_ROOT)" --started "$(FULL_SUITE_START)"
+	@"$(PY)" -m kn.quality.full_suite start --root "$(PROJECT_ROOT)" --data-dir "$(DATA_ROOT)"
 
 .PHONY: test-group test-history
 test-history: ## Recover the synthetic group history from durable inputs
@@ -203,7 +203,7 @@ test-group: ## Run transaction checks and the isolated group history in sequence
 
 ci-local: full-suite-start ci test-group ## Record the group gate including durable recovery and SKOS
 	@$(MAKE) --no-print-directory skos-reference-check
-	@"$(PY)" -m kn.quality.full_suite record --root "$(PROJECT_ROOT)" --started "$(FULL_SUITE_START)"
+	@"$(PY)" -m kn.quality.full_suite record --root "$(PROJECT_ROOT)" --data-dir "$(DATA_ROOT)"
 
 .NOTPARALLEL: ci-release ci-local
 ci-release: ci-local release-heavy test-inventree ## Full suite, scale and the pinned disposable adapter

@@ -23,7 +23,8 @@ the pinned disposable service. Preserve data integrity ahead of test cost.
 The task gate in both projects reads the Git diff including untracked files, resolves actual fixture
 markers during collection and selects unchanged boundary tests from a path map. Uncertain impact
 widens to group checks. Prose alone gets document checks. The complete service-free gate remains
-required for merge. A pass now covers its inputs without a task counter. A YAML template in the
+required for merge. A pass now covers its inputs without a task counter. It is local run evidence under
+`$DATA_DIR/cache/`, not a file of the repository. A YAML template in the
 documentation changes the digest.
 
 KN keeps the broad group suite during adoption. The worker template gets reviewed seeds once.

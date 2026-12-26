@@ -170,12 +170,12 @@ def _record_block(root: Path, task: Task) -> str:
     return f"## Task record\n\nNext unused name: {RECORDS_DIR / f'{number:04d}{suffix}'}"
 
 
-def _test_block(root: Path, task: Task) -> str:
+def _test_block(root: Path, task: Task, data_dir: Path | None) -> str:
     """Say which test runs the task needs beyond the checks of its own change."""
     lines = []
     if task.is_group_audit:
         lines.append(f"- This audit needs a pass of the full suite: `{FULL_SUITE_COMMAND}`.")
-        if is_covered(root):
+        if is_covered(root, data_dir):
             lines.append(
                 "- The recorded pass covers the current content. Repeat it after a change."
             )
@@ -188,7 +188,7 @@ def _test_block(root: Path, task: Task) -> str:
     return "\n".join(["## Test runs", "", *lines])
 
 
-def task_brief(project_root: Path, identifier: str) -> str:
+def task_brief(project_root: Path, identifier: str, data_dir: Path | None = None) -> str:
     """Render one open task, its scheduling context, and its specification section.
 
     Raises:
@@ -216,6 +216,6 @@ def task_brief(project_root: Path, identifier: str) -> str:
         _specification_block(root, specification),
         _links_block(root, others),
         _record_block(root, task),
-        _test_block(root, task),
+        _test_block(root, task, data_dir),
     ]
     return "\n\n".join(blocks)

@@ -34,8 +34,8 @@ Decisions:
   registered contract and 13 kinds of damage that the fast rebuild must notice. Every case is kept. The
   package correction tests rebuild once instead of twice, except one that proves the repetition.
 - Three tests of the session databases, which start processes of their own, are heavy.
-- The pass of the full suite is a committed file with a digest of the project content, so every computer
-  sees the same state, and a pass holds until a file outside the documentation changes.
+- The pass of the full suite is a file under `$DATA_DIR/cache/` with a digest of the project
+  content. It holds on that computer until a file outside the documentation changes.
 - The limit for a weak computer is 24 GiB. `internal-surrogate-evaluation` is marked `Host: STRONG`:
   it builds a corpus of 10 million claims.
 - The project template has the same tiers and the same rules for tests that need a service. Its list
@@ -63,7 +63,6 @@ Status: accepted.
   heavy.
 - The six end-to-end tests pass in 40 s in one process.
 - `make ci-local`: exit 0, 3214 unit tests and 329 database tests passed, and the Jena SKOS check passed.
-  `docs/impl/full-suite.json` records the pass.
 - `make test-heavy`: 22 passed and 25 skipped in 433 s with one worker. `make test-inventree` ran
   the 25 tests that need the InvenTree test stack: all passed.
 

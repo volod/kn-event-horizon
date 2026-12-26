@@ -8,7 +8,7 @@ from pathlib import Path
 Manifest = dict[str, str]
 """Content digests of the project files, by path."""
 # Some tests consume templates and data under docs/. Only prose is exempt.
-UNRELATED = ("scripts/human/", "docs/impl/full-suite.json")
+UNRELATED = ("scripts/human/",)
 
 
 def prose(path: str) -> bool:

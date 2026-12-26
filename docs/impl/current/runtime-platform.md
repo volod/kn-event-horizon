@@ -312,11 +312,11 @@ private prices, ownership, the public ZIP and decision IDs across two further fu
 compares SQL projections and durable input bytes. See
 [record 0144](../records/0144-adhoc-test-boundaries.md).
 
-`make ci-local` records its pass in `docs/impl/full-suite.json`. The record includes the time,
-revision, tested content digest, uncommitted status and memory. Input changes during the run prevent
-recording. `make plan-status` and `make plan-task` report whether the pass covers the current
-inputs. Group audits and changes to shared persistence require a pass. There is no periodic task
-counter.
+`make ci-local` records the time and the tested content digest of its pass in
+`$DATA_DIR/cache/full-suite.json`. The file stays outside Git, so each computer has its own pass and
+a missing one only means another run. Input changes during the run prevent recording.
+`make plan-status` and `make plan-task` report whether the pass covers the current inputs. Group
+audits and changes to shared persistence require a pass. There is no periodic task counter.
 
 ### Weak computers
 
