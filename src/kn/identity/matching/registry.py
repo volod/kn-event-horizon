@@ -82,6 +82,16 @@ def authoritative_targets(
     return matches, conflict
 
 
+def surviving(state: State, value: str) -> str:
+    """The value of a reading, or the survivor when it is the KN ID of a merged object.
+
+    A merge of an object changes no record that names it, so both IDs are one name. A split ID has
+    several successors and stays.
+    """
+    successors = state.redirects.get(value, ())
+    return successors[0] if len(successors) == 1 else value
+
+
 def is_active(state: State, entity_class: str, key: str | None) -> bool:
     item = state.objects.get(key) if key is not None else None
     return item is not None and item.state == "active" and item.entity_class == entity_class
@@ -98,14 +108,20 @@ def blocked_owners(state: State, profile: Profile, left: Mapping[str, Value]) ->
     for block in profile.blocking_keys:
         if all(key in left for key in block):
             bucket = min(
-                (
-                    state.attributes.lookup(key, normalizers[key], left[key].normalized)
-                    for key in block
-                ),
+                (_bucket(state, key, normalizers[key], left[key].normalized) for key in block),
                 key=len,
             )
             candidates.update(state.holdings[key].kn_id for key in bucket)
     return {key for key in candidates if is_active(state, profile.entity_class, key)}
+
+
+def _bucket(state: State, field_id: str, normalizer: str, value: str) -> set[str]:
+    """The readings of a value, and of each KN ID that was merged into the object it names."""
+    found = state.attributes.lookup(field_id, normalizer, value)
+    merged = state.redirect_sources.get(value)
+    if not merged:
+        return found
+    return found.union(*(state.attributes.lookup(field_id, normalizer, key) for key in merged))
 
 
 def current_attributes(
@@ -139,10 +155,11 @@ def _latest_readings(state: State, candidates: Iterable[str], at: datetime) -> R
         if not isinstance(payload, Attribute):
             continue
         key = (item.kn_id, record_key(payload.record), payload.field_id)
+        value = surviving(state, payload.original)
         distance = (when > at, abs(when - at))
         closest = readings.get(key)
         if closest is None or distance < closest[0]:
-            readings[key] = (distance, {payload.original})
+            readings[key] = (distance, {value})
         elif distance == closest[0]:
-            closest[1].add(payload.original)
+            closest[1].add(value)
     return readings

@@ -36,31 +36,6 @@ archive.
 
 ### Compact keys and digest display -- `compact-keys`
 
-#### foreign-identity-attributes
-
-A part that came from another producer never matches a local record of the same part, so the instance
-holds it twice.
-
-- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
-- Agent status: CLEAR
-- Dependencies: [Record 0163](records/0163-data-interchange-foreign-object-references.md),
-  discovered work D-2. Observed: after an import from another producer, the identity attribute
-  `part.manufacturer` holds the KN ID of that producer. A local record with the local manufacturer and
-  the same part number resolves to `mint`. The next export states the foreign ID as the attribute and
-  the local ID as the field.
-- User-visible outcome: A part of another producer and a local record of it get one KN ID, and an export
-  states only KN IDs of its own instance.
-- Scope boundary: Identity attributes that hold a KN ID in package import from another producer. The
-  match profiles, their thresholds and the contract do not change.
-- Data and artifact paths: `src/kn/interchange/`, `src/kn/engine/`, `tests/interchange/`,
-  `tests/integration/test_foreign_references.py`.
-- Execution path: Add a failing match in each order of arrival, and a failing export. Then resolve the
-  named object before the identity that its ID describes, and refuse a cycle of such objects.
-- Acceptance gates: The part gets one KN ID in each order of arrival, and the export names the local
-  manufacturer. A repeated import adds nothing after a merge of the manufacturer, and a rebuild gives
-  the same objects and claims. `make ci` passes.
-- Documentation target: [Data interchange](current/data-interchange.md).
-
 #### refused-load-rebuild
 
 A package that is refused while it loads stays in the archive and stops every later rebuild.
@@ -71,6 +46,10 @@ A package that is refused while it loads stays in the archive and stops every la
   work D-6. Observed: an import whose object needs an identity review, one whose KN ID has another
   class here, and one whose merge has no shared identifier are refused with an `InterchangeError`
   after the archive holds the package. Each rebuild then stops with the same error.
+  [Record 0167](records/0167-data-interchange-foreign-identity-attributes.md), discovered work D-3.
+  Observed: a package with two parts of one manufacturer and one part number stops with
+  `ValueError: link the record or its parent record before tracking its changes`. The archive holds the
+  package, and the journal holds a review that nothing can decide.
 - User-visible outcome: Every refused package leaves nothing behind, whatever the reason.
 - Scope boundary: Refusals of `kn interchange import` that follow from the package and the journal.
   A failure of the database or an interruption keeps the package, because a repeated import
@@ -81,8 +60,10 @@ A package that is refused while it loads stays in the archive and stops every la
   the lifecycle of the package against the journal before the archive is written, and define what a
   rebuild does with a package that an earlier version left.
 - Acceptance gates: For each reason the archive and the journal stay as they were, and a rebuild
-  after the refusal succeeds. A rebuild with a package that an earlier version left completes and
-  reports the package. An accepted package gives the same journal as before. `make ci` passes.
+  after the refusal succeeds. Two objects of one package that match each other are refused with an
+  `InterchangeError` in the same way. A rebuild with a package that an earlier version left
+  completes and reports the package. An accepted package gives the same journal as before. `make ci`
+  passes.
 - Documentation target: [Data interchange](current/data-interchange.md).
 
 #### imported-object-merges
@@ -146,6 +127,10 @@ A rebuild changes the rights and the keys of claims that were imported with `--p
   keeps the licence `CC0-1.0`. A rebuild with `KN_INSTANCE_ID=local` reads the package as one of
   another producer: the four claims get the rights `owner_private` and other keys, and the facts
   change with them.
+  [Record 0167](records/0167-data-interchange-foreign-identity-attributes.md), discovered work D-4.
+  Observed: an own package whose field names an object of this instance that it does not list imports.
+  After a change of `KN_INSTANCE_ID` the rebuild stops with
+  `name an object of this package or of an earlier import`.
 - User-visible outcome: A rebuild gives the claims of each import, whatever instance ID the
   environment has.
 - Scope boundary: The local producer of an import and of its replay. The command line and the
@@ -154,8 +139,61 @@ A rebuild changes the rights and the keys of claims that were imported with `--p
 - Execution path: Add a failing rebuild after an import with the flag, and one after a change of
   `KN_INSTANCE_ID`. Then keep with the import whether its producer was the local one, and read that
   in the replay. Define the result for earlier imports, which did not keep it.
-- Acceptance gates: The claims, facts and journal are the same after a rebuild in both cases. An
+- Acceptance gates: The claims, facts and journal are the same after a rebuild in both cases, also for
+  an own package whose field names an object that it does not list. An
   earlier import rebuilds as before. `make ci` passes.
+- Documentation target: [Data interchange](current/data-interchange.md).
+
+#### shared-identifier-issuers
+
+An instance cannot import an organization of another producer when it knows the same LEI from a
+different source.
+
+- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
+- Agent status: CLEAR
+- Dependencies: [Record 0167](records/0167-data-interchange-foreign-identity-attributes.md), discovered
+  work D-2. Observed: two producers each export an organization with one LEI. The second import is
+  refused with `the package identity needs review`. `identity_observation` in
+  `src/kn/interchange/import_identity.py` takes the producer of the package as the issuer of the
+  identifier, and the registry refuses one identifier with two issuers.
+- User-visible outcome: Two sources that state one authoritative identifier give one object.
+- Scope boundary: The issuer of an authoritative identifier in package import. An identifier whose
+  namespace is private to its producer never links objects of two producers. The match profiles do not
+  change.
+- Data and artifact paths: `src/kn/interchange/import_identity.py`, `src/kn/identity/matching/`,
+  `tests/interchange/`, `tests/integration/test_foreign_identities.py`.
+- Execution path: Add a failing import of one LEI from two producers, and from a local source and a
+  producer. Then define which namespaces have an issuer of their own, and define the result for
+  identifiers that the journal already holds with a producer as the issuer.
+- Acceptance gates: In each order of arrival the organization and its parts get one KN ID. Equal
+  values in a private namespace of two producers stay two objects. A repeated import adds nothing, and
+  a rebuild, also of an earlier journal, gives the same objects and claims. `make ci` passes.
+- Documentation target: [Data interchange](current/data-interchange.md).
+
+#### package-identity-decisions
+
+A package with a part that matches a local one is refused, and a person has no way to confirm the
+match.
+
+- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
+- Agent status: CLEAR
+- Requires: `refused-load-rebuild`
+- Dependencies: [Record 0167](records/0167-data-interchange-foreign-identity-attributes.md), discovered
+  work D-1. Observed: a local part exists, and a package of another producer brings the same part. The
+  supplied profiles are uncalibrated, so the match needs a review and the import is refused with
+  `the package identity needs review`. The refusal records no review item, and `kn identity` has no
+  command that links a source record to an object.
+- User-visible outcome: A person confirms or rejects the match once, and the package then imports.
+- Scope boundary: Identity reviews of package import. The match profiles, their thresholds and the
+  package format do not change. No match is accepted without a person.
+- Data and artifact paths: `src/kn/interchange/`, `src/kn/review/`, `tests/interchange/`,
+  `tests/integration/test_foreign_identities.py`.
+- Execution path: Add a failing import, decision and repeated import with the supplied profiles. Then
+  offer the candidates of the refused package for a decision, as the InvenTree read import does,
+  without leaving a package that stops a rebuild.
+- Acceptance gates: With the supplied profiles, an accepted match gives the part one KN ID and a
+  rejected one gives it a new KN ID. A repeated import adds nothing, and a rebuild gives the same
+  objects and claims. Before the decision a rebuild succeeds. `make ci` passes.
 - Documentation target: [Data interchange](current/data-interchange.md).
 
 #### compact-keys-implementation-audit
@@ -165,8 +203,8 @@ leaves.
 
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
-- Requires: `foreign-identity-attributes`, `refused-load-rebuild`, `imported-object-merges`,
-  `own-package-known-objects`, `import-producer-in-rebuild`
+- Requires: `refused-load-rebuild`, `imported-object-merges`, `own-package-known-objects`,
+  `import-producer-in-rebuild`, `shared-identifier-issuers`, `package-identity-decisions`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Key and digest roles are verified end to end, and every finding has a

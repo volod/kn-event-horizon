@@ -15,6 +15,7 @@ from kn.identity.tracking.delivery import Delivery
 from kn.interchange.import_identity import (
     field_record,
     identity_observation,
+    object_fields,
     object_source,
     owner_id,
     record_source,
@@ -37,7 +38,7 @@ class Planned:
     objects: Groups
     others: Groups
     links: tuple[tuple[SourceKey, str], ...]
-    # Package objects that a value or a link names and that have no delivery of their own.
+    # Package objects that a value, an identity or a link names, without a delivery of their own.
     identities: tuple[tuple[Profile, Observation], ...] = ()
 
 
@@ -71,6 +72,8 @@ def plan_import(
     relation, whose current claims are its readings, `waits` tells whether the statement is
     journaled as waiting, so that an earlier value that arrives later is emptied (`import_waiting`).
     """
+    # The IDs of this instance's own package are local already.
+    names = frozenset() if same_producer else object_fields(contract)
     built = [
         item
         for record in opened.records
@@ -84,6 +87,7 @@ def plan_import(
                 record_id=record_id,
                 fetch_id=fetch_id,
                 inactive=inactive,
+                names=names,
                 replay_state=replay_state,
             )
         )
@@ -96,28 +100,54 @@ def plan_import(
     links = tuple(link for item in others for link in item.links)
     # The objects of this instance's own package are minted with their KN IDs.
     subjects = () if same_producer else links
-    identities = tuple(_identities(built, subjects, opened, profiles, package_producer, inactive))
+    listed = _listed(opened, profiles, package_producer, inactive, names)
+    identities = tuple(_identities(built, subjects, listed, package_producer))
     return Planned(_groups(objects), _groups(others), links, identities)
+
+
+def _listed(
+    opened: OpenedPackage,
+    profiles: dict[str, Profile],
+    producer: str,
+    inactive: frozenset[str],
+    names: frozenset[str],
+) -> dict[SourceKey, tuple[Profile, Observation]]:
+    """The identity of each active object that the package lists, in the order of its records."""
+    found: dict[SourceKey, tuple[Profile, Observation]] = {}
+    for record in opened.records:
+        if "lifecycle" in record and owner_id(record) not in inactive:
+            source = record_source(producer, record)
+            observation = identity_observation(record, source, producer, names)
+            found[source] = require_profile(profiles, str(record["class"])), observation
+    return found
 
 
 def _identities(
     built: list[_Built],
     links: tuple[tuple[SourceKey, str], ...],
-    opened: OpenedPackage,
-    profiles: dict[str, Profile],
+    listed: dict[SourceKey, tuple[Profile, Observation]],
     producer: str,
-    inactive: frozenset[str],
 ) -> Iterator[tuple[Profile, Observation]]:
-    """The package objects that a value or a link names and that no delivery gives an identity."""
+    """The listed objects that something names and that no delivery gives an identity.
+
+    One of these can name the next: an offer its variant, that its part, and that its manufacturer.
+    """
     rows = [row for item in built for row in item.rows]
-    named = {reference.record for row in rows for reference in row.objects}
-    named |= {object_source(producer, owner) for _, owner in links}
-    named -= {row.observation.record for row in rows}
-    for record in opened.records:
-        source = record_source(producer, record)
-        if source in named and owner_id(record) not in inactive:
-            profile = require_profile(profiles, str(record["class"]))
-            yield profile, identity_observation(record, source, producer)
+    pending = [reference.record for row in rows for reference in row.objects]
+    pending += [object_source(producer, owner) for _, owner in links]
+    pending += [name for row in rows for name in _names(row.observation)]
+    delivered = {row.observation.record for row in rows}
+    named: set[SourceKey] = set()
+    while pending:
+        source = pending.pop()
+        if source in listed and source not in named and source not in delivered:
+            named.add(source)
+            pending.extend(_names(listed[source][1]))
+    yield from (item for source, item in listed.items() if source in named)
+
+
+def _names(observation: Observation) -> list[SourceKey]:
+    return [item.named for item in observation.attributes if item.named is not None]
 
 
 def _deliverable(item: _Built, known: Known, waits: Known, valued: bool) -> _Built | None:
@@ -149,6 +179,7 @@ def _record(
     record_id: str,
     fetch_id: str,
     inactive: frozenset[str],
+    names: frozenset[str],
     replay_state: State | None,
 ) -> _Built | None:
     spec = contract.classes_by_id[str(record["class"])]
@@ -157,7 +188,7 @@ def _record(
         return None
     source = record_source(package_producer, record)
     profile = require_profile(profiles, _profile_class(spec, record))
-    observation = identity_observation(record, source, package_producer)
+    observation = identity_observation(record, source, package_producer, names)
     rows = _rows(
         record,
         contract,

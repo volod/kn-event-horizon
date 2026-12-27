@@ -14,6 +14,7 @@ from kn.identity.profiles import Profile
 from kn.identity.state import State
 from kn.interchange.errors import InterchangeError, problem
 from kn.interchange.import_model import ACTOR, IDENTITY_AT, PACKAGE_SOURCE_ID
+from kn.interchange.model import InterchangeContract
 from kn.keys.registry import derive
 from kn.quality.project_root import discover_project_root
 from kn.review.model import digest
@@ -143,10 +144,34 @@ def subject_owner(state: State, producer: str, kn_id: str, *, same: bool) -> str
     return kn_id if owner is None and same and kn_id in state.objects else owner
 
 
-def identity_observation(record: dict[str, Any], source: SourceKey, producer: str) -> Observation:
-    """Attributes and authoritative identifiers. The clock stays fixed so a repeat resumes."""
+def object_fields(contract: InterchangeContract) -> frozenset[str]:
+    """The fields whose value is a KN ID."""
+    return frozenset(
+        item.field_id for item in contract.fields_by_id.values() if item.value_kind == "kn_id"
+    )
+
+
+def named_ids(record: dict[str, Any], names: frozenset[str]) -> list[str]:
+    """The KN IDs that the identity attributes of a record hold."""
+    attributes = _dicts(record.get("identity_attributes"))
+    return [str(item["normalized"]) for item in attributes if item["field_id"] in names]
+
+
+def identity_observation(
+    record: dict[str, Any], source: SourceKey, producer: str, names: frozenset[str]
+) -> Observation:
+    """Attributes and authoritative identifiers. The clock stays fixed so a repeat resumes.
+
+    `names` are the attributes that hold a KN ID of another producer. The version keeps that ID.
+    """
     attributes = tuple(
-        Reading(field_id=str(item["field_id"]), value=str(item["normalized"]))
+        Reading(
+            field_id=str(item["field_id"]),
+            value=str(item["normalized"]),
+            named=object_source(producer, str(item["normalized"]))
+            if item["field_id"] in names
+            else None,
+        )
         for item in _dicts(record.get("identity_attributes"))
     )
     authoritative = tuple(

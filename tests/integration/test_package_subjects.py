@@ -104,6 +104,11 @@ def _named(kn_id: str, name: str, at: str = FETCHED) -> dict[str, Any]:
     return record
 
 
+def _supplier() -> dict[str, Any]:
+    """The organization that the identity attributes of the offer and the part name."""
+    return _listed(_named(ORG, "Other Instruments"))
+
+
 def _about(kn_id: str) -> dict[str, Any]:
     return _parameter() | {"subject_kn_id": kn_id, "subject_class": "core.organization"}
 
@@ -121,6 +126,7 @@ def test_a_listed_subject_without_a_value_is_enough(
         _stock(),
         _listed(_part(CONTRACT, PART, "LM358DR")),
         relation,
+        _supplier(),
     )
     assert _import(receiver, *records, producer=producer) == len(STOCK) + 1
     state = Journal(receiver[1]).state()
@@ -141,7 +147,7 @@ def test_a_refused_package_stops_no_rebuild(receiver: Receiver, producer: str) -
     assert _journal(data) == 0
     _rebuild(receiver)
     assert _rows(connection)["claims"] == []
-    _import(receiver, _offer(CONTRACT), producer=producer)
+    _import(receiver, _offer(CONTRACT), _supplier(), producer=producer)
     # The offer is known now, so the same package is accepted.
     assert _import(receiver, _stock(), producer=producer) == len(STOCK)
     _stays(receiver, _stock(), producer=producer)
@@ -151,13 +157,19 @@ def test_a_refused_package_stops_no_rebuild(receiver: Receiver, producer: str) -
 def test_an_own_package_observes_an_object_that_another_source_brought(
     receiver: Receiver, monkeypatch: pytest.MonkeyPatch, listed: bool
 ) -> None:
-    _import(receiver, _offer(CONTRACT))
+    _import(receiver, _offer(CONTRACT), _supplier())
     offer = _local(receiver, OFFER)
     stock = _stock() | {"subject_kn_id": offer}
-    records = [_listed(_offer(CONTRACT)) | {"kn_id": offer}, stock] if listed else [stock]
+    own = _listed(_offer(CONTRACT)) | {"kn_id": offer}
+    # A package of this instance names its own supplier, which it need not list.
+    for item in own["identity_attributes"]:
+        if item["field_id"] == "offer.supplier":
+            item["original"] = item["normalized"] = _local(receiver, ORG)
+    records = [own, stock] if listed else [stock]
     assert _import(receiver, *records, producer=PRODUCER) == len(STOCK)
     assert _fields(receiver[0], offer) == ["offer.sku", *STOCK]
-    assert len(Journal(receiver[1]).state().objects) == 1
+    # The offer and its supplier.
+    assert len(Journal(receiver[1]).state().objects) == 2
     _stays(receiver, *records, producer=PRODUCER)
     # A replay reads the instance ID from the environment, and it can differ from the import.
     monkeypatch.setenv("KN_INSTANCE_ID", "renamed")
@@ -175,7 +187,7 @@ def test_the_subject_completes_a_package_that_an_earlier_version_archived(
             _import(receiver, _stock())
     with pytest.raises(InterchangeError):
         _rebuild(receiver)
-    _import(receiver, _offer(CONTRACT))
+    _import(receiver, _offer(CONTRACT), _supplier())
     if repeat:
         assert _import(receiver, _stock()) == len(STOCK)
     else:
@@ -238,7 +250,7 @@ def test_a_subject_of_another_class_is_refused_and_an_earlier_observation_stays(
     receiver: Receiver,
 ) -> None:
     connection, data, _ = receiver
-    _import(receiver, _offer(CONTRACT))
+    _import(receiver, _offer(CONTRACT), _supplier())
     _import(receiver, _stock())
     stored, journal = _rows(connection), _journal(data)
     wrong = _parameter() | {"subject_kn_id": OFFER}

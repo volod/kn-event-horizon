@@ -12,8 +12,8 @@ one subject and parameter templates can have separate bindings. Write intents re
 scale.
 
 Check the [import limits](#known-limits) before moving data between instances. A package that is
-refused for its identities or its lifecycle stays in the archive and blocks rebuild. Identity
-attributes that contain a foreign KN ID can also cause a duplicate local part.
+refused for its identities or its lifecycle stays in the archive and blocks rebuild. A part of another
+producer that matches a local one needs a review, and a package has no way to record that decision.
 
 `kn contract compile` and the storage registry do not include this contract. The storage profile
 requires `physicalType: table`, so `kn.contracts.loader.load_contract` refuses the interchange
@@ -363,6 +363,16 @@ local id. Evidence rights are `owner_private`, and the original licence stays in
 locator. A later package from that producer with the same authoritative identifier links to the
 same local id when its fetch time is strictly later.
 
+An identity attribute of another producer can hold a KN ID, such as the manufacturer of a part. The
+engine gives the named object its identity first, whatever the order in the package, and then stores
+the object of this instance as the attribute (`kn.engine.identities`). A listed object that only an
+attribute names gets an identity too, also at the end of a chain from offer to variant, part and
+manufacturer. The request digest keeps the producer's ID, so a repeated import adds nothing after a
+merge of the named object, and a replay names the object as of the decision. A package is refused
+before it is archived when an attribute names an object that neither it nor this instance has, or when
+the identities of listed objects name each other. A journal from before this rule keeps the producer's
+ID in the attribute, and its replay repeats it.
+
 Each stated field is one delivery of its own tracked record, `<producer>:<kn-id>#<field-id>`, whose
 parent is the object's source record. Each field therefore orders by its own fetch time: a delta
 imported before its full package leaves every other field of the full package current. Within one
@@ -467,11 +477,13 @@ package whose identity needs review fails with rule `identity` and hint
 
 ```bash
 uv run pytest tests/interchange/test_package_import.py tests/interchange/test_emptied_conditions.py \
-  tests/interchange/test_foreign_references.py tests/engine/test_object_references.py
+  tests/interchange/test_foreign_references.py tests/engine/test_object_references.py \
+  tests/engine/test_identity_names.py
 source scripts/shared/common.sh && kn_load_env && kn_db_test_env
 uv run pytest tests/integration/test_interchange_import.py \
   tests/integration/test_emptied_observations.py \
   tests/integration/test_foreign_references.py \
+  tests/integration/test_foreign_identities.py \
   tests/integration/test_package_subjects.py \
   tests/integration/test_interchange_reorder.py
 ```
@@ -764,8 +776,8 @@ uv run pytest tests/integration/test_exchange_sync.py
   When one source changes the kind after another declared the same target, the relation can show the
   kind of the first beside the declarer of the second. The contract identifies a relation by its
   source, target and conditions. Reopen when a current source states substitutes.
-- A delta whose field names an object that neither it nor this instance has is refused. Import the
-  full package first.
+- A delta whose field or identity attribute names an object that neither it nor this instance has is
+  refused. Import the full package first.
 - A package whose identities need review, whose KN ID has another class here, or whose merge has no
   shared identifier is refused only after it is archived, and each later rebuild stops at it. The
   planned task `refused-load-rebuild` owns this.
@@ -775,8 +787,11 @@ uv run pytest tests/integration/test_exchange_sync.py
   the identity needs review. The planned task `own-package-known-objects` owns this.
 - A rebuild takes the instance ID from `KN_INSTANCE_ID`. After an import with another `--producer`, the
   rights and the keys of its claims change. The planned task `import-producer-in-rebuild` owns this.
-- The identity attributes of another producer's object keep the KN IDs of that producer, so a local
-  record of the same part does not match it. The planned task `foreign-identity-attributes` owns this.
+- The supplied match profiles are uncalibrated, so a part that matches a local one is refused with
+  `the package identity needs review`, and no command records the decision. The planned task
+  `package-identity-decisions` owns this.
+- An authoritative identifier that another source registered here, such as one LEI, refuses the
+  organization of a package. The planned task `shared-identifier-issuers` owns this.
 - Schema diffs read fixture snapshots. The registered ledger stores authored sync state. Version
   agreement is a replay rule, and PostgreSQL keeps the authored columns.
 - A field stated by an earlier package that arrives after a later one stays engine history, as the

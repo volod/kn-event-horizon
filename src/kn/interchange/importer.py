@@ -13,7 +13,8 @@ from sqlalchemy.engine import Connection
 from kn.archive import Archive
 from kn.archive.model import BatchKey, Capture, Limits, Metadata, Retention
 from kn.db.connection import engine_from_env
-from kn.engine.loader import Request, load_records
+from kn.engine.identities import Request
+from kn.engine.loader import load_records
 from kn.engine.outcomes import RunFailure
 from kn.engine.profile import deployed_contracts
 from kn.engine.references import UnknownObject

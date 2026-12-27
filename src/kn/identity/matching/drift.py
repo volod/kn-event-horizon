@@ -2,7 +2,7 @@
 
 from kn.identity.matching.comparators import DISAGREE
 from kn.identity.matching.observe import Observation
-from kn.identity.matching.registry import current_attributes
+from kn.identity.matching.registry import current_attributes, surviving
 from kn.identity.matching.scoring import prepare, score
 from kn.identity.model import Match
 from kn.identity.profiles import Profile
@@ -13,7 +13,9 @@ def guard(state: State, profile: Profile, incoming: Observation, match: Match) -
     if match.selected is None or match.trace.route != "existing_link":
         return match
     fields = {attribute.field_id for attribute in profile.attributes if attribute.discriminating}
-    new = prepare(profile, {reading.field_id: reading.value for reading in incoming.attributes})
+    new = prepare(
+        profile, {item.field_id: surviving(state, item.value) for item in incoming.attributes}
+    )
     views = current_attributes(state, {match.selected}, incoming.observed_at).get(
         match.selected, ()
     )

@@ -191,8 +191,10 @@ keys. At an observation instant each candidate has one view per contributing sou
 that record's latest reading of each field at or before the instant. A record whose readings all
 come later contributes its earliest reading, so an older observation that arrives late still finds
 the candidate. A record keeps its view through merges and splits, and one record's newer reading
-never hides another record's. Conflicting readings of one record at the same latest time leave that
-field missing in its view. Readings recorded without a source record form one view of their own.
+never hides another record's. A reading that holds the KN ID of a merged object counts as its
+survivor, for blocking, scores and the check of a changed attribute. Conflicting readings of one
+record at the same latest time leave that field missing in its view. Readings recorded without a
+source record form one view of their own.
 
 Scoring blocks on complete normalized keys in any view, scores each blocked view and keeps the
 highest-scoring one. Of equal scores it keeps a view that disagrees on a discriminating attribute,
