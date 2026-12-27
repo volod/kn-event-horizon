@@ -1,0 +1,204 @@
+"""A plan compares references and metadata with what InvenTree holds, and apply checks both."""
+
+from dataclasses import replace
+
+import pytest
+
+from kn.evidence.ranking import Audience
+from kn.i18n import Translator
+from kn.i18n.inventree_output import inventree_result
+from kn.interchange.export.model import Snapshot
+from kn.interchange.inventree.export import prepare
+from kn.interchange.inventree.export.http import HttpWriter
+from kn.interchange.inventree.export.model import ExportPlan
+from kn.interchange.inventree.export.pacing import Pacing
+from kn.interchange.inventree.snapshots import sealed
+from tests.interchange.inventree.snapshot_edits import ROOT, edited
+from tests.interchange.inventree.test_stale_edits import (
+    COMPANIES,
+    Owner,
+    _company,
+    _conflicts,
+    _described,
+    _fields,
+    _kn,
+    _written,
+    owner,
+)
+from tests.interchange.inventree.write_site import instance
+from tests.interchange.ledger_fixture import kn
+
+__all__ = ["owner"]
+PARTS, OFFERS = "/api/company/part/manufacturer/", "/api/company/part/"
+MAKER, LONG = "part.manufacturer", "part.description_long"
+
+
+def _metadata_reads(owner: Owner) -> int:
+    return sum(path.startswith("/api/metadata/") for _, path in owner.site.requests)
+
+
+def _with_other_maker(snapshot: Snapshot) -> Snapshot:
+    company, part, offer = snapshot.objects
+    readings = tuple(
+        replace(item, value=kn("b4")) if item.field_id == MAKER else item for item in part.readings
+    )
+    other = _company("b4", name="Other Maker")
+    return replace(snapshot, objects=(company, other, replace(part, readings=readings), offer))
+
+
+def _changes(plan: ExportPlan) -> list[tuple[str, object, object]]:
+    return [(item.field_id, item.before, item.after) for row in plan.objects for item in row.fields]
+
+
+def test_what_kn_wrote_to_references_and_metadata_is_no_conflict(owner: Owner) -> None:
+    owner.apply(owner.plan(_described("first")))
+    owner.site.requests.clear()
+    plan = owner.plan(_described("first"))
+    assert (plan.objects, plan.conflicts) == ((), ())
+    assert _metadata_reads(owner) == 0, "an unchanged KN value costs no request"
+
+
+def test_a_changed_reference_and_metadata_field_are_updated(owner: Owner) -> None:
+    owner.apply(owner.plan(_described("first")))
+    owner.site.requests.clear()
+    plan = owner.plan(_with_other_maker(_described("second")))
+    assert _metadata_reads(owner) == 1
+    assert (LONG, "first", "second") in _changes(plan)
+    assert (MAKER, kn("b1"), kn("b4")) in _changes(plan)
+    result = owner.apply(plan)
+    assert result.changed == () and _written(result) >= {LONG, MAKER}
+    other = next(row for row in owner.site.created(COMPANIES) if row["name"] == "Other Maker")
+    assert owner.row(PARTS)["manufacturer"] == other["pk"]
+    after = owner.plan(_with_other_maker(_described("second")))
+    assert (after.objects, after.conflicts) == ((), ())
+
+
+def test_edits_of_a_reference_and_of_metadata_after_the_plan_stay(owner: Owner) -> None:
+    owner.apply(owner.plan(_described("first")))
+    wanted = _with_other_maker(_described("second"))
+    plan = owner.plan(wanted)
+    owner.site.objects[COMPANIES][77] = {"pk": 77, "name": "Not In KN"}
+    part = owner.row(PARTS)
+    part["manufacturer"] = 77
+    owner.site.metadata["manufacturerpart", part["pk"]]["fields"][LONG] = "owner text"
+    result = owner.apply(plan)
+    assert {field for _, field in _fields(result)} == {LONG, MAKER}
+    assert part["manufacturer"] == 77
+    unknown = {"key": "77", "resource": "company"}
+    after = owner.plan(wanted)
+    assert sorted(_conflicts(after)) == [
+        (LONG, "second", "owner text"),
+        (MAKER, kn("b4"), unknown),
+    ]
+    assert owner.apply(after).claims == 2
+    assert len(owner.opened) == 2
+
+
+def test_a_reference_to_a_company_with_the_same_name_is_no_conflict(owner: Owner) -> None:
+    """The owner entered the company. No change of its own binds it, so only its name tells."""
+    snapshot = _described("first")
+    owner.apply(owner.plan(snapshot))
+    owner.site.objects[COMPANIES][77] = {"pk": 77, "name": "Other Maker"}
+    owner.row(PARTS)["manufacturer"] = 77
+    plan = owner.plan(_with_other_maker(snapshot))
+    assert (plan.objects, plan.conflicts) == ((), ())
+
+
+def test_the_command_names_each_field_that_it_kept(owner: Owner) -> None:
+    kept = {"counterpart_key": "9", "field_id": "organization.name", "resource": "company"}
+    result: dict[str, object] = {
+        "changed": [{**kept, "kn_id": kn("b1"), "series": ""}],
+        "claims": 0,
+        "plan_id": "p",
+        "receipts": 2,
+        "skipped": 1,
+        "status": "applied",
+    }
+    lines = inventree_result(Translator("en"), result).splitlines()
+    assert lines[1:] == ["kept, changed since the plan: company 9 organization.name"]
+
+
+@pytest.mark.parametrize("name", ["A2"])
+def test_a_plan_after_a_trimmed_name_still_updates_it(owner: Owner, name: str) -> None:
+    owner.apply(owner.plan(_kn(_company(name="  A  "))))
+    assert owner.row()["name"] == "A"
+    plan = owner.plan(_kn(_company(name=name)))
+    assert _changes(plan) == [("organization.name", "A", name)]
+    assert _written(owner.apply(plan)) == {"organization.name"}
+
+
+def test_plan_and_apply_from_the_entry_point_keep_and_report_an_edit(
+    owner: Owner, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    live = sealed(edited([]))
+    held: list[Snapshot] = []
+
+    class Probed:
+        def snapshot(self) -> object:
+            return live
+
+    monkeypatch.setattr(prepare, "resolve_instance", lambda *_args: instance(owner.data))
+    monkeypatch.setattr(prepare, "probe", lambda *_args, **_options: Probed())
+    monkeypatch.setattr(prepare, "pacing", lambda _config: Pacing(500, 1000, 1.0))
+    monkeypatch.setattr(prepare, "_snapshot", lambda _audience: (held[-1], ()))
+    monkeypatch.setattr(prepare, "_record", owner.opened.extend)
+
+    def planned(snapshot: Snapshot) -> dict[str, object]:
+        held.append(snapshot)
+        return prepare.plan_export(
+            ROOT, owner.data, "vl-itree", "vl-itree", Audience(name="internal")
+        )
+
+    def applied(plan: dict[str, object]) -> dict[str, object]:
+        return prepare.apply_export(ROOT, owner.data, str(plan["plan_id"]))
+
+    assert applied(planned(_described("first")))["changed"] == []
+    plan = planned(_described("second"))
+    assert (plan["objects"], plan["conflicts"]) == (1, 0)
+    key = owner.row(PARTS)["pk"]
+    owner.site.metadata["manufacturerpart", key]["fields"][LONG] = "owner text"
+    result = applied(plan)
+    assert (result["status"], result["receipts"]) == ("applied", 0)
+    assert result["changed"] == [
+        {
+            "counterpart_key": str(key),
+            "field_id": LONG,
+            "kn_id": kn("b2"),
+            "resource": "manufacturer_part",
+            "series": "",
+        }
+    ]
+    again = planned(_described("second"))
+    assert (again["objects"], again["conflicts"]) == (0, 1)
+    assert applied(again)["claims"] == 1 and len(owner.opened) == 1
+
+
+def test_a_reference_to_an_object_that_is_not_bound_stops_only_itself(owner: Owner) -> None:
+    owner.apply(owner.plan(_described("first")))
+    wanted = _with_other_maker(_described("second"))
+    # The new manufacturer has no permitted value, so the plan does not create its company.
+    known = tuple(item for item in wanted.objects if item.kn_id != kn("b4"))
+    plan = owner.plan(replace(wanted, objects=known))
+    assert [(item.resource, item.kn_id, item.reason) for item in plan.blocked] == [
+        ("manufacturer_part", kn("b2"), "missing object of part.manufacturer")
+    ]
+    assert _changes(plan) == [(LONG, "first", "second")]
+    assert _written(owner.apply(plan)) == {LONG}
+
+
+def test_a_create_names_its_references_by_their_keys(
+    owner: Owner, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    bodies: dict[str, dict[str, object]] = {}
+    create = HttpWriter.create
+
+    def recorded(self: HttpWriter, resource: str, body: dict[str, object]) -> str:
+        bodies[resource] = body
+        return create(self, resource, body)
+
+    monkeypatch.setattr(HttpWriter, "create", recorded)
+    owner.apply(owner.plan(_described("first")))
+    company, part = owner.row(COMPANIES)["pk"], owner.row(PARTS)["pk"]
+    assert bodies["manufacturer_part"]["manufacturer"] == company
+    offer = bodies["supplier_part"]
+    assert (offer["supplier"], offer["manufacturer_part"]) == (company, part)

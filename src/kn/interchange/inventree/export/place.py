@@ -5,6 +5,7 @@ have made is found by its natural key and bound, so an apply resumes without a s
 """
 
 import logging
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
 
@@ -34,11 +35,22 @@ class Writer(Protocol):
     def read(self, resource: str, key: str, field_id: str, intended: str) -> str:
         """Return the counterpart's current JSON value of the field that `intended` is sent to."""
 
+    def current(self, resource: str, key: str, field_id: str, shown: str) -> str:
+        """The JSON value of the whole field, in the form in which a plan shows it as `shown`."""
+
     def find(self, resource: str, body: dict[str, object], kn_id: str) -> tuple[str, ...]:
         """Keys of objects that the create `body` may have made, not bound to another KN ID."""
 
     def metadata(self, model: str, key: str, kn_id: str, version: str) -> None:
         """Store the KN binding on the object's metadata."""
+
+
+@dataclass(frozen=True, slots=True)
+class Placed:
+    """The binding of an object. `created` is true when this apply has just created it."""
+
+    binding: Binding
+    created: bool
 
 
 def place(
@@ -50,31 +62,35 @@ def place(
     owned: set[tuple[str, str]],
     at: datetime,
     origin: str,
-) -> Binding:
+) -> Placed:
     existing = _stored(session, item)
     if existing is not None:
         keys[object_key(item)] = existing.counterpart_key
-        return existing
+        return Placed(existing, False)
     mapping = adapter.resource(item.resource)
     if item.action == "update" and item.counterpart_key is not None:
         # The plan found this unbound object by its natural key: bind it, never create another.
-        key = item.counterpart_key
+        key, created = item.counterpart_key, False
     else:
-        key = _create(item, _body(item, mapping, keys, owned), session, writer)
+        key, created = _create(item, _body(item, mapping, keys, owned), session, writer)
     if mapping is not None and mapping.binding == "metadata" and mapping.model is not None:
         writer.metadata(mapping.model, key, item.kn_id, BINDING_VERSION)
     binding = _binding(session, item, key, at, origin)
     session.bind(binding)
     keys[object_key(item)] = key
-    return binding
+    return Placed(binding, created)
 
 
-def _create(item: ObjectChange, body: dict[str, object], session: Session, writer: Writer) -> str:
-    """Send a create once. After a stop, the object it may have made is found and taken."""
+def _create(
+    item: ObjectChange, body: dict[str, object], session: Session, writer: Writer
+) -> tuple[str, bool]:
+    """Send a create once. After a stop, the object it may have made is found and taken.
+
+    The key of the object, and whether this call created it."""
     log = CreateLog(session.journal.path.parent)
     if not log.started(item.resource, item.kn_id, item.series):
         log.begin(item.resource, item.kn_id, item.series)
-        return writer.create(item.resource, body)
+        return writer.create(item.resource, body), True
     taken = {
         row.counterpart_key
         for row in session.rows().bindings
@@ -85,8 +101,8 @@ def _create(item: ObjectChange, body: dict[str, object], session: Session, write
         raise ExportError("integrity_lost", "several objects may be the one a stopped create made")
     if found:
         logger.info("found the object of a stopped create resource=%s", item.resource)
-        return found[0]
-    return writer.create(item.resource, body)
+        return found[0], False
+    return writer.create(item.resource, body), True
 
 
 def _body(
@@ -103,9 +119,10 @@ def _body(
         if flag.values and (item.resource, flag.field_id) in owned:
             # A flag KN owns is stated either way, so no server default stands for a KN value.
             body[flag.native] = after.get(flag.field_id) in flag.values
-    flags = {field.native for field in mapping.fields if field.values}
+    # `wire` holds each reference by its counterpart key, which the KN ID must not replace.
+    stated = {field.native for field in mapping.fields if field.values or field.reference}
     for field in item.fields:
-        if field.carrier == "native" and field.native not in flags:
+        if field.carrier == "native" and field.native not in stated:
             body[field.native] = field.after
     return body
 

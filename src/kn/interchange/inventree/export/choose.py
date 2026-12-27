@@ -15,14 +15,13 @@ from kn.interchange.export.model import (
     Snapshot,
 )
 from kn.interchange.export.ties import CONDITION_SETS, DISPUTED, one_per_field
-from kn.interchange.inventree.export.model import Undecided
+from kn.interchange.inventree.export.model import METADATA, Undecided
 from kn.interchange.inventree.mapping import FieldMapping, ResourceMapping
 from kn.interchange.inventree.profiles import InventreeProfile
 from kn.interchange.ledger.model import FieldOwner
 from kn.interchange.ledger.series import observation_series
 
 NATIVE = "native"
-METADATA = "metadata"
 PARAMETER = "parameter"
 _SERIES = "series"
 

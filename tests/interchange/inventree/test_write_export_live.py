@@ -6,22 +6,30 @@ from uuid import uuid4
 
 import pytest
 
+from kn.interchange.export.model import ObjectSnapshot, Reading, Snapshot
 from kn.interchange.inventree.client import Client, Endpoint
 from kn.interchange.inventree.export.apply import apply_plan
 from kn.interchange.inventree.export.errors import ExportError
 from kn.interchange.inventree.export.http import HttpWriter
+from kn.interchange.inventree.export.model import ExportPlan
+from kn.interchange.inventree.export.prepare import _last_values
+from kn.interchange.inventree.export.remote import counterpart_objects
 from kn.interchange.inventree.instance import Instance
 from kn.interchange.inventree.session import Connection
 from tests.interchange.inventree.test_write_export import (
     AT,
     INSTANCE,
+    NAME,
     ORIGIN,
     _adapter,
     _company_plan,
+    _plan,
     _session,
 )
+from tests.interchange.ledger_fixture import kn
 
 pytestmark = pytest.mark.inventree
+ROLE = "organization.role"
 _URL = "KN_TEST_INVENTREE_URL"
 _CA = "KN_TEST_INVENTREE_CA_FILE"
 _VIEW = "KN_TEST_INVENTREE_TOKEN_FILE"
@@ -57,6 +65,47 @@ def test_a_live_apply_stopped_after_its_create_resumes_with_one_object(tmp_path:
     assert {item.outcome for item in resumed.receipts} == {"read_back_equal"}
     (row,) = _companies(name)
     assert {item.counterpart_key for item in resumed.receipts} == {str(row["pk"])}
+
+
+def test_a_live_edit_after_the_plan_stays_and_the_next_plan_lists_it(tmp_path: Path) -> None:
+    name = f"KN export {uuid4().hex[:12]}"
+    _apply_live(tmp_path, _live_plan(tmp_path, name, "manufacturer", create=True), _SEED)
+    plan = _live_plan(tmp_path, f"{name} renamed", "distributor")
+    (row,) = _companies(name)
+    seed = _instance(_SEED)
+    with Client(Endpoint(seed.url, seed.ca_file or Path(), seed.token_file)) as client:
+        client.update(f"/api/company/{row['pk']}/", {"name": f"{name} edited"})
+    result = _apply_live(tmp_path, plan, _SEED)
+    assert [item.field_id for item in result.changed] == [NAME]
+    # The flag still held what the plan shows, so its update was sent.
+    assert [(item.field_id, item.outcome) for item in result.receipts] == [
+        (ROLE, "read_back_equal")
+    ]
+    after = _live_plan(tmp_path, f"{name} renamed", "distributor")
+    assert [(item.field_id, item.counterpart_value) for item in after.conflicts] == [
+        (NAME, f"{name} edited")
+    ]
+    assert after.objects == ()
+
+
+def _live_plan(data_dir: Path, name: str, role: str, *, create: bool = False) -> ExportPlan:
+    """A plan of one company, compared with what the live list returns."""
+    rows = _session(data_dir).rows()
+    remotes = ()
+    if not create:
+        with Connection(_instance(_SEED)) as connection:
+            remotes = counterpart_objects(connection, _adapter())
+    readings = tuple(
+        Reading(field_id, "added", value, True, rights="permitted")
+        for field_id, value in ((NAME, name), (ROLE, role))
+    )
+    company = ObjectSnapshot(kn("b1"), "core.organization", "active", readings=readings)
+    return _plan(
+        Snapshot("2026-06-15T00:00:00Z", (company,)),
+        bindings=rows.bindings,
+        remotes=remotes,
+        last_writes=_last_values(rows),
+    )
 
 
 class Stopping(HttpWriter):

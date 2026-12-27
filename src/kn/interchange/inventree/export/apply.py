@@ -1,7 +1,8 @@
 """Apply one approved plan: place objects in dependency order, then read every write back.
 
 A second apply finds the receipts and sends nothing. A counterpart edit is observed and
-reviewed; it is not written over. An apply that stopped resumes (`place`).
+reviewed; it is not written over. A field that changed since the plan is left alone and reported
+(`stale`). An apply that stopped resumes (`place`).
 """
 
 import logging
@@ -22,6 +23,7 @@ from kn.interchange.inventree.export.place import (
     place,
 )
 from kn.interchange.inventree.export.review import opened_conflicts
+from kn.interchange.inventree.export.stale import ChangedField, changed_field, standing
 from kn.interchange.inventree.profiles import InventreeProfile
 from kn.interchange.ledger.keys import value_text
 from kn.interchange.ledger.model import Binding, FieldOwner, Receipt
@@ -46,6 +48,7 @@ class ApplyResult:
     receipts: tuple[Receipt, ...]
     claims: int
     skipped: int
+    changed: tuple[ChangedField, ...] = ()
 
 
 class _Calls:
@@ -79,26 +82,37 @@ def apply_plan(
     keys = _shared(writer, bound_keys(session))
     claims = _conflicts(plan, session, keys, at, origin)
     receipts: list[Receipt] = []
+    changed: list[ChangedField] = []
     skipped = 0
     for item in plan.objects:
-        binding = place(item, session, writer, adapter, keys, owned, at, origin)
+        placed = place(item, session, writer, adapter, keys, owned, at, origin)
         for field in item.fields:
-            if _done(session, binding, field):
+            write = _write(placed.binding, field, at)
+            found = (
+                "held"
+                if _done(session, placed.binding, field)
+                else standing(session, writer, placed, item, field, write)
+            )
+            if found == "held":
                 skipped += 1
                 continue
+            if found == "changed":
+                changed.append(changed_field(item, placed, field))
+                continue
             calls = _Calls(writer, value_text(field.after))
-            receipts.append(session.perform(calls, _write(binding, field, at)))
+            receipts.append(session.perform(calls, write))
     opened = opened_conflicts(plan.conflicts, plan.instance, at)
     # The journal comes first: a rebuild opens the items again from it.
     record_reviews(open_conflicts(session.journal, opened))
     logger.info(
-        "applied inventree plan %s receipts=%s claims=%s skipped=%s",
+        "applied inventree plan %s receipts=%s claims=%s skipped=%s changed=%s",
         plan.plan_id,
         len(receipts),
         claims,
         skipped,
+        len(changed),
     )
-    return ApplyResult(plan.plan_id, tuple(receipts), claims, skipped)
+    return ApplyResult(plan.plan_id, tuple(receipts), claims, skipped, tuple(changed))
 
 
 def _shared(

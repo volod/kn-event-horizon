@@ -72,6 +72,9 @@ class Memory(Writer):
             return planted
         return self._values[(resource, key, field_id)]
 
+    def current(self, resource: str, key: str, field_id: str, shown: str) -> str:
+        return self._values.get((resource, key, field_id), "null")
+
     def find(self, resource: str, body: dict[str, object], kn_id: str) -> tuple[str, ...]:
         return ()
 

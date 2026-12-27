@@ -2,7 +2,7 @@
 
 import json
 from collections.abc import Mapping
-from dataclasses import replace
+from dataclasses import asdict, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -16,6 +16,7 @@ from kn.interchange.export.query import read_snapshot
 from kn.interchange.inventree.access import load_config
 from kn.interchange.inventree.export.apply import ApplyResult, apply_plan
 from kn.interchange.inventree.export.build import build_plan
+from kn.interchange.inventree.export.choose import collect
 from kn.interchange.inventree.export.errors import ExportError
 from kn.interchange.inventree.export.gates import (
     approval_reference,
@@ -29,7 +30,11 @@ from kn.interchange.inventree.export.http import HttpWriter
 from kn.interchange.inventree.export.model import ExportPlan
 from kn.interchange.inventree.export.pacing import pacing
 from kn.interchange.inventree.export.profile import load_export_profile
-from kn.interchange.inventree.export.remote import counterpart_objects
+from kn.interchange.inventree.export.remote import (
+    changed_metadata,
+    counterpart_objects,
+    with_metadata,
+)
 from kn.interchange.inventree.export.review import FieldHistory
 from kn.interchange.inventree.export.store import load_plan, save_plan
 from kn.interchange.inventree.imports.source import reviewed_adapter
@@ -96,6 +101,7 @@ def apply_export(root: Path, data_dir: Path, plan_id: str) -> dict[str, object]:
     except LedgerError as error:
         raise ExportError("payload_invalid", "the exchange ledger refused a row") from error
     return {
+        "changed": [asdict(item) for item in result.changed],
         "claims": result.claims,
         "plan_id": result.plan_id,
         "receipts": len(result.receipts),
@@ -118,10 +124,15 @@ def _planned(
     instance = resolve_instance(root, data_dir, instance_id)
     live = probe(instance).snapshot()
     require_readable(compare(root, live, str(load_release(root).api_version)))
-    with Connection(instance, pacing(config)) as connection:
-        remotes = counterpart_objects(connection, adapter, contract, _page_size(config))
     rows = fold(Journal(data_dir, instance_id).read())
+    last_writes = _last_values(rows)
     snapshot, decisions = _snapshot(audience.name)
+    owners = _owners(instance_id, adapter, config)
+    chosen, _ = collect(snapshot, adapter, owners, audience)
+    wanted = changed_metadata(chosen, rows.bindings, last_writes)
+    with Connection(instance, pacing(config)) as connection:
+        listed = counterpart_objects(connection, adapter, _page_size(config))
+        remotes = with_metadata(connection, adapter, listed, wanted)
     plan = build_plan(
         instance=instance_id,
         export_profile=export_profile,
@@ -130,10 +141,10 @@ def _planned(
         contract=contract,
         snapshot=snapshot,
         audience=audience,
-        owners=_owners(instance_id, adapter, config),
+        owners=owners,
         remotes=remotes,
         bindings=rows.bindings,
-        last_writes=_last_values(rows),
+        last_writes=last_writes,
         history=FieldHistory.of(rows, decisions),
     )
     save_plan(data_dir, plan)

@@ -5,13 +5,19 @@ from decimal import Decimal
 
 from kn.contracts.model import decimal_text
 from kn.interchange.inventree.export.errors import ExportError
+from kn.interchange.inventree.export.remote import (
+    METADATA_PATH,
+    metadata_fields,
+    native_links,
+    native_values,
+    plain,
+)
 from kn.interchange.inventree.imports.pages import document, parse
 from kn.interchange.inventree.mapping import FieldMapping, ResourceMapping
 from kn.interchange.inventree.profiles import InventreeProfile
 from kn.interchange.inventree.session import Connection, InstanceError
 from kn.interchange.ledger.keys import value_text
 
-_METADATA = "/api/metadata/{model}/{key}/"
 _PAGE = 100
 KeyMap = dict[tuple[str, str, str], str]
 
@@ -50,12 +56,25 @@ class HttpWriter:
         field = _field(mapping, field_id, json.loads(intended))
         if field_id in mapping.metadata or field is None:
             payload = self._metadata(mapping, key)
-            return value_text(_plain(_metadata_value(payload, field_id)))
+            return value_text(metadata_fields(payload).get(field_id))
         if field.reference is not None:
             payload = self._submit("GET", f"{mapping.endpoint}{key}/")
             return value_text(self._kn(field.reference, payload.get(field.native)))
         payload = self._submit("GET", f"{mapping.endpoint}{key}/")
-        return value_text(_plain(_interchange(field, payload.get(field.native))))
+        return value_text(plain(_interchange(field, payload.get(field.native))))
+
+    def current(self, resource: str, key: str, field_id: str, shown: str) -> str:
+        mapping = self._mapping(resource)
+        if field_id in mapping.metadata:
+            return value_text(metadata_fields(self._metadata(mapping, key)).get(field_id))
+        payload = self._submit("GET", f"{mapping.endpoint}{key}/")
+        link = native_links(mapping, payload).get(field_id)
+        if link is None:
+            return value_text(native_values(mapping, payload).get(field_id))
+        stated = value_text(link.document())
+        kn_id = self._kn(link.resource, link.key)
+        # The plan shows the counterpart key of an object that this apply may have bound since.
+        return stated if kn_id is None or stated == shown else value_text(kn_id)
 
     def find(self, resource: str, body: dict[str, object], kn_id: str) -> tuple[str, ...]:
         """Objects that the create `body` may have made: equal list filters, and no other KN ID."""
@@ -78,7 +97,7 @@ class HttpWriter:
         kn = _copy(body.get("kn"))
         kn.update({"binding_version": version, "kn_id": kn_id})
         body["kn"] = kn
-        self._submit("PATCH", _METADATA.format(model=model, key=key), {"metadata": body})
+        self._submit("PATCH", METADATA_PATH.format(model=model, key=key), {"metadata": body})
 
     def _merge_metadata(
         self, mapping: ResourceMapping, key: str, fields: dict[str, object]
@@ -89,7 +108,9 @@ class HttpWriter:
         stored = _copy(body.get("fields"))
         stored.update(fields)
         body["fields"] = stored
-        self._submit("PATCH", _METADATA.format(model=mapping.model, key=key), {"metadata": body})
+        self._submit(
+            "PATCH", METADATA_PATH.format(model=mapping.model, key=key), {"metadata": body}
+        )
 
     def _metadata(self, mapping: ResourceMapping, key: str) -> dict[str, object]:
         if mapping.model is None:
@@ -97,7 +118,7 @@ class HttpWriter:
         return self._stored(mapping.model, key)
 
     def _stored(self, model: str, key: str) -> dict[str, object]:
-        payload = self._submit("GET", _METADATA.format(model=model, key=key))
+        payload = self._submit("GET", METADATA_PATH.format(model=model, key=key))
         held = payload.get("metadata") if isinstance(payload, dict) else None
         if isinstance(held, dict):
             return dict(held)
@@ -176,21 +197,7 @@ def _interchange(field: FieldMapping, value: object) -> object:
     return value
 
 
-def _metadata_value(payload: dict[str, object], field_id: str) -> object:
-    fields = payload.get("fields")
-    if isinstance(fields, dict):
-        return fields.get(field_id)
-    return None
-
-
 def _copy(value: object) -> dict[str, object]:
     if not isinstance(value, dict):
         return {}
     return {str(key): item for key, item in value.items()}
-
-
-def _plain(value: object) -> object:
-    """A decimal travels as text, which is how the interchange contract stores one."""
-    if isinstance(value, Decimal):
-        return decimal_text(value)
-    return value

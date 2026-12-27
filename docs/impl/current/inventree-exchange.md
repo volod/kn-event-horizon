@@ -432,6 +432,23 @@ then manufacturer parts, supplier parts, price breaks and parameters. A second
 apply finds the receipts and sends nothing. A number that comes back rounded to the field's scale
 reads back equal. A counterpart edit of a KN-owned field becomes an owner claim and an
 `owner_override` review item, and is not overwritten.
+
+**Edits after the plan.** Apply reads each field right before it updates it, and replaces only the value
+that the plan shows in `before`. A field with another value keeps it. The command prints
+`kept, changed since the plan: <resource> <key> <field>`, the JSON output lists it under `changed`, and
+apply continues with the other fields and objects. The next plan lists the edit as a conflict. When
+InvenTree already holds KN's value, nothing is sent and the field counts as unchanged. An object that
+a stopped create left behind is checked in the same way on resume. The estimate counts one more request
+for each planned update. InvenTree has no conditional write, so an edit between the check and the
+write that follows it is still replaced.
+
+**References and metadata.** A plan shows a reference, such as the manufacturer of a part, as the KN
+ID of the bound object, or as `{"key", "resource"}` when no KN object is bound to it. A changed
+reference to an object that is neither bound nor in the plan is blocked with
+`missing object of part.manufacturer`, and the other fields are updated. A field that KN keeps in
+the metadata of an object, such as `part.description_long`, is read with one request for each bound
+object, and only when KN's value is not the last one that it wrote.
+
 An equal-rank disagreement becomes a `fact_conflict` review item. Both are listed by `kn review
 list` when the evidence database is open, and an operator [decides them](#conflict-decisions) there.
 
@@ -466,23 +483,25 @@ only. The original name travels to InvenTree. A price break's series is the dige
 conditions.
 
 `src/kn/interchange/inventree/export/` holds the planner, the plan store and the apply path:
-`apply.py` (writes and read-back), `place.py` (bind or create each object), `creates.py` (the create
-log), `pacing.py` (rate limit and budget), and `http.py` (the calls).
-`tests/interchange/inventree/test_write_export.py` covers a deterministic plan, a no-op second
-apply, a value set back after a change, scale read-back, an owner edit, an unapproved or drifted
-instance, a blocked manufacturer part, and the shared book-rights fixture. `test_price_breaks.py`
-covers complete and incomplete price breaks. `test_plan_objects.py` checks the owner keys, template
-links, read-back and second apply, blocked creates and continued reviews. See
-[record 0164](../records/0164-inventree-exchange-unappliable-plan-objects.md) for the live parameter
-checks. `test_conflict_items.py` and `test_conflict_decisions.py` cover the review items and what
-the next plan does with each decision, and `tests/integration/test_exchange_decisions.py` covers the
-queue, the command and two rebuilds. `test_write_failures.py` and `test_write_pacing.py` apply over
-the real HTTP writer against a scripted instance (`write_site.py`): a revoked token, a lost create
-reply and a refused create, each resumed without a second object; 409 and 400; role flags; a trimmed
-name; a natural-key match; a drifted plan; 429 with `Retry-After`; and the budget.
+`apply.py` (writes and read-back), `stale.py` (the check before an update), `place.py` (bind or
+create each object), `creates.py` (the create log), `pacing.py` (rate limit and budget), and
+`http.py` (the calls). `tests/interchange/inventree/test_write_export.py` covers a deterministic
+plan, a no-op second apply, a value set back after a change, scale read-back, an owner edit, an
+unapproved or drifted instance, a blocked manufacturer part, and the shared book-rights fixture.
+`test_price_breaks.py` covers complete and incomplete price breaks. `test_stale_edits.py` covers
+edits after the plan, a stopped write of each kind of value, a concurrent apply and the estimate.
+`test_plan_reads.py` covers references, metadata and the two commands. `test_plan_objects.py` checks
+the owner keys, template links, read-back and second apply, blocked creates and continued reviews.
+See [record 0164](../records/0164-inventree-exchange-unappliable-plan-objects.md) for the live
+parameter checks. `test_conflict_items.py` and `test_conflict_decisions.py` cover the review items
+and what the next plan does with each decision, and `tests/integration/test_exchange_decisions.py`
+covers the queue, the command and two rebuilds. `test_write_failures.py` and `test_write_pacing.py`
+apply over the real HTTP writer against a scripted instance (`write_site.py`): a revoked token, a
+lost create reply and a refused create, each resumed without a second object; 409 and 400; role
+flags; a trimmed name; a natural-key match; a drifted plan; 429 with `Retry-After`; and the budget.
 `test_write_export_live.py` creates companies on the test stack with the seed token, checks the
-read-back, the second apply, a stopped apply that resumes with one object, and the refused view-only
-token. It runs with `make test-inventree`.
+read-back, the second apply, a stopped apply that resumes with one object, an edit after the plan,
+and the refused view-only token. It runs with `make test-inventree`.
 
 The owner's `vl-itree` accepted the first write of
 [record 0118](../records/0118-inventree-exchange-vl-itree-write-acceptance.md). KN held 0 objects
@@ -665,9 +684,8 @@ make test-inventree
 
 ## Known limits
 
-- An owner edit between plan and apply can be overwritten without a claim or review item. Apply
-  checks the result after sending the update. The
-  [pre-write check](../plan.md#stale-plan-owner-edits) remains open.
+- An owner edit of a field in the metadata of an object is seen only when KN's own value changes. A list
+  does not return metadata, and one request for each object would exceed the request budget.
 - A schema diff sees only what the OpenAPI schema declares. On 1.7.6 a supplier part list also
   returns `available`, `availability_updated`, and `on_order`, which the schema declares only for an
   update. `make test-inventree` checks that this list has not changed. On a schema that is only

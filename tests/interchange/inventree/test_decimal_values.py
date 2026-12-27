@@ -4,8 +4,8 @@ from decimal import Decimal
 
 import pytest
 
-from kn.interchange.inventree.export.http import _filters, _plain
-from kn.interchange.inventree.export.remote import _one
+from kn.interchange.inventree.export.http import _filters
+from kn.interchange.inventree.export.remote import _one, plain
 from kn.interchange.inventree.imports.fingerprint import _text as token_text
 from kn.interchange.inventree.imports.pages import document
 from kn.interchange.inventree.imports.wire import wire_value
@@ -47,8 +47,8 @@ def test_a_hostile_exponent_has_one_token_however_it_is_written() -> None:
 def test_export_reads_and_filters_carry_the_decimal_text() -> None:
     mapping = FieldMapping(native="maximum", field_id=SPEC.field_id, owner="kn")
     for value in (Decimal("1.50"), Decimal("1.500"), Decimal("15E-1")):
-        assert _plain(value) == "1.5"
+        assert plain(value) == "1.5"
         assert _filters({"x": value}, ("x",)) == {"x": "1.5"}
-        assert _one(mapping, value, CONTRACT) == "1.5"
-    assert _plain(LOW) != _plain(HIGH)
+        assert _one(mapping, value) == "1.5"
+    assert plain(LOW) != plain(HIGH)
     assert wire_value(Decimal("100.000"), SPEC) == "100"
