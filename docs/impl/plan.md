@@ -36,33 +36,6 @@ archive.
 
 ### Compact keys and digest display -- `compact-keys`
 
-#### rebuild-reader-deadlock
-
-An export or a review listing that runs while `kn db rebuild` starts can end either command with a
-database deadlock.
-
-- Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
-- Agent status: CLEAR
-- Dependencies: The integration database and
-  [record 0142](records/0142-data-contracts-rebuild-autovacuum-deadlock.md), discovered work D-1.
-  Observed: `read_snapshot` in `src/kn/interchange/export/query.py` reads `identity.objects` and
-  then the evidence tables in one transaction without a KN lock. A rebuild that starts between the
-  two reads holds the evidence tables and waits for `identity.objects`, and PostgreSQL reports
-  `DeadlockDetected`. No data is lost: a cancelled rebuild restores the previous schemas.
-- User-visible outcome: A rebuild waits for a running export, listing or verification, and both
-  finish.
-- Scope boundary: The KN commands that read several tables in one transaction. A reader must not
-  block other readers, writers or source runs, and an export stays read-only. SQL sessions outside
-  KN are out of scope.
-- Data and artifact paths: `src/kn/db/`, `src/kn/interchange/export/`, `src/kn/review/`,
-  `tests/integration/test_rebuild_locks.py`.
-- Execution path: List the commands that read several tables without a lock. Add each as a failing
-  session to `test_a_rebuild_waits_for_a_running_session_and_both_finish`. Then let them share a lock
-  that the rebuild takes exclusively before it locks tables.
-- Acceptance gates: Each listed command and a rebuild both finish, and each case deadlocks before the
-  fix. Two readers, and a reader with a source run, do not wait for each other. `make ci-task` passes.
-- Documentation target: [Development rebuild](current/data-contracts/rebuild.md).
-
 #### utc-database-sessions
 
 A stored time near either end of the calendar cannot be read in a database session whose time zone is
@@ -214,7 +187,7 @@ leaves.
 
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
-- Requires: `rebuild-reader-deadlock`, `utc-database-sessions`,
+- Requires: `utc-database-sessions`,
   `substitute-relation-grouping`, `emptied-observation-conditions`, `interchange-import-validity`,
   `price-break-without-price`, `exchange-conflict-decision`
 - Dependencies: The accepted task records of the group and the [implementation

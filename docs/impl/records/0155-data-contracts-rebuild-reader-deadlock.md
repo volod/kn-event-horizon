@@ -80,4 +80,40 @@ from revision `f8050a7`.
 
 ## Acceptance evidence
 
-Status: open.
+Status: accepted.
+
+| Gate | Evidence |
+| --- | --- |
+| Each listed command and a rebuild both finish | `test_a_rebuild_waits_for_a_running_session_and_both_finish`: export, InvenTree plan snapshot, lineage, `review list`, `review list --target`, `review decide` and `db verify`; `source status` in its own test |
+| Each case deadlocks before the fix | Without the shared lock, `DeadlockDetected` in each of the seven cases. `source status` did not deadlock; without the lock the waiting rebuild already held 139 tables |
+| Two readers, and a reader with a source run, do not wait for each other | `test_readers_and_a_source_run_share_the_platform_lock`, with a lock timeout of 5 s |
+| `make ci-task` passes | Exit 0 before the review and again after its fixes. It widened to the group gate and the InvenTree gate: 3951 unit tests, 368 database tests, the recovery history, the SKOS check with Jena and 25 InvenTree tests |
+
+- Broken behavior fails a test: no lock, a lock inside the transaction, an exclusive lock, a lock
+  that is not released, and an export that is not read-only or not repeatable.
+- The first two runs of `make ci-task` ended with exit 2 because the separate `DATA_DIR` had neither
+  the Jena tools nor a prepared InvenTree test stack. No test failed in them.
+- The runs used a separate PostgreSQL and InvenTree test stack. Logs: `$DATA_DIR/rebuild-reader-deadlock/`.
+- Not run: `make ci-release` and the other heavy tests. No gate of this task names them.
+
+## Task review
+
+Reviewer: a fresh subagent, `claude-opus-5-6`, on the uncommitted tree over `f8050a7`. Its request also
+named the disposable `DATA_DIR`. It printed this record before its verdict and says so; it listed the
+commands again and used its own mutations. First verdict: pass, with two minor findings. Recheck of the
+fixes, on `c6c94d4`: pass, no new finding.
+
+| ID | Severity | Finding and reproduction | Disposition |
+| --- | --- | --- | --- |
+| R-1 | minor | The `review_decide` case passed when PostgreSQL cancelled the command instead of the rebuild, because both end with exit code 1. Reproduced without the lock and with a 2 s delay | Fixed: the case requires that the operator was asked |
+| R-2 | minor | No test noticed an export without its read-only or `REPEATABLE READ` option. The gap is older than this change | Fixed: the export case reads both settings in the transaction of the command |
+
+## Handoff
+
+Remaining work: none.
+
+Plan: `rebuild-reader-deadlock` removed from `compact-keys` and from the `Requires` of
+`compact-keys-implementation-audit`. No task added. Before: 167 tasks (145 agent, 22 human; BLOCKED BY
+HUMAN=9, CLEAR=130, HUMAN-GATED=13, RUN NEEDED=15; DELIVERY=157, MODEL=10). After: 166 tasks (144
+agent, 22 human; BLOCKED BY HUMAN=9, CLEAR=129, HUMAN-GATED=13, RUN NEEDED=15; DELIVERY=156, MODEL=10).
+Priority agent task: `utc-database-sessions`. Capability `data-contracts` keeps its registry status.
