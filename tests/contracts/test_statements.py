@@ -68,6 +68,24 @@ def test_production_code_sends_no_sql_strings_to_the_database() -> None:
     assert offenders == []
 
 
+def test_production_code_opens_database_sessions_in_one_module() -> None:
+    """`engine_from_env` sets the time zone of each session; another engine would skip it."""
+    root = Path(__file__).resolve().parents[2] / "src" / "kn"
+    openers = (
+        "create_engine",
+        "create_async_engine",
+        "engine_from_config",
+        "import psycopg",
+        "from psycopg",
+    )
+    modules = {
+        str(path.relative_to(root))
+        for path in root.rglob("*.py")
+        if any(opener in path.read_text(encoding="utf-8") for opener in openers)
+    }
+    assert modules == {"db/connection.py"}
+
+
 def test_plans_are_discarded_without_other_session_state() -> None:
     assert sql(DiscardPlans()) == "DISCARD PLANS"
 

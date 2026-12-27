@@ -36,32 +36,6 @@ archive.
 
 ### Compact keys and digest display -- `compact-keys`
 
-#### utc-database-sessions
-
-A stored time near either end of the calendar cannot be read in a database session whose time zone is
-not UTC, and KN does not choose the zone of its sessions.
-
-- Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
-- Agent status: CLEAR
-- Dependencies: The integration database and
-  [record 0148](records/0148-data-contracts-out-of-range-source-instants.md), discovered work D-1.
-  Observed: `engine_from_env` in `src/kn/db/connection.py` sets no time zone, so a session takes the
-  zone of the server or of `PGTZ`. psycopg converts a loaded time to that zone. It raises `DataError`
-  for `9999-12-31T23:59:59.999999Z` in `Europe/Kyiv` and for `0001-01-01T00:00:00Z` in
-  `America/New_York`. Every input accepts both values. The Compose server uses UTC, so its reads work.
-  The owner requires this task, because correct time zone handling is essential
-  ([record 0152](records/0152-adhoc-task-growth-control.md)).
-- User-visible outcome: Every accepted time can be read back, whatever zone the server or the
-  environment of the command sets.
-- Scope boundary: The sessions that KN opens. Stored values, accepted input and SQL sessions outside
-  KN stay unchanged.
-- Data and artifact paths: `src/kn/db/connection.py`, `tests/integration/`.
-- Execution path: Add a failing case that reads both ends of the calendar through `engine_from_env`
-  with `PGTZ` set to each of the two zones. Then set the session zone where KN opens the connection.
-- Acceptance gates: The case fails without the fix and passes for both zones. A search for
-  `create_engine` in `src/kn/` finds no connection that skips the setting. `make ci-task` passes.
-- Documentation target: [Data contracts](current/data-contracts.md).
-
 #### substitute-relation-grouping
 
 A part with several substitutes exports at most one of them, so a package or a second KN instance
@@ -187,9 +161,8 @@ leaves.
 
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
-- Requires: `utc-database-sessions`,
-  `substitute-relation-grouping`, `emptied-observation-conditions`, `interchange-import-validity`,
-  `price-break-without-price`, `exchange-conflict-decision`
+- Requires: `substitute-relation-grouping`, `emptied-observation-conditions`,
+  `interchange-import-validity`, `price-break-without-price`, `exchange-conflict-decision`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Key and digest roles are verified end to end, and every finding has a

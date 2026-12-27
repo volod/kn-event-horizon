@@ -144,10 +144,12 @@ stores times outside that range, but psycopg cannot load them, so each input ref
 
 Review, identity, evidence and interchange inputs use the same rule
 ([evidence model](evidence-model.md), [data interchange](data-interchange.md)). The first and last
-instants of the range are accepted. They can be read back in a database session in UTC, the zone of
-the Compose server; KN does not set the session zone itself. Package cells, archive documents and
-row models keep the stated offset. JSON Schema cannot express the range, so a consumer that
-validates only with the generated schema checks it separately.
+instants of the range are accepted, and KN reads both back: `engine_from_env` in
+`src/kn/db/connection.py` opens every KN session and sets its zone to UTC, whatever zone `PGTZ`, the
+server, the database or the role sets. In another zone psycopg cannot load a time whose local value
+is outside the calendar, so an SQL client outside KN chooses its own zone. Package cells, archive
+documents and row models keep the stated offset. JSON Schema cannot express the range, so a consumer
+that validates only with the generated schema checks it separately.
 
 ## Identifying decimals
 
@@ -369,6 +371,9 @@ Known limitations, with what would reopen them:
   `tests/semantic/test_policies.py` and `tests/sources/test_config_enablement.py`: both ends of the
   calendar for stated timestamps. `tests/integration/test_ingestion_state.py` reads them back from
   PostgreSQL.
+- `tests/integration/test_session_time_zone.py`: a KN session reads both ends of the calendar with
+  `PGTZ` east and west of UTC. `tests/contracts/test_statements.py` finds a session that another
+  module opens.
 - `tests/contracts/test_statements.py`: typed platform statements, and no SQL string in production
   code.
 - `tests/contracts/test_lint.py` and `test_document.py`: every extension family, invalid fixtures,

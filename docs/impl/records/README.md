@@ -170,8 +170,9 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0153 | `compact-key-contract` | [Compact key contract](0153-data-contracts-compact-key-contract.md) |
 | 0154 | `compact-key-adoption` | [Compact key adoption](0154-data-contracts-compact-key-adoption.md) |
 | 0155 | `rebuild-reader-deadlock` | [Rebuild and reader deadlock](0155-data-contracts-rebuild-reader-deadlock.md) |
+| 0156 | `utc-database-sessions` | [UTC database sessions](0156-data-contracts-utc-database-sessions.md) |
 
-Next unused sequence is `0156`.
+Next unused sequence is `0157`.
 
 [retention-record]: 0073-ingestion-engine-capture-retention-enforcement.md
 [rebuild-record]: 0074-ingestion-engine-rebuild-from-raw.md
