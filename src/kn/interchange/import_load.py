@@ -37,7 +37,7 @@ class Planned:
     objects: Groups
     others: Groups
     links: tuple[tuple[SourceKey, str], ...]
-    # Package objects that a value names and that have no delivery of their own.
+    # Package objects that a value or a link names and that have no delivery of their own.
     identities: tuple[tuple[Profile, Observation], ...] = ()
 
 
@@ -94,20 +94,24 @@ def plan_import(
     objects = [item for item in built if item.kind == "object"]
     others = [item for item in built if item.kind != "object"]
     links = tuple(link for item in others for link in item.links)
-    identities = tuple(_identities(built, opened, profiles, package_producer, inactive))
+    # The objects of this instance's own package are minted with their KN IDs.
+    subjects = () if same_producer else links
+    identities = tuple(_identities(built, subjects, opened, profiles, package_producer, inactive))
     return Planned(_groups(objects), _groups(others), links, identities)
 
 
 def _identities(
     built: list[_Built],
+    links: tuple[tuple[SourceKey, str], ...],
     opened: OpenedPackage,
     profiles: dict[str, Profile],
     producer: str,
     inactive: frozenset[str],
 ) -> Iterator[tuple[Profile, Observation]]:
-    """The package objects that a value names and that no delivery gives an identity."""
+    """The package objects that a value or a link names and that no delivery gives an identity."""
     rows = [row for item in built for row in item.rows]
     named = {reference.record for row in rows for reference in row.objects}
+    named |= {object_source(producer, owner) for _, owner in links}
     named -= {row.observation.record for row in rows}
     for record in opened.records:
         source = record_source(producer, record)

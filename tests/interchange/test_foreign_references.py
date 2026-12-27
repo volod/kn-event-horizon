@@ -13,7 +13,7 @@ from kn.interchange.import_read import open_package, seal_package
 from kn.interchange.importer import import_package
 from kn.interchange.load import load
 from kn.quality.project_root import discover_project_root
-from tests.interchange.builders import FETCHED, ORG, OTHER_PART, PART, examples, stated
+from tests.interchange.builders import FETCHED, OFFER, ORG, OTHER_PART, PART, examples, stated
 from tests.sample_keys import archive_id
 
 CONTRACT = load(discover_project_root())
@@ -87,6 +87,22 @@ def test_a_named_object_without_a_stated_field_still_gets_an_identity() -> None:
     assert _planned(organization).identities == ()
 
 
+def test_a_listed_subject_gets_an_identity_only_for_an_observation_that_loads() -> None:
+    offer = _record("object-supplier-offer.json")
+    stock = _record("observation-stock.json", stated("stock.quantity", "added", value=40))
+    ((profile, observation),) = _planned(offer, stock).identities
+    assert profile.entity_class == "core.supplier_offer"
+    assert observation.record == object_source(OTHER, OFFER)
+    assert _planned(offer, {**stock, "fields": []}).identities == ()
+    assert _planned(offer, stock, inactive=OFFER).identities == ()
+    # The objects of this instance's own package are minted with their KN IDs.
+    assert _planned(offer, stock, same=True).identities == ()
+
+
+UNKNOWN = ("reference", "name an object of this package or of an earlier import")
+OTHER_CLASS = ("reference", "use the class of the object with this kn identifier")
+
+
 @pytest.mark.parametrize("local", [OTHER, "this-host"])
 def test_an_unknown_object_is_refused_before_any_write(
     local: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -95,18 +111,24 @@ def test_an_unknown_object_is_refused_before_any_write(
     monkeypatch.setenv("KN_RAW_ARCHIVE_DIR", str(archive))
     monkeypatch.setenv("KN_RAW_INDEX_DIR", str(tmp_path / "index"))
     substitute = examples(CONTRACT)["relation-substitute.json"][1]
+    stock = _record("observation-stock.json", stated("stock.quantity", "added", value=40))
+    kind = {**substitute, "fields": [stated("substitute.kind", "added", value="drop_in")]}
+    # An organization under the KN ID that the stock names as an offer.
+    organization = {**_record("object-organization.json"), "kn_id": OFFER}
     path = tmp_path / "package.zip"
-    for records, unknown in (
-        ((_part(_manufacturer()),), ORG),
-        ((_part(), substitute), OTHER_PART),
+    for records, unknown, location, reason in (
+        ((_part(_manufacturer()),), ORG, ("fields",), UNKNOWN),
+        ((_part(), substitute), OTHER_PART, ("fields",), UNKNOWN),
+        ((kind,), PART, ("source_kn_id",), UNKNOWN),
+        ((stock,), OFFER, ("subject_kn_id",), UNKNOWN),
+        # A later reader could know a field that this one leaves out.
+        (({**stock, "fields": []},), OFFER, ("subject_kn_id",), UNKNOWN),
+        ((organization, stock), OFFER, ("subject_class",), OTHER_CLASS),
     ):
         path.write_bytes(_sealed(*records))
         with pytest.raises(InterchangeError) as refused:
             import_package(path, data, producer=local)
         found = refused.value
-        assert (found.rule, found.hint) == (
-            "reference",
-            "name an object of this package or of an earlier import",
-        )
+        assert (found.location, (found.rule, found.hint)) == (location, reason)
         assert unknown not in str(found)
         assert not archive.exists() and not data.exists()

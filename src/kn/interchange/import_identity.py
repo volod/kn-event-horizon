@@ -4,6 +4,7 @@ from datetime import datetime
 from typing import Any
 
 from kn.contracts.model import canonical
+from kn.engine.references import stated_object
 from kn.identity.events import event
 from kn.identity.journal import LockedJournal
 from kn.identity.matching.observe import Key, Observation, Reading
@@ -16,6 +17,8 @@ from kn.interchange.import_model import ACTOR, IDENTITY_AT, PACKAGE_SOURCE_ID
 from kn.keys.registry import derive
 from kn.quality.project_root import discover_project_root
 from kn.review.model import digest
+
+UNKNOWN_OBJECT = "name an object of this package or of an earlier import"
 
 
 def load_profiles() -> dict[str, Profile]:
@@ -125,9 +128,19 @@ def owner_id(record: dict[str, Any]) -> str:
 
 
 def local_owner(state: State, producer: str, kn_id: str) -> str | None:
+    """The object of this instance that a package ID names, also after it was retired here."""
     source = object_source(producer, kn_id)
-    linked = state.link_owner(source)
-    return linked if linked is not None else anchor(state, source)
+    return stated_object(state, source, None) or anchor(state, source)
+
+
+def subject_owner(state: State, producer: str, kn_id: str, *, same: bool) -> str | None:
+    """The object that an observation or relation of the package belongs to.
+
+    A package of this instance can name an object that another source brought. No record of a package
+    leads to it yet, but its KN ID is one of this instance.
+    """
+    owner = local_owner(state, producer, kn_id)
+    return kn_id if owner is None and same and kn_id in state.objects else owner
 
 
 def identity_observation(record: dict[str, Any], source: SourceKey, producer: str) -> Observation:
@@ -196,14 +209,23 @@ def link_records(
     producer: str,
     at: datetime,
     evidence: str,
+    *,
+    same: bool,
 ) -> None:
-    """Point an observation or relation at the subject imported in this package."""
+    """Point an observation or relation at its subject.
+
+    One that is linked already stays: a reviewed split can have given it another object than the one
+    that the record of its subject has now.
+    """
     for source, package_id in links:
-        owner = local_owner(locked.state, producer, package_id)
+        if locked.state.link_owner(source) is not None:
+            continue
+        owner = subject_owner(locked.state, producer, package_id, same=same)
         if owner is None:
-            raise InterchangeError(
-                [problem(("subject_kn_id",), "reference", "import the subject in this package")]
-            )
+            raise InterchangeError([problem(("subject_kn_id",), "reference", UNKNOWN_OBJECT)])
+        if local_owner(locked.state, producer, package_id) is None:
+            # A replay finds the object by this link, also when the instance ID has changed.
+            _link(locked, object_source(producer, package_id), owner, at, evidence)
         _link(locked, source, owner, at, evidence)
 
 
@@ -250,13 +272,6 @@ def _mint_one(
 def _link(
     locked: LockedJournal, source: SourceKey, kn_id: str, at: datetime, evidence: str
 ) -> None:
-    current = locked.state.link_owner(source)
-    if current == kn_id:
-        return
-    if current is not None:
-        raise InterchangeError(
-            [problem(("class",), "identity", "keep the object linked to this source record")]
-        )
     _append(
         locked,
         Link(record=source, kn_id=kn_id, method="existing_link"),
@@ -306,7 +321,12 @@ def _merge(
     if not isinstance(redirects, list) or not redirects or not isinstance(redirects[0], str):
         return
     survivor = redirects[0] if same else local_owner(locked.state, producer, redirects[0])
-    if survivor is None:
+    # Both can be one object here, because they share an authoritative identifier.
+    if survivor is None or survivor == owner:
+        return
+    known = locked.state.objects.get(survivor)
+    if known is not None and known.state == "retired":
+        # The survivor was retired here, so it takes no other object.
         return
     proof = _proof(locked.state, owner, survivor, at)
     if proof is None:

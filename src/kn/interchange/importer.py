@@ -251,7 +251,9 @@ def _apply(
             store.apply(
                 connection,
                 journal,
-                lambda locked: link_records(locked, planned.links, package_producer, at, record_id),
+                lambda locked: link_records(
+                    locked, planned.links, package_producer, at, record_id, same=same
+                ),
             )
         _load_groups(connection, journal, planned.others, deferred)
         waiting = due(

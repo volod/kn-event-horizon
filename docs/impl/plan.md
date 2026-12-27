@@ -36,33 +36,6 @@ archive.
 
 ### Compact keys and digest display -- `compact-keys`
 
-#### unknown-package-subject
-
-An import that is refused because an observation has no known subject leaves an archived package that
-stops every later rebuild.
-
-- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
-- Agent status: CLEAR
-- Dependencies: [Record 0163](records/0163-data-interchange-foreign-object-references.md),
-  discovered work D-1. Observed: `kn interchange export --class core.stock_observation` writes a
-  package without the offers. Its import into an instance without them is refused with
-  `import the subject in this package`, after the archive holds the package. Each rebuild then stops
-  with the same error. A package of another producer that lists the subject without a stated field
-  fails in the same way.
-- User-visible outcome: A refused package leaves nothing behind, and a listed subject is enough for its
-  observations.
-- Scope boundary: The subject of an observation and the source of a relation in package import. The
-  contract and the export do not change.
-- Data and artifact paths: `src/kn/interchange/`, `tests/interchange/`,
-  `tests/integration/test_foreign_references.py`.
-- Execution path: Add a failing import for an absent subject and for a listed one without a field. Then
-  include the subject in the check of `src/kn/interchange/import_references.py`, and give a listed one
-  its identity as for an object that a value names.
-- Acceptance gates: An absent subject is refused before any write for every producer, and a rebuild
-  after it succeeds. The observations of a listed subject without a field are imported, a repeated
-  import adds nothing, and a rebuild gives the same claims. `make ci` passes.
-- Documentation target: [Data interchange](current/data-interchange.md).
-
 #### foreign-identity-attributes
 
 A part that came from another producer never matches a local record of the same part, so the instance
@@ -88,6 +61,103 @@ holds it twice.
   the same objects and claims. `make ci` passes.
 - Documentation target: [Data interchange](current/data-interchange.md).
 
+#### refused-load-rebuild
+
+A package that is refused while it loads stays in the archive and stops every later rebuild.
+
+- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
+- Agent status: CLEAR
+- Dependencies: [Record 0166](records/0166-data-interchange-unknown-package-subject.md), discovered
+  work D-6. Observed: an import whose object needs an identity review, one whose KN ID has another
+  class here, and one whose merge has no shared identifier are refused with an `InterchangeError`
+  after the archive holds the package. Each rebuild then stops with the same error.
+- User-visible outcome: Every refused package leaves nothing behind, whatever the reason.
+- Scope boundary: Refusals of `kn interchange import` that follow from the package and the journal.
+  A failure of the database or an interruption keeps the package, because a repeated import
+  completes it. The match rules do not change.
+- Data and artifact paths: `src/kn/interchange/`, `src/kn/identity/matching/`, `tests/interchange/`,
+  `tests/integration/test_package_subjects.py`.
+- Execution path: Add a failing import and rebuild for each reason. Then resolve the identities and
+  the lifecycle of the package against the journal before the archive is written, and define what a
+  rebuild does with a package that an earlier version left.
+- Acceptance gates: For each reason the archive and the journal stay as they were, and a rebuild
+  after the refusal succeeds. A rebuild with a package that an earlier version left completes and
+  reports the package. An accepted package gives the same journal as before. `make ci` passes.
+- Documentation target: [Data interchange](current/data-interchange.md).
+
+#### imported-object-merges
+
+A package that merges two objects which are distinct in the receiving instance can never be imported.
+
+- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
+- Agent status: CLEAR
+- Dependencies: [Record 0166](records/0166-data-interchange-unknown-package-subject.md), discovered
+  work D-7. Observed: the import needs an authoritative identifier that both objects hold, but the
+  registry refuses one identifier for two objects. A producer that merged two organizations exports
+  both with the shared identifier. The import into an instance with both stops with
+  `the package identity needs review`, and without stated fields with
+  `a merge needs a shared authoritative identifier`. A package of the same producer into an empty
+  instance fails too.
+- User-visible outcome: An instance that receives a merge of a producer has one object with the
+  claims of both.
+- Scope boundary: The lifecycle state `merged` in package import, for every producer. Split import
+  stays refused. A merge without a shared identifier in the package stays refused.
+- Data and artifact paths: `src/kn/interchange/import_identity.py`,
+  `src/kn/interchange/import_load.py`, `src/kn/identity/transitions.py`, `tests/interchange/`,
+  `tests/integration/`.
+- Execution path: Add failing imports of an exported merge into an empty instance and into one with
+  both objects, for both kinds of producer. Then take the proof from the package, and load the
+  shared identifier once.
+- Acceptance gates: Each import gives one active object with the claims of both, and the KN IDs of
+  the same producer stay. A repeated import adds nothing, and a rebuild gives the same objects and
+  claims. A survivor that the same package retires is merged first. `make ci` passes.
+- Documentation target: [Data interchange](current/data-interchange.md).
+
+#### own-package-known-objects
+
+An instance cannot import its own package when another source brought the objects in it.
+
+- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
+- Agent status: CLEAR
+- Dependencies: [Record 0166](records/0166-data-interchange-unknown-package-subject.md), discovered
+  work D-8. Observed: an offer arrives from another producer and gets a local KN ID. A package of
+  this instance that lists the offer under that ID with a stated field is refused with
+  `the package identity needs review`. The same package without a field is imported.
+- User-visible outcome: An instance imports its own export, and every object keeps its KN ID.
+- Scope boundary: Listed objects of the same producer that this instance knows from another source.
+  Objects of other producers and the match rules do not change.
+- Data and artifact paths: `src/kn/interchange/import_identity.py`, `tests/integration/test_package_subjects.py`.
+- Execution path: Add failing imports of an own export with and without authoritative identifiers.
+  Then link the record of the package object to the object with its KN ID before the identities
+  resolve, and settle the issuer of an identifier that another source registered.
+- Acceptance gates: A full export of an instance with objects of two sources imports into the same
+  instance without a new object. A repeated import adds nothing, and a rebuild gives the same
+  objects and claims. A KN ID of another class is still refused. `make ci` passes.
+- Documentation target: [Data interchange](current/data-interchange.md).
+
+#### import-producer-in-rebuild
+
+A rebuild changes the rights and the keys of claims that were imported with `--producer`.
+
+- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
+- Agent status: CLEAR
+- Dependencies: [Record 0166](records/0166-data-interchange-unknown-package-subject.md), discovered
+  work D-9. Observed: `kn interchange import --producer other-host` of a package of `other-host`
+  keeps the licence `CC0-1.0`. A rebuild with `KN_INSTANCE_ID=local` reads the package as one of
+  another producer: the four claims get the rights `owner_private` and other keys, and the facts
+  change with them.
+- User-visible outcome: A rebuild gives the claims of each import, whatever instance ID the
+  environment has.
+- Scope boundary: The local producer of an import and of its replay. The command line and the
+  package format do not change.
+- Data and artifact paths: `src/kn/interchange/importer.py`, `src/kn/interchange/import_model.py`, `tests/integration/test_package_subjects.py`.
+- Execution path: Add a failing rebuild after an import with the flag, and one after a change of
+  `KN_INSTANCE_ID`. Then keep with the import whether its producer was the local one, and read that
+  in the replay. Define the result for earlier imports, which did not keep it.
+- Acceptance gates: The claims, facts and journal are the same after a rebuild in both cases. An
+  earlier import rebuilds as before. `make ci` passes.
+- Documentation target: [Data interchange](current/data-interchange.md).
+
 #### compact-keys-implementation-audit
 
 Later contracts and domain pipelines will copy whichever key and digest conventions this group
@@ -95,7 +165,8 @@ leaves.
 
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
-- Requires: `unknown-package-subject`, `foreign-identity-attributes`
+- Requires: `foreign-identity-attributes`, `refused-load-rebuild`, `imported-object-merges`,
+  `own-package-known-objects`, `import-producer-in-rebuild`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Key and digest roles are verified end to end, and every finding has a

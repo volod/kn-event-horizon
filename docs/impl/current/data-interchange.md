@@ -11,8 +11,8 @@ The [exchange ledger](#exchange-ledger) keys bindings by counterpart and resourc
 one subject and parameter templates can have separate bindings. Write intents retain the counterpart
 scale.
 
-Check the [import limits](#known-limits) before moving data between instances. An unknown
-observation subject can leave a refused package in the archive and block rebuild. Identity
+Check the [import limits](#known-limits) before moving data between instances. A package that is
+refused for its identities or its lifecycle stays in the archive and blocks rebuild. Identity
 attributes that contain a foreign KN ID can also cause a duplicate local part.
 
 `kn contract compile` and the storage registry do not include this contract. The storage profile
@@ -417,13 +417,26 @@ one redirect whose survivor shares an authoritative identifier, and the hint oth
 retire it.
 
 Observations and relations are imported and exported. Their subject or source must be an object
-in the same package or already known locally.
-
-A field value can name an object, such as `part.manufacturer` or `substitute.target_part`. The object
-is one that the package lists or one of an earlier import. Any other is refused before the archive and
-the journal are written, for every producer, with rule `reference` and hint
-`name an object of this package or of an earlier import` (`kn.interchange.import_references`). An
+in the same package or already known locally. A field value can also name an object, such as
+`part.manufacturer` or `substitute.target_part`, under the same condition. Any other object is
+refused before the archive and the journal are written, for every producer, with rule `reference` and
+hint `name an object of this package or of an earlier import` (`kn.interchange.import_references`). An
 archived package replays in each rebuild, so one that cannot be loaded would stop them all.
+
+The subject of an observation and the source of a relation follow these rules
+(`tests/integration/test_package_subjects.py`):
+
+- The object has the class that the record states. Another class is refused at the same point, with
+  hint `use the class of the object with this kn identifier`.
+- A record is refused for its subject also when it states no field that this reader knows.
+- A listed subject is enough without a stated field. It gets its identity when a record about it loads.
+- A package of this instance can name an object that another source brought. The import links the
+  package's record of that object to it.
+- A new record about an object that was retired here is left out. An observation that is linked stays
+  with its object, also after a reviewed split or reclassification of the subject.
+- A package that an earlier version refused for its subject is still in the archive, and rebuilds stop
+  at it. Import the subject. The next rebuild then completes that package, and so does a repeated
+  import.
 
 In a package of another producer such a value is the KN ID of that producer. The claim names the
 object that the package object belongs to here (`kn.engine.references`):
@@ -435,6 +448,8 @@ object that the package object belongs to here (`kn.engine.references`):
   object. A record that a person unlinked names none.
 - A listed object that states no field, for example because its fields are withheld, gets its identity
   when a value names it.
+- An object that the producer merged and its survivor share an authoritative identifier, so they can
+  be one object here. Nothing is merged then, nor into a survivor that was retired here.
 - An import that failed on such a value before this rule left its package in the archive. A repeated
   import or a rebuild completes it.
 
@@ -457,6 +472,7 @@ source scripts/shared/common.sh && kn_load_env && kn_db_test_env
 uv run pytest tests/integration/test_interchange_import.py \
   tests/integration/test_emptied_observations.py \
   tests/integration/test_foreign_references.py \
+  tests/integration/test_package_subjects.py \
   tests/integration/test_interchange_reorder.py
 ```
 
@@ -750,9 +766,15 @@ uv run pytest tests/integration/test_exchange_sync.py
   source, target and conditions. Reopen when a current source states substitutes.
 - A delta whose field names an object that neither it nor this instance has is refused. Import the
   full package first.
-- An observation about an object that neither the package nor this instance has is refused only after
-  the package is archived, and each later rebuild stops at it. The planned task
-  `unknown-package-subject` owns this.
+- A package whose identities need review, whose KN ID has another class here, or whose merge has no
+  shared identifier is refused only after it is archived, and each later rebuild stops at it. The
+  planned task `refused-load-rebuild` owns this.
+- A package that merges two objects which are distinct here is always refused, because one identifier
+  cannot belong to both. The planned task `imported-object-merges` owns this.
+- An instance cannot import its own package with the fields of an object that another source brought:
+  the identity needs review. The planned task `own-package-known-objects` owns this.
+- A rebuild takes the instance ID from `KN_INSTANCE_ID`. After an import with another `--producer`, the
+  rights and the keys of its claims change. The planned task `import-producer-in-rebuild` owns this.
 - The identity attributes of another producer's object keep the KN IDs of that producer, so a local
   record of the same part does not match it. The planned task `foreign-identity-attributes` owns this.
 - Schema diffs read fixture snapshots. The registered ledger stores authored sync state. Version
