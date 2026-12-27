@@ -1,45 +1,14 @@
 # InvenTree Exchange
 
-The [InvenTree exchange](../../design/spec.md#inventree-exchange) capability is shipped; the
-[counterpart acceptance audit](../records/0120-inventree-exchange-counterpart-acceptance-implementation-audit.md)
-closed it. What exists is the [API schema registry](#api-schema-registry), which tells which
-InvenTree API an
-instance has and whether it still matches the reviewed target, the
-[adapter profile](#adapter-profile) that maps that API to the interchange contract, the
-[read import](#read-import) that turns an instance into KN evidence through `kn source run`,
-including native part categories and tags, the
-[write export](#write-export) that sends an approved plan back to an instance, the
-[upgrade check](#upgrade-check) of a candidate vl-itree release, access
-to InvenTree instances, and KN's own stacks: a development stack, a test stack and a candidate
-stack for the upgrade check, all run from KN's clone of the pinned vl-itree release beside the
-owner's instance, a seed with a synthetic catalogue, one access check for any of them or a
-separate node, and the profile template that records what an instance allows. The owner's
-`vl-itree` instance runs on the same host at `https://inventree.localhost:18443`; the owner runs
-it. Its profile is enabled and write-approved, the first read import archived an empty
-catalogue, the approved first write applied that empty plan, and `make inventree-write-access`
-grants the approved write roles on that local instance. The
-[InvenTree instance setup guide](../../guide/inventree-instance.md) has the steps and variables.
-The [InvenTree upgrade check](../../guide/inventree-upgrade.md) has the promotion procedure.
-Records [0096](../records/0096-adhoc-inventree-dev-instance.md),
-[0098](../records/0098-inventree-exchange-inventree-test-service.md),
-[0101](../records/0101-inventree-exchange-provide-inventree-instance-access.md),
-[0103](../records/0103-inventree-exchange-inventree-schema-registry.md),
-[0105](../records/0105-inventree-exchange-inventree-adapter-profiles.md),
-[0106](../records/0106-inventree-exchange-inventree-read-import.md),
-[0107](../records/0107-adhoc-vl-itree-2-1-0.md),
-[0108](../records/0108-inventree-exchange-inventree-dev-stack.md),
-[0111](../records/0111-inventree-exchange-inventree-write-export.md),
-[0112](../records/0112-inventree-exchange-inventree-upgrade-check.md), the implementation audit
-[0113](../records/0113-inventree-exchange-inventree-exchange-implementation-audit.md), the owner
-read acceptance
-[0114](../records/0114-inventree-exchange-vl-itree-read-acceptance.md), the write approval
-[0115](../records/0115-inventree-exchange-approve-inventree-write-exchange.md), the local
-write-access grant
-[0116](../records/0116-inventree-exchange-inventree-write-access.md), the owner write
-acceptance
-[0118](../records/0118-inventree-exchange-vl-itree-write-acceptance.md), and the category and tag
-import
-[0119](../records/0119-inventree-exchange-inventree-category-tag-import.md) hold the evidence.
+The [API schema registry](#api-schema-registry) checks an instance against the reviewed API. The
+[adapter profile](#adapter-profile) maps its fields to the interchange contract.
+[Read import](#read-import) brings catalogue data, categories and tags into KN through
+`kn source run`. [Write export](#write-export) sends an approved plan back to the instance.
+
+The [instance guide](../../guide/inventree-instance.md) separates the owner's enabled `vl-itree`
+instance from KN's disposable development, test and candidate stacks. The
+[upgrade guide](../../guide/inventree-upgrade.md) describes how to test a candidate release before
+promotion.
 
 ## Pinned counterpart
 
@@ -587,8 +556,7 @@ rerun leaves that extra company, because the suite does not delete.
 The target `v2.1.0` checked against itself reports `compatible`, digest
 `ca276b5dae77e2db4438d448430aa5389532a61122c8a01da13dc8f9122c082d`, token `v2`, and a passing
 suite. InvenTree 1.7.7, from a local vl-itree checkout that pins it, reports the same digest and API
-version, token `v2`, a passing suite, and promotion `allowed`
-([record 0113](../records/0113-inventree-exchange-inventree-exchange-implementation-audit.md)).
+version, token `v2`, a passing suite, and promotion `allowed`.
 `tests/interchange/inventree/test_upgrade_check.py` plants the schema-change fixtures on
 the target snapshot and checks that a failing suite blocks promotion.
 
@@ -647,9 +615,7 @@ stack's CA and token under `$DATA_DIR/inventree-<stack>/secrets/` and reads none
 `KN_INVENTREE_*` variables for them, so `kn inventree probe --instance kn-inventree-dev` and
 `make inventree-check INSTANCE=vl-itree` pass in one shell.
 
-KN's stacks run the pinned release `v2.1.0`
-([record 0107](../records/0107-adhoc-vl-itree-2-1-0.md); `v2.0.0` in
-[record 0102](../records/0102-inventree-exchange-align-vl-itree-release.md)). From `v2.1.0`, `up`
+KN's stacks run the pinned release `v2.1.0`. From that release, `up`
 collects the web UI's static files and every container runs as the user who runs `make`; a stack
 volume written by `v2.0.0` is deleted by the stack's reset
 ([From vl-itree 2.0.0](../../guide/inventree-instance.md#from-vl-itree-200)).
@@ -699,6 +665,9 @@ make test-inventree
 
 ## Known limits
 
+- An owner edit between plan and apply can be overwritten without a claim or review item. Apply
+  checks the result after sending the update. The
+  [pre-write check](../plan.md#stale-plan-owner-edits) remains open.
 - A schema diff sees only what the OpenAPI schema declares. On 1.7.6 a supplier part list also
   returns `available`, `availability_updated`, and `on_order`, which the schema declares only for an
   update. `make test-inventree` checks that this list has not changed. On a schema that is only

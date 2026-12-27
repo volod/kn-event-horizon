@@ -109,18 +109,14 @@ review.
 ## Dependency order
 
 The published `v3.1.0` fixture package feeds staged import and the shared prefetched archive path.
-[Release 3.1.0 re-pin](../../impl/records/0126-adhoc-book-ocr-v3-1-repin.md)
-[Release 3.0.0 re-pin](../../impl/records/0125-adhoc-book-ocr-v3-repin.md)
-[Release re-pin](../../impl/records/0077-book-sources-book-ocr-release-repin.md)
-[Scan-condition acceptance](../../impl/records/0078-book-sources-book-package-scan-condition.md)
+See [package verification](../../impl/current/book-sources.md#verification) for the release pins,
+scan checks and replay tests.
 
 The owner enabled a real book in
 [record 0079](../../impl/records/0079-book-sources-approve-book-source.md), and the
-[export exclusion](../../impl/current/book-sources.md#export-exclusion) holds every KN export to
-the book's current export audience. The
-[implementation audit](../../impl/records/0081-book-sources-book-sources-implementation-audit.md)
-closed the group without a package contract change. The staged import supplies book-ocr's Stage 3
-consumer evidence. The optional book extensions remain in the [plan](../../impl/plan.md).
+[export exclusion](../../impl/current/book-sources.md#export-exclusion) holds every KN export to the
+book's current export audience. Staged import supplies book-ocr's Stage 3 consumer evidence. The
+optional book extensions remain in the [plan](../../impl/plan.md).
 
 ## What would change this design
 

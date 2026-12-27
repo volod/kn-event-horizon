@@ -119,6 +119,15 @@ the archive capture's code digest both use it. Evidence rows record it as their 
 
 ## Open review work
 
+`kn.books.schemes` marks a concept `needs_mapping` when its normalized label or alias matches a
+reviewed KN concept and the row passes the evidence and duplicate checks. Typed terms with valid
+labels and evidence also need mapping. The reconciliation report gives the reason. It does not
+propose scored matches or merge by label.
+
+In the whole-book trial, 2 of 1,461 concepts and all 584 typed entities needed mapping. The other
+1,459 concepts were accepted within the book's unverified scheme. The source run opened 81 relation
+reviews and wrote no claims.
+
 The quality result in `import.json` and in the reconciliation reports the review summary's totals
 and its `pages` rows. Each row gives a PDF page with its queued entries, open entries, and open
 markers by reason. `markers_consistent` is true when the corpus markers on each PDF page match
@@ -232,11 +241,9 @@ whole-scan import, archive verification, and unchanged retry.
   and checks evidence, classification, rights, idempotency in directory and rebuilt-ZIP form, the
   refusals above, the configuration admission, and the command surface.
 - `tests/books/test_locator_hazards.py`, `test_package_hazards.py`, `test_quality_report.py`, and
-  `test_archive_hazards.py` plant the hazards from the
-  [implementation audit](../records/0081-book-sources-book-sources-implementation-audit.md):
-  overlapping marker blocks and non-integer offsets. They also cover unlocatable documents, other
-  books' metadata, and missing manifest fields. Vocabulary changes, concurrent imports, and per-page
-  quality complete the set. The audit record maps each specification clause to its test.
+  `test_archive_hazards.py` cover overlapping marker blocks and non-integer offsets. They also cover
+  unlocatable documents, other books' metadata, and missing manifest fields. Vocabulary changes,
+  concurrent imports, and per-page quality complete the set.
 - `tests/books/test_release_pins.py` compares every pin and key format with the installed release and
   plants members of another book. `tests/books/test_publication_history.py` plants unsound histories,
   descriptors, documents, and packages of other releases.
@@ -245,17 +252,10 @@ whole-scan import, archive verification, and unchanged retry.
   It also tests invalid packages, blob tampering, configuration changes, and retry.
 - `tests/engine/test_package_files.py` checks the reader against hostile archives and links.
 - `tests/books/test_export_rights.py` runs the shared book-rights fixture through the export
-  filters, canonical selection, the lineage view, and the reviewed SKOS export. The
-  [export exclusion record](../records/0080-book-sources-book-export-exclusion.md) holds the
-  acceptance evidence.
-- The [archive-load record](../records/0067-book-sources-book-package-archive-load.md)
-  records the archive and rebuild checks after the shared-engine audit.
-- The [release re-pin](../records/0077-book-sources-book-ocr-release-repin.md) records the
-  staged fixture and six-page pilot. The [scan-condition record](../records/0078-book-sources-book-package-scan-condition.md)
-  records the repeated-page, gap, and replay checks. The
-  [3.0.0 re-pin](../records/0125-adhoc-book-ocr-v3-repin.md) records the staged fixture and the
-  whole merged handbook. The [3.1.0 re-pin](../records/0126-adhoc-book-ocr-v3-1-repin.md) records
-  the unchanged digests and the published key registry manifest.
+  filters, canonical selection, the lineage view, and the reviewed SKOS export.
+- `tests/books/test_scan_condition.py` checks repeated pages and gaps. The
+  [key registry](data-contracts/keys.md#key-registry) pins the manifest published by book-ocr 3.1.0
+  independently of the package schema version.
 
 ## Known limitations
 

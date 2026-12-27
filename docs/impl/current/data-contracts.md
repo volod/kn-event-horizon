@@ -1,9 +1,11 @@
 # Data Contracts and Space Example Import
 
 The owner-supplied SATCOM example is a prefetched dataset in the space domain. Its
-[package adapter](ingestion-engine.md#local-prefetched-packages) uses the shared local
-ingestion path alongside its existing operator commands. The remaining ontology content,
-matching, interchange and full raw replay work stays in the [plan](../plan.md).
+[package adapter](ingestion-engine.md#local-prefetched-packages) uses the shared local ingestion
+path alongside its existing operator commands. A [development rebuild](data-contracts/rebuild.md)
+restores committed packages from archived blobs. The
+[integrated baseline](data-contracts/model-baseline.md) describes which models have replay fixtures
+and what remains for release.
 
 ## One definition for each model
 
@@ -116,7 +118,7 @@ forms, how each boundary refuses another form, and the inventory of the hashes t
 
 The [shared human verification protocol](evidence-model.md) adds a registered decision-log contract
 and typed record/field targets, UTC/null semantics, authenticated reviewer context, durable history
-and transactional application. The registry defines 143 tables and 1,603 fields, including the
+and transactional application. The registry defines 143 tables and 1,605 fields, including the
 [ingestion state](ingestion-engine.md),
 [prefetched dataset](ingestion-engine.md#local-prefetched-packages),
 [canonical space model](space-domain.md#storage-contract),
@@ -169,10 +171,11 @@ golden tracking journal was regenerated
 ([record 0132](../records/0132-data-contracts-exact-decimal-key-input.md)).
 
 SATCOM `verification_status` is imported source data; semantic `verification_state`, publication
-`reviewed_on` dates and label `review_reference` values retain their specialized meanings. None
-sets a universal human verification time. Existing data is not backfilled as human-verified from
-those values. The [model review](../records/0028-adhoc-human-verification-model-review.md) records
-why authority, exact time and version binding are required.
+`reviewed_on` dates and label `review_reference` values retain their specialized meanings. None sets
+a universal human verification time. Existing data is not backfilled as human-verified from those
+values. A
+[verification decision](../../design/human-verification.md#durable-decisions-and-version-binding)
+binds the reviewer and time to the exact version reviewed.
 
 ## Development baseline and release evolution
 
@@ -380,17 +383,3 @@ Known limitations, with what would reopen them:
   schema tampering, compiler refusal of lint-only metadata, and safe YAML/JSON failure paths.
 - `make contract-toolchain-check`: isolated pinned external linter and export probe, separate from
   runtime dependencies and the deterministic network-free CI suite.
-
-The analysis, real import evidence and remaining scope are in
-[record 0011](../records/0011-data-contracts-satcom-schema-governance.md).
-The pinned lint toolchain and external export boundary are recorded in
-[record 0014](../records/0014-data-contracts-contract-toolchain-pin.md).
-
-The full compiler templates, offline reference resolution and drift acceptance are in
-[record 0015](../records/0015-data-contracts-contract-compiler.md).
-
-The all-schema rebuild and reviewed-seed hook are in
-[record 0016](../records/0016-data-contracts-development-rebuild-mode.md).
-
-The implementation audit of the group, its findings and their dispositions are in
-[record 0017](../records/0017-data-contracts-data-contracts-implementation-audit.md).

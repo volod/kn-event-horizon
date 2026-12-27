@@ -436,7 +436,7 @@ Bearer token.
 
 - Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
 - Agent status: CLEAR
-- Dependencies: The [framework decision](records/0085-adhoc-scraping-framework-evaluation.md) and
+- Dependencies: The [acquisition design](current/ingestion-engine.md#acquisition-design) and
   the shipped [HTTP acquisition](current/ingestion-engine.md#http-acquisition) controls.
 - User-visible outcome: A crawler configuration declares an auth profile: `bearer`, `api_key` in
   a named header or query parameter, or `oauth2_client_credentials` with an allowlisted token
@@ -463,7 +463,7 @@ disables cookies.
 - Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
 - Agent status: CLEAR
 - Requires: `source-auth-profiles`
-- Dependencies: The [framework decision](records/0085-adhoc-scraping-framework-evaluation.md) and
+- Dependencies: The [acquisition design](current/ingestion-engine.md#acquisition-design) and
   the [source safety rules](../design/spec.md#source-safety-and-data-rights) on login.
 - User-visible outcome: A crawler configuration declares a `form_login` profile, or a
   `session_import` profile for logins that need JavaScript, MFA, or single sign-on. Configuration
@@ -569,8 +569,8 @@ organization instead of minting a second one, or every part it sells becomes a s
 
 - Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
 - Agent status: CLEAR
-- Dependencies: Finding SMA-08 of the [supply model
-  audit](records/0087-part-supply-model-part-supply-model-implementation-audit.md), the
+- Dependencies: The
+  [manufacturer matching limitation](current/part-supply-model.md#known-limitations) (SMA-08), the
   organization match profile, and the manufacturer names that matrix channels map to
   `part.manufacturer` and `organization.alias`.
 - User-visible outcome: A manufacturer name that equals a known organization's legal name up to
@@ -1292,7 +1292,7 @@ Dashboards must deploy reproducibly from one definition in both locales.
 - Dependencies: The read-only [lineage view](current/object-identity.md#lineage-lookup), which
   counts withheld rows for operators; this view must leave no restricted value, locator or count.
   A fact version's outcome, deciding criterion and runner-up describe the version when it opened
-  ([finding EMA-06](records/0053-evidence-model-evidence-model-implementation-audit.md#findings)).
+  ([fact history limitation](current/evidence-model.md#known-limitations), EMA-06).
   Competing values come from the claims current at the as-of time, read through the version's
   selection outcomes without claims superseded by then.
 - User-visible outcome: An analyst can open "Why this fact?" on a selected value and see why
@@ -1848,9 +1848,9 @@ owner. The channels and fields come from the
 [onboarding workflow](../guide/source-onboarding.md) and the
 [source safety rules](../design/spec.md#source-safety-and-data-rights). The owner supplies what an
 agent cannot: accounts, terms accepted at sign-up, pages the agent's network cannot reach, and
-judgment on sample output. All crawlers share the engine's single acquisition path. A
-[framework evaluation](records/0085-adhoc-scraping-framework-evaluation.md) chose `parsel`
-selectors on that path over embedding Scrapy or Crawlee.
+judgment on sample output. All crawlers share the
+[acquisition path](current/ingestion-engine.md#acquisition-design), with standalone `parsel`
+selectors for HTML.
 
 #### provide-supply-source-access
 
@@ -3529,19 +3529,17 @@ The target host must handle the declared load within the memory budget.
 - Scope boundary: Synthetic data only (50k catalog rows, 100k articles, 1M observations), with 2
   readers and 1 ingest. Exercise both many small sources across domains and one bulk-heavy source.
 - Data and artifact paths: `tests/performance/`, `$DATA_DIR/perf/<run-id>/`, and the task record.
-- Execution path: Declare lookup and reindex budgets before measuring, with full reindex inside
-  the restore time budget. Generate the load, measure query plans and timings, and adjust the
-  Compose limits. For each archive shape, record domain, source and capture counts, stored bytes,
-  archive and index file counts, scoped lookup p95, file planning time, and full and scoped
-  reindex duration and peak memory.
-  Profile the warmed PostgreSQL identity submit benchmark on the target host to diagnose the
-  [scale gate miss recorded on the base tree](records/0058-ingestion-engine-ingestion-state-contracts.md#findings).
-  The [lifecycle registry record](records/0062-source-management-source-lifecycle-registry.md#findings)
-  reproduces it on the original revision for that task.
+- Execution path: Declare lookup and reindex budgets before measuring, with full reindex inside the
+  restore time budget. Generate the load, measure query plans and timings, and adjust the Compose
+  limits. For each archive shape, record domain, source and capture counts, stored bytes, archive
+  and index file counts, scoped lookup p95, file planning time, and full and scoped reindex duration
+  and peak memory. Profile the warmed PostgreSQL identity submit benchmark on the target host to
+  diagnose the [previous timing overruns](current/object-identity.md#rebuild-and-verification)
+  (ISC-04).
 - Acceptance gates: Dashboard and map p95 are at most 5 s. There is no out-of-memory failure. Any
   deviation is recorded with measurements. Record whether either archive shape meets the
   [reopening condition](future-research.md#raw-archive-format-selection----avro-and-iceberg-for-the-raw-archive).
-  Verify the existing median submit ratio of at most 2.0 between 50,000 and 5,000 objects.
+  Verify a median submit ratio of at most 2.0 between 50,000 and 5,000 objects.
 - Documentation target: `current/operations.md` listed in the [areas index](current.md#areas).
 
 #### operations-hardening-implementation-audit
@@ -3987,7 +3985,7 @@ but nothing proposes the match, so the reviewer starts every one from a label.
 - Serves: `book-sources` -- [Book sources](../design/spec.md#book-sources)
 - Agent status: CLEAR
 - Dependencies: The identity match engine, the reviewed vocabulary, and the
-  [book sources audit](records/0081-book-sources-book-sources-implementation-audit.md).
+  [book reconciliation results](current/book-sources.md#open-review-work).
 - User-visible outcome: Each `needs_mapping` concept and typed term carries scored match
   candidates with their method, reviewable through `kn review`.
 - Scope boundary: Candidates only; a label alone never merges, and a decision stays a KN review.

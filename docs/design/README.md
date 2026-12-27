@@ -19,9 +19,7 @@ The [topic investigation method](topic-investigations.md) connects catalog entri
 investigations, starting with [SATCOM](domains/space.md#satcom-investigations). The
 [constraint discovery method](constraint-discovery.md) tracks mechanisms, opportunity gaps
 and scored forecasts across domains. The [object dossier method](object-dossiers.md) renders
-the same facts for every watched object of an entity class. The
-[specification record](../impl/records/0121-adhoc-satcom-investigations-dossiers-specification.md)
-keeps the rationale, decisions, evidence and starting order for this work.
+the same facts for every watched object of an entity class.
 
 The registry identifies specification owners. The [forward plan](../impl/plan.md) orders
 delivery groups, their audits and downstream consumers.

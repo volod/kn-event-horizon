@@ -1,18 +1,18 @@
 # Evidence Model
 
-The evidence contracts and the shared human verification protocol are implemented. Claims,
-evidence, confirmations, aliases, translations, relation assertions, canonical fact versions,
-selection outcomes, review items and review decisions have registered storage, deterministic keys,
-database constraints and as-of views. [Partial-update tracking](object-identity.md#partial-update-tracking)
+The evidence contracts and the shared human verification protocol are implemented. Claims, evidence,
+confirmations, aliases, translations, relation assertions, canonical fact versions, selection
+outcomes, review items and review decisions have registered storage, deterministic keys, database
+constraints and as-of views. [Partial-update tracking](object-identity.md#partial-update-tracking)
 writes claims and confirmations into these shapes, and [canonical selection](#canonical-selection)
 projects each field's value from them through its update policy. Every registered dataset exposes
 current human verification metadata through the
 [shared read projection](#current-verification-reads). The
-[operator review queue](#operator-review-queue) is available; the ingestion engine remains
-planned.
-The [lineage lookup](object-identity.md#lineage-lookup) reads these rows through
-`kn.evidence.lineage`, withholding and counting what an audience's rights do not permit.
-Existing source verification labels retain their meanings and grant no human timestamp.
+[operator review queue](#operator-review-queue) handles review items and matching decisions. The
+[ingestion engine](ingestion-engine.md#mapping-rules) maps source records into claims. The
+[lineage lookup](object-identity.md#lineage-lookup) reads these rows through `kn.evidence.lineage`,
+withholding and counting what an audience's rights do not permit. Existing source verification
+labels retain their meanings and grant no human timestamp.
 
 ## Evidence contracts
 
@@ -349,17 +349,16 @@ old version retains its original result; it is not a current-version approval.
 
 ## Coverage and target resolvers
 
-All 73 deployed tables declare `kn.humanVerification`, including the 50 tables in the
-[original inventory](../records/0028-adhoc-human-verification-model-review.md). The extension
-declares `strategy` (`external` or `decision-log`), `resolver` (`contract-v1`), `recordFields`
-and `fieldContexts`. With
-`defaultFieldContext: record`, every field includes its record's declared content and its own
-value. An explicit `fieldContexts` entry can define a narrower context. Fields use stable IDs;
-a field context must contain its reviewed value plus meaningful units, conditions, locale and
-other context. The compiler rejects unknown IDs or incomplete contexts and retains declarations
-in generated artifacts. Registry validation refuses any table without a strategy and a context
-for every field. The combined baseline requires representative replay fixtures for every owner
-and table. A decision-log declaration enables explicit review of an audit record on its own scope.
+Every table in the [deployment set](data-contracts.md#deployment-set) declares
+`kn.humanVerification`. The extension declares `strategy` (`external` or `decision-log`), `resolver`
+(`contract-v1`), `recordFields` and `fieldContexts`. With `defaultFieldContext: record`, every field
+includes its record's declared content and its own value. An explicit `fieldContexts` entry can
+define a narrower context. Fields use stable IDs; a field context must contain its reviewed value
+plus meaningful units, conditions, locale and other context. The compiler rejects unknown IDs or
+incomplete contexts and retains declarations in generated artifacts. Registry validation refuses any
+table without a strategy and a context for every field. The combined baseline requires
+representative replay fixtures for every owner and table. A decision-log declaration enables
+explicit review of an audit record on its own scope.
 
 `declared_coverage(contract)` reads declarations as `Coverage` values.
 `ContractResolver.registered(contracts)` builds the deployed resolvers from those declarations.
@@ -575,13 +574,8 @@ selection, safe paths and English/JSON goldens; `tests/integration/test_review_q
 `test_review_recovery.py`, `test_review_refresh.py`, `test_identity_review_recovery.py` and
 `test_review_operator.py` cover SQL effects, rollback recovery, two rebuilds, missing claims, scope
 isolation, actual CLI approval and override listing. Run these against `make db-up`, then `make ci`.
-The acceptance commands and implementation findings are in
-[record 0052](../records/0052-evidence-model-review-queue-cli.md).
 
 ## Known limitations
-
-These include the accepted and scheduled findings of the
-[evidence model audit](../records/0053-evidence-model-evidence-model-implementation-audit.md#findings).
 
 - Cross-contract references are checked by the owning engines, not SQL foreign keys.
 - Legacy identity review events without the original observation/profile cannot register complete
@@ -594,10 +588,10 @@ These include the accepted and scheduled findings of the
   changed content under a stored key.
 - Condition and qualifier objects are canonical JSON; approved condition field IDs arrive with
   domain contracts.
-- Domain field policies still arrive with domain contracts. No deployed contract currently declares
-  `kn.updatePolicy`; the queue stores decisions and exposes applied `Reviews` without inventing a
-  policy. The CLI refreshes canonical histories for fields with a registered policy. Fixture tests
-  exercise selection with explicit policies.
+- The [space](space-domain.md#storage-contract) and
+  [supply](part-supply-model.md#selection-policies) contracts declare `kn.updatePolicy` for selected
+  fields. A review decision alone cannot supply a missing policy. The CLI refreshes canonical
+  histories for fields with a registered policy.
 - Fact history uses current identity resolution for every version. The
   [lineage lookup](object-identity.md#lineage-lookup) reports stored facts under superseded KN IDs
   as `fact_subject_superseded`. Use `refresh(..., replace_history=True)` to replace those histories
@@ -606,12 +600,13 @@ These include the accepted and scheduled findings of the
   when a caller provides reviewed assignments. Persistence of those decisions in a domain journal
   belongs to investigation evidence review. Until then, two outlets with different source IDs
   corroborate unless a caller groups them.
-- A fact version's outcome, deciding criterion and runner-up describe it when it opened, so they
-  can differ between arrival orders that end in the same canonical value, items and members. A
-  later claim that changes nothing else adds an outcome row instead of a new version, so every
-  current claim has a row on the current version. Read competing values from those rows, without
-  claims superseded by the as-of time. Reopen this if an analyst view needs the strongest
-  competitor stored on the fact itself.
+- A permutation check across 5,040 arrival orders produced the same canonical content but different
+  explanations in `priority` and `latest_observed`. A fact version's outcome, deciding criterion and
+  runner-up describe it when it opened, so they can differ between arrival orders that end in the
+  same canonical value, items and members. A later claim that changes nothing else adds an outcome
+  row instead of a new version, so every current claim has a row on the current version. Read
+  competing values from those rows, without claims superseded by the as-of time. Reopen this if an
+  analyst view needs the strongest competitor stored on the fact itself.
 - Text agreement is exact. The same text in another Unicode normalization form, or with a
   differently cased language tag, opens a conflict instead of corroborating. Reopen this when a
   source fixture shows such conflicts in review.
@@ -679,21 +674,10 @@ These include the accepted and scheduled findings of the
   SATCOM snapshot isolation, unchanged re-import, exact dates, reviewers and decision IDs
   across two rebuilds, and byte-for-byte preservation of source cells and archived files.
   PostgreSQL tests additionally cover restricted reviewers/evidence, unresolved replay and
-  identity restoration. [Acceptance record](../records/0051-evidence-model-human-verification-projections.md).
+  identity restoration.
 - `tests/integration/test_human_verification.py` checks PostgreSQL concurrency, repeated requests,
   stale/unknown targets, transaction rollback, caught application failures and exact replay.
 - `tests/integration/review_fixtures.py` adds a composite-key semantic label review to
   `make model-baseline`. Two fixture rebuilds retain identical stored events and projections.
 - `make ci` checks generated-contract drift, typing, lint, complexity and deterministic tests;
   `make ci-local` adds database service and other local acceptance checks.
-
-Acceptance evidence and task counts are retained in
-[record 0032](../records/0032-evidence-model-human-verification-contracts.md),
-[record 0044](../records/0044-evidence-model-evidence-claim-contracts.md),
-[record 0046](../records/0046-object-identity-canonical-fact-selection.md),
-[record 0051](../records/0051-evidence-model-human-verification-projections.md),
-[record 0052](../records/0052-evidence-model-review-queue-cli.md), the
-[implementation audit, record 0053](../records/0053-evidence-model-evidence-model-implementation-audit.md)
-[record 0123](../records/0123-evidence-model-evidence-scheduled-supersession.md),
-[record 0127](../records/0127-evidence-model-evidence-origin-corroboration.md) and
-[record 0133](../records/0133-evidence-model-exact-unit-conversion.md).

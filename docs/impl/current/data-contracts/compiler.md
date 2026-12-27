@@ -191,7 +191,4 @@ the committed output and default directories. `tests/integration/test_contract_c
 generated SQL in scratch schemas: the complete SATCOM model, Unicode comments, invalid geometry and
 SRIDs, GiST indexes, and a partitioned parent. `tests/integration/test_contract_governance.py`
 applies long and composite names and verifies the compiled catalog, evolves with comments, and
-refuses a changed geometry type. Run `make ci-local` after `make db-up` for both test sets. The
-acceptance evidence is in [record 0015](../../records/0015-data-contracts-contract-compiler.md), and
-the audit of the group in [record
-0017](../../records/0017-data-contracts-data-contracts-implementation-audit.md).
+refuses a changed geometry type. Run `make ci-local` after `make db-up` for both test sets.

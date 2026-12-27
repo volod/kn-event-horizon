@@ -92,7 +92,7 @@ Status: accepted on 2026-12-03.
 - `make ci-local` initially reported 216 passed and two failures in its local suite. The
   PostgreSQL identity submit-cost benchmark measured 2.503 against a limit of 2, an existing
   failure reproduced on the unchanged tree in
-  [record 0068](0068-ingestion-engine-mapping-and-quality-rules.md#acceptance-evidence).
+  record 0068 in [Git history](README.md#git-history).
 - The local run found one more test hook in `test_rebuild_cli.py` that needed to patch the SATCOM
   module. The targeted rerun of `tests/integration/test_rebuild_cli.py` and
   `tests/integration/test_satcom.py` passed all three cases against fresh PostGIS. Evidence is in

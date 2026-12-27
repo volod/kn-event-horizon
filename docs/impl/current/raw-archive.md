@@ -4,10 +4,7 @@ The local archive commits approved captures and replays retained bytes by record
 It uses WARC 1.1 via `warcio` and streamed, SHA-256-addressed blobs. The Python entry point is
 `kn.archive.Archive`. The operator commands cover verification, reindex, retention enforcement,
 and purge recovery. See the
-[raw archive specification](../../design/spec.md#raw-archive), the
-[storage](../records/0055-raw-archive-warc-raw-store.md) and
-[fetch ledger](../records/0056-raw-archive-raw-fetch-ledger.md) task records, and the
-[group audit](../records/0057-raw-archive-raw-archive-implementation-audit.md).
+[raw archive specification](../../design/spec.md#raw-archive) and the [format decision](../future-research.md#raw-archive-format-selection----avro-and-iceberg-for-the-raw-archive).
 
 ## Configure and verify
 

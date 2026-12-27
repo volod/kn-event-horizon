@@ -312,9 +312,10 @@ than vocabulary concepts. The 59 domain rows become contracts in `microelectroni
   mints a separate part until a reviewer merges it or the source mapping states the base MPN and
   the suffix. Folding punctuation could merge distinct parts. A channel sample that rewrites MPN
   punctuation reopens this.
-- A manufacturer name that differs from a known organization only in its legal form, or that
-  equals one of its aliases, mints a new organization, and the parts it names become new
-  manufacturer parts. [`manufacturer-name-resolution`](../plan.md#manufacturer-name-resolution)
+- The `legal-name-v1` normalizer keeps `n v` and `nv` as different tokens. With
+  `STMicroelectronics N.V.` already registered, `STMICROELECTRONICS NV` mints a second organization.
+  Aliases and brands are also absent from the blocking keys. Each duplicate manufacturer can
+  duplicate all its parts. [`manufacturer-name-resolution`](../plan.md#manufacturer-name-resolution)
   fixes this before the first supply crawler.
 - Only the typed rows restrict the assertion types of declarations. PostgreSQL accepts any
   assertion type in `trade_declarations`, `compliance_declarations`, `lifecycle_declarations` and
@@ -327,8 +328,6 @@ than vocabulary concepts. The 59 domain rows become contracts in `microelectroni
 documentation URLs, page status, and test evidence of the matrix.
 [Task record 0086](../records/0086-part-supply-model-supply-model-contracts.md) holds the
 contract decisions and acceptance evidence.
-[Task record 0087](../records/0087-part-supply-model-part-supply-model-implementation-audit.md)
-holds the implementation audit: its findings, the identity-key fixes and the reproduced gates.
 `tests/supply/test_gates.py` covers the specification's fixtures,
 `tests/supply/test_identity_keys.py` the MPN and SKU variants under the match profiles,
 `tests/supply/test_row_rules.py` every row refusal, `tests/integration/test_supply.py` the

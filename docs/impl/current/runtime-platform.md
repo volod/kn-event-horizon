@@ -315,8 +315,7 @@ The group gate keeps ordinary database tests alongside a separate clean recovery
 commit, reconstructs the load, checks retry, loads an out-of-order supplier correction and a field
 withdrawal, then applies a reviewed part merge and refreshes facts. It checks explicit claims,
 private prices, ownership, the public ZIP and decision IDs across two further full rebuilds. It also
-compares SQL projections and durable input bytes. See
-[record 0144](../records/0144-adhoc-test-boundaries.md).
+compares SQL projections and durable input bytes.
 
 `make ci-local` records the time and the tested content digest of its pass in
 `$DATA_DIR/cache/full-suite.json`. The file stays outside Git, so each computer has its own pass and
@@ -389,18 +388,6 @@ are created as each schema's owner in a savepoint that is always rolled back. It
 installed PostgreSQL structure with contract-generated metadata. The integration role tests retain
 actual allowed and refused operations. `governance.py` additionally checks safe role attributes,
 schema ownership, the Alembic head and installed contract digest.
-
-The acceptance run, its planted faults, and its evidence are in
-[record 0006](../records/0006-runtime-platform-compose-database-service.md). The loopback port and
-its parallel-run checks are in [record 0007](../records/0007-adhoc-database-loopback-port.md). The
-integration harness and its mutation checks are in
-[record 0008](../records/0008-runtime-platform-database-integration-harness.md). Parallel runs,
-their measurements, and the mutation check of the role policy are in
-[record 0099](../records/0099-parallel-db-tests-parallel-integration-tests.md). The split
-between the GitHub unit gate and the local-only tests is in
-[record 0009](../records/0009-adhoc-local-only-service-tests.md). The implementation audit, its
-findings, and its measurements are in
-[record 0010](../records/0010-runtime-platform-runtime-platform-implementation-audit.md).
 
 ## Image updates
 
@@ -496,7 +483,7 @@ the image reference in `deploy/compose.yaml` together; `make test` checks that t
 - The host reaches the container address on `loopback` directly, as on any non-internal bridge.
   That path needs the password like the published port. Containers on other Docker networks and
   other hosts on the LAN got no response.
-- Outbound traffic was measured on one host with a default route (record 0010): TCP to an outside
+- Outbound traffic was measured on one host with a default route. TCP to an outside
   address times out and external names do not resolve. Whether packets leave the host with their
   private source address was not measured, only that no reply returns. No firewall rule blocks
   egress, because Compose cannot set one; the
@@ -525,7 +512,7 @@ the image reference in `deploy/compose.yaml` together; `make test` checks that t
 - A `serial` test waits until the running tests finish, and the other workers wait while it runs.
   No test carries the marker: the scale tests count work instead of time.
 - The memory budget per worker was measured on the 20-CPU development host. The small computer
-  was simulated there (record 0100): `taskset -c 0-7 systemd-run --user --scope -p MemoryMax=15G
+  was simulated there using `taskset -c 0-7 systemd-run --user --scope -p MemoryMax=15G
   -p MemorySwapMax=0 make ci-local` chose 8 workers and peaked at 4.5 GB in the scope. The
   database container, whose memory grows by about 87 MB per worker, ran outside the scope, and the
   simulation shares the development host's disk and CPU speed. A run on the 15 GB computer itself
@@ -537,5 +524,4 @@ the image reference in `deploy/compose.yaml` together; `make test` checks that t
   runs. A test that grows well past the threshold is marked.
 
 The Python governance replacement, development baseline and initial space dataset are documented
-in [data contracts](data-contracts.md) and
-[record 0011](../records/0011-data-contracts-satcom-schema-governance.md).
+in [data contracts](data-contracts.md).

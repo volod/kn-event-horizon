@@ -108,13 +108,12 @@ retain_profile(Archive.configured(use_index=False).root, profile)
 PY
 ```
 
-A missing or changed profile reports `http_replay_profile_missing` or
-`http_replay_profile_digest` and rolls back the database rebuild. Journaled source versions remain
-immutable. A parser change that produces different content under an existing source version
-also refuses rebuild. The
-[rebuild acceptance record](../records/0074-ingestion-engine-rebuild-from-raw.md) covers row hashes,
-withdrawals, lifecycle state, and exact decision reattachment. `make ci-local` runs the source
-fixture suites and the combined archive rebuild.
+A missing or changed profile reports `http_replay_profile_missing` or `http_replay_profile_digest`
+and rolls back the database rebuild. Journaled source versions remain immutable. A parser change
+that produces different content under an existing source version also refuses rebuild.
+`tests/engine/test_rebuild_raw.py` checks row hashes, withdrawals, lifecycle state and exact
+decision reattachment. `make ci-local` runs the source fixture suites and the combined archive
+rebuild.
 
 ## Curated observations
 
@@ -175,8 +174,7 @@ The curated rebuild reads the committed manifests with or without the fetch ledg
 The [curation fixtures](../../../domains/fixture/curation/observations.json) and
 [CLI acceptance suite](../../../tests/engine/test_curated_run.py) exercise the local method,
 including page-copy permission, citation quarantine, canonical conflicts, interruption,
-and two archive-only rebuilds. The [task record](../records/0069-ingestion-engine-curated-source-method.md)
-lists the acceptance evidence.
+and two archive-only rebuilds.
 
 ## Mapping rules
 
@@ -423,9 +421,8 @@ recipe or observations are skipped. Retained captures still replay by ID through
 
 Rerun the command at the same cutoff to repair interrupted SQL projection. It adds no durable
 records when all work is complete. [Archive backup and restore](raw-archive.md#back-up-and-restore)
-covers reapplying purges to restored bytes. The
-[retention task record](../records/0073-ingestion-engine-capture-retention-enforcement.md)
-captures the archive and PostgreSQL acceptance checks.
+covers reapplying purges to restored bytes. `tests/engine/test_retention.py` checks a retained
+successor and recovery after an interrupted database projection.
 
 ## Registered storage
 
@@ -499,8 +496,7 @@ checkpoint together. The rollback fixture then reuses the retained archive on re
 
 `make model-baseline` replays interrupted and retried fixture attempts, their errors, the linked
 archive batch and checkpoint through two development rebuilds. It compares every field in the
-registered subset. The [task record](../records/0058-ingestion-engine-ingestion-state-contracts.md)
-contains the acceptance results.
+registered subset.
 
 The [engine fixture suite](../../../tests/engine/test_snapshot.py) exercises the operator commands
 over loopback HTTPS and a disposable PostgreSQL database. It uses OpenSSL 3 to create an
@@ -525,18 +521,22 @@ in `tests/engine/test_mapping.py`, `test_mapping_admission.py`, `test_quality.py
 `test_pagination.py` cover every mapping type, admission refusal, quality condition and paging
 strategy.
 
-The [engine skeleton record](../records/0059-ingestion-engine-engine-skeleton.md) contains
-acceptance evidence and recovery findings. The
-[HTTP fetch safety record](../records/0063-ingestion-engine-http-fetch-safety.md) records
-hostile-response, throttling, redaction, and interruption checks.
-[Source status](source-management.md#source-health-and-freshness) derives operator health from
-these tables, including committed checkpoint lag and the last fetch confirmation.
+`tests/engine/test_http_fetch.py` checks hostile responses, redirects, conditional requests and
+credential redaction. `tests/engine/test_http_usage.py` checks request accounting.
+[Source status](source-management.md#source-health-and-freshness) derives operator health from these
+tables, including committed checkpoint lag and the last fetch confirmation.
+
+## Acquisition design
+
+KN handles DNS checks, address pinning, redirects, robots rules, request budgets, retries, archive
+capture and checkpoint commits on one HTTP path. A second scheduler such as Scrapy or Crawlee would
+duplicate those controls and need its own integration for replay and failure reporting.
+
+The [planned acquisition work](../plan.md#source-auth-profiles) keeps login and token requests on
+that transport and uses standalone `parsel` selectors on archived HTML. Reconsider a crawler
+framework only if a reviewed source needs broader discovery than KN can handle within its budget.
 
 ## Known limitations
-
-The [implementation audit][engine-audit] and the
-[mapping and quality rules record](../records/0068-ingestion-engine-mapping-and-quality-rules.md#findings)
-cover the following limits.
 
 - The HTTP runner sends one reviewed `GET` endpoint with an optional Bearer token, and it
   disables cookies. These are planned:
@@ -544,11 +544,6 @@ cover the following limits.
   - automated login with the owner's account (`form_login` and `session_import`);
   - per-key request templates;
   - permitted HTML pages parsed with `parsel`.
-
-  The plan covers them in
-  [`source-auth-profiles`](../plan.md#source-auth-profiles) and the tasks after it. The
-  [framework evaluation](../records/0085-adhoc-scraping-framework-evaluation.md) explains why
-  Scrapy and Crawlee are not embedded.
 - The HTTP entry point loads one snapshot, paged or not. `updated_since`, `id_range` and `window`
   cursors and query watches belong to the source-specific tasks that need them.
 - A claim does not store the SKOS mapping type of the code that produced its concept. The
@@ -568,5 +563,3 @@ cover the following limits.
   mapping. A source that needs reviewable entity tags must resolve the target vocabulary and
   preserve the source locator. The [CORDIS source task](../plan.md#microelectronics-source-cordis)
   carries that fixture and rebuild gate.
-
-[engine-audit]: ../records/0076-ingestion-engine-ingestion-engine-implementation-audit.md

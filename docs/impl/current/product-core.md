@@ -48,9 +48,6 @@ The README and the `pyproject.toml` description use the same project description
 | API and command tests | `make test` | `tests/test_metadata.py` and `tests/test_cli.py` pass |
 | Distribution build | `make build` | `kn_event_horizon-<version>.tar.gz` and a `py3-none-any` wheel |
 
-The identity was set by the `personalize-template-project` task; see
-[record 0001](../records/0001-project-identity-personalize-template-project.md).
-
 The plan command reads prerequisites across wrapped lines. The
-[specification audit](../records/0003-adhoc-specification-audit.md) records the release
-dependencies and seed checks verified during planning.
+[planning workflow](../../guide/planning-workflow.md#prerequisites-and-scheduling) describes how it
+accounts for human and agent dependencies.

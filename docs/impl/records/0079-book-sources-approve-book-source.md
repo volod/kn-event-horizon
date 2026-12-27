@@ -51,7 +51,7 @@ For full recognition, book-ocr's handbook samples select
 Status: accepted on 2026-12-07.
 
 - `pdfinfo` reported 1,067 pages. The scan's SHA-256 matches the six-page pilot recorded in
-  [release re-pin record 0077](0077-book-sources-book-ocr-release-repin.md#acceptance-evidence).
+  record 0077 in [Git history](README.md#git-history).
 - The release pilot's staged report is retained locally. Its ZIP was unavailable, so book-ocr
   `1.0.0` regenerated the same six PDF pages (18, 131, 258, 768, 963, and 1006) with its local
   hybrid Tesseract profile. All 30 recovery stages completed. `book-ocr validate-package`

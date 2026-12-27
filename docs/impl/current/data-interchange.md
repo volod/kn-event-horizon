@@ -7,19 +7,13 @@ verified ZIP from a snapshot. `kn interchange import` loads that ZIP back throug
 `kn interchange validate` checks a ZIP against the version it declares. The registered contract
 `kn.core.interchange` stores bindings, plans and receipts. The exchange journal under
 `$DATA_DIR/exchange/<counterpart>/` records sync decisions, and rebuild loads them into that schema.
-The [data interchange](../../design/spec.md#data-interchange) capability is shipped. Records
-[0088](../records/0088-data-interchange-interchange-contract.md),
-[0089](../records/0089-data-interchange-interchange-schema-evolution.md),
-[0090](../records/0090-data-interchange-exchange-ledger-contracts.md),
-[0091](../records/0091-data-interchange-interchange-package-export.md),
-[0092](../records/0092-data-interchange-exchange-binding-ledger.md) and
-[0093](../records/0093-data-interchange-interchange-package-import.md) hold the acceptance evidence,
-and the [implementation
-audit](../records/0094-data-interchange-data-interchange-implementation-audit.md) holds the audit
-findings. Record [0104](../records/0104-data-interchange-exchange-binding-resources.md) added the
-counterpart resource to the ledger keys. Record
-[0110](../records/0110-data-interchange-exchange-observation-bindings.md) binds each observation of
-one subject, and a parameter template, and stores the counterpart scale on the write intent.
+The [exchange ledger](#exchange-ledger) keys bindings by counterpart and resource. Observations of
+one subject and parameter templates can have separate bindings. Write intents retain the counterpart
+scale.
+
+Check the [import limits](#known-limits) before moving data between instances. An unknown
+observation subject can leave a refused package in the archive and block rebuild. Identity
+attributes that contain a foreign KN ID can also cause a duplicate local part.
 
 `kn contract compile` and the storage registry do not include this contract. The storage profile
 requires `physicalType: table`, so `kn.contracts.loader.load_contract` refuses the interchange

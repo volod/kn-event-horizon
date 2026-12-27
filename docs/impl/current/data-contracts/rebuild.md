@@ -34,11 +34,11 @@ owner, in registry order, and records one row per contract in `system.installed_
 rebuild and an upgrade of an empty database therefore use one mechanism. Revision
 `0002_identity_checkpoint` installs the internal identity checkpoint and its invalidation trigger
 through typed DDL. The generated `postgresql/schema.sql` is a review artifact. Archived source
-`schema.sql` files are never used for deployment. The current set holds governance and source catalogue
-tables in `system`, 31 SATCOM tables and 29 canonical tables in `space`, 18 semantic tables in
-`semantic`, 12 tables in `evidence` including the human decision log, and ten
-[identity tables](../object-identity.md). Supply and interchange hold their own contracted
-datasets. The remaining schemas have no contracted datasets.
+`schema.sql` files are never used for deployment. The
+[registry](../../../../src/kn/contracts/resources/registry.json) covers governance, the catalogue,
+ingestion state and dataset imports in `system`, snapshot and canonical tables in `space`, and the
+semantic, identity, supply and interchange models. The `evidence` schema contains the human decision
+log and the 12 tables of the [evidence contract](../evidence-model.md#evidence-contracts).
 `rebuild()` and `upgrade()` accept another validated set, which the integration tests use for
 fixture contracts in `space` and `semantic`.
 
@@ -60,7 +60,7 @@ midway leaves the previous committed schemas in use: readers keep the old catalo
 dropped tables' locks, and the server rolls the transaction back when it notices the lost client.
 
 Without `KN_ENVIRONMENT=development`, the command reports
-`E_INPUT: rebuild requires KN_ENVIRONMENT=development; ...` in the selected locale.
+`E_INPUT: rebuild requires KN_ENVIRONMENT=development; ...` in English.
 
 ## Order of locks
 
@@ -145,8 +145,3 @@ table by row hash with and without the fetch ledger. The [combined fixture check
 rebuilds the complete registered set twice with
 the source catalogue, real SATCOM, semantic rows, identity history and human decision fixtures; its
 full-model checkpoint remains open.
-
-[Task record 0016](../../records/0016-data-contracts-development-rebuild-mode.md) preserves acceptance
-evidence and the plan transition, and the group audit in
-[record 0017](../../records/0017-data-contracts-data-contracts-implementation-audit.md) replaced the
-executed DDL string with the Alembic path.

@@ -2,10 +2,10 @@
 
 `make model-baseline` provides combined-registry fixture validation for governance, the source
 catalogue, SATCOM, the canonical space model, semantic, human verification, identity, evidence,
-ingestion state, prefetched dataset bookkeeping, supply and the exchange ledger. These define
-143 tables and 1,603 fields. The full checkpoint in the [plan](../../plan.md) also requires the
-exchange file journal. Each delivery group extends the subset check. The integrated result
-and its audit gate release approval.
+ingestion state, prefetched dataset bookkeeping, supply and the exchange ledger. These define 143
+tables and 1,605 fields. The full checkpoint in the [plan](../../plan.md#development-model-baseline)
+also requires the exchange file journal. Each delivery group extends the subset check. The
+integrated result and its audit gate release approval.
 
 ## Run and evidence
 

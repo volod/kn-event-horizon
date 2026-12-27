@@ -214,14 +214,14 @@ counterpart-owned fields, InvenTree is the only source.
 
 ## Diff-classifier fixtures
 
-No profile supports releases before the target. These documented InvenTree API changes are the
-kinds of change a future release can bring, so each one is a schema-diff fixture for the classifier
-in `tests/fixtures/inventree/schema-changes.json`, except the token format, which no schema
-describes. API numbers come from the server's `api_version.py` history. Every entry except API 579
-is part of the 1.7.6 target (API 570). API 579 comes after it, so it is the first known change that
-the next upgrade check meets. InvenTree 1.7.7, released on 2026-12-17, still has API 570 and the
-reviewed schema digest; its upgrade check passed on 2026-12-19
-([record 0113](../../impl/records/0113-inventree-exchange-inventree-exchange-implementation-audit.md)).
+No profile supports releases before the target. These documented InvenTree API changes are the kinds
+of change a future release can bring, so each one is a schema-diff fixture for the classifier in
+`tests/fixtures/inventree/schema-changes.json`, except the token format, which no schema describes.
+API numbers come from the server's `api_version.py` history. Every entry except API 579 is part of
+the 1.7.6 target (API 570). API 579 comes after it, so it is the first known change that the next
+upgrade check meets. InvenTree 1.7.7, released on 2026-12-17, still has API 570 and the reviewed
+schema digest. Its [upgrade check](../../impl/current/inventree-exchange.md#upgrade-check) passed on
+2026-12-19.
 
 | Version | Change | Expected class |
 | --- | --- | --- |

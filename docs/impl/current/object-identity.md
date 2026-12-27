@@ -2,9 +2,7 @@
 
 The identity storage contract, durable journal, deterministic replay with incremental writes,
 reviewed lifecycle commands, profile-driven matcher, field-level partial-update tracking,
-[match calibration](#match-calibration) and the [lineage lookup](#lineage-lookup) are available
-and passed the
-[object identity audit](../records/0049-object-identity-object-identity-implementation-audit.md).
+[match calibration](#match-calibration) and the [lineage lookup](#lineage-lookup) are available.
 The first authorized calibration run left every class review-only; see
 [record 0117](../records/0117-object-identity-identity-match-calibration.md) and the
 [closed-research register](../future-research.md).
@@ -513,6 +511,11 @@ loads of 5,000 and 50,000 synthetic organizations. It prepares the observation a
 ordinary warm submit logs elapsed and client CPU time. Core placement affects both and timing alone
 cannot isolate a change in work.
 
+The [target-host performance gate](../plan.md#performance-gate) still requires the warm median at
+50,000 objects to stay within twice the median at 5,000. Earlier isolated runs exceeded this limit
+on unchanged revisions `bc8588a` (2.359 times) and `95a9aa2` (2.28 times). The local test checks
+work counts separately.
+
 The heavy test compares the largest count at 50,000 with the smallest at 5,000 across five submits
 before and five after an explicit `ANALYZE`. Statements, scans, rows, KN steps, history elements and
 bytes read must not increase. Blocks can grow up to twice with index depth. The regular test at 500
@@ -534,7 +537,6 @@ submit's reference check at 2,000 and 50,000 objects, after the session cached i
 registry, and checks that a dangling reference is refused inside the submit. The suite also compares
 incremental writes to two rebuilds after database drops. It covers untouched rows, SQL prefix
 corruption, interrupted writes, retries and concurrent writers. See the
-[incremental writes record](../records/0048-object-identity-identity-incremental-writes.md) and the
 [reference check record](../records/0136-object-identity-identity-reference-check-scale.md) for
 commands and measurements. `make ci-local` also includes the local SKOS gate.
 
@@ -559,11 +561,6 @@ planted phase fails, and that a fixed amount of extra work per event passes. See
 [replay scale record](../records/0145-object-identity-replay-scale-variance.md).
 
 ## Known limitations
-
-These are accepted or scheduled findings of the
-[identity resolution audit](../records/0042-object-identity-identity-resolution-implementation-audit.md#findings),
-the [object identity audit](../records/0049-object-identity-object-identity-implementation-audit.md#findings)
-and the [evidence model audit](../records/0053-evidence-model-evidence-model-implementation-audit.md#findings).
 
 - The test proxy for a large mapping compares entries in its own insertion order. A plain dictionary
   on the left may use another order and stop earlier. The warm submit uses keyed lookups. Revisit
@@ -618,18 +615,3 @@ and the [evidence model audit](../records/0053-evidence-model-evidence-model-imp
   to score. Their keys are scoped to company records of one instance, so positive pairs come only
   from duplicates inside that instance. Organizations keep their name and domain. Reopen when a
   source supplies identity attributes beyond those keys, such as package code or GTIN.
-
-Acceptance evidence is retained in
-[record 0033](../records/0033-object-identity-identity-registry-contracts.md),
-[record 0039](../records/0039-object-identity-object-lifecycle-operations.md),
-[record 0040](../records/0040-object-identity-identity-match-engine.md),
-[record 0042](../records/0042-object-identity-identity-resolution-implementation-audit.md),
-[record 0045](../records/0045-object-identity-partial-update-tracking.md),
-[record 0046](../records/0046-object-identity-canonical-fact-selection.md),
-[record 0047](../records/0047-object-identity-object-lineage-lookup.md),
-[record 0048](../records/0048-object-identity-identity-incremental-writes.md),
-[record 0049](../records/0049-object-identity-object-identity-implementation-audit.md),
-[record 0066](../records/0066-object-identity-tracked-claim-times-and-sets.md),
-[record 0075](../records/0075-object-identity-fragment-claims-follow-splits.md),
-[record 0117](../records/0117-object-identity-identity-match-calibration.md) and
-[record 0120](../records/0120-inventree-exchange-counterpart-acceptance-implementation-audit.md).

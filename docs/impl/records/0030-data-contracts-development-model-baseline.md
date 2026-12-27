@@ -40,10 +40,11 @@ references to their keys and column meanings.
 
 ## Implementation and decisions
 
-Status: open. The task has 16 open transitive prerequisites. The available registry contains only
-`kn.system.governance`, `kn.space.satcom` and `kn.core.semantic` (50 tables, 465 fields).
-This session prepares combined-registry fixture validation without accepting missing models,
-removing prerequisites or adopting an incomplete baseline on the shared database.
+Status: open. See the [registered model baseline](../current/data-contracts/model-baseline.md) for
+current coverage. At the time of this run the task had 16 open transitive prerequisites. The
+registry contained only `kn.system.governance`, `kn.space.satcom` and `kn.core.semantic` (50 tables,
+465 fields). This session prepares combined-registry fixture validation without accepting missing
+models, removing prerequisites or adopting an incomplete baseline on the shared database.
 
 - Added `make model-baseline` and `tests/integration/test_model_baseline.py`. It compiles/checks
   every registered contract and performs two normal Alembic rebuilds in a transaction that rolls
@@ -138,6 +139,6 @@ does not waive any original acceptance gate.
 
 ## Revised scheduling
 
-The [delivery-group review](0034-adhoc-delivery-group-audit.md) moves full-model acceptance to
-the release path. The original work contract above records the earlier sequence. Full registry
-and rebuild gates remain open. Each group exercises its registered subset as it grows.
+The [integrated model checkpoint](../plan.md#development-model-baseline) places full-model
+acceptance on the release path. The original work contract above records the earlier sequence. Full
+registry and rebuild gates remain open. Each group exercises its registered subset as it grows.

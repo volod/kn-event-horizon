@@ -104,7 +104,7 @@ Status: accepted on 2026-12-05.
   separate `make ci` ran. Of 220 cases, 219 passed. The existing
   `test_postgresql_submit_cost_stays_flat` benchmark measured 2.252 against a limit
   of 2. The issue was previously reproduced on the unchanged tree in
-  [record 0068](0068-ingestion-engine-mapping-and-quality-rules.md#acceptance-evidence).
+  record 0068 in [Git history](README.md#git-history).
   Report: `$DATA_DIR/ingestion/prefetched-ci-local-0071-wbKNs6c1/local.xml`.
 - `make skos-reference-check` passed separately with Apache Jena RIOT. The local
   Make target stopped before that check because of the timing failure.
