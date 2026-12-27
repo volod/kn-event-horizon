@@ -23,6 +23,8 @@ NO_PART = "no bound part; part creation is off"
 NO_CATEGORY = "category creation is off"
 NOT_OURS = "the counterpart object was not created by KN"
 CREATE_OFF = "the adapter profile does not create this resource"
+# Followed by the field IDs that a create needs and the plan does not have.
+MISSING = "missing "
 PROBE_REQUESTS = 2
 
 

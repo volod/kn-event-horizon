@@ -419,6 +419,12 @@ part is blocked while `create_parts` is false and no part is already bound. A pr
 its supplier part from the offer identity when the company, the manufacturer part and the part
 are ready.
 
+A price break is created only with its quantity, its unit price and its currency. InvenTree would take
+a missing currency from its own settings. When one of them is restricted, empty or not stated, or the
+counterpart owns it, the price break is blocked, the reason names the missing fields, such as
+`missing price.unit_price`, and no supplier part is created only for it. A bound price break still
+updates its other fields. One that InvenTree no longer has counts as a new one.
+
 The plan lists each field change and its owner, conflicts, blocked objects, the loss report of
 values InvenTree cannot hold, how many readings rights excluded, and a request estimate. It also lists
 the undecided fields: mapped fields without a planned value, or planned from their reading without
@@ -471,7 +477,8 @@ conditions.
 create log), `pacing.py` (rate limit and budget), and `http.py` (the calls).
 `tests/interchange/inventree/test_write_export.py` covers a deterministic plan, a no-op second
 apply, a value set back after a change, scale read-back, an owner edit, an unapproved or drifted
-instance, a blocked manufacturer part, and the shared book-rights fixture.
+instance, a blocked manufacturer part, and the shared book-rights fixture. `test_price_breaks.py`
+covers complete and incomplete price breaks.
 `test_write_failures.py` and `test_write_pacing.py` apply over the real HTTP writer against a
 scripted instance (`write_site.py`): a revoked token, a lost create reply and a refused create, each
 resumed without a second object; 409 and 400; role flags; a trimmed name; a natural-key match; a
@@ -644,6 +651,9 @@ make test-inventree
 - The test and candidate stacks use the site hosts `inventree-test.localhost` and
   `inventree-candidate.localhost`. A stack prepared before that keeps the old `localhost` line;
   `make inventree-test-prepare` changes it, and the stack must start again.
+- A plan with a parameter observation or a document reference stops apply with `reference`, because
+  the plan does not name the object that it belongs to. A company whose name is not permitted is
+  planned without it. The plan task `unappliable-plan-objects` owns both.
 - The import binds objects only. Price breaks, parameters and templates stay records whose
   claims age when they disappear, and no `counterpart_missing` marks them. The
   [exchange ledger](data-interchange.md#exchange-ledger) can bind each of them. The

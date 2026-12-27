@@ -9,7 +9,7 @@ from collections import defaultdict
 
 from kn.evidence.ranking import Audience
 from kn.interchange.export.model import Snapshot
-from kn.interchange.inventree.export.bodies import parents, unavailable, wire
+from kn.interchange.inventree.export.bodies import incomplete, parents, unavailable, wire
 from kn.interchange.inventree.export.choose import Candidate, attribute_map, collect, undecided
 from kn.interchange.inventree.export.model import (
     NO_PART,
@@ -126,6 +126,13 @@ def _place(
     mapping = adapter.resource(group.resource)
     if mapping is None:
         return
+    binding = bound.get((group.resource, group.kn_id, group.series))
+    remote = _remote(group, mapping, binding, remotes, identities)
+    # Checked before the parents, so that no supplier part is created only for this object.
+    lacking = incomplete(group) if remote is None else None
+    if lacking is not None:
+        blocked.append(Blocked(group.resource, group.kn_id, group.series, lacking))
+        return
     if not parents(group, export_profile, adapter, identities, bound, ready, objects):
         blocked.append(Blocked(group.resource, group.kn_id, group.series, NO_PART))
         return
@@ -133,12 +140,6 @@ def _place(
     if reason is not None:
         blocked.append(Blocked(group.resource, group.kn_id, group.series, reason))
         return
-    binding = bound.get((group.resource, group.kn_id, group.series))
-    remote = None if binding is None else remotes.get((group.resource, binding.counterpart_key))
-    if remote is None and mapping.capabilities.scope in _CREATED:
-        remote = None
-    elif remote is None:
-        remote = _by_identity(group, remotes, identities)
     if remote is None:
         _create(group, mapping, identities, objects, ready)
         return
@@ -150,6 +151,20 @@ def _place(
     if fields:
         objects.append(_update(group, remote.key, fields))
         ready.add((group.resource, group.kn_id, group.series))
+
+
+def _remote(
+    group: Group,
+    mapping: ResourceMapping,
+    binding: Binding | None,
+    remotes: dict[tuple[str, str], Remote],
+    identities: dict[tuple[str, str], dict[str, str]],
+) -> Remote | None:
+    """The counterpart object of the binding, or one with the same natural key."""
+    remote = None if binding is None else remotes.get((group.resource, binding.counterpart_key))
+    if remote is None and mapping.capabilities.scope not in _CREATED:
+        return _by_identity(group, remotes, identities)
+    return remote
 
 
 def _create(

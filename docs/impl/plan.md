@@ -36,28 +36,6 @@ archive.
 
 ### Compact keys and digest display -- `compact-keys`
 
-#### price-break-without-price
-
-An InvenTree plan can create a price break without its price when the audience may not receive the
-price.
-
-- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
-- Agent status: CLEAR
-- Dependencies: [Record 0146](records/0146-data-interchange-interchange-key-independent-order.md),
-  discovered work D-4. Observed: with `price.unit_price` restricted and the other fields permitted,
-  `build_plan` creates a `supplier_price_break` from currency and quantity and counts one excluded
-  reading.
-- User-visible outcome: A price break is planned only with its price. Otherwise the plan reports it as
-  blocked and names the missing field.
-- Scope boundary: Creation of price breaks in the InvenTree plan. An update of a bound price break
-  still sends only the changed fields.
-- Data and artifact paths: `src/kn/interchange/inventree/export/`, `tests/interchange/inventree/`.
-- Execution path: Add failing plans with a restricted price, an emptied price and a missing quantity.
-  Then block the creation when a field that InvenTree requires is absent.
-- Acceptance gates: Each plan has a blocked entry and no create for the price break, and no supplier
-  part is created only for it. A complete price break is planned as before. `make ci` passes.
-- Documentation target: [InvenTree exchange](current/inventree-exchange.md).
-
 #### exchange-conflict-decision
 
 An operator can list a conflict with InvenTree in the review queue but can neither accept nor reject
@@ -110,6 +88,37 @@ the target of a substitute or the manufacturer of a part.
   refused before any write, with an `InterchangeError` and not a traceback. `make ci` passes.
 - Documentation target: [Data interchange](current/data-interchange.md).
 
+#### unappliable-plan-objects
+
+An InvenTree plan can hold a parameter, a document link or a company that apply cannot create, and
+apply then stops before the rest of the plan.
+
+- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
+- Agent status: CLEAR
+- Dependencies: [Record 0161](records/0161-inventree-exchange-price-break-without-price.md), discovered
+  work D-1 and D-2. Observed:
+  - `wire` in `src/kn/interchange/inventree/export/bodies.py` names the parameter or the attachment
+    itself as its owner, because the adapter profile gives these two a type field and no fixed owner
+    resource. A plan with a parameter observation or a document reference stops with
+    `reference: the plan names an object that is not bound`. A second apply stops at the same place,
+    and the review items of the plan are never recorded.
+  - A company whose name the audience may not receive is planned from its website, without the name that
+    InvenTree requires.
+- User-visible outcome: Every object of a plan can be applied. An object that cannot be created is a
+  blocked entry with its reason, and the other objects are applied.
+- Scope boundary: Creation of parameters, attachments and companies in the InvenTree plan. KN holds no
+  owner of a document, so its link is blocked. A new relation between documents and objects is out of
+  scope.
+- Data and artifact paths: `src/kn/interchange/inventree/export/`, `tests/interchange/inventree/`.
+- Execution path: Add failing applies of a plan with a parameter observation, with a document reference
+  and with a company without a permitted name. Then take the owner of a parameter from the resource of
+  its subject, and block what has no owner or lacks a required field.
+- Acceptance gates: A parameter observation of a company, a manufacturer part and an offer is
+  created on its own object and reads back equal. A document reference and a company without a name
+  are blocked, and no other object of the plan is lost. A second apply sends nothing. `make ci`
+  passes.
+- Documentation target: [InvenTree exchange](current/inventree-exchange.md).
+
 #### compact-keys-implementation-audit
 
 Later contracts and domain pipelines will copy whichever key and digest conventions this group
@@ -117,8 +126,8 @@ leaves.
 
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
-- Requires: `price-break-without-price`, `exchange-conflict-decision`,
-  `foreign-object-references`
+- Requires: `exchange-conflict-decision`, `foreign-object-references`,
+  `unappliable-plan-objects`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Key and digest roles are verified end to end, and every finding has a

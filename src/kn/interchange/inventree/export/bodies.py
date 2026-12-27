@@ -3,7 +3,13 @@
 A reference is a KN ID. Apply turns it into the counterpart key after the parent exists.
 """
 
-from kn.interchange.inventree.export.model import CREATE_OFF, NO_CATEGORY, NO_PART, ObjectChange
+from kn.interchange.inventree.export.model import (
+    CREATE_OFF,
+    MISSING,
+    NO_CATEGORY,
+    NO_PART,
+    ObjectChange,
+)
 from kn.interchange.inventree.export.profile import ExportProfile
 from kn.interchange.inventree.export.shapes import Group, rights
 from kn.interchange.inventree.mapping import ResourceMapping
@@ -23,6 +29,9 @@ _ATTACHMENT_MODEL = {
     "part": "part",
 }
 _CURRENCY = "USD"
+# The fields without which an object is not created. InvenTree requires the quantity and the price.
+# It takes a missing currency from its own settings, which would change what the price says.
+REQUIRED = {"supplier_price_break": ("price.currency", "price.quantity", "price.unit_price")}
 Identities = dict[tuple[str, str], dict[str, str]]
 Bound = dict[tuple[str, str, str], Binding]
 Ready = set[tuple[str, str, str]]
@@ -45,6 +54,13 @@ def parents(
     if group.resource != "supplier_price_break":
         return True
     return _ensure_supplier(group.kn_id, adapter, identities, bound, ready, objects)
+
+
+def incomplete(group: Group) -> str | None:
+    """Why a create of this object would lack a required field, or none when it has them all."""
+    present = {item.field_id for item in group.fields}
+    absent = [name for name in REQUIRED.get(group.resource, ()) if name not in present]
+    return MISSING + ", ".join(absent) if absent else None
 
 
 def unavailable(

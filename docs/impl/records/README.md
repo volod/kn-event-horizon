@@ -175,8 +175,9 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0158 | `emptied-observation-conditions` | [Emptied observation conditions](0158-data-interchange-emptied-observation-conditions.md) |
 | 0159 | Direct request | [Group review and task gate time](0159-adhoc-group-review-and-task-gate-time.md) |
 | 0160 | `interchange-import-validity` | [Interchange import validity](0160-data-interchange-interchange-import-validity.md) |
+| 0161 | `price-break-without-price` | [Price break without price](0161-inventree-exchange-price-break-without-price.md) |
 
-Next unused sequence is `0161`.
+Next unused sequence is `0162`.
 
 [retention-record]: 0073-ingestion-engine-capture-retention-enforcement.md
 [rebuild-record]: 0074-ingestion-engine-rebuild-from-raw.md

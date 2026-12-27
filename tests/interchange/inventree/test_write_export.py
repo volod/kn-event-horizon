@@ -9,7 +9,7 @@ import pytest
 
 from kn.evidence.ranking import Audience
 from kn.evidence.reviews import ReviewItem
-from kn.interchange.export.model import ObjectSnapshot, Reading, Snapshot
+from kn.interchange.export.model import ObjectSnapshot, ObservationSnapshot, Reading, Snapshot
 from kn.interchange.inventree.export.apply import ApplyResult, Writer, apply_plan
 from kn.interchange.inventree.export.build import Remote, build_plan
 from kn.interchange.inventree.export.errors import ExportError
@@ -354,6 +354,11 @@ def _price_plan(price: str):
         ),
         Reading("price.currency", "added", "USD", True, conditions=conditions, rights="permitted"),
     )
+    return _plan(_offer_snapshot(readings), ExportProfile(profile_id="supply", create_parts=True))
+
+
+def _offer_snapshot(*breaks: tuple[Reading, ...]) -> Snapshot:
+    """One offer with its company and part, and a price observation for each tuple of readings."""
     offer = ObjectSnapshot(
         kn("b3"),
         "core.supplier_offer",
@@ -379,10 +384,9 @@ def _price_plan(price: str):
             },
         ),
     )
-    from kn.interchange.export.model import ObservationSnapshot
-
-    observation = ObservationSnapshot(
-        "core.price_observation", kn("b3"), "core.supplier_offer", readings
+    observations = tuple(
+        ObservationSnapshot("core.price_observation", kn("b3"), "core.supplier_offer", readings)
+        for readings in breaks
     )
     company = ObjectSnapshot(
         kn("b1"),
@@ -410,10 +414,7 @@ def _price_plan(price: str):
         ),
         readings=(Reading("part.mpn", "added", "MPN-1", True, rights="permitted"),),
     )
-    return _plan(
-        Snapshot(_AS_OF, (company, part, offer), (observation,)),
-        ExportProfile(profile_id="supply", create_parts=True),
-    )
+    return Snapshot(_AS_OF, (company, part, offer), observations)
 
 
 def _edited_company():
@@ -442,7 +443,7 @@ def _plan(snapshot: Snapshot, profile: ExportProfile | None = None, **extra: obj
         schema_digest=adapter.schema_digest,
         contract=contract,
         snapshot=snapshot,
-        audience=Audience(name="internal"),
+        audience=extra.get("audience", Audience(name="internal")),
         owners=adapter.field_owners(INSTANCE, "owner_private"),
         remotes=extra.get("remotes", ()),
         bindings=extra.get("bindings", ()),
