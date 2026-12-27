@@ -36,31 +36,6 @@ archive.
 
 ### Compact keys and digest display -- `compact-keys`
 
-#### exchange-conflict-decision
-
-An operator can list a conflict with InvenTree in the review queue but can neither accept nor reject
-it.
-
-- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
-- Agent status: CLEAR
-- Dependencies: [Record 0154](records/0154-data-contracts-compact-key-adoption.md), discovered work D-1.
-  Observed: `review_items` in `src/kn/interchange/inventree/export/review.py` gives a `fact_conflict`
-  or `owner_override` item whose candidate names a counterpart value. `validate_item` in
-  `src/kn/review/queue.py` asks for a stored claim behind each candidate, so every decision on such
-  an item fails with "review item has orphaned claim candidates".
-- User-visible outcome: An operator accepts or rejects an exchange conflict with `kn review`, and the
-  item leaves the open queue.
-- Scope boundary: Decisions on the items that an InvenTree apply records. The item shows both values.
-  A decision never writes to InvenTree by itself, and the next plan reads it.
-- Data and artifact paths: `src/kn/review/`, `src/kn/interchange/inventree/export/`,
-  `tests/interchange/inventree/`, `tests/integration/test_review_queue.py`.
-- Execution path: Add failing decisions for both kinds of item and both outcomes. Then accept a
-  candidate of the `xcandidate` kind in the queue, and state in the item what each outcome selects.
-- Acceptance gates: Both outcomes are recorded for both kinds of item and survive two rebuilds. A second
-  plan does not open a decided conflict again while both values are unchanged, and a changed value
-  opens a new item. An item with an absent claim is still refused. `make ci` passes.
-- Documentation target: [InvenTree exchange](current/inventree-exchange.md).
-
 #### foreign-object-references
 
 An instance cannot import a package of another producer when a field in it names an object, such as
@@ -119,6 +94,31 @@ apply then stops before the rest of the plan.
   passes.
 - Documentation target: [InvenTree exchange](current/inventree-exchange.md).
 
+#### stale-plan-owner-edits
+
+An owner edit that is made between an InvenTree plan and its apply is overwritten without a record.
+
+- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
+- Agent status: CLEAR
+- Dependencies: [Record 0162](records/0162-inventree-exchange-exchange-conflict-decision.md),
+  discovered work D-1. Observed: KN renames a company and `kn inventree plan` lists the update. The
+  owner then changes the name in InvenTree. Apply sends the KN name, reads it back as equal, and
+  records neither a claim nor a review item. `perform` in `src/kn/interchange/sync/calls.py` does
+  not read the field before it sends.
+- User-visible outcome: Apply replaces only the value that the plan shows. A field that changed
+  since the plan keeps its value, is reported, and is a conflict in the next plan.
+- Scope boundary: Updates of fields of existing objects, also after a rejected conflict. Two edits within
+  one request are out of scope, because InvenTree offers no conditional write.
+- Data and artifact paths: `src/kn/interchange/inventree/export/`, `src/kn/interchange/sync/`,
+  `tests/interchange/inventree/`.
+- Execution path: Add failing applies with an owner edit after the plan, for an ordinary update and
+  for a rejected conflict. Then compare the current value with `before` ahead of each update, and
+  count the read in the request estimate.
+- Acceptance gates: The owner's value stays, the apply result reports the field, and the next plan lists
+  the conflict. The other objects of the plan are applied. A stopped write still resumes and is sent
+  once, also for a flag, an emptied value and a rounded number. `make ci` passes.
+- Documentation target: [InvenTree exchange](current/inventree-exchange.md).
+
 #### compact-keys-implementation-audit
 
 Later contracts and domain pipelines will copy whichever key and digest conventions this group
@@ -126,8 +126,8 @@ leaves.
 
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
-- Requires: `exchange-conflict-decision`, `foreign-object-references`,
-  `unappliable-plan-objects`
+- Requires: `foreign-object-references`, `unappliable-plan-objects`,
+  `stale-plan-owner-edits`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Key and digest roles are verified end to end, and every finding has a

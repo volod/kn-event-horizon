@@ -30,6 +30,7 @@ from kn.interchange.inventree.export.model import ExportPlan
 from kn.interchange.inventree.export.pacing import pacing
 from kn.interchange.inventree.export.profile import load_export_profile
 from kn.interchange.inventree.export.remote import counterpart_objects
+from kn.interchange.inventree.export.review import FieldHistory
 from kn.interchange.inventree.export.store import load_plan, save_plan
 from kn.interchange.inventree.imports.source import reviewed_adapter
 from kn.interchange.inventree.instance import resolve_instance
@@ -39,12 +40,15 @@ from kn.interchange.inventree.session import Connection, probe
 from kn.interchange.inventree.snapshots import compare
 from kn.interchange.ledger.errors import LedgerError
 from kn.interchange.ledger.keys import plan_reference
-from kn.interchange.ledger.model import Binding, FieldOwner, Provenance, Receipt
+from kn.interchange.ledger.model import FieldOwner, LedgerRows, Provenance, Receipt
 from kn.interchange.load import load
 from kn.interchange.model import InterchangeContract
 from kn.interchange.sync.fold import fold
 from kn.interchange.sync.journal import Journal
+from kn.interchange.sync.receipts import FieldTarget, latest_writes
 from kn.interchange.sync.session import Session
+from kn.review.facts import applied
+from kn.review.model import Decision
 
 _RIGHTS = "owner_private"
 _VERSION = "1"
@@ -116,19 +120,21 @@ def _planned(
     require_readable(compare(root, live, str(load_release(root).api_version)))
     with Connection(instance, pacing(config)) as connection:
         remotes = counterpart_objects(connection, adapter, contract, _page_size(config))
-    bindings, last_writes = _journal(data_dir, instance_id)
+    rows = fold(Journal(data_dir, instance_id).read())
+    snapshot, decisions = _snapshot(audience.name)
     plan = build_plan(
         instance=instance_id,
         export_profile=export_profile,
         adapter=adapter,
         schema_digest=live.digest,
         contract=contract,
-        snapshot=_snapshot(audience.name),
+        snapshot=snapshot,
         audience=audience,
         owners=_owners(instance_id, adapter, config),
         remotes=remotes,
-        bindings=bindings,
-        last_writes=last_writes,
+        bindings=rows.bindings,
+        last_writes=_last_values(rows),
+        history=FieldHistory.of(rows, decisions),
     )
     save_plan(data_dir, plan)
     return plan
@@ -177,16 +183,9 @@ def _owners(
     return tuple(rows[key] for key in sorted(rows))
 
 
-def _journal(
-    data_dir: Path, instance_id: str
-) -> tuple[tuple[Binding, ...], dict[tuple[str, str, str], object]]:
-    rows = fold(Journal(data_dir, instance_id).read())
-    last: dict[tuple[str, str, str], object] = {}
-    for receipt in rows.receipts:
-        written = _written(receipt)
-        if written is not None:
-            last[(receipt.resource, receipt.counterpart_key, receipt.field_id)] = written
-    return rows.bindings, last
+def _last_values(rows: LedgerRows) -> dict[FieldTarget, object]:
+    written = {target: _written(receipt) for target, receipt in latest_writes(rows).items()}
+    return {target: value for target, value in written.items() if value is not None}
 
 
 def _written(receipt: Receipt) -> object | None:
@@ -196,10 +195,11 @@ def _written(receipt: Receipt) -> object | None:
     return loaded
 
 
-def _snapshot(audience: str) -> Snapshot:
+def _snapshot(audience: str) -> tuple[Snapshot, tuple[Decision, ...]]:
+    """The KN values and the applied review decisions, as of one moment."""
     engine = engine_from_env()
     with read_transaction(engine) as connection:
-        return read_snapshot(connection, audience)
+        return read_snapshot(connection, audience), applied(connection)
 
 
 def _session(

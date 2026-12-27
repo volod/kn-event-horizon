@@ -51,7 +51,7 @@ def plan_id(plan: Plan) -> str:
     return _plan_key(plan.counterpart_id, plan.plan_version)
 
 
-def operation_key(operation: Operation) -> str:
+def operation_key(operation: Operation | Receipt) -> str:
     """Resumable key for one field action. A changed payload keeps this key."""
     return derive(
         "xoperation",
@@ -92,6 +92,33 @@ def conflict_id(conflict: Conflict) -> str:
             "counterpart_key": conflict.counterpart_key,
             "field": conflict.field_id,
             "opened_at": conflict.opened_at.isoformat(),
+        },
+    ).text
+
+
+def conflict_candidate(
+    *,
+    counterpart: str,
+    resource: str,
+    key: str,
+    series: str,
+    field_id: str,
+    kn_value: str,
+    counterpart_value: str,
+    last_receipt: str | None,
+) -> str:
+    """What a reviewer decides about: two canonical values since the last write of KN."""
+    return derive(
+        "xcandidate",
+        {
+            "counterpart": counterpart,
+            "resource": resource,
+            "counterpart_key": key,
+            "series": series,
+            "field": field_id,
+            "kn_value_sha256": value_hash(kn_value),
+            "counterpart_value_sha256": value_hash(counterpart_value),
+            "last_receipt": last_receipt,
         },
     ).text
 

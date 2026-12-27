@@ -1298,19 +1298,28 @@
     "negative": [
       {
         "category": "absence.required",
-        "raw": "{\"counterpart_key\":\"counterpart-key\",\"field\":\"field\",\"resource\":\"resource\",\"series\":\"series\"}",
+        "raw": "{\"counterpart_key\":\"counterpart-key\",\"counterpart_value_sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"field\":\"field\",\"kn_value_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"resource\":\"resource\",\"series\":\"series\"}",
         "stage": "Input"
       },
       {
         "category": "shape.undeclared",
-        "raw": "{\"counterpart\":\"counterpart\",\"counterpart_key\":\"counterpart-key\",\"field\":\"field\",\"note\":\"a new descriptive column\",\"resource\":\"resource\",\"series\":\"series\"}",
+        "raw": "{\"counterpart\":\"counterpart\",\"counterpart_key\":\"counterpart-key\",\"counterpart_value_sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"field\":\"field\",\"kn_value_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"note\":\"a new descriptive column\",\"resource\":\"resource\",\"series\":\"series\"}",
         "stage": "Input"
+      },
+      {
+        "category": "reference.kind",
+        "raw": "{\"counterpart\":\"counterpart\",\"counterpart_key\":\"counterpart-key\",\"counterpart_value_sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"field\":\"field\",\"kn_value_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"last_receipt\":\"hvrequest-207eba2697dd8090b2683b0f0de66205\",\"resource\":\"resource\",\"series\":\"series\"}",
+        "stage": "Reference"
       }
     ],
     "positive": [
       {
-        "key": "xcandidate-24760b574f318974bafc785d4dbcc69f",
-        "raw": "{\"counterpart\":\"counterpart\",\"counterpart_key\":\"counterpart-key\",\"field\":\"field\",\"resource\":\"resource\",\"series\":\"series\"}"
+        "key": "xcandidate-24724ca722078e30adc93fcd72f73e52",
+        "raw": "{\"counterpart\":\"counterpart\",\"counterpart_key\":\"counterpart-key\",\"counterpart_value_sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"field\":\"field\",\"kn_value_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"resource\":\"resource\",\"series\":\"series\"}"
+      },
+      {
+        "key": "xcandidate-2472563adcf88314a59d1be9a60d9523",
+        "raw": "{\"counterpart\":\"counterpart\",\"counterpart_key\":\"counterpart-key\",\"counterpart_value_sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"field\":\"field\",\"kn_value_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"last_receipt\":\"xreceipt-2452fd271a098665820c646d41cede7a\",\"resource\":\"resource\",\"series\":\"series\"}"
       }
     ]
   },

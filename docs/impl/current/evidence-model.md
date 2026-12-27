@@ -488,7 +488,9 @@ assessment; duplicate events never inflate counts. Rates support manual rank-tab
 not change ranks themselves.
 
 Queue kinds come from the evidence contract's review-kind vocabulary. Fact conflicts, fixed-value
-changes, empty claims, high-impact values and owner overrides consume claim candidates. Identity
+changes, empty claims, high-impact values and owner overrides consume claim candidates. A conflict
+with InvenTree has an `xcandidate` key instead, and its item shows both values
+([conflict decisions](inventree-exchange.md#conflict-decisions)). Identity
 matches and drift consume durable match events. Relation candidates and quarantine can record a
 workflow acceptance or rejection; their future domain producers supply their own operational
 side effects through this registered seam.
@@ -507,7 +509,8 @@ or redirected stdin cannot approve a human decision. Unavailable or declined loc
 `E_REVIEW_AUTH`; invalid input returns `E_INPUT`, a key of another form returns `E_KEY_FORM`, and
 SQL failures return `E_DATABASE`. Listing and replay do not create human acceptance.
 
-Fact decisions append a shared decision and an evidence `review_decisions` row. A selected existing
+Fact decisions append a shared decision and an evidence `review_decisions` row. An accepted exchange
+candidate has the outcome `accept` there and names no claim. A selected existing
 claim ranks `owner_entered` through `kn.review.selection.accepted_reviews(applied_events)`;
 rejections exclude the named claim. The result retains historical snapshots for `Reviews.at`, so
 revocation removes current acceptance without rewriting earlier canonical versions. Concurrent

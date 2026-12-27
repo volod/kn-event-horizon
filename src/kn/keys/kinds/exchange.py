@@ -8,7 +8,7 @@ from typing import Final
 
 from kn_ontology.contracts.key_registry import Member
 
-from kn.keys.recipe import DIGEST, INSTANT, Recipe, key, member
+from kn.keys.recipe import DIGEST, INSTANT, Recipe, key, member, optional
 
 _CONTRACT: Final = "kn.core.interchange"
 
@@ -92,13 +92,17 @@ KINDS: Final = (
     Recipe(
         0x247,
         "xcandidate",
-        "One counterpart value that an exchange conflict puts before a reviewer.",
+        "One counterpart value that an exchange conflict puts before a reviewer against KN's value.",
         (
             member("counterpart", "interchange.conflicts.counterpart_id"),
             member("field", "interchange.conflicts.field_id"),
             member("resource", "interchange.conflicts.resource"),
             member("counterpart_key", "interchange.conflicts.counterpart_key"),
             member("series", "interchange.bindings.series"),
+            member("kn_value_sha256", "interchange.field_sync.kn_hash", DIGEST),
+            member("counterpart_value_sha256", "interchange.field_sync.counterpart_hash", DIGEST),
+            # The same edit made again after a later write of KN is another question.
+            optional("last_receipt", "interchange.receipts.receipt_id", key("xreceipt")),
         ),
     ),
 )

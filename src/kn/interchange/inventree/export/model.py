@@ -30,7 +30,11 @@ PROBE_REQUESTS = 2
 
 @dataclass(frozen=True, slots=True)
 class FieldChange:
-    """One KN-owned field. `before` is the counterpart value, or None when creating."""
+    """One KN-owned field. `before` is the counterpart value, or None when creating.
+
+    `last_receipt` is the receipt of the field's last KN write when the plan was built. `decision`
+    is the review decision that lets this change replace a counterpart edit.
+    """
 
     field_id: str
     native: str
@@ -39,6 +43,8 @@ class FieldChange:
     after: object
     scale: int | None
     carrier: str
+    last_receipt: str | None = None
+    decision: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,7 +64,7 @@ class ObjectChange:
 
 @dataclass(frozen=True, slots=True)
 class PlanConflict:
-    """A KN-owned field that apply records and does not overwrite."""
+    """A KN-owned field that apply records and does not overwrite until a review rejects it."""
 
     resource: str
     class_id: str
@@ -70,6 +76,7 @@ class PlanConflict:
     counterpart_value: object
     reason: str
     scale: int | None
+    last_receipt: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -182,6 +189,8 @@ def _load_field(item: dict[str, Any]) -> FieldChange:
         item["after"],
         item["scale"],
         item["carrier"],
+        item["last_receipt"],
+        item["decision"],
     )
 
 
@@ -197,6 +206,7 @@ def _load_conflict(item: dict[str, Any]) -> PlanConflict:
         item["counterpart_value"],
         item["reason"],
         item["scale"],
+        item["last_receipt"],
     )
 
 
@@ -238,7 +248,9 @@ def _field(item: FieldChange) -> dict[str, object]:
         "after": item.after,
         "before": item.before,
         "carrier": item.carrier,
+        "decision": item.decision,
         "field_id": item.field_id,
+        "last_receipt": item.last_receipt,
         "native": item.native,
         "owner": item.owner,
         "scale": item.scale,
@@ -253,6 +265,7 @@ def _conflict(item: PlanConflict) -> dict[str, object]:
         "field_id": item.field_id,
         "kn_id": item.kn_id,
         "kn_value": item.kn_value,
+        "last_receipt": item.last_receipt,
         "reason": item.reason,
         "resource": item.resource,
         "scale": item.scale,

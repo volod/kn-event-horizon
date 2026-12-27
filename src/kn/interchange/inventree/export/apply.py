@@ -21,12 +21,14 @@ from kn.interchange.inventree.export.place import (
     bound_keys,
     place,
 )
-from kn.interchange.inventree.export.review import review_items
+from kn.interchange.inventree.export.review import opened_conflicts
 from kn.interchange.inventree.profiles import InventreeProfile
 from kn.interchange.ledger.keys import value_text
 from kn.interchange.ledger.model import Binding, FieldOwner, Receipt
 from kn.interchange.sync.compare import snapshot
 from kn.interchange.sync.model import Observation, Write
+from kn.interchange.sync.receipts import latest_writes, receipt_reference
+from kn.interchange.sync.reviews import open_conflicts
 from kn.interchange.sync.session import Session
 
 logger = logging.getLogger(__name__)
@@ -86,8 +88,9 @@ def apply_plan(
                 continue
             calls = _Calls(writer, value_text(field.after))
             receipts.append(session.perform(calls, _write(binding, field, at)))
-    items = review_items(plan.conflicts, plan.instance, at)
-    record_reviews(items)
+    opened = opened_conflicts(plan.conflicts, plan.instance, at)
+    # The journal comes first: a rebuild opens the items again from it.
+    record_reviews(open_conflicts(session.journal, opened))
     logger.info(
         "applied inventree plan %s receipts=%s claims=%s skipped=%s",
         plan.plan_id,
@@ -144,6 +147,7 @@ def _write(binding: Binding, field: FieldChange, at: datetime) -> Write:
         at,
         binding.rights,
         field.scale,
+        field.last_receipt,
     )
 
 
@@ -164,12 +168,12 @@ def _observation(binding: Binding, item: PlanConflict, at: datetime) -> Observat
 
 
 def _done(session: Session, binding: Binding, field: FieldChange) -> bool:
-    """The latest receipt of this field read the planned value back."""
+    """A write since the plan was built read the planned value back."""
     target = (binding.resource, binding.counterpart_key, field.field_id)
-    latest = None
-    for receipt in session.rows().receipts:
-        if (receipt.resource, receipt.counterpart_key, receipt.field_id) == target:
-            latest = receipt
+    latest = latest_writes(session.rows()).get(target)
     if latest is None or latest.outcome != "read_back_equal" or latest.written is None:
+        return False
+    if receipt_reference(latest) == field.last_receipt:
+        # The counterpart changed after that write, and this change answers it.
         return False
     return latest.written.value == value_text(field.after)

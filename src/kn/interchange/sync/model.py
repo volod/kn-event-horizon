@@ -75,6 +75,28 @@ class StoredClaim:
 
 
 @dataclass(frozen=True)
+class OpenedConflict:
+    """The durable journal copy of a conflict that a reviewer decides. It is not a ledger row.
+
+    The values are canonical JSON text. `last_receipt` is the receipt of the last KN write of the
+    field, or None. A rebuild opens the review item again from this line, at the same time.
+    """
+
+    kind: str
+    reason_code: str
+    counterpart_id: str
+    resource: str
+    counterpart_key: str
+    series: str
+    kn_id: str
+    field_id: str
+    kn_value: str
+    counterpart_value: str
+    last_receipt: str | None
+    opened_at: datetime
+
+
+@dataclass(frozen=True)
 class Observation:
     """Values read for one bound field. The declared owner supplies field ownership.
 
@@ -107,6 +129,9 @@ class Write:
     rights: str
     # Decimal places the counterpart stores. Read-back treats that scale as equal.
     scale: int | None = None
+    # The receipt of the field's last write when this one was planned. The same change planned
+    # after another write is another operation, so it is sent and not taken for the earlier one.
+    last_receipt: str | None = None
 
 
 @dataclass(frozen=True)

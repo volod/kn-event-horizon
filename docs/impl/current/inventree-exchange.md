@@ -444,7 +444,7 @@ apply finds the receipts and sends nothing. A number that comes back rounded to 
 reads back equal. A counterpart edit of a KN-owned field becomes an owner claim and an
 `owner_override` review item, and is not overwritten.
 An equal-rank disagreement becomes a `fact_conflict` review item. Both are listed by `kn review
-list` when the evidence database is open.
+list` when the evidence database is open, and an operator [decides them](#conflict-decisions) there.
 
 An object that the plan found by its natural key, without a binding, is bound and updated; apply
 never creates a second one. A company create states every role flag that KN owns, because
@@ -478,7 +478,9 @@ create log), `pacing.py` (rate limit and budget), and `http.py` (the calls).
 `tests/interchange/inventree/test_write_export.py` covers a deterministic plan, a no-op second
 apply, a value set back after a change, scale read-back, an owner edit, an unapproved or drifted
 instance, a blocked manufacturer part, and the shared book-rights fixture. `test_price_breaks.py`
-covers complete and incomplete price breaks.
+covers complete and incomplete price breaks. `test_conflict_items.py` and `test_conflict_decisions.py`
+cover the review items and what the next plan does with each decision, and
+`tests/integration/test_exchange_decisions.py` covers the queue, the command and two rebuilds.
 `test_write_failures.py` and `test_write_pacing.py` apply over the real HTTP writer against a
 scripted instance (`write_site.py`): a revoked token, a lost create reply and a refused create, each
 resumed without a second object; 409 and 400; role flags; a trimmed name; a natural-key match; a
@@ -500,6 +502,36 @@ source scripts/shared/common.sh && kn_load_env
 uv run pytest tests/interchange/inventree/test_write_export.py
 make test-inventree
 ```
+
+### Conflict decisions
+
+The listed item has an `exchange` entry with the instance, the object, `kn_value`,
+`counterpart_value` and, under `selects`, which of the two each outcome keeps:
+
+| Outcome | Keeps | Next plan, while both values are unchanged |
+| --- | --- | --- |
+| `accept` | The InvenTree value | Lists neither a change nor a conflict |
+| `reject` | The KN value | Lists an update to the KN value, with the decision ID in `decision` |
+
+```bash
+kn review decide --domain microelectronics --item ITEM_ID --select XCANDIDATE_KEY \
+  --outcome reject --request-id exchange-42 --performed-at 2026-12-27T12:00:00Z \
+  --reason "Typing error in InvenTree" --evidence review:42
+```
+
+A decision writes nothing to InvenTree. A rejected edit is replaced only when the next plan is applied.
+`kn inventree plan` reads the decisions that the database has applied. A revoked decision, or two
+decisions that compete, leave the conflict open. An accepted item does not change the KN value. An
+import still reads the InvenTree value as an owner claim, and that claim has its own review.
+
+A decision is about two values since the last KN write of the field. The candidate key covers both
+values and the receipt of that write, so a changed value opens a new item, and so does the same edit
+made again after KN restored its value. A write names the same receipt, so an equal change planned
+later is sent and is not taken for the earlier one.
+
+Apply stores each item as an `opened` line of the exchange journal before the database. A rebuild opens
+the same items again from there, with their first opening time, and then restores the decisions. A
+decision on an item that no journal holds is refused.
 
 ## Upgrade check
 

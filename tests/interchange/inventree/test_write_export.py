@@ -448,6 +448,7 @@ def _plan(snapshot: Snapshot, profile: ExportProfile | None = None, **extra: obj
         remotes=extra.get("remotes", ()),
         bindings=extra.get("bindings", ()),
         last_writes=extra.get("last_writes", {}),
+        history=extra.get("history"),
     )
 
 

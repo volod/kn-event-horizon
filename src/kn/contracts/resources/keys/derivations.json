@@ -458,6 +458,14 @@
       "role": "version_digest"
     }
   ],
+  "kn.interchange.ledger.keys:conflict_candidate": [
+    {
+      "role": "version_digest"
+    },
+    {
+      "role": "version_digest"
+    }
+  ],
   "kn.interchange.ledger.keys:digest": [
     {
       "role": "version_digest"

@@ -2,10 +2,12 @@
 
 An object KN has not written is created. A field KN wrote is updated when KN is the side that
 changed. A counterpart edit of a KN-owned field is a conflict: apply records the claim and does
-not overwrite it. Nothing is deleted.
+not overwrite it. After a review, the plan leaves an accepted edit alone and offers the KN value
+in place of a rejected one. Nothing is deleted.
 """
 
 from collections import defaultdict
+from dataclasses import dataclass
 
 from kn.evidence.ranking import Audience
 from kn.interchange.export.model import Snapshot
@@ -25,6 +27,7 @@ from kn.interchange.inventree.export.model import (
     estimate_for,
 )
 from kn.interchange.inventree.export.profile import ExportProfile
+from kn.interchange.inventree.export.review import FieldHistory
 from kn.interchange.inventree.export.shapes import Group, Remote, rights
 from kn.interchange.inventree.losses import NOT_REPRESENTABLE, loss_report
 from kn.interchange.inventree.mapping import ResourceMapping
@@ -56,8 +59,10 @@ def build_plan(
     remotes: tuple[Remote, ...],
     bindings: tuple[Binding, ...],
     last_writes: dict[tuple[str, str, str], object],
+    history: FieldHistory | None = None,
 ) -> ExportPlan:
     """One plan. The same inputs produce the same document and the same plan ID."""
+    compared = _Compared(instance, contract, last_writes, history or FieldHistory())
     chosen, excluded = collect(snapshot, adapter, owners, audience)
     groups = _groups(_with_templates(chosen, adapter))
     identities = _identities(snapshot)
@@ -72,11 +77,10 @@ def build_plan(
             group,
             export_profile,
             adapter,
-            contract,
+            compared,
             identities,
             bound,
             remote_by_key,
-            last_writes,
             ready,
             objects,
             conflicts,
@@ -109,15 +113,24 @@ def build_plan(
     )
 
 
+@dataclass(frozen=True, slots=True)
+class _Compared:
+    """What a field is compared with besides the counterpart value."""
+
+    instance: str
+    contract: InterchangeContract
+    last_writes: dict[tuple[str, str, str], object]
+    history: FieldHistory
+
+
 def _place(
     group: Group,
     export_profile: ExportProfile,
     adapter: InventreeProfile,
-    contract: InterchangeContract,
+    compared: _Compared,
     identities: dict[tuple[str, str], dict[str, str]],
     bound: dict[tuple[str, str, str], Binding],
     remotes: dict[tuple[str, str], Remote],
-    last_writes: dict[tuple[str, str, str], object],
     ready: set[tuple[str, str, str]],
     objects: list[ObjectChange],
     conflicts: list[PlanConflict],
@@ -146,7 +159,7 @@ def _place(
     if mapping.capabilities.scope in _CREATED and binding is None:
         blocked.append(Blocked(group.resource, group.kn_id, group.series, NOT_OURS))
         return
-    fields, found = _differences(group, remote, binding, last_writes, contract)
+    fields, found = _differences(group, remote, binding, compared)
     conflicts.extend(found)
     if fields:
         objects.append(_update(group, remote.key, fields))
@@ -211,25 +224,38 @@ def _differences(
     group: Group,
     remote: Remote,
     binding: Binding | None,
-    last_writes: dict[tuple[str, str, str], object],
-    contract: InterchangeContract,
+    compared: _Compared,
 ) -> tuple[tuple[FieldChange, ...], tuple[PlanConflict, ...]]:
-    fields: list[FieldChange] = []
-    conflicts: list[PlanConflict] = []
     key = "" if binding is None else binding.counterpart_key
-    for item in group.fields:
-        current = remote.values.get(item.field_id)
-        if _equal(item, current, contract):
-            continue
-        last = last_writes.get((group.resource, key, item.field_id))
-        decision = _decision(item, current, last, contract)
-        if decision.write:
-            fields.append(_change(item, current))
-            continue
-        if decision.claim is not None and key:
-            reason = TIED_RANK if decision.action == ACTION_REVIEW else OWNER_EDIT
-            conflicts.append(_conflict(group, key, item, current, reason))
-    return tuple(fields), tuple(conflicts)
+    found = [
+        _difference(group, key, item, remote.values.get(item.field_id), compared)
+        for item in group.fields
+    ]
+    return (
+        tuple(item for item in found if isinstance(item, FieldChange)),
+        tuple(item for item in found if isinstance(item, PlanConflict)),
+    )
+
+
+def _difference(
+    group: Group, key: str, item: Candidate, current: object, compared: _Compared
+) -> FieldChange | PlanConflict | None:
+    """The write or the conflict of one field, or None when there is nothing to do."""
+    if _equal(item, current, compared.contract):
+        return None
+    target = (group.resource, key, item.field_id)
+    receipt = compared.history.receipts.get(target)
+    decision = _decision(item, current, compared.last_writes.get(target), compared.contract)
+    if decision.write:
+        return _change(item, current, receipt)
+    if decision.claim is None or not key:
+        return None
+    reason = TIED_RANK if decision.action == ACTION_REVIEW else OWNER_EDIT
+    conflict = _conflict(group, key, item, current, reason, receipt)
+    verdict = compared.history.verdict(conflict, compared.instance)
+    if verdict is None:
+        return conflict
+    return None if verdict.accepted else _change(item, current, receipt, verdict.decision_id)
 
 
 def _decision(
@@ -337,14 +363,24 @@ def _groups(chosen: tuple[Candidate, ...]) -> tuple[Group, ...]:
     )
 
 
-def _change(item: Candidate, before: object) -> FieldChange:
+def _change(
+    item: Candidate, before: object, receipt: str | None = None, decision: str | None = None
+) -> FieldChange:
     return FieldChange(
-        item.field_id, item.native, "kn", before, item.value, item.scale, item.carrier
+        item.field_id,
+        item.native,
+        "kn",
+        before,
+        item.value,
+        item.scale,
+        item.carrier,
+        receipt,
+        decision,
     )
 
 
 def _conflict(
-    group: Group, key: str, item: Candidate, current: object, reason: str
+    group: Group, key: str, item: Candidate, current: object, reason: str, receipt: str | None
 ) -> PlanConflict:
     return PlanConflict(
         group.resource,
@@ -357,6 +393,7 @@ def _conflict(
         current,
         reason,
         item.scale,
+        receipt,
     )
 
 

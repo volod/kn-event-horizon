@@ -17,6 +17,9 @@ CANDIDATE_FORM = KeyForm("content_key", ("claim", "bookproposal", "xcandidate"))
 # What the exchange ledger cites: a claim, or a stand-in where no claim exists.
 CITED_FORM = KeyForm("content_key", ("claim", "srcrecord", "xobject", "xplan"))
 
+EXCHANGE_CANDIDATE_FORM = KeyForm("content_key", ("xcandidate",))
+RECEIPT_FORM = KeyForm("content_key", ("xreceipt",))
+
 ArchiveId = Annotated[StrictStr, KeyForm("archive_identity")]
 FetchRef = Annotated[StrictStr, FETCH_FORM]
 RecordKey = Annotated[StrictStr, RECORD_FORM]

@@ -87,7 +87,7 @@ def rebuild(
         if {INGESTION_CONTRACT, "kn.core.evidence"} <= contract_ids:
             replay_archive(connection, directory, deployed)
         if "kn.core.interchange" in contract_ids:
-            _replay_exchange(connection, directory)
+            _replay_exchange(connection, directory, reviews="kn.core.evidence" in contract_ids)
         report = _replay_reviews(connection, deployed, directory, restored_ids)
         _verify_schemas(connection, deployed)
         return report
@@ -128,11 +128,14 @@ def _replay_reviews(
     return (*direct, *queued)
 
 
-def _replay_exchange(connection: Connection, directory: Path) -> None:
+def _replay_exchange(connection: Connection, directory: Path, *, reviews: bool) -> None:
     from kn.interchange.load import load
     from kn.interchange.sync.replay import replay_exchange
+    from kn.interchange.sync.reviews import replay_conflicts
 
     replay_exchange(connection, directory, load(discover_project_root()))
+    if reviews:
+        replay_conflicts(connection, directory)
 
 
 def _drop_schemas(connection: Connection) -> None:
