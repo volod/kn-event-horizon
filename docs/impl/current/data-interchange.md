@@ -232,7 +232,19 @@ cite: the export cites the first by source, rights and origin, then by journal p
 values of one time, or different missing reasons without a value, have no order, so the record is
 left out, and each disputed field is `unrepresentable` with reason
 `statements of one time disagree on this field`. Keys, record IDs and version IDs take no part
-(`kn.interchange.export.ties`). A claim that another claim supersedes is not current. A delta
+(`kn.interchange.export.ties`). A claim that another claim supersedes is not current.
+
+A relation is also told apart by its target, so each substitute of a part is a record with its own
+kind and declarer. The target is the one that the source record of the claim states. Records that
+state one target are one relation, and the rules above choose between their statements. An import
+tracks each field as a record of its own, so the export joins those fields again by their package
+record. A record that states several targets has no single relation for its other fields: it is left
+out, and `substitute.target_part` is `unrepresentable` with reason
+`statements of one time disagree on this field`. The members of a set count as stated together, even
+when the source added them at different times. A record without a target is a loss of its own and
+adds nothing to another relation.
+
+A delta
 includes an observation or relation only when that revision is strictly after the watermark, and
 then includes every field the audience may receive. A record with no remaining fields is omitted.
 Each field uses the same rights and loss rules as an object field. A subject that is not a class of
@@ -259,6 +271,7 @@ audience.
 ```bash
 uv run pytest tests/interchange/test_package_export.py \
   tests/interchange/test_observation_export.py \
+  tests/interchange/test_relation_grouping.py \
   tests/interchange/test_package_rights.py \
   tests/interchange/test_package_cli.py
 uv run pytest tests/integration/test_interchange_observation_export.py
@@ -679,6 +692,13 @@ uv run pytest tests/integration/test_exchange_sync.py
   set, and the original keys are not on the wire (finding DIA-14, resolved by reading claims).
   Identity attributes stay on an object when field values are withheld, because the object record
   requires its blocking key.
+- Records that state one substitute are one relation, and each field keeps its latest statement.
+  When one source changes the kind after another declared the same target, the relation can show the
+  kind of the first beside the declarer of the second. The contract identifies a relation by its
+  source, target and conditions. Reopen when a current source states substitutes.
+- A package of another producer is not imported when a field in it names an object, such as
+  `substitute.target_part` or `part.manufacturer`: the import stops with `unknown KN ID`. The planned
+  task `foreign-object-references` owns this.
 - Schema diffs read fixture snapshots. The registered ledger stores authored sync state. Version
   agreement is a replay rule, and PostgreSQL keeps the authored columns.
 - A field stated by an earlier package that arrives after a later one stays engine history, as the

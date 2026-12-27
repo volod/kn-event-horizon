@@ -2,7 +2,7 @@
 
 import json
 import logging
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 import sqlalchemy as sa
@@ -13,10 +13,12 @@ from kn.evidence.lineage import instant
 from kn.evidence.model import Claim, Evidence
 from kn.evidence.read import claim
 from kn.evidence.store import evidence_tables
+from kn.identity.model import SourceKey
 from kn.identity.store import contract as identity_contract
 from kn.interchange.export.model import ExportLoss, ObservationSnapshot, Reading, RelationSnapshot
 from kn.interchange.export.observations import Statement, collect_observations, linked_fields
 from kn.interchange.export.query import _CHANGES, _claim_value, _provenance, _validity
+from kn.interchange.import_identity import stating_record
 from kn.interchange.model import FieldSpec, InterchangeContract
 
 _LOG = logging.getLogger(__name__)
@@ -31,8 +33,12 @@ def read_linked(
         return (), (), ()
     statements: list[Statement] = []
     skipped = 0
-    for item in _claims(connection, frozenset(owned), frozenset(classes)):
-        stated = _statement(item, owned[item.field_id], contract.fields_by_id[item.field_id])
+    found = _claims(connection, frozenset(owned), frozenset(classes))
+    records = _records(connection, found)
+    for item in found:
+        spec = contract.fields_by_id[item.field_id]
+        record = stating_record(records[item.record_id], item.field_id)
+        stated = _statement(item, owned[item.field_id], spec, record)
         if stated is None:
             skipped += 1
             continue
@@ -83,7 +89,19 @@ def _claims(
     return loaded
 
 
-def _statement(item: Claim, class_id: str, spec: FieldSpec) -> Statement | None:
+def _records(connection: Connection, claims: Sequence[Claim]) -> dict[str, SourceKey]:
+    """The tracked source record of each claim, by record ID."""
+    records = metadata(identity_contract()).tables["identity.source_records"]
+    query = sa.select(records.c.record_id, records.c.source, records.c.native_key).where(
+        records.c.record_id.in_(sorted({item.record_id for item in claims}))
+    )
+    return {
+        str(row.record_id): SourceKey(source=row.source, key=row.native_key)
+        for row in connection.execute(query)
+    }
+
+
+def _statement(item: Claim, class_id: str, spec: FieldSpec, record: SourceKey) -> Statement | None:
     change = _CHANGES.get(str(item.change_kind))
     if change is None:
         return None
@@ -98,6 +116,7 @@ def _statement(item: Claim, class_id: str, spec: FieldSpec) -> Statement | None:
         item.field_id,
         dict(item.conditions),
         reading,
+        record,
     )
 
 

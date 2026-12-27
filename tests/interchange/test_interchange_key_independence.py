@@ -46,6 +46,7 @@ AT = datetime(2026, 6, 1, tzinfo=UTC)
 CONTRACT = load(discover_project_root())
 PRICE = "price.unit_price"
 STOCK = "stock.quantity"
+RECORD = SourceKey(source="fixture", key="record")
 _CLASSES = {
     OFFER: "core.supplier_offer",
     PART: "core.manufacturer_part",
@@ -88,7 +89,7 @@ def _reading(name: str, field_id: str, value: object, at: str, **extra: Any) -> 
 def _statements(kn_id: str, class_id: str, stated: Sequence[Stated]) -> list[Statement]:
     """Statements in the order of their claim keys, which says nothing about their content."""
     found = [
-        Statement(kn_id, class_id, field_id, {}, _reading(name, field_id, value, at))
+        Statement(kn_id, class_id, field_id, {}, _reading(name, field_id, value, at), RECORD)
         for name, field_id, value, at in stated
     ]
     return sorted(found, key=lambda item: str((item.reading.provenance or {})["claim_key"]))
@@ -350,7 +351,7 @@ def test_original_and_imported_conditions_name_one_exported_record(scheme: str) 
         imported = wire_conditions(original)
         assert imported is not None and set(imported) == {"series"}
         statements = [
-            Statement(OFFER, "core.price_observation", PRICE, conditions, reading)
+            Statement(OFFER, "core.price_observation", PRICE, conditions, reading, RECORD)
             for conditions, reading in (
                 (original, _reading("a", PRICE, first, LATE)),
                 (imported, _reading("b", PRICE, second, LATE)),
@@ -389,6 +390,7 @@ def test_an_observation_that_cannot_carry_its_conditions_is_reported() -> None:
             STOCK,
             {"warehouse": warehouse},
             _reading(warehouse, STOCK, value, LATE),
+            RECORD,
         )
         for warehouse, value in (("a", NOT_FOUND), ("b", NOT_APPLICABLE), ("c", None), ("d", 40))
     ]

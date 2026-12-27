@@ -36,31 +36,6 @@ archive.
 
 ### Compact keys and digest display -- `compact-keys`
 
-#### substitute-relation-grouping
-
-A part with several substitutes exports at most one of them, so a package or a second KN instance
-misses declared alternatives.
-
-- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
-- Agent status: CLEAR
-- Dependencies: [Record 0146](records/0146-data-interchange-interchange-key-independent-order.md),
-  discovered work D-1. Observed: `_grouped` in `src/kn/interchange/export/observations.py` groups
-  relation claims by subject, class and condition set. For two substitutes without conditions the later
-  one replaces the earlier, and two of one time are both left out as disputed. Import gives each target
-  its own record.
-- User-visible outcome: Every declared substitute of a part is exported with its own kind and declarer.
-- Scope boundary: How the export groups relation claims. Observations keep their grouping. The choice
-  between statements of one relation keeps the rules of `src/kn/interchange/export/ties.py`, and no
-  record ID or key decides a value.
-- Data and artifact paths: `src/kn/interchange/export/`, `tests/interchange/`,
-  `tests/integration/test_interchange_observation_export.py`.
-- Execution path: Add failing fixtures with two substitutes of one part, at one time and at different
-  times. Then group the claims of a relation by the target that their source record states.
-- Acceptance gates: Both substitutes are exported and return after import into an empty rebuild. Two
-  targets that one record states at one time stay a reported conflict. The result is the same under
-  every scheme of `tests/key_schemes.py`. `make ci` passes.
-- Documentation target: [Data interchange](current/data-interchange.md).
-
 #### emptied-observation-conditions
 
 A stock or price reading that a source later empties stays current in the KN instance that imports the
@@ -154,6 +129,33 @@ it.
   opens a new item. An item with an absent claim is still refused. `make ci` passes.
 - Documentation target: [InvenTree exchange](current/inventree-exchange.md).
 
+#### foreign-object-references
+
+An instance cannot import a package of another producer when a field in it names an object, such as
+the target of a substitute or the manufacturer of a part.
+
+- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
+- Agent status: CLEAR
+- Dependencies: [Record 0157](records/0157-data-interchange-substitute-relation-grouping.md),
+  discovered work D-3. Observed: with another instance ID, `import_package` stops with
+  `ValueError: unknown KN ID` for a package with a substitute relation or with a `part.manufacturer`
+  field. The same package without them imports. `typed_value` in
+  `src/kn/interchange/import_values.py` keeps the KN ID of the producer as the object value, but
+  another producer's objects get local IDs.
+- User-visible outcome: A package of another producer imports with its object references, and each one
+  names the local object.
+- Scope boundary: Object values of fields in package import from another producer. An import from the
+  same producer keeps its KN IDs. The contract does not change.
+- Data and artifact paths: `src/kn/interchange/`, `tests/interchange/`,
+  `tests/integration/test_interchange_import.py`.
+- Execution path: Add failing imports from another producer with a substitute relation and with a
+  manufacturer field. Then resolve each object value to the local owner of the package object before
+  the claim is written, and refuse one that names no known object with a diagnostic.
+- Acceptance gates: Both packages import, and their object values name the local objects. A repeated
+  import adds nothing, and a rebuild gives the same claims. A reference to an unknown object is
+  refused before any write, with an `InterchangeError` and not a traceback. `make ci` passes.
+- Documentation target: [Data interchange](current/data-interchange.md).
+
 #### compact-keys-implementation-audit
 
 Later contracts and domain pipelines will copy whichever key and digest conventions this group
@@ -161,8 +163,8 @@ leaves.
 
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
-- Requires: `substitute-relation-grouping`, `emptied-observation-conditions`,
-  `interchange-import-validity`, `price-break-without-price`, `exchange-conflict-decision`
+- Requires: `emptied-observation-conditions`, `interchange-import-validity`,
+  `price-break-without-price`, `exchange-conflict-decision`, `foreign-object-references`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Key and digest roles are verified end to end, and every finding has a

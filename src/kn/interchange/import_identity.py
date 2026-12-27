@@ -50,6 +50,17 @@ def field_record(source: SourceKey, field_id: str) -> SourceKey:
     return SourceKey(source=source.source, key=f"{source.key}#{field_id}")
 
 
+def stating_record(record: SourceKey, field_id: str) -> SourceKey:
+    """The source record that stated a field: the inverse of `field_record`.
+
+    Only a package keeps a tracked record per field. A record of another source is its own.
+    """
+    suffix = f"#{field_id}"
+    if record.source != PACKAGE_SOURCE_ID or not record.key.endswith(suffix):
+        return record
+    return SourceKey(source=record.source, key=record.key.removesuffix(suffix))
+
+
 def record_source(producer: str, record: dict[str, Any]) -> SourceKey:
     """One source key per object, or per observation of one subject and condition set.
 

@@ -5,6 +5,7 @@ import json
 from zipfile import ZipFile
 
 from kn.evidence.ranking import Audience
+from kn.identity.model import SourceKey
 from kn.interchange.export.model import ObservationSnapshot, Reading, RelationSnapshot, Snapshot
 from kn.interchange.export.observations import SERIES_CONDITION, Statement, collect_observations
 from kn.interchange.export.package import build_package
@@ -303,7 +304,9 @@ def _stated(
         "stock": "core.stock_observation",
         "substitute": "core.substitute_relation",
     }[prefix]
-    return Statement(kn_id, class_id, field_id, conditions, _reading(field_id, value, changed_at))
+    record = SourceKey(source="fixture", key=kn_id)
+    reading = _reading(field_id, value, changed_at)
+    return Statement(kn_id, class_id, field_id, conditions, reading, record)
 
 
 def _subject(payload: bytes, class_id: str, kn_id: str) -> dict[str, object]:
