@@ -25,6 +25,8 @@ DATABASE_PORT = {
 BRIDGE = "com.docker.network.bridge."
 # The server keeps PostgreSQL's default connection limit.
 DEFAULT_MAX_CONNECTIONS = 100
+# KN_DB_MAX_CONNECTIONS in scripts/shared/common.sh
+LARGEST_MAX_CONNECTIONS = 800
 CORE_SCHEMAS = {
     "system",
     "semantic",
@@ -179,6 +181,8 @@ def test_the_lock_table_fits_a_rebuild_per_parallel_test_worker() -> None:
     assert command[0] == "postgres"
     settings = dict(item.split("=", 1) for item in command[2::2])
     assert command[1::2] == ["-c"] * len(settings)
+    assert settings["max_connections"] == "${KN_POSTGRES_MAX_CONNECTIONS:-100}"
     locks = int(settings["max_locks_per_transaction"])
-    workers = (DEFAULT_MAX_CONNECTIONS - CONNECTION_RESERVE) // CONNECTIONS_PER_WORKER
-    assert locks * DEFAULT_MAX_CONNECTIONS >= workers * LOCKS_PER_WORKER
+    for connections in range(DEFAULT_MAX_CONNECTIONS, LARGEST_MAX_CONNECTIONS + 1):
+        workers = (connections - CONNECTION_RESERVE) // CONNECTIONS_PER_WORKER
+        assert locks * connections >= workers * LOCKS_PER_WORKER

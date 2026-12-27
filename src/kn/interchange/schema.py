@@ -32,7 +32,7 @@ _ABSENT = (
     "provenance",
     "verification",
 )
-_EMPTIED_ABSENT = ("value", "unit", "qualifier", "conditions")
+_EMPTIED_ABSENT = ("value", "unit", "qualifier")
 _STATED_MISSING = (
     "not_found",
     "not_disclosed",

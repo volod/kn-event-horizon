@@ -6,7 +6,6 @@ import logging
 import os
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
 
 import sqlalchemy as sa
 from sqlalchemy.engine import Connection
@@ -29,11 +28,11 @@ from kn.interchange.import_identity import (
     mint_same,
 )
 from kn.interchange.import_known import at_import, at_replay
-from kn.interchange.import_load import plan_import
+from kn.interchange.import_load import Groups, plan_import
 from kn.interchange.import_model import (
+    CAPTURE_CODE,
     DELETION_SCOPE,
     PACKAGE_BATCH,
-    PACKAGE_CODE,
     PACKAGE_DOMAIN,
     PACKAGE_KEY,
     PACKAGE_MIME,
@@ -42,6 +41,7 @@ from kn.interchange.import_model import (
 )
 from kn.interchange.import_read import open_package
 from kn.interchange.import_values import fetched_at
+from kn.interchange.import_waiting import due
 from kn.interchange.load import load
 from kn.interchange.model import InterchangeContract
 from kn.quality.project_root import discover_project_root
@@ -77,10 +77,12 @@ def import_bytes(
     record_id: str | None = None,
     fetch_id: str | None = None,
     deferred: list[int] | None = None,
+    code_sha256: str = CAPTURE_CODE,
 ) -> dict[str, object]:
     """Load package bytes. Replay passes the capture ids and does not write the blob again.
 
-    Replay can also pass `deferred`, which receives counts of records whose predecessor is missing.
+    Replay also passes the import rule that the capture names, and `deferred`, which receives counts
+    of records whose predecessor is missing.
     """
     contract = load(discover_project_root())
     opened = open_package(payload, contract)
@@ -100,6 +102,7 @@ def import_bytes(
         record_id=record_id,
         fetch_id=fetch_id,
         deferred=deferred,
+        code_sha256=code_sha256,
     )
     run_id = hashlib.sha256(payload).hexdigest()
     _LOG.info(
@@ -143,6 +146,7 @@ def replay_interchange(
         record_id=capture.record_id,
         fetch_id=capture.fetch_id,
         deferred=deferred,
+        code_sha256=capture.code_sha256,
     )
     return sum(deferred)
 
@@ -158,6 +162,7 @@ def _load(
     record_id: str,
     fetch_id: str,
     deferred: list[int] | None,
+    code_sha256: str,
 ) -> int:
     journal = Journal(data_dir)
     same = package_producer == local
@@ -173,6 +178,7 @@ def _load(
             record_id=record_id,
             fetch_id=fetch_id,
             deferred=deferred,
+            code_sha256=code_sha256,
         )
 
     if connection is not None:
@@ -196,6 +202,7 @@ def _apply(
     record_id: str,
     fetch_id: str,
     deferred: list[int] | None,
+    code_sha256: str,
 ) -> int:
     # Taken before the first read: a rebuild holds this lock while it waits for the tables, so an
     # import that had read a table and then asked for the lock would deadlock with it.
@@ -205,6 +212,9 @@ def _apply(
     state = journal.state()
     inactive = inactive_ids(state, opened.records, package_producer, same=same)
     profiles = load_profiles()
+    sight = (
+        at_import(state) if deferred is None else at_replay(state, record_id, fetch_id, code_sha256)
+    )
     planned = plan_import(
         opened,
         contract,
@@ -215,7 +225,8 @@ def _apply(
         fetch_id=fetch_id,
         inactive=inactive,
         replay_state=state if deferred is not None else None,
-        known=at_import(state) if deferred is None else at_replay(state, record_id, fetch_id),
+        known=sight.known,
+        waits=sight.waits,
     )
     try:
         if same:
@@ -234,6 +245,15 @@ def _apply(
                 lambda locked: link_records(locked, planned.links, package_producer, at, record_id),
             )
         _load_groups(connection, journal, planned.others, deferred)
+        waiting = due(
+            journal.state(),
+            planned,
+            contract,
+            profiles,
+            package_producer=package_producer,
+            same=same,
+        )
+        _load_groups(connection, journal, waiting, deferred)
         store.apply(
             connection,
             journal,
@@ -251,7 +271,7 @@ def _apply(
 def _load_groups(
     connection: Connection,
     journal: Journal,
-    groups: tuple[tuple[Any, tuple[Any, ...]], ...],
+    groups: Groups,
     deferred: list[int] | None,
 ) -> None:
     if groups:
@@ -292,7 +312,7 @@ def _commit(payload: bytes, opened: OpenedPackage, contract_digest: str) -> tupl
         fetched_at=fetched_at(str(opened.manifest["as_of"])),
         body=io.BytesIO(payload),
         config_sha256=contract_digest,
-        code_sha256=PACKAGE_CODE,
+        code_sha256=CAPTURE_CODE,
         retention=Retention(access=profile, deletion_scope=DELETION_SCOPE),
         backend="blob",
         mime_type=PACKAGE_MIME,

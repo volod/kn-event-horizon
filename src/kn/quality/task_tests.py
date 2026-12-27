@@ -64,25 +64,29 @@ def _separate(path: str) -> bool:
     return prose(path) or (path.startswith("tests/") and bool(adapters([path])))
 
 
+def _is_test(root: Path, path: str) -> bool:
+    return path.startswith("tests/") and Path(path).match("test_*.py") and (root / path).is_file()
+
+
+def _broad(files: set[str]) -> Selection:
+    """Every unit test and every named transaction case. The group gate runs the other services."""
+    named = {case for cases in BOUNDARIES.values() for case in cases}
+    return Selection("broad", ("tests",), tuple(sorted(files)), tuple(sorted(named)))
+
+
+def _focused(files: set[str], impacts: Sequence[tuple[str, tuple[str, ...]]]) -> Selection:
+    suites = {suite for suite, _ in impacts}
+    cases = {case for _, named in impacts for case in named}
+    return Selection("focused", tuple(sorted(suites)), tuple(sorted(files)), tuple(sorted(cases)))
+
+
 def task_tests(root: Path, changed: Sequence[str]) -> Selection:
-    """No diff, deleted tests, shared setup and unknown impact call for the full gate."""
-    if not changed:
-        return Selection("full")
-    units, files, boundaries = set[str](), set[str](), set[str]()
-    for path in changed:
-        if _separate(path):
-            continue
-        if path.startswith("tests/") and Path(path).match("test_*.py") and (root / path).is_file():
-            files.add(path)
-            continue
-        impact = _impact(path)
-        if not impact:
-            return Selection("full")
-        suite, cases = impact
-        units.add(suite)
-        boundaries.update(cases)
-    if not units and not files:
+    """No diff, deleted tests, shared setup and unknown impact call for the broad selection."""
+    relevant = [path for path in changed if not _separate(path)]
+    files = {path for path in relevant if _is_test(root, path)}
+    impacts = [_impact(path) for path in relevant if path not in files]
+    if not changed or None in impacts:
+        return _broad(files)
+    if not relevant:
         return Selection("adapter" if adapters(changed) else "docs")
-    return Selection(
-        "focused", tuple(sorted(units)), tuple(sorted(files)), tuple(sorted(boundaries))
-    )
+    return _focused(files, [impact for impact in impacts if impact])

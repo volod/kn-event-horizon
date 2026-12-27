@@ -142,11 +142,6 @@
                   "required": [
                     "qualifier"
                   ]
-                },
-                {
-                  "required": [
-                    "conditions"
-                  ]
                 }
               ]
             },
@@ -3739,7 +3734,7 @@
   ],
   "title": "observation_record",
   "type": "object",
-  "x-kn-contract-digest": "2db127dec7a4c1f6ae5a0a44014822fc21f89d4fd9c4665f59de05456e133090",
+  "x-kn-contract-digest": "6df28c1232ad67a3400d1da92858c62443bc15d82daebd31162dff07a26df4bf",
   "x-kn-contract-id": "kn.interchange",
   "x-kn-contract-version": "0.1.0"
 }

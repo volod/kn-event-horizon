@@ -61,6 +61,22 @@ def stating_record(record: SourceKey, field_id: str) -> SourceKey:
     return SourceKey(source=record.source, key=record.key.removesuffix(suffix))
 
 
+_WAITING = "#waiting"
+
+
+def waiting_record(record: SourceKey) -> SourceKey:
+    """The record of the empty statements that arrived before any value of a tracked field.
+
+    The field's own record cannot hold them: its version would make an earlier value history.
+    """
+    return SourceKey(source=record.source, key=f"{record.key}{_WAITING}")
+
+
+def awaited_record(record: SourceKey) -> SourceKey:
+    """The field's own record: the inverse of `waiting_record`, or the record itself."""
+    return SourceKey(source=record.source, key=record.key.removesuffix(_WAITING))
+
+
 def record_source(producer: str, record: dict[str, Any]) -> SourceKey:
     """One source key per object, or per observation of one subject and condition set.
 

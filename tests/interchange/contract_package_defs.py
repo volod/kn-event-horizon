@@ -66,7 +66,7 @@ def _field() -> tuple[str, list[dict[str, Any]]]:
                 "conditions",
                 "object",
                 required=False,
-                description="Condition set for this value.",
+                description="Condition set of this reading, with or without a value.",
             ),
             _ref(
                 "field",

@@ -1,5 +1,6 @@
 """Turn upgraded records into engine deliveries. Omitted fields are not deliveries."""
 
+from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from typing import Any
 
@@ -16,6 +17,7 @@ from kn.interchange.import_identity import (
     owner_id,
     record_source,
     require_profile,
+    waiting_record,
 )
 from kn.interchange.import_known import Known
 from kn.interchange.import_model import PACKAGE_CODE, OpenedPackage
@@ -23,13 +25,15 @@ from kn.interchange.import_order import load_order
 from kn.interchange.import_values import applied_rights, fetched_at, field_statement, field_version
 from kn.interchange.model import ClassSpec, FieldSpec, InterchangeContract
 
+type Groups = tuple[tuple[Profile, tuple[MappedRecord, ...]], ...]
+
 
 @dataclass(frozen=True)
 class Planned:
     """Object deliveries first, then observations and relations linked to those objects."""
 
-    objects: tuple[tuple[Profile, tuple[MappedRecord, ...]], ...]
-    others: tuple[tuple[Profile, tuple[MappedRecord, ...]], ...]
+    objects: Groups
+    others: Groups
     links: tuple[tuple[SourceKey, str], ...]
 
 
@@ -52,13 +56,16 @@ def plan_import(
     fetch_id: str,
     inactive: frozenset[str],
     known: Known,
+    waits: Known,
     replay_state: State | None = None,
 ) -> Planned:
     """Map stated fields. An inactive object is skipped so a second import does not relink it.
 
     `known` tells whether a field's record already has a version. A field emptied on first sight
-    is an omission, so it is not delivered: its version would make an earlier package's value of
-    that field history when the packages arrive out of order.
+    is not delivered: its version would make an earlier package's value of that field history when
+    the packages arrive out of order. On an object that is an omission. On an observation or
+    relation, whose current claims are its readings, `waits` tells whether the statement is
+    journaled as waiting, so that an earlier value that arrives later is emptied (`import_waiting`).
     """
     built = [
         item
@@ -79,18 +86,26 @@ def plan_import(
         is not None
     ]
     valued = any(_states_value(row) for item in built for row in item.rows)
-    built = [item for item in (_known_or_stated(each, known, valued) for each in built) if item]
+    built = [item for item in (_deliverable(each, known, waits, valued) for each in built) if item]
     objects = [item for item in built if item.kind == "object"]
     others = [item for item in built if item.kind != "object"]
     links = tuple(link for item in others for link in item.links)
     return Planned(_groups(objects), _groups(others), links)
 
 
-def _known_or_stated(item: _Built, known: Known, valued: bool) -> _Built | None:
-    rows = tuple(row for row in item.rows if _states_value(row) or known(row.delivery, valued))
+def _deliverable(item: _Built, known: Known, waits: Known, valued: bool) -> _Built | None:
+    rows: list[MappedRecord] = []
+    for row in item.rows:
+        if _states_value(row) or known(row.delivery, valued):
+            rows.append(row)
+        elif item.kind != "object":
+            record = waiting_record(row.delivery.record)
+            delivery = row.delivery.model_copy(update={"record": record})
+            if waits(delivery, valued):
+                rows.append(replace(row, delivery=delivery))
     if not rows:
         return None
-    return replace(item, rows=rows)
+    return replace(item, rows=tuple(rows))
 
 
 def _states_value(row: MappedRecord) -> bool:
@@ -216,13 +231,13 @@ def _mapped(
     )
 
 
-def _groups(
-    items: list[_Built],
-) -> tuple[tuple[Profile, tuple[MappedRecord, ...]], ...]:
-    rows = sorted(
-        ((item.profile, row) for item in items for row in item.rows),
-        key=lambda pair: load_order(pair[1].delivery),
-    )
+def _groups(items: list[_Built]) -> Groups:
+    return in_load_order((item.profile, row) for item in items for row in item.rows)
+
+
+def in_load_order(items: Iterable[tuple[Profile, MappedRecord]]) -> Groups:
+    """Rows by the class that they resolve under, each class in the order of its statements."""
+    rows = sorted(items, key=lambda pair: load_order(pair[1].delivery))
     ordered: dict[str, tuple[Profile, list[MappedRecord]]] = {}
     for profile, row in rows:
         slot = ordered.get(profile.entity_class)

@@ -83,8 +83,9 @@ Field changes are `added`, `changed`, `unchanged`, `emptied`, and `not_stated`. 
 
 Missing reasons are the evidence vocabulary: `source_empty`, `not_found`, `not_disclosed`,
 `requires_vendor_quote`, `cannot_verify`, and `not_applicable`. A quantity with a value must use
-the catalog's normalized unit. Omit the unit when the field has no value. Qualifiers and
-conditions travel only with a value.
+the catalog's normalized unit. Omit the unit when the field has no value. A qualifier travels only
+with a value. Conditions name the reading, so an emptied field and a missing reason carry the
+conditions that its value has or had.
 
 Integers are JSON integers in the BIGINT range. Decimals, including prices, are exact decimal
 strings. Dates from the matrix are partial ISO dates. Timestamps are UTC instants with an explicit
@@ -256,9 +257,15 @@ Condition keys must match `^[a-z][a-z0-9_]*$`, and values must be strings withou
 numbers, booleans or null. A set the wire cannot carry, such as InvenTree's `price.quantity`, is
 written as `series` with the SHA-256 of the canonical set. Import stores that key, and the next
 export groups the same way: an original set and its imported `series` are one record. Empty
-conditions are omitted. Only a value carries conditions, so an observation or relation with
-conditions and no exported value is left out. It is `unrepresentable`, reason
-`only a value carries the conditions of an observation`.
+conditions are omitted. Every field with a value or a missing reason carries the conditions, so an
+observation that has only emptied fields still names its own reading.
+
+An emptied claim can name no conditions: a set that lost a member, and a package written before
+emptied fields carried them, leave them out. The export gives it the conditions of the claim that it
+supersedes, as fact selection does. An emptied member of a set that still has another member is not
+exported, because the field is not empty. The InvenTree import states each parameter as such a set.
+When the superseded claim was withdrawn, nothing tells which reading is empty. The claim is left out
+and is `unrepresentable`, reason `conditions of an emptied field were withdrawn with its value`.
 
 Class files sort objects by KN ID. Observations sort by subject and canonical fields. Relations
 sort by source, target and canonical fields. A decimal is the shortest exact text, so a stored
@@ -320,13 +327,14 @@ The command reads a package file and refuses a symlink. A manifest rights profil
 or a field licence `forbidden`, is refused before the archive commit and before any claim. The
 rule is `rights` and the hint is `refuse a forbidden licence`.
 
-The blob is the original ZIP. The batch id is `interchange`, the MIME type is `application/zip`,
-the source id is `interchange:package`, and the capture key is `package`. The origin is
+The blob is the original ZIP. The batch id is `interchange`, the MIME type is `application/zip`, the
+source id is `interchange:package`, and the capture key is `package`. The origin is
 `urn:sha256:<zip-sha256>`. The run id is that digest. Retention access is the manifest rights
 profile, and the deletion scope is `interchange.package`. `config_sha256` is the loaded contract
-digest. `code_sha256` is the SHA-256 of the bytes `kn.interchange.import 0.1.0` followed by a
-newline. The stored blob is the original bytes.
-Committing those same bytes again returns the existing capture.
+digest. `code_sha256` names the import rule: it is the SHA-256 of the bytes
+`kn.interchange.import 0.1.0 waiting` followed by a newline. Captures from before the waiting
+statements name `kn.interchange.import 0.1.0` alone, and the evidence of an import still does. The
+stored blob is the original bytes. Committing those same bytes again returns the existing capture.
 
 Rebuild replays a capture with that batch id and MIME type through the same load and does not write
 the blob again. The capture time of a package is its `as_of`, which its producer chose, so a package
@@ -364,9 +372,9 @@ imported before its full package leaves every other field of the full package cu
 package, deliveries load by fetch time. Of one time an empty statement loads first, then a missing
 reason, then a value, so the strongest is current. Equal ones follow their content and the order of
 the package, never a claim key or a fetch ID (`kn.interchange.import_order`). An omitted field is
-not a delivery. A field that is empty on first sight is an omission: it is not delivered and creates
-no claim, so it cannot make an earlier package's value of that field history. A later delta that
-empties a stated field records `source_empty`. Any other missing reason is stored on the claim and
+not a delivery. An object field that is empty on first sight is an omission: it is not delivered and
+creates no claim, so it cannot make an earlier package's value of that field history. A later delta
+that empties a stated field records `source_empty`. Any other missing reason is stored on the claim and
 is not selected as a canonical fact. The locator is
 `claim:<producer_instance_id>/<claim_key>/<record_version>/<licence>`. Export states that reference
 again and never replaces it with a local key; a claim that KN made itself names the exporting
@@ -378,6 +386,20 @@ field has them. Each of its fields is `<that key>#<field-id>`. Two price breaks 
 source records, so neither supersedes the other. A later package with the same conditions is a
 new version of that record. The key of an observation with no conditions has
 no condition member.
+
+An observation or relation field that is empty on first sight waits, because an earlier package can
+still bring its value. It creates no claim. The journal records it as a version of the record
+`<that key>#<field-id>#waiting`. When an import loads an older value of the field, it reads the
+packages that wait for it from the archive again and loads only their waiting fields
+(`kn.interchange.import_waiting`). A delta therefore empties the matching reading, and no other,
+whether it arrives before or after the full package. A withdrawn package empties nothing. An empty
+statement about a subject that neither the package nor this instance has is refused, like a value.
+An import that stopped before it recorded a waiting statement is completed by a repeated import or
+a rebuild. Imports before this rule recorded none, and a rebuild leaves them out again: the capture in
+the archive names the import rule.
+
+The version of a field without a value includes its conditions. The same claim that an earlier
+package stated without them is a new version, and the reading does not change.
 
 Evidence class is `secondary` and assertion type is `declared`. `interchange:package` ranks as
 `first_party`, which meets a third-party minimum. A field that requires primary evidence keeps
@@ -407,16 +429,19 @@ package whose identity needs review fails with rule `identity` and hint
 `the package identity needs review`.
 
 ```bash
-uv run pytest tests/interchange/test_package_import.py
+uv run pytest tests/interchange/test_package_import.py tests/interchange/test_emptied_conditions.py
 source scripts/shared/common.sh && kn_load_env && kn_db_test_env
 uv run pytest tests/integration/test_interchange_import.py \
+  tests/integration/test_emptied_observations.py \
   tests/integration/test_interchange_reorder.py
 ```
 
 `make ci` runs the unit file. The SQL round trip is integration and runs separately.
 `test_interchange_reorder.py` imports a full package and its delta in order, reordered, and
 repeated. The current facts agree. The reordered import lacks only the delta's `source_empty`
-claim, which a second import of the delta adds.
+claim of an object field, which a second import of the delta adds.
+`test_emptied_observations.py` empties one of two conditioned stock readings and price breaks in each
+order, and compares the claims, facts and next export, also after a rebuild.
 
 ## Schema evolution
 
@@ -692,6 +717,9 @@ uv run pytest tests/integration/test_exchange_sync.py
   set, and the original keys are not on the wire (finding DIA-14, resolved by reading claims).
   Identity attributes stay on an object when field values are withheld, because the object record
   requires its blocking key.
+- An emptied observation has nothing to clear in an instance without its value. The import creates no
+  claim, so the next export of that instance does not state the emptied reading. The engine records
+  `source_empty` only after a value.
 - Records that state one substitute are one relation, and each field keeps its latest statement.
   When one source changes the kind after another declared the same target, the relation can show the
   kind of the first beside the declarer of the second. The contract identifies a relation by its

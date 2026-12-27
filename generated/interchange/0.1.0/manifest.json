@@ -1,15 +1,15 @@
 {
   "artifacts": {
     "classes.json": "f6ad97e60e2b73fd0eb9dca831a06cc8b10e1feb77b71529d68d65a748c65b99",
-    "contract.json": "9af5241816358d55ce3ec97b46e18b3cd706d21e938ad50f9e3a08186473d638",
+    "contract.json": "c80011f98bf212b8c960ce96fb18b348ee0efe1ffaf7bebb0704b27a6cedcf19",
     "fields.json": "a92b95f72c1884df22afb7d4dcbf02793017a57d737beb3c1d9d6de5ea90240b",
-    "jsonschema/loss_report.json": "1815285bfe7653c2a39fb010ba0aeb2e3f5c54394a6472562dac919c2f6de970",
-    "jsonschema/object_record.json": "2ac351d0a32e227609b4cab019730911e0d11ba789ce0fc845f0946cdf43b332",
-    "jsonschema/observation_record.json": "d52135f0cf8a612d22010b4e34c4fcc5a86bcc95dee7e8dbbb5d6311598575b8",
-    "jsonschema/package_manifest.json": "7ae3d57b57c8c088908f08b3dd1ba196f23994bf8af468737f52620b52158141",
-    "jsonschema/relation_record.json": "47fedbe7184eb561125ad9522384bae806bee57bcabd3c00b9b317279160f547"
+    "jsonschema/loss_report.json": "30a424712390cff7873e41f04acdb63f5e76d0fd4b680eac62469f82992ed8b4",
+    "jsonschema/object_record.json": "2d0be714a6c09cd347486d672402b3d6ccf7e5c54daca4743b93f799a83f887a",
+    "jsonschema/observation_record.json": "596896771884f6ba1712c3aaa75fc5ed0a859bf55e58890ba06d8854c179474e",
+    "jsonschema/package_manifest.json": "d08e89c3345ae18bed73bf1f2a28c4548f0f90d44829181a50b9e7f6b5980374",
+    "jsonschema/relation_record.json": "f2bc00dee082f24571be202b14c23fe72ed8320c42e3397029edf174c77db645"
   },
-  "contract_digest": "2db127dec7a4c1f6ae5a0a44014822fc21f89d4fd9c4665f59de05456e133090",
+  "contract_digest": "6df28c1232ad67a3400d1da92858c62443bc15d82daebd31162dff07a26df4bf",
   "contract_id": "kn.interchange",
   "contract_version": "0.1.0"
 }

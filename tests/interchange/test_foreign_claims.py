@@ -31,6 +31,7 @@ def _imported(field: dict[str, Any]) -> dict[str, str]:
         fetch_id=archive_id("fetch"),
         inactive=frozenset(),
         known=lambda *_: False,
+        waits=lambda *_: False,
     )
     (found,) = (
         row.delivery

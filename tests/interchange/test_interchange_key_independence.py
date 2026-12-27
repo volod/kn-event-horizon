@@ -24,7 +24,7 @@ from kn.interchange.export.observations import Statement, collect_observations, 
 from kn.interchange.export.package import build_package, verify_bytes
 from kn.interchange.export.query import _fact, assemble
 from kn.interchange.export.select import UNKNOWN_FIELD, select
-from kn.interchange.export.ties import CONDITION_SETS, DISPUTED, UNADDRESSED, latest
+from kn.interchange.export.ties import CONDITION_SETS, DISPUTED, latest
 from kn.interchange.import_identity import load_profiles
 from kn.interchange.import_load import plan_import
 from kn.interchange.import_order import refuse_ties
@@ -381,8 +381,7 @@ def _exported(snapshot: Snapshot, watermark: str | None = None) -> tuple[list[st
     )
 
 
-def test_an_observation_that_cannot_carry_its_conditions_is_reported() -> None:
-    """Missing reasons travel without conditions, so two series would become one record."""
+def test_missing_reasons_of_two_condition_sets_are_two_records() -> None:
     statements = [
         Statement(
             OFFER,
@@ -398,9 +397,9 @@ def test_an_observation_that_cannot_carry_its_conditions_is_reported() -> None:
     assert omissions == ()
     snapshot = Snapshot(AS_OF, observations=observations)
     values, lost = _exported(snapshot)
-    assert select(snapshot, CONTRACT, Audience(), watermark=None).written_sources == {"fixture": 1}
-    assert values == ["40"]
-    assert lost == [UNADDRESSED] * 3
+    assert select(snapshot, CONTRACT, Audience(), watermark=None).written_sources == {"fixture": 4}
+    assert sorted(values) == ["40", "not_applicable", "not_found", "source_empty"]
+    assert lost == []
 
 
 def test_equal_statements_cite_the_first_by_origin_and_differ_by_validity() -> None:
@@ -504,6 +503,7 @@ def _loaded(records: list[dict[str, Any]]) -> list[tuple[object, str]]:
         fetch_id=archive_id("fetch"),
         inactive=frozenset(),
         known=lambda *_: True,
+        waits=lambda *_: False,
     )
     return [
         (_shown(row.delivery.statements[0].value), row.delivery.origin_uri[-1])

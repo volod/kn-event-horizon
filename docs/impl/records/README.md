@@ -172,8 +172,10 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0155 | `rebuild-reader-deadlock` | [Rebuild and reader deadlock](0155-data-contracts-rebuild-reader-deadlock.md) |
 | 0156 | `utc-database-sessions` | [UTC database sessions](0156-data-contracts-utc-database-sessions.md) |
 | 0157 | `substitute-relation-grouping` | [Substitute relation grouping](0157-data-interchange-substitute-relation-grouping.md) |
+| 0158 | `emptied-observation-conditions` | [Emptied observation conditions](0158-data-interchange-emptied-observation-conditions.md) |
+| 0159 | Direct request | [Group review and task gate time](0159-adhoc-group-review-and-task-gate-time.md) |
 
-Next unused sequence is `0158`.
+Next unused sequence is `0160`.
 
 [retention-record]: 0073-ingestion-engine-capture-retention-enforcement.md
 [rebuild-record]: 0074-ingestion-engine-rebuild-from-raw.md

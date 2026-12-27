@@ -10,7 +10,7 @@ from kn.db import rebuild as module
 from kn.db.platform import SCHEMAS
 from kn.db.rebuild import rebuild
 from tests.contracts.test_registry import fixture_contracts
-from tests.integration.fast_rebuild import FastRebuild, fingerprint, install
+from tests.integration.fast_rebuild import REBUILD, FastRebuild, fingerprint, install
 
 FOREIGN_KEY = sa.text(
     "SELECT quote_ident(conname) FROM pg_constraint "
@@ -69,6 +69,8 @@ def test_a_fast_rebuild_equals_a_full_one_and_needs_intact_schemas(
     assert fast.counts == {"fast": 1, "full": 1}
     assert _content(connection) == rows
     assert fingerprint(connection) == schemas
+    # The proof of the session template, which the other tests use, is that of a full rebuild.
+    assert REBUILD.verified in (None, schemas)
 
     deployed = module.deployment()
     assert fast.intact(connection, deployed)

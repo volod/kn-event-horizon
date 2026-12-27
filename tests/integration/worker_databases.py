@@ -36,6 +36,7 @@ from psycopg.conninfo import make_conninfo
 from kn.db.platform import apply_platform
 from kn.db.seeds import load_reviewed_seeds
 from kn.operations import database_operation
+from tests.integration.fast_rebuild import REBUILD, verified_fingerprint
 from tests.integration.harness import (
     DATABASE_URL_VARIABLE,
     TOKEN_DIGITS,
@@ -218,6 +219,7 @@ class WorkerDatabase:
         with coordination(base).connect(autocommit=True) as admin:
             _build_template(base, admin, token, template)
             _clone(admin, template, name)
+            REBUILD.verified = _comment(admin, template)
         worker = cls(base, name, environ)
         _converge(worker.database)
         environ[DATABASE_URL_VARIABLE] = worker.database.conninfo
@@ -272,14 +274,27 @@ def _build_template(
             try:
                 with engine.begin() as connection:
                     load_reviewed_seeds(connection)
+                    verified = verified_fingerprint(connection)
             finally:
                 engine.dispose()
         except BaseException:
             drop_databases(admin, [template])
             raise
+        # Every worker reads the proof from here, so none repeats the full rebuild for it.
+        admin.execute(
+            sql.SQL("COMMENT ON DATABASE {} IS {}").format(identifier, sql.Literal(verified))
+        )
         admin.execute(sql.SQL("ALTER DATABASE {} WITH ALLOW_CONNECTIONS false").format(identifier))
     finally:
         admin.execute("SELECT pg_advisory_unlock(%s::int4, %s::int4)", [BUILD_LOCK_CLASS, token])
+
+
+def _comment(admin: Connection, name: str) -> str | None:
+    row = admin.execute(
+        "SELECT shobj_description(oid, 'pg_database') FROM pg_catalog.pg_database WHERE datname = %s",
+        [name],
+    ).fetchone()
+    return None if row is None else row[0]
 
 
 def _clone(admin: Connection, template: str, name: str) -> None:

@@ -40,9 +40,9 @@ negative result meets the declared gate and link the question's section in the
 
 ## Task review
 
-For a task that changes code, name the reviewed revision, the reviewer model when known and the
-verdict of the [task review](../../guide/task-review.md). List each finding, or state that there
-were none. Otherwise give the reason that no review applies.
+Only for a group audit: name the reviewed range, the reviewer model when known and the verdict of the
+[group review](../../guide/task-review.md). List each finding, or state that there were none. For any
+other task write: Not required, the group audit reviews it.
 
 | ID | Severity | Finding and reproduction | Disposition |
 | --- | --- | --- | --- |

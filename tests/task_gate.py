@@ -90,11 +90,10 @@ def run(choice: Selection, checks: bool, data_dir: Path | None) -> int:
     if choice.mode == "docs":
         sys.stdout.write("Prose changes only. No pytest or services.\n")
         return _make("lint-md", "lint-spec-plan") if checks else 0
-    if choice.mode == "full":
-        if checks:
+    if choice.mode == "broad":
+        if checks and is_covered(Path.cwd(), data_dir):
             return group(data_dir)
-        sys.stdout.write("Shared or unknown impact. Running the broad checks.\n")
-        return _make("test", "test-group")
+        sys.stdout.write("Shared or unknown impact. Every unit test and named service case runs.\n")
     return _focused(_collect(choice), checks)
 
 

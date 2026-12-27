@@ -178,13 +178,19 @@ plan-diff: ## List plan tasks removed, added and changed since BASE (default: wh
 fixture-check: ## Check test fixture files for credentials and personal data
 	@"$(PY)" -m kn.quality.fixture_sanitization --root "$(PROJECT_ROOT)"
 
-ci-checks: catalog-check contract-check format-check lint typecheck complexity-gate shell-lint-gate fixture-check lint-md lint-spec-plan
+CI_CHECKS := catalog-check contract-check format-check lint typecheck complexity-gate shell-lint-gate \
+	fixture-check lint-md lint-spec-plan
+# The checks run at the same time. Markdown is formatted first, so that no check reads a file while it
+# changes. The output of each check stays together where make supports it.
+ci-checks: format-md ## Run every static check at the same time
+	@$(MAKE) --no-print-directory --jobs --keep-going \
+		$(if $(filter output-sync,$(.FEATURES)),--output-sync=target) $(CI_CHECKS)
 
 ci: ci-checks test ## Run the required gate: checks and lightweight unit tests
 
 ci-github: ci ## GitHub Actions entrypoint, the same gate as make ci
 
-ci-task: ## Check affected behavior and static rules, widening for shared inputs
+ci-task: ## Check affected behavior and static rules, with every unit test for shared inputs
 	@env -u KN_TEST_DATABASE_URL "$(PY)" -m tests.task_gate --checks --data-dir "$(DATA_ROOT)" --base "$(BASE)"
 
 ci-dev: ci ## Development gate: make ci and the integration tests that are not heavy (make db-up first)

@@ -36,30 +36,6 @@ archive.
 
 ### Compact keys and digest display -- `compact-keys`
 
-#### emptied-observation-conditions
-
-A stock or price reading that a source later empties stays current in the KN instance that imports the
-packages.
-
-- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
-- Agent status: CLEAR
-- Dependencies: [Record 0146](records/0146-data-interchange-interchange-key-independent-order.md),
-  discovered work D-2. Observed: the contract allows conditions only beside a value, and
-  `record_source` in `src/kn/interchange/import_identity.py` builds the record key from them. The
-  export therefore leaves out and reports an observation with conditions that has only emptied
-  fields or missing reasons.
-- User-visible outcome: A package that empties a conditioned observation clears that reading on import,
-  and no other.
-- Scope boundary: The conditions of emptied fields and missing reasons in `kn.interchange` 0.1.0,
-  changed in place, with its schema, export and import. Fields that are not stated keep their form.
-- Data and artifact paths: `interchange/`, `src/kn/interchange/`, `tests/interchange/`.
-- Execution path: Add a failing import of a full package and a delta that empties one of two
-  conditioned stock readings. Then carry the conditions on the field without a value, and remove the
-  loss.
-- Acceptance gates: The delta empties the matching reading and leaves the other current, in either
-  import order. Export and import round-trip the emptied reading. `make ci` passes.
-- Documentation target: [Data interchange](current/data-interchange.md).
-
 #### interchange-import-validity
 
 A value with a limited validity becomes valid without limit when another KN instance imports it.
@@ -163,8 +139,8 @@ leaves.
 
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
-- Requires: `emptied-observation-conditions`, `interchange-import-validity`,
-  `price-break-without-price`, `exchange-conflict-decision`, `foreign-object-references`
+- Requires: `interchange-import-validity`, `price-break-without-price`,
+  `exchange-conflict-decision`, `foreign-object-references`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Key and digest roles are verified end to end, and every finding has a

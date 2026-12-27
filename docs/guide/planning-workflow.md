@@ -127,9 +127,9 @@ group audit require `make ci-release` on the audited content. It reuses the reco
 - Define the observable failure and the smallest check that can expose it. Include a real
   transaction when persistence, isolation or permissions are at risk. Record any additional checks
   the selector misses.
-- Run the group gate early for shared storage, migrations, journals, privilege changes or unclear
-  impact. If an audit waits for a person or the group spans independent deliverables, run it before
-  handing off a usable result or building on it elsewhere.
+- Leave the group gate to the audit. `make ci-task` runs every unit test and every named transaction
+  case for shared storage, migrations, journals, privilege changes or unclear impact. A defect that only
+  another service test shows is found at the audit; before a release that is acceptable.
 - Keep separate checks for independent sessions, grants, constraints, upgrades and failed recovery.
   At acceptance also exercise one connected history through normal entry points, verify independent
   expected results and check durable inputs after replay.
@@ -253,8 +253,8 @@ coding, and ask the owner when it changes a product promise. Write these tests f
 each one fails for the expected reason. A case that the current code already handles keeps its test.
 Add cases found during implementation to the list.
 
-The [task review](task-review.md) checks the same areas without reading the list, so the list does
-not replace it.
+No reviewer repeats this work for a single task. The [group review](task-review.md) checks the same areas
+for the whole group.
 
 ## Discovered work
 
@@ -316,8 +316,8 @@ Before reporting completion:
 1. Capture the initial counts with `make plan-status` before editing the plan.
 2. Run the declared acceptance checks. Record exact commands, results, and any outstanding gate.
    A declared research negative can satisfy acceptance when the evidence supports it.
-3. For a task that changes code, run the [task review](task-review.md) in a fresh subagent and
-   resolve its findings while the task is still in the plan.
+3. For a group audit, run the [group review](task-review.md) in a fresh subagent and resolve its findings
+   while the audit is still in the plan. An ordinary task needs no review agent.
 4. Update current-state docs with interfaces, locations, verification methods, and durable findings.
    Give each [discovered work](#discovered-work) note its outcome.
 5. For a research task that closes negative, add its section to the

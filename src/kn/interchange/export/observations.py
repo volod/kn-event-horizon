@@ -32,6 +32,7 @@ from kn.review.model import digest
 SERIES_CONDITION = "series"
 TARGET_FIELD = "substitute.target_part"
 SUBJECT_REASON = "subject is not a class of this observation"
+WITHDRAWN_CONDITIONS = "conditions of an emptied field were withdrawn with its value"
 TARGET_REASON = "relation target is not an object in this snapshot"
 _CONDITION = re.compile(r"^[a-z][a-z0-9_]*$")
 
@@ -76,6 +77,7 @@ def collect_observations(
         spec = contract.classes_by_id.get(class_id)
         if spec is None:
             continue
+        items = _without_lost_members(items)
         if spec.kind == "observation":
             _observation(kn_id, spec, items, classes, observations, omissions)
             continue
@@ -107,6 +109,20 @@ def _grouped(statements: Sequence[Statement]) -> dict[tuple[str, str, str], list
     return found
 
 
+def _without_lost_members(items: Sequence[Statement]) -> list[Statement]:
+    """Statements without the emptied members of a set that still has others.
+
+    A record has one current claim of a scalar field, so an emptied claim beside a current value of
+    the same record and field is a member that the set lost. The field itself is not empty.
+    """
+    valued = {(item.record, item.field_id) for item in items if item.reading.has_value}
+    return [
+        item
+        for item in items
+        if item.reading.change != "emptied" or (item.record, item.field_id) not in valued
+    ]
+
+
 def _by_target(items: Sequence[Statement]) -> tuple[list[list[Statement]], int]:
     """The statements of each relation, and how many source records state several targets.
 
@@ -123,9 +139,6 @@ def _by_target(items: Sequence[Statement]) -> tuple[list[list[Statement]], int]:
     for item in items:
         stated = targets.get(item.record, set())
         if len(stated) > 1:
-            continue
-        # An emptied target beside a current one is a member that the set lost.
-        if stated and item.field_id == TARGET_FIELD and _stated_target(item) is None:
             continue
         groups[next(iter(stated), item.record)].append(item)
     return list(groups.values()), sum(len(stated) > 1 for stated in targets.values())

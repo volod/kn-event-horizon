@@ -599,7 +599,7 @@
               "value": "interchange.field.conditions"
             }
           ],
-          "description": "Condition set for this value.",
+          "description": "Condition set of this reading, with or without a value.",
           "logicalType": "object",
           "name": "conditions",
           "required": false

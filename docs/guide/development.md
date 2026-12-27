@@ -62,7 +62,6 @@ and showing that a representative defect still fails it.
 | Editing | The smallest relevant example or regression |
 | Finish a task | `make ci-task` plus named gates and any missing risk-specific checks |
 | Merge | Complete service-free `make ci` on supported Python versions |
-| Shared storage, format or privileges | `make ci-local` before the merge |
 | Group audit | `make ci-release` on the audited inputs and the group's own boundary checks |
 | Release | `make ci-release` plus installation, upgrade, recovery and environment evidence |
 
@@ -82,16 +81,15 @@ separately. A missing case or a skipped required test fails the gate.
 Use the selection as a minimum. Run the actual regression even when its file did not change. For
 persistence, permissions or concurrency, verify the smallest real failure across that boundary.
 Update the map when ownership changes. Unmapped inputs, shared fixtures, deleted tests, migrations,
-shared contracts, journals and an empty diff widen to the group gate. Before an unfinished group
-hands off a result or another group builds on it, run the group gate early. Use the full gate
-directly whenever impact is unclear.
+shared contracts, journals and an empty diff select every unit test and every named transaction case.
+The other service tests run in the group gate, at the group audit.
 
 `make ci-local` records a successful run in `$DATA_DIR/cache/full-suite.json`, outside Git.
 `make plan-status` reports whether the pass covers current inputs. The digest includes new files and
 configuration templates under `docs/`. It excludes prose and owner helpers. A change to tested
-inputs during the run prevents recording. A task that widens to a covered group run still runs
-static checks. For changed services or environment, run the gate again. Each computer keeps its own
-pass, and without one the gate runs.
+inputs during the run prevents recording. A task with shared impact that a recorded pass covers runs
+only the static checks. For changed services or environment, run the gate again. Each computer keeps
+its own pass, and without one the gate runs.
 
 ### Group and release checks
 

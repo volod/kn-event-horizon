@@ -41,15 +41,20 @@ def field_statement(field: dict[str, Any], spec: FieldSpec) -> Statement | None:
 
 
 def field_version(statement: Statement, provenance: dict[str, Any]) -> str:
-    """A stable version of this field. The same package repeats; a new value is a new version."""
+    """A stable version of this field. The same package repeats; a new value is a new version.
+
+    Conditions count only without a value. An earlier package could not state them there, so its
+    versions keep their text, and the same claim stated with conditions is a version of its own.
+    """
     value = None if statement.value is None else statement.value.model_dump(mode="json")
-    return digest(
-        {
-            "claim": reference(provenance),
-            "field": statement.field_id,
-            "value": value,
-        }
-    )
+    content = {
+        "claim": reference(provenance),
+        "field": statement.field_id,
+        "value": value,
+    }
+    if statement.conditions and (value is None or isinstance(statement.value, Missing)):
+        content["conditions"] = statement.conditions
+    return digest(content)
 
 
 def fetched_at(value: str) -> datetime:
