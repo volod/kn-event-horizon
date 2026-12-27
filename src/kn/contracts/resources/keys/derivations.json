@@ -361,6 +361,9 @@
     },
     {
       "role": "integrity_digest"
+    },
+    {
+      "role": "integrity_digest"
     }
   ],
   "kn.interchange.import_read:_seal_manifest": [

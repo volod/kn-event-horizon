@@ -164,6 +164,8 @@ def _stated(reading: Reading, spec: FieldSpec) -> dict[str, Any] | None:
         return None
     if reading.conditions is not None:
         body["conditions"] = reading.conditions
+    if reading.has_validity:
+        body["validity"] = {"valid_from": reading.valid_from, "valid_to": reading.valid_to}
     body["provenance"] = dict(reading.provenance)
     return body
 
@@ -190,8 +192,6 @@ def _valued(reading: Reading, spec: FieldSpec) -> dict[str, Any] | None:
         body["unit"] = spec.unit
     if reading.qualifier is not None:
         body["qualifier"] = reading.qualifier
-    if reading.has_validity:
-        body["validity"] = {"valid_from": reading.valid_from, "valid_to": reading.valid_to}
     return body
 
 

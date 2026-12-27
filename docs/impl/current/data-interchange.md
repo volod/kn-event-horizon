@@ -204,7 +204,8 @@ defaults to `permitted` and is stored on the manifest. The holder is `owner` and
 A stamp whose members are all null is omitted, and that omission is not a loss. A complete stamp
 keeps its purpose and target version. An unknown key, a partial stamp, or a purpose outside the
 contract is `verification_unsupported`. The field value can still be exported without that stamp.
-A validity end of JSON null is preserved.
+A field with a value, a missing reason or an empty statement carries the validity interval of its
+claim. An open start or end is JSON null.
 
 An object record holds one reading of a field. When canonical facts state the field under several
 condition sets, the reading without conditions is exported. Without one, no reading is. Each reading
@@ -306,7 +307,8 @@ than 32 are refused. An object KN ID may appear once in a package, with hint
 `list each object once`. Observations of one subject may repeat. Two of them with the same
 conditions are fetches of one record, so different values of one field at one fetch time, or
 different missing reasons without a value, are refused with rule `conflict` and hint
-`state one value or missing reason of a field at one fetch time`.
+`state one value or missing reason of a field at one fetch time`. One value with two validity
+intervals is such a conflict.
 
 ```bash
 uv run pytest tests/interchange/test_package_integrity.py
@@ -332,8 +334,9 @@ source id is `interchange:package`, and the capture key is `package`. The origin
 `urn:sha256:<zip-sha256>`. The run id is that digest. Retention access is the manifest rights
 profile, and the deletion scope is `interchange.package`. `config_sha256` is the loaded contract
 digest. `code_sha256` names the import rule: it is the SHA-256 of the bytes
-`kn.interchange.import 0.1.0 waiting` followed by a newline. Captures from before the waiting
-statements name `kn.interchange.import 0.1.0` alone, and the evidence of an import still does. The
+`kn.interchange.import 0.1.0 waiting validity` followed by a newline. Captures from before the
+validity intervals name `kn.interchange.import 0.1.0 waiting`, and those from before the waiting
+statements `kn.interchange.import 0.1.0`, as the evidence of an import still does. The
 stored blob is the original bytes. Committing those same bytes again returns the existing capture.
 
 Rebuild replays a capture with that batch id and MIME type through the same load and does not write
@@ -397,6 +400,13 @@ statement about a subject that neither the package nor this instance has is refu
 An import that stopped before it recorded a waiting statement is completed by a repeated import or
 a rebuild. Imports before this rule recorded none, and a rebuild leaves them out again: the capture in
 the archive names the import rule.
+
+A claim has the validity interval that its field states, and an end that is null stays open. The
+contract carries instants without a precision, so an imported end is precise to the second, or to its
+fraction. The interval is part of the field version: a package that changes only the interval gives a
+new current version. A package that was imported before this rule gave claims without an interval. A
+rebuild and a repeated import of the same file repeat that, because its capture names the earlier rule.
+A new export of the same claims corrects them (`tests/integration/test_import_validity.py`).
 
 The version of a field without a value includes its conditions. The same claim that an earlier
 package stated without them is a new version, and the reading does not change.

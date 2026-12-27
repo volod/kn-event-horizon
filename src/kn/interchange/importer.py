@@ -38,6 +38,7 @@ from kn.interchange.import_model import (
     PACKAGE_MIME,
     PACKAGE_SOURCE_ID,
     OpenedPackage,
+    reads_validity,
 )
 from kn.interchange.import_read import open_package
 from kn.interchange.import_values import fetched_at
@@ -85,11 +86,14 @@ def import_bytes(
     of records whose predecessor is missing.
     """
     contract = load(discover_project_root())
-    opened = open_package(payload, contract)
+    opened = open_package(payload, contract, validity=reads_validity(code_sha256))
     local = producer or os.environ.get("KN_INSTANCE_ID", "local")
     package_producer = str(opened.manifest.get("producer_instance_id"))
     if commit:
-        record_id, fetch_id = _commit(payload, opened, contract.digest)
+        record_id, fetch_id, code_sha256 = _commit(payload, opened, contract.digest)
+        if not reads_validity(code_sha256):
+            # An earlier import of these bytes. A rebuild repeats that rule, so this import does too.
+            opened = open_package(payload, contract, validity=False)
     if record_id is None or fetch_id is None:
         raise InterchangeError([problem((), "package", "name the archived package capture")])
     claims = _load(
@@ -294,7 +298,8 @@ def _transaction(connection: Connection, apply: Callable[[Connection], int]) -> 
         return apply(connection)
 
 
-def _commit(payload: bytes, opened: OpenedPackage, contract_digest: str) -> tuple[str, str]:
+def _commit(payload: bytes, opened: OpenedPackage, contract_digest: str) -> tuple[str, str, str]:
+    """The capture of the package and the import rule that it names, new or committed before."""
     digest = hashlib.sha256(payload).hexdigest()
     rights = opened.manifest.get("rights")
     profile = "unknown"
@@ -321,4 +326,6 @@ def _commit(payload: bytes, opened: OpenedPackage, contract_digest: str) -> tupl
     archive.root.mkdir(parents=True, exist_ok=True)
     manifest = archive.commit(batch, (capture,), limits=Limits(len(payload), len(payload)))
     entry = next(item for item in manifest.captures if item.key == PACKAGE_KEY)
-    return entry.record_id, entry.fetch_id
+    known = archive.batch_metadata(batch)
+    code = next((item.code_sha256 for item in known if item.key == PACKAGE_KEY), CAPTURE_CODE)
+    return entry.record_id, entry.fetch_id, code

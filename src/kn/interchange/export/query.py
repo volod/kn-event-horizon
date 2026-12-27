@@ -245,7 +245,11 @@ def _validity(fact: Mapping[str, Any]) -> dict[str, Any]:
     end = fact.get("valid_to")
     if start is None and end is None:
         return {}
-    return {"has_validity": True, "valid_from": _text_time(start), "valid_to": _optional_time(end)}
+    return {
+        "has_validity": True,
+        "valid_from": _optional_time(start),
+        "valid_to": _optional_time(end),
+    }
 
 
 def _recorded(

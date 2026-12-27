@@ -36,28 +36,6 @@ archive.
 
 ### Compact keys and digest display -- `compact-keys`
 
-#### interchange-import-validity
-
-A value with a limited validity becomes valid without limit when another KN instance imports it.
-
-- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
-- Agent status: CLEAR
-- Dependencies: [Record 0146](records/0146-data-interchange-interchange-key-independent-order.md),
-  discovered work D-3. Observed: `field_statement` in `src/kn/interchange/import_values.py` passes no
-  `valid_from` or `valid_to` to the statement, although the contract carries both and the statement
-  accepts them.
-- User-visible outcome: An imported claim has the validity interval that the package states.
-- Scope boundary: Validity of fields in package import, including the version of a field whose interval
-  alone changes. The contract does not change.
-- Data and artifact paths: `src/kn/interchange/`, `tests/interchange/`,
-  `tests/integration/test_interchange_import.py`.
-- Execution path: Add a failing import of a field with an interval and with an open end. Then pass the
-  interval to the statement and include it in the field version and in the tie check of `src/kn/interchange/import_order.py`.
-- Acceptance gates: Export, import and export again give the same interval, with an open end as JSON
-  null. A package that changes only the interval gives a new current version, and a repeated import adds
-  nothing. `make ci` passes.
-- Documentation target: [Data interchange](current/data-interchange.md).
-
 #### price-break-without-price
 
 An InvenTree plan can create a price break without its price when the audience may not receive the
@@ -139,8 +117,8 @@ leaves.
 
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
-- Requires: `interchange-import-validity`, `price-break-without-price`,
-  `exchange-conflict-decision`, `foreign-object-references`
+- Requires: `price-break-without-price`, `exchange-conflict-decision`,
+  `foreign-object-references`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Key and digest roles are verified end to end, and every finding has a

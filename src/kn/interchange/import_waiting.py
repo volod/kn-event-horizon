@@ -20,6 +20,7 @@ from kn.identity.tracking.changes import current
 from kn.interchange.import_identity import awaited_record, inactive_ids, waiting_record
 from kn.interchange.import_known import at_import
 from kn.interchange.import_load import Groups, Planned, in_load_order, plan_import
+from kn.interchange.import_model import reads_validity
 from kn.interchange.import_read import open_package
 from kn.interchange.model import InterchangeContract
 
@@ -48,10 +49,11 @@ def due(
                 captures.setdefault(key, set()).add(record)
     found: list[tuple[Profile, MappedRecord]] = []
     for (record_id, fetch_id), wanted in captures.items():
-        payload = _payload(record_id)
-        if payload is None:
+        captured = _captured(record_id)
+        if captured is None:
             continue
-        opened = open_package(payload, contract)
+        payload, code = captured
+        opened = open_package(payload, contract, validity=reads_validity(code))
         planned = plan_import(
             opened,
             contract,
@@ -84,13 +86,14 @@ def _later(state: State, record: SourceKey) -> Iterator[Version]:
             yield state.versions[key]
 
 
-def _payload(record_id: str) -> bytes | None:
+def _captured(record_id: str) -> tuple[bytes, str] | None:
+    """The bytes of an archived package and the import rule that its capture names."""
     buffer = io.BytesIO()
     try:
-        Archive.configured().replay(record_id, buffer)
+        metadata = Archive.configured().replay(record_id, buffer)
     except ArchiveError as error:
         if error.code not in _WITHDRAWN:
             raise
         _LOG.warning("a withdrawn package no longer empties fields: %s", record_id)
         return None
-    return buffer.getvalue()
+    return buffer.getvalue(), metadata.code_sha256
