@@ -423,8 +423,26 @@ one redirect whose survivor shares an authoritative identifier, and the hint oth
 retire it.
 
 Observations and relations are imported and exported. Their subject or source must be an object
-in the same package or already known locally. An object value must name an object the import has
-minted or that already exists. Selection refuses an unknown KN ID.
+in the same package or already known locally.
+
+A field value can name an object, such as `part.manufacturer` or `substitute.target_part`. The object
+is one that the package lists or one of an earlier import. Any other is refused before the archive and
+the journal are written, for every producer, with rule `reference` and hint
+`name an object of this package or of an earlier import` (`kn.interchange.import_references`). An
+archived package replays in each rebuild, so one that cannot be loaded would stop them all.
+
+In a package of another producer such a value is the KN ID of that producer. The claim names the
+object that the package object belongs to here (`kn.engine.references`):
+
+- The version in the journal keeps the ID that the package states, so a repeated import and a rebuild
+  find the same version. They name the object as it was just before that version, whatever was merged
+  since then.
+- A statement after a merge names the survivor. One about an object that is retired here names that
+  object. A record that a person unlinked names none.
+- A listed object that states no field, for example because its fields are withheld, gets its identity
+  when a value names it.
+- An import that failed on such a value before this rule left its package in the archive. A repeated
+  import or a rebuild completes it.
 
 A package older than `0.1.0` is refused with rule `version` and hint `refuse an older version`. A
 newer major is refused with hint `refuse a newer major version`. A newer minor or patch is accepted.
@@ -439,10 +457,12 @@ package whose identity needs review fails with rule `identity` and hint
 `the package identity needs review`.
 
 ```bash
-uv run pytest tests/interchange/test_package_import.py tests/interchange/test_emptied_conditions.py
+uv run pytest tests/interchange/test_package_import.py tests/interchange/test_emptied_conditions.py \
+  tests/interchange/test_foreign_references.py tests/engine/test_object_references.py
 source scripts/shared/common.sh && kn_load_env && kn_db_test_env
 uv run pytest tests/integration/test_interchange_import.py \
   tests/integration/test_emptied_observations.py \
+  tests/integration/test_foreign_references.py \
   tests/integration/test_interchange_reorder.py
 ```
 
@@ -734,9 +754,13 @@ uv run pytest tests/integration/test_exchange_sync.py
   When one source changes the kind after another declared the same target, the relation can show the
   kind of the first beside the declarer of the second. The contract identifies a relation by its
   source, target and conditions. Reopen when a current source states substitutes.
-- A package of another producer is not imported when a field in it names an object, such as
-  `substitute.target_part` or `part.manufacturer`: the import stops with `unknown KN ID`. The planned
-  task `foreign-object-references` owns this.
+- A delta whose field names an object that neither it nor this instance has is refused. Import the
+  full package first.
+- An observation about an object that neither the package nor this instance has is refused only after
+  the package is archived, and each later rebuild stops at it. The planned task
+  `unknown-package-subject` owns this.
+- The identity attributes of another producer's object keep the KN IDs of that producer, so a local
+  record of the same part does not match it. The planned task `foreign-identity-attributes` owns this.
 - Schema diffs read fixture snapshots. The registered ledger stores authored sync state. Version
   agreement is a replay rule, and PostgreSQL keeps the authored columns.
 - A field stated by an earlier package that arrives after a later one stays engine history, as the

@@ -9,6 +9,7 @@ from sqlalchemy.engine import Connection
 from kn.contracts.model import Contract
 from kn.engine.mapping.model import MappedRecord, RelationRef
 from kn.engine.outcomes import RunFailure
+from kn.engine.references import with_objects
 from kn.evidence.model import Claim
 from kn.evidence.values import ObjectValue
 from kn.identity import store
@@ -27,7 +28,8 @@ from kn.review.facts import refresh
 
 ACTOR = "engine:ingestion"
 
-type Request = tuple[Profile, Observation, MappedRecord]
+# An observation to resolve, and the archived record that is its evidence.
+type Request = tuple[Profile, Observation, str]
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,26 +47,29 @@ def load_records(
     groups: Sequence[tuple[Profile, Sequence[MappedRecord]]],
     contracts: Sequence[Contract],
     *,
+    identities: Sequence[Request] = (),
     defer: bool = False,
 ) -> Loaded:
     """Resolve every record's identity, then track its claims and project touched facts.
 
-    Identities resolve first, so a relation can target a record of the same batch. A rebuild sets
+    Identities resolve first, so a relation can target a record of the same batch. `identities` are
+    those of further records, which a value names and which state nothing themselves. A rebuild sets
     `defer` for sources whose replay order can differ from their journal order: a delivery whose
     predecessor is not stored is counted and not loaded, and the caller loads the batch again.
     """
+    mapped = [(profile, item) for profile, items in groups for item in items]
     requests: list[Request] = [
-        (profile, item.observation, item) for profile, items in groups for item in items
+        (profile, item.observation, item.delivery.archive_record_id) for profile, item in mapped
     ]
+    requests += identities
     store.apply(connection, journal, lambda locked: _prepare(locked, requests))
-    for profile, incoming, item in requests:
-        evidence = item.delivery.archive_record_id
+    for profile, incoming, evidence in requests:
         submit(connection, journal, profile, incoming, actor=ACTOR, evidence=evidence)
     state = journal.state()
     unresolved = deferred = 0
     arrived: set[str] = set()
     touched: set[tuple[str, str]] = set()
-    for _, _, item in requests:
+    for _, item in mapped:
         delivery, missing = _with_relations(state, item)
         unresolved += missing
         try:
@@ -92,8 +97,8 @@ def _at(instant: datetime) -> Callable[[], datetime]:
 def _prepare(locked: LockedJournal, requests: Sequence[Request]) -> None:
     state = locked.state
     by_request = {
-        incoming.fingerprint(profile.digest): (profile, incoming, item)
-        for profile, incoming, item in requests
+        incoming.fingerprint(profile.digest): (profile, incoming, evidence)
+        for profile, incoming, evidence in requests
     }
     pending = state.pending_match()
     for request, (profile, incoming, _) in by_request.items():
@@ -106,16 +111,17 @@ def _prepare(locked: LockedJournal, requests: Sequence[Request]) -> None:
         assert isinstance(match, Match) and match.trace is not None
         retry = by_request.get(match.trace.request_digest)
         if retry is not None:
-            profile, incoming, item = retry
-            record(locked, profile, incoming, actor=ACTOR, evidence=item.delivery.archive_record_id)
+            profile, incoming, evidence = retry
+            record(locked, profile, incoming, actor=ACTOR, evidence=evidence)
         elif by_request.keys() - state.requests.keys():
             raise RunFailure("integrity_lost", "blocked")
 
 
 def _with_relations(state: State, item: MappedRecord) -> tuple[Delivery, int]:
+    delivery = with_objects(state, item)
     if not item.relations:
-        return item.delivery, 0
-    sets = list(item.delivery.sets)
+        return delivery, 0
+    sets = list(delivery.sets)
     unresolved = 0
     before = delivery_position(state, item.delivery)
     for relation in item.relations:
@@ -124,7 +130,7 @@ def _with_relations(state: State, item: MappedRecord) -> tuple[Delivery, int]:
             unresolved += 1
         else:
             sets.append(statement)
-    return item.delivery.model_copy(update={"sets": tuple(sets)}), unresolved
+    return delivery.model_copy(update={"sets": tuple(sets)}), unresolved
 
 
 def _relation(state: State, relation: RelationRef, before: int | None) -> SetStatement | None:

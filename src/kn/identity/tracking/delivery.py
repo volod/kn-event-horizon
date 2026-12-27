@@ -10,7 +10,7 @@ from pydantic import Field, JsonValue, model_validator
 
 from kn.evidence.model import Evidence
 from kn.evidence.records import SourceString, Time, validity
-from kn.evidence.values import Missing, TextValue, Value
+from kn.evidence.values import Missing, ObjectValue, TextValue, Value
 from kn.evidence.vocabulary import AssertionType, EvidenceClass, LocatorKind, RevisionKind
 from kn.identity.model import FieldHash, ItemHash, SourceKey, Version, item_hash_digest
 from kn.keys.registry import Digest, derive, fits_key
@@ -28,6 +28,9 @@ class Reading(Frozen):
     """Mapped evidence for a scalar field or one set member."""
 
     value: Value | None = None
+    # The object of this instance that `value` names, when the source states an ID of its own. The
+    # claim holds it. The digest keeps the stated value, so a later merge does not change a version.
+    resolved: ObjectValue | None = None
     original_value: SourceString | None = None
     original_unit: Text | None = None
     conditions: dict[str, JsonValue] = Field(default_factory=dict)

@@ -36,33 +36,6 @@ archive.
 
 ### Compact keys and digest display -- `compact-keys`
 
-#### foreign-object-references
-
-An instance cannot import a package of another producer when a field in it names an object, such as
-the target of a substitute or the manufacturer of a part.
-
-- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
-- Agent status: CLEAR
-- Dependencies: [Record 0157](records/0157-data-interchange-substitute-relation-grouping.md),
-  discovered work D-3. Observed: with another instance ID, `import_package` stops with
-  `ValueError: unknown KN ID` for a package with a substitute relation or with a `part.manufacturer`
-  field. The same package without them imports. `typed_value` in
-  `src/kn/interchange/import_values.py` keeps the KN ID of the producer as the object value, but
-  another producer's objects get local IDs.
-- User-visible outcome: A package of another producer imports with its object references, and each one
-  names the local object.
-- Scope boundary: Object values of fields in package import from another producer. An import from the
-  same producer keeps its KN IDs. The contract does not change.
-- Data and artifact paths: `src/kn/interchange/`, `tests/interchange/`,
-  `tests/integration/test_interchange_import.py`.
-- Execution path: Add failing imports from another producer with a substitute relation and with a
-  manufacturer field. Then resolve each object value to the local owner of the package object before
-  the claim is written, and refuse one that names no known object with a diagnostic.
-- Acceptance gates: Both packages import, and their object values name the local objects. A repeated
-  import adds nothing, and a rebuild gives the same claims. A reference to an unknown object is
-  refused before any write, with an `InterchangeError` and not a traceback. `make ci` passes.
-- Documentation target: [Data interchange](current/data-interchange.md).
-
 #### unappliable-plan-objects
 
 An InvenTree plan can hold a parameter, a document link or a company that apply cannot create, and
@@ -119,6 +92,58 @@ An owner edit that is made between an InvenTree plan and its apply is overwritte
   once, also for a flag, an emptied value and a rounded number. `make ci` passes.
 - Documentation target: [InvenTree exchange](current/inventree-exchange.md).
 
+#### unknown-package-subject
+
+An import that is refused because an observation has no known subject leaves an archived package that
+stops every later rebuild.
+
+- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
+- Agent status: CLEAR
+- Dependencies: [Record 0163](records/0163-data-interchange-foreign-object-references.md),
+  discovered work D-1. Observed: `kn interchange export --class core.stock_observation` writes a
+  package without the offers. Its import into an instance without them is refused with
+  `import the subject in this package`, after the archive holds the package. Each rebuild then stops
+  with the same error. A package of another producer that lists the subject without a stated field
+  fails in the same way.
+- User-visible outcome: A refused package leaves nothing behind, and a listed subject is enough for its
+  observations.
+- Scope boundary: The subject of an observation and the source of a relation in package import. The
+  contract and the export do not change.
+- Data and artifact paths: `src/kn/interchange/`, `tests/interchange/`,
+  `tests/integration/test_foreign_references.py`.
+- Execution path: Add a failing import for an absent subject and for a listed one without a field. Then
+  include the subject in the check of `src/kn/interchange/import_references.py`, and give a listed one
+  its identity as for an object that a value names.
+- Acceptance gates: An absent subject is refused before any write for every producer, and a rebuild
+  after it succeeds. The observations of a listed subject without a field are imported, a repeated
+  import adds nothing, and a rebuild gives the same claims. `make ci` passes.
+- Documentation target: [Data interchange](current/data-interchange.md).
+
+#### foreign-identity-attributes
+
+A part that came from another producer never matches a local record of the same part, so the instance
+holds it twice.
+
+- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
+- Agent status: CLEAR
+- Dependencies: [Record 0163](records/0163-data-interchange-foreign-object-references.md),
+  discovered work D-2. Observed: after an import from another producer, the identity attribute
+  `part.manufacturer` holds the KN ID of that producer. A local record with the local manufacturer and
+  the same part number resolves to `mint`. The next export states the foreign ID as the attribute and
+  the local ID as the field.
+- User-visible outcome: A part of another producer and a local record of it get one KN ID, and an export
+  states only KN IDs of its own instance.
+- Scope boundary: Identity attributes that hold a KN ID in package import from another producer. The
+  match profiles, their thresholds and the contract do not change.
+- Data and artifact paths: `src/kn/interchange/`, `src/kn/engine/`, `tests/interchange/`,
+  `tests/integration/test_foreign_references.py`.
+- Execution path: Add a failing match in each order of arrival, and a failing export. Then resolve the
+  named object before the identity that its ID describes, and refuse a cycle of such objects.
+- Acceptance gates: The part gets one KN ID in each order of arrival, and the export names the local
+  manufacturer. A repeated import adds nothing after a merge of the manufacturer, and a rebuild gives
+  the same objects and claims. `make ci` passes.
+- Documentation target: [Data interchange](current/data-interchange.md).
+
 #### compact-keys-implementation-audit
 
 Later contracts and domain pipelines will copy whichever key and digest conventions this group
@@ -126,8 +151,8 @@ leaves.
 
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
-- Requires: `foreign-object-references`, `unappliable-plan-objects`,
-  `stale-plan-owner-edits`
+- Requires: `unappliable-plan-objects`, `stale-plan-owner-edits`,
+  `unknown-package-subject`, `foreign-identity-attributes`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Key and digest roles are verified end to end, and every finding has a

@@ -1,10 +1,11 @@
 """Turn upgraded records into engine deliveries. Omitted fields are not deliveries."""
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, replace
 from typing import Any
 
-from kn.engine.mapping.model import MappedRecord
+from kn.engine.mapping.model import MappedRecord, ObjectRef
+from kn.evidence.values import ObjectValue
 from kn.identity.matching.observe import Observation
 from kn.identity.model import SourceKey
 from kn.identity.profiles import Profile
@@ -14,6 +15,7 @@ from kn.identity.tracking.delivery import Delivery
 from kn.interchange.import_identity import (
     field_record,
     identity_observation,
+    object_source,
     owner_id,
     record_source,
     require_profile,
@@ -35,6 +37,8 @@ class Planned:
     objects: Groups
     others: Groups
     links: tuple[tuple[SourceKey, str], ...]
+    # Package objects that a value names and that have no delivery of their own.
+    identities: tuple[tuple[Profile, Observation], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -90,7 +94,26 @@ def plan_import(
     objects = [item for item in built if item.kind == "object"]
     others = [item for item in built if item.kind != "object"]
     links = tuple(link for item in others for link in item.links)
-    return Planned(_groups(objects), _groups(others), links)
+    identities = tuple(_identities(built, opened, profiles, package_producer, inactive))
+    return Planned(_groups(objects), _groups(others), links, identities)
+
+
+def _identities(
+    built: list[_Built],
+    opened: OpenedPackage,
+    profiles: dict[str, Profile],
+    producer: str,
+    inactive: frozenset[str],
+) -> Iterator[tuple[Profile, Observation]]:
+    """The package objects that a value names and that no delivery gives an identity."""
+    rows = [row for item in built for row in item.rows]
+    named = {reference.record for row in rows for reference in row.objects}
+    named -= {row.observation.record for row in rows}
+    for record in opened.records:
+        source = record_source(producer, record)
+        if source in named and owner_id(record) not in inactive:
+            profile = require_profile(profiles, str(record["class"]))
+            yield profile, identity_observation(record, source, producer)
 
 
 def _deliverable(item: _Built, known: Known, waits: Known, valued: bool) -> _Built | None:
@@ -150,8 +173,20 @@ def _record(
         )
     if not rows:
         return None
+    if not same_producer:
+        rows = tuple(_naming(row, package_producer) for row in rows)
     links = () if spec.kind == "object" or owner in inactive else ((source, owner),)
     return _Built(spec.kind, profile, rows, links)
+
+
+def _naming(row: MappedRecord, producer: str) -> MappedRecord:
+    """The row with the source record of each object that its values name by the producer's ID."""
+    objects = tuple(
+        ObjectRef(item.field_id, object_source(producer, item.value.kn_id))
+        for item in row.delivery.statements
+        if isinstance(item.value, ObjectValue)
+    )
+    return replace(row, objects=objects)
 
 
 def _rows(

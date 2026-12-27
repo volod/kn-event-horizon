@@ -4,7 +4,7 @@ import hashlib
 import io
 import logging
 import os
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 import sqlalchemy as sa
@@ -13,9 +13,10 @@ from sqlalchemy.engine import Connection
 from kn.archive import Archive
 from kn.archive.model import BatchKey, Capture, Limits, Metadata, Retention
 from kn.db.connection import engine_from_env
-from kn.engine.loader import load_records
+from kn.engine.loader import Request, load_records
 from kn.engine.outcomes import RunFailure
 from kn.engine.profile import deployed_contracts
+from kn.engine.references import UnknownObject
 from kn.evidence.store import evidence_tables
 from kn.identity import store
 from kn.identity.journal import Journal
@@ -41,6 +42,7 @@ from kn.interchange.import_model import (
     reads_validity,
 )
 from kn.interchange.import_read import open_package
+from kn.interchange.import_references import refuse_unknown, unknown_object
 from kn.interchange.import_values import fetched_at
 from kn.interchange.import_waiting import due
 from kn.interchange.load import load
@@ -90,6 +92,8 @@ def import_bytes(
     local = producer or os.environ.get("KN_INSTANCE_ID", "local")
     package_producer = str(opened.manifest.get("producer_instance_id"))
     if commit:
+        same = package_producer == local
+        refuse_unknown(opened.records, contract, Journal(data_dir), package_producer, same=same)
         record_id, fetch_id, code_sha256 = _commit(payload, opened, contract.digest)
         if not reads_validity(code_sha256):
             # An earlier import of these bytes. A rebuild repeats that rule, so this import does too.
@@ -241,7 +245,8 @@ def _apply(
                     locked, opened.records, package_producer, record_id, inactive
                 ),
             )
-        _load_groups(connection, journal, planned.objects, deferred)
+        identities = [(*item, record_id) for item in planned.identities]
+        _load_groups(connection, journal, planned.objects, deferred, identities)
         if planned.links:
             store.apply(
                 connection,
@@ -269,6 +274,8 @@ def _apply(
         raise InterchangeError(
             [problem((), "identity", "the package identity needs review")]
         ) from None
+    except UnknownObject:
+        raise InterchangeError([unknown_object()]) from None
     return _claim_count(connection) - before
 
 
@@ -277,10 +284,13 @@ def _load_groups(
     journal: Journal,
     groups: Groups,
     deferred: list[int] | None,
+    identities: Sequence[Request] = (),
 ) -> None:
-    if groups:
+    if groups or identities:
         defer = deferred is not None
-        loaded = load_records(connection, journal, groups, deployed_contracts(), defer=defer)
+        loaded = load_records(
+            connection, journal, groups, deployed_contracts(), identities=identities, defer=defer
+        )
         if deferred is not None:
             deferred.append(loaded.deferred)
 
