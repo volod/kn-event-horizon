@@ -7,7 +7,7 @@ import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 
 from kn.contracts.registry import registered_contracts
-from kn.db.connection import engine_from_env
+from kn.db.connection import engine_from_env, read_transaction
 from kn.evidence.lineage import jsonable
 from kn.evidence.store import evidence_tables
 from kn.i18n import Translator
@@ -100,7 +100,7 @@ def operation(
     engine = engine_from_env()
     try:
         if action == "decide":
-            with engine.connect() as connection:
+            with read_transaction(engine) as connection:
                 choice = None
                 reviewed = None
                 if item_id:
@@ -139,11 +139,12 @@ def operation(
                 )
                 refresh(connection, identity, contracts)
             return {"action": "decided", "decision": event.model_dump(mode="json")}
-        with engine.begin() as connection:
-            if action == "replay":
+        if action == "replay":
+            with engine.begin() as connection:
                 report = reattach(connection, data_dir, resolver)
                 refresh(connection, IdentityJournal(data_dir), contracts)
                 return {"action": "replayed", "report": report}
+        with read_transaction(engine) as connection:
             if query is not None:
                 from kn.review.verification import inspect
 

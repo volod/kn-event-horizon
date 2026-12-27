@@ -80,10 +80,23 @@ lock, the review lock, and then `ACCESS EXCLUSIVE` on every KN table (`lock_tabl
 
 `kn db upgrade` takes only the platform lock: it locks no existing table after the grants.
 
-A session that only reads takes none of these locks. When it reads several tables in one
-transaction, as an interchange export does, it can deadlock with a rebuild, and PostgreSQL cancels
-one of the two. A cancelled rebuild restores the previous schemas; run the cancelled command again
-([`rebuild-reader-deadlock`](../../plan.md#rebuild-reader-deadlock)).
+### Readers
+
+A command that reads several KN tables in one transaction holds the platform lock in shared mode
+(`read_transaction` in `src/kn/db/connection.py`): interchange export, the KN snapshot of an InvenTree
+export plan, `kn lineage`, `kn review list` with and without `--target`, the item that
+`kn review decide` shows, `kn db verify` and `kn source status`. Without the lock, a rebuild that
+started between two reads could deadlock with the command.
+
+- A rebuild waits for running readers before it locks any table, and both finish. `kn db upgrade` takes
+  the same lock, so it also waits for them.
+- Readers share the lock with each other and with source runs, and a writer does not take it. A
+  command that starts while a rebuild or an upgrade runs, or waits for its turn, waits until that ends.
+- The session takes the lock before the transaction starts (`share_platform` in
+  `src/kn/db/platform.py`). A repeatable snapshot taken before the wait would show the export empty
+  tables. The lock is released before `kn review decide` asks the operator.
+- `kn source list` reads one table and needs no lock. SQL sessions outside KN take none of these locks
+  and can still deadlock with a rebuild; a cancelled rebuild restores the previous schemas.
 
 ## Reviewed seed hook
 
@@ -121,7 +134,8 @@ it plants seed exceptions and SQL errors, obsolete tables, external dependencies
 views. It also records every SQL string the rebuild sends and finds no `CREATE TABLE`.
 `tests/integration/test_rebuild_locks.py` starts `ANALYZE` between the grants and the replacement, for
 a full and a fast rebuild, and runs a rebuild against an identity writer, a review writer, a source
-run, a package import and a running `ANALYZE`; all of them finish.
+run, a package import, a running `ANALYZE` and each reader command; all of them finish. It also starts
+an export during a rebuild, and runs the readers beside each other and a source run under a lock timeout.
 `tests/integration/test_rebuild_interrupt.py` kills a rebuild process while it holds the dropped
 schemas and checks that the catalog, a sentinel row and verification are unchanged. Destructive
 probes roll back and leave the original database in place. Run `make test-integration` against local

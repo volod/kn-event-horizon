@@ -91,6 +91,11 @@ class _Engine:
 
 
 class _Connection:
+    invalidated = False
+
+    def execute(self, _statement: object) -> None:
+        return None
+
     def execution_options(self, **_kwargs: object) -> "_Connection":
         return self
 

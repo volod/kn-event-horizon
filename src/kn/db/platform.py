@@ -1,5 +1,8 @@
 """One Python policy for PostGIS, schema roles, and default privileges, as SQLAlchemy constructs."""
 
+from collections.abc import Iterator
+from contextlib import contextmanager
+
 import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 
@@ -45,8 +48,27 @@ def role_name(schema: str, kind: str) -> str:
 
 
 def lock_platform(connection: Connection) -> None:
-    """Exclude other deployments and every source run until the transaction ends."""
+    """Exclude other deployments, every source run and every reader until the transaction ends."""
     connection.execute(sa.select(sa.func.pg_advisory_xact_lock(LOCK_NAMESPACE, 0)))
+
+
+@contextmanager
+def share_platform(connection: Connection) -> Iterator[None]:
+    """Keep deployments and rebuilds out while the caller's transactions run; other holders share.
+
+    The session holds the lock, not a transaction. A repeatable snapshot is taken by the first
+    statement of its transaction, so a lock inside that transaction would wait for a rebuild and then
+    read the state before it. The connection has no open transaction on entry and on exit.
+    """
+    try:
+        with connection.begin():
+            connection.execute(sa.select(sa.func.pg_advisory_lock_shared(LOCK_NAMESPACE, 0)))
+        yield
+    finally:
+        # If the session has died, PostgreSQL has already released its lock.
+        if not connection.invalidated:
+            with connection.begin():
+                connection.execute(sa.select(sa.func.pg_advisory_unlock_shared(LOCK_NAMESPACE, 0)))
 
 
 def lock_tables(connection: Connection) -> None:

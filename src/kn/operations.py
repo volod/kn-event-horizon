@@ -15,7 +15,7 @@ from kn.contracts.lint import lint_contract
 from kn.contracts.loader import canonical
 from kn.contracts.model import Contract
 from kn.contracts.registry import registered_contracts
-from kn.db.connection import engine_from_env
+from kn.db.connection import engine_from_env, read_transaction
 from kn.db.governance import upgrade, verify
 from kn.db.rebuild import rebuild, rebuild_data_dir, require_development
 from kn.db.seeds import apply_source_catalogue
@@ -75,7 +75,8 @@ def database_operation(action: str, engine: Engine | None = None) -> dict[str, o
     engine = engine or engine_from_env()
     report: ReplayReport = ()
     try:
-        with engine.begin() as connection:
+        # `upgrade` and `rebuild` take the platform lock themselves, before their first read.
+        with read_transaction(engine) if action == "verify" else engine.begin() as connection:
             if action == "upgrade":
                 upgrade(connection, contracts)
             elif directory is not None:
@@ -166,18 +167,15 @@ def lineage_operation(
     )
     engine = engine_from_env()
     try:
-        with engine.connect() as base:
-            connection = base.execution_options(postgresql_readonly=True)
-            with connection.begin():
-                rows = SqlEvidenceRows(connection)
-                return lineage(
-                    state,
-                    rows,
-                    reference,
-                    field_id=field_id,
-                    audience=audience,
-                    receipts=shown,
-                    receipt_withheld=withheld,
-                )
+        with read_transaction(engine, postgresql_readonly=True) as connection:
+            return lineage(
+                state,
+                SqlEvidenceRows(connection),
+                reference,
+                field_id=field_id,
+                audience=audience,
+                receipts=shown,
+                receipt_withheld=withheld,
+            )
     finally:
         engine.dispose()

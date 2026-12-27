@@ -8,7 +8,7 @@ from pathlib import Path
 from zipfile import ZipFile
 
 from kn.books.rights import named_audience
-from kn.db.connection import engine_from_env
+from kn.db.connection import engine_from_env, read_transaction
 from kn.evidence.ranking import DEFAULT_AUDIENCE
 from kn.i18n import Translator
 from kn.i18n.parser import OperatorParser
@@ -79,13 +79,10 @@ def export_operation(args: argparse.Namespace) -> dict[str, object]:
     classes = args.classes
     engine = engine_from_env()
     try:
-        with engine.connect() as base:
-            connection = base.execution_options(
-                isolation_level="REPEATABLE READ",
-                postgresql_readonly=True,
-            )
-            with connection.begin():
-                snapshot = read_snapshot(connection, audience.name)
+        with read_transaction(
+            engine, isolation_level="REPEATABLE READ", postgresql_readonly=True
+        ) as connection:
+            snapshot = read_snapshot(connection, audience.name)
     finally:
         engine.dispose()
     payload = build_package(

@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from kn.db.connection import engine_from_env
+from kn.db.connection import engine_from_env, read_transaction
 from kn.evidence.ranking import Audience
 from kn.evidence.reviews import ReviewItem
 from kn.evidence.store import record
@@ -198,7 +198,7 @@ def _written(receipt: Receipt) -> object | None:
 
 def _snapshot(audience: str) -> Snapshot:
     engine = engine_from_env()
-    with engine.connect() as connection:
+    with read_transaction(engine) as connection:
         return read_snapshot(connection, audience)
 
 
