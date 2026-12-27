@@ -31,12 +31,21 @@ def test_every_lane_has_a_single_line_prompt_naming_the_task_command() -> None:
         assert prompt.isascii()
 
 
-def test_agent_prompt_carries_discovered_work_and_group_review_rules() -> None:
+def test_every_prompt_requires_a_verified_fix_or_plan_task() -> None:
+    for lane in PROMPT_TEMPLATES:
+        prompt = task_prompt("build-feature", lane)
+        assert "Discovered work" in prompt
+        assert "every bug, issue or corner case" in prompt
+        assert "verify the fix" in prompt
+        assert "create or update a plan task with an acceptance check" in prompt
+        assert "Report each fix or linked task ID" in prompt
+        assert "drop" not in prompt
+        assert "threshold" not in prompt
+
+
+def test_agent_prompt_limits_review_and_commits() -> None:
     prompt = task_prompt("build-feature", AGENT_LANE)
 
-    assert "Discovered work" in prompt
-    assert "only for a finding that meets the task threshold" in prompt
-    assert "drop the others with a reason" in prompt
     assert "Start an independent review only when the task is a group audit" in prompt
     assert "Do not commit." in prompt
 

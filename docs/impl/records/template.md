@@ -21,14 +21,12 @@ Summarize the change and any material tradeoffs or authorized scope changes.
 
 ## Discovered work
 
-Note each defect, idea or question outside the scope boundary when it is found, with its evidence.
-Before the task closes, give each one its [outcome](../../guide/planning-workflow.md#discovered-work):
-a linked task ID with the [threshold](../../guide/planning-workflow.md#task-threshold) condition it
-meets, a register section, a specification change, or why it was dropped. Write `None.`
-when nothing was found.
+Capture each [finding](../../guide/planning-workflow.md#discovered-work) as you find it. Before
+closing, supply a verified fix or a linked new or updated plan task with an acceptance check for
+each issue. Write `None.` when nothing was found.
 
-| Note and evidence | Outcome |
-| --- | --- |
+| ID and affected path | Trigger, evidence, expected and observed behavior, impact | Verified fix and check result or linked task ID and acceptance check |
+| --- | --- | --- |
 
 ## Acceptance evidence
 

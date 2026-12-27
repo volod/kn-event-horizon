@@ -59,7 +59,7 @@ def collect(
     for resource in adapter.resources:
         if resource.class_id is None:
             continue
-        excluded += _resource(snapshot, resource, owned, audience, found)
+        excluded += _resource(snapshot, resource, adapter, owned, audience, found)
     found.sort(key=_order)
     return tuple(found), excluded
 
@@ -88,6 +88,7 @@ def undecided(snapshot: Snapshot, adapter: InventreeProfile) -> tuple[Undecided,
 def _resource(
     snapshot: Snapshot,
     resource: ResourceMapping,
+    adapter: InventreeProfile,
     owned: dict[tuple[str, str], str],
     audience: Audience,
     found: list[Candidate],
@@ -97,11 +98,26 @@ def _resource(
         if item.class_id != resource.class_id:
             continue
         excluded += _object_fields(item, resource, owned, audience, found)
+    subjects = _subjects(resource, adapter)
     for observation in snapshot.observations:
         if observation.class_id != resource.class_id:
             continue
-        excluded += _observation_fields(observation, resource, owned, audience, found)
+        subject = subjects.get(observation.subject_class, "")
+        excluded += _observation_fields(observation, resource, owned, audience, found, subject)
     return excluded
+
+
+def _subjects(resource: ResourceMapping, adapter: InventreeProfile) -> dict[str, str]:
+    """Prefer the specific manufacturer part over the internal part it may also bind."""
+    subject = resource.subject
+    if subject is None:
+        return {}
+    owners = [owner for owner in adapter.resources if owner.resource in subject.resources]
+    return {
+        class_id: owner.resource
+        for owner in sorted(owners, key=lambda item: len(item.classes), reverse=True)
+        for class_id in owner.classes
+    }
 
 
 def _object_fields(
@@ -125,11 +141,10 @@ def _observation_fields(
     owned: dict[tuple[str, str], str],
     audience: Audience,
     found: list[Candidate],
+    subject_resource: str,
 ) -> int:
     readings = {reading.field_id: reading for reading in item.readings}
     series = _series(next(iter(readings.values()), None), "")
-    subject = resource.subject
-    subject_resource = "" if subject is None or subject.resource is None else subject.resource
     return _mapped(
         item.subject_kn_id,
         series,
@@ -283,7 +298,7 @@ def _candidate(
         carrier,
         _rights(reading),
         reading.source_id,
-        subject_resource or resource.resource,
+        subject_resource,
         kn_id,
     )
 

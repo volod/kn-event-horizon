@@ -24,6 +24,8 @@ class Group:
     series: str
     fields: tuple[Candidate, ...]
     subject_resource: str
+    template: str = ""
+    template_fields: tuple[Candidate, ...] = ()
 
 
 def rights(group: Group) -> str:

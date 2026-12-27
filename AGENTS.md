@@ -94,10 +94,10 @@ Tool-specific files contain only integration-specific routing.
 ## Finish work
 
 - Review the diff against the requested scope and check the normal entry point and failure paths.
-- Do not start a review agent for an ordinary task: check the failure cases and gates yourself. A group
-  audit starts one [independent group review](docs/guide/task-review.md) of the whole group in a fresh
-  subagent. This is a standing request from the project owner; do not ask again. Fix confirmed findings
-  before the audit leaves the plan.
+- Do not start a review agent for an ordinary task: check the failure cases and gates yourself. A
+  group audit starts one [independent group review](docs/guide/task-review.md) of the whole group in
+  a fresh subagent. This is a standing request from the project owner; do not ask again. Fix
+  confirmed findings in the audited group before the audit leaves the plan.
 - Update the narrowest [current-state page](docs/impl/current.md) for changes to available behavior.
   Keep verification methods and durable findings there. Tooling and checks that come with the
   template are described in the [development guide](docs/guide/development.md).
@@ -105,11 +105,13 @@ Tool-specific files contain only integration-specific routing.
   [task record](docs/impl/records/README.md). Remove accepted tasks from the
   [forward plan](docs/impl/plan.md), update dependent tasks and registry status as needed, and report
   before/after task counts and the capabilities affected.
-- Note findings outside the task scope as [discovered work](docs/guide/planning-workflow.md#discovered-work)
-  in the task record while working, and give each an outcome before the task closes. Add a forward task
-  only when the note meets the [task threshold](docs/guide/planning-workflow.md#task-threshold), and
-  drop the others with a reason. Place a new task after the planned work of its group, except as the
-  guide allows.
+- Capture every bug, issue or corner case as
+  [discovered work](docs/guide/planning-workflow.md#discovered-work) while the context is fresh.
+  Include the trigger, evidence, impact and expected behavior.
+- Fix and verify in-scope findings. Before closing, create a [plan task](docs/impl/plan.md) for
+  every unresolved finding or update the open task that already owns it. Include the evidence and an
+  acceptance check in the plan. Link and report each task ID or verified fix. Never drop a finding
+  or leave it only in documentation, even if rare, minor or outside scope.
 - When research closes negative, add its section to the
   [closed-research register](docs/impl/future-research.md) in the same change.
 - Run the relevant gates above. Report failures and skipped gates explicitly. Leave unresolved

@@ -311,8 +311,11 @@ private directory, `<system temp>/kn-tests-<uid>/session-<pid>-<suffix>/`, outsi
   failed one keeps `basetemp/` for inspection until the next session starts, which removes the
   directories of sessions that no longer run. pytest's `/tmp/pytest-of-<user>` is never used.
 
-With pytest-xdist the controller owns the session directory; workers inherit its `TMPDIR` and keep
-their `tmp_path` directories below its `basetemp/`.
+The controller locks `owner.lock` before other sessions can see its directory. A second session
+sharing the temporary root leaves locked directories alone even when its sandbox cannot see the
+other controller's process ID. Older directories without a lock file still use the process ID check.
+With pytest-xdist the workers inherit the controller's `TMPDIR` and keep their `tmp_path`
+directories below its `basetemp/`.
 
 At the end of a run, `tests/tier_report.py` lists every test whose call took 10 seconds or more
 without the `heavy` marker. It never fails the run, because timings depend on the host; mark such a
@@ -349,8 +352,8 @@ describes the per-group fixture and integrated release checks.
 `make plan-status` ends with a session prompt for the next ready task in each lane, and
 `make plan-prompt LANE=agent|human` (or `kn-plan prompt <lane>`) prints only that prompt for an
 agent CLI. `plan_prompt.py` keeps one template per lane and fills in only the task ID, so a
-hand-edited task cannot break it. The prompt sends the agent to `make plan-task`, the project rules
-and the [threshold for new tasks](planning-workflow.md#task-threshold). A lane with no ready task
+hand-edited task cannot break it. Both prompts require a verified fix or a linked plan task with an
+acceptance check for each [finding](planning-workflow.md#discovered-work). A lane with no ready task
 gets no prompt, and `plan-prompt` exits with status 1.
 
 `make plan-diff` (or `kn-plan diff [BASE]`) compares the plan at a Git revision with the working

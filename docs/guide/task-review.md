@@ -80,9 +80,11 @@ name the checks and commands that support it.
 
 - Reproduce each finding. Fix every `blocker` and `major` finding, starting from a failing
   regression test.
-- Fix a `minor` finding, or give it a disposition from the [audit rules](planning-workflow.md#implementation-audits).
-- Reject a finding that does not reproduce or lies outside the contract, and record the reason.
-  Investigate an `unverified` one before you reject it.
+- Fix and verify a `minor` finding or link its owning plan task. Apply the
+  [discovered work rules](planning-workflow.md#discovered-work) to findings outside the contract as
+  well.
+- Investigate each `unverified` report. Record evidence for a false alarm or link the plan task for
+  further investigation. A failed reproduction alone is insufficient to reject a report.
 - Run `make ci-task` and the affected acceptance checks again. Send the fixes of `blocker` and `major`
   findings to the same reviewer for one recheck of those fixes only.
 - If a `blocker` or `major` finding is still open after the recheck, keep the audit open and report

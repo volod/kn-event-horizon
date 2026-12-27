@@ -17,9 +17,7 @@ The documentation lifecycle keeps product intent, future work, and available beh
   capability and plan its work before editing production code. Amend the owning section when
   changing an existing product promise.
 
-Review findings against the work contract. Fix in-scope findings, attach concrete follow-up to
-the owning open task or create one, and route new capabilities through the specification. Include
-observed behavior, impact, and an acceptance check when scheduling an unfixed bug.
+Follow [Discovered work](#discovered-work) for findings during planned work, direct requests and reviews.
 
 ## Task lanes
 
@@ -167,15 +165,11 @@ For human decisions and one-time external writes, verify the recorded approval, 
 read-back evidence. Repeat a live operation only within its authorization. Document remaining
 uncertainties, supported limits and conditions for re-evaluation.
 
-Record findings when discovered during implementation as well as during the audit. A finding outside
-the audited group follows the [task threshold](#task-threshold). For each, give a stable ID,
-severity, evidence, affected consumer, owner and disposition. Fix in-scope defects with a failing
-regression. Give deferred bugs, specified features and quality improvements that meet the threshold
-a forward task with a concrete acceptance check and link its ID from the finding. Route new product
-promises through specification review. Insert prerequisite fixes before the audit and add their IDs
-to its `Requires`. A blocker keeps the audit open. For nonblocking follow-ups, gate affected
-consumers where necessary and document the residual risk. A clean audit records commands, results
-and the boundaries actually checked.
+Apply the [discovered work rules](#discovered-work) during implementation and audit. Give each
+finding a severity, affected consumer and owner. Insert prerequisite fixes before the audit and add
+their IDs to its `Requires`. A blocker keeps the audit open. For nonblocking follow-ups, gate
+affected consumers where necessary and document the residual risk. A clean audit records commands,
+results and the boundaries actually checked.
 
 The audit requires `make ci-release` on the audited inputs. It reuses a recorded group pass for
 identical inputs. Task checks are focused, so a failure can come from any change since the last
@@ -214,16 +208,12 @@ command and its output, or a failing test), and one disposition:
 | Disposition | Rule |
 | --- | --- |
 | Fixed | An in-scope defect is fixed in the audit, starting from a failing regression test. |
-| Scheduled bug | A defect too large for the audit becomes a plan task in the owning group, with observed behavior, impact, and an acceptance check. |
-| Scheduled feature | A missing behavior that the specification already promises becomes a plan task with its operator problem. Tasks that need it gain a `Requires` entry. |
-| Specification change | A change to a product promise follows [Choose the work contract](#choose-the-work-contract) before any task is planned. |
-| Quality improvement | Schedule a measurable reliability, maintainability or verification improvement with an owner and acceptance check. |
-| Research | An uncertain path becomes a task with `Research: yes`. |
-| Accepted | A risk kept on purpose is listed under known limitations on the current-state page, with its reason and what would reopen it. |
+| Scheduled | Link the new or updated task in the owning group, including the acceptance check. Add its ID to `Requires` for tasks that depend on it. |
 
-A `blocker` is never accepted. An audit fixes defects and schedules the rest; it does not add
-features or refactor without a finding. A finding owned by another group is scheduled in that
-group. Record the before and after task counts like any other plan change.
+Fix confirmed in-scope findings before closing the audit. Keep blockers and major findings open
+until verified. Schedule missing promised behavior, quality improvements and investigations under
+the same rules. Follow [Choose the work contract](#choose-the-work-contract) before changing product
+promises. Record the before and after task counts like any other plan change.
 
 ## Record file naming
 
@@ -258,42 +248,41 @@ for the whole group.
 
 ## Discovered work
 
-Work on a task can turn up defects, ideas and questions beyond its scope boundary. Fix defects inside
-the boundary as part of the task. Note everything else under **Discovered work** in the task record
-when it is found, with its evidence and the capability it affects, and continue the task. Do not
-search for more outside the boundary. Before the task closes, give each note one outcome:
+Record each bug, issue or problematic corner case under **Discovered work** in the task record as
+soon as you find it. Give it a stable ID. Capture the affected capability and code path, the input
+or steps that trigger it, expected and observed behavior, evidence and impact. For direct work
+without a record, put this context in the owning plan task or the report of the verified fix. Stay
+within the requested scope.
 
-- a new acceptance check on the open task that already owns it, or a forward task with its operator
-  problem and an acceptance check when the note meets the [task threshold](#task-threshold);
-- a task with `Research: yes`, unless the
-  [closed-research register](../impl/future-research.md) already answers the question and its
-  reopening condition does not hold;
-- a specification change through [Choose the work contract](#choose-the-work-contract) when it
-  adds or changes a product promise;
-- dropped, with one line on why and, for a real but unreached defect, what would reopen it. This is the
-  normal outcome of a note below the threshold. When a reader of the current-state page needs to know
-  the limit, list it there under known limitations.
+Before closing, give every finding one of two outcomes.
 
-Link each new task ID from its note. In the final report, list each new task with the threshold
-condition that it meets, so the owner can reorder or remove it. Change code for a note only in its own
-task.
+- **Fixed and verified.** Fix in-scope issues in the current task. For a bug, start with a failing
+  regression test. Record the change and the check that now passes.
+- **Tracked in the forward plan.** For every unresolved finding, create a task in the
+  [forward plan](../impl/plan.md) or update the open task that already owns it. Preserve the
+  evidence and add a concrete acceptance check for each finding. Split independent fixes when they
+  need different owners or gates. Link the task ID from the finding and cite the record and finding
+  ID in the task's `Dependencies` when available.
+
+Report each finding with its verification result or the new or updated task ID. A follow-up cannot
+satisfy a failing acceptance gate. Keep the affected task open until its gates pass.
 
 ### Task threshold
 
-A note becomes a forward task only when its evidence shows one of these:
+Every unresolved issue requires plan work, including minor defects, unusual inputs, intermittent
+failures, gaps in checks and issues found while fixing tooling. Severity and likelihood guide
+priority. Never drop a finding or leave it only in a record, a known limitation or a proposal.
 
-- a promise of the specification or an accepted gate is broken for input that a current source,
-  command or consumer produces;
-- data is lost, wrong or disclosed on such a path;
-- a required check fails, or passes and fails without a change.
+If the cause or fix is unclear, plan an investigation with the evidence, a reproduction attempt and
+a check that will resolve the question. A passing retry alone does not disprove a failure. Close a
+false alarm only with evidence showing why the reported problem cannot occur or why the behavior is
+correct.
 
-An extreme value that no source sends, a cost at a size that no declared budget or fixture reaches, an
-unused mechanism, and a gap in a check that hides no current defect are below the threshold. The owner
-can keep a task below it; record the reason in the task.
-
-A task that itself came from discovered work names the note in its `Dependencies`. When such a task is
-about documentation checks, test tooling or other project tooling, its own notes become tasks only
-after the owner approves them. List them in the final report as proposals.
+If a well-supported negative result is acceptable, use `Research: yes` and follow
+[Closed research](#closed-research). For a new product promise, follow
+[Choose the work contract](#choose-the-work-contract). A feature idea alone is not a defect. If an
+issue needs a human decision, track that decision in the plan and keep the issue linked until
+resolved.
 
 ### Place a new task
 
@@ -306,8 +295,8 @@ The audit of a group waits for every task in it, and later groups wait for the a
 - Place it first in the plan only when the defect makes a required check unreliable, or damages data
   on a path in use.
 
-The plan should shrink as work is accepted. When several tasks in a row close without lowering the
-count, report it to the owner with the cause before adding more.
+If several tasks close without reducing the count, report the cause. Always track unresolved
+findings regardless of task counts.
 
 ## Completion transition
 

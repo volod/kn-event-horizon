@@ -146,11 +146,33 @@ def test_a_session_that_leaves_files_fails_and_is_cleaned(
     assert len(sessions) == 1, sessions
     assert not (sessions[0] / TMP_NAME).exists()
     assert (sessions[0] / BASETEMP_NAME).is_dir()
+    assert remove_finished_sessions(sessions[0].parent) == sessions
 
 
 @pytest.mark.parametrize("options", [(), ("-n", "2")], ids=["one-process", "xdist-workers"])
 def test_a_clean_session_leaves_nothing(tmp_path: Path, options: tuple[str, ...]) -> None:
     result, system_tmp = _nested_session(tmp_path, CLEAN_TEST, *options)
 
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert list(system_tmp.iterdir()) == []
+
+
+def test_cleanup_preserves_a_session_whose_process_is_invisible(tmp_path: Path) -> None:
+    source = """
+import tempfile
+from pathlib import Path
+
+from tests import garbage_guard
+
+
+def test_other_namespace(monkeypatch):
+    session = Path(tempfile.gettempdir()).parent
+    def invisible(pid, signal):
+        raise ProcessLookupError
+    monkeypatch.setattr(garbage_guard.os, "kill", invisible)
+    assert garbage_guard.remove_finished_sessions(session.parent) == []
+    assert session.is_dir()
+"""
+    result, system_tmp = _nested_session(tmp_path, source)
     assert result.returncode == 0, result.stdout + result.stderr
     assert list(system_tmp.iterdir()) == []

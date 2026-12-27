@@ -35,7 +35,7 @@ from kn.interchange.model import CONTRACT_VERSION
 from kn.quality.project_root import discover_project_root
 from kn.review import model
 from tests.interchange.builders import OFFER, ORG, OTHER_PART, PART, SUCCESSOR
-from tests.interchange.inventree.test_write_export import _plan
+from tests.interchange.inventree.test_write_export import _binding, _plan
 from tests.key_schemes import SCHEMES, keys_from
 from tests.sample_keys import archive_id, sample_key
 
@@ -279,7 +279,8 @@ def test_a_field_with_several_condition_sets_exports_its_general_reading(
         payload = build_package(
             snapshot, CONTRACT, Audience(), producer_instance_id="fixture", watermark=None
         )
-        plan = _plan(snapshot)
+        binding = _binding("manufacturer_part", "core.manufacturer_part", PART, "1")
+        plan = _plan(snapshot, bindings=(binding,))
         save_plan(tmp_path, plan)
         assert load_plan(tmp_path, plan.plan_id) == plan
     with ZipFile(io.BytesIO(payload)) as archive:
@@ -335,7 +336,11 @@ def test_a_parameter_template_takes_no_rights_from_one_of_its_parts() -> None:
             )
             for kn_id, token in ((PART, first), (OTHER_PART, second))
         )
-        plan = _plan(Snapshot(AS_OF, objects))
+        bindings = tuple(
+            _binding("manufacturer_part", obj.class_id, obj.kn_id, str(index))
+            for index, obj in enumerate(objects, 1)
+        )
+        plan = _plan(Snapshot(AS_OF, objects), bindings=bindings)
         return [item.rights for item in plan.objects if item.resource == "parameter_template"]
 
     assert rights("permitted", "restricted") == rights("restricted", "permitted")

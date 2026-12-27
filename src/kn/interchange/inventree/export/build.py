@@ -6,14 +6,15 @@ not overwrite it. After a review, the plan leaves an accepted edit alone and off
 in place of a rejected one. Nothing is deleted.
 """
 
-from collections import defaultdict
 from dataclasses import dataclass
+from itertools import chain
 
 from kn.evidence.ranking import Audience
 from kn.interchange.export.model import Snapshot
 from kn.interchange.inventree.export.bodies import incomplete, parents, unavailable, wire
 from kn.interchange.inventree.export.choose import Candidate, attribute_map, collect, undecided
 from kn.interchange.inventree.export.model import (
+    NO_OWNER,
     NO_PART,
     NOT_OURS,
     ORDER,
@@ -25,6 +26,12 @@ from kn.interchange.inventree.export.model import (
     ObjectChange,
     PlanConflict,
     estimate_for,
+)
+from kn.interchange.inventree.export.parameters import (
+    TEMPLATE,
+    check_units,
+    parameter_group,
+    templates,
 )
 from kn.interchange.inventree.export.profile import ExportProfile
 from kn.interchange.inventree.export.review import FieldHistory
@@ -43,7 +50,6 @@ _CREATED = frozenset({"created_by_kn", "template_created_by_kn"})
 METADATA_CALLS = 2
 _KN_RANK = "first_party"
 _OWNER_RANK = "owner_entered"
-_TEMPLATE_RIGHTS = "owner_private"
 
 
 def build_plan(
@@ -64,15 +70,16 @@ def build_plan(
     """One plan. The same inputs produce the same document and the same plan ID."""
     compared = _Compared(instance, contract, last_writes, history or FieldHistory())
     chosen, excluded = collect(snapshot, adapter, owners, audience)
-    groups = _groups(_with_templates(chosen, adapter))
     identities = _identities(snapshot)
     bound = _bindings(bindings)
     remote_by_key = {(item.resource, item.key): item for item in remotes}
     objects: list[ObjectChange] = []
     conflicts: list[PlanConflict] = []
     blocked: list[Blocked] = []
+    groups = check_units(_groups(chosen), bound, remote_by_key, blocked)
     ready: set[tuple[str, str, str]] = set(bound)
-    for group in groups:
+    # Plan templates after their owners are known. Apply still creates them first.
+    for group in chain(groups, templates(groups, objects)):
         _place(
             group,
             export_profile,
@@ -142,19 +149,23 @@ def _place(
     binding = bound.get((group.resource, group.kn_id, group.series))
     remote = _remote(group, mapping, binding, remotes, identities)
     # Checked before the parents, so that no supplier part is created only for this object.
-    lacking = incomplete(group) if remote is None else None
+    lacking = incomplete(group, identities, ready) if remote is None else None
     if lacking is not None:
+        ready.discard((group.resource, group.kn_id, group.series))
         blocked.append(Blocked(group.resource, group.kn_id, group.series, lacking))
         return
-    if not parents(group, export_profile, adapter, identities, bound, ready, objects):
-        blocked.append(Blocked(group.resource, group.kn_id, group.series, NO_PART))
+    if (remote is None or group.resource != "parameter") and not parents(
+        group, export_profile, adapter, identities, ready, objects
+    ):
+        parent_reason = NO_OWNER if group.resource == "parameter" else NO_PART
+        blocked.append(Blocked(group.resource, group.kn_id, group.series, parent_reason))
         return
     reason = unavailable(group, export_profile, mapping, bound)
     if reason is not None:
         blocked.append(Blocked(group.resource, group.kn_id, group.series, reason))
         return
     if remote is None:
-        _create(group, mapping, identities, objects, ready)
+        _create(group, mapping, identities, objects, ready, adapter)
         return
     if mapping.capabilities.scope in _CREATED and binding is None:
         blocked.append(Blocked(group.resource, group.kn_id, group.series, NOT_OURS))
@@ -186,6 +197,7 @@ def _create(
     identities: dict[tuple[str, str], dict[str, str]],
     objects: list[ObjectChange],
     ready: set[tuple[str, str, str]],
+    adapter: InventreeProfile,
 ) -> None:
     if not mapping.capabilities.create and group.resource not in {"part", "part_category"}:
         return
@@ -199,7 +211,7 @@ def _create(
             "create",
             None,
             fields,
-            wire(group, identities),
+            wire(group, identities, adapter),
             rights(group),
         )
     )
@@ -303,52 +315,15 @@ def _equal(item: Candidate, current: object, contract: InterchangeContract) -> b
     )
 
 
-def _with_templates(
-    chosen: tuple[Candidate, ...], adapter: InventreeProfile
-) -> tuple[Candidate, ...]:
-    """A parameter needs the template whose name is its attribute field."""
-    mapping = adapter.resource("parameter_template")
-    if mapping is None or mapping.class_id is None:
-        return chosen
-    present = {(item.resource, item.series) for item in chosen}
-    parameters: dict[str, list[Candidate]] = defaultdict(list)
-    for item in chosen:
-        if item.resource == "parameter":
-            parameters[item.series].append(item)
-    added = [
-        Candidate(
-            "parameter_template",
-            mapping.class_id,
-            "",
-            series,
-            "parameter.native_name",
-            "name",
-            series,
-            None,
-            "native",
-            _shared_rights(items),
-            None,
-            items[0].subject_resource,
-            "",
-        )
-        for series, items in parameters.items()
-        if ("parameter_template", series) not in present
-    ]
-    return (*chosen, *added)
-
-
-def _shared_rights(items: list[Candidate]) -> str:
-    """A template serves every object that has the parameter, so no one of them gives its rights."""
-    found = {item.rights for item in items}
-    return found.pop() if len(found) == 1 else _TEMPLATE_RIGHTS
-
-
 def _groups(chosen: tuple[Candidate, ...]) -> tuple[Group, ...]:
     grouped: dict[tuple[str, str, str], list[Candidate]] = {}
     for item in chosen:
-        grouped.setdefault((item.resource, item.kn_id, item.series), []).append(item)
+        resource = "parameter" if item.resource == TEMPLATE else item.resource
+        grouped.setdefault((resource, item.kn_id, item.series), []).append(item)
     groups = [
-        Group(
+        parameter_group(items)
+        if resource == "parameter"
+        else Group(
             resource,
             items[0].class_id,
             kn_id,

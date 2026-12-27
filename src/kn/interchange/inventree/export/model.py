@@ -19,6 +19,7 @@ ORDER = (
 )
 OWNER_EDIT = "owner_edit"
 TIED_RANK = "tied_rank"
+NO_OWNER = "missing owner"
 NO_PART = "no bound part; part creation is off"
 NO_CATEGORY = "category creation is off"
 NOT_OURS = "the counterpart object was not created by KN"

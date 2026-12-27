@@ -6,6 +6,7 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
+from sqlalchemy.dialects.postgresql.base import PGDialect
 from sqlalchemy.engine import Connection
 from sqlalchemy.engine.reflection import Inspector
 
@@ -18,8 +19,23 @@ from kn.db.statements import ResetRole, SetRole
 from kn.identity.checkpoint import CHECKPOINT
 
 
+class _ReflectedGeometry(Geometry):
+    """PostgreSQL supplies typmod arguments as strings and may omit either argument."""
+
+    def __init__(self, geometry_type: str = "Geometry", srid: str = "0") -> None:
+        super().__init__(geometry_type, int(srid))
+
+
+def register_geometry(connection: Connection) -> None:
+    """Teach this engine to reflect PostGIS, preserving any installed spatial mapping."""
+    dialect = connection.dialect
+    if isinstance(dialect, PGDialect) and "geometry" not in dialect.ischema_names:
+        dialect.ischema_names = {**dialect.ischema_names, "geometry": _ReflectedGeometry}
+
+
 def verify_structure(connection: Connection, contracts: Sequence[Contract] | None = None) -> None:
     """Compare the registered contracts, or supplied ones, with the database through Alembic."""
+    register_geometry(connection)
     contracts = contracts or registered_contracts()
     managed = {(contract.schema, table.name) for contract in contracts for table in contract.tables}
     schemas = {schema for schema, _ in managed}
@@ -46,7 +62,7 @@ def verify_structure(connection: Connection, contracts: Sequence[Contract] | Non
 
 
 def _geometry_drift(connection: Connection, model: sa.MetaData) -> bool:
-    """Alembic reflects PostGIS columns as an unknown type, so compare their typmods here."""
+    """Verify the exact PostGIS type and SRID independently of Alembic type comparison."""
     quote = connection.dialect.identifier_preparer.format_table
     for table in model.tables.values():
         for column in table.columns:
@@ -167,6 +183,7 @@ def verify_compiled_catalog(
     connection: Connection, contracts: Sequence[Contract] | None = None
 ) -> None:
     """Check compiled keys, checks and comments that Alembic does not fully compare."""
+    register_geometry(connection)
     contracts = contracts or registered_contracts()
     inspector = sa.inspect(connection)
     for table in deployment_metadata(contracts).tables.values():

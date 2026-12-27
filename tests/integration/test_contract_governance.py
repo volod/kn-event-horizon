@@ -86,7 +86,7 @@ def test_additive_evolution_applies_the_comments_that_verification_compares(
     verify_structure(scratch_connection, (new,))
 
 
-@pytest.mark.filterwarnings("ignore:Did not recognize type 'geometry'")
+@pytest.mark.filterwarnings("error:Did not recognize type 'geometry'")
 def test_structural_verification_compares_geometry_types(
     tmp_path: Path, scratch_connection: Connection, in_schema: Callable[[Contract, str], Contract]
 ) -> None:
@@ -94,6 +94,7 @@ def test_structural_verification_compares_geometry_types(
     contract = load_contract(document, references=reference_catalog(tmp_path))
     contract = in_schema(contract, "geometry")
     scratch_connection.exec_driver_sql(postgresql_ddl(contract))
+    verify_compiled_catalog(scratch_connection, (contract,))
     verify_structure(scratch_connection, (contract,))
     scratch_connection.exec_driver_sql(
         f'ALTER TABLE {contract.schema}."select" ALTER COLUMN coverage '

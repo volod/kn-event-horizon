@@ -11,7 +11,7 @@ from kn.contracts import Contract
 from kn.db.governance import deployment, upgrade, verify, verify_key_registry
 from kn.db.platform import SCHEMAS, apply_platform, lock_platform, lock_tables
 from kn.db.seeds import load_reviewed_seeds
-from kn.db.verification import verify_compiled_catalog
+from kn.db.verification import register_geometry, verify_compiled_catalog
 from kn.engine.replay import replay_archive
 from kn.engine.retention import restore_claim_status
 from kn.engine.state import CONTRACT_ID as INGESTION_CONTRACT
@@ -140,6 +140,7 @@ def _replay_exchange(connection: Connection, directory: Path, *, reviews: bool) 
 
 def _drop_schemas(connection: Connection) -> None:
     """RESTRICT protects objects outside KN; unsupported non-table objects refuse safely."""
+    register_geometry(connection)
     old = sa.MetaData()
     for schema in SCHEMAS:
         old.reflect(connection, schema=schema, resolve_fks=False)

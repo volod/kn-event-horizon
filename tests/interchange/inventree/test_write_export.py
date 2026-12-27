@@ -2,6 +2,7 @@
 
 import json
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -262,7 +263,7 @@ def _book_export(audience: Audience, cases: tuple[BookCase, ...] | list[BookCase
         audience=audience,
         owners=_adapter().field_owners(INSTANCE, "owner_private"),
         remotes=(),
-        bindings=(),
+        bindings=(_binding("company", "core.organization", ORG, "1"),),
         last_writes={},
     )
     text = json.dumps(plan.document())
@@ -323,26 +324,14 @@ def _part_plan(*, create_parts: bool):
     reading = Reading(
         "part.description_short", "added", "secret description", True, rights="permitted"
     )
-    snapshot = Snapshot(
-        _AS_OF,
-        (
-            ObjectSnapshot(
-                kn("b2"),
-                "core.manufacturer_part",
-                "active",
-                attributes=(
-                    {
-                        "field_id": "part.mpn",
-                        "normalizer": "mpn-v1",
-                        "original": "MPN-1",
-                        "normalized": "MPN-1",
-                    },
-                ),
-                readings=(reading,),
-            ),
-        ),
+    base = _offer_snapshot()
+    company, part, _offer = base.objects
+    snapshot = Snapshot(_AS_OF, (replace(part, readings=(reading,)),))
+    return _plan(
+        snapshot,
+        ExportProfile(profile_id="supply", create_parts=create_parts),
+        bindings=(_binding("company", company.class_id, company.kn_id, "1"),),
     )
-    return _plan(snapshot, ExportProfile(profile_id="supply", create_parts=create_parts))
 
 
 def _price_plan(price: str):

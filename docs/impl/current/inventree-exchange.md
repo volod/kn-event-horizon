@@ -419,6 +419,26 @@ part is blocked while `create_parts` is false and no part is already bound. A pr
 its supplier part from the offer identity when the company, the manufacturer part and the part
 are ready.
 
+A new company needs a permitted, nonblank name. A website alone leaves it blocked with
+`missing organization.name`. An existing company can still receive a website update. A manufacturer
+part cannot be created without its manufacturer. KN has no owner for a document reference, so a new
+attachment is blocked with `missing owner`. Apply continues with the other objects and records the
+plan's reviews.
+
+A parameter observation belongs to the resource of its subject. Companies, manufacturer parts and
+offers use `company`, `manufacturer_part` and `supplier_part` respectively. The adapter profile
+supplies the InvenTree model type. The owner must be bound or created in the plan. An offer can
+supply its supplier part from its identity as for a price break. A missing owner or missing
+`parameter.raw_value` blocks the create. Only parameters that can be created need a new template.
+
+A unit on a new or bound parameter template applies to every value that uses it. The planner expects
+a decimal number, optionally in scientific notation, with no suffix, the stated unit, or a unit that
+KN knows measures the same quantity. It keeps the original text. For example, `3.3` and `3300mV` fit
+a template in volts. The text `C` is blocked with
+`parameter.raw_value incompatible with parameter.unit`. Conflicting unit declarations for one
+template block its parameters with `conflicting parameter.unit`. A unitless template can still hold
+text. `test_parameter_units.py` checks these cases.
+
 A price break is created only with its quantity, its unit price and its currency. InvenTree would take
 a missing currency from its own settings. When one of them is restricted, empty or not stated, or the
 counterpart owns it, the price break is blocked, the reason names the missing fields, such as
@@ -439,7 +459,7 @@ an instance profile with no `exchange.write_approval_reference`, a plan whose ex
 not the one the instance approved, a schema that is not the reviewed profile, a plan built for a
 different schema digest, and an estimate above `access.request_budget.max_requests`. It creates
 companies, parameter templates, then parts and categories when the export profile allows them,
-then manufacturer parts, supplier parts, price breaks, parameters and attachment links. A second
+then manufacturer parts, supplier parts, price breaks and parameters. A second
 apply finds the receipts and sends nothing. A number that comes back rounded to the field's scale
 reads back equal. A counterpart edit of a KN-owned field becomes an owner claim and an
 `owner_override` review item, and is not overwritten.
@@ -468,25 +488,32 @@ their metadata, and binds the one it finds. It creates the object only when none
 stops with `integrity_lost` when several are.
 
 The binding stored on the object is `{"kn": {"kn_id", "binding_version"}}` in its metadata. A price
-break has no metadata, so its binding is only in the ledger. A parameter's series is its attribute
-field. A template binds by that field and has no KN ID. A price break's series is the digest of its
+break has no metadata, so its binding is only in the ledger. A parameter keeps its observation
+series when present. Otherwise it uses the field ID, native name or `parameter.raw_value`. The
+template has no KN ID and binds by the field ID, falling back to the native name or series. A name
+outside the ledger's dotted field syntax uses `parameter.` followed by the digest of the parameter
+condition for its binding. A series that is already a digest takes the same prefix for the template
+only. The original name travels to InvenTree. A price break's series is the digest of its
 conditions.
 
 `src/kn/interchange/inventree/export/` holds the planner, the plan store and the apply path:
-`apply.py` (writes and read-back), `place.py` (bind or create each object), `creates.py` (the
-create log), `pacing.py` (rate limit and budget), and `http.py` (the calls).
+`apply.py` (writes and read-back), `place.py` (bind or create each object), `creates.py` (the create
+log), `pacing.py` (rate limit and budget), and `http.py` (the calls).
 `tests/interchange/inventree/test_write_export.py` covers a deterministic plan, a no-op second
 apply, a value set back after a change, scale read-back, an owner edit, an unapproved or drifted
 instance, a blocked manufacturer part, and the shared book-rights fixture. `test_price_breaks.py`
-covers complete and incomplete price breaks. `test_conflict_items.py` and `test_conflict_decisions.py`
-cover the review items and what the next plan does with each decision, and
-`tests/integration/test_exchange_decisions.py` covers the queue, the command and two rebuilds.
-`test_write_failures.py` and `test_write_pacing.py` apply over the real HTTP writer against a
-scripted instance (`write_site.py`): a revoked token, a lost create reply and a refused create, each
-resumed without a second object; 409 and 400; role flags; a trimmed name; a natural-key match; a
-drifted plan; 429 with `Retry-After`; and the budget. `test_write_export_live.py` creates companies
-on the test stack with the seed token, checks the read-back, the second apply, a stopped apply that
-resumes with one object, and the refused view-only token. It runs with `make test-inventree`.
+covers complete and incomplete price breaks. `test_plan_objects.py` checks the owner keys, template
+links, read-back and second apply, blocked creates and continued reviews. See
+[record 0164](../records/0164-inventree-exchange-unappliable-plan-objects.md) for the live parameter
+checks. `test_conflict_items.py` and `test_conflict_decisions.py` cover the review items and what
+the next plan does with each decision, and `tests/integration/test_exchange_decisions.py` covers the
+queue, the command and two rebuilds. `test_write_failures.py` and `test_write_pacing.py` apply over
+the real HTTP writer against a scripted instance (`write_site.py`): a revoked token, a lost create
+reply and a refused create, each resumed without a second object; 409 and 400; role flags; a trimmed
+name; a natural-key match; a drifted plan; 429 with `Retry-After`; and the budget.
+`test_write_export_live.py` creates companies on the test stack with the seed token, checks the
+read-back, the second apply, a stopped apply that resumes with one object, and the refused view-only
+token. It runs with `make test-inventree`.
 
 The owner's `vl-itree` accepted the first write of
 [record 0118](../records/0118-inventree-exchange-vl-itree-write-acceptance.md). KN held 0 objects
@@ -683,9 +710,6 @@ make test-inventree
 - The test and candidate stacks use the site hosts `inventree-test.localhost` and
   `inventree-candidate.localhost`. A stack prepared before that keeps the old `localhost` line;
   `make inventree-test-prepare` changes it, and the stack must start again.
-- A plan with a parameter observation or a document reference stops apply with `reference`, because
-  the plan does not name the object that it belongs to. A company whose name is not permitted is
-  planned without it. The plan task `unappliable-plan-objects` owns both.
 - The import binds objects only. Price breaks, parameters and templates stay records whose
   claims age when they disappear, and no `counterpart_missing` marks them. The
   [exchange ledger](data-interchange.md#exchange-ledger) can bind each of them. The

@@ -7,6 +7,7 @@ from kn.interchange.inventree.export.model import (
     CREATE_OFF,
     MISSING,
     NO_CATEGORY,
+    NO_OWNER,
     NO_PART,
     ObjectChange,
 )
@@ -16,22 +17,14 @@ from kn.interchange.inventree.mapping import ResourceMapping
 from kn.interchange.inventree.profiles import InventreeProfile
 from kn.interchange.ledger.model import Binding
 
-_PART_MODEL = {
-    "company": "company.company",
-    "manufacturer_part": "company.manufacturerpart",
-    "supplier_part": "company.supplierpart",
-    "part": "part.part",
-}
-_ATTACHMENT_MODEL = {
-    "company": "company",
-    "manufacturer_part": "manufacturerpart",
-    "supplier_part": "supplierpart",
-    "part": "part",
-}
 _CURRENCY = "USD"
 # The fields without which an object is not created. InvenTree requires the quantity and the price.
 # It takes a missing currency from its own settings, which would change what the price says.
-REQUIRED = {"supplier_price_break": ("price.currency", "price.quantity", "price.unit_price")}
+REQUIRED = {
+    "company": ("organization.name",),
+    "parameter": ("parameter.raw_value",),
+    "supplier_price_break": ("price.currency", "price.quantity", "price.unit_price"),
+}
 Identities = dict[tuple[str, str], dict[str, str]]
 Bound = dict[tuple[str, str, str], Binding]
 Ready = set[tuple[str, str, str]]
@@ -42,23 +35,34 @@ def parents(
     export_profile: ExportProfile,
     adapter: InventreeProfile,
     identities: Identities,
-    bound: Bound,
     ready: Ready,
     objects: list[ObjectChange],
 ) -> bool:
     """A manufacturer or supplier part needs an internal part. The flag creates that part."""
     if group.resource == "manufacturer_part":
-        return _ensure_part(group.kn_id, group, export_profile, identities, bound, ready, objects)
+        return _ensure_part(group.kn_id, group, export_profile, identities, ready, objects)
     if group.resource == "supplier_part":
-        return _supplier_ready(group.kn_id, identities, bound, ready, group.class_id)
-    if group.resource != "supplier_price_break":
-        return True
-    return _ensure_supplier(group.kn_id, adapter, identities, bound, ready, objects)
+        return _supplier_ready(group.kn_id, identities, ready, group.class_id)
+    if group.resource == "parameter" and group.subject_resource != "supplier_part":
+        return (group.subject_resource, group.kn_id, "") in ready
+    if group.resource in {"supplier_price_break", "parameter"}:
+        return _ensure_supplier(group.kn_id, adapter, identities, ready, objects)
+    return True
 
 
-def incomplete(group: Group) -> str | None:
+def incomplete(group: Group, identities: Identities, ready: Ready) -> str | None:
     """Why a create of this object would lack a required field, or none when it has them all."""
-    present = {item.field_id for item in group.fields}
+    if group.resource == "attachment":
+        return NO_OWNER
+    if group.resource == "manufacturer_part":
+        maker = identities.get((group.class_id, group.kn_id), {}).get("part.manufacturer", "")
+        if ("company", maker, "") not in ready:
+            return MISSING + "part.manufacturer"
+    present = {
+        item.field_id
+        for item in group.fields
+        if item.value is not None and (not isinstance(item.value, str) or item.value.strip())
+    }
     absent = [name for name in REQUIRED.get(group.resource, ()) if name not in present]
     return MISSING + ", ".join(absent) if absent else None
 
@@ -81,7 +85,7 @@ def unavailable(
     return None
 
 
-def wire(group: Group, identities: Identities) -> dict[str, object]:
+def wire(group: Group, identities: Identities, adapter: InventreeProfile) -> dict[str, object]:
     """Fields a create call needs that are not interchange field updates."""
     identity = identities.get((group.class_id, group.kn_id), {})
     if group.resource == "company":
@@ -93,14 +97,15 @@ def wire(group: Group, identities: Identities) -> dict[str, object]:
         return _manufacturer(group, identity)
     if group.resource == "supplier_part":
         return _supplier(group, identity)
-    if group.resource == "parameter_template":
-        return {"model_type": _PART_MODEL.get(group.subject_resource), "name": group.series}
-    if group.resource == "parameter":
-        return _parameter(group)
+    if group.resource in {"parameter", "parameter_template"}:
+        mapping = adapter.resource("parameter")
+        assert mapping is not None and mapping.subject is not None
+        model = mapping.subject.types[group.subject_resource]
+        if group.resource == "parameter_template":
+            return {"model_type": model, "name": group.series}
+        return _parameter(group, model)
     if group.resource == "supplier_price_break":
         return {"part": _ref("supplier_part", group.kn_id, "")}
-    if group.resource == "attachment":
-        return _attachment(group)
     return {}
 
 
@@ -109,12 +114,11 @@ def _ensure_part(
     group: Group,
     export_profile: ExportProfile,
     identities: Identities,
-    bound: Bound,
     ready: Ready,
     objects: list[ObjectChange],
 ) -> bool:
     key = ("part", kn_id, "")
-    if key in bound or key in ready:
+    if key in ready:
         return True
     if not export_profile.create_parts:
         return False
@@ -141,18 +145,17 @@ def _ensure_supplier(
     kn_id: str,
     adapter: InventreeProfile,
     identities: Identities,
-    bound: Bound,
     ready: Ready,
     objects: list[ObjectChange],
 ) -> bool:
     """A price break belongs to a supplier part. Create that part from its identity when needed."""
     key = ("supplier_part", kn_id, "")
-    if key in bound or key in ready:
+    if key in ready:
         return True
     mapping = adapter.resource("supplier_part")
     if mapping is None or mapping.class_id is None:
         return False
-    if not _supplier_ready(kn_id, identities, bound, ready, mapping.class_id):
+    if not _supplier_ready(kn_id, identities, ready, mapping.class_id):
         return False
     group = Group("supplier_part", mapping.class_id, kn_id, "", (), "")
     objects.append(
@@ -164,7 +167,7 @@ def _ensure_supplier(
             "create",
             None,
             (),
-            wire(group, identities),
+            wire(group, identities, adapter),
             "owner_private",
         )
     )
@@ -172,16 +175,14 @@ def _ensure_supplier(
     return True
 
 
-def _supplier_ready(
-    kn_id: str, identities: Identities, bound: Bound, ready: Ready, class_id: str
-) -> bool:
+def _supplier_ready(kn_id: str, identities: Identities, ready: Ready, class_id: str) -> bool:
     identity = identities.get((class_id, kn_id), {})
     variant = identity.get("offer.variant", "")
     supplier = identity.get("offer.supplier", "")
     if not identity.get("offer.sku"):
         return False
     parents = (("manufacturer_part", variant, ""), ("company", supplier, ""), ("part", variant, ""))
-    return all(item in bound or item in ready for item in parents)
+    return all(item in ready for item in parents)
 
 
 def _manufacturer(group: Group, identity: dict[str, str]) -> dict[str, object]:
@@ -201,24 +202,15 @@ def _supplier(group: Group, identity: dict[str, str]) -> dict[str, object]:
     }
 
 
-def _parameter(group: Group) -> dict[str, object]:
+def _parameter(group: Group, model: str) -> dict[str, object]:
     value = next(
         (item.value for item in group.fields if item.field_id == "parameter.raw_value"), None
     )
     return {
         "data": value,
         "model_id": _ref(group.subject_resource, group.kn_id, ""),
-        "model_type": _PART_MODEL.get(group.subject_resource),
-        "template": _ref("parameter_template", "", group.series),
-    }
-
-
-def _attachment(group: Group) -> dict[str, object]:
-    link = next((item.value for item in group.fields if item.field_id == "document.uri"), None)
-    return {
-        "link": link,
-        "model_id": _ref(group.subject_resource, group.kn_id, ""),
-        "model_type": _ATTACHMENT_MODEL.get(group.subject_resource, ""),
+        "model_type": model,
+        "template": _ref("parameter_template", "", group.template),
     }
 
 
