@@ -161,8 +161,10 @@ kn interchange validate "$DATA_DIR/interchange/<run-id>/package.zip"
 The export opens one `REPEATABLE READ` read-only transaction. `as_of` is that transaction's
 timestamp. Identity attributes and identifiers come from the events for that KN ID, so a merged
 object keeps the key recorded for it. Current identity rows fill in only when that object has no
-events. Canonical facts are the current rows for the named audience. A fact whose KN ID is absent
-from the identity snapshot is skipped. The log line is `skipped N interchange facts`.
+events. A merge that an identifier proved states it on both objects and on the final survivor
+([proof of a merge](#proof-of-an-exported-merge)). Canonical facts are the current rows for the
+named audience. A fact whose KN ID is absent from the identity snapshot is skipped. The log line is
+`skipped N interchange facts`.
 
 The ZIP uses stored entries, the timestamp 1980-01-01, and sorted member names. Members are
 `classes/<class_id>.jsonl`, `loss-report.json`, and `manifest.json`. Each class file is one
@@ -471,8 +473,30 @@ rebuild completes a package that an earlier importer archived and then refused f
 alone.
 
 When two issuers gave one private value to two objects here, an export states it as
-`source_qualified` on both. Its reader could not tell the issuers apart and would join the objects. See
+`source_qualified` on both. Its reader could not tell the issuers apart and would join the objects. The
+objects of a merge that the value proved are the exception. See
 `tests/integration/test_shared_identifiers.py`.
+
+### Proof of an exported merge
+
+The registry holds an identifier once, and the merge event carries its observation on the other
+object. `kn.interchange.export.identifiers` states both, so the next instance can make the same merge:
+
+- The object that the merge event names states the identifier with the interval of that observation.
+  The other one, and the object that both are now, state it as the survivor holds it. No other
+  identifier moves, and a statement that is still valid stays as it is.
+- An identifier that expired after the merge is exported with its end and proves nothing. One that the
+  survivor holds again proves the merge.
+- A reviewed merge without an identifier gets none, and another instance refuses it.
+- A private value stays authoritative on the merged objects, and `source_qualified` on an object of
+  another issuer. If it proved merges into two different survivors, it is `source_qualified` on all of
+  them, and the import is refused.
+
+Import refuses a merge of two objects that are new here when a third object holds their private
+identifier: `another object here holds the private identifier that proves this merge`. The producer may
+have stated the value for an object of another issuer before. A key that an earlier merge moved
+can prove a later one. See `tests/integration/test_reexported_merges.py` and
+`tests/interchange/test_export_identifiers.py`.
 
 An identity attribute of another producer can hold a KN ID, such as the manufacturer of a part. The
 engine gives the named object its identity first, whatever the order in the package, and then stores
@@ -905,8 +929,11 @@ uv run pytest tests/integration/test_exchange_sync.py
   source, target and conditions. Reopen when a current source states substitutes.
 - A delta whose field or identity attribute names an object that neither it nor this instance has is
   refused. Import the full package first.
-- Export can omit the shared identifier observed in the merge event. In that case another receiver
-  refuses the exported merge. The planned task `reexport-merge-proof` owns this.
+- The facts of a merged object stay with it until a rebuild, and before that the next package that states
+  a field of both objects fails. The planned task `merged-object-facts` owns this.
+- A delta selects by the times that the sources state. It leaves out an object, a merge or a value that
+  arrived after the last export with an earlier time. Use a full export then. The planned task
+  `delta-late-changes` owns this.
 - An instance refuses its own export after a reviewed merge without a shared identifier, after a split,
   and when the merged objects differ in a discriminating attribute. The planned task
   `own-export-after-review` owns this.
@@ -919,9 +946,10 @@ uv run pytest tests/integration/test_exchange_sync.py
   match each other, a known part with a manufacturer that is new in the package, or a new own object
   with an identifier that another object holds. The package is refused. The planned task
   `package-new-object-decisions` owns this.
-- A private identifier gets the exporting instance as its issuer. An object that arrives once from its
-  producer and once through another instance can therefore become two objects. The planned task
-  `identifier-issuer-exchange` owns this.
+- A private identifier gets the exporting instance as its issuer. An object that arrives once from
+  its producer and once through another instance can therefore become two objects. One private value
+  of two issuers cannot prove two merges, and a delta that arrives before an older export can join
+  an object of another issuer into a merge. The planned task `identifier-issuer-exchange` owns this.
 - Public identifiers compare as exact text. An LEI in lower case, or under the namespace
   `organization.lei`, is another identifier. The planned task `public-identifier-spellings` owns this.
 - An instance with an InvenTree import cannot export its objects, because their natural keys use

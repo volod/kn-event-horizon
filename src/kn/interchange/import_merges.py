@@ -6,12 +6,14 @@ from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Any
 
+from kn.identity.issuers import PUBLIC_ISSUERS
 from kn.identity.journal import JournalDraft
 from kn.identity.model import Identifier, Merge, Retire
-from kn.identity.state import State
+from kn.identity.state import Holding, State
 from kn.identity.transitions import authoritative_holder
 from kn.interchange.errors import InterchangeError, problem
 from kn.interchange.import_identity import append_identity, local_owner, object_source
+from kn.interchange.import_issuers import later_objects
 from kn.interchange.import_model import IDENTITY_AT, IdentifierKey, OpenedPackage, PackageMerge
 from kn.interchange.import_values import fetched_at
 
@@ -37,15 +39,60 @@ def for_matching(
     for source, merge in opened.merges.items():
         left = _original(state, producer, source, same=same)
         right = _original(state, producer, merge.survivor, same=same)
+        if left is None and right is None:
+            _refuse_other_holder(opened, state, producer, issuers, source, at)
         if left is None or right is None or left == right:
             continue
         for key in merge.shared:
             held = authoritative_holder(state, *key, issuers.get(key, producer), at)
-            registered = held.event.payload if held else None
-            on_left = isinstance(registered, Identifier) and registered.kn_id == left
+            on_left = held is not None and _held_by(state, held, left)
             omit[merge.survivor if on_left else source].add(key)
     records = tuple(_filtered(item, omit) for item in opened.records)
     return replace(opened, records=records)
+
+
+def _held_by(state: State, held: Holding, kn_id: str) -> bool:
+    """Whether the key was recorded for this object, or an earlier merge moved it there.
+
+    The recorded holder and what it became stay the same after this merge, so a replay decides alike.
+    """
+    recorded = held.event.payload
+    return isinstance(recorded, Identifier) and (
+        recorded.kn_id == kn_id or kn_id in later_objects(state, recorded.kn_id)
+    )
+
+
+def _refuse_other_holder(
+    opened: OpenedPackage,
+    state: State,
+    producer: str,
+    issuers: Mapping[IdentifierKey, str],
+    source: str,
+    at: datetime,
+) -> None:
+    """Refuse a merge of two new objects by a private value that a third object holds here.
+
+    The contract does not carry the issuer. The producer can have stated the value for an object of
+    another issuer before it knew this one, and matching by it would join all three. The holder is no
+    third object when the package merges it into the same survivor.
+    """
+    final = _final(opened.merges, source)
+    group = {final, *(key for key in opened.merges if _final(opened.merges, key) == final)}
+    members = {local_owner(state, producer, key) for key in group}
+    for key in opened.merges[source].shared:
+        if key[0] in PUBLIC_ISSUERS:
+            continue
+        held = authoritative_holder(state, *key, issuers.get(key, producer), at)
+        if held is not None and held.kn_id not in members:
+            hint = "another object here holds the private identifier that proves this merge"
+            raise InterchangeError([problem(("lifecycle",), "lifecycle", hint)])
+
+
+def _final(merges: Mapping[str, PackageMerge], key: str) -> str:
+    """The last survivor. A package with a redirect cycle was refused before."""
+    while key in merges:
+        key = merges[key].survivor
+    return key
 
 
 def _original(state: State, producer: str, key: str, *, same: bool) -> str | None:

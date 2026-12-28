@@ -36,31 +36,32 @@ archive.
 
 ### Compact keys and digest display -- `compact-keys`
 
-#### reexport-merge-proof
+#### merged-object-facts
 
-An instance that passes on an imported merge can lose the proof for its next reader.
+After a merge the next package that states a shared field fails, and until a rebuild the facts are wrong.
 
 - Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
 - Agent status: CLEAR
-- Dependencies: [Record 0169](records/0169-data-interchange-imported-object-merges.md), D-7.
-  Observed: import an own package with two organizations, each with its own LEI and the merged one
-  also naming the survivor's LEI. A snapshot of the receiver exports one different LEI on each
-  record. The next import stops with `a merge needs a shared authoritative identifier`.
-  [Record 0172](records/0172-data-interchange-shared-identifier-issuers.md), D-4: the same refusal
-  follows for a private identifier. An export states a private value as `source_qualified`, which proves
-  no merge, when an object of another issuer holds it too.
-- User-visible outcome: An instance can pass on a merge supported by the original authoritative evidence.
-- Scope boundary: Identifier evidence on exported merges. A reviewed merge without shared
-  authoritative evidence gains no invented identifier.
-- Data and artifact paths: `src/kn/interchange/export/query.py`,
-  `tests/interchange/test_package_export.py`, `tests/integration/test_package_merges.py`.
-- Execution path: Reproduce the failure through `read_snapshot` and `build_package`. Include the
-  observation carried by the merge event alongside the identifier recorded on the opposite
-  participant. Check validity and redirected ownership.
-- Acceptance gates: A full export and a delta after a merge share the proven identifier on both
-  records. A fresh receiver imports that export and resolves both IDs to the survivor, including
-  after rebuild. Check each side as original holder, a private proof with and without an object of
-  another issuer that holds the same value, and keep unrelated keys intact. `make ci` passes.
+- Dependencies: [Record 0174](records/0174-data-interchange-reexport-merge-proof.md), discovered work
+  D-1. Observed: two organizations each have a name, and a package merges them. The canonical facts
+  stay one per object, and a rebuild gives one unresolved fact on the survivor. Without the rebuild,
+  the next package with a name stops with
+  `ValueError: stored fact versions differ from the projection`. The same happens after a reviewed
+  merge. `finish_lifecycle` and `kn.identity.lifecycle.submit` change the owner of the claims and do
+  not refresh the facts.
+- User-visible outcome: The facts follow each identity change at once, and later imports succeed.
+- Scope boundary: Canonical facts after a merge, a split, a reclassification, a retirement and a
+  restoration, from a package or a review. The selection rules and the claims do not change.
+- Data and artifact paths: `src/kn/interchange/import_merges.py`,
+  `src/kn/interchange/import_execution.py`, `src/kn/identity/lifecycle.py`, `src/kn/review/facts.py`,
+  `tests/integration/test_package_merges.py`, `tests/integration/test_identity_lifecycle.py`.
+- Execution path: Add the failing import after an imported and after a reviewed merge, and compare the
+  facts with those of a rebuild. Then refresh the facts of the objects that an identity change
+  touched, in the transaction of the change, and replace the versions that the earlier owners explain.
+- Acceptance gates: After each kind of identity change the stored facts equal those of a rebuild. A
+  later package that states a field of both objects imports, for an imported and a reviewed merge. A
+  database that already holds the wrong facts is repaired by a rebuild. The work depends on the
+  touched objects, not on the whole history. `make ci` passes.
 - Documentation target: [Data interchange](current/data-interchange.md).
 
 #### own-export-after-review
@@ -69,6 +70,7 @@ An instance refuses its own full export after a person merged or split objects i
 
 - Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
 - Agent status: CLEAR
+- Requires: `merged-object-facts`
 - Dependencies: [Record 0170](records/0170-data-interchange-own-package-known-objects.md), discovered
   work D-4 and D-5. Observed: after a reviewed merge of two organizations with different LEIs, the
   export of the instance is refused with `a merge needs a shared authoritative identifier`. After a
@@ -203,7 +205,10 @@ can become two.
   discovered work D-3. Observed: an instance imports a private identifier from `hub` and then from
   another producer, under another name. It holds two organizations, also when `hub` had the object
   from that producer. An export also has to state a private value as `source_qualified` when two
-  objects hold it.
+  objects hold it. [Record 0174](records/0174-data-interchange-reexport-merge-proof.md), D-4 and
+  D-5: a private value of two issuers that proves two merges proves neither, so the whole export is
+  refused. A reader that imports a delta with a proven merge first, and then an older export in
+  which an object of another issuer states the same value as authoritative, joins all three objects.
 - User-visible outcome: An identifier keeps its issuer through any number of instances.
 - Scope boundary: An optional issuer on an identifier in the interchange contract, its export and its
   import. A package without it is read as before. The match profiles do not change.
@@ -212,10 +217,12 @@ can become two.
 - Execution path: Add the failing relay. Then add the field as an additive minor version, export the
   recorded issuer, and prefer a stated issuer on import. Decide whether a producer can state the issuer
   of another one, and what an own package from before the change repeats.
-- Acceptance gates: A relayed private identifier gives one object in each order of arrival, and equal
-  values of two issuers stay two objects in a third instance. `kn interchange diff` classifies the change
-  as additive. A repeated import adds nothing, and a rebuild, also of earlier packages, gives the same
-  objects and claims. `make ci` passes.
+- Acceptance gates: A relayed private identifier gives one object in each order of arrival, and
+  equal values of two issuers stay two objects in a third instance. An export with two merges that
+  one value of two issuers proves imports with both. A merge proven by a private value never joins
+  an object of another issuer, whichever export arrives first. `kn interchange diff` classifies the
+  change as additive. A repeated import adds nothing, and a rebuild, also of earlier packages, gives
+  the same objects and claims. `make ci` passes.
 - Documentation target: [Data interchange](current/data-interchange.md).
 
 #### package-new-object-decisions
@@ -244,6 +251,31 @@ A package stays refused when a match in it depends on an object that only the pa
   decision gives the same objects, claims and journal. `make ci` passes.
 - Documentation target: [Data interchange](current/data-interchange.md).
 
+#### delta-late-changes
+
+A delta since the last export leaves out what arrived after that export with an earlier time.
+
+- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
+- Agent status: CLEAR
+- Dependencies: [Record 0174](records/0174-data-interchange-reexport-merge-proof.md), discovered work
+  D-6. Observed: an instance exports, and then imports a package whose `as_of` is earlier than that
+  export. The package merges two objects, or brings a new object and a new value. A delta with the
+  `as_of` of the last export as its watermark has no records. The revision of an object and of a fact
+  is the time that the source states, not the time at which this instance recorded it.
+- User-visible outcome: A reader that takes each delta in turn has the same facts as from a full export.
+- Scope boundary: The selection of a delta. The times in the records, the package format and full
+  exports do not change.
+- Data and artifact paths: `src/kn/interchange/export/query.py`,
+  `src/kn/interchange/export/select.py`, `src/kn/interchange/export/claim_read.py`,
+  `tests/interchange/test_package_export.py`, `tests/integration/test_reexported_merges.py`.
+- Execution path: Add the failing delta for a late merge, a late object, a late value and a late
+  observation. Then choose a durable position for the watermark, such as the journal sequence or the
+  recording time, that a rebuild keeps, and define what a delta after a rebuild contains.
+- Acceptance gates: A full export and then each delta give a reader the objects, redirects and facts
+  of a new full export, also when packages arrive with earlier times, and after a rebuild between
+  two exports. An unchanged object stays out of a delta. `make ci` passes.
+- Documentation target: [Data interchange](current/data-interchange.md).
+
 #### compact-keys-implementation-audit
 
 Later contracts and domain pipelines will copy whichever key and digest conventions this group
@@ -251,9 +283,9 @@ leaves.
 
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
-- Requires: `reexport-merge-proof`, `own-export-after-review`, `restored-object-replay`,
+- Requires: `merged-object-facts`, `own-export-after-review`, `restored-object-replay`,
   `import-producer-correction`, `natural-key-export`, `public-identifier-spellings`,
-  `identifier-issuer-exchange`, `package-new-object-decisions`
+  `identifier-issuer-exchange`, `package-new-object-decisions`, `delta-late-changes`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Key and digest roles are verified end to end, and every finding has a

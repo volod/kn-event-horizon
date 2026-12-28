@@ -50,7 +50,7 @@ def _private(state: State, key: IdentifierKey, producer: str, objects: set[str])
     """
     held = list(_registered(state, key))
     direct = [item.issuer for item in held if item.kn_id in objects]
-    merged = [item.issuer for item in held if objects & _successors(state, item.kn_id)]
+    merged = [item.issuer for item in held if objects & later_objects(state, item.kn_id)]
     return next(iter([*direct, *merged]), producer)
 
 
@@ -60,7 +60,7 @@ def _registered(state: State, key: IdentifierKey) -> Iterator[Identifier]:
             yield payload
 
 
-def _successors(state: State, kn_id: str) -> set[str]:
+def later_objects(state: State, kn_id: str) -> set[str]:
     """Every object that an object became, one step after another."""
     found: set[str] = set()
     pending = [kn_id]

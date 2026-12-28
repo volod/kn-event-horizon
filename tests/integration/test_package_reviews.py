@@ -430,6 +430,8 @@ def test_the_commands_offer_decide_and_import(
         records = _made(PART, MPN, ORG), _maker()
         path.write_bytes(seal_package(records, CONTRACT, producer=producer, as_of=FETCHED))
 
+    # An earlier test of this process can have filled the committed database.
+    run("db", "rebuild")
     package("first-host")
     run("interchange", "import", str(path))
     package(HOST)

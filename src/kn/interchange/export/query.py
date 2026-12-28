@@ -17,8 +17,8 @@ from kn.evidence.store import evidence_tables
 from kn.identity.events import Event
 from kn.identity.store import contract as identity_contract
 from kn.interchange.claim_reference import cited
+from kn.interchange.export.identifiers import Stated, stated_identifiers
 from kn.interchange.export.model import ObjectSnapshot, Reading, Snapshot
-from kn.interchange.import_issuers import shared_private_values
 
 _LOG = logging.getLogger(__name__)
 _CHANGES = {
@@ -54,24 +54,26 @@ def assemble(
     times = {event_id: occurred for event_id, occurred, _payload in parsed}
     places = {event_id: place for place, event_id in enumerate(times)}
     recorded_attributes = _recorded(parsed, "attribute_recorded", _attribute)
-    recorded_identifiers = _recorded(parsed, "identifier_recorded", _identifier)
     table_attributes = _table_attributes(_journaled(attributes, "attribute_id", places))
-    table_identifiers = _table_identifiers(_journaled(identifiers, "identifier_id", places))
-    _qualify_shared(recorded_identifiers, table_identifiers, shared_private_values(identifiers))
     by_object: dict[str, list[Reading]] = defaultdict(list)
     for kn_id, reading in readings:
         by_object[kn_id].append(reading)
     successors: dict[str, list[str]] = defaultdict(list)
     for row in redirects:
         successors[str(row["kn_id"])].append(str(row["successor"]))
+    stated = stated_identifiers(
+        (payload for _event_id, _occurred, payload in parsed),
+        _journaled(identifiers, "identifier_id", places),
+        successors,
+        as_of=as_of,
+    )
     items = [
         _object(
             row,
             successors,
             recorded_attributes,
-            recorded_identifiers,
             table_attributes,
-            table_identifiers,
+            stated,
             times,
             by_object,
         )
@@ -114,15 +116,14 @@ def _object(
     row: Mapping[str, Any],
     successors: Mapping[str, list[str]],
     recorded_attributes: Mapping[str, dict[str, dict[str, str]]],
-    recorded_identifiers: Mapping[str, dict[tuple[str, str], dict[str, Any]]],
     table_attributes: Mapping[str, dict[str, dict[str, str]]],
-    table_identifiers: Mapping[str, dict[tuple[str, str], dict[str, Any]]],
+    stated: Mapping[str, Stated],
     times: Mapping[str, str],
     readings: Mapping[str, list[Reading]],
 ) -> ObjectSnapshot:
     kn_id = str(row["kn_id"])
     attributes = recorded_attributes.get(kn_id) or table_attributes.get(kn_id) or {}
-    identifiers = recorded_identifiers.get(kn_id) or table_identifiers.get(kn_id) or {}
+    identifiers = stated.get(kn_id, {})
     return ObjectSnapshot(
         kn_id=kn_id,
         class_id=str(row["entity_class"]),
@@ -279,34 +280,6 @@ def _attribute(payload: Mapping[str, Any]) -> tuple[str, dict[str, str]]:
     }
 
 
-def _identifier(payload: Mapping[str, Any]) -> tuple[tuple[str, str], dict[str, Any]]:
-    namespace = str(payload["namespace"])
-    native_id = str(payload["value"])
-    item: dict[str, Any] = {
-        "authority": str(payload["authority"]),
-        "namespace": namespace,
-        "native_id": native_id,
-    }
-    start = _optional_time(payload.get("valid_from"))
-    end = _optional_time(payload.get("valid_to"))
-    if start is not None:
-        item["valid_from"] = start
-    if end is not None:
-        item["valid_to"] = end
-    return (namespace, native_id), item
-
-
-def _qualify_shared(
-    recorded: Mapping[str, dict[tuple[str, str], dict[str, Any]]],
-    stored: Mapping[str, dict[tuple[str, str], dict[str, Any]]],
-    shared: frozenset[tuple[str, str]],
-) -> None:
-    """State a private value that two issuers gave to two objects as no proof of identity."""
-    for found in (*recorded.values(), *stored.values()):
-        for key in found.keys() & shared:
-            found[key]["authority"] = "source_qualified"
-
-
 def _journaled(
     rows: Sequence[Mapping[str, Any]], key: str, places: Mapping[str, int]
 ) -> list[Mapping[str, Any]]:
@@ -319,16 +292,6 @@ def _table_attributes(rows: Sequence[Mapping[str, Any]]) -> dict[str, dict[str, 
         [("", "", {**dict(row), "kind": "attribute_recorded"}) for row in rows],
         "attribute_recorded",
         _attribute,
-    )
-
-
-def _table_identifiers(
-    rows: Sequence[Mapping[str, Any]],
-) -> dict[str, dict[tuple[str, str], dict[str, Any]]]:
-    return _recorded(
-        [("", "", {**dict(row), "kind": "identifier_recorded"}) for row in rows],
-        "identifier_recorded",
-        _identifier,
     )
 
 
