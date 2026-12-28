@@ -7,8 +7,9 @@ import pytest
 from kn.engine.identities import Request, in_identity_order, named_first, with_named
 from kn.engine.references import UnknownObject
 from kn.identity.journal import Journal
-from kn.identity.matching.ingest import record
+from kn.identity.matching.ingest import record, review_event
 from kn.identity.matching.observe import Observation, Reading
+from kn.identity.matching.resolve import resolve
 from kn.identity.model import SourceKey
 from kn.identity.state import record_key
 from tests.identity.test_matching import profile
@@ -109,6 +110,22 @@ def test_a_repeated_observation_names_the_object_as_of_its_decision(tmp_path: Pa
     state = journal.state()
     assert with_named(state, PART, incoming) == named
     assert with_named(state, PART, later).attributes[0].value == survivor
+
+
+def test_a_question_that_is_asked_again_names_the_present_object(tmp_path: Path) -> None:
+    journal = Journal(tmp_path)
+    first, survivor = link(journal, MAKER), link(journal, SourceKey(source=SOURCE, key="twin"))
+    incoming = _observation("part", "maker")
+    with journal.locked() as locked:
+        named = with_named(locked.state, PART, incoming)
+        match = resolve(locked.state, PART, named).model_copy(update={"decision": "review"})
+        asked = review_event(
+            locked.head, PART, named, match, actor="fixture", evidence=archive_id("part")
+        )
+        locked.append_batch((asked,))
+    assert named.attributes[0].value == first
+    merge(journal, first, survivor)
+    assert with_named(journal.state(), PART, incoming).attributes[0].value == survivor
 
 
 def test_a_decision_that_recorded_the_stated_name_is_repeated_as_it_was(tmp_path: Path) -> None:

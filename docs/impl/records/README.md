@@ -107,5 +107,20 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0165 | `stale-plan-owner-edits` | [Stale plan owner edits](0165-inventree-exchange-stale-plan-owner-edits.md) |
 | 0166 | `unknown-package-subject` | [Unknown package subject](0166-data-interchange-unknown-package-subject.md) |
 | 0167 | `foreign-identity-attributes` | [Foreign identity attributes](0167-data-interchange-foreign-identity-attributes.md) |
+| 0168 | `refused-load-rebuild` | [Refused load rebuild](0168-data-interchange-refused-load-rebuild.md) |
+| 0169 | `imported-object-merges` | [Imported object merges](0169-data-interchange-imported-object-merges.md) |
+| 0170 | `own-package-known-objects` | [Own package known objects](0170-data-interchange-own-package-known-objects.md) |
+| 0171 | `import-producer-in-rebuild` | [Import producer in rebuild](0171-data-interchange-import-producer-in-rebuild.md) |
+| 0172 | `shared-identifier-issuers` | [Shared identifier issuers](0172-data-interchange-shared-identifier-issuers.md) |
+| 0173 | `package-identity-decisions` | [Package identity decisions](0173-data-interchange-package-identity-decisions.md) |
+| 0174 | `reexport-merge-proof` | [Reexport merge proof](0174-data-interchange-reexport-merge-proof.md) |
+| 0175 | Direct request | [Scope control and exchange scope](0175-adhoc-scope-control-and-exchange-scope.md) |
+| 0176 | `documented-limits-sweep` | [Documented limits sweep](0176-evidence-model-documented-limits-sweep.md) |
+| 0177 | Direct request | [Space portfolio and programs](0177-adhoc-space-portfolio-programs.md) |
+| 0178 | `exchange-free-coverage` | [Exchange-free coverage](0178-data-interchange-exchange-free-coverage.md) |
+| 0179 | `instance-exchange-removal` | [Instance exchange removal](0179-data-interchange-instance-exchange-removal.md) |
+| 0180 | `identity-change-effects` | [Identity change effects](0180-object-identity-identity-change-effects.md) |
+| 0181 | `retired-record-loads` | [Retired record loads](0181-ingestion-engine-retired-record-loads.md) |
+| 0182 | Direct request | [Object classes and classifications](0182-adhoc-object-classes-and-classifications.md) |
 
-Next unused sequence is `0168`.
+Next unused sequence is `0183`.

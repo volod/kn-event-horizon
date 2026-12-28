@@ -16,8 +16,8 @@ from kn.identity.calibration.pairs import latest
 from kn.identity.calibration.samples import samples_from_state
 from kn.identity.tracking.changes import prepare
 from kn.identity.tracking.delivery import Delivery, Statement
-from kn.interchange.import_values import field_version
 from kn.interchange.inventree.imports.batch import IMPORT_BATCH
+from kn.review.model import digest
 from tests.identity.tracking_fixtures import (
     PACKAGE,
     PRICE,
@@ -72,7 +72,7 @@ def test_simultaneous_unversioned_fetches_follow_journal_order(scheme: str, tmp_
 
 
 def test_a_version_named_by_a_digest_follows_journal_order(scheme: str, tmp_path: Path) -> None:
-    """The package import names each version by a digest of the producer's keys and the value."""
+    """A source can name its versions by a digest of the producer's keys and the value."""
     with keys_from(scheme):
         provenance = {
             "producer_instance_id": "producer:fixture",
@@ -84,7 +84,7 @@ def test_a_version_named_by_a_digest_follows_journal_order(scheme: str, tmp_path
             claims = MemoryClaims()
             for amount in amounts:
                 stated = price(amount)
-                version = field_version(stated, provenance)
+                version = digest({"claim": provenance, "value": amount})
                 item = fetched(scheme, amount, stated, version=version)
                 assert track(journal, claims, item)[0].outcome == "current"
             assert _chain(claims) == list(amounts)

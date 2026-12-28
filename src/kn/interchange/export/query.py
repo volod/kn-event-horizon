@@ -17,7 +17,8 @@ from kn.evidence.store import evidence_tables
 from kn.identity.events import Event
 from kn.identity.store import contract as identity_contract
 from kn.interchange.claim_reference import cited
-from kn.interchange.export.model import ObjectSnapshot, Reading, Snapshot
+from kn.interchange.export.identifiers import Stated, stated_identifiers
+from kn.interchange.export.model import ClaimOwner, ObjectSnapshot, Reading, Snapshot
 
 _LOG = logging.getLogger(__name__)
 _CHANGES = {
@@ -50,27 +51,26 @@ def assemble(
 ) -> Snapshot:
     """Objects keep the attributes recorded for that KN ID, including after a merge."""
     parsed = [_event(item) for item in events]
-    times = {event_id: occurred for event_id, occurred, _payload in parsed}
-    places = {event_id: place for place, event_id in enumerate(times)}
+    places = {event_id: place for place, (event_id, _payload) in enumerate(parsed)}
     recorded_attributes = _recorded(parsed, "attribute_recorded", _attribute)
-    recorded_identifiers = _recorded(parsed, "identifier_recorded", _identifier)
     table_attributes = _table_attributes(_journaled(attributes, "attribute_id", places))
-    table_identifiers = _table_identifiers(_journaled(identifiers, "identifier_id", places))
     by_object: dict[str, list[Reading]] = defaultdict(list)
     for kn_id, reading in readings:
         by_object[kn_id].append(reading)
     successors: dict[str, list[str]] = defaultdict(list)
     for row in redirects:
         successors[str(row["kn_id"])].append(str(row["successor"]))
+    stated = stated_identifiers(
+        (payload for _event_id, payload in parsed),
+        _journaled(identifiers, "identifier_id", places),
+    )
     items = [
         _object(
             row,
             successors,
             recorded_attributes,
-            recorded_identifiers,
             table_attributes,
-            table_identifiers,
-            times,
+            stated,
             by_object,
         )
         for row in objects
@@ -78,8 +78,13 @@ def assemble(
     return Snapshot(as_of, tuple(sorted(items, key=lambda item: (item.class_id, item.kn_id))))
 
 
-def read_snapshot(connection: Connection, audience: str) -> Snapshot:
-    """Read identity, current facts, and observation claims inside the caller's transaction."""
+def read_snapshot(
+    connection: Connection, audience: str, owner: ClaimOwner | None = None
+) -> Snapshot:
+    """Read identity, current facts, and observation claims inside the caller's transaction.
+
+    An observation keeps the subject that its claims recorded, unless `owner` names another one.
+    """
     from kn.interchange.export.claim_read import read_linked
     from kn.interchange.export.observations import linked_fields
     from kn.interchange.load import load
@@ -104,7 +109,7 @@ def read_snapshot(connection: Connection, audience: str) -> Snapshot:
         as_of=as_of,
     )
     class_of = {str(row["kn_id"]): str(row["entity_class"]) for row in objects}
-    observations, relations, omissions = read_linked(connection, contract, class_of)
+    observations, relations, omissions = read_linked(connection, contract, class_of, owner)
     return Snapshot(built.as_of, built.objects, observations, relations, omissions)
 
 
@@ -112,15 +117,13 @@ def _object(
     row: Mapping[str, Any],
     successors: Mapping[str, list[str]],
     recorded_attributes: Mapping[str, dict[str, dict[str, str]]],
-    recorded_identifiers: Mapping[str, dict[tuple[str, str], dict[str, Any]]],
     table_attributes: Mapping[str, dict[str, dict[str, str]]],
-    table_identifiers: Mapping[str, dict[tuple[str, str], dict[str, Any]]],
-    times: Mapping[str, str],
+    stated: Mapping[str, Stated],
     readings: Mapping[str, list[Reading]],
 ) -> ObjectSnapshot:
     kn_id = str(row["kn_id"])
     attributes = recorded_attributes.get(kn_id) or table_attributes.get(kn_id) or {}
-    identifiers = recorded_identifiers.get(kn_id) or table_identifiers.get(kn_id) or {}
+    identifiers = stated.get(kn_id, {})
     return ObjectSnapshot(
         kn_id=kn_id,
         class_id=str(row["entity_class"]),
@@ -129,7 +132,6 @@ def _object(
         identifiers=tuple(identifiers[key] for key in sorted(identifiers)),
         attributes=tuple(attributes[key] for key in sorted(attributes)),
         readings=tuple(sorted(readings.get(kn_id, ()), key=lambda item: item.field_id)),
-        revised_at=times.get(str(row["revision_event"])),
     )
 
 
@@ -253,12 +255,12 @@ def _validity(fact: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def _recorded(
-    events: Sequence[tuple[str, str, dict[str, Any]]],
+    events: Sequence[tuple[str, dict[str, Any]]],
     kind: str,
     convert: Any,
 ) -> dict[str, dict[Any, dict[str, Any]]]:
     found: dict[str, dict[Any, dict[str, Any]]] = defaultdict(dict)
-    for _event_id, _occurred, payload in events:
+    for _event_id, payload in events:
         if payload.get("kind") != kind:
             continue
         kn_id = str(payload["kn_id"])
@@ -277,23 +279,6 @@ def _attribute(payload: Mapping[str, Any]) -> tuple[str, dict[str, str]]:
     }
 
 
-def _identifier(payload: Mapping[str, Any]) -> tuple[tuple[str, str], dict[str, Any]]:
-    namespace = str(payload["namespace"])
-    native_id = str(payload["value"])
-    item: dict[str, Any] = {
-        "authority": str(payload["authority"]),
-        "namespace": namespace,
-        "native_id": native_id,
-    }
-    start = _optional_time(payload.get("valid_from"))
-    end = _optional_time(payload.get("valid_to"))
-    if start is not None:
-        item["valid_from"] = start
-    if end is not None:
-        item["valid_to"] = end
-    return (namespace, native_id), item
-
-
 def _journaled(
     rows: Sequence[Mapping[str, Any]], key: str, places: Mapping[str, int]
 ) -> list[Mapping[str, Any]]:
@@ -303,31 +288,20 @@ def _journaled(
 
 def _table_attributes(rows: Sequence[Mapping[str, Any]]) -> dict[str, dict[str, dict[str, str]]]:
     return _recorded(
-        [("", "", {**dict(row), "kind": "attribute_recorded"}) for row in rows],
+        [("", {**dict(row), "kind": "attribute_recorded"}) for row in rows],
         "attribute_recorded",
         _attribute,
     )
 
 
-def _table_identifiers(
-    rows: Sequence[Mapping[str, Any]],
-) -> dict[str, dict[tuple[str, str], dict[str, Any]]]:
-    return _recorded(
-        [("", "", {**dict(row), "kind": "identifier_recorded"}) for row in rows],
-        "identifier_recorded",
-        _identifier,
-    )
-
-
-def _event(item: Mapping[str, Any] | Event) -> tuple[str, str, dict[str, Any]]:
+def _event(item: Mapping[str, Any] | Event) -> tuple[str, dict[str, Any]]:
     if isinstance(item, Event):
-        occurred = item.occurred_at
-        return item.event_id, _text_time(occurred), item.payload.model_dump(mode="json")
+        return item.event_id, item.payload.model_dump(mode="json")
     document = json.loads(str(item["event_json"]))
     payload = document["payload"]
     if not isinstance(payload, dict):
         raise ValueError("identity event payload must be an object")
-    return str(item["event_id"]), _text_time(item["occurred_at"]), payload
+    return str(item["event_id"]), payload
 
 
 def _rows(connection: Connection, table: sa.Table) -> list[dict[str, Any]]:

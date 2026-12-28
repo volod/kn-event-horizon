@@ -8,7 +8,7 @@ from sqlalchemy.engine import Connection
 from kn.contracts.model import canonical
 from kn.identity import store
 from kn.identity.events import Event, event
-from kn.identity.journal import Journal, LockedJournal, new_id
+from kn.identity.journal import Journal, JournalDraft, new_id
 from kn.identity.matching.observe import Observation
 from kn.identity.matching.registry import identifiers, source_links
 from kn.identity.matching.resolve import resolve
@@ -44,60 +44,94 @@ def submit(
     *,
     actor: str,
     evidence: str,
+    reconsider: bool = False,
 ) -> Receipt:
     """Resolve and project one source observation in a caller-owned transaction."""
     return store.apply(
         connection,
         journal,
-        lambda locked: record(locked, profile, incoming, actor=actor, evidence=evidence),
+        lambda locked: record(
+            locked, profile, incoming, actor=actor, evidence=evidence, reconsider=reconsider
+        ),
     )
 
 
 def record(
-    locked: LockedJournal,
+    locked: JournalDraft,
     profile: Profile,
     incoming: Observation,
     *,
     actor: str,
     evidence: str,
+    reconsider: bool = False,
 ) -> Receipt:
-    """Record a decision and any binding under the existing identity writer lock."""
+    """Record a decision and any binding under the existing identity writer lock.
+
+    A repeated observation returns its recorded match. With `reconsider` it is resolved again, because
+    the registry can have changed since.
+    """
     entry = locked.state.requests.get(incoming.fingerprint(profile.digest))
-    if entry is not None and isinstance(saved := entry.payload, Match):
+    if entry is not None and not reconsider and isinstance(saved := entry.payload, Match):
         return _resume(locked, entry, saved, profile, incoming)
     if locked.state.pending_match() is not None:
         raise ValueError(PENDING_MATCH)
     match = resolve(locked.state, profile, incoming)
+    if match.decision == "review":
+        asked = review_event(locked.head, profile, incoming, match, actor=actor, evidence=evidence)
+        locked.append_batch((asked,))
+        assert isinstance(asked.payload, Match)
+        return Receipt(asked.event_id, asked.payload, None)
+    if match.decision == "left_out":
+        if entry is not None and entry.payload == match:
+            return Receipt(entry.event_id, match, None)
+        entry = _match_event(locked.head, incoming, match, actor=actor, evidence=evidence)
+        locked.append_batch((entry,))
+        return Receipt(entry.event_id, match, None)
     trace = match.trace
     minted = new_id(incoming.observed_at) if match.decision == "mint" else None
     target = match.selected or minted
     planned = _plan(locked.state, profile, incoming, target, minted)
     trace = trace.model_copy(update={"minted_id": minted, "followup_count": planned.count})
-    match = match.model_copy(
-        update={
-            "trace": trace,
-            "review_observation": canonical(incoming.model_dump(mode="json"))
-            if match.decision == "review"
-            else None,
-            "review_profile": canonical(profile.model_dump(mode="json"))
-            if match.decision == "review"
-            else None,
-        }
-    )
-    entry = event(
-        match,
-        previous=locked.head,
-        occurred_at=incoming.observed_at,
-        actor=actor,
-        reason=f"Identity resolution: {trace.route}",
-        evidence=evidence,
-    )
+    match = match.model_copy(update={"trace": trace})
+    entry = _match_event(locked.head, incoming, match, actor=actor, evidence=evidence)
     locked.append_batch((entry, *_effect_events(entry, match, planned)))
     return Receipt(entry.event_id, match, target)
 
 
+def review_event(
+    previous: Event | None,
+    profile: Profile,
+    incoming: Observation,
+    match: Match,
+    *,
+    actor: str,
+    evidence: str,
+) -> Event:
+    """A match for the review queue, with everything that applying its decision needs."""
+    stored = match.model_copy(
+        update={
+            "review_observation": canonical(incoming.model_dump(mode="json")),
+            "review_profile": canonical(profile.model_dump(mode="json")),
+        }
+    )
+    return _match_event(previous, incoming, stored, actor=actor, evidence=evidence)
+
+
+def _match_event(
+    previous: Event | None, incoming: Observation, match: Match, *, actor: str, evidence: str
+) -> Event:
+    return event(
+        match,
+        previous=previous,
+        occurred_at=incoming.observed_at,
+        actor=actor,
+        reason=f"Identity resolution: {match.trace.route}",
+        evidence=evidence,
+    )
+
+
 def _resume(
-    locked: LockedJournal, entry: Event, match: Match, profile: Profile, incoming: Observation
+    locked: JournalDraft, entry: Event, match: Match, profile: Profile, incoming: Observation
 ) -> Receipt:
     trace = match.trace
     target = match.selected or trace.minted_id

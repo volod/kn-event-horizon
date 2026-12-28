@@ -107,6 +107,10 @@ refuses before it commits an archive blob.
 | `skos_mismatch`, `member_json`, `member_encoding`, `member_shape` | Members that do not parse or disagree with each other. `member_shape` names the member with a missing field a page, offset, or count that is not an integer, or a capture time outside 1970-01-01 to 2149-06-06 |
 | `document_count`, `duplicate_proposal` | The document count is outside `quality.expected_volume`, or two proposals share a kind and book ID |
 
+A repeated `kn book import` reports the result that it stored in `import.json`. A file that no longer
+names its import and package is refused with `stored_result` and its path; remove the directory of that
+import to run it again.
+
 Replay and rebuild verify the retained package again. A capture whose projection no longer
 verifies fails with `E_RAW_ARCHIVE` and reason `package_projection`.
 
@@ -259,14 +263,22 @@ whole-scan import, archive verification, and unchanged retry.
 
 ## Known limitations
 
+Each entry names the open task that owns it.
+
+- The Obsidian export (`obsidian-export-core`) and the analytics marts (`space-analytics-marts`) do
+  not exist yet. Interchange packages pass the shared rights fixture. Each later export has to pass
+  it in its own suite.
+
+## Boundaries
+
+KN intends these. It refuses or reports the case, or the entry states a cost or a fact of the
+environment.
+
 - Book packages use local locations.
-- A repeated `kn book import` prints the result stored in `import.json`. If that file was edited so
-  that its `snapshot_identity` is not a full lowercase SHA-256 value, the human line stops with a
-  `ValueError` traceback after the import has finished; `--json` still prints the stored result.
-  KN writes the value only from a SHA-256 digest. A stored-result check reopens this.
 - A capture of another package version stops `kn source replay` and `kn db rebuild` with
-  `package_projection`. The [owner-approved source](#owner-approved-local-reference-source) is such
-  a capture and stays with its own checkout.
+  `package_projection`, because no code reads an earlier format. The
+  [owner-approved source](#owner-approved-local-reference-source) is such a capture and stays with
+  its own checkout.
 - A development rebuild reprojects every retained capture with the current code and reviewed
   vocabulary, as for every source. After a vocabulary change, an older capture's rebuilt
   reconciliation can classify a row differently from its live run. Its evidence IDs and proposal
@@ -276,13 +288,10 @@ whole-scan import, archive verification, and unchanged retry.
   The whole recovered book adds 12,932 evidence rows per capture.
 - Two asserted graph edges with the same subject, relation, and object refuse the package as
   `duplicate_proposal`. The pinned graph contract does not forbid them, but no fixture or recovered
-  book has one. A book-ocr package that carries one reopens this.
+  book has one.
 - The reader holds the package in memory. The whole recovered book (an 80 MiB ZIP with 3,435
   members) peaked at 410 MiB resident during `kn source run` and 415 MiB during a rebuild. A
   staged import of a later `3.0.0` package of the same book peaked at 479 MiB.
-- The Obsidian export and analytics marts do not exist yet. Interchange packages pass the shared
-  fixture. The exclusion is proven on today's rights-filtered paths and must pass again in each
-  later export's own suite.
 - Exports read a book's rights from its enabled profile. A book whose profile an export does not
   load is withheld, not shown.
 - Printed cross-references (`references.json`) stay in the package and are not imported.

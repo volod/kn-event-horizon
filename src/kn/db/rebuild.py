@@ -129,10 +129,13 @@ def _replay_reviews(
 
 
 def _replay_exchange(connection: Connection, directory: Path, *, reviews: bool) -> None:
+    from kn.interchange.inventree.moves import settle_bindings
     from kn.interchange.load import load
     from kn.interchange.sync.replay import replay_exchange
     from kn.interchange.sync.reviews import replay_conflicts
 
+    # The identity journal can hold a change whose transaction stopped before the ledger had it.
+    settle_bindings(directory, Journal(directory).state())
     replay_exchange(connection, directory, load(discover_project_root()))
     if reviews:
         replay_conflicts(connection, directory)

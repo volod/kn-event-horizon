@@ -3,8 +3,9 @@
 from datetime import datetime
 
 from kn.identity.events import Event
+from kn.identity.issuers import same_issuer
 from kn.identity.model import Identifier, Link, Merge, Reclassify, Restore, Retire, Split, Unlink
-from kn.identity.state import State
+from kn.identity.state import Holding, State
 
 
 def transition(state: State, event: Event) -> None:
@@ -81,14 +82,25 @@ def _require_authority(state: State, merge: Merge, proof: Identifier, at: dateti
     if proof.kn_id not in participants or not _authoritative_at(proof, at):
         raise ValueError("merge requires a current authoritative observation on a participant")
     (other,) = participants - {proof.kn_id}
-    if not any(
-        isinstance(known := holding.event.payload, Identifier)
-        and (known.namespace, known.value, known.issuer)
-        == (proof.namespace, proof.value, proof.issuer)
-        and _authoritative_at(known, at)
-        for holding in state.owned(other).values()
-    ):
+    held = authoritative_holder(state, proof.namespace, proof.value, proof.issuer, at)
+    if held is None or held.kn_id != other:
         raise ValueError("merge requires a shared current authoritative identifier")
+
+
+def authoritative_holder(
+    state: State, namespace: str, value: str, issuer: str, at: datetime
+) -> Holding | None:
+    """The single registered side of an authoritative merge, also during journal replay."""
+    for holding in state.identifiers(namespace, value):
+        known = holding.event.payload
+        if (
+            isinstance(known, Identifier)
+            and same_issuer(namespace, known.issuer, issuer)
+            and _authoritative_at(known, at)
+            and holding.ended_event is None
+        ):
+            return holding
+    return None
 
 
 def _authoritative_at(identifier: Identifier, at: datetime) -> bool:

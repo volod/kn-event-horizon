@@ -2,7 +2,7 @@
   "sources": [
     {
       "meta": {
-        "contract_digest": "62962b0b9108dfe587beb68aa1c495d50f36516a9aa9c81eb2f701e2fbe15ae5",
+        "contract_digest": "49b17f437d61c6d4a3b1ca9a9bbbb4e6b894543713285ede390386fb08dd77cf",
         "contract_id": "kn.core.identity"
       },
       "name": "identity",
@@ -597,6 +597,10 @@
                     "role": "logical_id"
                   },
                   {
+                    "path": "/payload/stated_class",
+                    "role": "logical_id"
+                  },
+                  {
                     "path": "/payload/successor/entity_class",
                     "role": "logical_id"
                   },
@@ -1008,7 +1012,8 @@
                 "enum": [
                   "link",
                   "review",
-                  "mint"
+                  "mint",
+                  "left_out"
                 ],
                 "fieldId": "identity.matches.decision"
               },

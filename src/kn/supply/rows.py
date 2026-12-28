@@ -11,6 +11,7 @@ from kn.evidence.records import NUMBER_INTEGER_DIGITS, NUMBER_SCALE, Record, exa
 from kn.evidence.vocabulary import AssertionType
 from kn.keys.registry import Digest
 from kn.keys.typed import EvidenceKey
+from kn.partial_dates import partial_date
 from kn.review.model import Frozen, Instant, Text
 from kn.supply.contract import supply_contract
 
@@ -20,7 +21,9 @@ Currency = Annotated[str, StringConstraints(strict=True, pattern=r"^[A-Z]{3}$")]
 Language = Annotated[
     str, StringConstraints(strict=True, pattern=r"^[a-z]{2,3}(-[A-Za-z0-9]{1,8})*$")
 ]
-PartialDate = Annotated[str, StringConstraints(strict=True, pattern=PARTIAL_DATE)]
+PartialDate = Annotated[
+    str, StringConstraints(strict=True, pattern=PARTIAL_DATE), AfterValidator(partial_date)
+]
 # Counts are stored as BIGINT, so a larger value is refused before it can fail a write.
 Count = Annotated[int, Field(ge=0, le=INTEGER_MAX, strict=True)]
 PositiveCount = Annotated[int, Field(ge=1, le=INTEGER_MAX, strict=True)]

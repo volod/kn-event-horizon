@@ -16,7 +16,7 @@ from kn.evidence.lineage import TABLE_KEYS, Row
 from kn.evidence.projection import history, subjects, successors
 from kn.evidence.ranking import Audience, Context
 from kn.evidence.records import Record
-from kn.identity.claim_placement import fragment_successor
+from kn.identity.claim_placement import claim_successor
 from kn.identity.events import event
 from kn.identity.journal import Journal
 from kn.identity.model import (
@@ -207,7 +207,7 @@ def facts(journal: Journal, claims: MemoryClaims) -> list[Record]:
     """Fact histories of every survivor subject for the internal and partner audiences."""
     state = journal.state()
     grouped, _ = subjects(
-        claims.claims.values(), state.resolve, split_owner=partial(fragment_successor, state)
+        claims.claims.values(), state.resolve, split_owner=partial(claim_successor, state)
     )
     superseded = successors(claims.claims.values())
     rows: list[Record] = []

@@ -1,15 +1,15 @@
 {
   "artifacts": {
-    "avro/human_verification_decisions.json": "76887c4ad76c628f1a29ed7653b83d9deebb9462f2fc602d8f201f592303a30d",
-    "contract.json": "38e468e0040d369efb96a917e0012c9e6bfab501a6517063118cd4c5ebd8074c",
-    "dbt/sources.yaml": "c008f0a2384ebaa0992c0b68988193352964597902b4fcbe8181afa8499f831f",
-    "docs/contract.md": "57fcf9ba3f669975913137a64aabe3415a3fbd3f2b8a974d6a1f1757daf032c6",
-    "elasticsearch/human_verification_decisions.json": "eeda70ea0dac5fbdbaa7ce8d690bfd0e00d78ac346001d001c4b0a968d1f42b2",
-    "jsonschema/human_verification_decisions.json": "8a585aee5b648b6ec3a21183a950b8a7988de472fe6d91246f0f93cae053c07e",
-    "postgresql/metadata.json": "e5b514770c66f3b47a148872e1c5abc98bc2f85d89d80191d42f2791f9ab89ea",
+    "avro/human_verification_decisions.json": "18f3cb2f6ac003d768b6c4fe0b4592382e0c960271071b14cd32e62be8bf16e6",
+    "contract.json": "e6b8897d56b9e8027ff827292676ac5a32836136994fd4315efe4b1d91e8ca03",
+    "dbt/sources.yaml": "7ac184c4f45d5aa900a9841f02f8742b2a80123adf2ded51cc56c6e16a8eef4e",
+    "docs/contract.md": "1bd350d8abfebf57c3eb6ee274c9eae59566b7a2171876e81f0e2b992595ecb1",
+    "elasticsearch/human_verification_decisions.json": "134fe2a828bbff943127baf93b0f2a20aad14dcc22ccc0b5ad0f71fd87613a80",
+    "jsonschema/human_verification_decisions.json": "459252bd5d2c560389cf200d60394bf64c18c7c91c8e5021d379f5507b511443",
+    "postgresql/metadata.json": "751cf80b1699cd52b2fa63252ab57bc56f30dbd1f3dfa706d3b4bc48b12c4c32",
     "postgresql/schema.sql": "c7947939574cd5769ce18b83f20c779e620068b0bef44afec1918ac0958bd4fc",
-    "pydantic/models.py": "e7897e40519d90a5d3fed600144717a4403bdb953b30989a9e67060f51c7ece4",
+    "pydantic/models.py": "6409966d0a8d6fc394f74eaf1e936dd0b9e43c90e4308268b33fc7f21678821e",
     "references.json": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
   },
-  "contract_digest": "8a79e1283e9c3d6457b265f55527d03ff961417578a660954de5d8bab249766f"
+  "contract_digest": "13d48492aa532b45efddbffc68f2029c5ee670a0795535053ecafa523f2925d8"
 }

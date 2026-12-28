@@ -170,32 +170,6 @@ def test_one_change_written_to_two_objects_replays(tmp_path: Path) -> None:
     assert len(projected["plans"]) == len(projected["receipts"]) == 2
 
 
-def test_a_merge_redirects_within_one_resource(tmp_path: Path) -> None:
-    session = _session(tmp_path)
-    for resource in RESOURCES:
-        session.bind(_binding(resource, "11", "a1"))
-        session.bind(_binding(resource, "12", "a2"))
-    with pytest.raises(LedgerError) as crossed:
-        session.merge(
-            _binding(RESOURCE, "11", "a1"),
-            _binding(SECOND_RESOURCE, "12", "a2"),
-            kn("a1"),
-            RECORDED,
-        )
-    assert crossed.value.rule == "duplicate_binding"
-    for resource in RESOURCES:
-        session.merge(
-            _binding(resource, "11", "a1"), _binding(resource, "12", "a2"), kn("a1"), RECORDED
-        )
-    rows = session.rows()
-    redirected = [item for item in rows.bindings if item.status == "redirected"]
-    assert {(item.resource, item.counterpart_key) for item in redirected} == {
-        (resource, "12") for resource in RESOURCES
-    }
-    assert {item.resource for item in rows.conflicts} == set(RESOURCES)
-    project(rows, load(ROOT))
-
-
 @pytest.mark.parametrize("resource", [CLASS_ID, "", "Part", "part key"])
 def test_a_resource_is_a_counterpart_name_and_not_a_class(tmp_path: Path, resource: str) -> None:
     session = _session(tmp_path)

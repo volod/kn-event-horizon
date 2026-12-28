@@ -74,8 +74,9 @@ def merge(base: Snapshot, extra: Snapshot) -> Snapshot:
 
 
 def entity_ids(connection: Connection) -> frozenset[str]:
+    """Every KN ID, also of an object that was merged or retired: a tag keeps the one it recorded."""
     table = metadata(identity_contract()).tables["identity.objects"]
-    rows = connection.execute(sa.select(table.c.kn_id).where(table.c.state == "active"))
+    rows = connection.execute(sa.select(table.c.kn_id))
     return frozenset(row[0] for row in rows)
 
 

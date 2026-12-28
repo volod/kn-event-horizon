@@ -1,5 +1,6 @@
 """Restore supported acquisition batches in the order of their loads without opening the fetch ledger."""
 
+from collections.abc import Iterable
 from pathlib import Path
 
 from sqlalchemy.engine import Connection
@@ -15,12 +16,16 @@ from kn.engine.http.profiles import read_profile
 from kn.engine.packages.bundle import PACKAGE_BATCH, PACKAGE_MIME
 from kn.engine.packages.runner import replay_package
 from kn.engine.profile import http_profile
-from kn.engine.replay_order import as_loaded, is_interchange, recorded_positions
+from kn.engine.replay_order import as_loaded, recorded_positions
 from kn.engine.snapshot import restore_snapshot
 from kn.identity.journal import Journal
 
+# The batch that held an imported interchange package. KN has no such import.
+INTERCHANGE_BATCH = "interchange"
+
 
 def replay_archive(connection: Connection, data_dir: Path, contracts: tuple[Contract, ...]) -> None:
+    """Restore supported batches. An archived interchange package stops the replay before any of them."""
     try:
         archive = Archive.configured(use_index=False)
     except ArchiveError as error:
@@ -29,15 +34,14 @@ def replay_archive(connection: Connection, data_dir: Path, contracts: tuple[Cont
         return
     if not archive.root.exists():
         return
+    captures = list(archive.iter_metadata())
+    _refuse_packages(captures)
     recorded = recorded_positions(Journal(data_dir))
     seen: set[BatchKey] = set()
-    packages: list[Metadata] = []
-    for capture in as_loaded(archive.iter_metadata(), recorded):
+    for capture in as_loaded(captures, recorded):
         key = capture.batch
         if key.batch_id == PACKAGE_BATCH and capture.mime_type == PACKAGE_MIME:
             replay_package(connection, data_dir, archive, capture)
-        elif is_interchange(capture):
-            packages.extend(_replay_packages(connection, data_dir, archive, [capture])[0])
         elif key.batch_id == "inventree-import":
             from kn.interchange.inventree.imports.runner import replay_instance
 
@@ -50,34 +54,13 @@ def replay_archive(connection: Connection, data_dir: Path, contracts: tuple[Cont
         elif _http_response(capture) and key not in seen:
             seen.add(key)
             _replay_http(connection, data_dir, contracts, archive, capture)
-    _replay_deferred(connection, data_dir, archive, packages)
 
 
-def _replay_packages(
-    connection: Connection, data_dir: Path, archive: Archive, packages: list[Metadata]
-) -> tuple[list[Metadata], int]:
-    """Replay each package once; the packages with records left out, and how many records."""
-    from kn.interchange.importer import replay_interchange
-
-    left = [replay_interchange(connection, data_dir, archive, item) for item in packages]
-    return [item for item, count in zip(packages, left, strict=True) if count], sum(left)
-
-
-def _replay_deferred(
-    connection: Connection, data_dir: Path, archive: Archive, packages: list[Metadata]
-) -> None:
-    """Replay packages again until no record waits for its predecessor.
-
-    An interrupted import that was repeated after another package has records on both sides of it.
-    Each round restores at least the next record in journal order. A round that restores none means
-    that a predecessor is not in the archive, and the rebuild is refused.
-    """
-    waiting: int | None = None
-    while packages:
-        packages, left = _replay_packages(connection, data_dir, archive, packages)
-        if waiting is not None and left >= waiting:
-            raise ArchiveError("replay_predecessor")
-        waiting = left
+def _refuse_packages(captures: Iterable[Metadata]) -> None:
+    """KN imports no interchange package, so its rows could not be restored from this archive."""
+    for capture in captures:
+        if capture.batch.batch_id == INTERCHANGE_BATCH:
+            raise ArchiveError("interchange_package", capture=capture.record_id)
 
 
 def _http_response(capture: Metadata) -> bool:

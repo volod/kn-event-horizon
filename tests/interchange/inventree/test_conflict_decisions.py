@@ -15,7 +15,7 @@ from kn.interchange.inventree.export.prepare import _last_values
 from kn.interchange.inventree.export.review import FieldHistory
 from kn.interchange.inventree.export.store import load_plan, save_plan
 from kn.interchange.ledger.keys import value_text
-from kn.review.model import Choice, Decision, Request, digest
+from kn.review.model import Choice, Decision, ItemRecord, Request, digest
 from kn.review.protocol import decide
 from tests.interchange.inventree.test_write_export import (
     _AS_OF,
@@ -80,6 +80,7 @@ class Exchange:
             at=self.at,
             origin=ORIGIN,
             record_reviews=self.opened.extend,
+            require_current=lambda: None,
         )
 
     def conflict(self) -> ReviewItem:
@@ -102,6 +103,9 @@ class Exchange:
                 kind=item.kind,
                 candidates=item.candidates,
                 selected=item.candidates[0],
+                record=ItemRecord(
+                    **{name: getattr(item, name) for name in ItemRecord.model_fields}
+                ),
             ),
             outcome=outcome,
             performed_at=self.at,

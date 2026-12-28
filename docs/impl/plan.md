@@ -27,6 +27,8 @@ chains. First release freezes this baseline and enables subsequent versioned mig
 The external interchange contract and counterpart adapters remain
 independently versioned. Object identity, interchange, and InvenTree
 compatibility are core work and come before the domain pipelines.
+No KN instance exists before the first release. Exchange between instances and compatibility with
+earlier development formats are therefore outside every required task.
 Source tasks follow the [onboarding workflow](../guide/source-onboarding.md) and the
 [TDD growth rule](../design/spec.md#ingestion-engine). Each source adds failing fixtures first, then
 general engine changes, and reruns every earlier source suite plus a rebuild from the fixture
@@ -34,167 +36,125 @@ archive.
 
 ## Implementation Tasks
 
-### Compact keys and digest display -- `compact-keys`
+### Identity changes and exchange scope -- `identity-effects`
 
-#### refused-load-rebuild
+#### public-identifier-spellings
 
-A package that is refused while it loads stays in the archive and stops every later rebuild.
+Two spellings of one public identifier give two objects without a review.
 
-- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
+- Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
 - Agent status: CLEAR
-- Dependencies: [Record 0166](records/0166-data-interchange-unknown-package-subject.md), discovered
-  work D-6. Observed: an import whose object needs an identity review, one whose KN ID has another
-  class here, and one whose merge has no shared identifier are refused with an `InterchangeError`
-  after the archive holds the package. Each rebuild then stops with the same error.
-  [Record 0167](records/0167-data-interchange-foreign-identity-attributes.md), discovered work D-3.
-  Observed: a package with two parts of one manufacturer and one part number stops with
-  `ValueError: link the record or its parent record before tracking its changes`. The archive holds the
-  package, and the journal holds a review that nothing can decide.
-- User-visible outcome: Every refused package leaves nothing behind, whatever the reason.
-- Scope boundary: Refusals of `kn interchange import` that follow from the package and the journal.
-  A failure of the database or an interruption keeps the package, because a repeated import
-  completes it. The match rules do not change.
-- Data and artifact paths: `src/kn/interchange/`, `src/kn/identity/matching/`, `tests/interchange/`,
-  `tests/integration/test_package_subjects.py`.
-- Execution path: Add a failing import and rebuild for each reason. Then resolve the identities and
-  the lifecycle of the package against the journal before the archive is written, and define what a
-  rebuild does with a package that an earlier version left.
-- Acceptance gates: For each reason the archive and the journal stay as they were, and a rebuild
-  after the refusal succeeds. Two objects of one package that match each other are refused with an
-  `InterchangeError` in the same way. A rebuild with a package that an earlier version left
-  completes and reports the package. An accepted package gives the same journal as before. `make ci`
-  passes.
-- Documentation target: [Data interchange](current/data-interchange.md).
-
-#### imported-object-merges
-
-A package that merges two objects which are distinct in the receiving instance can never be imported.
-
-- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
-- Agent status: CLEAR
-- Dependencies: [Record 0166](records/0166-data-interchange-unknown-package-subject.md), discovered
-  work D-7. Observed: the import needs an authoritative identifier that both objects hold, but the
-  registry refuses one identifier for two objects. A producer that merged two organizations exports
-  both with the shared identifier. The import into an instance with both stops with
-  `the package identity needs review`, and without stated fields with
-  `a merge needs a shared authoritative identifier`. A package of the same producer into an empty
-  instance fails too.
-- User-visible outcome: An instance that receives a merge of a producer has one object with the
-  claims of both.
-- Scope boundary: The lifecycle state `merged` in package import, for every producer. Split import
-  stays refused. A merge without a shared identifier in the package stays refused.
-- Data and artifact paths: `src/kn/interchange/import_identity.py`,
-  `src/kn/interchange/import_load.py`, `src/kn/identity/transitions.py`, `tests/interchange/`,
-  `tests/integration/`.
-- Execution path: Add failing imports of an exported merge into an empty instance and into one with
-  both objects, for both kinds of producer. Then take the proof from the package, and load the
-  shared identifier once.
-- Acceptance gates: Each import gives one active object with the claims of both, and the KN IDs of
-  the same producer stay. A repeated import adds nothing, and a rebuild gives the same objects and
-  claims. A survivor that the same package retires is merged first. `make ci` passes.
-- Documentation target: [Data interchange](current/data-interchange.md).
-
-#### own-package-known-objects
-
-An instance cannot import its own package when another source brought the objects in it.
-
-- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
-- Agent status: CLEAR
-- Dependencies: [Record 0166](records/0166-data-interchange-unknown-package-subject.md), discovered
-  work D-8. Observed: an offer arrives from another producer and gets a local KN ID. A package of
-  this instance that lists the offer under that ID with a stated field is refused with
-  `the package identity needs review`. The same package without a field is imported.
-- User-visible outcome: An instance imports its own export, and every object keeps its KN ID.
-- Scope boundary: Listed objects of the same producer that this instance knows from another source.
-  Objects of other producers and the match rules do not change.
-- Data and artifact paths: `src/kn/interchange/import_identity.py`, `tests/integration/test_package_subjects.py`.
-- Execution path: Add failing imports of an own export with and without authoritative identifiers.
-  Then link the record of the package object to the object with its KN ID before the identities
-  resolve, and settle the issuer of an identifier that another source registered.
-- Acceptance gates: A full export of an instance with objects of two sources imports into the same
-  instance without a new object. A repeated import adds nothing, and a rebuild gives the same
-  objects and claims. A KN ID of another class is still refused. `make ci` passes.
-- Documentation target: [Data interchange](current/data-interchange.md).
-
-#### import-producer-in-rebuild
-
-A rebuild changes the rights and the keys of claims that were imported with `--producer`.
-
-- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
-- Agent status: CLEAR
-- Dependencies: [Record 0166](records/0166-data-interchange-unknown-package-subject.md), discovered
-  work D-9. Observed: `kn interchange import --producer other-host` of a package of `other-host`
-  keeps the licence `CC0-1.0`. A rebuild with `KN_INSTANCE_ID=local` reads the package as one of
-  another producer: the four claims get the rights `owner_private` and other keys, and the facts
-  change with them.
-  [Record 0167](records/0167-data-interchange-foreign-identity-attributes.md), discovered work D-4.
-  Observed: an own package whose field names an object of this instance that it does not list imports.
-  After a change of `KN_INSTANCE_ID` the rebuild stops with
-  `name an object of this package or of an earlier import`.
-- User-visible outcome: A rebuild gives the claims of each import, whatever instance ID the
-  environment has.
-- Scope boundary: The local producer of an import and of its replay. The command line and the
-  package format do not change.
-- Data and artifact paths: `src/kn/interchange/importer.py`, `src/kn/interchange/import_model.py`, `tests/integration/test_package_subjects.py`.
-- Execution path: Add a failing rebuild after an import with the flag, and one after a change of
-  `KN_INSTANCE_ID`. Then keep with the import whether its producer was the local one, and read that
-  in the replay. Define the result for earlier imports, which did not keep it.
-- Acceptance gates: The claims, facts and journal are the same after a rebuild in both cases, also for
-  an own package whose field names an object that it does not list. An
-  earlier import rebuilds as before. `make ci` passes.
-- Documentation target: [Data interchange](current/data-interchange.md).
-
-#### shared-identifier-issuers
-
-An instance cannot import an organization of another producer when it knows the same LEI from a
-different source.
-
-- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
-- Agent status: CLEAR
-- Dependencies: [Record 0167](records/0167-data-interchange-foreign-identity-attributes.md), discovered
-  work D-2. Observed: two producers each export an organization with one LEI. The second import is
-  refused with `the package identity needs review`. `identity_observation` in
-  `src/kn/interchange/import_identity.py` takes the producer of the package as the issuer of the
-  identifier, and the registry refuses one identifier with two issuers.
-- User-visible outcome: Two sources that state one authoritative identifier give one object.
-- Scope boundary: The issuer of an authoritative identifier in package import. An identifier whose
-  namespace is private to its producer never links objects of two producers. The match profiles do not
+- Discovered in: [Record 0172](records/0172-data-interchange-shared-identifier-issuers.md), D-2
+- Dependencies: Observed: one source states an LEI, and another states it in lower case with another
+  name. KN then holds two organizations, because values compare as exact text. The same holds for
+  `organization.lei` beside `lei`, and for one GTIN with 13 and with 14 digits.
+- User-visible outcome: One LEI or GTIN gives one object, however a source writes it.
+- Scope boundary: The public namespaces of `src/kn/identity/issuers.py` and their names, in ordinary
+  sources and the InvenTree import. Private namespaces keep exact values. The match profiles do not
   change.
-- Data and artifact paths: `src/kn/interchange/import_identity.py`, `src/kn/identity/matching/`,
-  `tests/interchange/`, `tests/integration/test_foreign_identities.py`.
-- Execution path: Add a failing import of one LEI from two producers, and from a local source and a
-  producer. Then define which namespaces have an issuer of their own, and define the result for
-  identifiers that the journal already holds with a producer as the issuer.
-- Acceptance gates: In each order of arrival the organization and its parts get one KN ID. Equal
-  values in a private namespace of two producers stay two objects. A repeated import adds nothing, and
-  a rebuild, also of an earlier journal, gives the same objects and claims. `make ci` passes.
-- Documentation target: [Data interchange](current/data-interchange.md).
+- Data and artifact paths: `src/kn/identity/issuers.py`, `src/kn/identity/matching/`,
+  `src/kn/identity/calibration/pairs.py`, `tests/identity/test_issuers.py`,
+  `tests/integration/test_identity_resolution.py`.
+- Execution path: Add the failing loads. Then give each public namespace one name and one normal form,
+  reuse the normalizers of the match profiles, and define the result for a malformed value. Earlier
+  local journals are rebuilt from the sources, not converted.
+- Acceptance gates: Each pair of spellings gives one KN ID in each order of arrival. A malformed value
+  links nothing and is reported. A repeated load adds nothing, and a rebuild gives the same objects
+  and claims. `make ci` passes.
+- Documentation target: [Object identity](current/object-identity.md).
 
-#### package-identity-decisions
+#### natural-key-export
 
-A package with a part that matches a local one is refused, and a person has no way to confirm the
-match.
+`kn interchange export` fails after an InvenTree read import.
 
 - Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
 - Agent status: CLEAR
-- Requires: `refused-load-rebuild`
-- Dependencies: [Record 0167](records/0167-data-interchange-foreign-identity-attributes.md), discovered
-  work D-1. Observed: a local part exists, and a package of another producer brings the same part. The
-  supplied profiles are uncalibrated, so the match needs a review and the import is refused with
-  `the package identity needs review`. The refusal records no review item, and `kn identity` has no
-  command that links a source record to an object.
-- User-visible outcome: A person confirms or rejects the match once, and the package then imports.
-- Scope boundary: Identity reviews of package import. The match profiles, their thresholds and the
-  package format do not change. No match is accepted without a person.
-- Data and artifact paths: `src/kn/interchange/`, `src/kn/review/`, `tests/interchange/`,
-  `tests/integration/test_foreign_identities.py`.
-- Execution path: Add a failing import, decision and repeated import with the supplied profiles. Then
-  offer the candidates of the refused package for a decision, as the InvenTree read import does,
-  without leaving a package that stops a rebuild.
-- Acceptance gates: With the supplied profiles, an accepted match gives the part one KN ID and a
-  rejected one gives it a new KN ID. A repeated import adds nothing, and a rebuild gives the same
-  objects and claims. Before the decision a rebuild succeeds. `make ci` passes.
+- Discovered in: [Record 0172](records/0172-data-interchange-shared-identifier-issuers.md), D-1
+- Dependencies: Observed with the scripted instance: the export stops with `E_CONTRACT`,
+  `$/identifiers/0/namespace: schema: use the required pattern`. The import registers natural keys
+  under namespaces such as `part.mpn`, with a KN ID in the value, and the contract allows no dot in
+  a namespace. The snapshot that the InvenTree plan reads is not affected. The export also merges
+  the records that state one substitute field by field, so a relation can show the kind of one
+  source beside the declarer of another
+  ([record 0176](records/0176-evidence-model-documented-limits-sweep.md), L-19).
+- User-visible outcome: KN exports the objects that an InvenTree import identified.
+- Scope boundary: Identifiers that the contract cannot carry or that hold a KN ID. The natural keys and
+  the matching of the InvenTree import do not change.
+- Data and artifact paths: `src/kn/interchange/export/identifiers.py`,
+  `src/kn/interchange/export/query.py`, `tests/interchange/test_package_export.py`,
+  `tests/integration/test_inventree_matching.py`.
+- Execution path: Add the failing export after a scripted read import. Then leave out and count such
+  a key, or give it a form that the contract carries.
+- Acceptance gates: The kind and the declarer of a relation come from one source record. The export
+  succeeds and validates, and holds each object with its fields. No identifier in it contains a KN
+  ID. The manifest or the log tells what was left out. `tests/integration/test_integrity_history.py`
+  exports its whole snapshot, with the identifiers that it removes now. `make ci` and
+  `make test-history` pass.
 - Documentation target: [Data interchange](current/data-interchange.md).
+
+#### object-entity-classes
+
+An object can have only one entity class, so a record that states another one gives a second object,
+a review or a record that stays out.
+
+- Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
+- Agent status: CLEAR
+- Dependencies: The owner decided it in
+  [record 0182](records/0182-adhoc-object-classes-and-classifications.md). Observed: `identity.objects`
+  holds one `entity_class`, and a reclassification retires the object and mints a successor. A record
+  of a mismatched class goes to review, or stays out as `object_reclassified` with an `identity_drift`
+  item.
+- User-visible outcome: One object has every class that its sources state, under one KN ID, and a later
+  record of a reclassified object loads.
+- Scope boundary: The entity class, routing and reclassification rules of the
+  [specification](../design/spec.md#object-identity): the one-to-many relation, the rules for merge,
+  split and bindings, and disjoint classes. Remove the successor of a reclassification, the
+  `reclassified` route, `object_reclassified` and the queue item of `kn.review.left_out`. Records of
+  retired objects still stay out. Classifications belong to `object-classifications`.
+- Data and artifact paths: `src/kn/contracts/resources/identity/`, `src/kn/identity/`,
+  `src/kn/engine/`, `src/kn/review/`, `src/kn/semantic/`, `src/kn/interchange/`,
+  `contracts/interchange/`, `tests/identity/`, `tests/engine/`, `tests/integration/`.
+- Execution path: Add the failing cases first: a record of a second class with a shared identifier, and
+  one after a reclassification. Then change the event and the table, the matcher, the effects of a
+  change, and the readers of the one class. Rebuild the local data after the owner confirms it.
+- Acceptance gates: One object gets three classes from three sources in every order of arrival, with
+  equal results. A record that states an ended class loads without a review, for an ordinary source
+  and for InvenTree. A scored match never links across classes. A record of a disjoint class goes to
+  review, and a merge of disjoint classes is refused. A merge keeps the classes of both objects, and
+  a split gives each successor those of its links. Each class has its own binding, and closes only
+  that one when it ends. The effects table has a passing cell for each entry. A class from a new
+  ontology row loads without a code change. A rebuild gives the same objects, classes, claims, facts
+  and journal. `make ci`, `make ci-local` and `make test-inventree` pass.
+- Documentation target: [Object identity](current/object-identity.md).
+
+#### identity-effects-implementation-audit
+
+Every domain pipeline writes facts through these identity rules, so an effect that is missing here
+damages data in all of them.
+
+- Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
+- Agent status: CLEAR
+- Requires: `public-identifier-spellings`, `natural-key-export`, `object-entity-classes`
+- Dependencies: The accepted task records of the group and the [implementation
+  audit](../guide/planning-workflow.md#implementation-audits) checks.
+- User-visible outcome: Identity changes are safe on every path in use, and every finding has a
+  disposition.
+- Scope boundary: The paths in use before the first release: ordinary sources, the InvenTree exchange,
+  reviews, the full export and a rebuild. Fixes only; new behavior becomes plan tasks.
+- Data and artifact paths: `src/kn/identity/`, `src/kn/engine/`, `src/kn/review/`,
+  `src/kn/interchange/`, `tests/`, `docs/impl/plan.md` and the task record.
+- Execution path: Rerun the group's acceptance commands. Compare the table of effects in the
+  specification with the code, and plant a missing effect in one cell of each row. Search for
+  code that nothing reaches since the removal, and start with the inputs that only tests give:
+  `Observation.aliases`, `Reading.named` and `ObjectRef`
+  ([record 0181](records/0181-ingestion-engine-retired-record-loads.md), D-11). Remove each one, or
+  name the open task that gives it a producer. Then complete the six checks.
+- Acceptance gates: Every group gate reproduces, and each planted defect fails a test. Every finding
+  has a severity, evidence, a root cause and a disposition, no `blocker` is accepted, and every fix
+  starts from a failing regression test. `make ci` and `make ci-release` pass.
+- Documentation target: [Object identity](current/object-identity.md).
+
+### Compact keys and digest display -- `compact-keys`
 
 #### compact-keys-implementation-audit
 
@@ -203,8 +163,7 @@ leaves.
 
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
-- Requires: `refused-load-rebuild`, `imported-object-merges`, `own-package-known-objects`,
-  `import-producer-in-rebuild`, `shared-identifier-issuers`, `package-identity-decisions`
+- Requires: `identity-effects-implementation-audit`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Key and digest roles are verified end to end, and every finding has a
@@ -234,6 +193,196 @@ leaves.
   Every finding has a severity, evidence and a disposition, no `blocker` is accepted, and every fix
   starts from a failing regression test. `make ci` and `make ci-release` pass.
 - Documentation target: [Data contracts](current/data-contracts.md).
+
+### Documented limitations -- `documented-limits`
+
+#### late-version-claims
+
+A value that only an older version of a source record states never reaches the object when that
+version arrives late.
+
+- Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
+- Agent status: CLEAR
+- Requires: `identity-effects-implementation-audit`
+- Discovered in: [Record 0176](records/0176-evidence-model-documented-limits-sweep.md), L-86 and L-26
+- Dependencies: The owner decided the rule, and the specification holds it. Observed:
+  `kn.identity.tracking.changes` stores a late version as history without a change set. Its fields
+  get no claim, also when no newer version states them, so two arrival orders of the same deliveries
+  give different objects.
+- User-visible outcome: The current values of an object do not depend on the order in which the
+  versions of its source records arrive.
+- Scope boundary: Fields that no newer version of the record stated or emptied. The late version
+  does not become current, and it changes no field that a newer one has. Selection rules do not
+  change.
+- Data and artifact paths: `src/kn/identity/tracking/`, `src/kn/engine/loader.py`,
+  `src/kn/evidence/`, `tests/identity/test_tracking.py`, `tests/integration/`.
+- Execution path: Add the failing case for every order of three partial versions, also with an emptied
+  field and a merged object. Then give a late version a change set for the fields that are still
+  open, with its own times.
+- Acceptance gates: Every order of the same versions gives the same current claims and facts. A field
+  that a newer version emptied stays empty. A repeated late delivery adds nothing. Two rebuilds give
+  identical claims, facts and journal. `make ci` passes.
+- Documentation target: [Object identity](current/object-identity.md).
+
+#### database-role-separation
+
+Every `kn` command connects as the database superuser, so the loader and reader roles protect
+nothing outside the tests.
+
+- Serves: `runtime-platform` -- [Runtime platform](../design/spec.md#runtime-platform)
+- Agent status: CLEAR
+- Discovered in: [Record 0176](records/0176-evidence-model-documented-limits-sweep.md), L-35, L-120
+  and L-124
+- Dependencies: Observed: `kn_load_env` in `scripts/shared/common.sh` puts the superuser into
+  `KN_DATABASE_URL`, and no role can log in. The loader role holds `UPDATE` and `DELETE` on
+  `evidence.claims`, which no writer changes. The bootstrap grants what it declares and leaves an extra
+  table grant or role membership in place, and `make db-verify` does not report the membership.
+- User-visible outcome: A command can do in the database only what its work needs, and extra rights are
+  removed or reported.
+- Scope boundary: Login roles for administration, loading and reading, their secrets, the grants of
+  append-only tables, and the convergence and check of grants and memberships. Dashboard and proxy users
+  belong to `reverse-proxy-auth`. No row-level security.
+- Data and artifact paths: `src/kn/db/platform.py`, `src/kn/db/verification.py`,
+  `src/kn/db/connection.py`, `scripts/shared/`, `tests/integration/test_roles.py`.
+- Execution path: Start with failing tests: a load that tries DDL, a loader that updates a claim, and
+  a planted grant and membership. Declare for each table whether rows can change. Then connect each
+  command with the role of its work, and keep the superuser for bootstrap and rebuild.
+- Acceptance gates: An ordinary load, a review and a read run without the superuser. The loader
+  cannot run DDL or change a stored claim, and the reader cannot write. A planted grant and a
+  planted membership are removed or fail `make db-verify`. No secret appears in a log or a URL.
+  `make ci` and `make ci-local` pass.
+- Documentation target: [Runtime platform](current/runtime-platform.md).
+
+#### stored-value-guards
+
+PostgreSQL and the generated models accept some values that the typed writers refuse, so a second
+writer could store them unnoticed.
+
+- Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
+- Agent status: CLEAR
+- Discovered in: [Record 0176](records/0176-evidence-model-documented-limits-sweep.md), L-109, L-112
+  and L-132
+- Dependencies: Observed: the check of a partial date tests only its shape, so SQL can store
+  `2026-13`, which the typed values refuse. The assertion type of `trade_declarations`,
+  `compliance_declarations`, `lifecycle_declarations` and `organization_control` has no check. A timestamp
+  below a microsecond loses digits in a source package and in a generated row model, while the JSON
+  Schema of the field refuses it.
+- User-visible outcome: One value is accepted or refused in the same way by the typed rows, the
+  generated models and the database.
+- Scope boundary: Partial dates, the assertion types of declarations, and timestamp precision. The checks
+  come from the contracts. No check is written by hand for one table.
+- Data and artifact paths: `src/kn/contracts/`, `contracts/core/`, `generated/`, `src/kn/supply/`,
+  `tests/contracts/`, `tests/integration/`.
+- Execution path: Add one table of values and layers as a failing test. Then derive each check from the
+  contract, with `kn.partial_dates` as the rule for dates, and regenerate the artifacts.
+- Acceptance gates: Every layer gives the same answer for each value of the table, also for 29
+  February, year 0000 and seven fraction digits. No timestamp loses a digit without an error. The generated
+  artifacts match the contracts, and two rebuilds are identical. `make ci` and `make ci-local` pass.
+- Documentation target: [Data contracts](current/data-contracts.md).
+
+#### inventree-read-corrections
+
+Three cases let the InvenTree read import miss an owner's edit, store a wrong time or repeat work
+without end.
+
+- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
+- Agent status: CLEAR
+- Discovered in: [Record 0176](records/0176-evidence-model-documented-limits-sweep.md), L-55, L-61
+  and L-66
+- Dependencies: Observed:
+  - A field that KN keeps in the metadata of an object, such as `part.description_long`, is not in a
+    list answer. An owner edit is seen only when KN's own value changes.
+  - `updated_at` in `imports/pages.py` reads the time of the server as UTC. An instance in another zone
+    gets wrong event times, and an hour that a clock change repeats can hide a change.
+  - While one object waits for review, each run ends `partial`, loads every record again and adds
+    sightings and match records to the identity journal.
+- User-visible outcome: The import sees every owner edit within a stated time, stores right times,
+  and a repeated run without a change adds nothing.
+- Scope boundary: The read import. The request budget stays, and list reads stay the main path. An audit
+  cursor belongs to `inventree-change-feed`.
+- Data and artifact paths: `src/kn/interchange/inventree/imports/`,
+  `src/kn/sources/config/crawler.schema.json`, `tests/interchange/inventree/`,
+  `tests/integration/test_inventree_import.py`.
+- Execution path: Add the three failing cases with the scripted instance. Read metadata of bound
+  objects in a rotation within the budget, take the time zone from the reviewed profile and refuse a
+  profile without one, and compare a partial run with the last loaded content.
+- Acceptance gates: An edited metadata field is imported after at most the stated number of runs. An
+  instance in `Europe/Kyiv` gives right UTC times, and a change in the repeated hour is read. A second
+  partial run without a change appends no event, and a decided review still loads. A rebuild gives the
+  same data. `make ci` and `make test-inventree` pass.
+- Documentation target: [InvenTree exchange](current/inventree-exchange.md).
+
+#### documented-limits-implementation-audit
+
+A defect that was sorted as a boundary would disappear from the plan for good.
+
+- Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
+- Agent status: CLEAR
+- Requires: `late-version-claims`, `database-role-separation`, `stored-value-guards`,
+  `inventree-read-corrections`
+- Dependencies: The accepted task records of the group and the [implementation
+  audit](../guide/planning-workflow.md#implementation-audits) checks.
+- User-visible outcome: The pages hold no hidden defect.
+- Scope boundary: The results of
+  [record 0176](records/0176-evidence-model-documented-limits-sweep.md) and the bugfix tasks of this
+  group. Fixes only; new behavior becomes plan tasks.
+- Data and artifact paths: `docs/impl/current/`, `docs/impl/plan.md`, the fixed modules, `tests/`, and
+  the task record.
+- Execution path: Rerun the group's acceptance commands. Try to produce a wrong result or lost data from
+  each limit in a `Boundaries` section. Then complete the six checks.
+- Acceptance gates: No boundary gives a wrong result or loses data without a refusal or a report. Every
+  finding has a severity, evidence and a disposition, no `blocker` is accepted, and every fix starts
+  from a failing regression test. `make ci` and `make ci-release` pass.
+- Documentation target: [Current-state areas](current.md#areas).
+
+### Canonical space rows -- `space-rows`
+
+#### space-row-writer
+
+The canonical space tables have typed rows and fixtures, but no production writer fills them, and every
+space source needs one.
+
+- Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
+- Agent status: CLEAR
+- Discovered in: [Record 0177](records/0177-adhoc-space-portfolio-programs.md), D-1
+- Dependencies: The typed rows and `kn.domains.space.store.write`. Observed: the engine stores claims
+  only, and the [space page](current/space-domain.md) states that no source loader or fact projection
+  writes canonical space rows.
+- User-visible outcome: Objects and observations of a mapped space source are in the `space` tables with
+  their evidence.
+- Scope boundary: One writer for every registered space table, driven by the table specs: object and
+  set rows project the selected facts, and observation rows come from their claims. A table added
+  later needs no writer change. No source parser.
+- Data and artifact paths: `src/kn/domains/space/`, `src/kn/engine/`, `tests/domains/space/`,
+  `tests/integration/test_space_model.py`.
+- Execution path: Start from a synthetic curated source that states every table kind. Add the failing
+  load, correction and rebuild, then the writer in the transaction of the batch.
+- Acceptance gates: The synthetic source fills each table kind. A repeated load adds nothing. Observation
+  keys are deterministic. A changed fact updates its projection and a new reading adds a row. A merge
+  moves the rows of an object. A withdrawn claim leaves no current row. A rebuild gives identical rows.
+  `make ci` and `make ci-local` pass.
+- Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
+
+#### space-rows-implementation-audit
+
+Every space source and program record goes through this writer, so its errors would repeat in each.
+
+- Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
+- Agent status: CLEAR
+- Requires: `space-row-writer`
+- Dependencies: The accepted task records of the group and the [implementation
+  audit](../guide/planning-workflow.md#implementation-audits) checks.
+- User-visible outcome: Space sources build on a verified writer with known limitations.
+- Scope boundary: Focus: projections and observations, corrections, merges and splits, withdrawal,
+  interrupted batches and rebuild order. Fixes only; new behavior becomes plan tasks.
+- Data and artifact paths: `src/kn/domains/space/`, `src/kn/engine/`, `tests/`, `docs/impl/plan.md`,
+  and the task record.
+- Execution path: Rerun the group's acceptance commands, then work through the audit checks.
+  Interrupt a batch between claims and rows, and replay a late correction.
+- Acceptance gates: Claims and rows never disagree after a retry or a rebuild. Every finding has a
+  severity, evidence, and a disposition, no `blocker` is accepted, and every fix starts from a failing
+  regression test. `make ci` passes with the scheduled tasks in the plan.
+- Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
 
 ### Space collection and replay -- `space-elt`
 
@@ -280,7 +429,7 @@ Catalog identity and constellation snapshots start from CelesTrak GP data.
 
 - Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
 - Agent status: CLEAR
-- Requires: `authorize-space-source-sampling`
+- Requires: `authorize-space-source-sampling`, `space-rows-implementation-audit`
 - Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: Sampling authorization with a request budget. The CelesTrak usage policy.
 - User-visible outcome: Selected constellation groups load as orbital element sets, spacecraft
@@ -305,7 +454,7 @@ Launch events, vehicles, providers, and pads come from Launch Library 2.
 
 - Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
 - Agent status: CLEAR
-- Requires: `authorize-space-source-sampling`
+- Requires: `authorize-space-source-sampling`, `space-rows-implementation-audit`
 - Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: Sampling authorization covering Launch Library 2. Its current rate limits and API
   version.
@@ -350,7 +499,7 @@ Analysts want issued space weather conditions next to the satellite systems they
 
 - Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
 - Agent status: CLEAR
-- Requires: `authorize-space-source-sampling`
+- Requires: `authorize-space-source-sampling`, `space-rows-implementation-audit`
 - Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: Sampling authorization with a request budget for the NOAA Space Weather Prediction
   Center products.
@@ -397,7 +546,7 @@ Service, tariff, and coverage facts need cited operator evidence.
 
 - Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
 - Agent status: CLEAR
-- Requires: `authorize-space-source-sampling`
+- Requires: `authorize-space-source-sampling`, `space-rows-implementation-audit`
 - Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: Sampling authorization covering cited-page capture. A curator for at least two
   providers.
@@ -663,19 +812,137 @@ organization instead of minting a second one, or every part it sells becomes a s
   organization as a review candidate. Today such a name mints a new organization, and the parts it
   names become new manufacturer parts.
 - Scope boundary: A versioned `legal-name-v2` normalizer with the legal forms of the studied
-  manufacturers' jurisdictions, alias and brand values as organization blocking keys, and a
-  profile version bump. Names still never link automatically, and recorded matches keep verifying
-  under their own profile version. No learned matcher. Match weights stay at the declared
-  profile values; the first calibration run left every class review-only
+  manufacturers' jurisdictions, also as a prefix such as the Ukrainian abbreviation for a limited
+  liability company ([record 0176](records/0176-evidence-model-documented-limits-sweep.md), L-84),
+  alias and brand values as organization blocking keys, and a profile version bump. Names still
+  never link automatically, and recorded matches keep verifying under their own profile version. No
+  learned matcher. Match weights stay at the declared profile values; the first calibration run left
+  every class review-only
   ([record 0117](records/0117-object-identity-identity-match-calibration.md)).
 - Data and artifact paths: `src/kn/identity/matching/`,
   `contracts/core/identity/match-profiles/organization.json`, `tests/identity/`, `tests/supply/`.
 - Execution path: Write failing fixtures from the manufacturer spellings in the matrix channels,
   then the normalizer and the alias blocking.
-- Acceptance gates: Both STMicroelectronics spellings and a reviewed alias reach one organization as
-  a review candidate, and another organization's name still mints. A match recorded under the
-  earlier profile still verifies. `make ci` passes.
+- Acceptance gates: A Ukrainian company with and without its leading form, both STMicroelectronics
+  spellings and a reviewed alias reach one organization as a review candidate, and another
+  organization's name still mints. A match recorded under the earlier profile still verifies.
+  `make ci` passes.
 - Documentation target: [Object identity](current/object-identity.md).
+
+#### engine-identity-decisions
+
+One record that needs an identity review blocks its whole batch, and nobody can decide it.
+
+- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
+- Agent status: CLEAR
+- Discovered in: [Record 0173](records/0173-data-interchange-package-identity-decisions.md), D-3
+- Dependencies: The [engine limits](current/ingestion-engine.md#known-limitations). Observed in
+  [record 0175](records/0175-adhoc-scope-control-and-exchange-scope.md): `load_records` refuses the
+  batch with `integrity_lost` before it journals an identity. The refusal carries its matches as
+  `ReviewNeeded.reviews`, but no run of the engine offers them. The supplied profiles are
+  uncalibrated, so each scored match of an HTTP, curated or prefetched source ends like this.
+  A record in review registers no key, so a later record with the same key can mint a duplicate in the
+  meantime ([record 0176](records/0176-evidence-model-documented-limits-sweep.md), L-92).
+- User-visible outcome: A blocked batch shows its matches in `kn review list`, and it loads after the
+  decisions.
+- Scope boundary: Mapped sources of the engine. The InvenTree import has its own rules. The match
+  profiles do not change. No match is accepted without a person.
+- Data and artifact paths: `src/kn/engine/`, `src/kn/review/identity.py`, `tests/engine/`.
+- Execution path: Add a failing blocked batch, decision and repeated run. Then offer the reviews with
+  `kn.engine.identity_reviews.offer`, and decide whether a rejection gives the record an object of its
+  own.
+- Acceptance gates: An accepted match gives one KN ID and a rejected one a new one. A second blocked
+  run asks nothing new. Two records that share a key never give two objects while one waits for
+  review, in either order. A repeated run adds nothing, and a rebuild before and after the decision
+  succeeds with the same journal. `make ci` passes.
+- Documentation target: [Ingestion engine](current/ingestion-engine.md).
+
+#### inventree-rejected-matches
+
+An InvenTree object stays out of every import after a person rejects its match.
+
+- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
+- Agent status: CLEAR
+- Requires: `engine-identity-decisions`
+- Discovered in: [Record 0173](records/0173-data-interchange-package-identity-decisions.md), D-2
+- Dependencies: Observed with the scripted instance: a company matches a local organization
+  by name, and the match is rejected. Two more imports end `partial` with `identity_review` 1,
+  `reference_unresolved` 4 and `subject_unresolved` 5. The queue shows the item as rejected, so
+  nothing asks again.
+- User-visible outcome: A rejected match gives the InvenTree object a KN ID of its own, and what belongs
+  to it imports.
+- Scope boundary: Scored matches of the read import. Conflicts of a known object, bindings and the match
+  profiles do not change.
+- Data and artifact paths: `src/kn/interchange/inventree/imports/identify.py`,
+  `src/kn/review/identity.py`, `tests/integration/test_inventree_matching.py`.
+- Execution path: Add the failing import after a rejection. Then reuse the rule that
+  `engine-identity-decisions` settles for a rejected match.
+- Acceptance gates: The company gets a new KN ID and the next import is complete. A repeated import adds
+  nothing, and a rebuild gives the same objects, claims and journal.
+  `make ci` passes.
+- Documentation target: [InvenTree exchange](current/inventree-exchange.md).
+
+#### object-classifications
+
+An organization can hold only five supply roles, so KN cannot say that one legal entity is also a
+publisher or a finance company.
+
+- Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
+- Agent status: CLEAR
+- Discovered in: [Record 0181](records/0181-ingestion-engine-retired-record-loads.md), D-1
+- Dependencies: The owner asked for it. Observed: `organization.role` already holds several
+  values for one object, but `kn.supply.objects.Role` and the interchange contract fix them to
+  `manufacturer`, `brand_owner`, `distributor`, `authorized_reseller` and `contract_manufacturer`.
+  `space.organization_role` has a list of its own. No production writer fills either table. Entity
+  tags already give any object several concepts with evidence and validity.
+- User-visible outcome: One object shows all that it is from every point of view, each with its source
+  and validity, and a new kind of classification needs only vocabulary rows.
+- Scope boundary: The [classification rule](../design/spec.md#object-identity): entity tags are the one
+  relation from an object to any number of classifications, for all domains. One open role scheme
+  replaces both fixed lists, and the two role tables are removed. Sources, curated files and the
+  InvenTree import write the tags. The entity classes belong to `object-entity-classes`.
+- Data and artifact paths: `src/kn/supply/objects.py`, `src/kn/semantic/`, `src/kn/engine/`,
+  `src/kn/domains/space/`, `src/kn/contracts/resources/`, `contracts/interchange/`,
+  `interchange/inventree/profiles/`, `tests/supply/`, `tests/integration/`.
+- Execution path: Add the failing load of one organization that three sources describe as a manufacturer,
+  a publisher and a finance company. Then write the tags, replace the fixed lists by the scheme, and
+  rebuild the local data after the owner confirms it.
+- Acceptance gates: The organization keeps one KN ID and shows the three roles, each with its evidence.
+  A source that stops or withdraws one role changes only that role. An unknown role is reported and
+  creates no term. A new role and a second scheme load from fixture rows without a code or contract
+  change. A merge keeps the roles of both objects once. InvenTree still maps the two company
+  flags and reports the roles that it cannot hold. A rebuild gives the same rows. `make ci` and
+  `make ci-local` pass.
+- Documentation target: [Object identity](current/object-identity.md).
+
+#### supply-row-writer
+
+The `supply` tables have typed rows and fixtures, but no production writer fills them, and no task did.
+
+- Serves: `part-supply-model` -- [Part and supply model](../design/spec.md#part-and-supply-model)
+- Agent status: CLEAR
+- Discovered in: [Record 0176](records/0176-evidence-model-documented-limits-sweep.md), L-101, L-105
+  and L-107
+- Requires: `object-classifications`
+- Dependencies: The typed rows and `kn.supply.store.write`. Observed: the engine and the InvenTree
+  import store claims only. A supply row names no predecessor, so a curated correction with the time
+  of the row that it corrects stays a `conflict`. No rule says which kind of value a condition name
+  takes, so two parameters can use one name for a token and for a quantity.
+- User-visible outcome: Parts, offers, prices, stock and declarations of a mapped source are in the `supply`
+  tables with their evidence, and a correction replaces the row that it names.
+- Scope boundary: One writer from mapped claims and curated files to the existing rows, the link of a
+  correction to its row, and the value kind of a condition name. Decide first whether each table is a
+  projection of claims or a store of its own, and write the rule into the specification. No vendor
+  code and no new classes.
+- Data and artifact paths: `docs/design/spec.md`, `src/kn/supply/`, `src/kn/engine/`,
+  `contracts/core/`, `tests/supply/`, `tests/integration/test_supply.py`.
+- Execution path: Start from a synthetic source whose matrix channel states every row class. Add the
+  failing load, correction and rebuild, then the writer in the transaction of the batch.
+- Acceptance gates: The synthetic source fills every row class that its channel maps. A repeated
+  load adds nothing. A correction gives one current row and keeps the history. A merge moves the
+  rows of an object. A condition name with two value kinds is refused. A rebuild gives identical
+  rows. `make ci` and `make ci-local` pass.
+- Documentation target: [Part and supply model](current/part-supply-model.md).
 
 #### source-acquisition-implementation-audit
 
@@ -685,7 +952,9 @@ unbounded request would repeat in each of them.
 - Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
 - Agent status: CLEAR
 - Requires: `source-auth-profiles`, `source-login-profiles`, `keyed-request-templates`,
-  `html-page-acquisition`, `supply-crawler-review-kit`, `manufacturer-name-resolution`
+  `html-page-acquisition`, `supply-crawler-review-kit`, `manufacturer-name-resolution`,
+  `engine-identity-decisions`, `inventree-rejected-matches`, `object-classifications`,
+  `supply-row-writer`
 - Dependencies: The accepted task records of the group and the
   [implementation audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Crawlers extend verified acquisition controls. The audit record gives every
@@ -799,6 +1068,631 @@ Every later entity class copies the dossier pattern, so its profiles and renderi
   disposition, no `blocker` is accepted, and every fix starts from a failing regression test.
   `make ci` passes with the scheduled tasks in the plan.
 - Documentation target: `current/object-dossiers.md` listed in the
+  [areas index](current.md#areas).
+
+### Authored domain vocabularies and catalogues -- `domain-seeds`
+
+#### domain-seed-import
+
+The `roboai` and `distedge` proposals exist only as authored JSON, so neither domain has reviewed
+vocabulary or catalogue rows, and the import code names the original three domains in several
+places.
+
+- Serves: `ontology-taxonomy` -- [Ontology and taxonomy](../design/spec.md#ontology-and-taxonomy)
+- Agent status: CLEAR
+- Execution stage: MODEL
+- Dependencies: The authored proposal sets under `domains/roboai/seeds/proposals/` and
+  `domains/distedge/seeds/proposals/`, the [AI and robotics design](../design/domains/roboai.md),
+  the [distributed edge design](../design/domains/distedge.md), and the
+  [authoring record](records/0082-adhoc-roboai-distedge-domains.md).
+- User-visible outcome: Rebuild loads reviewed `roboai` and `distedge` vocabulary, verification,
+  and source catalogue seeds, and the reconciliation classifies all nine proposal sets. One domain
+  registry replaces the separate domain lists in the proposal reader, seed decisions, source seed
+  loader, and the `system.source_catalogue` domain values.
+- Scope boundary: Reader support for the `kn.seed-proposal.authored` manifest, import decisions
+  for every authored sheet, reviewed seeds, publication verification or recorded unverified
+  reasons for the named official schemes, and catalogue rows that stay `candidate`. Facet,
+  standard-reference, maturity-ladder and content-boundary rows may stay `needs_mapping` with a
+  reason for their domain contract task. No source is investigated or enabled.
+- Data and artifact paths: `src/kn/semantic/`, `src/kn/sources/`, `domains/roboai/seeds/`,
+  `domains/distedge/seeds/`, `contracts/core/`, `tests/semantic/`, `tests/sources/`,
+  `$DATA_DIR/seed-import/<run-id>/`.
+- Execution path: Add failing reader, reconciliation and catalogue tests for both domains, then
+  generalize the domain registry, write the import decisions, stage with `make seed-import`, review
+  and promote the reviewed files, and rerun `make seed-check` and a rebuild.
+- Acceptance gates: Every authored row has a status and reason. An authored manifest with a changed
+  sheet digest, a missing sheet, or a workbook digest is refused. Identifiers are stable across two
+  runs and never collide with the converted domains. The catalogue holds the 70 new candidates with
+  native IDs. The three original domains' reviewed seeds are byte-identical. `make ci` passes.
+- Documentation target: [Ontology and taxonomy](current/ontology-taxonomy.md) and
+  [Source management](current/source-management.md).
+
+#### domain-seeds-implementation-audit
+
+Both new domains build on these seeds, so a misread authored manifest or a colliding identifier
+would spread into their contracts and catalogues.
+
+- Serves: `ontology-taxonomy` -- [Ontology and taxonomy](../design/spec.md#ontology-and-taxonomy)
+- Agent status: CLEAR
+- Requires: `domain-seed-import`
+- Dependencies: The accepted task record of the group and the [implementation
+  audit](../guide/planning-workflow.md#implementation-audits) checks.
+- User-visible outcome: The new domains extend verified seeds and catalogue rows. The audit record
+  gives every check a result and every finding a disposition. The current-state pages list known
+  limitations, and each scheduled finding is a plan task.
+- Scope boundary: Focus: authored-manifest provenance, the single domain registry, identifier
+  qualification and collisions, official-scheme verification states, catalogue lifecycle,
+  reconciliation completeness, and unchanged output for the original domains. Fixes only; new
+  behavior becomes plan tasks.
+- Data and artifact paths: `src/kn/semantic/`, `src/kn/sources/`, `domains/roboai/seeds/`,
+  `domains/distedge/seeds/`, `tests/`, `docs/impl/plan.md`, and the task record.
+- Execution path: Rerun the group's acceptance commands, then work through the audit checks. Plant
+  an authored manifest that claims a workbook, a code that collides across domains, and a removed
+  authored row.
+- Acceptance gates: The planted cases are refused or reported. Every finding has a severity,
+  evidence, and a disposition, no `blocker` is accepted, and every fix starts from a failing
+  regression test. `make ci` passes with the scheduled tasks in the plan.
+- Documentation target: [Ontology and taxonomy](current/ontology-taxonomy.md).
+
+### Space portfolio and programs -- `space-programs`
+
+#### owner-document-citations
+
+A curated row needs an HTTP(S) address, so facts from a document that the owner supplies as a file
+cannot be loaded with evidence.
+
+- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
+- Agent status: CLEAR
+- Dependencies: none.
+- User-visible outcome: Curated rows can cite a registered owner document by digest, page and
+  section, and the claim leads back to the archived file.
+- Scope boundary: The curated method of the shared engine, for any domain. HTTP(S) citations keep their
+  behavior. No text extraction from the document and no space-specific code.
+- Data and artifact paths: `src/kn/engine/curated/`, `src/kn/sources/config/`,
+  `domains/fixture/curation/`, `tests/engine/`, `.env.example`, `$KN_RAW_ARCHIVE_DIR/`.
+- Execution path: Add failing tests with a small fixture document, then the document registration in
+  the source configuration, the location variable, the archived resource and the `urn:kn:document`
+  origin.
+- Acceptance gates: A row resolves to its document, page and section. A missing file, a changed
+  digest, an unregistered document and a row without a page are refused with their codes before any
+  row loads. A rebuild works from the archive after the original file is gone. Rights default to
+  `owner_private`. Existing curated fixtures give identical results.
+- Documentation target: [Ingestion engine](current/ingestion-engine.md).
+
+#### space-portfolio-vocabulary
+
+The space vocabulary has no portfolio categories, and no relation type has a program as an endpoint.
+
+- Serves: `space-programs` -- [Space programs and product portfolio](../design/spec.md#space-programs-and-product-portfolio)
+- Agent status: CLEAR
+- Execution stage: MODEL
+- Requires: `domain-seeds-implementation-audit`
+- Dependencies: The [portfolio and program design](../design/domains/space.md#product-portfolio-and-programs).
+- User-visible outcome: The [schemes](../design/domains/space-portfolio.md#vocabulary), two entity
+  classes and the [relation types](../design/domains/space-portfolio.md#relations) of the portfolio
+  design are reviewed space vocabulary with English labels.
+- Scope boundary: One authored proposal set with its import decisions and reviewed seeds. It only
+  adds terms: existing space schemes, classes, relations and IDs stay unchanged. Portfolio
+  categories are an independent axis and need no mapping to another scheme.
+- Data and artifact paths: `domains/space/seeds/proposals/portfolio_programs_v1/`,
+  `domains/space/seeds/`, `src/kn/semantic/`, `tests/semantic/`, `$DATA_DIR/seed-import/<run-id>/`.
+- Execution path: Author the sheets from the HSN document with page locators, add failing reconciliation
+  tests, then stage with `make seed-import`, review and promote.
+- Acceptance gates: All six domains and every category that the design lists are present, and each
+  row has a status and reason. The seed diff shows additions only. A second portfolio scheme loads
+  from fixture data without a code change. Each domain is the top concept of its categories, and a
+  category added later changes no existing ID. Every new relation has allowed endpoints, an inverse
+  label and minimum evidence. `make seed-check` passes.
+- Documentation target: [Ontology and taxonomy](current/ontology-taxonomy.md).
+
+#### parameter-version-and-missing-value
+
+A parameter observation cannot say which product version it applies to, and it cannot record that a
+source leaves an expected value out.
+
+- Serves: `part-supply-model` -- [Part and supply model](../design/spec.md#part-and-supply-model)
+- Agent status: CLEAR
+- Execution stage: MODEL
+- Requires: `compact-keys-implementation-audit`
+- Dependencies: The
+  [specification design](../design/domains/space-portfolio.md#product-specifications). Observed in
+  `src/kn/supply/parameters.py`: `raw_value` is required and no column names a version.
+- User-visible outcome: A specification of any domain keeps the product version that it applies to,
+  or the reason why its value is missing.
+- Scope boundary: The optional columns `subject_version` and `missing_reason` of the shared
+  `parameter_observations`, their part in the row key, the row checks, the comparison rule, and the
+  description of the subject, which can be any KN object. No new table and no domain attribute.
+- Data and artifact paths: `src/kn/supply/`, `src/kn/keys/kinds/supply.py`,
+  `src/kn/contracts/resources/supply/`, `contracts/core/supply/`, `tests/supply/`,
+  `tests/integration/test_supply.py`.
+- Execution path: Add failing row, key and comparison tests, change the contract, then rebuild the fixtures.
+- Acceptance gates: A row with a value and a missing reason, or with neither, is refused by the row
+  type and by PostgreSQL. Two versions of one product give two rows and are not compared as one. A
+  missing value is never compared or read as zero. The reasons are those of evidence claims, from
+  one definition. Existing readings keep their meaning. `make model-baseline` and `make ci-local`
+  pass.
+- Documentation target: [Part and supply model](current/part-supply-model.md).
+
+#### space-product-attributes
+
+The shared dictionary has no attributes for radios, antennas, gateways, sensors or other space products,
+and the unit registry lacks units that their datasheets use.
+
+- Serves: `space-programs` -- [Space programs and product portfolio](../design/spec.md#space-programs-and-product-portfolio)
+- Agent status: CLEAR
+- Requires: `source-acquisition-implementation-audit`, `space-portfolio-vocabulary`,
+  `parameter-version-and-missing-value`
+- Dependencies: The shared dictionary, `Dictionary.extend` and the supply row writer.
+- User-visible outcome: Specifications of space products load as typed, unit-checked readings with evidence.
+- Scope boundary: The space
+  [attributes and units](../design/domains/space-portfolio.md#product-specifications), the expected
+  attributes of each product kind, and the checker of the field map. A parameter that the shared
+  dictionary has is reused. The field map of a source comes with that source.
+- Data and artifact paths: `domains/space/contracts/attributes.yaml`, `src/kn/engine/mapping/units.py`,
+  `src/kn/domains/space/`, `tests/domains/space/`, `tests/engine/`.
+- Execution path: Add failing tests for each unit and for one synthetic product of each kind, then the
+  dictionary rows, the units and the field map checker.
+- Acceptance gates: Every attribute of the design has a definition with value type, unit and
+  conditions, or a recorded reuse of a shared one. A redefined shared parameter is refused. Each new
+  unit converts exactly, and `arcsec` is not compared with `deg`. A field map refuses a field
+  without a target, with two targets, or with a parameter where the object has a column. A synthetic
+  space source loads its readings through the shared writer, and a rebuild gives identical rows. All
+  earlier suites pass.
+- Documentation target: A new `current/space-programs.md` page listed in the
+  [areas index](current.md#areas).
+
+#### space-portfolio-contracts
+
+A gateway, modem, payload adapter or other product without its own space table has no canonical record,
+so a portfolio cannot name what fills a category.
+
+- Serves: `space-programs` -- [Space programs and product portfolio](../design/spec.md#space-programs-and-product-portfolio)
+- Agent status: CLEAR
+- Execution stage: MODEL
+- Requires: `compact-keys-implementation-audit`, `space-portfolio-vocabulary`
+- Dependencies: none.
+- User-visible outcome: Products, portfolio entries, interface specifications and interoperability
+  results are canonical space records.
+- Scope boundary: The tables `product`, `interface_specification`, `portfolio_entry` and
+  `interoperability_result` of the [design](../design/domains/space-portfolio.md#products), with
+  their match profiles, policies, key kinds and fixtures, and `trl` on `maturity_assessment`, whose
+  stage becomes optional. Specifications stay in the shared table.
+- Data and artifact paths: `src/kn/domains/space/`, `src/kn/contracts/resources/space/`,
+  `src/kn/keys/kinds/space.py`, `domains/space/contracts/`, `tests/domains/space/`,
+  `tests/integration/test_space_model.py`.
+- Execution path: Pin the new key kinds, extend the table specs, regenerate the contract and
+  profiles, then test on PostgreSQL.
+- Acceptance gates: One item of each existing object class and one `product` fill two categories in two
+  portfolios. An entry can name a domain. An entry without an item, a concept of another scheme and an
+  unknown state are refused. The same manufacturer and model from two sources match, and a series does
+  not match a model. Two editions of one interface are two objects. A conformance row needs no
+  counterpart, and an interoperability row does. A TRL outside 1-9 and a row without stage and TRL are
+  refused. Earlier field IDs are unchanged, and so are the key vectors of every kind except
+  maturity. `make model-baseline` covers the new tables.
+- Documentation target: A new `current/space-programs.md` page listed in the
+  [areas index](current.md#areas).
+
+#### space-program-contracts
+
+A program record holds only a name, a lifecycle and a native ID, so its end result, parts, parties and
+progress have no place.
+
+- Serves: `space-programs` -- [Space programs and product portfolio](../design/spec.md#space-programs-and-product-portfolio)
+- Agent status: CLEAR
+- Execution stage: MODEL
+- Requires: `space-portfolio-contracts`
+- Dependencies: none.
+- User-visible outcome: Programs carry an end result, budget, participants, components, outcomes and
+  dependencies.
+- Scope boundary: The new `program` columns and the tables `program_participant`,
+  `program_component`, `program_outcome` and `program_dependency` of the
+  [design](../design/domains/space-portfolio.md#programs), with key kinds and fixtures. Records
+  only: no workflow, approval or budget control.
+- Data and artifact paths: `src/kn/domains/space/`, `src/kn/contracts/resources/space/`,
+  `src/kn/keys/kinds/space.py`, `domains/space/contracts/`, `tests/domains/space/`,
+  `tests/integration/test_space_model.py`.
+- Execution path: Pin the new key kinds, extend the table specs, regenerate the contract and
+  profiles, then test on PostgreSQL.
+- Acceptance gates: Target and achieved outcomes with one key are separate rows, and an achieved row
+  that is `derived` or has no evidence is refused. A metric without comparison or value, and a unit
+  of another quantity type, are refused. An outcome without a measure needs a missing reason. A
+  changed label keeps the component key. One component holds two candidate items. A dependency on an
+  unknown component is refused, and a component key without a program target too. Existing program
+  rows stay valid. A new role or status needs no contract change. `make model-baseline` covers the
+  new tables.
+- Documentation target: A new `current/space-programs.md` page listed in the
+  [areas index](current.md#areas).
+
+#### space-request-contracts
+
+Technology requests and funding have no record, so nothing links a user need to the program that
+answers it.
+
+- Serves: `space-programs` -- [Space programs and product portfolio](../design/spec.md#space-programs-and-product-portfolio)
+- Agent status: CLEAR
+- Execution stage: MODEL
+- Requires: `space-program-contracts`
+- Dependencies: The new relation types of `space-portfolio-vocabulary` and the shared relation
+  assertions.
+- User-visible outcome: Technology requests and funding opportunities are canonical space records,
+  linked to programs, interfaces, required categories and awards.
+- Scope boundary: The tables `technology_request`, `technology_request_category` and
+  `funding_opportunity` of the [design](../design/domains/space-portfolio.md#requests-and-funding),
+  with match profiles and fixtures, and fixtures of the
+  [relations](../design/domains/space-portfolio.md#relations). `contract_award` does not change. No
+  source of calls.
+- Data and artifact paths: `src/kn/domains/space/`, `src/kn/contracts/resources/space/`,
+  `src/kn/keys/kinds/space.py`, `domains/space/contracts/`, `tests/domains/space/`,
+  `tests/integration/test_space_model.py`.
+- Execution path: Pin the new key kinds, extend the table specs, regenerate the contract and
+  profiles, then test on PostgreSQL.
+- Acceptance gates: A request holds every column group of the design, and each absent value has a
+  reason. A target TRL below the start TRL is refused. A closing day without a time keeps its
+  precision, and `closes_at` before `opens_at` is refused. The same call from two sources matches by
+  publisher, call and topic. An answered request resolves to its program, and an award to its
+  program, through relations with evidence. A relation with a class that is not allowed is refused.
+  `make model-baseline` covers the new tables.
+- Documentation target: A new `current/space-programs.md` page listed in the
+  [areas index](current.md#areas).
+
+#### space-portfolio-reads
+
+The dossier, the marts and the coverage report need the same answer to what is current, open and
+unassigned.
+
+- Serves: `space-programs` -- [Space programs and product portfolio](../design/spec.md#space-programs-and-product-portfolio)
+- Agent status: CLEAR
+- Requires: `space-rows-implementation-audit`, `space-product-attributes`,
+  `space-request-contracts`
+- Dependencies: none.
+- User-visible outcome: `kn space portfolio coverage` shows domains, categories, items, open needs
+  and unassigned products at any date.
+- Scope boundary: The
+  [current-row rule, derived results and read module](../design/domains/space-portfolio.md#current-rows-and-reads),
+  the [assignment file and entry review](../design/domains/space-portfolio.md#portfolio-entries),
+  and the command with text and JSON output. No ranking of products. The real assignments come with
+  the sources.
+- Data and artifact paths: `src/kn/domains/space/portfolio/`, `src/kn/cli.py`,
+  `domains/space/curation/portfolio/`, `tests/domains/space/`,
+  `tests/integration/test_space_model.py`.
+- Execution path: Build a synthetic portfolio with two sources, then add the failing cases below,
+  the read module, the assignment step and the command.
+- Acceptance gates: A later observation replaces an earlier one only from its as-of time. Two
+  sources that differ show both, by rank. A withdrawn claim removes its row. A proposed entry never
+  shows as confirmed. A rejected entry stays rejected after a new rule version and a rebuild. A
+  category without an entry is open and names the sources that cover it. A product without a kind is
+  unassigned. An item that left a complete snapshot shows its last confirmed date, and a partial run
+  changes nothing. A dependency cycle is reported and does not stop the read. Two rebuilds are
+  identical.
+- Documentation target: A new `current/space-programs.md` page listed in the
+  [areas index](current.md#areas).
+
+#### space-hsn-document
+
+The owner's HSN summary describes a product portfolio, five programs and three coordination routes that
+KN cannot show yet.
+
+- Serves: `space-programs` -- [Space programs and product portfolio](../design/spec.md#space-programs-and-product-portfolio)
+- Agent status: CLEAR
+- Requires: `owner-document-citations`, `space-request-contracts`,
+  `space-rows-implementation-audit`
+- Dependencies: The owner-supplied `HSN_Open_Ecosystem_Summary_EN.pdf`, found through its location
+  variable. Tests use a synthetic document.
+- User-visible outcome: The whole HSN document is available as space programs, components, outcomes,
+  participants, technology requests and funding opportunities with page and section evidence.
+- Scope boundary: One curated source with its parser and rows, through the shared engine and
+  reviewed identity decisions. The printed text is kept. Values that the document does not state,
+  such as budgets and delays, keep a missing reason. The source declares the export policy
+  `permitted` with the [owner's decision](records/0177-adhoc-space-portfolio-programs.md) as its
+  reference.
+- Data and artifact paths: `domains/space/curation/programs/`, `domains/space/sources/`,
+  `src/kn/domains/space/`, `tests/fixtures/space/programs/`, `tests/domains/space/`.
+- Execution path: Write the row schema and failing tests, curate the rows, run the source, and
+  compare the loaded content with the design tables.
+- Acceptance gates: All five programs load with every named component and end result, and all three
+  routes load. Kepler, MDA Space and Telesat show as potential partners. The rows pass the export
+  check for dashboards and exports, and the fifth program shows as "Light-class launch" beside its
+  printed name. No target shows as achieved. A fixture program from another publisher loads through
+  the same source with data only. A rerun adds nothing, and two rebuilds are identical.
+- Documentation target: A new `current/space-programs.md` page listed in the
+  [areas index](current.md#areas).
+
+#### program-dossier-profile
+
+Analysts need one view of a program: its end result, what is filled, what is open and who takes part.
+
+- Serves: `object-dossiers` -- [Object dossiers](../design/spec.md#object-dossiers)
+- Agent status: CLEAR
+- Requires: `object-dossiers-implementation-audit`, `space-portfolio-reads`,
+  `space-hsn-document`
+- Dependencies: none.
+- User-visible outcome: `kn dossier show` renders each watched program with components, open needs,
+  participants, outcomes, dependencies, requests and funding.
+- Scope boundary: A watch list, a dossier profile and fixtures over registered fields. No class-specific
+  rendering code. The dashboard page comes from the generic template in `dossier-dashboard`.
+- Data and artifact paths: `domains/space/dossiers/`, `tests/dossiers/`.
+- Execution path: Add the profile and watch list, then render all five programs at two as-of dates.
+- Acceptance gates: Every value cites its page. An open component and an undemonstrated outcome are visible
+  with their reason. Restricted values show as restricted. The profile needs no code change.
+- Documentation target: `current/object-dossiers.md` listed in the
+  [areas index](current.md#areas).
+
+#### space-programs-implementation-audit
+
+Dashboards and later sources build on these records, so plans and facts must stay apart in them.
+
+- Serves: `space-programs` -- [Space programs and product portfolio](../design/spec.md#space-programs-and-product-portfolio)
+- Agent status: CLEAR
+- Requires: `owner-document-citations`, `space-portfolio-vocabulary`,
+  `parameter-version-and-missing-value`, `space-product-attributes`,
+  `space-portfolio-contracts`, `space-program-contracts`, `space-request-contracts`,
+  `space-portfolio-reads`, `space-hsn-document`, `program-dossier-profile`
+- Dependencies: The accepted task records of the group and the [implementation
+  audit](../guide/planning-workflow.md#implementation-audits) checks.
+- User-visible outcome: Audited portfolio and program records with known limitations and follow-up tasks.
+- Scope boundary: Focus: complete coverage of the HSN document; additions only in the existing space
+  model; target and achieved outcomes; participant status; each structure of the
+  [data structures page](../design/domains/space-portfolio.md) against the contract; current rows and
+  derived needs; document evidence and rights; a second
+  portfolio and program. Fixes only; new behavior becomes plan tasks.
+- Data and artifact paths: `src/kn/domains/space/`, `domains/space/`, `tests/`, `docs/impl/plan.md`,
+  and the task record.
+- Execution path: Rerun the group's acceptance commands, then work through the audit checks. Compare
+  the document line by line with the loaded rows.
+- Acceptance gates: Every statement of the document maps to a row or has a recorded reason. Every
+  [evaluation](../design/spec.md#space-programs-and-product-portfolio) that needs no dashboard holds.
+  Every finding has a severity, evidence, and a disposition, no `blocker` is accepted, and every
+  fix starts from a failing regression test. `make ci` passes with the scheduled tasks in the plan.
+- Documentation target: A new `current/space-programs.md` page listed in the
+  [areas index](current.md#areas).
+
+### Space product data sources -- `space-product-sources`
+
+#### space-product-source-terms-review
+
+The portfolio needs descriptions of specific products, and the sources that hold them have no reviewed
+terms.
+
+- Serves: `space-programs` -- [Space programs and product portfolio](../design/spec.md#space-programs-and-product-portfolio)
+- Agent status: CLEAR
+- Research: yes
+- Dependencies: Public terms of the [product data sources](../design/domains/space.md#product-data-sources).
+- User-visible outcome: A terms dossier per source with licence, limits, permitted access and a proposed
+  request budget, catalogue rows for the new sources, and catalogue state `investigating`.
+- Scope boundary: Documentation and catalogue rows only; no data endpoints are called. The catalogued
+  SatCatalog row names SatBase as its successor.
+- Data and artifact paths: `domains/space/sources/dossiers/`, `domains/space/seeds/`, and the task record.
+- Execution path: Follow the dossier template. Record for every portfolio category which source describes
+  specific products, and search again for the categories without one.
+- Acceptance gates: Every source has a dossier or a recorded blocker, and names at least one
+  specific product with its fields. A page that only describes programs, funding or members is
+  rejected as a product source. Prohibitive terms are a valid negative result.
+- Documentation target: A new `current/space-programs.md` page listed in the
+  [areas index](current.md#areas).
+
+#### authorize-space-product-sources
+
+Collecting product samples needs the owner's authorization.
+
+- Serves: `space-programs` -- [Space programs and product portfolio](../design/spec.md#space-programs-and-product-portfolio)
+- Lane: HUMAN
+- Agent status: HUMAN-GATED
+- Requires: `space-product-source-terms-review`
+- Dependencies: The terms dossiers and proposed request budgets.
+- User-visible outcome: A recorded authorization per product source with budget and conditions.
+- Scope boundary: Bounded sampling only, not scheduled collection.
+- Data and artifact paths: `domains/space/sources/dossiers/`, and the task record.
+- Execution path: The owner reviews each dossier and approves, narrows or rejects it.
+- Acceptance gates: Each source has a decision and budget, or a rejection with its reason.
+- Documentation target: A new `current/space-programs.md` page listed in the
+  [areas index](current.md#areas).
+
+#### space-source-nasa-smallsat-products
+
+Platforms, avionics, radios, separation systems, transfer vehicles and ground systems have one yearly
+public survey with product tables.
+
+- Serves: `space-programs` -- [Space programs and product portfolio](../design/spec.md#space-programs-and-product-portfolio)
+- Agent status: CLEAR
+- Requires: `space-programs-implementation-audit`, `authorize-space-product-sources`
+- Human prerequisites: `authorize-space-product-sources`
+- Dependencies: Sampling authorization for the NASA state-of-the-art chapters.
+- User-visible outcome: Products from the chapter tables load with manufacturer and typed
+  specifications through a complete field map.
+- Scope boundary: The product tables of the 2026 chapters. Text, figures and NASA's own assessments
+  stay out.
+- Data and artifact paths: `domains/space/sources/`, `src/kn/domains/space/`,
+  `tests/fixtures/space/nasa_smallsat_products/`.
+- Execution path: Follow the onboarding workflow steps 3-4 with failing fixtures first.
+- Acceptance gates: Each table maps by its own headers, and a changed header reports `schema_drift`.
+  A blank cell has a missing reason. A new edition adds readings and keeps the earlier ones. Values
+  rank below a manufacturer datasheet. The field map of the source is complete. A rerun creates no
+  duplicates. All earlier suites pass.
+- Documentation target: A new `current/space-programs.md` page listed in the
+  [areas index](current.md#areas).
+
+#### space-source-satbase-components
+
+Satellite components need specifications and datasheets beyond the yearly survey.
+
+- Serves: `space-programs` -- [Space programs and product portfolio](../design/spec.md#space-programs-and-product-portfolio)
+- Agent status: CLEAR
+- Requires: `space-programs-implementation-audit`, `authorize-space-product-sources`
+- Human prerequisites: `authorize-space-product-sources`
+- Dependencies: Sampling authorization for SatBase.
+- User-visible outcome: Components of the portfolio categories load with manufacturer,
+  specifications and datasheet reference.
+- Scope boundary: The categories that the portfolio uses, within the request budget. The announced
+  API is preferred once it is available.
+- Data and artifact paths: `domains/space/sources/`, `src/kn/domains/space/`,
+  `tests/fixtures/space/satbase/`.
+- Execution path: Follow the onboarding workflow steps 3-4 with failing fixtures first.
+- Acceptance gates: Units convert exactly or the row is quarantined. A datasheet is a link and hash
+  unless its rights permit a copy. The field map of the source is complete. A rerun creates no
+  duplicates. All earlier suites pass.
+- Documentation target: A new `current/space-programs.md` page listed in the
+  [areas index](current.md#areas).
+
+#### space-source-ceos-instruments
+
+Sensor payloads need the measured bands, resolution and accuracy of real instruments.
+
+- Serves: `space-programs` -- [Space programs and product portfolio](../design/spec.md#space-programs-and-product-portfolio)
+- Agent status: CLEAR
+- Requires: `space-programs-implementation-audit`, `authorize-space-product-sources`
+- Human prerequisites: `authorize-space-product-sources`
+- Dependencies: Sampling authorization for the CEOS instrument table.
+- User-visible outcome: Earth observation instruments load as payload products with specifications,
+  agency and missions.
+- Scope boundary: The public instrument table. No observation data.
+- Data and artifact paths: `domains/space/sources/`, `src/kn/domains/space/`,
+  `tests/fixtures/space/ceos_instruments/`.
+- Execution path: Follow the onboarding workflow steps 3-4 with failing fixtures first.
+- Acceptance gates: Attribution for CC BY 4.0 travels with every export. Planned and flying
+  instruments stay distinct. The field map of the source is complete. A rerun creates no duplicates.
+  All earlier suites pass.
+- Documentation target: A new `current/space-programs.md` page listed in the
+  [areas index](current.md#areas).
+
+#### space-source-receivers-and-modules
+
+PNT receivers and satellite IoT modules are listed by public bodies and operators, not by the space
+component sources.
+
+- Serves: `space-programs` -- [Space programs and product portfolio](../design/spec.md#space-programs-and-product-portfolio)
+- Agent status: CLEAR
+- Requires: `space-programs-implementation-audit`, `authorize-space-product-sources`
+- Human prerequisites: `authorize-space-product-sources`
+- Dependencies: Sampling authorization for the Galileo receiver lists and the Telekom IoT hardware catalogue.
+- User-visible outcome: GNSS receivers and satellite IoT modules load with manufacturer, model, services,
+  certifications and stated specifications.
+- Scope boundary: Both public lists through one parser per page. Certifications are stated by the
+  list and are not confirmed by KN.
+- Data and artifact paths: `domains/space/sources/`, `src/kn/domains/space/`,
+  `tests/fixtures/space/receivers_modules/`.
+- Execution path: Follow the onboarding workflow steps 3-4 with failing fixtures first.
+- Acceptance gates: A series and a model stay distinct. A certification keeps its scheme and source.
+  A product without numeric values keeps missing reasons. The field map of the source is complete. A
+  rerun creates no duplicates. All earlier suites pass.
+- Documentation target: A new `current/space-programs.md` page listed in the
+  [areas index](current.md#areas).
+
+#### space-source-software-products
+
+Processing, API and operations software fills several portfolio categories and has no catalogue in KN.
+
+- Serves: `space-programs` -- [Space programs and product portfolio](../design/spec.md#space-programs-and-product-portfolio)
+- Agent status: CLEAR
+- Requires: `space-programs-implementation-audit`, `authorize-space-product-sources`
+- Human prerequisites: `authorize-space-product-sources`
+- Dependencies: Sampling authorization for the OGC certified products and ESA operations software.
+- User-visible outcome: Software products load with provider, version, supported standards and certification
+  dates.
+- Scope boundary: The two public lists. No download of software.
+- Data and artifact paths: `domains/space/sources/`, `src/kn/domains/space/`,
+  `tests/fixtures/space/software_products/`.
+- Execution path: Follow the onboarding workflow steps 3-4 with failing fixtures first.
+- Acceptance gates: An OGC certification loads as an interoperability result with its standard and
+  edition. An uncertified product never shows as certified. The field map of the source is complete.
+  A rerun creates no duplicates. All earlier suites pass.
+- Documentation target: A new `current/space-programs.md` page listed in the
+  [areas index](current.md#areas).
+
+#### space-source-product-datasheets
+
+Terminals, hubs, modems, optical links, orbital gateways and orchestration have no open product list.
+
+- Serves: `space-programs` -- [Space programs and product portfolio](../design/spec.md#space-programs-and-product-portfolio)
+- Agent status: CLEAR
+- Requires: `space-programs-implementation-audit`, `authorize-space-product-sources`
+- Human prerequisites: `authorize-space-product-sources`
+- Dependencies: Sampling authorization for cited manufacturer pages. A curator.
+- User-visible outcome: Named products of the uncovered categories load from their manufacturer's datasheet.
+- Scope boundary: Curated rows and permitted captures only. A declared, dated candidate set per category,
+  with no claim of complete market coverage.
+- Data and artifact paths: `domains/space/sources/`, `src/kn/domains/space/`,
+  `tests/fixtures/space/product_datasheets/`.
+- Execution path: Start with the leads of the design page, one product per category, then extend by open
+  need.
+- Acceptance gates: Every row cites the page of its product. A press release sets no specification.
+  An announced product never shows as available. The field map of the source is complete. A rerun
+  creates no duplicates. All earlier suites pass.
+- Documentation target: A new `current/space-programs.md` page listed in the
+  [areas index](current.md#areas).
+
+#### space-portfolio-product-coverage
+
+Products from several sources help only when each is one object in the right portfolio category.
+
+- Serves: `space-programs` -- [Space programs and product portfolio](../design/spec.md#space-programs-and-product-portfolio)
+- Agent status: CLEAR
+- Requires: `space-elt-implementation-audit`, `space-source-nasa-smallsat-products`,
+  `space-source-satbase-components`, `space-source-ceos-instruments`,
+  `space-source-receivers-and-modules`, `space-source-software-products`,
+  `space-source-product-datasheets`
+- Human prerequisites: `authorize-space-product-sources`, `authorize-space-source-sampling`
+- Dependencies: Launcher configurations and pads from Launch Library.
+- User-visible outcome: Every portfolio category lists its products with specifications and sources,
+  or shows as an open need with the sources that were searched.
+- Scope boundary: Portfolio entries, reviewed identity decisions, the list of unassigned products
+  and a coverage report, repeatable after every source refresh. The
+  [product list stays open](../design/domains/space.md#open-product-list). No ranking of products
+  and no selection for a program.
+- Data and artifact paths: `domains/space/curation/programs/`, `src/kn/domains/space/`,
+  `tests/domains/space/`, `$DATA_DIR/runs/<run-id>/`.
+- Execution path: Write the assignment file for the real sources, review the proposed entries, resolve
+  products named by more than one source, and run `kn space portfolio coverage`.
+- Acceptance gates: One product from two sources is one object with both citations. Light-class
+  launch vehicles follow from a cited capacity of up to 500 kg to low Earth orbit, and a launcher
+  without one is not assigned. All six domains appear in the report. A fixture edition with a new
+  product adds its proposed entry, a product without a fitting category appears under its domain,
+  and one with an unclear domain appears as unassigned, all without a code, contract or vocabulary
+  change. A product that leaves a source keeps its entry. No check fixes the number of products. Two
+  rebuilds are identical.
+- Documentation target: A new `current/space-programs.md` page listed in the
+  [areas index](current.md#areas).
+
+#### space-product-sources-implementation-audit
+
+Wrong specifications or duplicate products would mislead every program that uses the portfolio.
+
+- Serves: `space-programs` -- [Space programs and product portfolio](../design/spec.md#space-programs-and-product-portfolio)
+- Agent status: CLEAR
+- Requires: `space-product-source-terms-review`, `space-portfolio-product-coverage`
+- Human prerequisites: `authorize-space-product-sources`, `authorize-space-source-sampling`
+- Dependencies: The accepted task records of the group and the [implementation
+  audit](../guide/planning-workflow.md#implementation-audits) checks.
+- User-visible outcome: Audited product sources with known limitations and follow-up tasks.
+- Scope boundary: Focus: terms and budgets per source, units and conditions, series against models, source
+  rank, duplicates, attribution, and coverage per category. Fixes only; new behavior becomes plan tasks.
+- Data and artifact paths: `domains/space/sources/`, `src/kn/domains/space/`, `tests/`,
+  `docs/impl/plan.md`, and the task record.
+- Execution path: Rerun the group's acceptance commands, then work through the audit checks. Compare
+  a sample of products from each source with its page.
+- Acceptance gates: Every sampled value matches its source. Each source suite passes alone and
+  together. Every finding has a severity, evidence, and a disposition, no `blocker` is accepted, and
+  every fix starts from a failing regression test. `make ci` passes with the scheduled tasks in the
+  plan.
+- Documentation target: A new `current/space-programs.md` page listed in the
+  [areas index](current.md#areas).
+
+#### approve-space-product-source-enablement
+
+Scheduled collection of product sources needs maintainer approval after review.
+
+- Serves: `space-programs` -- [Space programs and product portfolio](../design/spec.md#space-programs-and-product-portfolio)
+- Lane: HUMAN
+- Agent status: HUMAN-GATED
+- Requires: `space-product-sources-implementation-audit`
+- Dependencies: The investigation reports, passing fixtures and crawler configurations. An agent
+  prepares the checklist.
+- User-visible outcome: Approval references in each crawler configuration, and catalogue state `approved`.
+- Scope boundary: Licence, rate, permission and redistribution sign-off per source.
+- Data and artifact paths: `domains/space/sources/`, and the task record.
+- Execution path: The maintainer reviews each checklist, and `kn source validate` confirms the approvals.
+- Acceptance gates: Every enabled source validates with an approval reference. A rejected source stays
+  disabled.
+- Documentation target: A new `current/space-programs.md` page listed in the
   [areas index](current.md#areas).
 
 ### Topic investigations and briefs -- `topic-investigations`
@@ -1326,7 +2220,7 @@ Dashboards may read only reviewed, tested marts.
 
 - Serves: `space-dashboards` -- [Space dashboards](../design/spec.md#space-dashboards)
 - Agent status: CLEAR
-- Requires: `space-elt-implementation-audit`
+- Requires: `space-elt-implementation-audit`, `space-programs-implementation-audit`
 - Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: dbt Core and dbt-postgres in an isolated, pinned tool environment.
   [Source status projection](current/source-management.md#source-health-and-freshness)
@@ -1339,7 +2233,9 @@ Dashboards may read only reviewed, tested marts.
 - Data and artifact paths: `analytics/dbt/`, `generated/dbt/`, `tests/analytics/`.
 - Execution path: Build against the rebuilt fixture archive, with dbt tests for keys,
   comparability filters, and unknown handling.
-- Acceptance gates: `dbt build` passes on fixtures and archived samples. No mart turns unknown into
+- Acceptance gates: Each threshold that `monitoring.alert_thresholds` of a crawler profile can declare
+  flags its stream; today only `consecutive_failures` does ([record 0176](records/0176-evidence-model-documented-limits-sweep.md),
+  L-130). `dbt build` passes on fixtures and archived samples. No mart turns unknown into
   zero. Incomparable tariffs are filtered. Operations mart rows agree with source status for a
   fixture stream before and after an archive replay. The shared [book-rights
   fixture](current/book-sources.md#export-exclusion) passes `check_export` for every mart that reads
@@ -1376,7 +2272,7 @@ Dashboards must deploy reproducibly from one definition in both locales.
 - Dependencies: The read-only [lineage view](current/object-identity.md#lineage-lookup), which
   counts withheld rows for operators; this view must leave no restricted value, locator or count.
   A fact version's outcome, deciding criterion and runner-up describe the version when it opened
-  ([fact history limitation](current/evidence-model.md#known-limitations), EMA-06).
+  ([explanation of a fact version](current/evidence-model.md#boundaries), EMA-06).
   Competing values come from the claims current at the as-of time, read through the version's
   selection outcomes without claims superseded by then.
 - User-visible outcome: An analyst can open "Why this fact?" on a selected value and see why
@@ -1401,8 +2297,9 @@ Operators need the SATCOM dashboards and map in both languages.
 - Requires: `analyst-fact-explanation`
 - Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: A map basemap decision with lawful terms, or the no-basemap fallback.
-- User-visible outcome: The five space dashboards deploy in `en` and `uk`, with freshness
-  indicators, the space weather panel, evidence drill-down, and the coverage map.
+- User-visible outcome: The six space dashboards deploy in `en` and `uk`, with freshness indicators,
+  the space weather panel, the portfolio and program views, evidence drill-down, and the coverage
+  map.
 - Scope boundary: Space content and the operations dashboard. The GDELT section comes in
   `gdelt-watch-dashboard`.
 - Data and artifact paths: `analytics/dashboards/space/`, `tests/dashboards/`,
@@ -1477,7 +2374,7 @@ Analysts want every watched object on one dossier page in both languages.
 - Human prerequisites: `authorize-space-source-sampling`
 - Dependencies: none.
 - User-visible outcome: One bilingual Superset template keyed by entity class and object ID renders
-  every watched object, starting with the space systems and terminal models.
+  every watched object, starting with the space systems, programs and terminal models.
 - Scope boundary: dbt materializes the compiled dossier projection. One template uses native
   filters and URL-parameter drill-through, with no Jinja dependency. A new class needs a
   profile, not dashboard code. No ephemeris-derived views, no visibility geometry and no
@@ -2068,8 +2965,10 @@ Mouser offers and compliance fields need their own crawler.
 - Agent status: CLEAR
 - Requires: `source-acquisition-implementation-audit`, `authorize-supply-crawler-sampling`
 - Human prerequisites: `authorize-supply-crawler-sampling`, `provide-supply-source-access`
-- Dependencies: The Mouser dossier, sampling decision, and API key alias. The matrix classifies 53
-  Search API V2 fields; `RTM`, `IPCCode`, `AttributeCost`, and `ActualMfrName` are undocumented.
+- Dependencies: The meaning of the undocumented fields `RTM`, `IPCCode`, `AttributeCost` and
+  `ActualMfrName` in the sample. The Mouser dossier, sampling decision, and API key alias. The
+  matrix classifies 53 Search API V2 fields; `RTM`, `IPCCode`, `AttributeCost`, and `ActualMfrName`
+  are undocumented.
 - User-visible outcome: Authorized MPNs load with Mouser offers, price breaks, lead time, and
   compliance fields, and a review report that shows what the undocumented fields hold.
 - Scope boundary: The Search API within its terms and budget. No site scraping.
@@ -2112,7 +3011,8 @@ Multi-distributor offers come from Nexar only within its 24-hour storage limit.
 - Agent status: CLEAR
 - Requires: `source-acquisition-implementation-audit`, `authorize-supply-crawler-sampling`
 - Human prerequisites: `authorize-supply-crawler-sampling`, `provide-supply-source-access`
-- Dependencies: The Nexar dossier, sampling decision, and account alias. Nexar's terms limit
+- Dependencies: The introspected type list, which also classifies the document, image, CAD and
+  description types. The Nexar dossier, sampling decision, and account alias. Nexar's terms limit
   storage to 24 hours (1.2(vi)) and forbid price or inventory trends (1.6).
 - User-visible outcome: Authorized MPNs load as current offers per seller with an expiry. The
   GraphQL schema read by introspection classifies the remaining document, image, CAD, and
@@ -2520,70 +3420,6 @@ plausible but wrong rankings.
   plan.
 - Documentation target: `current/microelectronics-dashboards.md` listed in the [areas
   index](current.md#areas).
-
-### Authored domain vocabularies and catalogues -- `domain-seeds`
-
-#### domain-seed-import
-
-The `roboai` and `distedge` proposals exist only as authored JSON, so neither domain has reviewed
-vocabulary or catalogue rows, and the import code names the original three domains in several
-places.
-
-- Serves: `ontology-taxonomy` -- [Ontology and taxonomy](../design/spec.md#ontology-and-taxonomy)
-- Agent status: CLEAR
-- Execution stage: MODEL
-- Dependencies: The authored proposal sets under `domains/roboai/seeds/proposals/` and
-  `domains/distedge/seeds/proposals/`, the [AI and robotics design](../design/domains/roboai.md),
-  the [distributed edge design](../design/domains/distedge.md), and the
-  [authoring record](records/0082-adhoc-roboai-distedge-domains.md).
-- User-visible outcome: Rebuild loads reviewed `roboai` and `distedge` vocabulary, verification,
-  and source catalogue seeds, and the reconciliation classifies all nine proposal sets. One domain
-  registry replaces the separate domain lists in the proposal reader, seed decisions, source seed
-  loader, and the `system.source_catalogue` domain values.
-- Scope boundary: Reader support for the `kn.seed-proposal.authored` manifest, import decisions
-  for every authored sheet, reviewed seeds, publication verification or recorded unverified
-  reasons for the named official schemes, and catalogue rows that stay `candidate`. Facet,
-  standard-reference, maturity-ladder and content-boundary rows may stay `needs_mapping` with a
-  reason for their domain contract task. No source is investigated or enabled.
-- Data and artifact paths: `src/kn/semantic/`, `src/kn/sources/`, `domains/roboai/seeds/`,
-  `domains/distedge/seeds/`, `contracts/core/`, `tests/semantic/`, `tests/sources/`,
-  `$DATA_DIR/seed-import/<run-id>/`.
-- Execution path: Add failing reader, reconciliation and catalogue tests for both domains, then
-  generalize the domain registry, write the import decisions, stage with `make seed-import`, review
-  and promote the reviewed files, and rerun `make seed-check` and a rebuild.
-- Acceptance gates: Every authored row has a status and reason. An authored manifest with a changed
-  sheet digest, a missing sheet, or a workbook digest is refused. Identifiers are stable across two
-  runs and never collide with the converted domains. The catalogue holds the 70 new candidates with
-  native IDs. The three original domains' reviewed seeds are byte-identical. `make ci` passes.
-- Documentation target: [Ontology and taxonomy](current/ontology-taxonomy.md) and
-  [Source management](current/source-management.md).
-
-#### domain-seeds-implementation-audit
-
-Both new domains build on these seeds, so a misread authored manifest or a colliding identifier
-would spread into their contracts and catalogues.
-
-- Serves: `ontology-taxonomy` -- [Ontology and taxonomy](../design/spec.md#ontology-and-taxonomy)
-- Agent status: CLEAR
-- Requires: `domain-seed-import`
-- Dependencies: The accepted task record of the group and the [implementation
-  audit](../guide/planning-workflow.md#implementation-audits) checks.
-- User-visible outcome: The new domains extend verified seeds and catalogue rows. The audit record
-  gives every check a result and every finding a disposition. The current-state pages list known
-  limitations, and each scheduled finding is a plan task.
-- Scope boundary: Focus: authored-manifest provenance, the single domain registry, identifier
-  qualification and collisions, official-scheme verification states, catalogue lifecycle,
-  reconciliation completeness, and unchanged output for the original domains. Fixes only; new
-  behavior becomes plan tasks.
-- Data and artifact paths: `src/kn/semantic/`, `src/kn/sources/`, `domains/roboai/seeds/`,
-  `domains/distedge/seeds/`, `tests/`, `docs/impl/plan.md`, and the task record.
-- Execution path: Rerun the group's acceptance commands, then work through the audit checks. Plant
-  an authored manifest that claims a workbook, a code that collides across domains, and a removed
-  authored row.
-- Acceptance gates: The planted cases are refused or reported. Every finding has a severity,
-  evidence, and a disposition, no `blocker` is accepted, and every fix starts from a failing
-  regression test. `make ci` passes with the scheduled tasks in the plan.
-- Documentation target: [Ontology and taxonomy](current/ontology-taxonomy.md).
 
 ### Vocabulary publication namespace -- `vocabulary-namespace`
 
@@ -3268,7 +4104,8 @@ Release evaluation needs one integrated rebuild and backfill across the complete
 - Agent status: CLEAR
 - Execution stage: MODEL
 - Requires: `model-baseline-coverage`, `internal-surrogate-evaluation`, `compact-keys-implementation-audit`,
-  `space-elt-implementation-audit`, `gdelt-elt-implementation-audit`,
+  `space-elt-implementation-audit`, `space-programs-implementation-audit`,
+  `gdelt-elt-implementation-audit`,
   `microelectronics-elt-implementation-audit`, `roboai-elt-implementation-audit`,
   `distedge-elt-implementation-audit`, `supplier-inquiries-implementation-audit`
 - Human prerequisites: `authorize-distedge-sources`, `authorize-gdelt-collection`,
@@ -3493,6 +4330,8 @@ Security properties need one consolidated, repeatable proof.
 - Execution path: Map each property in the specification to a test. Withdraw permission for one
   of two supporting claims and rebuild the mart and ZIP from the remaining permitted evidence.
   Repeat with both supports restricted and verify that the value disappears from both outputs.
+  Measure with a packet capture whether a container without an egress network sends packets out of the
+  host ([record 0176](records/0176-evidence-model-documented-limits-sweep.md), L-119).
   Check that private inquiry lists and replies cannot leak through logs, analytics, vaults,
   interchange packages or counterpart writes.
 - Acceptance gates: Every property has a passing test, and a planted violation fails each test.
@@ -3533,6 +4372,8 @@ scanning whole tables outside the identity schema.
 
 - Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
 - Agent status: CLEAR
+- Discovered in: [Record 0136](records/0136-object-identity-identity-reference-check-scale.md), D-1
+  and D-2
 - Dependencies: The integration database and
   [record 0136](records/0136-object-identity-identity-reference-check-scale.md), findings D-1 and D-2.
   Observed:
@@ -3571,8 +4412,8 @@ and the scale test of replay has neither history.
 
 - Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
 - Agent status: CLEAR
-- Dependencies: [Record 0145](records/0145-object-identity-replay-scale-variance.md), discovered
-  work D-1, and the counters in `tests/identity/work_counter.py`. Observed on `replay`:
+- Discovered in: [Record 0145](records/0145-object-identity-replay-scale-variance.md), D-1
+- Dependencies: The counters in `tests/identity/work_counter.py`. Observed on `replay`:
   - A chain in which each object merges into the next takes 0.17 s for 400 objects and 2.74 s for
     1,600. `State.redirect` rewrites the redirect of every earlier object at each merge.
   - Unlinking and relinking one record takes 0.010 s for 400 rounds and 0.124 s for 1,600.
@@ -3619,9 +4460,13 @@ The target host must handle the declared load within the memory budget.
   and index file counts, scoped lookup p95, file planning time, and full and scoped reindex duration
   and peak memory. Profile the warmed PostgreSQL identity submit benchmark on the target host to
   diagnose the [previous timing overruns](current/object-identity.md#rebuild-and-verification)
-  (ISC-04).
+  (ISC-04). At the declared load also measure the commands that read a whole table or journal
+  ([record 0176](records/0176-evidence-model-documented-limits-sweep.md), L-34, L-43, L-51, L-82,
+  L-88): `kn review list`, `kn review decide`, a load that touches a policy field, the first journal
+  read of a command, and `kn lineage`. Declare a budget for each one first.
 - Acceptance gates: Dashboard and map p95 are at most 5 s. There is no out-of-memory failure. Any
-  deviation is recorded with measurements. Record whether either archive shape meets the
+  deviation is recorded with measurements, and a command over its budget gets a bugfix task. Record
+  whether either archive shape meets the
   [reopening condition](future-research.md#raw-archive-format-selection----avro-and-iceberg-for-the-raw-archive).
   Verify a median submit ratio of at most 2.0 between 50,000 and 5,000 objects.
 - Documentation target: `current/operations.md` listed in the [areas index](current.md#areas).
@@ -3672,14 +4517,14 @@ Leaving the development phase is the owner's decision.
 - Requires: `review-ukrainian-terminology`, `review-space-dashboards`,
   `model-baseline-implementation-audit`, `localization-implementation-audit`,
   `operations-hardening-implementation-audit`, `vocabulary-namespace-implementation-audit`,
-  `constraint-discovery-implementation-audit`
+  `constraint-discovery-implementation-audit`, `space-product-sources-implementation-audit`
 - Dependencies: The evidence of every capability evaluation, compiled by an agent into a release
   checklist. Through their own prerequisites, these gates cover the bilingual suite, all five
   domains' dashboards, scheduled ingestion, security and the restore drill. InvenTree exchange
   with `vl-itree` and identity calibration closed in the
   [counterpart acceptance audit](records/0120-inventree-exchange-counterpart-acceptance-implementation-audit.md):
   the owner catalogue was empty and every match profile stayed review-only
-  ([known limits](current/inventree-exchange.md#known-limits)). If a newer stable InvenTree
+  ([boundaries](current/inventree-exchange.md#boundaries)). If a newer stable InvenTree
   release exists at approval, the upgrade check runs on it first, so the joint release ships on
   the newest stable release.
 - User-visible outcome: Approval of the release scope, or a narrowed scope with deferred
@@ -3698,11 +4543,11 @@ After release approval, schema change must preserve data instead of rebuilding.
 - Agent status: CLEAR
 - Research: yes
 - Requires: `approve-release`
-- Human prerequisites: `approve-release`, `authorize-discovery-backtest-corpus`,
-  `approve-space-source-enablement`, `authorize-distedge-sources`, `authorize-gdelt-collection`,
+- Human prerequisites: `approve-release`, `approve-space-source-enablement`,
+  `authorize-discovery-backtest-corpus`, `authorize-distedge-sources`, `authorize-gdelt-collection`,
   `authorize-microelectronics-sources`, `authorize-roboai-sources`,
-  `authorize-space-source-sampling`, `provide-target-server-and-backup`, `review-space-dashboards`,
-  `review-ukrainian-terminology`
+  `authorize-space-product-sources`, `authorize-space-source-sampling`,
+  `provide-target-server-and-backup`, `review-space-dashboards`, `review-ukrainian-terminology`
 - Dependencies: The release approval and its scope.
   [Record 0142](records/0142-data-contracts-rebuild-autovacuum-deadlock.md), discovered work D-2:
   every Alembic run changes the grants of existing tables before its revisions, so a revision that
@@ -3729,11 +4574,11 @@ decision before the first versioned migration ships.
 - Serves: `release-readiness` -- [Release readiness](../design/spec.md#release-readiness)
 - Agent status: CLEAR
 - Requires: `release-migration-mode`
-- Human prerequisites: `approve-release`, `authorize-discovery-backtest-corpus`,
-  `approve-space-source-enablement`, `authorize-distedge-sources`, `authorize-gdelt-collection`,
+- Human prerequisites: `approve-release`, `approve-space-source-enablement`,
+  `authorize-discovery-backtest-corpus`, `authorize-distedge-sources`, `authorize-gdelt-collection`,
   `authorize-microelectronics-sources`, `authorize-roboai-sources`,
-  `authorize-space-source-sampling`, `provide-target-server-and-backup`, `review-space-dashboards`,
-  `review-ukrainian-terminology`
+  `authorize-space-product-sources`, `authorize-space-source-sampling`,
+  `provide-target-server-and-backup`, `review-space-dashboards`, `review-ukrainian-terminology`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: The first release migrates without losing durable state. The audit record
@@ -4119,3 +4964,63 @@ rights or its uncertainty could leak into shared output.
 - Acceptance gates: No restricted book content in any export, no accepted match or claim
   without a decision, and `make ci` passes.
 - Documentation target: [Book sources](current/book-sources.md).
+
+### Exchange between KN instances -- `instance-exchange`
+
+#### instance-exchange-design (optional)
+
+After the first release two KN instances could exchange packages, but no rule says how identities,
+issuers and corrections travel between them.
+
+- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
+- Agent status: CLEAR
+- Dependencies: A second released instance. The owner wants instances to exchange data after the first
+  release, and kept the contract unchanged for that, with the package kind `delta` and the watermark
+  ([record 0179](records/0179-data-interchange-instance-exchange-removal.md)). KN has no import now.
+  Earlier attempts met these cases one at a time, and each fix showed the next one:
+  - An instance refuses its own export after a reviewed merge or split
+    ([record 0170](records/0170-data-interchange-own-package-known-objects.md), D-4 and D-5).
+  - A rebuild adds claims that the import left out for an object that was retired then and restored
+    later, and a repeated import is refused without a review item (record 0170, D-6, and
+    [record 0173](records/0173-data-interchange-package-identity-decisions.md), D-4).
+  - An import under a wrong instance ID keeps its rights and KN IDs
+    ([record 0171](records/0171-data-interchange-import-producer-in-rebuild.md), D-3).
+  - A package does not say who issued an identifier, so a relayed object can become two, and one
+    private value of two issuers can join three
+    ([record 0172](records/0172-data-interchange-shared-identifier-issuers.md), D-3, and
+    [record 0174](records/0174-data-interchange-reexport-merge-proof.md), D-4 and D-5).
+  - A match with an object that only the package has cannot be decided (record 0173, D-1).
+  - A delta leaves out what arrives after the last export with an earlier time (record 0174, D-6).
+  - Code that only an import used stays for this design (record 0179, D-3): the resolution of objects
+    that another instance names (`src/kn/engine/references.py`, `MappedRecord.objects`,
+    `Reading.named` and `Statement.resolved`), and the claim reference of another producer in
+    `src/kn/interchange/claim_reference.py`.
+- User-visible outcome: The specification promises an exchange whose every case is settled, or states
+  that instances do not exchange packages.
+- Scope boundary: The design and its reference model. The import and its commands become plan tasks
+  after the owner approves the specification.
+- Data and artifact paths: `docs/design/spec.md`, `tests/interchange/`.
+- Execution path: List every state of an object in the sending and the reading instance, every order
+  of full packages and deltas, and who may change what. Write a small model that generates histories
+  of three instances, and check that all of them reach the same objects and facts.
+- Acceptance gates: Each case above has a promised result, and the model holds it over the generated
+  histories. Each part of the code that waits for the design has a use in it, or is removed with its
+  tests. The owner approves the specification, or records that the exchange is not needed.
+  `make ci` passes.
+- Documentation target: [Data interchange](../design/spec.md#data-interchange).
+
+#### instance-exchange-implementation-audit (optional)
+
+A gap in the exchange design would return as one defect after another in its code.
+
+- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
+- Agent status: CLEAR
+- Requires: `instance-exchange-design`
+- Dependencies: The accepted record of the design and the owner's decision.
+- User-visible outcome: The design covers every known case before any code depends on it.
+- Scope boundary: The specification section and the model. Fixes only.
+- Data and artifact paths: `docs/design/spec.md`, `tests/interchange/`, and the task record.
+- Execution path: Add a history that the model does not generate, and remove one rule from the model.
+- Acceptance gates: The removed rule fails the model. Every finding has a severity, evidence and a
+  disposition. `make ci` passes.
+- Documentation target: [Data interchange](../design/spec.md#data-interchange).

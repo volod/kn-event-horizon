@@ -90,7 +90,7 @@ CREATE TABLE identity.matches (
 	CONSTRAINT ck_matches_match_id_key CHECK ((octet_length(match_id) = 32) IS true),
 	CONSTRAINT ck_matches_record_id_key CHECK ((get_byte(uuid_send(record_id), 8) & 192 = 128 AND get_byte(uuid_send(record_id), 6) >> 4 = 8 AND (get_byte(uuid_send(record_id), 0) << 4) | (get_byte(uuid_send(record_id), 1) >> 4) IN (513)) IS true),
 	CONSTRAINT ck_matches_profile_digest_key CHECK ((octet_length(profile_digest) = 32) IS true),
-	CONSTRAINT ck_matches_decision_enum CHECK (decision IN ('link', 'review', 'mint')),
+	CONSTRAINT ck_matches_decision_enum CHECK (decision IN ('link', 'review', 'mint', 'left_out')),
 	CONSTRAINT ck_matches_selected_key CHECK (selected IS NULL OR (get_byte(uuid_send(selected), 8) & 192 = 128 AND get_byte(uuid_send(selected), 6) >> 4 = 7) IS true)
 );
 

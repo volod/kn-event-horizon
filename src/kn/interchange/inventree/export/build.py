@@ -27,6 +27,7 @@ from kn.interchange.inventree.export.model import (
     ORDER,
     OWNER_EDIT,
     TIED_RANK,
+    WAITING,
     Blocked,
     ExportPlan,
     FieldChange,
@@ -72,6 +73,7 @@ def build_plan(
     bindings: tuple[Binding, ...],
     last_writes: dict[tuple[str, str, str], object],
     history: FieldHistory | None = None,
+    waiting: frozenset[str] = frozenset(),
 ) -> ExportPlan:
     """One plan. The same inputs produce the same document and the same plan ID."""
     chosen, excluded = collect(snapshot, adapter, owners, audience)
@@ -93,9 +95,13 @@ def build_plan(
     conflicts: list[PlanConflict] = []
     blocked: list[Blocked] = []
     groups = check_units(_groups(chosen), bound, remote_by_key, blocked)
-    ready: set[tuple[str, str, str]] = set(bound)
+    # Nothing is written to an object of an unsettled identity change, and nothing refers to it.
+    ready: set[tuple[str, str, str]] = {key for key in bound if key[1] not in waiting}
     # Plan templates after their owners are known. Apply still creates them first.
     for group in chain(groups, templates(groups, objects)):
+        if group.kn_id in waiting:
+            blocked.append(Blocked(group.resource, group.kn_id, group.series, WAITING))
+            continue
         _place(
             group,
             export_profile,

@@ -345,50 +345,6 @@
       "role": "integrity_digest"
     }
   ],
-  "kn.interchange.import_identity:identity_observation": [
-    {
-      "role": "version_digest"
-    }
-  ],
-  "kn.interchange.import_identity:record_source": [
-    {
-      "role": "version_digest"
-    }
-  ],
-  "kn.interchange.import_model:<module>": [
-    {
-      "role": "integrity_digest"
-    },
-    {
-      "role": "integrity_digest"
-    },
-    {
-      "role": "integrity_digest"
-    }
-  ],
-  "kn.interchange.import_read:_seal_manifest": [
-    {
-      "role": "integrity_digest"
-    },
-    {
-      "role": "integrity_digest"
-    }
-  ],
-  "kn.interchange.import_values:field_version": [
-    {
-      "role": "version_digest"
-    }
-  ],
-  "kn.interchange.importer:_commit": [
-    {
-      "role": "integrity_digest"
-    }
-  ],
-  "kn.interchange.importer:import_bytes": [
-    {
-      "role": "integrity_digest"
-    }
-  ],
   "kn.interchange.inventree.capture:code_sha256": [
     {
       "role": "integrity_digest"
@@ -499,6 +455,11 @@
   "kn.interchange.package_files:read_frame": [
     {
       "role": "integrity_digest"
+    }
+  ],
+  "kn.interchange.package_records:record_key": [
+    {
+      "role": "version_digest"
     }
   ],
   "kn.interchange.sync.calls:_observed": [

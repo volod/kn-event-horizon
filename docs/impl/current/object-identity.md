@@ -22,7 +22,7 @@ projection.
 | `identity merge KN_ID SURVIVOR` | Move current holdings to a distinct active object of the same class. |
 | `identity split KN_ID SUCCESSOR SUCCESSOR ... --assign ITEM=KN_ID` | Assign every current link, identifier and attribute once. Repeat `--assign` with the holding's `event_id` from `show`. Use existing same-class active successors. |
 | `identity retire KN_ID` | Retire the object and close its current links. |
-| `identity restore KN_ID` | Return a retired object without a successor to the active state. Closed links remain historical. |
+| `identity restore KN_ID` | Return a retired object without a successor to the active state. Closed links remain historical, and the next load links its records again. |
 | `identity reclassify KN_ID ENTITY_CLASS --anchor-source SOURCE --anchor-key KEY` | Retire the old ID and mint a new-class successor in one event. Use an anchoring source key that has never minted an object. Current holdings move to the successor. |
 | `identity calibrate [--samples PATH] [--run-id ID]` | Measure each class profile on held-out authorized samples and write `$DATA_DIR/identity-eval/<run-id>/`. |
 
@@ -48,6 +48,20 @@ confirmation prompt and writes no review decision. Rerun the adapter first.
 Merge, split and reclassification preserve the original link ID and source record ID while
 changing link ownership. Later claim lineage can follow that source record through the move.
 The original link and every move remain in history.
+
+A change also settles what depends on the objects, in its own transaction, as the
+[effects table](../../design/spec.md#object-identity) promises. No rebuild or refresh is needed.
+`kn.identity.store.apply` hands every projected event to `kn.review.settle`. It selects the facts of
+the moved objects again, with the facts of other objects that name them, and moves their
+[InvenTree bindings](inventree-exchange.md#identity-changes). An interrupted change leaves the old
+data. The next identity write projects the pending event with all its effects. An identity write
+projects only the review decisions of its pending events, not those of the whole history.
+
+`tests/integration/test_identity_effects.py` compares each cell of the table with a rebuild, before
+and after the next fetch states a name of both objects. It covers late claims, earlier decisions,
+values that name a merged object, interruptions and a repeated request, and it checks that a merge
+reads no more rows beside 60 unrelated objects than beside 10.
+`tests/integration/test_identity_bindings.py` does the same for bindings and InvenTree imports.
 
 ## Lineage lookup
 
@@ -103,7 +117,8 @@ visible claim the identity journal cannot place, `evidence_missing`, `fact_claim
 For an audience that permits every rights statement, `claim_successor_missing` names a claim about a
 split object whose record or recorded parent link cannot place it under a successor. A fragment
 version's `parent_link_id` in the JSON view identifies the link that supplied its object. The
-claim follows that link's split assignment, even if the parent later relinks. A complete chain runs
+claim follows that link's split assignment, even if the parent later relinks. A record with a link
+of its own follows the link that it had when the version was read. A complete chain runs
 from the fact through its claim and change set to the version's fetch and archive record ID.
 `receipts` lists outbound exchange receipts from
 `$DATA_DIR/exchange/<counterpart>/ledger-v1.jsonl` for the covered KN IDs. A receipt outside the
@@ -183,18 +198,19 @@ normalization without network access. [Match profile files](../../../contracts/c
 The resolver checks exact current authoritative identifiers first, then the record's existing
 ownership. An identifier interval starts at its first observation, so an observation earlier than
 every recorded interval of the identifier belongs to the earliest holder; one that falls between two
-holders goes to review. Contradictory authoritative targets, an occupied identifier with a
-mismatched issuer or class, and a conflict with current ownership go to review. A new binding or
-mint stores the match reference in `identity.links`. Existing links retain their original IDs.
-Successful decisions record declared attribute readings and previously unregistered authoritative
-keys. At an observation instant each candidate has one view per contributing source record, holding
-that record's latest reading of each field at or before the instant. A record whose readings all
-come later contributes its earliest reading, so an older observation that arrives late still finds
-the candidate. A record keeps its view through merges and splits, and one record's newer reading
-never hides another record's. A reading that holds the KN ID of a merged object counts as its
-survivor, for blocking, scores and the check of a changed attribute. Conflicting readings of one
-record at the same latest time leave that field missing in its view. Readings recorded without a
-source record form one view of their own.
+holders goes to review. In a public namespace, such as `lei`, the stated issuer takes no part. In
+every other namespace a value of another issuer is another identifier (`kn.identity.issuers`).
+Contradictory authoritative targets, an occupied identifier with a mismatched class, and a conflict
+with current ownership go to review. A new binding or mint stores the match reference in
+`identity.links`. Existing links retain their original IDs. Successful decisions record declared
+attribute readings and previously unregistered authoritative keys. At an observation instant each
+candidate has one view per contributing source record, holding that record's latest reading of each
+field at or before the instant. A record whose readings all come later contributes its earliest
+reading, so an older observation that arrives late still finds the candidate. A record keeps its
+view through merges and splits, and one record's newer reading never hides another record's. A
+reading that holds the KN ID of a merged object counts as its survivor, for blocking, scores and the
+check of a changed attribute. Conflicting readings of one record at the same latest time leave that
+field missing in its view. Readings recorded without a source record form one view of their own.
 
 Scoring blocks on complete normalized keys in any view, scores each blocked view and keeps the
 highest-scoring one. Of equal scores it keeps a view that disagrees on a discriminating attribute,
@@ -207,20 +223,30 @@ ascending KN ID. A scored link requires a calibrated profile, the link threshold
 discriminating attribute with no discriminating attribute disagreeing, and a unique lead that meets
 the margin in posterior probability. Candidates reaching the review threshold go to review when
 these gates fail. Alias-only candidates can prompt review. An alias KN ID follows merge and split
-redirects to its active successors of the profile's class; unknown alias IDs are ignored. In the
+redirects to its active successors of the profile's class; unknown alias IDs are ignored. A record
+that would mint although an alias names a retired object is left out instead. In the
 absence of a qualifying candidate the resolver mints a new UUIDv7. All seven supplied profiles are
 uncalibrated. Name and description fields cannot discriminate, and profile validation rejects a link
 threshold reachable by nondiscriminating evidence alone.
 
-A receipt returns the match digest, stored match and bound KN ID, with an empty KN ID for
-review. A retried observation returns its original receipt, whose KN ID can since have been
+A record keeps its object when its link has closed. The last link that a retirement closed, or the
+anchor of an object without links, names the object, and redirects lead to its present successors
+(`kn.identity.matching.former`). An active object of the stated class takes the record without a
+question. A retired object, and one that a reclassification gave another class, leave it out with the
+decision `left_out` and the route `retired` or `reclassified`. After a split without a link the
+successors are the candidates of a review. A record that states a class that its object never had
+stays a conflict.
+
+A receipt returns the match digest, stored match and bound KN ID, with an empty KN ID for review. An
+engine load resolves an observation that waits for a review again, because the candidates can have
+changed. Any other retried observation returns its original receipt, whose KN ID can since have been
 merged or split; resolve it before storing it outside KN. Review candidates are durable match rows
 consumed by the [review queue](evidence-model.md#operator-review-queue). New review matches retain
 the original observation and profile for accepted link/key/attribute registration. For verification,
-`kn.identity.matching.scoring.verify_match(profile, match)` checks the profile digest and
-version, reruns the comparators on the recorded inputs, and reproduces the score and probability.
-Exact shortcuts record the matched identifier or source key, with a weight and score of zero and
-a probability of one. The pure `matching.resolve.resolve` API computes a decision over a supplied
+`kn.identity.matching.scoring.verify_match(profile, match)` checks the profile digest and version,
+reruns the comparators on the recorded inputs, and reproduces the score and probability. Exact
+shortcuts record the matched identifier or source key, with a weight and score of zero and a
+probability of one. The pure `matching.resolve.resolve` API computes a decision over a supplied
 state without writing.
 
 ## Match calibration
@@ -419,12 +445,12 @@ The pure replay validator in `state.py` and `transitions.py` enforces:
 - A split names at least two distinct active objects of the same class and assigns every current
   link, identifier and attribute to exactly one successor. Reclassification retires the old object
   and mints a new-class successor in one event, retaining ownership lineage.
-- Retirement closes active links. Restore permits a retired object without a successor. Links can
-  then be added explicitly. Operator events cite the accepted review. Trusted ingestion can
-  instead append a `Merge` with an `authoritative` observation, using the opposing object's
-  recorded identifier with the same namespace, issuer and exact value. Both identifiers must be
-  authoritative and valid at the event instant. The merge carries the new evidence without
-  inserting a duplicate identifier interval.
+- Retirement closes active links. Restore permits a retired object without a successor. The next load
+  links its records again. Operator events cite the accepted review. Trusted ingestion can instead
+  append a `Merge` with an `authoritative` observation, using the opposing object's recorded
+  identifier with the same namespace, exact value and, in a private namespace, issuer. Both
+  identifiers must be authoritative and valid at the event instant. The merge carries the new
+  evidence without inserting a duplicate identifier interval.
 - Record versions are unique per source key. Older observations remain history without reducing
   `last_seen`. Change sets cite an existing version once with consistent field hashes. Sightings
   cite a known version once per other fetch. Scored links cite a stored match with the same record,
@@ -564,49 +590,58 @@ planted phase fails, and that a fixed amount of extra work per event passes. See
 
 ## Known limitations
 
+Each entry names the open task that owns it.
+
+- An object has one entity class. A reclassification retires it and mints a successor, and a later
+  record that states the old class stays out. The specification gives an object any number of classes.
+  The planned task `object-entity-classes` owns this.
+- The roles of an organization come from two fixed lists instead of an open vocabulary. The planned
+  task `object-classifications` owns this.
+- A new `Journal` instance or a write by another instance requires full file validation. It takes
+  about 1.4 s at 5,000 objects and 13 s at 50,000, once in each command that writes identity. The
+  first scored request for each field and normalizer builds its blocking index, and broad blocking
+  keys and long attribute histories can still produce expensive candidate sets. The planned task
+  `performance-gate` measures this against a budget.
+- Legal-name normalization removes only common trailing legal forms such as `Ltd`, `Inc` and `GmbH`.
+  A leading form, such as the Ukrainian abbreviation for a limited liability company, stays in the
+  name. Names never discriminate, so this affects only review recall. The planned task
+  `manufacturer-name-resolution` owns this.
+- A late version stays history even for fields that newer partial versions never stated, so those
+  values never reach the object. Its hashes and raw record remain. The planned task
+  `late-version-claims` owns this.
+- Lineage shows only current fact versions, and it finds matches by a scan of the whole journal. The
+  planned task `performance-gate` measures the lookup against a budget.
+- Resolution is sequential. Of two similar records without a shared key, the first mints and the
+  second opens review, so arrival order decides which one waits. A record in review registers no
+  identifiers or attributes, and a later record with the same unregistered key can mint a duplicate.
+  The planned task `engine-identity-decisions` owns this. Accepted matches register them through the
+  [review queue](evidence-model.md#operator-review-queue).
+
+## Boundaries
+
+KN intends these. It refuses or reports the case, or the entry states a cost or a fact of the
+environment.
+
 - The test proxy for a large mapping compares entries in its own insertion order. A plain dictionary
   on the left may use another order and stop earlier. The warm submit uses keyed lookups. Revisit
   this limitation if a write compares whole mappings or the counter flags a mapping comparison.
-- A new `Journal` instance or a write by another instance requires full file validation. It takes
-  about 1.4 s at 5,000 objects and 13 s at 50,000, once in each command that writes identity.
-  Reopen this when an operator command or a scheduled import at registry scale is too slow. The
-  first scored request for each field and normalizer builds its blocking index. Broad blocking
-  keys and long attribute histories can still produce expensive candidate sets. Reviewed history
-  still validates and checks its decision projection when a write runs.
-- An object minted without a source link, such as a reclassification successor, sends its
-  re-delivered anchor record to review after a merge instead of following the redirect. Reopen
-  this when an adapter mints objects without links.
-- Legal-name normalization removes only common trailing legal forms such as `Ltd`, `Inc` and
-  `GmbH`. A leading form, such as the Ukrainian abbreviation for a limited liability company,
-  stays in the name. Names never discriminate, so this affects only review recall. Reopen this
-  when an organization calibration report shows missed held-out pairs that differ only by legal
-  form.
 - [Development rebuild](ingestion-engine.md#rebuild-from-raw) reconstructs claims and confirmations
   from archived deliveries and journaled change sets. A repeated capture uses the link owner at
   its original journal position, even after a merge or relink. Keep withdrawal receipts with the
   journal so retained deliveries can still refer to claims whose payloads were removed.
-- A late version stays history even for fields that newer partial versions never stated. Its
-  hashes and raw record remain, and replay in version order would claim them.
 - Ordering by source version requires numeric versions. A source with an opaque version string
   orders by its updated time or by fetch time.
-- Lineage shows only current fact versions, and matches are found by a scan of the whole journal.
-  Reopen this when an analyst view needs fact history or lookups slow at registry scale.
-- Identity rows, record versions and archive record IDs carry no rights statement; a restricted
-  lineage audience still sees record keys and archive IDs, but no attribute or feature values.
+- Record keys and archive record IDs are references that every lineage audience sees, as the
+  [specification](../../design/spec.md#object-identity) states. A restricted audience sees no
+  attribute, claim or feature value.
+- A version that names no parent link, of a record without a link of its own, gives no durable
+  relationship. After a split its claims belong to no successor, and lineage reports
+  `claim_successor_missing` to an unrestricted audience. Tracking always records the parent link, so
+  only a journal written by hand has such a version.
+- A lifecycle command reads the review journal and, when an object has moved, the journal of each
+  exchange counterpart once in full. The database work depends only on the changed objects.
 - The matcher never merges by itself. A shared authoritative identifier on two records goes to
-  review. A trusted adapter or review workflow appends the merge.
-- Resolution is sequential. Of two similar records without a shared key, the first mints and the
-  second opens review, so arrival order decides which one waits. A record in review registers no
-  identifiers or attributes, and a later record with the same unregistered key can mint. Accepted
-  matches register them through the [review queue](evidence-model.md#operator-review-queue).
-  Reopen this if reviewed duplicates grow
-  with source count.
-- An alias that names a retired object is ignored, and the record resolves as if it carried no
-  alias. Reopen this when a counterpart import returns retired KN IDs.
-- A fragment version without `parent_link_id` supplies no durable parent relationship.
-  After a split with several successors, fact refresh leaves its claims unattributed. Lineage
-  reports `claim_successor_missing` to an unrestricted audience when no direct link places the
-  claim or when a recorded parent link and any replacement link fail to identify a successor.
+  review, and a person's decision or a trusted adapter appends the merge.
 - No class profile is calibrated. The authorized archives currently hold no identifier-bearing
   records, so scored matches stay in review. Reopen calibration when an enabled source supplies
   at least 200 held-out positive pairs for a class whose records keep scorable attributes after

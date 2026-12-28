@@ -128,15 +128,3 @@ def test_a_damaged_batch_of_another_source_blocks_neither_revisits_nor_withdrawa
     assert {stone.record_id for stone in stones} == {original.record_id, revisit.record_id}
     with pytest.raises(ArchiveError, match="manifest_schema"):
         archive.verify()
-
-
-def test_the_metadata_of_a_batch_names_its_retained_captures_in_commit_order(
-    tmp_path: Path,
-) -> None:
-    archive = Archive(tmp_path / "archive")
-    captures = [capture(key=key, code_sha256=key * 64) for key in ("c", "a", "b")]
-    entries = archive.commit(batch(), captures, limits=LIMITS).captures
-    archive.commit(batch("other"), [capture()], limits=LIMITS)
-    assert [item.code_sha256[0] for item in archive.batch_metadata(batch())] == ["c", "a", "b"]
-    archive.withdraw(entries[1].record_id, "expired", AT, purge=True)
-    assert [item.key for item in archive.batch_metadata(batch())] == ["c", "b"]

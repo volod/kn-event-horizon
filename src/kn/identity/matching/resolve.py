@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from kn.contracts.model import canonical
 from kn.identity.matching.comparators import AGREEING_OUTCOMES, DISAGREE
 from kn.identity.matching.drift import guard
+from kn.identity.matching.former import left_out, record_owners, takers
 from kn.identity.matching.observe import Observation
 from kn.identity.matching.registry import (
     anchor,
@@ -13,7 +14,6 @@ from kn.identity.matching.registry import (
     blocked_owners,
     current_attributes,
     is_active,
-    source_links,
     surviving,
 )
 from kn.identity.matching.scoring import Value, blocks, prepare, score, shortcut
@@ -49,27 +49,23 @@ def _exact(state: State, incoming: Observation, entity_class: str) -> Decision |
         kn_id: shortcut(kn_id, "authoritative_key", tuple(canonical(key.parts) for key in keys))
         for kn_id, keys in authority.items()
     }
-    links = source_links(state, incoming.record)
-    linked = next((item.kn_id for item in links if item.ended_event is None), None)
-    anchored = anchor(state, incoming.record)
-    existing = linked or (
-        anchored if not links and is_active(state, entity_class, anchored) else None
-    )
+    owners = record_owners(state, incoming.record)
+    reason = left_out(state, owners, entity_class)
+    if reason is not None and not hits:
+        return Decision(reason, "left_out")
+    held = takers(state, incoming.record, entity_class)
     source_key = (canonical(incoming.record.model_dump(mode="json")),)
-    if existing is not None and is_active(state, entity_class, existing):
-        hits.setdefault(existing, shortcut(existing, "existing_link", source_key))
-    if (
-        occupied
-        or len(hits) > 1
-        or (linked is not None and not is_active(state, entity_class, linked))
-    ):
+    for owner in held:
+        hits.setdefault(owner, shortcut(owner, "existing_link", source_key))
+    linked = state.link_owner(incoming.record) is not None
+    if occupied or len(hits) > 1 or (linked and not held):
         return Decision("conflict", "review", _rank(list(hits.values())))
     if hits:
         (candidate,) = hits.values()
         route: MatchRoute = "authoritative_key" if candidate.kn_id in authority else "existing_link"
         return Decision(route, "link", (candidate,), candidate.kn_id)
-    if anchored is not None:
-        # Anchors are never reused; an ended or terminal anchor needs a lifecycle decision.
+    if owners or anchor(state, incoming.record) is not None:
+        # The record has an object that cannot take it, or it anchored one and a person unlinked it.
         return Decision("conflict", "review")
     return None
 
@@ -143,6 +139,16 @@ def _aliases(state: State, incoming: Observation, entity_class: str) -> set[str]
     }
 
 
+def _names_retired(state: State, incoming: Observation) -> bool:
+    """Whether an alias names an object that is retired, so the record is not of a new one."""
+    known = (key for key in incoming.aliases if key in state.objects)
+    return any(
+        state.objects[successor].state == "retired"
+        for key in known
+        for successor in state.resolve(key)
+    )
+
+
 def _scored(state: State, profile: Profile, incoming: Observation) -> Decision:
     left = prepare(
         profile, {item.field_id: surviving(state, item.value) for item in incoming.attributes}
@@ -163,6 +169,8 @@ def _scored(state: State, profile: Profile, incoming: Observation) -> Decision:
         )
     if blocked and blocked[0].probability >= profile.review_threshold:
         return Decision("scored_match", "review", blocked)
+    if _names_retired(state, incoming):
+        return Decision("retired", "left_out")
     return Decision("no_match", "mint", blocked)
 
 
@@ -187,6 +195,7 @@ def resolve(state: State, profile: Profile, incoming: Observation) -> Match:
         profile_version=profile.version,
         decision=result.decision,
         selected=result.selected,
+        stated_class=profile.entity_class if result.decision == "left_out" else None,
         candidates=result.candidates,
         trace=MatchTrace(
             route=result.route,

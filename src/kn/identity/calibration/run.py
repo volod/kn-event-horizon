@@ -14,22 +14,13 @@ from kn.identity.calibration.model import Sample
 from kn.identity.calibration.pairs import latest
 from kn.identity.calibration.samples import load_samples, samples_from_journal
 from kn.identity.journal import Journal
-from kn.identity.profiles import Profile
+from kn.identity.profiles import load_profiles
 from kn.quality.project_root import discover_project_root
 from kn.sources.seeds import reviewed_catalogue
 
 _LOG = logging.getLogger(__name__)
-PROFILE_DIR = Path("contracts/core/identity/match-profiles")
 REPORT_DIR = "identity-eval"
 RUN_ID = frozenset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-")
-
-
-def load_profiles(project_root: Path) -> dict[str, Profile]:
-    profiles: dict[str, Profile] = {}
-    for path in sorted((project_root / PROFILE_DIR).glob("*.json")):
-        profile = Profile.model_validate_json(path.read_bytes())
-        profiles[profile.entity_class] = profile
-    return profiles
 
 
 def enabled_source_ids() -> frozenset[str]:

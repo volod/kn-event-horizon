@@ -39,7 +39,7 @@ from kn.identity.model import Assignment, Merge, Restore, Retire, SourceKey, Spl
 from kn.identity.queries import inspect
 from kn.interchange.evolution.command import add_parser as add_interchange_parser
 from kn.interchange.evolution.command import operation as interchange_diff
-from kn.interchange.export.command import export_operation, import_operation, validate_operation
+from kn.interchange.export.command import export_operation, validate_operation
 from kn.interchange.inventree.command import InventreeError, inventree_operation
 from kn.interchange.inventree.command import add_parser as add_inventree_parser
 from kn.keys.forms import key_form_error
@@ -58,6 +58,7 @@ from kn.quality.project_root import discover_project_root
 from kn.review import operator as review_operator
 from kn.review.model import Target
 from kn.review.queue_model import domain_name
+from kn.review.reversal import OpposedDecision
 from kn.semantic.seeds import import_proposals
 from kn.semantic.skos import export_scheme
 from kn.sources.config import source_validate_operation
@@ -282,6 +283,7 @@ def _review_arguments(
             for option in ("request-id", "performed-at", "reason", "evidence"):
                 command.add_argument("--" + option, required=True)
             command.add_argument("--predecessor", action="append", default=[])
+            command.add_argument("--override", help=tr.text("cli.review_override_help"))
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -341,6 +343,11 @@ def _execute(args: argparse.Namespace, translator: Translator, json_output: bool
         )
         _report_error(message, code, json_output)
         return 1
+    except OpposedDecision as error:
+        diagnostic = error.diagnostic()
+        message = translator.text("cli.review_opposed", **diagnostic)
+        _report_error(message, "E_REVIEW_OPPOSED", json_output, diagnostic)
+        return 1
     except CrawlerConfigError as error:
         diagnostic = error.diagnostic()
         message = translator.text("cli.source_config_diagnostic", **diagnostic)
@@ -398,6 +405,9 @@ def _report_archive_error(translator: Translator, error: ArchiveError, json_outp
     if error.code in roots:
         details["variable"] = roots[error.code]
         message = translator.text("cli.raw_root_required", variable=details["variable"])
+    elif error.capture is not None:
+        details["capture"] = error.capture
+        message = translator.text("cli.raw_package_error", capture=error.capture)
     else:
         message = translator.text("cli.raw_error", reason=error.code)
     _report_error(message, "E_RAW_ARCHIVE", json_output, details)
@@ -440,8 +450,6 @@ def _run(args: argparse.Namespace, translator: Translator) -> dict[str, object]:
 def _interchange(args: argparse.Namespace) -> dict[str, object]:
     if args.action == "export":
         return export_operation(args)
-    if args.action == "import":
-        return import_operation(args)
     if args.action == "validate":
         return validate_operation(args.package)
     return interchange_diff(
@@ -498,6 +506,7 @@ def _review(args: argparse.Namespace, translator: Translator) -> dict[str, objec
                 "reason": args.reason,
                 "evidence": args.evidence,
                 "predecessors": args.predecessor,
+                "override": args.override,
             },
         )
     return review_operator.operation(translator, directory, args.domain, args.action, **options)

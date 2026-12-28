@@ -79,25 +79,15 @@ def test_a_rerun_takes_the_tagged_files_and_keeps_env_and_data(tmp_path: Path) -
     assert not (stack / "docker" / "stale.yml").exists()
 
 
-def test_a_stack_from_before_its_own_host_name_is_moved_by_preparing_it_again(
-    tmp_path: Path,
-) -> None:
+def test_a_stack_with_another_site_url_is_refused_and_kept(tmp_path: Path) -> None:
     repo, stack = _prepared(tmp_path)
     env = stack / ".env"
-    current = env.read_text()
     site = "INVENTREE_SITE_URL=https://inventree-test.localhost:28443"
-    old = "INVENTREE_SITE_URL=https://localhost:28443"
-    env.write_text(current.replace(site, old))
-    refused = run(tmp_path, "kn_inventree_stack_check TEST")
-    assert refused.returncode == 1 and "inventree-test-prepare" in refused.stderr
-    script = "kn_inventree_stack_prepare TEST"
-    moved = run(tmp_path, script, **pin(repo))
-    assert moved.returncode == 0, moved.stderr
-    assert (env.read_text(), mode(env)) == (current, 0o600)
-    # A URL that KN did not write is never replaced.
-    env.write_text(current.replace(site, "INVENTREE_SITE_URL=https://other.lan:28443"))
-    kept = run(tmp_path, script, **pin(repo))
-    assert kept.returncode == 1 and f"must set {site}" in kept.stderr
+    other = env.read_text().replace(site, "INVENTREE_SITE_URL=https://other.lan:28443")
+    env.write_text(other)
+    prepared = run(tmp_path, "kn_inventree_stack_prepare TEST", **pin(repo))
+    assert prepared.returncode == 1 and f"must set {site}" in prepared.stderr
+    assert env.read_text() == other
 
 
 def test_the_test_stack_refuses_another_commit_other_pins_or_a_missing_tag(tmp_path: Path) -> None:

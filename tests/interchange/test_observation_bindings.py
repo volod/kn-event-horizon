@@ -193,15 +193,27 @@ def test_a_carried_parameter_uses_its_field_as_the_series(tmp_path: Path) -> Non
     assert session.rows().bindings == (first, second)
 
 
-def test_a_binding_line_without_series_is_an_object(tmp_path: Path) -> None:
+@pytest.mark.parametrize(("kind", "name"), [("binding", "series"), ("intent", "scale")])
+def test_a_line_without_one_of_its_facts_refuses_the_journal(
+    tmp_path: Path, kind: str, name: str
+) -> None:
     session = _session(tmp_path)
-    session.bind(_binding(RESOURCE, CLASS_ID, "11", OFFER, ""))
+    binding = _price("91", "1")
+    session.bind(binding)
+    session.own(FieldOwner(COUNTERPART, BREAKS, PRICE, PRICE_FIELD, "kn", "permitted"))
+    values = snapshot("1", "0"), snapshot("2", WRITTEN)
+    write = Write(binding, PRICE_FIELD, "kn", *values, RECORDED, "permitted", scale=6)
+    session.perform(Store(f'"{ROUNDED}"'), write)
+    assert session.rows().bindings
     path = session.journal.path
-    line = json.loads(path.read_text(encoding="ascii"))
-    del line["body"]["series"]
-    text = json.dumps(line, sort_keys=True, separators=(",", ":"))
-    path.write_text(text + "\n", encoding="ascii")
-    assert session.rows().bindings[0].series == ""
+    lines = [json.loads(text) for text in path.read_text(encoding="ascii").splitlines()]
+    for line in lines:
+        if line["kind"] == kind:
+            del line["body"][name]
+    text = "".join(json.dumps(line, sort_keys=True, separators=(",", ":")) + "\n" for line in lines)
+    path.write_text(text, encoding="ascii")
+    with pytest.raises(ValueError, match="invalid exchange ledger"):
+        session.journal.read()
 
 
 def test_a_template_does_not_redirect(tmp_path: Path) -> None:

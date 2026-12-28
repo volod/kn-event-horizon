@@ -334,14 +334,22 @@ source is paused or retired. Its catalogue state still controls new source opera
 
 ## Known limitations
 
+Each entry names the open task that owns it.
+
+- Status flags failures only when `monitoring.alert_thresholds.consecutive_failures` is set, and an
+  unfinished attempt is not a failure. Such a stream turns stale after its threshold. The other
+  declared thresholds have no effect yet. The planned task `space-analytics-marts` owns this.
+- Version 1 has no request body or OAuth token exchange. A GraphQL source such as
+  `microelectronics:C03` needs `keyed-request-templates`, and an OAuth source needs
+  `source-auth-profiles`. Both add optional blocks, so existing profiles stay valid.
+
+## Boundaries
+
+KN intends these. It refuses or reports the case, or the entry states a cost or a fact of the
+environment.
+
 - A profile outside the enabled and sampling-authorized states validates with its schedule
   and reports its state.
   `kn source run` and `kn source replay` refuse it with `enabledState` before any request.
   [Flow generation](../plan.md#kestra-flow-generation) requires an enabled source with a cron
   schedule.
-- Status flags failures only when `monitoring.alert_thresholds.consecutive_failures` is set, and
-  an unfinished attempt is not a failure. Such a stream turns stale after its threshold. Reopen
-  when the operations mart defines alerting on the other declared thresholds.
-- Version 1 has no request body or OAuth token exchange, so a GraphQL source such as
-  `microelectronics:C03` or an OAuth source needs an additive, optional block when its
-  onboarding task begins. Existing profiles stay valid.

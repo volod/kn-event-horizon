@@ -5,10 +5,13 @@ from types import SimpleNamespace
 import pytest
 
 from kn.contracts.model import canonical
-from kn.identity.events import event
+from kn.identity.events import QUEUE_REF, Event, event
+from kn.identity.journal import JournalDraft
+from kn.identity.matching.ingest import record, review_event
 from kn.identity.matching.resolve import resolve
-from kn.identity.model import Match
-from kn.review.identity import effects
+from kn.identity.model import Link, Match, SourceKey
+from kn.identity.state import State
+from kn.review.identity import effects, validate_reference
 from kn.review.model import Request
 from kn.review.protocol import Reviewer, decide
 from kn.review.queue import identity_item
@@ -135,3 +138,75 @@ def test_pending_identity_choice_cannot_replace_a_newer_observation():
     )
     with pytest.raises(ValueError, match="stale"):
         effects(SimpleNamespace(state=state), decision)
+
+
+def _asked(source: str) -> tuple[State, Event]:
+    """A record of a source whose only match is the object A."""
+    config = profile()
+    state = registry(config, [{"attributes": {"organization.name": "Fixture"}}])
+    incoming = observation({"organization.name": "Fixture"}, aliases=(A,)).model_copy(
+        update={"record": SourceKey(source=source, key="other-host:part")}
+    )
+    match = resolve(state, config, incoming)
+    entry = review_event(
+        state.events[-1], config, incoming, match, actor="engine", evidence="archive:fixture"
+    )
+    state.apply(entry)
+    return state, entry
+
+
+def _rejection(entry: Event):
+    item = identity_item(entry)
+    return decide(
+        Request(
+            request_id="rejected",
+            target=item.target,
+            queue=item.choice(None),
+            outcome="reject",
+            performed_at=NOW,
+            reason="Another company",
+            evidence="review:fixture",
+        ),
+        Reviewer("person:fixture", "human", True, frozenset({"workflow"})),
+        NOW,
+    )
+
+
+@pytest.mark.parametrize("source", ["inventree:shop", "interchange:package"])
+def test_a_rejected_match_of_any_source_changes_no_identity(source: str) -> None:
+    state, entry = _asked(source)
+    rejection = _rejection(entry)
+    assert effects(SimpleNamespace(state=state), rejection) == ()
+    assert entry.event_id not in state.answered
+    linked = event(
+        Link(
+            record=SourceKey(source=source, key="other-host:part"),
+            kn_id=A,
+            method="review_decision",
+        ),
+        previous=None,
+        occurred_at=NOW,
+        actor=rejection.reviewer,
+        reason=rejection.reason,
+        evidence=rejection.evidence,
+        decision_ref=QUEUE_REF + rejection.decision_id,
+    )
+    with pytest.raises(ValueError, match="differs"):
+        validate_reference(linked, rejection)
+
+
+def test_a_review_is_resolved_again_only_on_request():
+    config = profile()
+    state = registry(config, [{"attributes": {"organization.name": "Fixture"}}])
+    draft = JournalDraft(state)
+    incoming = observation({"organization.name": "Fixture"}, aliases=(A,))
+    first = record(draft, config, incoming, actor="engine", evidence="archive:fixture")
+    assert first.match.decision == "review"
+    again = record(draft, config, incoming, actor="engine", evidence="archive:fixture")
+    assert (again.match_id, len(state.matches)) == (first.match_id, 1)
+    asked = record(
+        draft, config, incoming, actor="engine", evidence="archive:fixture", reconsider=True
+    )
+    assert asked.match_id != first.match_id
+    # A later match of the request replaces the review, so that a replay finds the answer.
+    assert state.requests[asked.match.trace.request_digest].event_id == asked.match_id

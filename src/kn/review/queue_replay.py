@@ -1,18 +1,22 @@
 """Explicit queue reattachment and recovery of decisions referenced by identity effects."""
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from pathlib import Path
 
 import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 
+from kn.evidence.read import lookup
+from kn.evidence.reviews import ReviewItem
+from kn.evidence.store import evidence_tables, record
 from kn.identity import store as identity_store
-from kn.identity.events import Event
+from kn.identity.events import QUEUE_REF, Event
 from kn.identity.journal import Journal as IdentityJournal
 from kn.identity.journal import LockedJournal
 from kn.keys.forms import KeyFormError
+from kn.keys.typed import CLAIM_FORM
 from kn.review import store
-from kn.review.identity import REVIEW_REF, effects, validate_reference
+from kn.review.identity import effects, validate_reference
 from kn.review.journal import Journal
 from kn.review.model import Decision
 from kn.review.queue import Item, items
@@ -71,6 +75,7 @@ def _reattach(
     ]
     if not logs:
         return []
+    _restore_items(connection, [event for _, events in logs for event in events], tables)
     available = items(connection, resolver, identity, tables)
     report = []
     for log, events in logs:
@@ -81,6 +86,30 @@ def _reattach(
         _replay_ids(connection, log, tuple(e.decision_id for e, s in restored if s == "applied"))
         report.extend(restored)
     return sorted(report, key=lambda entry: entry[0].decision_id)
+
+
+def _restore_items(
+    connection: Connection, events: list[Decision], tables: Mapping[str, sa.Table] | None
+) -> None:
+    """Open an answered item again when all its claims exist and no current fact opens it.
+
+    A merge, a split or a later claim can change the fact that opened the item. The decision is about
+    the claims, so it stays in force.
+    """
+    tables = tables or evidence_tables()
+    claims = tables["claims"]
+    choices = {event.queue.item_id: event.queue for event in events if event.queue is not None}
+    offered = {
+        key for choice in choices.values() for key in choice.candidates if CLAIM_FORM.accepts(key)
+    }
+    known = {row["claim_key"] for row in lookup(connection, claims, claims.c.claim_key, offered)}
+    for choice in choices.values():
+        if choice.record is None or not known.issuperset(choice.candidates):
+            continue
+        content = {"kind": choice.kind, "candidates": choice.candidates}
+        item = ReviewItem.model_validate(content | choice.record.model_dump())
+        if item.key == choice.item_id:
+            record(connection, (item,), tables)
 
 
 def _restore_event(
@@ -136,11 +165,13 @@ def _restore_effects(connection: Connection, identity: IdentityJournal, event: D
         identity_store.apply(connection, identity, apply)
 
 
-def restore_identity_reviews(connection: Connection, locked: LockedJournal) -> None:
+def restore_identity_reviews(
+    connection: Connection, locked: LockedJournal, events: Iterable[Event]
+) -> None:
     referenced: dict[str, list[Event]] = {}
-    for event in locked.state.decided:
-        if event.decision_ref and event.decision_ref.startswith(REVIEW_REF):
-            referenced.setdefault(event.decision_ref.removeprefix(REVIEW_REF), []).append(event)
+    for event in events:
+        if event.decision_ref and event.decision_ref.startswith(QUEUE_REF):
+            referenced.setdefault(event.decision_ref.removeprefix(QUEUE_REF), []).append(event)
     if not referenced:
         return
     remaining = set(referenced)

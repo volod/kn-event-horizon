@@ -19,7 +19,7 @@ real-time tracking or operations system, or an inventory, purchasing, or ERP sys
 
 | Domain ID | Scope | Order |
 | --- | --- | --- |
-| `space` | Launchers, spacecraft, constellations, ground systems, terminals, satellite services, tariffs, coverage, geometric visibility over markets, space weather, and the industrial ecosystem. Pilot: global SATCOM awareness. | First: ELT, then dashboards |
+| `space` | Launchers, spacecraft, constellations, ground systems, terminals, satellite services, tariffs, coverage, geometric visibility over markets, space weather, product portfolios, programs with a common end result, technology requests, and the industrial ecosystem. Pilot: global SATCOM awareness. | First: ELT, then dashboards |
 | `gdelt` | Selective GDELT media signals for cross-domain discovery. A signal, never a factual authority. | Second |
 | `microelectronics` | Low-power sensing, MCU/SoC, FPGA, edge AI, optics, RF, and power electronics. Prospective technology first, product baselines in parallel. | Third |
 | `roboai` | AI and robotics: AI model releases and their lineage, benchmark results under matched settings, robot platforms and components, software and datasets, standards, regulatory categories, and the industrial ecosystem. Availability is kept apart from research and demonstrations. | Fourth |
@@ -703,7 +703,8 @@ meta-model (see [Data contracts](#data-contracts)), and reviewed seed files supp
 Meta-model datasets:
 
 - namespace;
-- entity class: domain-qualified, with parent, definition, and per-locale labels;
+- entity class: domain-qualified, with parent, definition, per-locale labels, and the classes that it
+  is disjoint with;
 - relation type: allowed source and target classes, cardinality, minimum evidence, inverse label,
   and the common errors it guards against;
 - concept scheme: origin (`official`, `kb_normalized`, `kb_extension`, `service_extension`, or
@@ -712,7 +713,8 @@ Meta-model datasets:
   `deprecated`, or `replaced`, with a replacement);
 - concept mapping: `exactMatch`, `closeMatch`, `broadMatch`, `narrowMatch`, `relatedMatch`, or
   analyst crosswalk, with method and evidence;
-- entity tag: entity, concept, method, evidence, status, and validity;
+- entity tag: entity, concept, method, evidence, status, and validity. It is the one relation for
+  every [classification](#object-identity) of an object, and an object has any number of them;
 - attribute definitions, observation condition sets, comparison profiles, and analyst rubrics
   (used by microelectronics).
 
@@ -777,7 +779,7 @@ Validation) are enforced in code, not by SKOS.
 
 Evaluation:
 
-- Importing all nine proposal sets, five converted and four authored, classifies every row, and a
+- Importing all ten proposal sets, five converted and five authored, classifies every row, and a
   changed proposal reports its added, changed, and removed term IDs.
 - Identifiers are identical across runs.
 - A deprecated or replaced concept in use is reported with each use and its successor.
@@ -797,8 +799,10 @@ every partial update of its data are tracked from the first load.
 
 The `identity` schema holds:
 
-- **object**: KN ID (a UUIDv7 minted on first sight, displayed as `kn:<uuid>`), entity class,
-  identity lifecycle state, mint event, and current redirect;
+- **object**: KN ID (a UUIDv7 minted on first sight, displayed as `kn:<uuid>`), identity lifecycle
+  state, mint event, and current redirect;
+- **object class**: one row for each entity class of an object and each source record that states it,
+  with evidence and validity;
 - **identifier**: namespace and native ID, issuing authority, authority level, validity interval,
   and evidence. The authority levels are `authoritative`, `source_qualified`, and `weak`.
   Examples: an LEI, a NORAD ID, or a legal manufacturer plus exact MPN (authoritative);
@@ -828,14 +832,73 @@ are claims with evidence, not identity states. The identity states are:
 | State | Entered by | Rules |
 | --- | --- | --- |
 | `active` | `minted`, `restored` | Accepts links, claims, and bindings |
-| `merged` | `merged` into an active object of the same class | Terminal; redirects to the survivor; its links and claims move with lineage |
-| `split` | `split` into two or more active objects of the same class | Terminal; each link and claim moves to exactly one successor; a lookup by the old ID returns the successors for review |
+| `merged` | `merged` into an active object without a disjoint class | Terminal; redirects to the survivor; its links and claims move with lineage |
+| `split` | `split` into two or more active objects | Terminal; each link and claim moves to exactly one successor; a lookup by the old ID returns the successors for review |
 | `retired` | `retired` (created in error, or the source asserts non-existence) | Still resolvable; no new links without `restored` |
 
-A class change never mutates an object. A `reclassified` event retires the object and mints a
-successor of the new class, linked by lineage. Merges, splits, and restorations are review
-decisions, except a merge forced by two objects sharing one authoritative identifier. Redirect
-chains resolve in one step. KN IDs are never reused or derived from labels.
+Merges, splits, and restorations are review decisions, except a merge forced by two objects sharing
+one authoritative identifier. Redirect chains resolve in one step. KN IDs are never reused or derived
+from labels.
+
+**Entity classes.** An object has one or more entity classes, without a limit on their number. They
+are a one-to-many relation of the object: each row holds the class, the source record that states it,
+its evidence and its validity. The first record gives the object its first class, and every class has
+the same rank. A new class is a reviewed ontology row and needs no code change. A class that is added
+or ended never changes the KN ID, and it never removes another class.
+
+**Classifications.** An object has any number of classifications, also as a one-to-many relation. A
+classification says what the object is from one point of view, so one legal entity can be a
+manufacturer, a publisher and a finance company at the same time. Each is an entity tag: the object,
+a concept of a reviewed scheme, the source, the evidence and the validity. All domains use this one
+relation, and no contract holds a fixed list of roles. A new kind of classification is a scheme, and
+a new value is a concept: both are vocabulary rows. A source that stops or withdraws one
+classification changes only that one.
+
+**Routing by class.** The mapping of a source states the entity class of each record. That class, and
+not the object, routes the record:
+
+| Step | The class of the record selects |
+| --- | --- |
+| Matching | The match profile, and the objects that a score can compare: those that have the class |
+| Loading | The contract fields that the record can state. Each field belongs to a class, so the facts of several classes stand side by side on one object |
+| Exchange | The counterpart resource. An object has at most one binding for each resource of a counterpart |
+| Reading | The dossier, dashboard or export profile. An object appears under each of its classes with one KN ID |
+
+A record finds its object by an authoritative identifier or by its existing link, whatever classes the
+object has. When the object lacks the class of the record, KN adds the class with the evidence of the
+record and loads it. This needs no review and creates no second object. The ontology can declare two
+classes as disjoint, such as an organization and a manufacturer part. A record that would give one
+object two disjoint classes goes to review, and a merge that would do so is refused.
+
+**Reclassification.** A `reclassified` event adds a class to an object, ends one, or does both. The KN
+ID, the links and the claims stay. A later record that still states the ended class loads, and the
+object then has that class again beside the others. It is neither left out nor a conflict.
+
+**Effects of a change.** A reviewed change settles everything that depends on the object in its own
+transaction, so the stored data equals that of a rebuild. An interrupted change leaves the old data,
+and the next identity write finishes it. The work covers the changed objects, the objects that
+redirect to the same successors, and the objects that name one of them.
+
+| Dependent | Merge | Split | Reclassification | Retirement and restoration |
+| --- | --- | --- | --- | --- |
+| Entity classes and classifications | The survivor has those of both, each once | Each successor gets those that its links state | The class is added or ended. Classifications are unchanged | Unchanged |
+| Claims | Keep their recorded KN ID and count for the survivor | Count for the successor that got the link of their record, or the parent link that their version names | Unchanged | Unchanged |
+| Facts and selection outcomes | Selected again for the survivor from the claims of both | Selected again for each successor | Unchanged. The facts of an ended class stay readable as history | Unchanged. The facts of a retired object stay readable |
+| Values that name the object | Read as the survivor, and the facts that hold them are selected again | Name the split object, because nothing says which successor is meant | Unchanged | Unchanged |
+| Record links, identifiers and attributes | Move to the survivor | Each moves to its assigned successor | Unchanged | Retirement closes the links. A restoration does not open them again |
+| Later records of a source | Load for the survivor | Load for the successor that got the link of the record. Without a link a person chooses the successor | Load for the object. A class that the object lacks is added | The record of a retired object stays out of the load, which reports it, and the other records load. After the restoration the next load links the record again, also from an unchanged page |
+| Unanswered review items of a selection | Replaced by those of the survivor | Replaced by those of the successors | Unchanged | Unchanged |
+| Decisions between claims | Stay in force, because they name claims and those do not change. The item that a decision answered stays with it. A name that nobody compared opens a new item | As for a merge | Unchanged | Unchanged |
+| InvenTree bindings | An unbound survivor takes them over. When both objects are bound, the binding of the merged object is `redirected` and one `duplicate_binding` conflict names both counterpart objects | Move to the successor that holds the imported record. Without one, the binding closes with a `review` conflict | Stay with the object. The binding of a resource whose class ended closes with a `review` conflict, and opens again when a record states the class | Unchanged, so a restored object keeps its counterpart |
+| Open conflicts of an exchange | Keep their item. A decision still applies to the counterpart value | As for a merge | Unchanged | Unchanged |
+| Export plans | A plan made before the change is refused. A new plan writes nothing about an object with an open conflict of its binding | As for a merge | A plan made before the change is refused, because the class selects the resources | A new plan leaves out a retired object, and a stored plan that names it is refused |
+| Package export | Each object keeps the claims that were recorded about it. The merged object states its state and the survivor | As for a merge, with every successor | The object states each of its classes with its validity | States the current state |
+
+A version of a fragment records the link of its parent, so a claim always has a link that a split
+assigns. When a version names neither its own link nor a parent link, its claims belong to no
+successor: lineage reports `claim_successor_missing`, and no fact uses them. No tracked delivery
+writes such a version. Aliases, relation assertions and the `supply` tables have no production
+writer, so an identity change has no effect on them.
 
 **Matching.** Each entity class has a reviewed match profile in
 `contracts/core/identity/match-profiles/`. A profile declares blocking keys and identity
@@ -845,15 +908,17 @@ levels carry m and u probabilities in the Fellegi-Sunter sense. The profile also
 a review threshold, a link threshold, and the attributes that discriminate. Resolution runs in
 order:
 
-1. An exact authoritative identifier links.
-2. A record already linked through its source-qualified key keeps that link.
+1. An exact authoritative identifier links, whatever classes the object has.
+2. A record already linked through its source-qualified key keeps that link, also when it states another
+   class than before.
 3. A scored match computes the summed log-likelihood weight and the posterior probability for
    each blocked candidate. It auto-links only when all of these hold: the probability reaches the
    link threshold, a discriminating attribute agrees and none disagrees, one candidate leads all
    others by the declared margin, and the profile is `calibrated`. A probability between the
    thresholds, or two close candidates, opens a review item. A lower probability mints a new
    object.
-4. Alias candidates without a discriminating attribute never link automatically.
+4. Alias candidates without a discriminating attribute never link automatically. An alias of a retired
+   object keeps the record out and never mints.
 
 Profile validation rejects a profile whose link threshold can be reached by name or description
 similarity alone. Until a class's profile passes calibration, every scored match goes to review.
@@ -879,19 +944,23 @@ compares every field with the record's previous version:
 Each record has a `last_seen` time. A record that stops appearing keeps its claims. Those claims
 stop being confirmed and age against each field's freshness threshold, and the object is never
 deleted. An older version that arrives after a newer one is stored as history and does not become
-current. A fragment that carries only a weak key, such as a price break with a SKU, resolves
-through its record's existing link or its parent record. Weak keys alone never drive scored
-matching. Each change set records its record version, fetch ID, archive record ID, and code
-digest. The change set decides which claims exist. The [update policy](#update-policy) decides the
-object's current value for each field.
+current. It gives a claim only for a field that no newer version of the record states or empties, so
+the values of an object do not depend on the arrival order. A fragment that carries only a weak key,
+such as a price break with a SKU, resolves through its record's existing link or its parent record.
+Weak keys alone never drive scored matching. Each change set records its record version, fetch ID,
+archive record ID, and code digest. The change set decides which claims exist. The
+[update policy](#update-policy) decides the object's current value for each field.
 
 **Lineage.** `kn lineage <kn-id|qualified-identifier> [--field <field-id>]` returns the identity
-history, the identifiers, every link with its match record, the record versions and change sets,
-the claims, the selected canonical fact, and any outbound exchange receipts. It is the identity
-half of "Why this fact?". An identity command that changes state writes a review decision and
+history, the identifiers, every link with its match record, the record versions and change sets, the
+claims, the selected canonical fact, and any outbound exchange receipts. It is the identity half of
+"Why this fact?". An audience without the rights to a record sees no claim, attribute or feature
+value of it, and withheld rows are counted. The key of the record and its archive ID stay visible to
+every audience as references. An identity command that changes state writes a review decision and
 the identity event that cites it.
 
-Boundary: no merges across entity classes and no matching of people. No golden record overwrites
+Boundary: no object with two disjoint classes, no scored match between classes, and no matching of
+people. No golden record overwrites
 canonical facts, which still come from [fact selection](#evidence-model). No learned matcher
 without the calibration gate.
 
@@ -903,8 +972,13 @@ Evaluation:
   orderables), a renamed organization with a stable LEI (one object), name-only similarity
   (never auto-links), and permuted input order (the same objects and decision counts; only which
   of two similar records waits for review can change).
-- A merge and then a split restores links deterministically with history. A cross-class merge is
-  refused. A redirect chain resolves in one step.
+- A merge and then a split restores links deterministically with history. A merge of two
+  objects with disjoint classes is refused, and a merge of two other classes keeps both. A redirect
+  chain resolves in one step.
+- One object gets a second and a third class, and several classifications, from different sources. It
+  keeps one KN ID, shows each with its evidence, and appears under each class. A record that states an
+  ended class loads. Every order of arrival gives the same classes, and a new class or classification
+  needs only a vocabulary row.
 - Partial-update fixtures cover a price-only record, an emptied field, a field a record omits, a
   record that stops appearing, an identical re-delivery, and an out-of-order version.
 - A match record reproduces its score and probability from its stored features and profile.
@@ -1115,7 +1189,10 @@ and changed content never silently inherits an old timestamp.
 
 The [human verification design](human-verification.md) defines coverage of current and future
 data, typed targets, append-only history, reviewer authority, time and null semantics, stale and
-revoked decisions, replay, projections and exchange. Original archives and CSV payloads stay
+revoked decisions, replay, projections and exchange. When a person decides the opposite of an
+earlier decision about the same claim in another review item, KN first shows the earlier decision
+and the effect. The decision is recorded when it names the one that it reverses, and then the latest
+decision wins. Original archives and CSV payloads stay
 unchanged; no existing row is automatically marked human-verified. Legacy verification statuses
 without an attributable exact human review time keep a null timestamp. Initial implementation is
 the metadata and replay foundation; queues and other human workflows build on it later.
@@ -1126,8 +1203,9 @@ Sources declare nothing about their deliveries. KN therefore decides, field by f
 claim changes an object. Each contract field declares an update policy through `kn.updatePolicy`.
 The canonical value is computed over all eligible claims with a total order, so the result never
 depends on arrival order and a rebuild reproduces it. Claims whose values agree within the field's
-tolerance support one candidate value. Candidates are ranked, and repetition never adds rank. Each
-change is explained by one of these outcomes:
+tolerance support one candidate value. Two texts agree when Unicode defines them as canonically
+equivalent and their language tags differ at most in letter case. Candidates are ranked, and
+repetition never adds rank. Each change is explained by one of these outcomes:
 
 | Outcome | When |
 | --- | --- |
@@ -1224,10 +1302,11 @@ microelectronics, space components and terminals where needed, and InvenTree exc
 complete a set of the information vendors deliver as permitted sources can supply. Every value is
 a claim with the same provenance as any other fact.
 
-Classes: organization roles (manufacturer, brand owner, distributor, authorized reseller, contract
-manufacturer), product family, product model, manufacturer part (legal manufacturer plus exact
-MPN), orderable variant (packaging or ordering suffix), supplier offer (supplier plus SKU for one
-orderable variant), document reference, and typed substitute and cross-reference relations. The
+Classes: organization, product family, product model, manufacturer part (legal manufacturer plus
+exact MPN), orderable variant (packaging or ordering suffix), supplier offer (supplier plus SKU for
+one orderable variant), document reference, and typed substitute and cross-reference relations. The
+roles of an organization, such as manufacturer, brand owner, distributor, authorized reseller,
+contract manufacturer or publisher, are [classifications](#object-identity) from an open scheme. The
 [microelectronics domain](#microelectronics-elt) extends these classes and does not redefine them.
 
 Vendor information coverage:
@@ -1498,6 +1577,13 @@ capture of the cited page is stored where that is permitted. The rows go through
 and validation. This method is required where no permitted machine-readable source exists, such as
 tariffs, coverage statements, and operator disclosures.
 
+A curated row can cite an owner-supplied document, such as a PDF without a public address, in place
+of a URI. The source configuration registers each document by title, SHA-256 and the name of the
+environment variable that holds its location. The run archives the exact bytes once, and each row
+names its page and section. The origin URI is `urn:kn:document:<sha256>`. A missing file or a
+different digest fails before any row loads. Rights default to `owner_private` until the owner
+records another export policy.
+
 **Prefetched datasets.** An owner-supplied dataset arrives as a package of files prepared outside
 KN, as the SATCOM package did. It is a `bulk_file` source whose configuration declares a package
 profile (expected files and headers, CSV dialect, and dataset contract), limits, and the name of the
@@ -1625,13 +1711,17 @@ loss, governed by the [human verification design](human-verification.md#rebuild-
 class in deterministic order. The manifest holds the contract version, producer instance ID, as-of
 snapshot, watermark, scope and filters, counts and excluded counts, per-file SHA-256, rights
 profile, and generator digest. The scope names every class the export covered, including a class
-with no records. A package is full or a delta since a watermark, is written atomically and
-verified, and is never partial. Validation and import read the same frame: a package whose
-members, hashes, or record counts disagree with its manifest, or that lists an object twice, is
-refused by both. `kn interchange validate` checks a package against its declared version. `kn
-interchange import` treats a package as a source through the
-[ingestion engine](#ingestion-engine) under the same update policies. A package never clears or
-deletes anything by omission.
+with no records. A package is a full export of its scope, is written atomically and verified, and is
+never partial. `kn interchange validate` checks a package against its declared version. It refuses a
+package whose members, hashes, or record counts disagree with its manifest, or that lists an object
+twice.
+
+**Boundary: no exchange between KN instances.** No second instance exists before the first release,
+so KN does not import packages and writes no deltas, and it keeps no code that reads an earlier
+development version. The contract keeps the package kind `delta` and the watermark, which is null in
+a full package, for an exchange after the release. An exchange needs settled rules for identities,
+issuers, corrections and the order of packages before any code. The first release does not include
+it.
 
 **Contract versioning.** `kn interchange diff` compares compiled contract versions field by field:
 
@@ -1641,10 +1731,9 @@ deletes anything by omission.
 | Additive | New optional field or class; new value in an open enum; rename that keeps the field ID and an alias; deprecation | Minor |
 | Breaking | Removal; type, unit, or meaning change; optional to required; closed enum narrowed | Major (minor while `0.x`) |
 
-CI fails when a version bump is smaller than its classification. A reader accepts its own version
-and a newer minor. It reports the fields and classes that the newer minor added and keeps them in the
-archived package without a claim, so a later reader version can replay them. An older version and a
-newer major are refused with a diagnostic, and the producer exports the package again. KN has no
+CI fails when a version bump is smaller than its classification. Validation accepts its own version
+and a newer minor, and reports the fields and classes that the newer minor added. An older version and
+a newer major are refused with a diagnostic, and the producer exports the package again. KN has no
 upgrade steps and writes only the current version.
 
 **External schema evolution.** Counterpart API schemas are captured and normalized into schema
@@ -1697,14 +1786,11 @@ Evaluation:
 
 - Contract versions compile deterministically. Diff fixtures cover each change class, and CI fails
   on an undersized bump.
-- Two exports of one snapshot are byte-identical. Exporting and then importing into an empty
-  rebuild reproduces objects, KN IDs, values, missing reasons, and provenance references.
-- A full package and its delta give the same current facts whichever is imported first, and a
-  repeated import adds nothing. A package that states different values of one field of a record at
-  one fetch time, or different missing reasons without a value, is refused. A package with a member,
-  hash, or count that disagrees with its manifest is refused by validation and import.
-- Unknown fields and classes of a newer minor are reported and stay in the archived package. An older
-  version and a newer major are refused.
+- Two exports of one snapshot are byte-identical. The records of a package equal the objects, KN IDs,
+  values, missing reasons, and provenance references of the instance, also after a rebuild.
+- A package with a member, hash, or count that disagrees with its manifest is refused by validation.
+- Unknown fields and classes of a newer minor are reported. An older version and a newer major are
+  refused.
 - Restricted-rights fields are absent and counted as excluded in the manifest.
 - Snapshot diff fixtures classify each external change type correctly.
 - Three-way fixtures cover every sync state, and the ledger replays to identical bindings. An
@@ -1753,7 +1839,9 @@ target. It then runs the import and export suite and writes a compatibility repo
 extended, or a new profile replaces it, before `vl-itree` moves to the candidate. The candidate then
 becomes the next joint target.
 
-**Mapping.** Companies with manufacturer and supplier roles map to organization roles. Manufacturer
+**Mapping.** The entity class of an object selects the InvenTree resource, and an object with several
+classes can have a binding for each resource. Companies with manufacturer and supplier roles map to
+organization role classifications, and the loss report lists the other roles. Manufacturer
 parts map to manufacturer parts (legal manufacturer plus MPN). Supplier parts and their price
 breaks map to supplier offers and price observations. Generic parameters and parameter templates
 map to attribute-dictionary field IDs with units. Part categories map to a KN classification
@@ -1924,6 +2012,67 @@ Evaluation:
 Negative result: an inaccessible source gets a documented blocker and either an approved substitute
 or an explicit deferral. Data is never invented to pass a test.
 
+### Space programs and product portfolio
+
+Analysts need to see which products an open space ecosystem needs, which programs combine them into
+one end result, and which requests, partners and funding move them forward. This capability extends
+the space domain. All existing space classes, axes, tables and sources stay as they are, and any of
+their objects can take part in a portfolio or a program. The
+[design](domains/space.md#product-portfolio-and-programs) gives the meaning, sources and first
+content, the HSN open ecosystem summary supplied by the owner. The
+[data structures](domains/space-portfolio.md) define the records.
+
+- **Product portfolio.** A portfolio groups product categories by domain in a reviewed concept
+  scheme. An entry links a category to any product, launcher, spacecraft, terminal, facility,
+  software or service, with its offering organization. A category without an entry shows as an open
+  need. One item can belong to several categories and portfolios. Each product keeps its manufacturer,
+  version and specifications with unit, conditions and source. Specifications use the shared attribute
+  dictionary and parameter observations, extended with space attributes.
+- **Open product list.** The list of products is never closed. Any new product that relates to a
+  portfolio domain joins it as data, from a known source, a new source or a curated row. A product
+  that fits no category yet is listed directly under its domain, and a category can follow later.
+- **Programs with a common end result.** A program states its end result, components, participants
+  with roles, budget, dependencies and measurable outcomes. A component names a product category and,
+  once known, the product that fills it. Outcomes keep the target apart from the achieved result.
+- **Interfaces and interoperability.** Interface specifications have editions. A test result names
+  the implementations, the interface edition, the conditions and the outcome.
+- **Technology requests.** A request runs from user need and gap to the required product and
+  interfaces, measurable outcome and TRL, partner contribution, experiment, budget and timeframe, and
+  data, IP and security conditions. An answered request links to its joint work package.
+- **Funding opportunities.** Calls, challenges and competitions keep their publisher, native ID,
+  dates, budget and conditions, and link to the requests and programs that they can support.
+
+Categories, roles and statuses are reviewed vocabulary. A new one is a seed row, not a contract
+change. The owner's document supplies the portfolio and program structure. Product data comes from
+[sources that describe specific products](domains/space.md#product-data-sources), each through normal
+onboarding. Program and funding pages that the document cites stay reference links, not data sources.
+
+Boundary: KN records and explains programs. It does not run them: no task assignment, approval flow,
+budget control or submission of proposals. A plan, target or potential partner is shown as such and
+never as an achieved result or a confirmed commitment.
+
+Evaluation:
+
+- The HSN document loads all six portfolio domains, all five programs with every named component, and
+  the three coordination routes. Every row resolves to its page and section.
+- A fixture program from another publisher and a second portfolio load with seed rows and data only,
+  with no code or contract change.
+- A target without an achieved result shows as not demonstrated. A potential partner never appears as
+  confirmed. A measure without a stated value keeps its missing reason.
+- A program dossier shows components, open needs, participants, outcomes, dependencies, requests and
+  funding in the CLI and both dashboard locales.
+- A specification keeps its original and normalized unit, conditions and version. An expected
+  attribute without a value shows its missing reason.
+- A proposed entry never shows as confirmed, and a rejected one does not return after a rebuild.
+- Every portfolio category lists named products with manufacturer, cited specifications and source, or
+  shows as an open need with the sources that were searched. One product from two sources is one object.
+- A product that appears in a later source edition, and one that fits a domain but none of its
+  categories, join the portfolio with no code, contract or vocabulary change. Neither is dropped.
+- Existing space vocabulary IDs, tables and fixtures are unchanged, and two rebuilds are identical.
+
+Negative result: a product source whose terms forbid collection gets a documented blocker and the
+curated method where permitted. A category that no permitted source covers stays an open need.
+
 ### Orchestration
 
 Kestra OSS runs standalone with a PostgreSQL backend in its own `kestra` database. It uses the
@@ -1966,10 +2115,12 @@ The dashboards are:
 - Service and Tariff Comparison;
 - Market Coverage and Availability (map);
 - Launchers, Launches and Satellite Models;
+- Portfolio and Programs (product categories, open needs, end results, requests and funding);
 - Acquisition and Operations (source status, freshness, run quality, review queue).
 
 [Object dossiers](#object-dossiers) add one System Dossier page per watched satellite system,
-following the [space system profile](domains/space.md#system-dossier).
+following the [space system profile](domains/space.md#system-dossier), and one Program Dossier page
+per watched [program](#space-programs-and-product-portfolio).
 
 [GDELT dashboards](#gdelt-dashboards) later adds the technology watch section. Every business
 dashboard shows freshness and staleness. Maps use validated PostGIS GeoJSON and work without a paid
@@ -2451,7 +2602,7 @@ ready required tasks in written order before optional work.
 | 10 | `part-supply-model` | shipped | Every vendor coverage group maps or records an exclusion; part, variant, offer, price, and substitute fixtures pass | [Coverage matrix, supply contract and attribute dictionary](../impl/current/part-supply-model.md) |
 | 11 | `source-management` | shipped | Catalogue import, lifecycle decisions, bounded sampling, enablement validation, error mapping and onboarding fixture checks pass; run status matches fixtures | [Catalogue, crawler validation, onboarding and status](../impl/current/source-management.md) |
 | 12 | `ingestion-engine` | planned | Failure-mode fixtures yield declared statuses without cursor jumps; two rebuilds produce identical canonical tables; a prefetched package gives one snapshot from every location; auth profiles, keyed request templates and HTML pages report each failed key with its code and replay from WARC | [HTTP and curated snapshots, replay and checkpoints](../impl/current/ingestion-engine.md) |
-| 13 | `data-interchange` | shipped | Contract diffs enforce version bumps; packages reproduce and round-trip; three-way sync fixtures pass | [Data interchange](../impl/current/data-interchange.md) |
+| 13 | `data-interchange` | shipped | Contract diffs enforce version bumps; packages reproduce and equal the instance; three-way sync fixtures pass | [Data interchange](../impl/current/data-interchange.md) |
 | 14 | `inventree-exchange` | shipped | The target release imports deterministically; approved plans apply idempotently with read-back; schema drift blocks writes; the upgrade check classifies candidate releases; `vl-itree` passes read and write exchange | [Schema registry, adapter profile, read import, write export and upgrade check](../impl/current/inventree-exchange.md) |
 | 15 | `obsidian-export` | planned | Fixture vault verifies hashes and links, excludes restricted rights and secrets, and reproduces identically | - |
 | 16 | `space-elt` | planned | Permitted live samples load; launch, catalog, count, and tariff semantics are never conflated; visibility geometry never becomes coverage; space weather forecasts keep their issue time; rebuild reproduces the domain | [Space domain model](../impl/current/space-domain.md) |
@@ -2474,6 +2625,7 @@ ready required tasks in written order before optional work.
 | 33 | `topic-investigations` | planned | Replay two SATCOM topic investigations with cited decisions, matched comparisons, no unsupported promotions and equal bilingual drill-down | - |
 | 34 | `constraint-discovery` | planned | Constraint gaps recompute and explain from fixtures, frozen forecasts are scored with a proper scoring rule, and a reconstructed-corpus backtest reports yield against a keyword watch or closes negative | - |
 | 35 | `object-dossiers` | planned | Watch lists and dossier profiles render every watched object of a class from one engine in the CLI and both dashboard locales, with cited values, missing reasons and no class-specific code | - |
+| 36 | `space-programs` | planned | The HSN document loads every portfolio domain, program, component and coordination route with page evidence; a second portfolio and program need data only; every category lists cited products or an open need; targets and potential partners never appear as achieved or confirmed | - |
 
 ## Extending This Specification
 

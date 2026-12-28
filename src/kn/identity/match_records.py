@@ -18,12 +18,14 @@ def check_match(payload: Match, active: Callable[[str], object]) -> None:
         raise ValueError("selected match must be a candidate")
     if (payload.decision == "mint") != (payload.trace.minted_id is not None):
         raise ValueError("persisted mint decisions require exactly one new KN ID")
-    if (payload.decision == "review" and payload.trace.followup_count != 0) or (
+    if (payload.decision in {"review", "left_out"} and payload.trace.followup_count != 0) or (
         payload.decision == "mint" and payload.trace.followup_count < 2
     ):
         raise ValueError("match followup count contradicts the decision")
     if payload.decision == "review" and not (payload.review_observation and payload.review_profile):
         raise ValueError("a review decision stores its observation and profile")
+    if (payload.decision == "left_out") != (payload.stated_class is not None):
+        raise ValueError("only a left-out record stores the class that it states")
 
 
 def check_match_link(payload: Link, match: Match, anchor: SourceKey) -> None:

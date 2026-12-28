@@ -56,13 +56,13 @@ rebuild](data-contracts/rebuild.md) describes its transaction and deployment gua
 After replaying identity history, loading reviewed seeds and restoring withdrawal receipts, the
 engine replays retained batches in the order in which they were loaded: by the first position at
 which the identity journal cites a capture of the batch (`kn.engine.replay_order`). Capture times do
-not give that order, because a package carries its producer's date, a curated page copy the time of
-the copy, and an archived batch can be loaded late. The journal order decides which version is
-current and which review items were opened. The batches of one source also keep their capture order,
-because a replay skips a batch older than the checkpoint. A batch that the journal does not name,
-such as an unchanged page, follows the batch captured before it from the same source. If the clock
-was set back between two runs of a source, their capture order wins; the claims and facts are the
-same, but a review item that existed only between the two loads is not opened again.
+not give that order, because a curated page copy carries the time of the copy, and an archived batch
+can be loaded late. The journal order decides which version is current and which review items were
+opened. The batches of one source also keep their capture order, because a replay skips a batch
+older than the checkpoint. A batch that the journal does not name, such as an unchanged page,
+follows the batch captured before it from the same source. If the clock was set back between two
+runs of a source, their capture order wins; the claims and facts are the same, but a review item
+that existed only between the two loads is not opened again.
 
 A batch that was archived, but whose load stopped before the journal, is also unnamed. The first
 rebuild loads it in its capture place and records its versions, and later rebuilds replay it last.
@@ -76,6 +76,12 @@ or subset of a paginated response with missing pages can load as partial without
 checkpoint. Withdrawn captures stay suppressed, and capture-only sampling runs produce no claims.
 Existing identity links and relation targets resolve at the original journal position for repeated
 deliveries.
+
+KN does not import interchange packages. If the archive holds one from an earlier development version,
+rebuild stops before it replays any batch and leaves the database as it was. The error
+`E_RAW_ARCHIVE` has the reason `interchange_package` and names the capture
+(`tests/engine/test_archived_package.py`). Point `KN_RAW_ARCHIVE_DIR` to an archive without that
+capture.
 
 Rebuild applies the installed integrity checks to historical inputs. If an older run advanced
 past a malformed cursor container, the rebuilt run keeps the preceding checkpoint. If an older
@@ -235,6 +241,22 @@ Pointer, archive record ID and findings by rule and native field. It contains no
 so a reviewer opens the evidence in the raw archive. The summary also counts unit conversions
 and concept mapping types, and the engine logs them.
 
+A record can also stay out because of an identity change of its object. The other records load, the
+run is `partial`, and the report lists the record like a quarantined one. It does not count for
+`quarantine_limit`, which is checked before the load.
+
+| Rule | The record | It loads again when |
+| --- | --- | --- |
+| `object_retired` | belongs to a retired object | the object is restored |
+| `object_reclassified` | states a class that its object had before a reclassification | the source mapping states the new class, or the object is reclassified back |
+
+The identity journal records each left-out observation as a match with the decision `left_out`, so a
+rebuild leaves out the same records at the same place. When the object takes the record again, the
+next fetch loads it although the page did not change, and sends no conditional headers. A replay of
+the last loaded batch loads it too, and a replay of an earlier batch stays `skipped`. The code is
+`kn.engine.decisions`, `kn.identity.matching.former` and `_completes` in `kn.engine.snapshot`. The
+checks are `tests/engine/test_retired_records.py` and `tests/identity/test_former_objects.py`.
+
 After a load, the engine refreshes the canonical fact history of each touched subject whose field
 declares a `kn.updatePolicy` in the registered contracts, using the
 [fact projection](evidence-model.md#fact-projection) and applied review decisions.
@@ -359,7 +381,7 @@ The session lock covers registration, acquisition, and the load commit for one s
 An HTTP run keeps one batch named `snapshot` under
 `$KN_RAW_ARCHIVE_DIR/captures/<domain>/<source-id>/<run-id>/`. A fresh run retains a new response
 even when its bytes match the checkpoint. Unchanged bytes under the same profile and code produce
-no new identity events, claims, or revision.
+no new identity events, claims, or revision, unless a record that the last load left out can load now.
 
 After interruption, rerun the same command with the same profile and adapter version. The next
 attempt resumes the logical run from the committed checkpoint. A finalized WARC batch supplies
@@ -538,14 +560,28 @@ framework only if a reviewed source needs broader discovery than KN can handle w
 
 ## Known limitations
 
-- The HTTP runner sends one reviewed `GET` endpoint with an optional Bearer token, and it
-  disables cookies. These are planned:
-  - API key and OAuth 2.0 client-credential profiles;
-  - automated login with the owner's account (`form_login` and `session_import`);
-  - per-key request templates;
-  - permitted HTML pages parsed with `parsel`.
-- The HTTP entry point loads one snapshot, paged or not. `updated_since`, `id_range` and `window`
-  cursors and query watches belong to the source-specific tasks that need them.
+Each entry names the open task that owns it.
+
+- The HTTP runner sends one reviewed `GET` endpoint with an optional Bearer token, and it disables
+  cookies. API keys and OAuth 2.0 client credentials (`source-auth-profiles`), login with the
+  owner's account (`source-login-profiles`), requests per key (`keyed-request-templates`) and
+  permitted HTML pages (`html-page-acquisition`) are planned.
+- A record that the matcher sends to identity review blocks the whole batch, and the run offers no
+  review item. The planned task `engine-identity-decisions` owns this.
+- Refreshing touched facts reads every stored claim when a touched field declares an update policy.
+  The planned task `performance-gate` measures it against a budget.
+- Mapped codes produce concept-valued claims, and the engine trusts the concept ID in the reviewed
+  mapping. A source that needs reviewable entity tags has to resolve the target vocabulary and keep
+  the source locator. The planned task `microelectronics-source-cordis` carries that fixture and its
+  rebuild gate.
+
+## Boundaries
+
+KN intends these. It refuses or reports the case, or the entry states a cost or a fact of the
+environment.
+
+- The HTTP entry point loads one snapshot, paged or not. The source tasks that need `updated_since`,
+  `id_range` or `window` cursors or query watches add them.
 - A claim does not store the SKOS mapping type of the code that produced its concept. The
   reviewed configuration binds it through the capture's configuration digest, and each run
   counts the types it used. Reopen when a consumer needs the type per claim.
@@ -554,12 +590,5 @@ framework only if a reviewed source needs broader discovery than KN can handle w
   unstated and the run ends `partial`. Reopen when a consumer reads relation assertions.
 - Identifiers below `authoritative` are refused, because the identity registry matches only
   authoritative keys. Map them as `identity_attributes`.
-- A record that the matcher sends to identity review blocks the whole batch, as before.
-- Refreshing touched facts reads every stored claim when a touched field declares an update
-  policy. Reopen when a load of a policy field exceeds its run budget.
 - A duplicate record key across pages stops the batch, even when offset pagination shifted under
   concurrent source changes.
-- Mapped codes produce concept-valued claims. The engine trusts the concept ID in the reviewed
-  mapping. A source that needs reviewable entity tags must resolve the target vocabulary and
-  preserve the source locator. The [CORDIS source task](../plan.md#microelectronics-source-cordis)
-  carries that fixture and rebuild gate.

@@ -24,7 +24,9 @@ from kn.engine.packages.runner import package_operation
 from kn.engine.profile import SnapshotProfile, deployed_contracts, http_profile
 from kn.engine.sampling import SamplingLedger
 from kn.engine.snapshot import SnapshotRun, run_snapshot
-from kn.engine.snapshot_state import batch_key, checkpoint_batch
+from kn.engine.snapshot_state import batch_key, checkpoint_batch, left_records_out
+from kn.identity.journal import Journal
+from kn.identity.matching.former import reopened
 from kn.review.model import digest
 from kn.sources.catalogue import require_source_decision
 from kn.sources.config import load_runtime_config
@@ -99,7 +101,7 @@ def _http_operation(
 
         def acquire(metrics: Metrics) -> ArchivedPages:
             usage = RequestUsage(connection, attempt, profile.http, metrics)
-            prior = _conditional_batch(connection, profile, attempt, checkpoint)
+            prior = _conditional_batch(connection, profile, attempt, checkpoint, data_dir)
             return archived_snapshot(
                 archive,
                 profile,
@@ -164,7 +166,9 @@ def _conditional_batch(
     profile: SnapshotProfile,
     attempt: Attempt,
     checkpoint: RowMapping | None,
+    data_dir: Path,
 ) -> BatchKey | None:
+    """The batch whose validators a fetch sends. A restored object needs the page itself again."""
     if (
         attempt.mode != "fetch"
         or checkpoint is None
@@ -173,4 +177,8 @@ def _conditional_batch(
         return None
     with connection.begin():
         previous = checkpoint_batch(connection, attempt, checkpoint)
-    return batch_key(profile.stream.source_id, previous)
+        partial = left_records_out(connection, attempt, checkpoint)
+    source_id = profile.stream.source_id
+    if partial and reopened(Journal(data_dir).state(), source_id):
+        return None
+    return batch_key(source_id, previous)

@@ -258,6 +258,13 @@ the object waits for review. A match that waits for a person is asked once; it i
 its attributes or candidates change. The object and everything that belongs to it stay out of the
 import until the review links it.
 
+The record of a retired object without a binding, such as a product page, is left out as
+`object_retired`, and that of a bound one as `binding_conflict`. Both load again after the restoration.
+A part that was reclassified in KN is left out as `object_reclassified`. The review queue then shows
+one `identity_drift` item that names the manufacturer part to remove in InvenTree. When it is gone, or
+the object is reclassified back, the next import closes the conflicts of its bindings
+(`tests/integration/test_inventree_former_objects.py`).
+
 An object whose metadata names a KN ID under the `kn` key, without an active binding of that object,
 is a copy, such as one that a data import made with its metadata; an internal part is one also when
 it has no manufacturer part. It is left out. InvenTree 1.7.6 duplicates an object without its
@@ -302,7 +309,9 @@ replay that the import reached its end.
 
 **Replay and rebuild.** A rebuild replays each `inventree-import` manifest in capture order with the
 profiles it holds. A replay of an import that ended loads exactly the records it loaded, asks the
-recorded questions again, and appends nothing to the identity journal or the ledger. A withdrawn
+recorded questions again, and appends nothing to the identity journal or the ledger. An import with an
+unchanged snapshot that ran only because a binding waited is repeated too, because the journal names
+its captures. A withdrawn
 page leaves only its own objects out; the others resolve their references through the recorded
 links. An import whose load was interrupted keeps its attempt open, and the next run completes it
 from the archive.
@@ -518,6 +527,33 @@ uv run pytest tests/interchange/inventree/test_write_export.py
 make test-inventree
 ```
 
+### Identity changes
+
+A reviewed merge, split or reclassification moves the bindings of the object in the same transaction
+(`src/kn/interchange/inventree/moves.py`). A retirement or restoration keeps them.
+
+| Case | Ledger | Until it is resolved |
+| --- | --- | --- |
+| The survivor of a merge has no binding of that resource | The binding ends as `redirected`, and the survivor gets the next version of it | Nothing waits |
+| Both merged objects are bound | The binding of the merged object ends as `redirected`, with one `duplicate_binding` conflict that names both counterpart objects. Its price breaks and parameters end with it. Two attachments of one document are normal and give no conflict | A plan blocks the survivor and every new reference to it |
+| A successor of a split holds the imported record | The successor gets the next version of the binding | Nothing waits |
+| No successor holds the record, or the class changed | The binding closes, with one `review` conflict | A plan blocks every successor |
+
+The next import resolves the conflict. Delete one of two merged objects in InvenTree: the import then
+keeps the other one, and gives the survivor its binding when the deleted object had it. An object of
+a split is bound again when its record is linked, by a match or by a
+[review decision](evidence-model.md#operator-review-queue). An import with such an object runs also
+when nothing in InvenTree changed.
+
+A plan reads only active objects, and reads a value that names a merged object as its survivor. It
+lists an object that waits under `blocked`, with the reason that an identity change waits for the owner
+or the next import. Apply first checks that
+the plan names only active objects without an open conflict, and checks again before each object when
+the identity journal has grown. It stops with the error `reference` and a request for a new plan;
+what it already wrote has its receipts and bindings. `test_binding_moves.py` covers the moves and the
+refusals, and `tests/integration/test_identity_bindings.py` compares each case with a rebuild and
+with the next import.
+
 ### Conflict decisions
 
 The listed item has an `exchange` entry with the instance, the object, `kn_value`,
@@ -684,8 +720,27 @@ make test-inventree
 
 ## Known limits
 
-- An owner edit of a field in the metadata of an object is seen only when KN's own value changes. A list
-  does not return metadata, and one request for each object would exceed the request budget.
+Each entry names the open task that owns it.
+
+- An object whose match was rejected stays out of every import, with what belongs to it. The planned
+  task `inventree-rejected-matches` owns this.
+- An owner edit of a field in the metadata of an object is seen only when KN's own value changes. A
+  list does not return metadata, and one request for each object would exceed the request budget.
+  The planned task `inventree-read-corrections` owns this.
+- InvenTree states `updated` to the minute in its server time zone, and the import reads it as UTC,
+  the InvenTree default. An instance in another zone gets wrong event times. A change in the hour
+  that a clock change repeats can be missed, unless `overlap_seconds` covers that hour. The planned
+  task `inventree-read-corrections` owns this.
+- An object waits for review after a change of a discriminating attribute (MPN, SKU, domain) and
+  after a scored name match, because the match profiles are uncalibrated. Until then each run is
+  `partial` and loads everything again, which adds sightings and match records to the identity
+  journal. The planned task `inventree-read-corrections` owns this.
+
+## Boundaries
+
+KN intends these. It refuses or reports the case, or the entry states a cost or a fact of the
+environment.
+
 - A schema diff sees only what the OpenAPI schema declares. On 1.7.6 a supplier part list also
   returns `available`, `availability_updated`, and `on_order`, which the schema declares only for an
   update. `make test-inventree` checks that this list has not changed. On a schema that is only
@@ -694,17 +749,12 @@ make test-inventree
   `exchange.write_approval_reference`. The owner's `vl-itree` profile is write-approved.
   `make inventree-write-access INSTANCE=vl-itree` grants the approved roles on the local
   instance and stores a new token.
-- The test and candidate stacks use the site hosts `inventree-test.localhost` and
-  `inventree-candidate.localhost`. A stack prepared before that keeps the old `localhost` line;
-  `make inventree-test-prepare` changes it, and the stack must start again.
 - The import binds objects only. Price breaks, parameters and templates stay records whose
   claims age when they disappear, and no `counterpart_missing` marks them. The
   [exchange ledger](data-interchange.md#exchange-ledger) can bind each of them. The
   [write export](#write-export) writes those bindings for the objects in an approved plan.
 - The import writes claims, not rows of `supply.*`. Package export reads price, stock, lead
   time, parameters and substitutes from those claims.
-- InvenTree states `updated` to the minute in its server time zone, which the import reads as
-  UTC, the InvenTree default. An instance in another zone needs a larger `overlap_seconds`.
 - List answers embed the user name of whoever uploaded an attachment or changed a parameter, and
   a company's phone, e-mail and contact. They stay in the raw archive, which is private to the
   owner, and are never mapped, reported or exported. InvenTree 1.7.6 declares no list option that
@@ -717,14 +767,13 @@ make test-inventree
   read by the next run (`test_a_delete_and_a_create_between_pages_never_lose_a_bound_object`).
   Reopen when a list offers a stable snapshot or a change feed.
 - The live write tests leave companies named `KN export <hex>` in the test stack, because KN never
-  deletes. They have no role, so the import treats them as customers and reads no metadata of them.
+  deletes. Each live run first takes the role from those of earlier runs
+  (`tests/interchange/inventree/conftest.py`), so the import treats them as customers and reads no
+  metadata of them.
   `make inventree-test-reset` removes them.
 - InvenTree 1.7.7 is stable and passed the upgrade check, while the joint target stays 1.7.6 until
   the owner tags a vl-itree release that pins it; `approve-release` runs the check on the newest
   stable release.
-- An object waits for review after a change of a discriminating attribute (MPN, SKU, domain) and
-  after a scored name match, because the match profiles are uncalibrated. Each run of a `partial`
-  import loads everything again, which adds sightings and match records to the identity journal.
 - Templates are matched to dictionary and interchange fields by their exact name. Whatever KN
   creates in InvenTree must use those names.
 - Categories and tags are imported as native concepts and entity tags. A KN classification

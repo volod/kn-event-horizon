@@ -103,7 +103,8 @@
         "enum": [
           "link",
           "review",
-          "mint"
+          "mint",
+          "left_out"
         ],
         "fieldId": "identity.matches.decision"
       },
@@ -156,7 +157,7 @@
       ]
     }
   ],
-  "kn.contractDigest": "62962b0b9108dfe587beb68aa1c495d50f36516a9aa9c81eb2f701e2fbe15ae5",
+  "kn.contractDigest": "49b17f437d61c6d4a3b1ca9a9bbbb4e6b894543713285ede390386fb08dd77cf",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

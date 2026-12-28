@@ -31,7 +31,6 @@ from tests.interchange.builders import DIGEST, FAMILY, ORG, PART, SUCCESSOR, pro
 EARLY = datetime(2026, 1, 1, tzinfo=UTC)
 LATE = datetime(2026, 6, 1, tzinfo=UTC)
 AS_OF = "2026-06-15T00:00:00Z"
-WATERMARK = "2026-03-01T00:00:00Z"
 EARLY_CHANGE = "2026-01-15T00:00:00Z"
 LATE_CHANGE = "2026-06-01T00:00:00Z"
 SECRET = "secret-note"
@@ -43,16 +42,14 @@ _AUDIENCE = Audience(name="shared", rights=frozenset({"CC0-1.0"}))
 def test_two_exports_of_one_snapshot_match_and_verify() -> None:
     contract = load(discover_project_root())
     snapshot = _snapshot()
-    first = build_package(
-        snapshot, contract, _AUDIENCE, producer_instance_id="fixture", watermark=None
-    )
-    second = build_package(
-        snapshot, contract, _AUDIENCE, producer_instance_id="fixture", watermark=None
-    )
+    first = build_package(snapshot, contract, _AUDIENCE, producer_instance_id="fixture")
+    second = build_package(snapshot, contract, _AUDIENCE, producer_instance_id="fixture")
     assert first == second
     report = verify_bytes(first, contract)
     assert report["records"] == 4
     assert report["files"] == 3
+    manifest = _manifest(first)
+    assert (manifest["kind"], manifest["watermark"]) == ("full", None)
     family, part = (
         _record(first, "core.product_family", FAMILY),
         _record(first, "core.manufacturer_part", PART),
@@ -74,23 +71,6 @@ def test_two_exports_of_one_snapshot_match_and_verify() -> None:
     assert _loss(first, "verification_unsupported")
 
 
-def test_a_delta_keeps_the_watermark_and_only_later_changes() -> None:
-    contract = load(discover_project_root())
-    payload = build_package(
-        _snapshot(), contract, _AUDIENCE, producer_instance_id="fixture", watermark=WATERMARK
-    )
-    manifest = _manifest(payload)
-    assert manifest["kind"] == "delta"
-    assert manifest["watermark"] == WATERMARK
-    part = _record(payload, "core.manufacturer_part", PART)
-    assert _field(part, "part.description_short")["value"] == PUBLIC
-    assert all(item["field_id"] != "part.series" for item in part["fields"])
-    assert _record(payload, "core.product_family", FAMILY)["lifecycle"]["redirects"] == [SUCCESSOR]
-    assert _record(payload, "core.product_family", SUCCESSOR)["lifecycle"]["state"] == "active"
-    assert "core.organization" in manifest["scope"]["classes"]
-    assert all(item["class"] != "core.organization" for item in manifest["files"])
-
-
 def test_a_class_filter_keeps_only_the_named_classes() -> None:
     contract = load(discover_project_root())
     payload = build_package(
@@ -98,7 +78,6 @@ def test_a_class_filter_keeps_only_the_named_classes() -> None:
         contract,
         _AUDIENCE,
         producer_instance_id="fixture",
-        watermark=None,
         classes=frozenset({"core.manufacturer_part"}),
     )
     manifest = _manifest(payload)
@@ -110,9 +89,7 @@ def test_the_scope_names_every_class_the_export_covered_even_without_records() -
     contract = load(discover_project_root())
     covered = sorted(contract.classes_by_id)
     full = _manifest(
-        build_package(
-            _snapshot(), contract, _AUDIENCE, producer_instance_id="fixture", watermark=None
-        )
+        build_package(_snapshot(), contract, _AUDIENCE, producer_instance_id="fixture")
     )
     assert full["scope"]["classes"] == covered
     assert {item["class"] for item in full["files"]} < set(covered)
@@ -122,7 +99,6 @@ def test_the_scope_names_every_class_the_export_covered_even_without_records() -
             contract,
             _AUDIENCE,
             producer_instance_id="fixture",
-            watermark=None,
             classes=frozenset({"core.organization", "core.price_observation", "core.unknown"}),
         )
     )
@@ -132,9 +108,7 @@ def test_the_scope_names_every_class_the_export_covered_even_without_records() -
 
 def test_a_failed_check_never_publishes_the_package(tmp_path: Path) -> None:
     contract = load(discover_project_root())
-    payload = build_package(
-        _snapshot(), contract, _AUDIENCE, producer_instance_id="fixture", watermark=None
-    )
+    payload = build_package(_snapshot(), contract, _AUDIENCE, producer_instance_id="fixture")
     calls = {"count": 0}
 
     def check(body: bytes) -> None:
@@ -157,9 +131,7 @@ def test_a_failed_check_never_publishes_the_package(tmp_path: Path) -> None:
 
 def test_validate_refuses_a_partial_or_tampered_package(tmp_path: Path) -> None:
     contract = load(discover_project_root())
-    payload = build_package(
-        _snapshot(), contract, _AUDIENCE, producer_instance_id="fixture", watermark=None
-    )
+    payload = build_package(_snapshot(), contract, _AUDIENCE, producer_instance_id="fixture")
     path = tmp_path / "package.zip"
     path.write_bytes(payload)
     assert verify_package(path, contract)["records"] == 4

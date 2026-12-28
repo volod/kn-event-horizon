@@ -17,12 +17,13 @@ from kn.evidence.reviews import ReviewItem
 from kn.evidence.store import evidence_tables, record
 from kn.identity.journal import Journal as IdentityJournal
 from kn.interchange.inventree.export import prepare as export
+from kn.interchange.inventree.export.current import read_known
 from kn.interchange.inventree.export.model import OWNER_EDIT, TIED_RANK, ExportPlan
 from kn.interchange.inventree.export.review import Verdict, verdicts
 from kn.interchange.ledger.contract import ledger_contract
 from kn.interchange.sync.model import JOURNAL_NAME
 from kn.review import operator
-from kn.review.facts import applied
+from kn.review.fact_scope import applied
 from kn.review.model import Decision
 from kn.review.queue import Item, items
 from kn.review.queue_store import submit
@@ -125,7 +126,7 @@ def test_the_review_command_decides_a_conflict_and_the_next_plan_reads_it(
     connection = rebuild_connection
     for module in (operator, export):
         monkeypatch.setattr(module, "engine_from_env", lambda: Engine(connection))
-        monkeypatch.setattr(module, "read_transaction", Engine.begin)
+    monkeypatch.setattr(operator, "read_transaction", Engine.begin)
     _applied(connection, tmp_path, _edited_company())
     with caplog.at_level(logging.INFO):
         assert cli.main(["review", "list", "--overrides", "--json"]) == 0
@@ -139,8 +140,8 @@ def test_the_review_command_decides_a_conflict_and_the_next_plan_reads_it(
         assert cli.main([*words, "--evidence", "review:fixture"]) == 0
         event = json.loads(caplog.records[-1].message)["decision"]
     assert "Owner Edit" in session.output.message and "KN Export" in session.output.message
-    _, decisions = export._snapshot("internal")
-    assert verdicts(decisions) == {candidate: Verdict(event["decision_id"], accepted=False)}
+    known = read_known(Engine(connection), tmp_path, INSTANCE, "internal")
+    assert verdicts(known.decisions) == {candidate: Verdict(event["decision_id"], accepted=False)}
 
 
 def test_an_item_shows_both_values_and_what_each_outcome_selects(

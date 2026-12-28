@@ -71,28 +71,14 @@ def dump(value: object) -> object:
     return value
 
 
-# Facts added after the first journals. An older line that omits one means the default.
-_ADDED: dict[type[object], dict[str, object]] = {
-    Binding: {"series": ""},
-    Intent: {"scale": None},
-}
-
-
 def load_into(cls: type[object], data: dict[str, object]) -> object:
-    """Rebuild one dataclass. A missing or extra field refuses the journal.
-
-    A binding line written before observation series existed omits `series` and is an object
-    binding. An intent written before the counterpart scale existed omits `scale`.
-    """
+    """Rebuild one dataclass. A missing or extra field refuses the journal."""
     if not is_dataclass(cls):
         raise ValueError(_INVALID)
     expected = {item.name for item in fields(cls)}
-    filled = dict(data)
-    for name, default in _ADDED.get(cls, {}).items():
-        filled.setdefault(name, default)
-    if set(filled) != expected:
+    if set(data) != expected:
         raise ValueError(_INVALID)
-    values = {item.name: _coerce(item.type, filled[item.name]) for item in fields(cls)}
+    values = {item.name: _coerce(item.type, data[item.name]) for item in fields(cls)}
     if cls is Provenance:
         CITED_FORM.check(str(values["claim_key"]))
     if cls is OpenedConflict and values["last_receipt"] is not None:

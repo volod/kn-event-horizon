@@ -164,8 +164,8 @@ Physical choices beyond that are gated by measurement:
 - Elasticsearch uses `keyword` fields holding the text form.
 - Avro uses a named `fixed` of 16 per kind for keys and a named `fixed` of 32 for digests.
 - The interchange contract carries claim provenance as a reference with the producer instance, the
-  claim key and the record version. Import keeps another producer's key as that producer's, and
-  never derives it from the receiving node's local claim.
+  claim key and the record version. A key of another producer stays that producer's, and is never
+  derived from a local claim.
 - Commands accept the text form only. A 64-hex key or a displayed abbreviation is refused as input.
   Human lines drop informational digests and show a 12-character prefix where an operator
   compares a snapshot by eye; `--json` keeps the full value. See

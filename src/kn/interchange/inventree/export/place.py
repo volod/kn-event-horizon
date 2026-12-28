@@ -16,11 +16,12 @@ from kn.interchange.inventree.mapping import ResourceMapping
 from kn.interchange.inventree.profiles import InventreeProfile
 from kn.interchange.ledger.keys import object_reference
 from kn.interchange.ledger.model import Binding, Provenance
+from kn.interchange.ledger.refs import next_version
 from kn.interchange.model import EXPORT_POLICIES
 from kn.interchange.sync.session import Session
 
 logger = logging.getLogger(__name__)
-BINDING_VERSION = "1"
+RECORD_VERSION = "1"
 
 
 class Writer(Protocol):
@@ -74,7 +75,7 @@ def place(
     else:
         key, created = _create(item, _body(item, mapping, keys, owned), session, writer)
     if mapping is not None and mapping.binding == "metadata" and mapping.model is not None:
-        writer.metadata(mapping.model, key, item.kn_id, BINDING_VERSION)
+        writer.metadata(mapping.model, key, item.kn_id, _version(session, item, key))
     binding = _binding(session, item, key, at, origin)
     session.bind(binding)
     keys[object_key(item)] = key
@@ -172,7 +173,7 @@ def _binding(session: Session, item: ObjectChange, key: str, at: datetime, origi
         item.class_id,
         key,
         item.kn_id or None,
-        BINDING_VERSION,
+        _version(session, item, key),
         at,
         "active",
         "none",
@@ -184,10 +185,14 @@ def _binding(session: Session, item: ObjectChange, key: str, at: datetime, origi
             f"{origin.rstrip('/')}/{item.resource}/{key}",
             at,
             rights,
-            BINDING_VERSION,
+            RECORD_VERSION,
         ),
         item.series,
     )
+
+
+def _version(session: Session, item: ObjectChange, key: str) -> str:
+    return next_version(session.rows().bindings, item.resource, key)
 
 
 def _stored(session: Session, item: ObjectChange) -> Binding | None:

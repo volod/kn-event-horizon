@@ -12,7 +12,7 @@ import pytest
 from kn.cli import main
 from kn.identity.journal import Journal as IdentityJournal
 from kn.interchange.errors import InterchangeError
-from kn.interchange.import_read import open_package
+from kn.interchange.export.package import verify_bytes
 from kn.interchange.load import load
 from kn.interchange.sync.journal import Journal as ExchangeJournal
 from kn.keys.forms import KeyFormError
@@ -20,7 +20,7 @@ from kn.review.journal import Journal as DecisionJournal
 from tests.interchange.builders import CLAIM as PACKAGE_CLAIM
 from tests.interchange.builders import FETCHED, examples
 from tests.interchange.ledger_fixture import COUNTERPART, claim
-from tests.interchange.test_package_import import _sealed
+from tests.interchange.test_package_records import _sealed
 from tests.interchange.test_sync_journal import _binding, _session
 from tests.review.test_queue import CLAIM, ITEM, decision
 
@@ -77,10 +77,10 @@ def test_a_journal_with_a_retired_key_is_refused_by_name(
 def test_a_package_with_a_retired_claim_key_is_refused_by_name() -> None:
     contract = load(ROOT)
     record = examples(contract)["object-manufacturer-part.json"][1]
-    assert open_package(_sealed(record), contract).records
+    verify_bytes(_sealed(record), contract)
     retired = json.loads(json.dumps(record).replace(PACKAGE_CLAIM, RETIRED))
     with pytest.raises(InterchangeError) as refused:
-        open_package(_sealed(retired), contract)
+        verify_bytes(_sealed(retired), contract)
     assert {item.rule for item in refused.value.diagnostics} == {"key.form"}
 
 

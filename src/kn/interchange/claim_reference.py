@@ -1,7 +1,7 @@
 """The reference to a claim in a package: its producer instance, its key and its record version.
 
-An import keeps the reference in the locator of the evidence that it writes. A later export of that
-evidence states the same reference, so a claim of another instance never gets a key of this one.
+Evidence of a claim that another instance produced keeps the reference in its locator. An export of
+that evidence states the same reference, so such a claim never gets a key of this instance.
 """
 
 import re
@@ -21,12 +21,12 @@ def reference(provenance: Mapping[str, Any]) -> tuple[str, str, str]:
 
 
 def locator(provenance: Mapping[str, Any]) -> str:
-    """Where the evidence of an imported claim points."""
+    """Where the evidence of a claim of another instance points."""
     return CLAIM_REFERENCE + "/".join((*reference(provenance), provenance["licence"]))
 
 
 def cited(text: str) -> dict[str, str] | None:
-    """The reference that an imported claim keeps, or None for evidence of this instance."""
+    """The reference that such evidence keeps, or None for evidence of this instance."""
     found = _PARTS.match(text)
     if found is None or PRODUCER_ID.fullmatch(found["producer"]) is None:
         return None

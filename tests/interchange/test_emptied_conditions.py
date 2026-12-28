@@ -15,11 +15,9 @@ from kn.interchange.errors import InterchangeError
 from kn.interchange.export.model import ObjectSnapshot, Reading, Snapshot
 from kn.interchange.export.observations import Statement, collect_observations
 from kn.interchange.export.package import build_package
-from kn.interchange.import_identity import load_profiles, record_source, waiting_record
-from kn.interchange.import_load import plan_import
-from kn.interchange.import_order import refuse_ties
-from kn.interchange.import_read import open_package, seal_package
-from kn.interchange.import_values import field_statement, field_version
+from kn.interchange.field_values import field_statement
+from kn.interchange.package_records import record_key
+from kn.interchange.package_ties import refuse_ties
 from kn.interchange.schema import compile_schemas
 from kn.interchange.validate import validate
 from tests.interchange.builders import (
@@ -28,10 +26,10 @@ from tests.interchange.builders import (
     PART,
     attribute,
     emptied,
-    examples,
     not_stated,
     stated,
 )
+from tests.interchange.sealing import read_records
 from tests.interchange.test_interchange_key_independence import (
     _CLASSES,
     AS_OF,
@@ -44,7 +42,6 @@ from tests.interchange.test_interchange_key_independence import (
     _reading,
 )
 from tests.key_schemes import SCHEMES, keys_from
-from tests.sample_keys import archive_id
 
 A, B = {"warehouse": "a"}, {"warehouse": "b"}
 STOCK_CLASS = "core.stock_observation"
@@ -109,13 +106,9 @@ def _statement(
 
 
 def _exported(snapshot: Snapshot) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """The fields of a package that import accepts, and the losses."""
-    payload = build_package(
-        snapshot, CONTRACT, Audience(), producer_instance_id="fixture", watermark=None
-    )
-    fields = [
-        field for record in open_package(payload, CONTRACT).records for field in record["fields"]
-    ]
+    """The fields of a package that verification accepts, and the losses."""
+    payload = build_package(snapshot, CONTRACT, Audience(), producer_instance_id="fixture")
+    fields = [field for record in read_records(payload, CONTRACT) for field in record["fields"]]
     with ZipFile(io.BytesIO(payload)) as archive:
         return fields, json.loads(archive.read("loss-report.json"))["items"]
 
@@ -188,33 +181,16 @@ def test_a_set_that_lost_one_member_is_not_an_emptied_reading() -> None:
 
 
 def test_an_emptied_reading_names_the_record_of_its_value() -> None:
-    value = record_source("p", _observation(stated(STOCK, "added", value=40, conditions=A)))
-    empty = record_source("p", _observation(_field("emptied", conditions=A)))
-    missing = record_source("p", _observation(_field("missing", conditions=A)))
-    other = record_source("p", _observation(_field("emptied", conditions=B)))
-    general = record_source("p", _observation(_field("emptied")))
+    value = record_key("p", _observation(stated(STOCK, "added", value=40, conditions=A)))
+    empty = record_key("p", _observation(_field("emptied", conditions=A)))
+    missing = record_key("p", _observation(_field("missing", conditions=A)))
+    other = record_key("p", _observation(_field("emptied", conditions=B)))
+    general = record_key("p", _observation(_field("emptied")))
     assert value == empty == missing
     assert len({value, other, general}) == 3
     statement = field_statement(_field("emptied", conditions=A), CONTRACT.fields_by_id[STOCK])
     assert statement is not None
     assert (statement.value, statement.conditions) == (None, A)
-
-
-def test_a_field_version_changes_only_for_the_new_form() -> None:
-    """A repeated import finds the version that an earlier import of the same claim journaled."""
-    spec = CONTRACT.fields_by_id[STOCK]
-
-    def version(field: dict[str, Any]) -> str:
-        statement = field_statement(field, spec)
-        assert statement is not None
-        return field_version(statement, field["provenance"])
-
-    plain, conditioned = _field("emptied"), _field("emptied", conditions=A)
-    assert version(plain) != version(conditioned)
-    assert version(_field("missing")) != version(_field("missing", conditions=A))
-    assert version(stated(STOCK, "added", value=40)) == version(
-        stated(STOCK, "added", value=40, conditions=A)
-    )
 
 
 def test_missing_reasons_of_two_condition_sets_are_no_conflict() -> None:
@@ -224,35 +200,3 @@ def test_missing_reasons_of_two_condition_sets_are_no_conflict() -> None:
     with pytest.raises(InterchangeError) as refused:
         refuse_ties([_observation(first), _observation({**second, "conditions": A})], CONTRACT)
     assert refused.value.rule == "conflict"
-
-
-@pytest.mark.parametrize("waits", [True, False])
-def test_an_observation_field_that_is_empty_on_first_sight_waits(waits: bool) -> None:
-    """The waiting statement has a record of its own, so an earlier value is still current."""
-    record = _observation(
-        stated("stock.kind", "added", value="on_hand", conditions=A),
-        _field("emptied", conditions=A),
-    )
-    _, organization = examples(CONTRACT)["object-organization.json"]
-    organization = {**organization, "fields": [emptied("organization.name")]}
-    payload = seal_package([organization, record], CONTRACT, producer="p", as_of=AS_OF)
-    planned = plan_import(
-        open_package(payload, CONTRACT),
-        CONTRACT,
-        load_profiles(),
-        package_producer="p",
-        same_producer=True,
-        record_id=archive_id("record"),
-        fetch_id=archive_id("fetch"),
-        inactive=frozenset(),
-        known=lambda *_: False,
-        waits=lambda *_: waits,
-    )
-    source = record_source("p", record)
-    kind = SourceKey(source=source.source, key=f"{source.key}#stock.kind")
-    quantity = SourceKey(source=source.source, key=f"{source.key}#{STOCK}")
-    delivered = {row.delivery.record for _, rows in planned.others for row in rows}
-    assert delivered == {kind} | ({waiting_record(quantity)} if waits else set())
-    assert waiting_record(quantity) != quantity
-    # The facts of an object already agree in both orders, so its empty field is an omission.
-    assert planned.objects == ()

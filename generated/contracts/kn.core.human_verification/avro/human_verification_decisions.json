@@ -123,6 +123,25 @@
             "role": "event_identity"
           },
           {
+            "path": "/queue/record/kn_id",
+            "role": "opaque_id"
+          },
+          {
+            "path": "/queue/record/field_id",
+            "role": "logical_id"
+          },
+          {
+            "kinds": [
+              "fact"
+            ],
+            "path": "/queue/record/fact_key",
+            "role": "content_key"
+          },
+          {
+            "path": "/queue/record/opened_by",
+            "role": "logical_id"
+          },
+          {
             "kinds": [
               "claim",
               "bookproposal",
@@ -142,6 +161,10 @@
           {
             "path": "/decision_id",
             "role": "event_identity"
+          },
+          {
+            "path": "/override",
+            "role": "hash_link"
           },
           {
             "path": "/predecessors/*",
@@ -259,7 +282,7 @@
       "type": "string"
     }
   ],
-  "kn.contractDigest": "8a79e1283e9c3d6457b265f55527d03ff961417578a660954de5d8bab249766f",
+  "kn.contractDigest": "13d48492aa532b45efddbffc68f2029c5ee670a0795535053ecafa523f2925d8",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

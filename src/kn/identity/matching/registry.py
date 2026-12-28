@@ -4,6 +4,7 @@ from collections import defaultdict
 from collections.abc import Iterable, Mapping
 from datetime import datetime, timedelta
 
+from kn.identity.issuers import same_issuer
 from kn.identity.matching.observe import Key
 from kn.identity.matching.scoring import Value
 from kn.identity.model import Attribute, Identifier, SourceKey
@@ -28,11 +29,15 @@ def anchor(state: State, record: SourceKey) -> str | None:
 def identifiers(
     state: State, key: Key, *, before: int | None = None
 ) -> list[tuple[str, Identifier]]:
-    """Current owner and interval of each recorded validity interval of one identifier."""
+    """Current owner and interval of each recorded validity interval of one identifier.
+
+    A private value of another issuer is another identifier.
+    """
     return [
         (item.kn_id, payload)
         for item in state.identifiers(key.namespace, key.value)
         if isinstance(payload := item.event.payload, Identifier)
+        and same_issuer(key.namespace, payload.issuer, key.issuer)
         and item.ended_event is None
         and (before is None or item.event.sequence < before)
     ]
@@ -71,11 +76,7 @@ def authoritative_targets(
         if current is None:
             continue
         owner, identifier = current
-        if (
-            is_active(state, entity_class, owner)
-            and identifier.issuer == key.issuer
-            and identifier.authority == "authoritative"
-        ):
+        if is_active(state, entity_class, owner) and identifier.authority == "authoritative":
             matches[owner] = (*matches.get(owner, ()), key)
         else:
             conflict = True

@@ -17,16 +17,25 @@ from kn.identity.journal import Journal as IdentityJournal
 from kn.identity.matching.ingest import submit as ingest
 from kn.identity.model import Attribute, Identifier, Link
 from kn.keys.forms import KeyFormError
-from kn.review.facts import applied
+from kn.review.fact_scope import applied
 from kn.review.journal import Journal
 from kn.review.model import Decision, Request
 from kn.review.protocol import Reviewer
 from kn.review.queue import items
 from kn.review.queue_replay import attachment_state, reattach
 from kn.review.queue_store import submit
+from kn.review.reversal import OpposedDecision
 from kn.review.selection import accepted_reviews
 from kn.review.targets import ContractResolver
-from tests.evidence.selection_fixtures import CONTEXT, MAKER, MAKER_TWO, T0, policy, stated
+from tests.evidence.selection_fixtures import (
+    CONTEXT,
+    MAKER,
+    MAKER_THREE,
+    MAKER_TWO,
+    T0,
+    policy,
+    stated,
+)
 from tests.identity.test_matching import observation, profile
 from tests.sample_keys import sample_key
 
@@ -141,6 +150,49 @@ def test_fact_queue_idempotency_rejection_revocation_and_orphans(
     connection.execute(tables["canonical_facts"].delete())
     connection.execute(tables["claims"].delete())
     assert {row["state"] for row in reattach(connection, tmp_path, resolver)} == {"orphan"}
+
+
+def test_a_rejected_claim_returns_only_by_a_decision_that_names_the_rejection(
+    rebuild_connection: Connection, tmp_path: Path
+):
+    connection = rebuild_connection
+    resolver, _ = prepare(connection, tmp_path)
+    claims = [stated(MAKER, "1250"), stated(MAKER_TWO, "1300")]
+    later = stated(MAKER_THREE, "1400", at=T0 + timedelta(hours=2))
+    record(connection, [*claims, later])
+    subject = Subject.of(claims[0])
+    write(connection, fact_history(subject, claims, policy(), CONTEXT))
+    write(connection, fact_history(subject, [*claims, later], policy(), CONTEXT))
+    queue = items(connection, resolver, IdentityJournal(tmp_path)).values()
+    first, second = sorted(queue, key=lambda item: len(item.candidates))
+    value = claims[0].key
+    assert value in first.candidates and value in second.candidates
+
+    def decide(domain, review):
+        return submit(
+            connection,
+            tmp_path,
+            domain,
+            resolver,
+            review,
+            lambda: ACTOR,
+            lambda: review.performed_at,
+        )
+
+    rejected = decide("one", request(first, value, outcome="reject", at=T0 + timedelta(hours=3)))
+    accept = request(second, value, name="accept", at=T0 + timedelta(hours=4))
+    with pytest.raises(OpposedDecision) as error:
+        decide("two", accept)
+    assert error.value.earlier == rejected
+    assert applied(connection) == (rejected,) and Journal(tmp_path, "two").read() == ()
+    informed = accept.model_copy(update={"override": rejected.decision_id})
+    accepted = decide("two", informed)
+    # A retry of the recorded decision is no second reversal.
+    assert decide("two", informed) == accepted
+    reviews = accepted_reviews(applied(connection))
+    assert (reviews.selected, reviews.rejected) == ({value: accepted.recorded_at}, {})
+    context = Context(ranks=CONTEXT.ranks, reviews=reviews)
+    assert fact_history(subject, [*claims, later], policy(), context)[-1].fact.claim_key == value
 
 
 def test_accepted_identity_match_records_link_keys_attributes_and_replays(

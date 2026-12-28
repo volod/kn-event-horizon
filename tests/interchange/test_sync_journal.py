@@ -146,28 +146,6 @@ def test_a_second_active_binding_is_refused(tmp_path: Path) -> None:
     assert len(session.rows().bindings) == 1
 
 
-def test_a_merge_redirects_one_binding_and_writes_nothing(tmp_path: Path) -> None:
-    session = _session(tmp_path)
-    survivor = _binding("part:1001", "a1")
-    loser = _binding("part:1002", "a2")
-    session.bind(survivor)
-    session.bind(loser)
-    conflict = session.merge(survivor, loser, kn("a1"), RECORDED)
-    rows = session.rows()
-    redirected = next(item for item in rows.bindings if item.counterpart_key == "part:1002")
-    assert conflict.kind == "duplicate_binding"
-    assert redirected.status == "redirected"
-    assert redirected.redirect_kn_id == kn("a1")
-    assert redirected.ended_at == RECORDED
-    assert sum(item.status == "redirected" for item in rows.bindings) == 1
-    assert rows.conflicts == (conflict,)
-    assert rows.receipts == ()
-    kinds = [kind for kind, _body in session.journal.read()]
-    assert kinds.count("binding") == 3
-    assert "intent" not in kinds
-    project(rows, load(ROOT))
-
-
 def test_a_crash_between_call_and_receipt_does_not_call_again(tmp_path: Path) -> None:
     session = _session(tmp_path)
     binding = _binding("part:1001", "a1")

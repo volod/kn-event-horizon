@@ -35,7 +35,6 @@ def test_authoritative_merge_retains_both_observations_without_duplicate_ownersh
     [
         {"kn_id": C},
         {"authority": "weak"},
-        {"issuer": "other"},
         {"namespace": "other"},
         {"value": "other"},
         {"valid_from": NOW.replace(year=2027)},

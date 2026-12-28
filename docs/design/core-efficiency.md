@@ -9,7 +9,7 @@ CPU, memory and analyst time, with identical evidence and access controls.
 
 The [batch mapper](../../src/kn/engine/batch.py) retains mapped rows and source keys and checks
 the whole batch for duplicates before loading. Even quarantined keys matter. The
-[book import measurements](../impl/current/book-sources.md#known-limitations) report
+[book import measurements](../impl/current/book-sources.md#boundaries) report
 410 MiB peak RSS for one source run. That is a different workload and does not attribute memory
 to duplicate checks. PostgreSQL, Arrow, dashboards and inference have separate costs.
 

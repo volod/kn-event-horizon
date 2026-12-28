@@ -2,6 +2,7 @@
 
 import math
 import re
+from pathlib import Path
 from typing import Annotated, Literal, Self
 
 from pydantic import Field, model_validator
@@ -16,6 +17,8 @@ from kn.identity.matching.likelihood import posterior, weight
 from kn.identity.matching.normalizers import NORMALIZERS
 from kn.identity.model import Authority
 from kn.review.model import Frozen, Text, digest
+
+PROFILE_DIR = Path("contracts/core/identity/match-profiles")
 
 type Chance = Annotated[float, Field(gt=0, lt=1, strict=True, allow_inf_nan=False)]
 
@@ -128,3 +131,12 @@ class Profile(Frozen):
     @property
     def digest(self) -> str:
         return digest(self.model_dump(mode="json"))
+
+
+def load_profiles(project_root: Path) -> dict[str, Profile]:
+    """The reviewed match profiles by entity class."""
+    profiles: dict[str, Profile] = {}
+    for path in sorted((project_root / PROFILE_DIR).glob("*.json")):
+        profile = Profile.model_validate_json(path.read_bytes())
+        profiles[profile.entity_class] = profile
+    return profiles

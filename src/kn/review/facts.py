@@ -4,33 +4,28 @@ import json
 from collections.abc import Collection, Mapping, Sequence
 from datetime import datetime
 from functools import partial
+from itertools import batched
 
 import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 
 from kn.contracts.model import Contract
 from kn.contracts.physical import extensions
-from kn.evidence.availability import TOMBSTONED, ClaimEvidenceStatus
-from kn.evidence.fact_store import write
+from kn.evidence.fact_store import delete_unanswered, delete_versions, write
 from kn.evidence.facts import fact_key
 from kn.evidence.model import Claim
 from kn.evidence.policy import UpdatePolicy
 from kn.evidence.projection import history, subjects, successors
 from kn.evidence.ranking import Context, RankTable
-from kn.evidence.read import claims
+from kn.evidence.read import LOOKUP_BATCH, claims, related_claims
 from kn.evidence.selection import Subject
 from kn.evidence.store import evidence_tables
-from kn.identity.claim_placement import fragment_successor
+from kn.identity.claim_placement import claim_successor
 from kn.identity.journal import Journal
+from kn.identity.state import State
+from kn.review.fact_scope import applied, decisions_about, family, withdrawn
 from kn.review.model import Decision
 from kn.review.selection import accepted_reviews
-from kn.review.store import decision_table
-
-
-def applied(connection: Connection) -> tuple[Decision, ...]:
-    table = decision_table()
-    documents: sa.ScalarResult[str] = connection.scalars(sa.select(table.c.event_json))
-    return tuple(Decision.model_validate_json(document) for document in documents)
 
 
 def refresh(
@@ -43,30 +38,49 @@ def refresh(
     arrived: Collection[str] = frozenset(),
     replace_history: bool = False,
 ) -> None:
+    """Rewrite the fact histories of declared fields from the current identity journal."""
+    state = identity.state()
+    refresh_from(
+        connection,
+        state,
+        contracts,
+        tables,
+        touched=touched,
+        arrived=arrived,
+        replace_history=replace_history,
+    )
+
+
+def refresh_from(
+    connection: Connection,
+    state: State,
+    contracts: Sequence[Contract],
+    tables: Mapping[str, sa.Table] | None = None,
+    *,
+    touched: Collection[tuple[str, str]] | None = None,
+    arrived: Collection[str] = frozenset(),
+    replace_history: bool = False,
+) -> None:
     """Rewrite fact histories of declared fields; `touched` limits them to (KN ID, field ID).
 
     A touched KN ID stands for its current survivors, so a load that claims about a merged
     object refreshes the survivor's facts. `arrived` names the claims that this load added; they can
     change stored versions that the claims before them explain (`kn.evidence.fact_store`).
+    `replace_history` first deletes the stored histories, also those of objects that now redirect.
     """
     tables = tables or evidence_tables()
     policies = _policies(contracts, touched)
     if not policies:
         return
+    scope = _scope(state, touched)
+    related = None if scope is None else family(state, {kn_id for kn_id, _ in scope})
     if replace_history:
-        _clear_histories(connection, tables, policies)
-    withdrawn = _withdrawn(connection, tables)
-    state = identity.state()
-    scope = (
-        None
-        if touched is None
-        else {(kn_id, field) for item, field in touched for kn_id in state.resolve(item)}
-    )
-    stored = list(claims(connection, tables))
-    grouped, _ = subjects(stored, state.resolve, split_owner=partial(fragment_successor, state))
+        _clear_histories(connection, tables, policies, state, scope)
+    stored, decisions, removed = _read(connection, tables, state, related, policies)
+    grouped, _ = subjects(stored, state.resolve, split_owner=partial(claim_successor, state))
     context = Context(
         ranks=RankTable.read(),
-        reviews=accepted_reviews(applied(connection)),
+        reviews=accepted_reviews(decisions),
         resolve=state.resolve,
         positions=state.positions,
     )
@@ -76,7 +90,7 @@ def refresh(
         policy = policies.get(subject.field_id)
         if policy is None or (scope is not None and (subject.kn_id, subject.field_id) not in scope):
             continue
-        replay = partial(history, subject, policy=policy, context=context, withdrawn=withdrawn)
+        replay = partial(history, subject, policy=policy, context=context, withdrawn=removed)
         write(
             connection,
             replay(values, superseded=superseded),
@@ -84,6 +98,35 @@ def refresh(
             fact=_fact_key(subject, context),
             earlier=partial(replay, _without(values, arrived), superseded=before),
         )
+
+
+def _read(
+    connection: Connection,
+    tables: Mapping[str, sa.Table],
+    state: State,
+    related: frozenset[str] | None,
+    policies: Mapping[str, UpdatePolicy],
+) -> tuple[Sequence[Claim], tuple[Decision, ...], dict[str, datetime]]:
+    """The claims, decisions and withdrawals of the related objects, or of all."""
+    if related is None:
+        return (
+            claims(connection, tables),
+            applied(connection),
+            withdrawn(connection, tables),
+        )
+    stored = related_claims(connection, tables, related, policies)
+    refs = {claim.decision_ref for claim in stored if claim.decision_ref is not None}
+    decisions = decisions_about(connection, tables, state, related, refs)
+    return stored, decisions, withdrawn(connection, tables, stored)
+
+
+def _scope(
+    state: State, touched: Collection[tuple[str, str]] | None
+) -> set[tuple[str, str]] | None:
+    """The touched facts under their current KN IDs, or none when every fact is refreshed."""
+    if touched is None:
+        return None
+    return {(kn_id, field) for item, field in touched for kn_id in state.resolve(item)}
 
 
 def _without(values: Sequence[Claim], arrived: Collection[str]) -> list[Claim]:
@@ -96,21 +139,28 @@ def _fact_key(subject: Subject, context: Context) -> str:
 
 
 def _clear_histories(
-    connection: Connection, tables: Mapping[str, sa.Table], policies: Mapping[str, UpdatePolicy]
+    connection: Connection,
+    tables: Mapping[str, sa.Table],
+    policies: Mapping[str, UpdatePolicy],
+    state: State,
+    scope: Collection[tuple[str, str]] | None,
 ) -> None:
-    facts, outcomes = tables["canonical_facts"], tables["selection_outcomes"]
-    fields = facts.c.field_id.in_(policies)
-    versions = sa.select(facts.c.fact_version_id).where(fields)
-    connection.execute(outcomes.delete().where(outcomes.c.fact_version_id.in_(versions)))
-    connection.execute(facts.delete().where(fields))
-
-
-def _withdrawn(connection: Connection, tables: Mapping[str, sa.Table]) -> dict[str, datetime]:
-    status = tables[ClaimEvidenceStatus.TABLE]
-    query = sa.select(status.c.claim_key, status.c.tombstoned_at).where(
-        status.c.status == TOMBSTONED
-    )
-    return {row.claim_key: row.tombstoned_at for row in connection.execute(query)}
+    """Delete the stored histories of the declared fields, or of the given facts and their family."""
+    facts, items = tables["canonical_facts"], tables["review_items"]
+    if scope is None:
+        limits = [(facts.c.field_id.in_(policies), items.c.field_id.in_(policies))]
+    else:
+        pairs = {(member, field) for key, field in scope for member in family(state, (key,))}
+        limits = [
+            (
+                sa.tuple_(facts.c.kn_id, facts.c.field_id).in_(batch),
+                sa.tuple_(items.c.kn_id, items.c.field_id).in_(batch),
+            )
+            for batch in batched(sorted(pairs), LOOKUP_BATCH)
+        ]
+    for selected, opened in limits:
+        delete_versions(connection, tables, sa.select(facts.c.fact_version_id).where(selected))
+        delete_unanswered(connection, tables, opened)
 
 
 def _policies(

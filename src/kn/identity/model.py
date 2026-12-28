@@ -11,9 +11,17 @@ from kn.review.model import Frozen, Instant, Text, digest
 
 Authority = Literal["authoritative", "source_qualified", "weak"]
 Method = Literal["authoritative_key", "existing_link", "scored_match", "review_decision", "minted"]
-MatchDecision = Literal["link", "review", "mint"]
+# A `left_out` record belongs to an object that takes no records, or not of the stated class.
+MatchDecision = Literal["link", "review", "mint", "left_out"]
 MatchRoute = Literal[
-    "authoritative_key", "existing_link", "scored_match", "alias", "conflict", "no_match"
+    "authoritative_key",
+    "existing_link",
+    "scored_match",
+    "alias",
+    "conflict",
+    "no_match",
+    "retired",
+    "reclassified",
 ]
 MATCH_LINK_METHODS: dict[MatchRoute, Method] = {
     "authoritative_key": "authoritative_key",
@@ -251,6 +259,8 @@ class Match(Frozen):
     candidates: tuple[Candidate, ...]
     decision: MatchDecision
     selected: KnId | None = None
+    # The class that a left-out record states. It loads when its object has this class again.
+    stated_class: Text | None = Field(default=None, exclude_if=lambda value: value is None)
     trace: MatchTrace
 
 

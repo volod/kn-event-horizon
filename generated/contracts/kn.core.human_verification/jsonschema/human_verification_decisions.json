@@ -43,6 +43,25 @@
             "role": "event_identity"
           },
           {
+            "path": "/queue/record/kn_id",
+            "role": "opaque_id"
+          },
+          {
+            "path": "/queue/record/field_id",
+            "role": "logical_id"
+          },
+          {
+            "kinds": [
+              "fact"
+            ],
+            "path": "/queue/record/fact_key",
+            "role": "content_key"
+          },
+          {
+            "path": "/queue/record/opened_by",
+            "role": "logical_id"
+          },
+          {
             "kinds": [
               "claim",
               "bookproposal",
@@ -62,6 +81,10 @@
           {
             "path": "/decision_id",
             "role": "event_identity"
+          },
+          {
+            "path": "/override",
+            "role": "hash_link"
           },
           {
             "path": "/predecessors/*",

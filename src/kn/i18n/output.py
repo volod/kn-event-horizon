@@ -48,17 +48,16 @@ def render_result(translator: Translator, command: str, result: dict[str, object
 
 
 def _interchange_result(translator: Translator, result: dict[str, object]) -> str:
-    if result.get("status") == "imported":
-        return translator.text(
-            "cli.interchange_imported",
-            run_id=result["run_id"],
-            records=result["records"],
-            claims=result["claims"],
-        )
     if result.get("status") == "exported":
         return translator.text("cli.interchange_exported", **result)
     if result.get("status") == "valid":
-        return translator.text("cli.interchange_valid", **result)
+        summary = translator.text("cli.interchange_valid", **result)
+        extensions = result["extensions"]
+        assert isinstance(extensions, list)
+        if not extensions:
+            return summary
+        names = ", ".join(extensions)
+        return "\n".join((summary, translator.text("cli.interchange_extensions", names=names)))
     if "required_bump" in result:
         return translator.text("cli.interchange_diff", **result)
     return translator.text("cli.interchange_external", **result)

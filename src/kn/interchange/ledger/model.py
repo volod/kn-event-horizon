@@ -30,7 +30,7 @@ CONFLICT_KINDS = (
 LOSS_KINDS = ("rights_excluded", "unrepresentable", "verification_unsupported")
 # A conflict that names the whole binding uses this token instead of a field ID.
 OBJECT_FIELD = "binding"
-OBJECT_CONFLICTS = frozenset({"duplicate_binding", "counterpart_missing"})
+OBJECT_CONFLICTS = frozenset({"duplicate_binding", "counterpart_missing", "review"})
 
 
 @dataclass(frozen=True)

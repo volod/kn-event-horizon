@@ -2,7 +2,8 @@
 
 from kn.engine.mapping.model import MappedRecord
 from kn.evidence.values import ObjectValue
-from kn.identity.model import Retire, SourceKey
+from kn.identity.matching.former import closed_by_retirement
+from kn.identity.model import SourceKey
 from kn.identity.state import State
 from kn.identity.tracking.changes import delivery_position
 from kn.identity.tracking.delivery import Delivery
@@ -10,6 +11,10 @@ from kn.identity.tracking.delivery import Delivery
 
 class UnknownObject(ValueError):
     """A stated object value names a record without an object in this instance."""
+
+
+class MissingRecordedObject(UnknownObject):
+    """An object of a delivery already in the journal cannot be resolved again."""
 
 
 def with_objects(state: State, item: MappedRecord) -> Delivery:
@@ -23,7 +28,8 @@ def with_objects(state: State, item: MappedRecord) -> Delivery:
         if (record := records.get(statement.field_id)) is not None:
             kn_id = stated_object(state, record, before)
             if kn_id is None:
-                raise UnknownObject(f"{statement.field_id} names an unknown object")
+                error = UnknownObject if before is None else MissingRecordedObject
+                raise error(f"{statement.field_id} names an unknown object")
             statement = statement.model_copy(update={"resolved": ObjectValue(kn_id=kn_id)})
         statements.append(statement)
     return item.delivery.model_copy(update={"statements": tuple(statements)})
@@ -43,6 +49,5 @@ def stated_object(state: State, record: SourceKey, before: int | None) -> str | 
     last = earlier[-1]
     ended = last.ended_sequence
     if ended is not None and (before is None or ended < before):
-        by_retiring = isinstance(state.events[ended - 1].payload, Retire)
-        return last.kn_id if by_retiring else None
+        return last.kn_id if closed_by_retirement(state, last) else None
     return last.kn_id if before is None else last.owner_before(before)

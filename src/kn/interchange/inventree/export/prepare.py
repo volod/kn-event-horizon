@@ -7,16 +7,15 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from kn.db.connection import engine_from_env, read_transaction
+from kn.db.connection import engine_from_env
 from kn.evidence.ranking import Audience
 from kn.evidence.reviews import ReviewItem
 from kn.evidence.store import record
-from kn.interchange.export.model import Snapshot
-from kn.interchange.export.query import read_snapshot
 from kn.interchange.inventree.access import load_config
 from kn.interchange.inventree.export.apply import ApplyResult, apply_plan
 from kn.interchange.inventree.export.build import build_plan
 from kn.interchange.inventree.export.choose import collect
+from kn.interchange.inventree.export.current import CurrentPlan, read_known
 from kn.interchange.inventree.export.errors import ExportError
 from kn.interchange.inventree.export.gates import (
     approval_reference,
@@ -48,12 +47,8 @@ from kn.interchange.ledger.keys import plan_reference
 from kn.interchange.ledger.model import FieldOwner, LedgerRows, Provenance, Receipt
 from kn.interchange.load import load
 from kn.interchange.model import InterchangeContract
-from kn.interchange.sync.fold import fold
-from kn.interchange.sync.journal import Journal
 from kn.interchange.sync.receipts import FieldTarget, latest_writes
 from kn.interchange.sync.session import Session
-from kn.review.facts import applied
-from kn.review.model import Decision
 
 _RIGHTS = "owner_private"
 _VERSION = "1"
@@ -124,9 +119,9 @@ def _planned(
     instance = resolve_instance(root, data_dir, instance_id)
     live = probe(instance).snapshot()
     require_readable(compare(root, live, str(load_release(root).api_version)))
-    rows = fold(Journal(data_dir, instance_id).read())
+    known = read_known(engine_from_env(), data_dir, instance_id, audience.name)
+    snapshot, rows = known.snapshot, known.rows
     last_writes = _last_values(rows)
-    snapshot, decisions = _snapshot(audience.name)
     owners = _owners(instance_id, adapter, config)
     chosen, _ = collect(snapshot, adapter, owners, audience)
     wanted = changed_metadata(chosen, rows.bindings, last_writes)
@@ -145,7 +140,8 @@ def _planned(
         remotes=remotes,
         bindings=rows.bindings,
         last_writes=last_writes,
-        history=FieldHistory.of(rows, decisions),
+        history=FieldHistory.of(rows, known.decisions),
+        waiting=known.waiting,
     )
     save_plan(data_dir, plan)
     return plan
@@ -156,6 +152,9 @@ def _applied(root: Path, data_dir: Path, plan_id: str) -> ApplyResult:
     config = load_config(root, plan.instance)
     approval_reference(config)
     require_plan_profile(config, plan.export_profile)
+    require_current = CurrentPlan(plan, data_dir)
+    require_current.settle(engine_from_env())
+    require_current()
     contract = load(root)
     adapter = reviewed_adapter(root, config, contract)
     instance = resolve_instance(root, data_dir, plan.instance)
@@ -176,6 +175,7 @@ def _applied(root: Path, data_dir: Path, plan_id: str) -> ApplyResult:
             at=at,
             origin=f"{instance.url}/api",
             record_reviews=_record,
+            require_current=require_current,
         )
 
 
@@ -204,13 +204,6 @@ def _written(receipt: Receipt) -> object | None:
         return None
     loaded: object = json.loads(receipt.written.value)
     return loaded
-
-
-def _snapshot(audience: str) -> tuple[Snapshot, tuple[Decision, ...]]:
-    """The KN values and the applied review decisions, as of one moment."""
-    engine = engine_from_env()
-    with read_transaction(engine) as connection:
-        return read_snapshot(connection, audience), applied(connection)
 
 
 def _session(

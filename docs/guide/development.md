@@ -349,11 +349,17 @@ open prerequisites, then select required before optional work in written order. 
 verify external inputs and authorization. The [contract workflow](schema-first-development.md)
 describes the per-group fixture and integrated release checks.
 
+`make plan-status` also counts the open tasks with a `Discovered in` field. When one capability has
+four or more in one group, it asks for a [design review](planning-workflow.md#find-the-root-cause)
+before the next task there, and `make plan-task` repeats the note in the brief of each such task.
+`plan_design.py` holds the number. It is a signal to look for a common cause, not a limit.
+
 `make plan-status` ends with a session prompt for the next ready task in each lane, and
 `make plan-prompt LANE=agent|human` (or `kn-plan prompt <lane>`) prints only that prompt for an
 agent CLI. `plan_prompt.py` keeps one template per lane and fills in only the task ID, so a
 hand-edited task cannot break it. Both prompts require a verified fix or a linked plan task with an
-acceptance check for each [finding](planning-workflow.md#discovered-work). A lane with no ready task
+acceptance check for each [finding](planning-workflow.md#discovered-work), and collect related ones by
+[root cause](planning-workflow.md#find-the-root-cause). A lane with no ready task
 gets no prompt, and `plan-prompt` exits with status 1.
 
 `make plan-diff` (or `kn-plan diff [BASE]`) compares the plan at a Git revision with the working
@@ -408,6 +414,14 @@ number or a change in the world.
 - an index without its table, and a numbered row outside it. Comments and fenced code do not count;
 - a next unused sequence that is not one above the highest used one. `make plan-task` names a new
   record by the same rule.
+
+`record_outcomes.py` runs with it. In every accepted record each row under **Discovered work** must
+end with `Fixed`, `False alarm` or a task ID that the plan or another record knows, and findings
+outside the table are refused. So an issue cannot stay only documented.
+
+`known_limits.py` runs with it. On the [current-state pages](../impl/current.md) each entry of a section
+about known limitations must name an open task of the plan. A true boundary goes to a section
+`Boundaries`. When a task leaves the plan, the check points at the entries that it resolved.
 
 A row can link its record inline or by reference. A number that no record and no row uses is not a
 finding. The check does not read the records themselves.

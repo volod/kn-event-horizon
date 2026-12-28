@@ -11,6 +11,7 @@ from kn.quality.full_suite import status_line
 from kn.quality.host import GIB, is_weak, total_memory
 from kn.quality.plan_brief import UnknownTaskError, task_brief
 from kn.quality.plan_dependencies import prerequisites
+from kn.quality.plan_design import design_review_line, design_reviews
 from kn.quality.plan_diff import PlanRevisionError, plan_diff_lines
 from kn.quality.plan_integrity import PLAN_DOC, integrity_findings
 from kn.quality.plan_model import (
@@ -96,6 +97,9 @@ def summary_lines(
         "execution stages: "
         + ", ".join(f"{stage}={count}" for stage, count in sorted(stages.items()))
     )
+    lines.append(f"tasks from discovered work: {sum(task.is_discovered for task in tasks)}")
+    if reviews := design_reviews(tasks):
+        lines.append(design_review_line(reviews))
     lines += [status_line(project_root, data_dir), _host_line(tasks, memory)]
     weak_host = is_weak(memory)
     lines.append(f"priority agent task: {_lane_priority(tasks, AGENT_LANE, weak_host)}")

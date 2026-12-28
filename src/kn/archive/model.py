@@ -43,11 +43,12 @@ CHUNK_SIZE = 64 * 1024
 
 
 class ArchiveError(ValueError):
-    """Archive error with a fixed, credential-free diagnostic code."""
+    """Archive error with a fixed, credential-free diagnostic code, and the capture it concerns."""
 
-    def __init__(self, code: str) -> None:
+    def __init__(self, code: str, *, capture: str | None = None) -> None:
         super().__init__(code)
         self.code = code
+        self.capture = capture
 
 
 class Document(BaseModel):

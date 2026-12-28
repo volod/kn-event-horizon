@@ -1,42 +1,41 @@
 """Validated identity effects of an accepted queue choice, recoverable after interruption."""
 
-from kn.identity.events import Event, event
+from kn.identity.events import QUEUE_REF, Event, event
 from kn.identity.journal import LockedJournal
 from kn.identity.matching.ingest import observations
 from kn.identity.matching.observe import Observation
 from kn.identity.matching.registry import holder
 from kn.identity.model import Attribute, Identifier, Link, Payload, Unlink
 from kn.identity.profiles import Profile
-from kn.identity.state import State, replay
+from kn.identity.state import State, record_key, replay
 from kn.review.model import Decision
 from kn.review.targets import TargetUnavailable
 
-REVIEW_REF = "queue-review:"
+ACCEPTED = frozenset({"accept", "supersede"})
 
 
 def effects(locked: LockedJournal, decision: Decision) -> tuple[Event, ...]:
+    """The identity events that a decision still has to add.
+
+    An accepted match links the record to the chosen object. A rejection changes no identity.
+    """
     choice = decision.queue
     if (
         choice is None
         or not choice.kind.startswith("identity_")
-        or decision.outcome not in {"accept", "supersede"}
+        or decision.outcome not in ACCEPTED
     ):
         return ()
+    match_id = str(decision.target.key[0].value)
     if choice.selected is None:
         raise ValueError("accepting an identity item requires a candidate")
-    match_id = str(decision.target.key[0].value)
     incoming, profile = _context(locked.state, match_id)
-    ref = REVIEW_REF + decision.decision_id
+    ref = QUEUE_REF + decision.decision_id
     prior = next((entry for entry in locked.state.events if entry.decision_ref == ref), None)
     state = replay(locked.state.events[: prior.sequence - 1]) if prior else locked.state
-    latest = next(
-        key for key in reversed(state.matches) if state.matches[key].record == incoming.record
-    )
-    if latest != match_id:
+    if state.record_matches[record_key(incoming.record)] != match_id:
         raise TargetUnavailable("stale", "stale identity choice; review the latest observation")
-    state.active(choice.selected)
-    payloads = _payloads(state, profile, incoming, choice.selected)
-    planned = _events(state, payloads, decision)
+    planned = _events(state, _payloads(state, profile, incoming, choice.selected), decision)
     if prior:
         prefix = tuple(locked.state.events[prior.sequence - 1 : prior.sequence - 1 + len(planned)])
         if prefix != planned[: len(prefix)]:
@@ -61,6 +60,7 @@ def _context(state: State, match_id: str) -> tuple[Observation, Profile]:
 def _payloads(
     state: State, profile: Profile, incoming: Observation, selected: str
 ) -> list[Payload]:
+    state.active(selected)
     _require_authority(state, incoming, selected)
     payloads: list[Payload] = []
     linked = False
@@ -83,11 +83,7 @@ def _require_authority(state: State, incoming: Observation, selected: str) -> No
             raise ValueError("authoritative key has a reserved validity interval")
         if current is not None:
             owner, identifier = current
-            if (
-                owner != selected
-                or identifier.issuer != key.issuer
-                or identifier.authority != "authoritative"
-            ):
+            if owner != selected or identifier.authority != "authoritative":
                 raise ValueError(
                     "authoritative key conflicts with the selected identity; resolve ownership first"
                 )
@@ -104,7 +100,7 @@ def _events(state: State, payloads: list[Payload], decision: Decision) -> tuple[
             actor=decision.reviewer,
             reason=decision.reason,
             evidence=decision.evidence,
-            decision_ref=REVIEW_REF + decision.decision_id,
+            decision_ref=QUEUE_REF + decision.decision_id,
         )
         planned.append(previous)
     # Validate the whole batch before the decision becomes durable.
@@ -120,8 +116,8 @@ def validate_reference(value: Event, decision: Decision) -> None:
     if (
         choice is None
         or not choice.kind.startswith("identity_")
-        or decision.outcome not in {"accept", "supersede"}
-        or not isinstance(payload, (Link, Unlink, Identifier, Attribute))
+        or decision.outcome not in ACCEPTED
+        or not isinstance(payload, Link | Unlink | Identifier | Attribute)
         or (not isinstance(payload, Unlink) and payload.kn_id != choice.selected)
         or value.actor != decision.reviewer
         or value.reason != decision.reason

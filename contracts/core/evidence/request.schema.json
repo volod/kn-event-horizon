@@ -45,6 +45,17 @@
           ],
           "default": null,
           "title": "Selected"
+        },
+        "record": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ItemRecord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -53,6 +64,55 @@
         "candidates"
       ],
       "title": "Choice",
+      "type": "object"
+    },
+    "ItemRecord": {
+      "additionalProperties": false,
+      "description": "What a fact review item states besides its candidates.\n\nA decision keeps it, so a rebuild can restore an item that the current claims no longer open.",
+      "properties": {
+        "kn_id": {
+          "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Kn Id",
+          "type": "string"
+        },
+        "field_id": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Field Id",
+          "type": "string"
+        },
+        "fact_key": {
+          "pattern": "^(?:fact-217[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+          "title": "Fact Key",
+          "type": "string"
+        },
+        "reason_code": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Reason Code",
+          "type": "string"
+        },
+        "opened_by": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Opened By",
+          "type": "string"
+        },
+        "opened_at": {
+          "format": "date-time",
+          "title": "Opened At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kn_id",
+        "field_id",
+        "fact_key",
+        "reason_code",
+        "opened_by",
+        "opened_at"
+      ],
+      "title": "ItemRecord",
       "type": "object"
     },
     "KeyPart": {
@@ -230,6 +290,19 @@
       },
       "title": "Predecessors",
       "type": "array"
+    },
+    "override": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Override"
     }
   },
   "required": [

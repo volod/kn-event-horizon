@@ -18,7 +18,7 @@ from kn.evidence.records import Time
 from kn.identity.model import SourceKey
 from kn.identity.tracking.delivery import Delivery, SetItem, SetStatement, Statement
 from kn.identity.tracking.fields import Fields
-from kn.interchange.import_values import typed_value
+from kn.interchange.field_values import typed_value
 from kn.interchange.inventree.capture import RIGHTS
 from kn.interchange.inventree.imports.batch import Item
 from kn.interchange.inventree.imports.echo import Echoes

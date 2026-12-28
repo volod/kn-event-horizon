@@ -75,8 +75,12 @@ def apply_plan(
     at: datetime,
     origin: str,
     record_reviews: Callable[[tuple[ReviewItem, ...]], None],
+    require_current: Callable[[], None],
 ) -> ApplyResult:
-    """Run the plan once. A later call with the same plan does not send it again."""
+    """Run the plan once. A later call with the same plan does not send it again.
+
+    `require_current` stops the apply before the next object when an identity change overtook it.
+    """
     _own(session, owners, plan)
     owned = {(row.resource, row.field_id) for row in owners if row.owner == "kn"}
     keys = _shared(writer, bound_keys(session))
@@ -85,6 +89,7 @@ def apply_plan(
     changed: list[ChangedField] = []
     skipped = 0
     for item in plan.objects:
+        require_current()
         placed = place(item, session, writer, adapter, keys, owned, at, origin)
         for field in item.fields:
             write = _write(placed.binding, field, at)

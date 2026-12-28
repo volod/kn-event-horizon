@@ -67,6 +67,12 @@ bootstrap: ## Create/update .venv from uv.lock, check host prerequisites, instal
 
 venv: bootstrap ## Alias for bootstrap
 
+.PHONY: env-check
+env-check: ## Check that .venv matches uv.lock
+	@source "$(PROJECT_ROOT)/scripts/shared/common.sh"; kn_load_env; \
+		uv sync --frozen --extra dev --python "$(PYTHON_VERSION)" --check >/dev/null 2>&1 || \
+		{ echo "ERROR: $(VENV) does not match uv.lock; run make bootstrap"; exit 1; }
+
 lock: ## Refresh uv.lock after dependency changes
 	@source "$(PROJECT_ROOT)/scripts/shared/common.sh"; kn_load_env; uv lock
 
@@ -159,6 +165,8 @@ lint-spec-plan: ## Check capability registry, plan tasks, closed-research regist
 	@"$(PY)" -m kn.quality.plan_integrity --root "$(PROJECT_ROOT)"
 	@"$(PY)" -m kn.quality.research_register --root "$(PROJECT_ROOT)"
 	@"$(PY)" -m kn.quality.record_index --root "$(PROJECT_ROOT)"
+	@"$(PY)" -m kn.quality.record_outcomes --root "$(PROJECT_ROOT)"
+	@"$(PY)" -m kn.quality.known_limits --root "$(PROJECT_ROOT)"
 
 plan-status: ## Count tasks by lane/status and show priority and next-task prompts
 	@"$(PY)" -m kn.quality.plan_summary --root "$(PROJECT_ROOT)" \
@@ -182,7 +190,7 @@ CI_CHECKS := catalog-check contract-check format-check lint typecheck complexity
 	fixture-check lint-md lint-spec-plan
 # The checks run at the same time. Markdown is formatted first, so that no check reads a file while it
 # changes. The output of each check stays together where make supports it.
-ci-checks: format-md ## Run every static check at the same time
+ci-checks: env-check format-md ## Run every static check at the same time
 	@$(MAKE) --no-print-directory --jobs --keep-going \
 		$(if $(filter output-sync,$(.FEATURES)),--output-sync=target) $(CI_CHECKS)
 

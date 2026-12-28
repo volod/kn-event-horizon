@@ -6,10 +6,8 @@ a reviewed mapping stays the exact string the source stated.
 """
 
 from decimal import Decimal, InvalidOperation
-from re import fullmatch
 from typing import Literal
 
-from kn.contracts.sqlalchemy import PARTIAL_DATE
 from kn.engine.mapping.units import Unit
 from kn.evidence.values import (
     BooleanValue,
@@ -19,6 +17,7 @@ from kn.evidence.values import (
     TextValue,
     Value,
 )
+from kn.partial_dates import is_partial_date
 
 type ValueKind = Literal["text", "number", "boolean", "date", "concept"]
 # A native code that has no reviewed concept mapping keeps its text without a language.
@@ -75,7 +74,7 @@ def typed_value(
             raise ValueError("value_invalid")
         case "date":
             text = native_text(value)
-            if not fullmatch(PARTIAL_DATE, text):
+            if not is_partial_date(text):
                 raise ValueError("value_invalid")
             return DateValue(date=text)
         case "concept":

@@ -1,5 +1,7 @@
 """Lookups shared by ledger checks. A missing row is a reference error, not a guess."""
 
+from collections.abc import Iterable
+
 from kn.contracts.diagnostics import ContractError, Location
 from kn.interchange.ledger.checks import counterpart_resource, owner, problem
 from kn.interchange.ledger.model import (
@@ -67,6 +69,12 @@ def contract_ref(
 
 def binding_key(row: Binding | FieldSync | Operation | Receipt) -> BindingKey:
     return (row.counterpart_id, row.resource, row.counterpart_key, row.binding_version)
+
+
+def next_version(rows: Iterable[Binding], resource: str, key: str) -> str:
+    """The version of the next binding of one counterpart object."""
+    earlier = sum((row.resource, row.counterpart_key) == (resource, key) for row in rows)
+    return str(earlier + 1)
 
 
 def sync_key(row: FieldSync) -> SyncKey:

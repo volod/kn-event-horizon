@@ -45,21 +45,14 @@ def _load(stream: BinaryIO) -> State:
     return replay(entries())
 
 
-class LockedJournal:
-    def __init__(
-        self, stream: BinaryIO, data_dir: Path, cached: tuple[Stamp, State] | None = None
-    ) -> None:
-        self.stream = stream
-        self.data_dir = data_dir
-        self.stamp: Stamp | None = _stamp(stream)
-        self._state = cached[1] if cached is not None and cached[0] == self.stamp else _load(stream)
-        self.initial_sequence = len(self.state.events)
-        self.state.dirty = ChangedRows()
+class JournalDraft:
+    """Try journal writes on a private state. Discard the draft on any failure."""
+
+    def __init__(self, state: State) -> None:
+        self._state = state
 
     @property
     def state(self) -> State:
-        if self.stamp is None:
-            raise ValueError(INTERRUPTED)
         return self._state
 
     @property
@@ -96,15 +89,38 @@ class LockedJournal:
     def _extend(
         self, values: tuple[Event, ...], *, before_write: Callable[[], None] | None = None
     ) -> None:
+        for value in values:
+            self.state.apply(value)
+        if before_write is not None:
+            before_write()
+
+
+class LockedJournal(JournalDraft):
+    def __init__(
+        self, stream: BinaryIO, data_dir: Path, cached: tuple[Stamp, State] | None = None
+    ) -> None:
+        self.stream = stream
+        self.data_dir = data_dir
+        self.stamp: Stamp | None = _stamp(stream)
+        self._state = cached[1] if cached is not None and cached[0] == self.stamp else _load(stream)
+        self.initial_sequence = len(self.state.events)
+        self.state.dirty = ChangedRows()
+
+    @property
+    def state(self) -> State:
+        if self.stamp is None:
+            raise ValueError(INTERRUPTED)
+        return self._state
+
+    def _extend(
+        self, values: tuple[Event, ...], *, before_write: Callable[[], None] | None = None
+    ) -> None:
         if self.stream.closed:
             raise ValueError(INTERRUPTED)
         length = len(self.state.events)
         encoded = "".join(canonical(value.model_dump(mode="json")) + "\n" for value in values)
         try:
-            for value in values:
-                self.state.apply(value)
-            if before_write is not None:
-                before_write()
+            super()._extend(values, before_write=before_write)
         except BaseException:
             # A refused batch may have applied part of its suffix to the in-memory state.
             self._state = replay(self.state.events[:length], track_after=self.initial_sequence)

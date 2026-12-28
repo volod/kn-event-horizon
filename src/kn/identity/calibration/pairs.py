@@ -5,6 +5,7 @@ from collections.abc import Iterable, Mapping
 
 from kn.contracts.model import canonical
 from kn.identity.calibration.model import Pair, PairSets, Sample
+from kn.identity.issuers import identity_parts
 from kn.identity.matching.scoring import Value, blocks, prepare
 from kn.identity.model import without_kn_ids
 from kn.identity.profiles import Profile
@@ -99,8 +100,8 @@ def _positive_pairs(rows: list[Sample], labels: Mapping[str, str]) -> list[tuple
 def group_statements(rows: Iterable[Sample], labels: Mapping[str, str]) -> dict[str, str]:
     """What the records of each proven group state together, by record ID.
 
-    Sampling reads these statements, because a record ID can hold a key, such as the KN ID or the
-    digest in the record key of a package import. A KN ID that a record states is left out too.
+    Sampling reads these statements, because a record ID can hold a key, such as a KN ID or a digest.
+    A KN ID that a record states is left out too.
     """
     groups: dict[str, list[str]] = defaultdict(list)
     held = [(item.record_id, labels.get(item.record_id, item.record_id), item) for item in rows]
@@ -189,7 +190,7 @@ def components(rows: tuple[Sample, ...]) -> dict[str, str]:
     known = {item.record_id for item in rows}
     for item in rows:
         for key in item.authoritative:
-            by_key[key.parts].append(item.record_id)
+            by_key[identity_parts(*key.parts)].append(item.record_id)
         if item.same_as in known:
             union(item.record_id, item.same_as)
     for members in by_key.values():

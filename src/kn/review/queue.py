@@ -19,7 +19,8 @@ from kn.identity.state import State
 from kn.interchange.sync.reviews import shown_conflicts
 from kn.keys.registry import derive
 from kn.keys.typed import CLAIM_FORM, EXCHANGE_CANDIDATE_FORM
-from kn.review.model import Decision, KeyPart, Target, digest
+from kn.review.left_out import reclassified_records
+from kn.review.model import Decision, ItemRecord, KeyPart, Target, digest
 from kn.review.protocol import project
 from kn.review.queue_model import KINDS, Choice
 from kn.review.targets import ContractResolver
@@ -35,10 +36,15 @@ class Item:
     candidates: tuple[str, ...]
     target: Target
     details: Mapping[str, Any]
+    record: ItemRecord | None = None
 
     def choice(self, selected: str | None) -> Choice:
         return Choice(
-            item_id=self.item_id, kind=self.kind, candidates=self.candidates, selected=selected
+            item_id=self.item_id,
+            kind=self.kind,
+            candidates=self.candidates,
+            selected=selected,
+            record=self.record,
         )
 
     def document(self, events: tuple[Decision, ...]) -> dict[str, object]:
@@ -62,7 +68,24 @@ def items(
     tables: Mapping[str, sa.Table] | None = None,
     state: State | None = None,
 ) -> dict[str, Item]:
-    tables = tables or evidence_tables()
+    result = _evidence_items(connection, resolver, identity, tables or evidence_tables())
+    state = state if state is not None else identity.state()
+    for event in state.events:
+        if isinstance(match := event.payload, Match) and match.decision == "review":
+            item = identity_item(event)
+            result[item.item_id] = item
+    for event, details in reclassified_records(state):
+        item = identity_item(event, details)
+        result[item.item_id] = item
+    return dict(sorted(result.items()))
+
+
+def _evidence_items(
+    connection: Connection,
+    resolver: ContractResolver,
+    identity: IdentityJournal,
+    tables: Mapping[str, sa.Table],
+) -> dict[str, Item]:
     dataset = resolver.dataset(EVIDENCE, "review_items")
     rows = connection.execute(sa.select(tables["review_items"])).mappings().all()
     offered = {row["item_id"]: tuple(json.loads(row["candidates_json"])) for row in rows}
@@ -83,14 +106,38 @@ def items(
         if shown := [conflicts[item] for item in candidates if item in conflicts]:
             details["exchange"] = shown
         result[key] = Item(
-            key, row["kind"], candidates, dataset.target(dict(row), "workflow"), details
+            key,
+            row["kind"],
+            candidates,
+            dataset.target(dict(row), "workflow"),
+            details,
+            ItemRecord(**{name: row[name] for name in ItemRecord.model_fields}) if facts else None,
         )
-    state = state if state is not None else identity.state()
-    for event in state.events:
-        if isinstance(match := event.payload, Match) and match.decision == "review":
-            item = identity_item(event)
-            result[item.item_id] = item
-    return dict(sorted(result.items()))
+    return result
+
+
+def documents(found: Iterable[Item], events: tuple[Decision, ...]) -> list[dict[str, object]]:
+    """The items as the queue shows them, without one that an earlier item or a change answers.
+
+    An identity change gives the claims of an object to another one, and the same claims then open an
+    item of the new object. The decision about them holds, so nobody is asked again.
+    """
+    shown = [(item, item.document(events)) for item in found]
+    answered = {
+        (item.kind, item.candidates)
+        for item, document in shown
+        if item.record is not None and document["state"] != "open"
+    }
+    return [
+        document
+        for item, document in shown
+        if document["state"] != "open"
+        or not (
+            item.details.get("settled")
+            if item.record is None
+            else (item.kind, item.candidates) in answered
+        )
+    ]
 
 
 def _conflicts(offered: Iterable[tuple[str, ...]], data_dir: Path) -> dict[str, dict[str, object]]:
@@ -111,10 +158,11 @@ def _reviewed_claims(
     return [jsonable(dict(claim)) for claim in connection.execute(query).mappings()]
 
 
-def identity_item(event: Event) -> Item:
+def identity_item(event: Event, details: Mapping[str, object] | None = None) -> Item:
     match = event.payload
     assert isinstance(match, Match)
-    kind = "identity_drift" if match.trace.route == "conflict" else "identity_match"
+    drifted = match.trace.route in {"conflict", "reclassified"}
+    kind = "identity_drift" if drifted else "identity_match"
     candidates = tuple(sorted(candidate.kn_id for candidate in match.candidates))
     # A no-candidate quarantine is still reviewable as an accept/reject workflow item.
     choices = candidates or (event.event_id,)
@@ -138,6 +186,7 @@ def identity_item(event: Event) -> Item:
             "profile_digest": match.profile_digest,
             "profile_version": match.profile_version,
             "candidates": [candidate.model_dump(mode="json") for candidate in match.candidates],
+            **(details or {}),
         },
     )
 

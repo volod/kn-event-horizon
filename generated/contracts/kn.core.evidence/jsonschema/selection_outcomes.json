@@ -169,6 +169,14 @@
         "method": "btree",
         "name": "outcomes_fact_idx",
         "unique": false
+      },
+      {
+        "fields": [
+          "fact_version_id"
+        ],
+        "method": "btree",
+        "name": "outcomes_version_idx",
+        "unique": false
       }
     ]
   }

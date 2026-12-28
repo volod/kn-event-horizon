@@ -1,9 +1,9 @@
 """The order in which a rebuild replays archived batches: the order in which they were loaded.
 
-Capture times do not give that order. A package carries its producer's date, a curated page copy the
-time of the copy, and an archived batch can be loaded long after its fetch. The identity journal
-recorded every load that stated something, and it decides which version is current, which claim
-supersedes which, and so which review items were opened.
+Capture times do not give that order. A curated page copy carries the time of the copy, and an
+archived batch can be loaded long after its fetch. The identity journal recorded every load that
+stated something, and it decides which version is current, which claim supersedes which, and so
+which review items were opened.
 """
 
 import logging
@@ -29,17 +29,11 @@ def recorded_positions(journal: Journal) -> dict[str, int]:
     return recorded
 
 
-def is_interchange(capture: Metadata) -> bool:
-    return capture.batch.batch_id == "interchange" and capture.mime_type == "application/zip"
-
-
 def as_loaded(captures: Iterable[Metadata], recorded: Mapping[str, int]) -> list[Metadata]:
     """Captures by the place of their batch in the order of loads; within a batch the order stays.
 
     A batch takes the first journal position of its captures. The batches of one source also keep
-    their capture order, because a replay skips a batch older than its source's checkpoint. A package
-    has no checkpoint, so only its position counts. One that the journal does not name comes last,
-    because its replay records its versions now.
+    their capture order, because a replay skips a batch older than its source's checkpoint.
     """
     captures = list(captures)
     _report_ties(captures, recorded)
@@ -48,10 +42,9 @@ def as_loaded(captures: Iterable[Metadata], recorded: Mapping[str, int]) -> list
     for item in captures:
         found = recorded.get(item.record_id, math.inf)
         positions[item.batch] = min(found, positions.get(item.batch, math.inf))
-        if not is_interchange(item):
-            times = streams.setdefault(item.batch.source_id, {})
-            times[item.batch] = max(item.fetched_at, times.get(item.batch, item.fetched_at))
-    places = {batch: (position, 0) for batch, position in positions.items()}
+        times = streams.setdefault(item.batch.source_id, {})
+        times[item.batch] = max(item.fetched_at, times.get(item.batch, item.fetched_at))
+    places: dict[BatchKey, tuple[float, int]] = {}
     for times in streams.values():
         places.update(_stream_places(times, positions))
     return sorted(captures, key=lambda item: places[item.batch])

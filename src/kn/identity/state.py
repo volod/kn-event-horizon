@@ -5,7 +5,8 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 from kn.identity.attribute_index import AttributeIndex
-from kn.identity.events import REVIEW_REF, Event
+from kn.identity.events import QUEUE_REF, REVIEW_REF, Event
+from kn.identity.issuers import same_issuer
 from kn.identity.match_records import check_match, check_match_link
 from kn.identity.model import (
     Attribute,
@@ -87,8 +88,12 @@ class State:
     # Journal sequence of each sighting, version and change set, for as-of comparisons.
     sightings: dict[tuple[str, str], int] = field(default_factory=dict)
     positions: dict[str, int] = field(default_factory=dict)
+    # The latest match of each request. A request is matched again only when its match no longer holds.
     requests: dict[str, Event] = field(default_factory=dict)
     last_match: Event | None = None
+    # The latest match of each record, and the matches whose review a person's decision answered.
+    record_matches: dict[RecordKey, str] = field(default_factory=dict)
+    answered: set[str] = field(default_factory=set)
     reviewed: list[Event] = field(default_factory=list)
     # Every event that cites a decision, so restoring reviews does not scan the whole history.
     decided: list[Event] = field(default_factory=list)
@@ -238,6 +243,15 @@ class State:
             self.decided.append(event)
             if event.decision_ref.startswith(REVIEW_REF):
                 self.reviewed.append(event)
+            elif event.decision_ref.startswith(QUEUE_REF):
+                self._answer(payload)
+
+    def _answer(self, payload: object) -> None:
+        """A decision links the record of its latest match, or records what that match observed."""
+        if isinstance(payload, Link | Attribute):
+            match_id = self.record_matches.get(record_key(payload.record))
+            if match_id is not None:
+                self.answered.add(match_id)
 
     def _other(self, event: Event) -> None:
         payload = event.payload
@@ -282,6 +296,8 @@ class State:
         for holding in self.identifiers(*key):
             other = holding.event.payload
             assert isinstance(other, Identifier)
+            if not same_issuer(payload.namespace, other.issuer, payload.issuer):
+                continue
             if (other.valid_to is None or payload.valid_from < other.valid_to) and (
                 payload.valid_to is None or other.valid_from < payload.valid_to
             ):
@@ -293,8 +309,19 @@ class State:
         check_match(payload, self.active)
         self.record(payload.record)
         self.matches[event.event_id] = payload
-        self.requests.setdefault(payload.trace.request_digest, event)
+        self.record_matches[record_key(payload.record)] = event.event_id
+        self.requests[payload.trace.request_digest] = event
         self.last_match = event
+
+
+def is_review(event: Event) -> bool:
+    """Whether the event is a match that a person has to decide."""
+    return isinstance(event.payload, Match) and event.payload.decision == "review"
+
+
+def is_left_out(event: Event) -> bool:
+    """Whether the event is a match that kept a record out of a load."""
+    return isinstance(event.payload, Match) and event.payload.decision == "left_out"
 
 
 def replay(events: Iterable[Event], *, track_after: int | None = None) -> State:

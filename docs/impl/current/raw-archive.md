@@ -200,13 +200,15 @@ a reviewed format change replaces it. Records are stored as `<role>.warc.txt` an
 `blob.txt`, so `make fixture-check` scans them as text. The `.gitattributes` entry keeps the CRLF
 framing of the records unchanged.
 
-## Known limitations
+## Boundaries
 
-- Read-time checks reapply the current default redaction. If a later release treats another
-  query parameter or header value as a credential, older captures that hold one stop reading with
-  `capture_redaction` or a related code. Withdraw and purge them, then fetch again. The
-  `committed-v1` fixture makes such a change fail CI. Reopen if a planned redaction change has to
-  keep such captures readable.
+KN intends these. It refuses or reports the case, or the entry states a cost or a fact of the
+environment.
+
+- Read-time checks reapply the current default redaction. If a change treats another query parameter
+  or header value as a credential, captures that hold one stop reading with `capture_redaction` or a
+  related code. Withdraw and purge them, then fetch again. The `committed-v1` fixture makes such a
+  change fail CI.
 - A damaged manifest stops `kn raw verify`, `Archive.iter_metadata()`, reindex and lookups that
   scan the archive. With the index, lookups of other batches still resolve. Restore the batch from
   a backup. Reopen if recovery needs partial replay while a batch is lost.
@@ -214,5 +216,3 @@ framing of the records unchanged.
   because the target is in `WARC-Target-URI`. Reopen if an external replay tool needs one.
 - Metadata-only reads and reindex check object presence and size, not body digests. Replay and
   verification check every digest.
-- `staging/pending-*` directories left by releases before this audit are not reclaimed. Remove
-  them when no writer, withdrawal or reindex is running.

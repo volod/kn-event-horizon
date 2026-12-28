@@ -12,7 +12,7 @@ from datetime import datetime
 from kn.engine.mapping.model import MappedRecord
 from kn.engine.mapping.units import unit
 from kn.identity.model import SourceKey
-from kn.interchange.import_values import typed_value
+from kn.interchange.field_values import typed_value
 from kn.interchange.inventree.imports.batch import Collected, Item
 from kn.interchange.inventree.imports.identify import Resolved
 from kn.interchange.inventree.imports.matched import Matched, delivered, source_key

@@ -1,9 +1,14 @@
 """One interchange snapshot: identity objects and the field readings to package."""
 
+from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from typing import Any
 
+from kn.evidence.model import Claim
 from kn.interchange.claim_reference import PRODUCER
+
+# The object that an observation claim belongs to now, or none when a split leaves it open.
+type ClaimOwner = Callable[[Claim], str | None]
 
 
 @dataclass(frozen=True, slots=True)
@@ -40,7 +45,6 @@ class ObjectSnapshot:
     attributes: tuple[dict[str, str], ...] = ()
     readings: tuple[Reading, ...] = ()
     verification: dict[str, Any] | None = None
-    revised_at: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,7 +55,6 @@ class ObservationSnapshot:
     subject_kn_id: str
     subject_class: str
     readings: tuple[Reading, ...] = ()
-    revised_at: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -64,7 +67,6 @@ class RelationSnapshot:
     target_kn_id: str
     target_class: str
     readings: tuple[Reading, ...] = ()
-    revised_at: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

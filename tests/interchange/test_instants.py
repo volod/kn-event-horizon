@@ -11,18 +11,15 @@ from typing import Any
 import pytest
 
 from kn.contracts.field_exports import TIMESTAMP_PATTERN
-from kn.evidence.ranking import Audience
 from kn.interchange import InterchangeError, load, validate
-from kn.interchange.export.model import Snapshot
-from kn.interchange.export.select import select
-from kn.interchange.import_read import open_package, seal_package
-from kn.interchange.importer import import_package
+from kn.interchange.export.package import verify_bytes
 from kn.interchange.inventree.imports.pages import updated_at
 from kn.interchange.ledger.validate import problems
 from kn.interchange.values import instant_problems, validity_problems
 from tests.instants import LIMITS, OUTSIDE
 from tests.interchange.builders import FETCHED, examples
 from tests.interchange.ledger_fixture import representative
+from tests.interchange.sealing import seal_package
 from tests.interchange.supply_package import PRODUCER
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -80,37 +77,19 @@ def test_the_end_of_a_validity_interval_is_checked(value: str) -> None:
 @pytest.mark.parametrize("value", LIMITS)
 def test_the_first_and_last_instants_have_no_problem(value: str) -> None:
     assert instant_problems(value, ("fetched_at",)) == []
-    assert select(Snapshot(as_of=FETCHED), CONTRACT, Audience(), watermark=value).documents == ()
-
-
-@pytest.mark.parametrize("value", OUTSIDE)
-def test_an_export_watermark_outside_the_calendar_is_refused(value: str) -> None:
-    with pytest.raises(InterchangeError) as caught:
-        select(Snapshot(as_of=FETCHED), CONTRACT, Audience(), watermark=value)
-    assert [(item.location, item.rule) for item in caught.value.diagnostics] == [
-        (("watermark",), "manifest")
-    ]
-
-
-@pytest.mark.parametrize("value", OUTSIDE)
-def test_a_package_outside_the_calendar_is_refused_before_the_archive(
-    value: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setenv("KN_RAW_ARCHIVE_DIR", str(tmp_path / "archive"))
-    monkeypatch.setenv("KN_RAW_INDEX_DIR", str(tmp_path / "index"))
-    record = DOCUMENTS["object-manufacturer-part.json"][1]
-    place = next(path for path in _places(record) if path[-1] == "fetched_at")
-    path = tmp_path / "package.zip"
-    path.write_bytes(_sealed(record))
-    assert open_package(path.read_bytes(), CONTRACT).records
-    path.write_bytes(_sealed(_with(record, place, value)))
-    with pytest.raises(InterchangeError, match="explicit offset"):
-        import_package(path, tmp_path / "data")
-    assert [item.name for item in tmp_path.iterdir()] == ["package.zip"]
 
 
 def _sealed(record: dict[str, Any]) -> bytes:
     return seal_package([record], CONTRACT, producer=PRODUCER, as_of=FETCHED)
+
+
+@pytest.mark.parametrize("value", OUTSIDE)
+def test_a_package_outside_the_calendar_is_refused(value: str) -> None:
+    record = DOCUMENTS["object-manufacturer-part.json"][1]
+    place = next(path for path in _places(record) if path[-1] == "fetched_at")
+    verify_bytes(_sealed(record), CONTRACT)
+    with pytest.raises(InterchangeError, match="explicit offset"):
+        verify_bytes(_sealed(_with(record, place, value)), CONTRACT)
 
 
 @pytest.mark.parametrize("value", OUTSIDE)

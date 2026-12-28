@@ -2,9 +2,8 @@
 
 It reads what the claims state, then the journal order of their record versions, then the place
 within one version. Claim keys, KN IDs, version IDs, record keys, digests and archive IDs take no
-part: some sources, such as interchange packages, build even their record keys and locators from KN
-keys. A locator is therefore compared only between claims of one journaled version. Recording times
-take no part either. Claims that are equal here state the same content, except that two object
+part, because a source can build its record keys and locators from KN keys. A locator is therefore
+compared only between claims of one journaled version. Recording times take no part either. Claims that are equal here state the same content, except that two object
 values compare equal, because only KN IDs tell them apart.
 """
 

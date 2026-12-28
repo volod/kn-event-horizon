@@ -30,7 +30,6 @@ def add_package_parsers(
     """Register export and validate beside the schema diff."""
     export = actions.add_parser("export", help=translator.text("cli.interchange_export_help"))
     export.add_argument("--data-dir", type=Path, help=translator.text("cli.data_dir_help"))
-    export.add_argument("--since", help=translator.text("cli.interchange_since_help"))
     export.add_argument(
         "--audience",
         default=DEFAULT_AUDIENCE,
@@ -59,14 +58,6 @@ def add_package_parsers(
     validate.add_argument(
         "package", type=Path, help=translator.text("cli.interchange_package_help")
     )
-    imported = actions.add_parser("import", help=translator.text("cli.interchange_import_help"))
-    imported.add_argument(
-        "package", type=Path, help=translator.text("cli.interchange_package_help")
-    )
-    imported.add_argument("--data-dir", type=Path, help=translator.text("cli.data_dir_help"))
-    imported.add_argument(
-        "--producer", help=translator.text("cli.interchange_import_producer_help")
-    )
 
 
 def export_operation(args: argparse.Namespace) -> dict[str, object]:
@@ -90,7 +81,6 @@ def export_operation(args: argparse.Namespace) -> dict[str, object]:
         contract,
         audience,
         producer_instance_id=str(producer),
-        watermark=args.since,
         rights_profile=str(args.rights_profile),
         classes=None if classes is None else frozenset(classes),
     )
@@ -103,22 +93,12 @@ def export_operation(args: argparse.Namespace) -> dict[str, object]:
     return {
         "contract_version": report["contract_version"],
         "excluded": _excluded(payload),
-        "kind": "delta" if args.since else "full",
+        "kind": "full",
         "path": str(path),
         "records": report["records"],
         "run_id": path.parent.name,
         "status": "exported",
     }
-
-
-def import_operation(args: argparse.Namespace) -> dict[str, object]:
-    """Commit one package and load it through the ingestion engine."""
-    from kn.interchange.importer import import_package
-
-    producer = args.producer
-    return import_package(
-        args.package, _data_dir(args), producer=None if producer is None else str(producer)
-    )
 
 
 def validate_operation(path: Path) -> dict[str, object]:

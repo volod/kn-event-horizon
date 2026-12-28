@@ -231,10 +231,11 @@ def test_authoritative_identifier_validity_and_issuer() -> None:
     assert resolve(current, config, key).selected == B
     earlier = key.model_copy(update={"observed_at": NOW - timedelta(hours=1)})
     assert resolve(current, config, earlier).selected == A
-    wrong_issuer = key.model_copy(
-        update={"authoritative": (Key(namespace="lei", issuer="fixture:wrong", value=base.value),)}
+    # The LEI has one authority, however a source names it.
+    other_name = key.model_copy(
+        update={"authoritative": (Key(namespace="lei", issuer="fixture:other", value=base.value),)}
     )
-    assert resolve(current, config, wrong_issuer).decision == "review"
+    assert resolve(current, config, other_name).selected == B
 
 
 def test_recorded_score_replays_and_modified_features_refuse() -> None:

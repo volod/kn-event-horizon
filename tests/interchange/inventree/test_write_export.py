@@ -441,6 +441,7 @@ def _plan(snapshot: Snapshot, profile: ExportProfile | None = None, **extra: obj
         bindings=extra.get("bindings", ()),
         last_writes=extra.get("last_writes", {}),
         history=extra.get("history"),
+        waiting=extra.get("waiting", frozenset()),
     )
 
 
@@ -449,6 +450,7 @@ def _apply(
     plan,
     writer: Memory,
     record: Callable[[tuple[ReviewItem, ...]], None] | None = None,
+    require_current: Callable[[], None] = lambda: None,
 ) -> ApplyResult:
     return apply_plan(
         plan,
@@ -459,6 +461,7 @@ def _apply(
         at=AT,
         origin=ORIGIN,
         record_reviews=record or (lambda items: None),
+        require_current=require_current,
     )
 
 

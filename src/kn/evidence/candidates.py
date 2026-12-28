@@ -7,6 +7,7 @@ claims that differ by more than the tolerance never support one candidate, which
 between them.
 """
 
+import unicodedata
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from decimal import Decimal
@@ -16,7 +17,7 @@ from kn.evidence.origins import Origins, independent_origins
 from kn.evidence.policy import EVIDENCE_ORDER, RANK_ORDER, UpdatePolicy
 from kn.evidence.ranking import Assessed
 from kn.evidence.ties import declared_order, newest
-from kn.evidence.values import NumberValue, Value
+from kn.evidence.values import NumberValue, TextValue, Value
 from kn.evidence.vocabulary import Criterion
 
 type Strength = tuple[int, ...]
@@ -25,12 +26,21 @@ type Strength = tuple[int, ...]
 def agree(first: Value, second: Value, tolerance: Decimal) -> bool:
     """Values support one candidate: equal, or numbers in one unit within the tolerance.
 
+    Two texts are equal when they are canonically equivalent in Unicode and their language tags
+    differ at most in case. Letter case, spaces and compatibility forms keep texts apart.
+
     The difference is compared exactly, so agreement never depends on the decimal context.
     """
     if isinstance(first, NumberValue) and isinstance(second, NumberValue):
         same_unit = first.normalized_unit == second.normalized_unit
         return same_unit and within_tolerance(first.number, second.number, tolerance)
+    if isinstance(first, TextValue) and isinstance(second, TextValue):
+        return _spelling(first) == _spelling(second)
     return first == second
+
+
+def _spelling(value: TextValue) -> tuple[str, str]:
+    return unicodedata.normalize("NFC", value.text), value.language.lower()
 
 
 @dataclass(frozen=True)
