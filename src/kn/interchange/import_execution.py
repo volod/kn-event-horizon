@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from sqlalchemy.engine import Connection
 
 from kn.engine.identities import Request
+from kn.engine.identity_reviews import OpenReview, ReviewNeeded
 from kn.engine.loader import load_records, preview_records
 from kn.engine.outcomes import RunFailure
 from kn.engine.profile import deployed_contracts
@@ -25,9 +26,20 @@ from kn.interchange.import_values import fetched_at
 from kn.interchange.import_waiting import due
 from kn.interchange.model import InterchangeContract
 
+REVIEW = "the package identity needs review"
+OFFERED = f"{REVIEW}: decide its items in kn review list and import it again"
+
 
 class RecordedReferenceError(InterchangeError):
     """A recorded field failed to replay. Skipping it would lose accepted claims."""
+
+
+class IdentityReviewError(InterchangeError):
+    """The package waits for a person. `reviews` holds the matches that need a decision."""
+
+    def __init__(self, reviews: Sequence[OpenReview], *, offered: bool = False) -> None:
+        super().__init__([problem((), "identity", OFFERED if offered else REVIEW)])
+        self.reviews = tuple(reviews)
 
 
 @dataclass
@@ -88,10 +100,10 @@ class PackageLoad:
         """Preserve event order, including links before observations and lifecycle after claims."""
         try:
             self._apply(target)
+        except ReviewNeeded as refusal:
+            raise IdentityReviewError(refusal.reviews) from None
         except (RunFailure, UnlinkedRecord):
-            raise InterchangeError(
-                [problem((), "identity", "the package identity needs review")]
-            ) from None
+            raise IdentityReviewError(()) from None
         except MissingRecordedObject:
             raise RecordedReferenceError([unknown_object()]) from None
         except UnknownObject:

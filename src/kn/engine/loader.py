@@ -8,6 +8,7 @@ from sqlalchemy.engine import Connection
 
 from kn.contracts.model import Contract
 from kn.engine.identities import UNMINTED, Request, in_identity_order, with_named
+from kn.engine.identity_reviews import OpenReview, ReviewNeeded, is_answered
 from kn.engine.mapping.model import MappedRecord, RelationRef
 from kn.engine.outcomes import RunFailure
 from kn.engine.references import with_objects
@@ -16,11 +17,11 @@ from kn.evidence.values import ObjectValue
 from kn.identity import store
 from kn.identity.events import Event
 from kn.identity.journal import Journal, JournalDraft
-from kn.identity.matching.ingest import Receipt, record
+from kn.identity.matching.ingest import record
 from kn.identity.matching.resolve import resolve
 from kn.identity.model import Match, SourceKey
 from kn.identity.profiles import Profile
-from kn.identity.state import RecordKey, State, record_key
+from kn.identity.state import RecordKey, State, is_review, record_key
 from kn.identity.tracking.changes import delivery_position, prepare
 from kn.identity.tracking.claims import MissingPredecessor
 from kn.identity.tracking.delivery import Delivery, SetItem, SetStatement
@@ -105,7 +106,7 @@ def preview_records(
     mapped, requests = _ordered(groups, identities)
     _prepare(draft, requests)
     for request in requests:
-        if _record(draft, request).match.decision == "review":
+        if not _record(draft, request):
             raise RunFailure("integrity_lost", "blocked")
     for item in mapped:
         delivery, _ = _with_relations(draft.state, item)
@@ -122,14 +123,22 @@ def _identify(connection: Connection, journal: Journal, request: Request) -> Non
     store.apply(connection, journal, lambda locked: _record(locked, request))
 
 
-def _record(locked: JournalDraft, request: Request) -> Receipt:
+def _record(locked: JournalDraft, request: Request) -> bool:
+    """Whether the record has its object: from a match, or from the decision of its review."""
     profile, incoming, evidence = request
+    entry = locked.state.requests.get(incoming.fingerprint(profile.digest))
+    if entry is not None and is_answered(locked.state, entry):
+        return True
     named = with_named(locked.state, profile, incoming)
-    return record(locked, profile, named, actor=ACTOR, evidence=evidence)
+    receipt = record(locked, profile, named, actor=ACTOR, evidence=evidence, reconsider=True)
+    return receipt.match.decision != "review"
 
 
 def _prepare(locked: JournalDraft, requests: Sequence[Request]) -> None:
-    """Refuse a load with an identity that needs a review, before any of them is journaled."""
+    """Refuse a load with an identity that needs a review, before any of them is journaled.
+
+    The refusal carries every such identity. One that names another of them waits for its decision.
+    """
     state = locked.state
     by_request = {
         incoming.fingerprint(profile.digest): (profile, incoming, evidence)
@@ -137,21 +146,31 @@ def _prepare(locked: JournalDraft, requests: Sequence[Request]) -> None:
     }
     pending = state.pending_match()
     planned: dict[RecordKey, str] = {}
-    for request, (profile, incoming, _) in by_request.items():
+    reviews: list[OpenReview] = []
+    for request, (profile, incoming, evidence) in by_request.items():
         saved = state.requests.get(request)
-        match = (
-            saved.payload
-            if saved is not None
-            else resolve(state, profile, with_named(state, profile, incoming, planned))
-        )
-        if not isinstance(match, Match) or match.decision == "review":
-            raise RunFailure("integrity_lost", "blocked")
-        if saved is None or saved is pending:
-            # Its link is not journaled yet, so a later name cannot find the object there.
-            owner = match.selected or match.trace.minted_id
-            planned[record_key(incoming.record)] = owner or UNMINTED
+        if saved is not None and is_answered(state, saved):
+            continue
+        named, match = incoming, None if saved is None else _decided_match(saved)
+        if match is None:
+            named = with_named(state, profile, incoming, planned)
+            match = resolve(state, profile, named)
+        elif saved is not pending:
+            continue
+        # Its link is not journaled yet, so a later name cannot find the object there.
+        planned[record_key(incoming.record)] = match.selected or match.trace.minted_id or UNMINTED
+        if match.decision == "review":
+            reviews.append(OpenReview(profile, named, match, evidence))
+    if reviews:
+        raise ReviewNeeded(reviews)
     if pending is not None:
         _finish_pending(locked, pending, by_request)
+
+
+def _decided_match(entry: Event) -> Match | None:
+    """The recorded match, or None for one that waits for a review and is resolved again."""
+    match = entry.payload
+    return match if isinstance(match, Match) and not is_review(entry) else None
 
 
 def _finish_pending(

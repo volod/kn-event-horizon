@@ -14,17 +14,25 @@ from kn.archive import Archive
 from kn.archive.catalog import batch_directory
 from kn.archive.model import BatchKey, Capture, Limits, Metadata, Retention, stable_id
 from kn.db.connection import engine_from_env
+from kn.engine.identity_reviews import offer
 from kn.evidence.store import evidence_tables
 from kn.identity import store
 from kn.identity.journal import Journal, JournalDraft
 from kn.interchange.errors import InterchangeError, problem
-from kn.interchange.import_execution import PackageLoad, Preview, RecordedReferenceError, Writer
+from kn.interchange.import_execution import (
+    IdentityReviewError,
+    PackageLoad,
+    Preview,
+    RecordedReferenceError,
+    Writer,
+)
 from kn.interchange.import_identity import inactive_ids, load_profiles
 from kn.interchange.import_issuers import identifier_issuers
 from kn.interchange.import_known import at_import, at_replay
 from kn.interchange.import_load import plan_import
 from kn.interchange.import_merges import for_matching
 from kn.interchange.import_model import (
+    ACTOR,
     DELETION_SCOPE,
     PACKAGE_BATCH,
     PACKAGE_DOMAIN,
@@ -102,9 +110,9 @@ def import_bytes(
             if commit:
                 _accept(payload, opened, contract, journal, local, run_id)
             raise
-        package: PackageLoad | None
+        package: PackageLoad | IdentityReviewError | None
         if commit:
-            package = _accept(payload, opened, contract, journal, local, run_id)
+            package = _accept_or_offer(bound, payload, opened, contract, journal, local, run_id)
         else:
             assert record_id is not None and fetch_id is not None and code_sha256 is not None
             package = _preview_replay(
@@ -112,9 +120,13 @@ def import_bytes(
             )
             if package is None:
                 return {"status": "refused", "path": record_id}
-        before = _claim_count(bound)
-        package.run(Writer(bound, journal, deferred))
-        claims = _claim_count(bound) - before
+        if isinstance(package, PackageLoad):
+            before = _claim_count(bound)
+            package.run(Writer(bound, journal, deferred))
+            claims = _claim_count(bound) - before
+    if isinstance(package, IdentityReviewError):
+        # Raised after the transaction, which keeps the reviews.
+        raise package
     _LOG.info(
         "imported interchange package %s records=%s claims=%s",
         run_id,
@@ -172,6 +184,28 @@ def _locked(stack: ExitStack, connection: Connection | None) -> Connection:
     # A rebuild takes this lock before waiting for the tables. Take it before the first read.
     store.lock(connection)
     return connection
+
+
+def _accept_or_offer(
+    connection: Connection,
+    payload: bytes,
+    opened: OpenedPackage,
+    contract: InterchangeContract,
+    journal: Journal,
+    local: str,
+    run_id: str,
+) -> PackageLoad | IdentityReviewError:
+    """The accepted package, or its refusal after its reviews are in the queue."""
+    try:
+        return _accept(payload, opened, contract, journal, local, run_id)
+    except IdentityReviewError as refusal:
+        reviews = refusal.reviews
+        if not reviews:
+            return refusal
+        offered = store.apply(
+            connection, journal, lambda locked: offer(locked, reviews, actor=ACTOR)
+        )
+        return IdentityReviewError(reviews, offered=offered > 0)
 
 
 def _accept(

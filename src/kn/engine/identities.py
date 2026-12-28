@@ -11,7 +11,7 @@ from kn.identity.events import Event
 from kn.identity.matching.observe import Observation
 from kn.identity.model import Attribute, Match
 from kn.identity.profiles import Profile
-from kn.identity.state import RecordKey, State, record_key
+from kn.identity.state import RecordKey, State, is_review, record_key
 
 # An observation to resolve, and the archived record that is its evidence.
 type Request = tuple[Profile, Observation, str]
@@ -68,12 +68,13 @@ def with_named(
 ) -> Observation:
     """The observation with the object of this instance as the value of each name.
 
-    A repeated or replayed observation names the object as of its decision. `planned` gives the
-    objects of records that the same load resolves and that are not journaled yet.
+    A repeated or replayed observation names the object as of its decision. One that waits for a
+    review is resolved again, so it names the present object. `planned` gives the objects of records
+    that the same load resolves and that are not journaled yet.
     """
     if all(item.named is None for item in incoming.attributes):
         return incoming
-    entry = state.requests.get(incoming.fingerprint(profile.digest))
+    entry = _decided(state, incoming.fingerprint(profile.digest))
     before = None if entry is None else entry.sequence
     unresolved = _recorded_as_stated(state, entry)
     attributes = []
@@ -90,6 +91,11 @@ def with_named(
             item = item.model_copy(update={"value": kn_id, "stated": stated})
         attributes.append(item)
     return incoming.model_copy(update={"attributes": tuple(attributes)})
+
+
+def _decided(state: State, request: str) -> Event | None:
+    entry = state.requests.get(request)
+    return None if entry is None or is_review(entry) else entry
 
 
 def _recorded_as_stated(state: State, entry: Event | None) -> set[tuple[str, str]]:

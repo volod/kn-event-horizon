@@ -12,8 +12,8 @@ one subject and parameter templates can have separate bindings. Write intents re
 scale.
 
 Check the [import limits](#known-limits) before moving data between instances. A part of another
-producer that matches a local one needs a review, and a package has no way to record that decision.
-A refused import leaves the archive and journal unchanged.
+producer that matches a local one needs a [decision](#decide-a-refused-match) before its package
+imports. A refused import leaves the archive unchanged, and adds only its questions to the journal.
 
 `kn contract compile` and the storage registry do not include this contract. The storage profile
 requires `physicalType: table`, so `kn.contracts.loader.load_contract` refuses the interchange
@@ -327,7 +327,7 @@ Before committing the ZIP, import tries the load on a private copy of the identi
 Each identity sees earlier decisions in the package. The check includes the links of observations,
 tracked fields, waiting statements and the final retirements and merges. A match that needs review,
 even between two new parts in one package, refuses the whole import. A restored object whose old
-link has ended can also need review before a new delivery. The match rules stay the same.
+link has ended is refused in the same way. The match rules stay the same.
 
 The identity writer lock covers this check, archive commit and load. If the database is unavailable,
 import still checks the journal and archives an acceptable package for retry. After an interruption,
@@ -413,6 +413,43 @@ Another producer does not mint the foreign KN ID. Identifiers and identity attri
 local id. Evidence rights are `owner_private`, and the original licence stays in the claim
 locator. A later package from that producer with the same authoritative identifier links to the
 same local id when its fetch time is strictly later.
+
+### Decide a refused match
+
+The supplied match profiles are uncalibrated, so no scored match links without a person. A refused
+import offers its matches in the [review queue](evidence-model.md#operator-review-queue). Its hint then
+ends with `decide its items in kn review list and import it again`.
+
+```bash
+kn review list --json
+kn review decide --domain microelectronics --item ITEM_ID --select KN_ID --outcome accept \
+  --request-id part-42 --performed-at 2026-12-28T12:00:00Z \
+  --reason "Same maker and part number" --evidence review:42
+kn interchange import package.zip
+```
+
+| Item | Accept with `--select` | Reject |
+| --- | --- | --- |
+| `identity_match`: the object resembles a local one | It is that object | It gets a new KN ID |
+| `identity_drift`: its identifiers or attributes contradict the objects here | It is that object | No object changes, and the package stays refused |
+
+- One refusal offers every match that can be decided. An object that names an undecided one, such as
+  a part of an undecided manufacturer, is offered by the import after that decision.
+- The question is a match event in the identity journal (`kn.engine.identity_reviews`). The package is
+  not archived, so a rebuild succeeds before and after the decision.
+- A repeated import asks again only when the candidates changed, or when another version of the
+  object was offered since. Only the latest question of an object can be decided. If its candidate
+  is gone, the package imports without a decision.
+- The decision takes effect at once: it links the package's record, or gives it a new object. The
+  import finds that object and records no other match. If the journal lost the effect,
+  `kn review replay` or a rebuild restores it.
+- An acceptance that took effect cannot become a rejection, or the reverse. Use `kn identity merge` after
+  a wrong rejection, and `kn identity split` after a wrong acceptance.
+- An import without a database refuses the package and offers nothing.
+- A match with an object that only the package would create is not offered. The hint then ends at
+  `needs review` (`package-new-object-decisions`).
+
+`tests/integration/test_package_reviews.py` covers these rules and the commands.
 
 ### Issuers of identifiers
 
@@ -556,14 +593,15 @@ is refused.
 
 Text output is `Interchange package <run-id>: <records> records, <claims> claims.` The claim
 count is the number of new claim rows, so a repeat reports 0. JSON status is `imported`. A
-package whose identity needs review fails with rule `identity` and hint
-`the package identity needs review`.
+package whose identity needs review fails with rule `identity` and a hint that starts with
+`the package identity needs review` ([decide a refused match](#decide-a-refused-match)).
 
 ```bash
 source scripts/shared/common.sh && kn_load_env
 uv run pytest tests/interchange/test_package_import.py tests/interchange/test_emptied_conditions.py \
   tests/interchange/test_foreign_references.py tests/engine/test_object_references.py \
-  tests/engine/test_identity_names.py tests/interchange/test_disconnected_import.py
+  tests/engine/test_identity_names.py tests/interchange/test_disconnected_import.py \
+  tests/review/test_identity_effects.py
 source scripts/shared/common.sh && kn_load_env && kn_db_test_env
 uv run pytest tests/integration/test_interchange_import.py \
   tests/integration/test_emptied_observations.py \
@@ -873,12 +911,14 @@ uv run pytest tests/integration/test_exchange_sync.py
   and when the merged objects differ in a discriminating attribute. The planned task
   `own-export-after-review` owns this.
 - A rebuild loads a package record that its import left out because the object was retired, when the
-  object was restored since then. The planned task `restored-object-replay` owns this.
+  object was restored since then. A live import of such a record is refused without a review item. The
+  planned task `restored-object-replay` owns this.
 - An import under a wrong local producer cannot be corrected: a repeated import of the file and every
   rebuild repeat the first reading. The planned task `import-producer-correction` owns this.
-- The supplied match profiles are uncalibrated, so a part that matches a local one is refused with
-  `the package identity needs review`, and no command records the decision. The planned task
-  `package-identity-decisions` owns this.
+- A match with an object that only the package has cannot be decided: two parts of one package that
+  match each other, a known part with a manufacturer that is new in the package, or a new own object
+  with an identifier that another object holds. The package is refused. The planned task
+  `package-new-object-decisions` owns this.
 - A private identifier gets the exporting instance as its issuer. An object that arrives once from its
   producer and once through another instance can therefore become two objects. The planned task
   `identifier-issuer-exchange` owns this.

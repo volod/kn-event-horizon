@@ -213,15 +213,16 @@ absence of a qualifying candidate the resolver mints a new UUIDv7. All seven sup
 uncalibrated. Name and description fields cannot discriminate, and profile validation rejects a link
 threshold reachable by nondiscriminating evidence alone.
 
-A receipt returns the match digest, stored match and bound KN ID, with an empty KN ID for
-review. A retried observation returns its original receipt, whose KN ID can since have been
+A receipt returns the match digest, stored match and bound KN ID, with an empty KN ID for review. An
+engine load resolves an observation that waits for a review again, because the candidates can have
+changed. Any other retried observation returns its original receipt, whose KN ID can since have been
 merged or split; resolve it before storing it outside KN. Review candidates are durable match rows
 consumed by the [review queue](evidence-model.md#operator-review-queue). New review matches retain
 the original observation and profile for accepted link/key/attribute registration. For verification,
-`kn.identity.matching.scoring.verify_match(profile, match)` checks the profile digest and
-version, reruns the comparators on the recorded inputs, and reproduces the score and probability.
-Exact shortcuts record the matched identifier or source key, with a weight and score of zero and
-a probability of one. The pure `matching.resolve.resolve` API computes a decision over a supplied
+`kn.identity.matching.scoring.verify_match(profile, match)` checks the profile digest and version,
+reruns the comparators on the recorded inputs, and reproduces the score and probability. Exact
+shortcuts record the matched identifier or source key, with a weight and score of zero and a
+probability of one. The pure `matching.resolve.resolve` API computes a decision over a supplied
 state without writing.
 
 ## Match calibration

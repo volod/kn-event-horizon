@@ -7,12 +7,12 @@ import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 
 from kn.identity import store as identity_store
-from kn.identity.events import Event
+from kn.identity.events import QUEUE_REF, Event
 from kn.identity.journal import Journal as IdentityJournal
 from kn.identity.journal import LockedJournal
 from kn.keys.forms import KeyFormError
 from kn.review import store
-from kn.review.identity import REVIEW_REF, effects, validate_reference
+from kn.review.identity import effects, validate_reference
 from kn.review.journal import Journal
 from kn.review.model import Decision
 from kn.review.queue import Item, items
@@ -139,8 +139,8 @@ def _restore_effects(connection: Connection, identity: IdentityJournal, event: D
 def restore_identity_reviews(connection: Connection, locked: LockedJournal) -> None:
     referenced: dict[str, list[Event]] = {}
     for event in locked.state.decided:
-        if event.decision_ref and event.decision_ref.startswith(REVIEW_REF):
-            referenced.setdefault(event.decision_ref.removeprefix(REVIEW_REF), []).append(event)
+        if event.decision_ref and event.decision_ref.startswith(QUEUE_REF):
+            referenced.setdefault(event.decision_ref.removeprefix(QUEUE_REF), []).append(event)
     if not referenced:
         return
     remaining = set(referenced)

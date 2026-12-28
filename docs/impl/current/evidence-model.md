@@ -525,6 +525,9 @@ Decisions are fsynced before identity effects and SQL projections, and retries r
 batches. An unapplied choice for a source record with a newer match observation is stale and
 requires review of that newer observation. Identity effects retain their decision reference and
 are validated on identity replay.
+A rejected match of an interchange package gives its record an object of its own
+([decide a refused match](data-interchange.md#decide-a-refused-match)). Any other identity rejection
+changes no identity.
 Rejecting or revoking the workflow acceptance clears its stamp; an already recorded identity link
 remains a historical operation. Correct ownership through a new reviewed choice or the explicit
 identity lifecycle commands, rather than deleting history.

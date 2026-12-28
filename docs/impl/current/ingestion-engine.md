@@ -554,7 +554,8 @@ framework only if a reviewed source needs broader discovery than KN can handle w
   unstated and the run ends `partial`. Reopen when a consumer reads relation assertions.
 - Identifiers below `authoritative` are refused, because the identity registry matches only
   authoritative keys. Map them as `identity_attributes`.
-- A record that the matcher sends to identity review blocks the whole batch, as before.
+- A record that the matcher sends to identity review blocks the whole batch, and the run offers no
+  review item. The planned task `engine-identity-decisions` owns this.
 - Refreshing touched facts reads every stored claim when a touched field declares an update
   policy. Reopen when a load of a policy field exceeds its run budget.
 - A duplicate record key across pages stops the batch, even when offset pagination shifted under

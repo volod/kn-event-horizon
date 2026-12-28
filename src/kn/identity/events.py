@@ -8,7 +8,9 @@ from kn.identity.model import Merge, Payload
 from kn.keys.registry import Digest
 from kn.review.model import Frozen, Instant, Text, digest
 
+# The decision of a lifecycle command, and the one of an item in the review queue.
 REVIEW_REF = "identity-review:"
+QUEUE_REF = "queue-review:"
 
 
 class Event(Frozen):

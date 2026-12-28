@@ -166,11 +166,15 @@ def test_a_shipped_profile_leaves_the_same_part_to_a_review(receiver: Receiver) 
 def test_a_refused_part_journals_no_other_identity_of_its_package(receiver: Receiver) -> None:
     _import(receiver, _maker())
     _part_record(receiver, _local(receiver, ORG))
-    before = _journal(receiver[1])
+    before = Journal(receiver[1]).read()
     new = _made(OTHER_PART, "LM2904DR", _OTHER), _maker(_OTHER, "Another Maker")
     with pytest.raises(InterchangeError, match="identity needs review"):
         _import(receiver, *new, _made(PART, MPN, ORG))
-    assert _journal(receiver[1]) == before
+    # Its own question is the only event (test_package_reviews).
+    *kept, asked = Journal(receiver[1]).read()
+    assert tuple(kept) == before
+    assert isinstance(asked.payload, Match)
+    assert asked.payload.record == object_source(HOST, PART)
 
 
 def test_a_merge_of_the_manufacturer_changes_no_earlier_identity(receiver: Receiver) -> None:

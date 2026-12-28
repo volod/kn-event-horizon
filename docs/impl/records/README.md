@@ -112,5 +112,6 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0170 | `own-package-known-objects` | [Own package known objects](0170-data-interchange-own-package-known-objects.md) |
 | 0171 | `import-producer-in-rebuild` | [Import producer in rebuild](0171-data-interchange-import-producer-in-rebuild.md) |
 | 0172 | `shared-identifier-issuers` | [Shared identifier issuers](0172-data-interchange-shared-identifier-issuers.md) |
+| 0173 | `package-identity-decisions` | [Package identity decisions](0173-data-interchange-package-identity-decisions.md) |
 
-Next unused sequence is `0173`.
+Next unused sequence is `0174`.

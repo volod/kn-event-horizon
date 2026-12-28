@@ -684,6 +684,8 @@ make test-inventree
 
 ## Known limits
 
+- An object whose match was rejected stays out of every import, with what belongs to it. The planned
+  task `inventree-rejected-matches` owns this.
 - An owner edit of a field in the metadata of an object is seen only when KN's own value changes. A list
   does not return metadata, and one request for each object would exceed the request budget.
 - A schema diff sees only what the OpenAPI schema declares. On 1.7.6 a supplier part list also

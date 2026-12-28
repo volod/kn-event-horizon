@@ -36,31 +36,6 @@ archive.
 
 ### Compact keys and digest display -- `compact-keys`
 
-#### package-identity-decisions
-
-A package with a part that matches a local one is refused, and a person has no way to confirm the
-match.
-
-- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
-- Agent status: CLEAR
-- Dependencies: [Record 0167](records/0167-data-interchange-foreign-identity-attributes.md), discovered
-  work D-1. Observed: a local part exists, and a package of another producer brings the same part. The
-  supplied profiles are uncalibrated, so the match needs a review and the import is refused with
-  `the package identity needs review`. The refusal records no review item, and `kn identity` has no
-  command that links a source record to an object.
-- User-visible outcome: A person confirms or rejects the match once, and the package then imports.
-- Scope boundary: Identity reviews of package import. The match profiles, their thresholds and the
-  package format do not change. No match is accepted without a person.
-- Data and artifact paths: `src/kn/interchange/`, `src/kn/review/`, `tests/interchange/`,
-  `tests/integration/test_foreign_identities.py`.
-- Execution path: Add a failing import, decision and repeated import with the supplied profiles. Then
-  offer the candidates of the refused package for a decision, as the InvenTree read import does,
-  without leaving a package that stops a rebuild.
-- Acceptance gates: With the supplied profiles, an accepted match gives the part one KN ID and a
-  rejected one gives it a new KN ID. A repeated import adds nothing, and a rebuild gives the same
-  objects and claims. Before the decision a rebuild succeeds. `make ci` passes.
-- Documentation target: [Data interchange](current/data-interchange.md).
-
 #### reexport-merge-proof
 
 An instance that passes on an imported merge can lose the proof for its next reader.
@@ -126,7 +101,9 @@ A rebuild adds claims that the import left out when a retired object was restore
   work D-6. Observed: an organization is retired, a package that states a new name for it imports 0
   claims, and the organization is then restored. The next rebuild loads the name: the claims grow from
   one to two and the journal from 9 to 14 events. The same happens for an object that another producer
-  brought.
+  brought. [Record 0173](records/0173-data-interchange-package-identity-decisions.md), D-4: a repeated
+  live import after the restoration is refused with `the package identity needs review`, and no review
+  item exists, because the record has a recorded match and no link.
 - User-visible outcome: A rebuild gives the claims of each import, also after a later restoration.
 - Scope boundary: Records that a package import left out for an inactive object. The lifecycle events
   and the package format do not change.
@@ -241,6 +218,32 @@ can become two.
   objects and claims. `make ci` passes.
 - Documentation target: [Data interchange](current/data-interchange.md).
 
+#### package-new-object-decisions
+
+A package stays refused when a match in it depends on an object that only the package has.
+
+- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
+- Agent status: CLEAR
+- Dependencies: [Record 0173](records/0173-data-interchange-package-identity-decisions.md), discovered
+  work D-1. Observed: three imports are refused with `the package identity needs review` and leave no
+  review item. In the first, two parts of one package have one manufacturer and one part number. In the
+  second, an own package lists an object that is new here with an LEI that another object holds. In the
+  third, a known part gets a manufacturer that is new in the same package. The candidate or the named
+  object has no KN ID in this instance, so a decision could not name it.
+- User-visible outcome: A person can decide every match of a package, and the package then imports.
+- Scope boundary: Matches of package import that depend on an object of the same package. The match
+  profiles and the package format do not change. No match is accepted without a person.
+- Data and artifact paths: `src/kn/engine/identity_reviews.py`, `src/kn/interchange/`,
+  `src/kn/review/identity.py`, `tests/integration/test_package_reviews.py`.
+- Execution path: Turn the refusals of `test_refused_load.py`, `test_own_packages.py` and
+  `test_package_reviews.py` into failing decisions. Then choose between identities that the refused
+  package journals first and a review that names a package record, and define what remains when the
+  package is never imported.
+- Acceptance gates: Each of the three matches can be accepted and rejected, and the package then imports
+  with one or two KN IDs accordingly. A repeated import adds nothing. A rebuild before and after the
+  decision gives the same objects, claims and journal. `make ci` passes.
+- Documentation target: [Data interchange](current/data-interchange.md).
+
 #### compact-keys-implementation-audit
 
 Later contracts and domain pipelines will copy whichever key and digest conventions this group
@@ -248,9 +251,9 @@ leaves.
 
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
-- Requires: `package-identity-decisions`, `reexport-merge-proof`, `own-export-after-review`,
-  `restored-object-replay`, `import-producer-correction`, `natural-key-export`,
-  `public-identifier-spellings`, `identifier-issuer-exchange`
+- Requires: `reexport-merge-proof`, `own-export-after-review`, `restored-object-replay`,
+  `import-producer-correction`, `natural-key-export`, `public-identifier-spellings`,
+  `identifier-issuer-exchange`, `package-new-object-decisions`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Key and digest roles are verified end to end, and every finding has a
@@ -723,6 +726,56 @@ organization instead of minting a second one, or every part it sells becomes a s
   earlier profile still verifies. `make ci` passes.
 - Documentation target: [Object identity](current/object-identity.md).
 
+#### engine-identity-decisions
+
+One record that needs an identity review blocks its whole batch, and nobody can decide it.
+
+- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
+- Agent status: CLEAR
+- Dependencies: [Record 0173](records/0173-data-interchange-package-identity-decisions.md),
+  discovered work D-3, and the [engine limits](current/ingestion-engine.md#known-limitations). Found
+  by reading the code: `load_records` refuses the batch with `integrity_lost` before it journals an
+  identity. The refusal carries its matches as `ReviewNeeded.reviews`, but only the package importer
+  offers them. The supplied profiles are uncalibrated, so each scored match of an HTTP, curated or
+  prefetched source ends like this.
+- User-visible outcome: A blocked batch shows its matches in `kn review list`, and it loads after the
+  decisions.
+- Scope boundary: Mapped sources of the engine. Package and InvenTree imports have their own rules. The
+  match profiles do not change. No match is accepted without a person.
+- Data and artifact paths: `src/kn/engine/`, `src/kn/review/identity.py`, `tests/engine/`.
+- Execution path: Add a failing blocked batch, decision and repeated run. Then offer the reviews with
+  `kn.engine.identity_reviews.offer`, and decide whether a rejection gives the record an object of its
+  own, as it does for a package.
+- Acceptance gates: An accepted match gives one KN ID and a rejected one a new one. A second blocked
+  run asks nothing new. A repeated run adds nothing, and a rebuild before and after the decision
+  succeeds with the same journal. `make ci` passes.
+- Documentation target: [Ingestion engine](current/ingestion-engine.md).
+
+#### inventree-rejected-matches
+
+An InvenTree object stays out of every import after a person rejects its match.
+
+- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
+- Agent status: CLEAR
+- Requires: `engine-identity-decisions`
+- Dependencies: [Record 0173](records/0173-data-interchange-package-identity-decisions.md),
+  discovered work D-2. Observed with the scripted instance: a company matches a local organization
+  by name, and the match is rejected. Two more imports end `partial` with `identity_review` 1,
+  `reference_unresolved` 4 and `subject_unresolved` 5. The queue shows the item as rejected, so
+  nothing asks again.
+- User-visible outcome: A rejected match gives the InvenTree object a KN ID of its own, and what belongs
+  to it imports.
+- Scope boundary: Scored matches of the read import. Conflicts of a known object, bindings and the match
+  profiles do not change.
+- Data and artifact paths: `src/kn/interchange/inventree/imports/identify.py`,
+  `src/kn/review/identity.py`, `tests/integration/test_inventree_matching.py`.
+- Execution path: Add the failing import after a rejection. Then reuse the rule for rejected package
+  matches, and define the result for a rejection that was recorded before this change.
+- Acceptance gates: The company gets a new KN ID and the next import is complete. A repeated import adds
+  nothing, and a rebuild gives the same objects, claims and journal, also with an earlier rejection.
+  `make ci` passes.
+- Documentation target: [InvenTree exchange](current/inventree-exchange.md).
+
 #### source-acquisition-implementation-audit
 
 Every later crawler relies on these request, login and page rules, and a leaked credential or an
@@ -731,7 +784,8 @@ unbounded request would repeat in each of them.
 - Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
 - Agent status: CLEAR
 - Requires: `source-auth-profiles`, `source-login-profiles`, `keyed-request-templates`,
-  `html-page-acquisition`, `supply-crawler-review-kit`, `manufacturer-name-resolution`
+  `html-page-acquisition`, `supply-crawler-review-kit`, `manufacturer-name-resolution`,
+  `engine-identity-decisions`, `inventree-rejected-matches`
 - Dependencies: The accepted task records of the group and the
   [implementation audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Crawlers extend verified acquisition controls. The audit record gives every

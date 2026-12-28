@@ -11,7 +11,7 @@ from kn import operations
 from kn.archive import Archive
 from kn.cli import main
 from kn.identity.journal import Journal
-from kn.identity.model import Restore, Retire
+from kn.identity.model import Match, Restore, Retire
 from kn.interchange import importer
 from kn.interchange.errors import InterchangeError
 from kn.interchange.import_execution import PackageLoad, Preview, Writer
@@ -87,17 +87,27 @@ def _durable(data: Path) -> dict[Path, bytes]:
 
 
 @pytest.mark.parametrize(("reason", "hint"), CASES)
-def test_a_load_refusal_leaves_nothing_and_rebuild_succeeds(
+def test_a_load_refusal_leaves_only_its_question_and_rebuild_succeeds(
     receiver: Receiver, reason: str, hint: str
 ) -> None:
     connection, data, _ = receiver
     producer, records = _refusal(receiver, reason)
     before, stored = _durable(data), _rows(connection)
+    events = Journal(data).state().events
     with pytest.raises(InterchangeError, match=hint):
         _import(receiver, *records, producer=producer)
+    if reason == "review":
+        # Only this match has a candidate here, so a person can decide it.
+        *kept, asked = Journal(data).state().events
+        assert kept == events
+        assert isinstance(asked.payload, Match) and asked.payload.decision == "review"
+        before[Journal(data).path] = Journal(data).path.read_bytes()
     assert _durable(data) == before
     _rebuild(receiver)
     assert _rows(connection) == stored
+    rebuilt = Journal(data).state().events
+    assert rebuilt[: len(events)] == events
+    assert len(rebuilt) == len(events) + (reason == "review")
 
 
 @pytest.mark.parametrize(("reason", "hint"), CASES)

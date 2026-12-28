@@ -77,14 +77,14 @@ def _load(receiver: Receiver, path: Path) -> int:
     return int(str(loaded["claims"]))
 
 
-def _refused(receiver: Receiver, *records: dict[str, Any], match: str) -> None:
-    """The refusal writes nothing, and a rebuild after it succeeds."""
+def _refused(receiver: Receiver, *records: dict[str, Any], match: str, asked: int = 0) -> None:
+    """The refusal writes at most its questions, and a rebuild after it succeeds."""
     connection, data, folder = receiver
     archived = sorted((folder / "archive").rglob("*"))
     stored, journal = _rows(connection), _journal(data)
     with pytest.raises(InterchangeError, match=match):
         _import(receiver, *records, producer=PRODUCER)
-    assert (_rows(connection), _journal(data)) == (stored, journal)
+    assert (_rows(connection), _journal(data)) == (stored, journal + asked)
     assert sorted((folder / "archive").rglob("*")) == archived
     _rebuild(receiver)
     assert _rows(connection)["claims"] == stored["claims"]
@@ -187,8 +187,8 @@ def test_an_identifier_of_another_object_is_refused(receiver: Receiver) -> None:
     _import(receiver, _named(ORG, NAME), _named(_OTHER, "Another Maker"))
     own = _own(_named(ORG, NAME), _local(receiver, ORG))
     own["identifiers"] = _named(_OTHER, "Another Maker")["identifiers"]
-    _refused(receiver, own, match=REVIEW)
-    # The same holds for an object that this instance has not seen.
+    _refused(receiver, own, match=REVIEW, asked=1)
+    # The same holds for an object that this instance has not seen. Nobody can choose it yet.
     new = _own(_named(ORG, NAME), PART)
     _refused(receiver, new, match=REVIEW)
 
@@ -200,4 +200,4 @@ def test_another_discriminating_attribute_still_needs_a_review(receiver: Receive
         if item["field_id"] == "part.manufacturer":
             item["original"] = item["normalized"] = _local(receiver, ORG)
     own["fields"] = [stated("part.mpn", "added", value="LM358PWR")]
-    _refused(receiver, own, match=REVIEW)
+    _refused(receiver, own, match=REVIEW, asked=1)
