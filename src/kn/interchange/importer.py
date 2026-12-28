@@ -19,7 +19,8 @@ from kn.identity import store
 from kn.identity.journal import Journal, JournalDraft
 from kn.interchange.errors import InterchangeError, problem
 from kn.interchange.import_execution import PackageLoad, Preview, RecordedReferenceError, Writer
-from kn.interchange.import_identity import inactive_ids, load_profiles, registered_issuers
+from kn.interchange.import_identity import inactive_ids, load_profiles
+from kn.interchange.import_issuers import identifier_issuers
 from kn.interchange.import_known import at_import, at_replay
 from kn.interchange.import_load import plan_import
 from kn.interchange.import_merges import for_matching
@@ -243,7 +244,7 @@ def _preview(
         refuse_unknown(opened.records, contract, state, producer, same=same)
         sight = at_import(state)
     inactive = inactive_ids(state, opened.records, producer, same=same)
-    issuers = registered_issuers(state, opened.records, same=same)
+    issuers = identifier_issuers(state, opened.records, producer, same=same)
     profiles = load_profiles()
     planned = plan_import(
         for_matching(opened, state, producer, issuers, same=same),

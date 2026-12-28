@@ -36,32 +36,6 @@ archive.
 
 ### Compact keys and digest display -- `compact-keys`
 
-#### shared-identifier-issuers
-
-An instance cannot import an organization of another producer when it knows the same LEI from a
-different source.
-
-- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
-- Agent status: CLEAR
-- Dependencies: [Record 0167](records/0167-data-interchange-foreign-identity-attributes.md), discovered
-  work D-2. Observed: two producers each export an organization with one LEI. The second import is
-  refused with `the package identity needs review`. `identity_observation` in
-  `src/kn/interchange/import_identity.py` takes the producer of the package as the issuer of the
-  identifier, and the registry refuses one identifier with two issuers.
-- User-visible outcome: Two sources that state one authoritative identifier give one object.
-- Scope boundary: The issuer of an authoritative identifier in package import. An identifier whose
-  namespace is private to its producer never links objects of two producers. The match profiles do not
-  change.
-- Data and artifact paths: `src/kn/interchange/import_identity.py`, `src/kn/identity/matching/`,
-  `tests/interchange/`, `tests/integration/test_foreign_identities.py`.
-- Execution path: Add a failing import of one LEI from two producers, and from a local source and a
-  producer. Then define which namespaces have an issuer of their own, and define the result for
-  identifiers that the journal already holds with a producer as the issuer.
-- Acceptance gates: In each order of arrival the organization and its parts get one KN ID. Equal
-  values in a private namespace of two producers stay two objects. A repeated import adds nothing, and
-  a rebuild, also of an earlier journal, gives the same objects and claims. `make ci` passes.
-- Documentation target: [Data interchange](current/data-interchange.md).
-
 #### package-identity-decisions
 
 A package with a part that matches a local one is refused, and a person has no way to confirm the
@@ -97,6 +71,9 @@ An instance that passes on an imported merge can lose the proof for its next rea
   Observed: import an own package with two organizations, each with its own LEI and the merged one
   also naming the survivor's LEI. A snapshot of the receiver exports one different LEI on each
   record. The next import stops with `a merge needs a shared authoritative identifier`.
+  [Record 0172](records/0172-data-interchange-shared-identifier-issuers.md), D-4: the same refusal
+  follows for a private identifier. An export states a private value as `source_qualified`, which proves
+  no merge, when an object of another issuer holds it too.
 - User-visible outcome: An instance can pass on a merge supported by the original authoritative evidence.
 - Scope boundary: Identifier evidence on exported merges. A reviewed merge without shared
   authoritative evidence gains no invented identifier.
@@ -107,8 +84,8 @@ An instance that passes on an imported merge can lose the proof for its next rea
   participant. Check validity and redirected ownership.
 - Acceptance gates: A full export and a delta after a merge share the proven identifier on both
   records. A fresh receiver imports that export and resolves both IDs to the survivor, including
-  after rebuild. Check each side as original holder and keep unrelated keys intact. `make ci`
-  passes.
+  after rebuild. Check each side as original holder, a private proof with and without an object of
+  another issuer that holds the same value, and keep unrelated keys intact. `make ci` passes.
 - Documentation target: [Data interchange](current/data-interchange.md).
 
 #### own-export-after-review
@@ -188,6 +165,82 @@ An import under a wrong instance ID keeps its rights and KN IDs forever.
   the wrong import are not reused. Without a correction nothing changes. `make ci` passes.
 - Documentation target: [Data interchange](current/data-interchange.md).
 
+#### natural-key-export
+
+An instance cannot export its objects after an InvenTree read import.
+
+- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
+- Agent status: CLEAR
+- Dependencies: [Record 0172](records/0172-data-interchange-shared-identifier-issuers.md), discovered
+  work D-1. Observed: after the read import of the scripted instance, `read_snapshot` and
+  `build_package` stop with `$/identifiers/0/namespace: schema: use the required pattern`. The import
+  registers natural keys under namespaces such as `part.mpn`, with a KN ID of this instance in the value,
+  and the contract allows no dot in a namespace.
+- User-visible outcome: An instance exports the objects that an InvenTree import identified.
+- Scope boundary: Identifiers that the contract cannot carry or that hold a KN ID. The natural keys and
+  the matching of the InvenTree import do not change.
+- Data and artifact paths: `src/kn/interchange/export/query.py`,
+  `src/kn/interchange/inventree/imports/`, `tests/interchange/test_package_export.py`,
+  `tests/integration/test_inventree_matching.py`.
+- Execution path: Add the failing export after a scripted read import. Then decide whether such a
+  key is left out and counted, or gets a form that the contract carries and another instance can
+  read.
+- Acceptance gates: The export succeeds and validates, and an own import of it changes no object. Another
+  producer imports it without a KN ID of the first instance in an identifier. The manifest or the log
+  tells what was left out. `make ci` passes.
+- Documentation target: [Data interchange](current/data-interchange.md).
+
+#### public-identifier-spellings
+
+Two spellings of one public identifier give two objects without a review.
+
+- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
+- Agent status: CLEAR
+- Dependencies: [Record 0172](records/0172-data-interchange-shared-identifier-issuers.md),
+  discovered work D-2. Observed: one producer states an LEI, and another states it in lower case
+  with another name. The second import succeeds and the instance holds two organizations. Values
+  compare as exact text. The same holds for `organization.lei` beside `lei`, and for one GTIN with
+  13 and with 14 digits.
+- User-visible outcome: One LEI or GTIN gives one object, however a source writes it.
+- Scope boundary: The public namespaces of `src/kn/identity/issuers.py` and their names, in local sources
+  and packages. Private namespaces keep exact values. The match profiles do not change.
+- Data and artifact paths: `src/kn/identity/issuers.py`, `src/kn/identity/matching/`,
+  `src/kn/identity/calibration/pairs.py`, `tests/identity/test_issuers.py`,
+  `tests/integration/test_shared_identifiers.py`.
+- Execution path: Add the failing imports. Then give each public namespace one name and one normal form,
+  reuse the normalizers of the match profiles, and define the result for a malformed value and for an
+  earlier journal that holds two spellings.
+- Acceptance gates: Each pair of spellings gives one KN ID in each order of arrival. A malformed value
+  links nothing. A repeated import adds nothing, and a rebuild, also of an earlier journal, gives the
+  same objects and claims. `make ci` passes.
+- Documentation target: [Object identity](current/object-identity.md).
+
+#### identifier-issuer-exchange
+
+A package does not say who issued an identifier, so an object that comes back through another instance
+can become two.
+
+- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
+- Agent status: CLEAR
+- Dependencies: [Record 0172](records/0172-data-interchange-shared-identifier-issuers.md),
+  discovered work D-3. Observed: an instance imports a private identifier from `hub` and then from
+  another producer, under another name. It holds two organizations, also when `hub` had the object
+  from that producer. An export also has to state a private value as `source_qualified` when two
+  objects hold it.
+- User-visible outcome: An identifier keeps its issuer through any number of instances.
+- Scope boundary: An optional issuer on an identifier in the interchange contract, its export and its
+  import. A package without it is read as before. The match profiles do not change.
+- Data and artifact paths: `contracts/interchange/`, `generated/interchange/`, `src/kn/interchange/`,
+  `tests/interchange/`, `tests/integration/test_shared_identifiers.py`.
+- Execution path: Add the failing relay. Then add the field as an additive minor version, export the
+  recorded issuer, and prefer a stated issuer on import. Decide whether a producer can state the issuer
+  of another one, and what an own package from before the change repeats.
+- Acceptance gates: A relayed private identifier gives one object in each order of arrival, and equal
+  values of two issuers stay two objects in a third instance. `kn interchange diff` classifies the change
+  as additive. A repeated import adds nothing, and a rebuild, also of earlier packages, gives the same
+  objects and claims. `make ci` passes.
+- Documentation target: [Data interchange](current/data-interchange.md).
+
 #### compact-keys-implementation-audit
 
 Later contracts and domain pipelines will copy whichever key and digest conventions this group
@@ -195,8 +248,9 @@ leaves.
 
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
-- Requires: `shared-identifier-issuers`, `package-identity-decisions`, `reexport-merge-proof`,
-  `own-export-after-review`, `restored-object-replay`, `import-producer-correction`
+- Requires: `package-identity-decisions`, `reexport-merge-proof`, `own-export-after-review`,
+  `restored-object-replay`, `import-producer-correction`, `natural-key-export`,
+  `public-identifier-spellings`, `identifier-issuer-exchange`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Key and digest roles are verified end to end, and every finding has a

@@ -10,7 +10,7 @@ from kn.identity.events import event
 from kn.identity.journal import JournalDraft
 from kn.identity.matching.observe import Key, Observation, Reading
 from kn.identity.matching.registry import anchor
-from kn.identity.model import Identifier, Link, Merge, Mint, Retire, SourceKey
+from kn.identity.model import Link, Merge, Mint, Retire, SourceKey
 from kn.identity.profiles import Profile
 from kn.identity.state import State
 from kn.interchange.errors import InterchangeError, problem
@@ -158,26 +158,6 @@ def named_ids(record: dict[str, Any], names: frozenset[str]) -> list[str]:
     return [str(item["normalized"]) for item in attributes if item["field_id"] in names]
 
 
-def registered_issuers(
-    state: State, records: tuple[dict[str, Any], ...], *, same: bool
-) -> dict[IdentifierKey, str]:
-    """The issuer of each identifier that this instance registered before its own package states it.
-
-    An export does not carry the issuer, which is another one when another source brought the
-    identifier. The first registration decides, so a replay repeats the request of the import.
-    """
-    found: dict[IdentifierKey, str] = {}
-    if not same:
-        return found
-    for record in records:
-        for item in _dicts(record.get("identifiers")):
-            key = str(item["namespace"]), str(item["native_id"])
-            for holding in state.identifiers(*key)[:1]:
-                if isinstance(payload := holding.event.payload, Identifier):
-                    found[key] = payload.issuer
-    return found
-
-
 def identity_observation(
     record: dict[str, Any],
     source: SourceKey,
@@ -188,7 +168,7 @@ def identity_observation(
     """Attributes and authoritative identifiers. The clock stays fixed so a repeat resumes.
 
     `names` are the attributes that hold a KN ID of another producer. The version keeps that ID.
-    The producer issued each identifier that `issuers` does not hold.
+    `issuers` gives the issuer of each identifier (`import_issuers`), else it is the producer.
     """
     attributes = tuple(
         Reading(

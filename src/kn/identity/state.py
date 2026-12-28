@@ -6,6 +6,7 @@ from datetime import datetime
 
 from kn.identity.attribute_index import AttributeIndex
 from kn.identity.events import REVIEW_REF, Event
+from kn.identity.issuers import same_issuer
 from kn.identity.match_records import check_match, check_match_link
 from kn.identity.model import (
     Attribute,
@@ -282,6 +283,8 @@ class State:
         for holding in self.identifiers(*key):
             other = holding.event.payload
             assert isinstance(other, Identifier)
+            if not same_issuer(payload.namespace, other.issuer, payload.issuer):
+                continue
             if (other.valid_to is None or payload.valid_from < other.valid_to) and (
                 payload.valid_to is None or other.valid_from < payload.valid_to
             ):

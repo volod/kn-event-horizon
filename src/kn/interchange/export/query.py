@@ -18,6 +18,7 @@ from kn.identity.events import Event
 from kn.identity.store import contract as identity_contract
 from kn.interchange.claim_reference import cited
 from kn.interchange.export.model import ObjectSnapshot, Reading, Snapshot
+from kn.interchange.import_issuers import shared_private_values
 
 _LOG = logging.getLogger(__name__)
 _CHANGES = {
@@ -56,6 +57,7 @@ def assemble(
     recorded_identifiers = _recorded(parsed, "identifier_recorded", _identifier)
     table_attributes = _table_attributes(_journaled(attributes, "attribute_id", places))
     table_identifiers = _table_identifiers(_journaled(identifiers, "identifier_id", places))
+    _qualify_shared(recorded_identifiers, table_identifiers, shared_private_values(identifiers))
     by_object: dict[str, list[Reading]] = defaultdict(list)
     for kn_id, reading in readings:
         by_object[kn_id].append(reading)
@@ -292,6 +294,17 @@ def _identifier(payload: Mapping[str, Any]) -> tuple[tuple[str, str], dict[str, 
     if end is not None:
         item["valid_to"] = end
     return (namespace, native_id), item
+
+
+def _qualify_shared(
+    recorded: Mapping[str, dict[tuple[str, str], dict[str, Any]]],
+    stored: Mapping[str, dict[tuple[str, str], dict[str, Any]]],
+    shared: frozenset[tuple[str, str]],
+) -> None:
+    """State a private value that two issuers gave to two objects as no proof of identity."""
+    for found in (*recorded.values(), *stored.values()):
+        for key in found.keys() & shared:
+            found[key]["authority"] = "source_qualified"
 
 
 def _journaled(

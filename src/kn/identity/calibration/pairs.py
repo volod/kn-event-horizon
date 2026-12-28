@@ -5,6 +5,7 @@ from collections.abc import Iterable, Mapping
 
 from kn.contracts.model import canonical
 from kn.identity.calibration.model import Pair, PairSets, Sample
+from kn.identity.issuers import identity_parts
 from kn.identity.matching.scoring import Value, blocks, prepare
 from kn.identity.model import without_kn_ids
 from kn.identity.profiles import Profile
@@ -189,7 +190,7 @@ def components(rows: tuple[Sample, ...]) -> dict[str, str]:
     known = {item.record_id for item in rows}
     for item in rows:
         for key in item.authoritative:
-            by_key[key.parts].append(item.record_id)
+            by_key[identity_parts(*key.parts)].append(item.record_id)
         if item.same_as in known:
             union(item.record_id, item.same_as)
     for members in by_key.values():

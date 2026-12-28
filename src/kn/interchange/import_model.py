@@ -53,7 +53,7 @@ def capture_code(same_producer: bool) -> str:
 
 
 type IdentifierKey = tuple[str, str]
-# The producer of a package issued every identifier in it.
+# Without an entry the producer of the package is the issuer.
 NO_ISSUERS: Mapping[IdentifierKey, str] = MappingProxyType({})
 
 

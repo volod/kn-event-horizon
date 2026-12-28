@@ -399,9 +399,8 @@ when it brought no new object. The journal is the same in both cases
 
 An own package can list an object that another source brought. Import links the package's record to the
 object with that KN ID before identities resolve, so the object stays the same with and without an
-authoritative identifier. The export does not carry the issuer of an identifier. Import takes the issuer
-under which this instance registered it first, also for the proof of a merge. An identifier that
-another object holds, or another discriminating attribute, still needs review. A full export of
+authoritative identifier. A [public identifier](#issuers-of-identifiers) that another object holds, or
+another discriminating attribute, still needs review. A full export of
 objects from two sources therefore returns to its instance without a new object
 (`tests/integration/test_own_packages.py`).
 
@@ -414,6 +413,29 @@ Another producer does not mint the foreign KN ID. Identifiers and identity attri
 local id. Evidence rights are `owner_private`, and the original licence stays in the claim
 locator. A later package from that producer with the same authoritative identifier links to the
 same local id when its fetch time is strictly later.
+
+### Issuers of identifiers
+
+The contract does not carry the issuer of an identifier, so import derives it
+(`kn.interchange.import_issuers`). The namespace decides (`kn.identity.issuers`):
+
+- `lei`, `gtin`, `cospar` and `norad` are public: one authority issues each value for the whole world.
+  Two producers, or a producer and a local source, that state one value describe one object, in each
+  order of arrival. The name that a source gives the issuer takes no part. Import records the authority,
+  such as `GLEIF`.
+- Every other namespace is private to its issuer, which is the producer of the package. Equal values
+  of two producers are two identifiers and link nothing. Other attributes can still match the
+  objects. In a package of this instance the issuer is the one under which the listed object holds
+  the value.
+
+A journal from before this rule names the producer as the issuer of a public identifier. It stays as
+it is: its packages repeat and rebuild without a new event, and other sources find the object. A
+rebuild completes a package that an earlier importer archived and then refused for this reason
+alone.
+
+When two issuers gave one private value to two objects here, an export states it as
+`source_qualified` on both. Its reader could not tell the issuers apart and would join the objects. See
+`tests/integration/test_shared_identifiers.py`.
 
 An identity attribute of another producer can hold a KN ID, such as the manufacturer of a part. The
 engine gives the named object its identity first, whatever the order in the package, and then stores
@@ -857,8 +879,13 @@ uv run pytest tests/integration/test_exchange_sync.py
 - The supplied match profiles are uncalibrated, so a part that matches a local one is refused with
   `the package identity needs review`, and no command records the decision. The planned task
   `package-identity-decisions` owns this.
-- An authoritative identifier that another source registered here, such as one LEI, refuses the
-  organization of a package. The planned task `shared-identifier-issuers` owns this.
+- A private identifier gets the exporting instance as its issuer. An object that arrives once from its
+  producer and once through another instance can therefore become two objects. The planned task
+  `identifier-issuer-exchange` owns this.
+- Public identifiers compare as exact text. An LEI in lower case, or under the namespace
+  `organization.lei`, is another identifier. The planned task `public-identifier-spellings` owns this.
+- An instance with an InvenTree import cannot export its objects, because their natural keys use
+  namespaces that the contract refuses. The planned task `natural-key-export` owns this.
 - Schema diffs read fixture snapshots. The registered ledger stores authored sync state. Version
   agreement is a replay rule, and PostgreSQL keeps the authored columns.
 - A field stated by an earlier package that arrives after a later one stays engine history, as the

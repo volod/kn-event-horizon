@@ -83,11 +83,7 @@ def _require_authority(state: State, incoming: Observation, selected: str) -> No
             raise ValueError("authoritative key has a reserved validity interval")
         if current is not None:
             owner, identifier = current
-            if (
-                owner != selected
-                or identifier.issuer != key.issuer
-                or identifier.authority != "authoritative"
-            ):
+            if owner != selected or identifier.authority != "authoritative":
                 raise ValueError(
                     "authoritative key conflicts with the selected identity; resolve ownership first"
                 )

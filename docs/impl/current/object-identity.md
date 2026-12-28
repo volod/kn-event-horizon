@@ -183,18 +183,19 @@ normalization without network access. [Match profile files](../../../contracts/c
 The resolver checks exact current authoritative identifiers first, then the record's existing
 ownership. An identifier interval starts at its first observation, so an observation earlier than
 every recorded interval of the identifier belongs to the earliest holder; one that falls between two
-holders goes to review. Contradictory authoritative targets, an occupied identifier with a
-mismatched issuer or class, and a conflict with current ownership go to review. A new binding or
-mint stores the match reference in `identity.links`. Existing links retain their original IDs.
-Successful decisions record declared attribute readings and previously unregistered authoritative
-keys. At an observation instant each candidate has one view per contributing source record, holding
-that record's latest reading of each field at or before the instant. A record whose readings all
-come later contributes its earliest reading, so an older observation that arrives late still finds
-the candidate. A record keeps its view through merges and splits, and one record's newer reading
-never hides another record's. A reading that holds the KN ID of a merged object counts as its
-survivor, for blocking, scores and the check of a changed attribute. Conflicting readings of one
-record at the same latest time leave that field missing in its view. Readings recorded without a
-source record form one view of their own.
+holders goes to review. In a public namespace, such as `lei`, the stated issuer takes no part. In
+every other namespace a value of another issuer is another identifier (`kn.identity.issuers`).
+Contradictory authoritative targets, an occupied identifier with a mismatched class, and a conflict
+with current ownership go to review. A new binding or mint stores the match reference in
+`identity.links`. Existing links retain their original IDs. Successful decisions record declared
+attribute readings and previously unregistered authoritative keys. At an observation instant each
+candidate has one view per contributing source record, holding that record's latest reading of each
+field at or before the instant. A record whose readings all come later contributes its earliest
+reading, so an older observation that arrives late still finds the candidate. A record keeps its
+view through merges and splits, and one record's newer reading never hides another record's. A
+reading that holds the KN ID of a merged object counts as its survivor, for blocking, scores and the
+check of a changed attribute. Conflicting readings of one record at the same latest time leave that
+field missing in its view. Readings recorded without a source record form one view of their own.
 
 Scoring blocks on complete normalized keys in any view, scores each blocked view and keeps the
 highest-scoring one. Of equal scores it keeps a view that disagrees on a discriminating attribute,
@@ -420,11 +421,11 @@ The pure replay validator in `state.py` and `transitions.py` enforces:
   link, identifier and attribute to exactly one successor. Reclassification retires the old object
   and mints a new-class successor in one event, retaining ownership lineage.
 - Retirement closes active links. Restore permits a retired object without a successor. Links can
-  then be added explicitly. Operator events cite the accepted review. Trusted ingestion can
-  instead append a `Merge` with an `authoritative` observation, using the opposing object's
-  recorded identifier with the same namespace, issuer and exact value. Both identifiers must be
-  authoritative and valid at the event instant. The merge carries the new evidence without
-  inserting a duplicate identifier interval.
+  then be added explicitly. Operator events cite the accepted review. Trusted ingestion can instead
+  append a `Merge` with an `authoritative` observation, using the opposing object's recorded
+  identifier with the same namespace, exact value and, in a private namespace, issuer. Both
+  identifiers must be authoritative and valid at the event instant. The merge carries the new
+  evidence without inserting a duplicate identifier interval.
 - Record versions are unique per source key. Older observations remain history without reducing
   `last_seen`. Change sets cite an existing version once with consistent field hashes. Sightings
   cite a known version once per other fetch. Scored links cite a stored match with the same record,

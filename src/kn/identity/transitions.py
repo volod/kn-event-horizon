@@ -3,6 +3,7 @@
 from datetime import datetime
 
 from kn.identity.events import Event
+from kn.identity.issuers import same_issuer
 from kn.identity.model import Identifier, Link, Merge, Reclassify, Restore, Retire, Split, Unlink
 from kn.identity.state import Holding, State
 
@@ -94,7 +95,7 @@ def authoritative_holder(
         known = holding.event.payload
         if (
             isinstance(known, Identifier)
-            and known.issuer == issuer
+            and same_issuer(namespace, known.issuer, issuer)
             and _authoritative_at(known, at)
             and holding.ended_event is None
         ):
