@@ -71,10 +71,6 @@
             "role": "opaque_id"
           },
           {
-            "path": "/payload/successor/kn_id",
-            "role": "opaque_id"
-          },
-          {
             "path": "/payload/profile_digest",
             "role": "integrity_digest"
           },
@@ -184,11 +180,11 @@
             "role": "logical_id"
           },
           {
-            "path": "/payload/stated_class",
+            "path": "/payload/added",
             "role": "logical_id"
           },
           {
-            "path": "/payload/successor/entity_class",
+            "path": "/payload/ended",
             "role": "logical_id"
           },
           {
@@ -240,14 +236,6 @@
             "role": "native_id"
           },
           {
-            "path": "/payload/successor/anchor/source",
-            "role": "logical_id"
-          },
-          {
-            "path": "/payload/successor/anchor/key",
-            "role": "native_id"
-          },
-          {
             "path": "/payload/original",
             "role": "opaque_id"
           },
@@ -294,6 +282,7 @@
     "kind": {
       "enum": [
         "minted",
+        "class_stated",
         "linked",
         "unlinked",
         "merged",
@@ -312,6 +301,7 @@
       "x-kn": {
         "enum": [
           "minted",
+          "class_stated",
           "linked",
           "unlinked",
           "merged",

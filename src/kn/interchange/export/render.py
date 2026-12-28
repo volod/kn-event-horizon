@@ -39,6 +39,7 @@ _REQUIRED_STAMP = (
 UNKNOWN_FIELD = "field is not in the interchange catalog"
 WRONG_CLASS = "field does not belong to this class"
 UNKNOWN_CLASS = "class is not in the interchange catalog"
+NO_KEY = "the object has no complete identity attributes of this class"
 RIGHTS_REASON = "rights do not permit this field"
 VERIFICATION_REASON = "verification metadata is not supported"
 VALUE_REASON = "value does not match the catalog"
@@ -54,6 +55,7 @@ def object_document(
     """One object record. Fields that cannot be carried are already losses."""
     document: dict[str, Any] = {
         "class": item.class_id,
+        "classes": [dict(entry) for entry in item.classes],
         "contract_version": CONTRACT_VERSION,
         "fields": fields,
         "identifiers": [dict(entry) for entry in item.identifiers],

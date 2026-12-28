@@ -9,6 +9,7 @@ from kn.identity.events import Event, event
 from kn.identity.model import (
     Attribute,
     Candidate,
+    ClassStated,
     FieldHash,
     Identifier,
     Link,
@@ -16,6 +17,7 @@ from kn.identity.model import (
     MatchTrace,
     Mint,
     Payload,
+    Reclassify,
     SourceKey,
     Version,
 )
@@ -43,6 +45,7 @@ def _append(events: list[Event], payload: Payload) -> None:
             actor="engine:fixture",
             reason="Test",
             evidence="archive:test",
+            decision_ref="decision:test" if isinstance(payload, Reclassify) else None,
         )
     )
 
@@ -127,13 +130,19 @@ def _scored(events: list[Event], kn_id: str, record: SourceKey) -> None:
     )
 
 
+def _stated(kn_id: str, source: str) -> ClassStated:
+    return ClassStated(kn_id=kn_id, entity_class=ORGANIZATION, record=_record(source))
+
+
 def _history() -> list[Event]:
     events: list[Event] = []
     _object(events, PROVEN, _record("source:a"), "5299000J2N45DDNE4Y28")
     _append(events, Link(record=_record("source:b"), kn_id=PROVEN, method="authoritative_key"))
+    _append(events, _stated(PROVEN, "source:b"))
     _observe(events, PROVEN, _record("source:b"), "ACME GmbH")
     _object(events, SCORED, _record("source:c"), "529900T8BM49AURSDO55")
     _scored(events, SCORED, _record("source:d"))
+    _append(events, _stated(SCORED, "source:d"))
     _observe(events, SCORED, _record("source:d"), "Acme Group")
     return events
 
@@ -141,6 +150,14 @@ def _history() -> list[Event]:
 def test_a_record_linked_by_identifier_shares_its_object_identifiers() -> None:
     samples = {item.record.source: item for item in samples_from_state(replay(_history()))}
     assert samples["source:a"].authoritative == samples["source:b"].authoritative != ()
+
+
+def test_a_record_of_a_reclassified_object_is_a_sample_of_the_class_that_it_states() -> None:
+    history = _history()
+    _append(history, Reclassify(kn_id=PROVEN, added="fixture.operator"))
+    samples = samples_from_state(replay(history))
+    assert {item.entity_class for item in samples} == {ORGANIZATION}
+    assert len(samples) == 4
 
 
 def test_a_scored_link_never_becomes_its_own_ground_truth() -> None:

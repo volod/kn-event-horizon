@@ -11,6 +11,7 @@ A replay asks the same questions again and finds the recorded answers, so it ass
 
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
+from datetime import datetime
 
 from sqlalchemy.engine import Connection
 
@@ -193,7 +194,7 @@ class Resolver:
         linked = self.owner(claimant.record)
         if linked is not None:
             return None if linked in owners else BINDING_CONFLICT
-        if len(owners) != 1 or not is_active(state, claimant.class_id, owners[0]):
+        if len(owners) != 1 or not is_active(state, owners[0]):
             return BINDING_CONFLICT
         link = Link(record=claimant.record, kn_id=owners[0], method="existing_link")
         self._append(link, claimant, _BINDING)
@@ -208,7 +209,7 @@ class Resolver:
             return True
         owners = {
             owner
-            for kn_id in _matching(state, natural, profile, claimant)
+            for kn_id in _matching(state, natural, profile, at)
             for owner in state.resolve(kn_id)
         }
         if not owners:
@@ -264,17 +265,15 @@ def _candidates(match: Match) -> tuple[str, ...]:
     return tuple(item.kn_id for item in match.candidates)
 
 
-def _matching(
-    state: State, natural: NaturalKey, profile: Profile, claimant: Claimant
-) -> Iterator[str]:
-    """The active objects whose current readings have this natural key."""
+def _matching(state: State, natural: NaturalKey, profile: Profile, at: datetime) -> Iterator[str]:
+    """The active objects whose current readings have this natural key, whatever their classes."""
     normalizers = {item.field_id: item.normalizer for item in profile.attributes}
     readings = state.attributes.lookup(
         natural.field_id, normalizers[natural.field_id], natural.value
     )
     owners = {state.holdings[key].kn_id for key in readings}
-    active = {key for key in owners if is_active(state, claimant.class_id, key)}
-    views = current_attributes(state, active, claimant.capture.fetched_at)
+    active = {key for key in owners if is_active(state, key)}
+    views = current_attributes(state, active, at)
     for kn_id, found in views.items():
         if any(_agrees(state, natural, view, normalizers.__getitem__) for view in found):
             yield kn_id

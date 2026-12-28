@@ -13,7 +13,16 @@ from kn.identity.matching.observe import Observation
 from kn.identity.matching.registry import identifiers, source_links
 from kn.identity.matching.resolve import resolve
 from kn.identity.matching.scoring import prepare
-from kn.identity.model import MATCH_LINK_METHODS, Attribute, Identifier, Link, Match, Mint, Payload
+from kn.identity.model import (
+    MATCH_LINK_METHODS,
+    Attribute,
+    ClassStated,
+    Identifier,
+    Link,
+    Match,
+    Mint,
+    Payload,
+)
 from kn.identity.profiles import Profile
 from kn.identity.state import PENDING_MATCH, State
 
@@ -29,11 +38,13 @@ class Receipt:
 class Followups:
     mint: Mint | None = None
     bind: bool = False
+    stated: ClassStated | None = None
     observations: tuple[Identifier | Attribute, ...] = ()
 
     @property
     def count(self) -> int:
-        return int(self.mint is not None) + int(self.bind) + len(self.observations)
+        single = (self.mint is not None, self.bind, self.stated is not None)
+        return sum(single) + len(self.observations)
 
 
 def submit(
@@ -180,6 +191,8 @@ def _effects(match_id: str, match: Match, planned: Followups) -> Iterator[Payloa
             profile_version=match.profile_version,
             match_id=match_id,
         )
+    if planned.stated is not None:
+        yield planned.stated
     yield from planned.observations
 
 
@@ -203,8 +216,21 @@ def _plan(
         item.ended_event is None if before is None else item.was_active(before)
         for item in source_links(state, incoming.record)
     )
+    # A mint states the class of its record itself.
+    stated = (
+        class_statement(state, profile, incoming, target, before=before) if mint is None else None
+    )
     observed = observations(state, profile, incoming, target, before=before)
-    return Followups(mint, not active_link, tuple(observed))
+    return Followups(mint, not active_link, stated, tuple(observed))
+
+
+def class_statement(
+    state: State, profile: Profile, incoming: Observation, target: str, *, before: int | None
+) -> ClassStated | None:
+    """The class of a record, unless it already states the class of this object."""
+    if state.classes.states(incoming.record, target, profile.entity_class, before):
+        return None
+    return ClassStated(kn_id=target, entity_class=profile.entity_class, record=incoming.record)
 
 
 def observations(

@@ -526,10 +526,8 @@ Record/field factual verification uses the independent exact-target interface be
 An accepted identity choice registers the source link, authoritative keys and normalized identity
 attributes using the original journaled observation and profile. Changed discriminating attributes
 on an existing source link open `identity_drift` review; they do not silently replace identity data.
-A record that states the class of its object before a reclassification opens one `identity_drift` item
-without a candidate (`kn.review.left_out`). Its `details.settled_by` names the record to remove and the
-class for a reclassification back. It can be rejected, not accepted. An open item leaves the list
-when the record loads again.
+An accepted choice also gives the object the class of the record. A choice of an object with a
+[disjoint class](object-identity.md#entity-classes) is refused.
 Authority already held by another object must be resolved before accepting a conflicting choice.
 Decisions are fsynced before identity effects and SQL projections, and retries recover interrupted
 batches. An unapplied choice for a source record with a newer match observation is stale and
@@ -571,7 +569,7 @@ does not approve the row or sibling fields.
 Each decision about a fact stores the item that it answered: its object, field, fact key, reason and
 opening. A rebuild opens that item again when all its claims exist, also when a merge, a split or a
 later claim means that no current fact opens it, so the decision stays in force. `list` leaves out an
-open item whose candidates are those of an answered one, such as the item of a reclassified object.
+open item whose candidates are those of an answered one.
 
 After restoring claims and their review items, run `kn review replay`. It reads root and domain
 journals, reapplies exact matches idempotently and reports each decision as `applied`, `orphan`,

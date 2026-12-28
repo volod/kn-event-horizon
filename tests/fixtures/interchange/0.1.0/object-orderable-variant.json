@@ -1,5 +1,12 @@
 {
   "class": "core.orderable_variant",
+  "classes": [
+    {
+      "class": "core.orderable_variant",
+      "valid_from": "2026-01-01T00:00:00Z",
+      "valid_to": null
+    }
+  ],
   "contract_version": "0.1.0",
   "fields": [],
   "identifiers": [],

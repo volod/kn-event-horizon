@@ -39,7 +39,7 @@ _LOG = logging.getLogger(__name__)
 def read_linked(
     connection: Connection,
     contract: InterchangeContract,
-    classes: Mapping[str, str],
+    classes: Mapping[str, tuple[str, ...]],
     owner: ClaimOwner | None = None,
 ) -> tuple[tuple[ObservationSnapshot, ...], tuple[RelationSnapshot, ...], tuple[ExportLoss, ...]]:
     """Current claims of known objects, grouped into observation and relation records."""

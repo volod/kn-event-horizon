@@ -5,7 +5,7 @@ from pathlib import Path
 
 from kn.identity.journal import Journal
 from tests.e2e.support import FIXTURES, run_cli, run_cli_concurrently, write_json
-from tests.identity.fixtures import A, C, F, history
+from tests.identity.fixtures import A, C, E, history
 
 
 def test_identity_lookup_goldens(tmp_path: Path, e2e_artifacts: Path) -> None:
@@ -14,7 +14,7 @@ def test_identity_lookup_goldens(tmp_path: Path, e2e_artifacts: Path) -> None:
         journal.append(item)
 
     expected = json.loads((FIXTURES / "identity-cli.json").read_text("ascii"))
-    lookups = (("show", C), ("resolve", A), ("history", F))
+    lookups = (("show", C), ("resolve", A), ("history", E))
     # Lookups only read the journal, so the nine runs go at once.
     runs = []
     for action, kn_id in lookups:

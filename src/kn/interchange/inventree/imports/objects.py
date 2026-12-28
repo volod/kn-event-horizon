@@ -32,6 +32,13 @@ PART_CLASS = "core.manufacturer_part"
 VARIANT_CLASS = "core.orderable_variant"
 OFFER_CLASS = "core.supplier_offer"
 DOCUMENT_CLASS = "core.document_reference"
+# Whatever other classes its object has, a listed item states the one of its resource.
+RESOURCE_CLASSES = {
+    COMPANY: ORGANIZATION_CLASS,
+    MANUFACTURER_PART: PART_CLASS,
+    PART: PART_CLASS,
+    SUPPLIER_PART: OFFER_CLASS,
+}
 METADATA_CONFLICT = "metadata_conflict"
 REFERENCE = "reference_unresolved"
 # The replayed import had left the object out.
@@ -262,11 +269,10 @@ class Matcher:
         """The same for an object that this item belongs to, whose link the item's claims use."""
         if key in self.result.unlisted:
             return self.result.unlisted[key]
-        owner = self._linked(key)
-        if owner is None:
+        if self._linked(key) is None:
             return None
         record = source_key(self.source_id, *key)
-        class_id = self.resolver.state().objects[owner].entity_class
+        class_id = RESOURCE_CLASSES[key[0]]
         found = self.resolver.resolve(Claimant(*key, record, class_id, {}, item.capture))
         if isinstance(found, str):
             return None

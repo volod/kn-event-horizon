@@ -184,7 +184,7 @@ class _Writer:
         self.active[key] = self.by_object[item.resource, item.kn_id] = binding
         self.changes.bound.append(item)
         yield "binding", binding
-        # The parameters and prices of a merged object whose survivor lost its own counterpart.
+        # The parameters and prices that ended with the binding of their object.
         for move in open_moves(self.rows):
             if (move.resource, move.counterpart_key) == key:
                 for ended in returned(self.rows, self.active.values(), move, item.kn_id):

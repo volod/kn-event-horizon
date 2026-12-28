@@ -11,8 +11,8 @@ import sqlalchemy as sa
 from kn.engine.profile import deployed_contracts
 from kn.identity import lifecycle, store
 from kn.identity.journal import Journal
-from kn.identity.lifecycle_reviews import Change, Reclassification, ReviewDetails
-from kn.identity.model import Assignment, Merge, Restore, Retire, SourceKey, Split
+from kn.identity.lifecycle_reviews import Change, ReviewDetails
+from kn.identity.model import Assignment, Merge, Reclassify, Restore, Retire, Split
 from kn.interchange.inventree import moves
 from kn.interchange.inventree.moves import open_moves, waiting
 from kn.interchange.sync.journal import Journal as Ledger
@@ -32,7 +32,7 @@ from tests.interchange.inventree.import_support import (
 from tests.interchange.inventree.instance_site import InstanceSite
 
 COMPANY, PART = "company", "manufacturer_part"
-FAMILY = "core.product_family"
+FAMILY, PART_CLASS = "core.product_family", "core.manufacturer_part"
 
 type Submit = Callable[[Change], None]
 type Imported = Callable[[], dict[str, Any]]
@@ -197,20 +197,29 @@ def _accept_match(engine: sa.Engine, profile: ProfileFile, kn_id: str) -> None:
         )
 
 
-def test_a_reclassified_part_gives_up_its_bindings(
+def test_the_bindings_of_an_ended_class_open_again_with_the_next_import(
     import_engine: sa.Engine,
     instance_profile: ProfileFile,
+    instance_site: InstanceSite,
     imported: Imported,
     submit: Submit,
 ) -> None:
     imported()
     part = _bound(instance_profile)[PART, "1"]
-    anchor = SourceKey(source="fixture:family", key="1")
-    submit(Reclassification(kn_id=part, entity_class=FAMILY, anchor=anchor))
+    _bind_parameter(instance_profile, part)
+    bound = _bound(instance_profile)
+    submit(Reclassify(kn_id=part, added=FAMILY))
+    assert (_bound(instance_profile), _open(instance_profile)) == (bound, [])
+    submit(Reclassify(kn_id=part, ended=PART_CLASS))
     assert _open(instance_profile) == [("review", PART, "1"), ("review", "part", "1")]
     assert part not in _bound(instance_profile).values()
     _rebuild_gives_the_same(import_engine, instance_profile)
-    assert imported()["status"] == "partial"
+
+    instance_site.one(PART, 1)["description"] = "Changed after the reclassification"
+    assert imported()["status"] == "success"
+    assert (_bound(instance_profile), _open(instance_profile)) == (bound, [])
+    state = Journal(instance_profile.data_dir).state()
+    assert state.classes.of(part) == (PART_CLASS, FAMILY)
     _rebuild_gives_the_same(import_engine, instance_profile)
 
 

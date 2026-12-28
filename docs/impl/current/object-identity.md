@@ -9,21 +9,21 @@ The first authorized calibration run left every class review-only; see
 
 ## Operator lifecycle commands
 
-`kn identity show KN_ID` shows the requested object's class, state, anchor, mint event, terminal
-successors, and current holdings. `kn identity resolve KN_ID` returns the terminal IDs in sorted
-order, including multiple successors after a split. An active or retired object without a
-successor resolves to itself. `kn identity history KN_ID` returns events involving the object
-or its successor paths in journal order, with their original actor, time, evidence and decision
-reference. These commands read the durable identity journal, including any event pending SQL
-projection.
+`kn identity show KN_ID` shows the requested object's [classes](#entity-classes) with their
+evidence, its state, anchor, mint event, terminal successors, and current holdings.
+`kn identity resolve KN_ID` returns the terminal IDs in sorted order, including multiple successors
+after a split. An active or retired object without a successor resolves to itself.
+`kn identity history KN_ID` returns events involving the object or its successor paths in journal
+order, with their original actor, time, evidence and decision reference. These commands read the
+durable identity journal, including any event pending SQL projection.
 
 | Command | Operation |
 | --- | --- |
-| `identity merge KN_ID SURVIVOR` | Move current holdings to a distinct active object of the same class. |
-| `identity split KN_ID SUCCESSOR SUCCESSOR ... --assign ITEM=KN_ID` | Assign every current link, identifier and attribute once. Repeat `--assign` with the holding's `event_id` from `show`. Use existing same-class active successors. |
+| `identity merge KN_ID SURVIVOR` | Move current holdings and classes to a distinct active object without a [disjoint class](#entity-classes). |
+| `identity split KN_ID SUCCESSOR SUCCESSOR ... --assign ITEM=KN_ID` | Assign every current link, identifier and attribute once. Repeat `--assign` with the holding's `event_id` from `show`. Use existing active successors. Each gets the classes that its links state. |
 | `identity retire KN_ID` | Retire the object and close its current links. |
 | `identity restore KN_ID` | Return a retired object without a successor to the active state. Closed links remain historical, and the next load links its records again. |
-| `identity reclassify KN_ID ENTITY_CLASS --anchor-source SOURCE --anchor-key KEY` | Retire the old ID and mint a new-class successor in one event. Use an anchoring source key that has never minted an object. Current holdings move to the successor. |
+| `identity reclassify KN_ID [--add CLASS] [--end CLASS]` | Add an entity class, end one, or do both. The KN ID, links and claims stay. The last class of an object cannot end. |
 | `identity calibrate [--samples PATH] [--run-id ID]` | Measure each class profile on held-out authorized samples and write `$DATA_DIR/identity-eval/<run-id>/`. |
 
 Each mutation requires `--request-id`, `--performed-at` (an ISO 8601 instant with offset),
@@ -45,9 +45,9 @@ owner refusals report `E_IDENTITY_AUTH`, and SQL errors report `E_DATABASE`. Whi
 adapter's interrupted match waits for its retry, a mutation reports `E_INPUT` before the
 confirmation prompt and writes no review decision. Rerun the adapter first.
 
-Merge, split and reclassification preserve the original link ID and source record ID while
-changing link ownership. Later claim lineage can follow that source record through the move.
-The original link and every move remain in history.
+Merge and split preserve the original link ID and source record ID while changing link ownership.
+Later claim lineage can follow that source record through the move. The original link and every move
+remain in history.
 
 A change also settles what depends on the objects, in its own transaction, as the
 [effects table](../../design/spec.md#object-identity) promises. No rebuild or refresh is needed.
@@ -132,13 +132,14 @@ the audience and field. `rows` implements `kn.evidence.lineage.EvidenceRows`;
 ## Storage and wire contracts
 
 Registered ODCS contract `kn.core.identity` lives in
-`src/kn/contracts/resources/identity/1.0.0.json`. It adds ten tables and 72 stable fields to the
+`src/kn/contracts/resources/identity/1.0.0.json`. It adds eleven tables and 79 stable fields to the
 editable `1.0.0` development baseline. `make contract-compile` derives the SQLAlchemy/PostgreSQL,
 Pydantic, wire and engine artifacts under `generated/contracts/kn.core.identity/`.
 
 | Table | Content |
 | --- | --- |
-| `objects` | KN UUIDv7, entity class, lifecycle state, anchoring source record, mint event, revision event and current single redirect |
+| `objects` | KN UUIDv7, lifecycle state, anchoring source record, mint event, revision event and current single redirect |
+| `object_classes` | One row for each class of an object and source record that states it, with evidence, validity and the event that ended it. A class from a review has no record |
 | `identifiers` | Namespace/native value, issuer, authority level, half-open validity and evidence |
 | `attributes` | Original and normalized values, field ID, normalizer, profile digest and evidence |
 | `source_records` | `srcrecord` key of the source and its key, original source/key and last-seen instant |
@@ -253,7 +254,7 @@ ascending KN ID. A scored link requires a calibrated profile, the link threshold
 discriminating attribute with no discriminating attribute disagreeing, and a unique lead that meets
 the margin in posterior probability. Candidates reaching the review threshold go to review when
 these gates fail. Alias-only candidates can prompt review. An alias KN ID follows merge and split
-redirects to its active successors of the profile's class; unknown alias IDs are ignored. A record
+redirects to its active successors that have the profile's class; unknown alias IDs are ignored. A record
 that would mint although an alias names a retired object is left out instead. In the
 absence of a qualifying candidate the resolver mints a new UUIDv7. All seven supplied profiles are
 uncalibrated. Name and description fields cannot discriminate, and profile validation rejects a link
@@ -261,11 +262,33 @@ threshold reachable by nondiscriminating evidence alone.
 
 A record keeps its object when its link has closed. The last link that a retirement closed, or the
 anchor of an object without links, names the object, and redirects lead to its present successors
-(`kn.identity.matching.former`). An active object of the stated class takes the record without a
-question. A retired object, and one that a reclassification gave another class, leave it out with the
-decision `left_out` and the route `retired` or `reclassified`. After a split without a link the
-successors are the candidates of a review. A record that states a class that its object never had
-stays a conflict.
+(`kn.identity.matching.former`). An active object takes the record without a question. A retired
+object leaves it out with the decision `left_out` and the route `retired`. After a split without a
+link the successors are the candidates of a review.
+
+### Entity classes
+
+An object has one or more entity classes under one KN ID, all of the same rank
+(`kn.identity.classes`). The class of a record, not of its object, selects the match profile, the
+contract fields and the counterpart resource:
+
+- An authoritative identifier, an existing link or a natural key of InvenTree finds the object whatever
+  its classes are. A class that the object lacks is added with the evidence of the record, in a
+  `class_stated` event that follows the link. No review is needed, also when the class had ended.
+- A scored match compares only objects that have the class of the record, so it never links across
+  classes. An alias has the same limit.
+- Two classes of a pair in `semantic.disjoint_classes` never meet in one object
+  (`kn.identity.disjoint`). A record that would join them goes to review as a conflict, and such a
+  merge, split, reclassification or accepted match is refused. The rule applies to new changes only.
+  A replay does not check it, so a new pair never makes an existing journal unreadable. The packaged
+  `src/kn/semantic/resources/core.json` declares that `core.organization` is disjoint from the six
+  other core classes. A class without a row there has no pair, and a new row needs no code change.
+- A merge gives the survivor the classes of both. A split gives each successor the classes that its
+  links state. The former object still shows what it was.
+- An unlinked record takes its statement along, except the last one of the object.
+
+`kn identity show`, the lineage and the package export state every class with its validity. The
+database keeps the rows of ended classes.
 
 A receipt returns the match digest, stored match and bound KN ID, with an empty KN ID for review. An
 engine load resolves an observation that waits for a review again, because the candidates can have
@@ -418,7 +441,8 @@ logs or untrusted actor strings into it.
 Inside `Journal.locked()`, `LockedJournal.mint(anchor, entity_class, occurred_at=..., actor=...,
 reason=..., evidence=...)` mints a random UUIDv7 once per exact `SourceKey(source, key)`. The ID is
 stored in the event before it is returned. Retries, including concurrent callers, return the
-original ID; a changed class for the same anchor refuses. IDs display as `kn:<uuid>`, preserve the
+original ID; a changed class for the same anchor refuses. The minted class is the first one of the
+object. IDs display as `kn:<uuid>`, preserve the
 first-sight UTC milliseconds and use 74 random bits. IDs are never derived from labels. Numeric
 looking record keys retain leading zeroes, and the source is part of their identity.
 
@@ -440,7 +464,7 @@ Reuse a `Journal` instance across submissions. It retains validated state and ma
 under the file lock. A changed file identity, size or modification stamp triggers full validation
 before reuse. An invalid batch leaves the durable prefix intact. Matching selects candidates
 through indexed authoritative keys, source links, aliases and historical blocking values. It
-checks each candidate's current owner, class and as-of values per contributing record before
+checks each candidate's current owner, classes and as-of values per contributing record before
 scoring. Retry validation uses the link and identifier history as of the original decision.
 
 Callers own short PostgreSQL READ COMMITTED transactions and commit after application. Appends
@@ -469,12 +493,13 @@ The pure replay validator in `state.py` and `transitions.py` enforces:
   active-record uniqueness through the compiled `whereNull: ended_event` partial unique index.
 - Identifier namespace/value intervals never overlap; validity is half-open, so adjacent intervals
   can use the same identifier. Authority levels stay distinct.
-- Merge targets are active, distinct objects of the same class. Merged and split states are
+- Merge targets are active, distinct objects. Merged and split states are
   terminal. Replay maintains flattened terminal successors for a single lookup, including
   converging split branches.
-- A split names at least two distinct active objects of the same class and assigns every current
-  link, identifier and attribute to exactly one successor. Reclassification retires the old object
-  and mints a new-class successor in one event, retaining ownership lineage.
+- A split names at least two distinct active objects and assigns every current link, identifier and
+  attribute to exactly one successor.
+- A reclassification adds a class that the object lacks, ends one that it has, or does both, and leaves
+  at least one.
 - Retirement closes active links. Restore permits a retired object without a successor. The next load
   links its records again. Operator events cite the accepted review. Trusted ingestion can instead
   append a `Merge` with an `authoritative` observation, using the opposing object's recorded
@@ -532,13 +557,15 @@ instants, distinct IDs within one millisecond and unchanged replay of existing I
 `tests/integration/test_identity.py` and `test_identity_database.py` check repeated replay, complete
 database-drop recovery through the CLI, concurrent SQL writers, caught SQL errors, pending replay,
 malformed-log rebuild rollback, SQL/log disagreement and the partial index.
-`tests/integration/test_identity_lifecycle*.py` check CLI writes, cross-class refusal, interrupted
+`tests/integration/test_identity_lifecycle*.py` check CLI writes, the refusal of disjoint classes, interrupted
 appends, stale requests and repeat rebuilds with the original decision IDs. `make test-bilingual`
 compares identity lookups and command help with the English goldens. `tests/identity/test_match*.py`
 cover the labeled match fixtures, profile safety, comparators, exact and scored precedence, retries
 and concurrent writes. `test_match_order.py` submits the organization, part and variant fixtures in
 every order and compares objects and decision counts, and checks late observations, an identifier
-seen before or between its holders, and the discriminator veto. `test_match_registry.py` covers
+seen before or between its holders, and the discriminator veto. `test_object_classes.py` and
+`tests/integration/test_entity_classes.py` submit records of three classes in every order and check
+ended classes, merges, splits and a rebuild. `test_match_registry.py` covers
 per-record views after merges, splits and identifier links, and aliases of merged objects. The
 PostgreSQL matching fixture checks projection, rollback recovery and rebuild of recorded match
 receipts. `tests/integration/test_identity_resolution.py` merges, splits and submits a name-only
@@ -622,9 +649,6 @@ planted phase fails, and that a fixed amount of extra work per event passes. See
 
 Each entry names the open task that owns it.
 
-- An object has one entity class. A reclassification retires it and mints a successor, and a later
-  record that states the old class stays out. The specification gives an object any number of classes.
-  The planned task `object-entity-classes` owns this.
 - The roles of an organization come from two fixed lists instead of an open vocabulary. The planned
   task `object-classifications` owns this.
 - A new `Journal` instance or a write by another instance requires full file validation. It takes

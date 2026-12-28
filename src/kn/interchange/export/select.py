@@ -8,8 +8,9 @@ from typing import Any
 from kn.evidence.ranking import Audience
 from kn.interchange.errors import InterchangeError, problem
 from kn.interchange.export.identifiers import exclusion
-from kn.interchange.export.model import Reading, Selection, Snapshot
+from kn.interchange.export.model import ObjectSnapshot, Reading, Selection, Snapshot
 from kn.interchange.export.render import (
+    NO_KEY,
     RIGHTS_REASON,
     UNKNOWN_CLASS,
     UNKNOWN_FIELD,
@@ -48,8 +49,7 @@ def select(
     for item in snapshot.objects:
         if classes is not None and item.class_id not in classes:
             continue
-        if item.class_id not in contract.classes_by_id:
-            _lose(losses, "unrepresentable", UNKNOWN_CLASS, kn_id=item.kn_id)
+        if not _representable(item, contract, losses):
             continue
         fields = _fields(
             item.class_id,
@@ -90,6 +90,24 @@ def select(
         dict(written),
         dict(excluded),
     )
+
+
+def _representable(
+    item: ObjectSnapshot,
+    contract: InterchangeContract,
+    losses: Counter[tuple[str, str, str | None, str | None, str | None]],
+) -> bool:
+    """Whether the contract has the class and the record its complete blocking key, else a loss."""
+    spec = contract.classes_by_id.get(item.class_id)
+    if spec is None:
+        _lose(losses, "unrepresentable", UNKNOWN_CLASS, kn_id=item.kn_id)
+        return False
+    present = {entry["field_id"] for entry in item.attributes}
+    if any(set(key) <= present for key in spec.blocking_keys):
+        return True
+    # A review can add a class before any record states the object's attributes in it.
+    _lose(losses, "unrepresentable", NO_KEY, class_id=item.class_id, kn_id=item.kn_id)
+    return False
 
 
 def _fields(

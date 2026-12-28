@@ -21,7 +21,8 @@ from tests.identity.fixtures import A, B, C
 from tests.identity.test_matching import observation, profile
 from tests.identity.test_state import append
 
-ORGANIZATION, FAMILY = "core.organization", "core.product_family"
+# No declared pair names this class, so an object can have it together with every other one.
+ORGANIZATION, OPERATOR = "core.organization", "fixture.operator"
 RECORD = observation({}).record
 OTHER = SourceKey(source="fixture:other", key="1")
 NAME = {"organization.name": "Example Instruments"}
@@ -77,22 +78,14 @@ def test_a_person_chooses_between_the_successors_of_a_split() -> None:
     assert {item.kn_id for item in match.candidates} == {B, C}
 
 
-def test_the_anchor_of_a_reclassified_successor_follows_its_merge() -> None:
-    changed = (_mint(A, FAMILY), Reclassify(kn_id=A, successor=_mint(B, anchor=RECORD)))
-    assert _outcome(_state(*changed)) == ("link", "existing_link", B)
-    merged = (*changed, _mint(C), Merge(kn_id=B, survivor=C))
-    assert _outcome(_state(*merged)) == ("link", "existing_link", C)
-    assert _outcome(_state(*changed, Retire(kn_id=B)))[:2] == ("left_out", "retired")
+def test_a_record_of_a_reclassified_object_stays_with_it() -> None:
+    state = _state(*_linked(), Reclassify(kn_id=A, added=OPERATOR, ended=ORGANIZATION))
+    assert _outcome(state) == ("link", "existing_link", A)
 
 
-def test_a_record_of_a_reclassified_object_is_left_out() -> None:
-    state = _state(*_linked(), Reclassify(kn_id=A, successor=_mint(B, FAMILY)))
-    assert _outcome(state) == ("left_out", "reclassified", None)
-
-
-def test_a_record_that_changes_its_own_class_is_still_a_conflict() -> None:
-    state = _state(_mint(A, FAMILY), Link(record=RECORD, kn_id=A, method="review_decision"))
-    assert _outcome(state)[:2] == ("review", "conflict")
+def test_a_record_that_changes_its_own_class_stays_with_its_object() -> None:
+    state = _state(_mint(A, OPERATOR), Link(record=RECORD, kn_id=A, method="review_decision"))
+    assert _outcome(state) == ("link", "existing_link", A)
 
 
 def test_an_alias_of_a_retired_object_never_mints() -> None:

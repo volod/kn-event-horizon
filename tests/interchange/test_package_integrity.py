@@ -149,7 +149,7 @@ def test_an_object_listed_twice_is_refused() -> None:
     manifest["files"][0]["count"] = 2
     manifest["counts"]["records"] = 2
     payload = _rezip(members, manifest)
-    with pytest.raises(InterchangeError, match="list each object once"):
+    with pytest.raises(InterchangeError, match="list each object once for each class"):
         verify_bytes(payload, contract)
 
 

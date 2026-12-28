@@ -12,7 +12,7 @@ from kn.review.model import Frozen, Instant, Text, digest
 
 Authority = Literal["authoritative", "source_qualified", "weak"]
 Method = Literal["authoritative_key", "existing_link", "scored_match", "review_decision", "minted"]
-# A `left_out` record belongs to an object that takes no records, or not of the stated class.
+# A `left_out` record belongs to a retired object, which takes no records.
 MatchDecision = Literal["link", "review", "mint", "left_out"]
 MatchRoute = Literal[
     "authoritative_key",
@@ -22,7 +22,6 @@ MatchRoute = Literal[
     "conflict",
     "no_match",
     "retired",
-    "reclassified",
 ]
 MATCH_LINK_METHODS: dict[MatchRoute, Method] = {
     "authoritative_key": "authoritative_key",
@@ -78,6 +77,15 @@ class Mint(Frozen):
     kn_id: KnId
     entity_class: Text
     anchor: SourceKey
+
+
+class ClassStated(Frozen):
+    """A linked record states a class that its object did not have from this record."""
+
+    kind: Literal["class_stated"] = "class_stated"
+    kn_id: KnId
+    entity_class: Text
+    record: SourceKey
 
 
 class Link(Frozen):
@@ -152,9 +160,20 @@ class Split(Frozen):
 
 
 class Reclassify(Frozen):
+    """A reviewed change of the classes. The KN ID, the links and the claims stay."""
+
     kind: Literal["reclassified"] = "reclassified"
     kn_id: KnId
-    successor: Mint
+    added: Text | None = None
+    ended: Text | None = None
+
+    @model_validator(mode="after")
+    def has_effect(self) -> Self:
+        if self.added is None and self.ended is None:
+            raise ValueError("a reclassification adds a class, ends one, or both")
+        if self.added == self.ended:
+            raise ValueError("a reclassification adds and ends different classes")
+        return self
 
 
 class Retire(Frozen):
@@ -261,8 +280,6 @@ class Match(Frozen):
     candidates: tuple[Candidate, ...]
     decision: MatchDecision
     selected: KnId | None = None
-    # The class that a left-out record states. It loads when its object has this class again.
-    stated_class: Text | None = Field(default=None, exclude_if=lambda value: value is None)
     trace: MatchTrace
 
 
@@ -316,6 +333,7 @@ class Seen(Frozen):
 
 Payload = Annotated[
     Mint
+    | ClassStated
     | Link
     | Unlink
     | Merge

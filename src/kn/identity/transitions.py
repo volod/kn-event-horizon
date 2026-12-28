@@ -36,6 +36,12 @@ def _unlink(state: State, payload: Unlink, event: Event) -> None:
     if not links:
         raise ValueError("cannot unlink a record without its active link")
     state.end(links[0], event)
+    stated = state.classes.stated(payload.record, payload.kn_id)
+    # An object always has a class, so the last one stays when its record leaves.
+    if len(state.classes.held(payload.kn_id)) > len(stated):
+        for statement in stated:
+            state.end_class(statement, event)
+            state.revise(state.objects[payload.kn_id], event.event_id)
 
 
 def _restore(state: State, payload: Restore, event: Event) -> None:
@@ -55,19 +61,26 @@ def _retire(state: State, payload: Retire, event: Event) -> None:
 
 def _reclassify(state: State, payload: Reclassify, event: Event) -> None:
     item = state.active(payload.kn_id)
-    if item.entity_class == payload.successor.entity_class:
-        raise ValueError("reclassification requires a different class")
-    state.mint(payload.successor, event)
-    state.set_status(item, "retired", event.event_id)
-    state.redirect(item, (payload.successor.kn_id,), event.event_id)
-    for holding in state.owned(payload.kn_id).values():
-        state.transfer(holding, payload.successor.kn_id, event)
+    held = state.classes.held(item.kn_id)
+    if payload.added is not None and state.classes.has(item.kn_id, payload.added):
+        raise ValueError(f"the object already has the class {payload.added}")
+    if payload.ended is not None:
+        if not state.classes.has(item.kn_id, payload.ended):
+            raise ValueError(f"the object does not have the class {payload.ended}")
+        if payload.added is None and state.classes.of(item.kn_id) == (payload.ended,):
+            raise ValueError("a reclassification cannot end the last class of an object")
+    for statement in held:
+        if statement.entity_class == payload.ended:
+            state.end_class(statement, event)
+    if payload.added is not None:
+        state.state_class(item.kn_id, payload.added, None, event)
+    state.revise(item, event.event_id)
 
 
 def _merge(state: State, payload: Merge, event: Event) -> None:
     item, target = state.active(payload.kn_id), state.active(payload.survivor)
-    if item.kn_id == target.kn_id or item.entity_class != target.entity_class:
-        raise ValueError("merge requires distinct active objects of the same class")
+    if item.kn_id == target.kn_id:
+        raise ValueError("merge requires distinct active objects")
     if payload.authoritative is not None:
         _require_authority(state, payload, payload.authoritative, event.occurred_at)
     state.set_status(item, "merged", event.event_id)
@@ -75,6 +88,8 @@ def _merge(state: State, payload: Merge, event: Event) -> None:
     state.revise(target, event.event_id)
     for holding in state.owned(item.kn_id).values():
         state.transfer(holding, target.kn_id, event)
+    statements = [(statement, target.kn_id) for statement in state.classes.held(item.kn_id)]
+    state.changed_classes(state.classes.hand_over(statements, item.kn_id, event))
 
 
 def _require_authority(state: State, merge: Merge, proof: Identifier, at: datetime) -> None:
@@ -116,8 +131,7 @@ def _split(state: State, payload: Split, event: Event) -> None:
     if len(set(payload.successors)) != len(payload.successors) or item.kn_id in payload.successors:
         raise ValueError("split requires distinct successors")
     for key in payload.successors:
-        if state.active(key).entity_class != item.entity_class:
-            raise ValueError("split successors must have the same class")
+        state.active(key)
     owned = state.owned(payload.kn_id)
     assignments = {part.item_id: part.successor for part in payload.assignments}
     if len(assignments) != len(payload.assignments) or assignments.keys() != owned.keys():
@@ -128,5 +142,16 @@ def _split(state: State, payload: Split, event: Event) -> None:
     state.redirect(item, payload.successors, event.event_id)
     for key in payload.successors:
         state.revise(state.objects[key], event.event_id)
+    links = {
+        link.record: assignments[key]
+        for key, holding in owned.items()
+        if isinstance(link := holding.event.payload, Link)
+    }
     for key, holding in owned.items():
         state.transfer(holding, assignments[key], event)
+    # Without a link nothing says which successor a class belongs to.
+    statements = [
+        (statement, None if statement.record is None else links.get(statement.record))
+        for statement in state.classes.held(item.kn_id)
+    ]
+    state.changed_classes(state.classes.hand_over(statements, item.kn_id, event))

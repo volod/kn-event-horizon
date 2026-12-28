@@ -485,6 +485,53 @@
       ]
     },
     {
+      "description": "One validity interval of an entity class of the object.",
+      "logicalType": "object",
+      "name": "object_class",
+      "physicalType": "definition",
+      "properties": [
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.object_class.class"
+            }
+          ],
+          "description": "Entity class. An object can have classes that this contract does not list.",
+          "logicalType": "string",
+          "logicalTypeOptions": {
+            "pattern": "^[a-z][a-z0-9_]*(\\.[A-Za-z0-9_-]+)+$"
+          },
+          "name": "class",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.object_class.valid_from"
+            }
+          ],
+          "description": "Start of the validity.",
+          "logicalType": "timestamp",
+          "name": "valid_from",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.object_class.valid_to"
+            }
+          ],
+          "description": "End of the validity, or null while the object has the class.",
+          "logicalType": "timestamp",
+          "name": "valid_to",
+          "required": true
+        }
+      ]
+    },
+    {
       "description": "One field on a record. A value and a missing reason never travel together.",
       "logicalType": "object",
       "name": "field",
@@ -1105,12 +1152,31 @@
               "value": "interchange.object.class"
             }
           ],
-          "description": "Object class.",
+          "description": "The class of this record. An object has one record for each of its classes.",
           "logicalType": "string",
           "logicalTypeOptions": {
             "pattern": "^core\\.[a-z][a-z0-9_]*$"
           },
           "name": "class",
+          "required": true
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "interchange.object.classes"
+            }
+          ],
+          "description": "Every class of the object with its validity, also the classes that have ended.",
+          "items": {
+            "logicalType": "object",
+            "physicalName": "object_class"
+          },
+          "logicalType": "array",
+          "logicalTypeOptions": {
+            "minItems": 1
+          },
+          "name": "classes",
           "required": true
         },
         {

@@ -1,0 +1,18 @@
+{
+  "_meta": {
+    "contract_digest": "150bdf64d9234e60c18b8b1f3598363c668247ae1f9ef45e2209d4fe12243c46",
+    "contract_version": "1.0.0",
+    "decimal_encoding": "exact base-10 strings"
+  },
+  "date_detection": false,
+  "dynamic": "strict",
+  "numeric_detection": false,
+  "properties": {
+    "class_id": {
+      "type": "keyword"
+    },
+    "other_id": {
+      "type": "keyword"
+    }
+  }
+}

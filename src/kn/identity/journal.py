@@ -150,7 +150,7 @@ class LockedJournal(JournalDraft):
         known = self.state.anchors.get(record_key(anchor))
         existing = self.state.objects[known] if known is not None else None
         if existing is not None:
-            if existing.entity_class != entity_class:
+            if entity_class not in self.state.classes.of(existing.kn_id):
                 raise ValueError("anchor already minted a different entity class")
             return existing.kn_id
         kn_id = new_id(occurred_at)

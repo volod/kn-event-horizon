@@ -147,6 +147,40 @@
       "title": "ChangeSet",
       "type": "object"
     },
+    "ClassStated": {
+      "additionalProperties": false,
+      "description": "A linked record states a class that its object did not have from this record.",
+      "properties": {
+        "kind": {
+          "const": "class_stated",
+          "default": "class_stated",
+          "title": "Kind",
+          "type": "string"
+        },
+        "kn_id": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Kn Id",
+          "type": "string"
+        },
+        "entity_class": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Entity Class",
+          "type": "string"
+        },
+        "record": {
+          "$ref": "#/$defs/SourceKey"
+        }
+      },
+      "required": [
+        "kn_id",
+        "entity_class",
+        "record"
+      ],
+      "title": "ClassStated",
+      "type": "object"
+    },
     "Feature": {
       "additionalProperties": false,
       "properties": {
@@ -595,20 +629,6 @@
           "default": null,
           "title": "Selected"
         },
-        "stated_class": {
-          "anyOf": [
-            {
-              "minLength": 1,
-              "pattern": "\\S",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Stated Class"
-        },
         "trace": {
           "$ref": "#/$defs/MatchTrace"
         }
@@ -646,8 +666,7 @@
             "alias",
             "conflict",
             "no_match",
-            "retired",
-            "reclassified"
+            "retired"
           ],
           "title": "Route",
           "type": "string"
@@ -763,6 +782,7 @@
     },
     "Reclassify": {
       "additionalProperties": false,
+      "description": "A reviewed change of the classes. The KN ID, the links and the claims stay.",
       "properties": {
         "kind": {
           "const": "reclassified",
@@ -776,13 +796,37 @@
           "title": "Kn Id",
           "type": "string"
         },
-        "successor": {
-          "$ref": "#/$defs/Mint"
+        "added": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Added"
+        },
+        "ended": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ended"
         }
       },
       "required": [
-        "kn_id",
-        "successor"
+        "kn_id"
       ],
       "title": "Reclassify",
       "type": "object"
@@ -1140,6 +1184,7 @@
         "mapping": {
           "attribute_recorded": "#/$defs/Attribute",
           "changes_recorded": "#/$defs/ChangeSet",
+          "class_stated": "#/$defs/ClassStated",
           "identifier_recorded": "#/$defs/Identifier",
           "linked": "#/$defs/Link",
           "match_recorded": "#/$defs/Match",
@@ -1158,6 +1203,9 @@
       "oneOf": [
         {
           "$ref": "#/$defs/Mint"
+        },
+        {
+          "$ref": "#/$defs/ClassStated"
         },
         {
           "$ref": "#/$defs/Link"

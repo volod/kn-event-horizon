@@ -101,9 +101,12 @@ with rule `key.size`, because their evidence would have [no key](data-contracts/
 ## Identity and lifecycle
 
 The seven object classes copy the match-profile blocking keys and normalizers. An object record
-includes one complete blocking key in `identity_attributes`. The normalizer must be the profile's.
-When the attribute's catalog kind is `kn_id`, the normalized value is a canonical `kn:` UUIDv7.
-Blocking keys are not inferred from the field list.
+describes the object as one class, `class`, and an object with several classes has one record for
+each, all with one KN ID. `classes` lists every class of the object with `valid_from` and
+`valid_to`, also the ended ones, and all records of an object state the same list and lifecycle. An
+object record includes one complete blocking key of its class in `identity_attributes`. The
+normalizer must be the profile's. When the attribute's catalog kind is `kn_id`, the normalized value
+is a canonical `kn:` UUIDv7. Blocking keys are not inferred from the field list.
 
 Lifecycle state is `active` or `retired` with no redirects, `merged` with exactly one other KN ID,
 or `split` with two or more. Redirects are unique and never name the record itself. Retired and
@@ -201,11 +204,16 @@ An object record holds one reading of a field. When canonical facts state the fi
 condition sets, the reading without conditions is exported. Without one, no reading is. Each reading
 left out is `unrepresentable`, reason `a record holds one condition set of a field`. An object that
 took over the identity attributes or identifiers of a merged object exports the ones journaled last.
+A field and an identity attribute stand in the record of the class that they belong to
+(`kn.interchange.export.classes`).
 
 An unknown field is `unrepresentable`, reason `field is not in the interchange catalog`, with no
 field ID. A known field on the wrong class uses reason `field does not belong to this class` and
 includes the field ID. A class outside the catalog is `unrepresentable`, reason
-`class is not in the interchange catalog`.
+`class is not in the interchange catalog`. So is a class of an object that has no complete blocking
+key yet, for example one that a review added, reason
+`the object has no complete identity attributes of this class`. The other classes of the object are
+exported.
 
 Text output for an export is `Interchange package <run-id>: <records> records, <excluded> excluded.`
 Validation text is `Interchange package <version>: <records> records, <files> files.` JSON status
@@ -318,8 +326,8 @@ hint `list each package file once`. Each listed file must match its SHA-256, con
 and hold exactly `count` lines (`count the records`). A final line without a newline is accepted.
 Each line and the manifest are strict UTF-8 JSON objects: duplicate keys, NUL and nesting deeper
 than 32 are refused. An object KN ID may appear once in a package, with hint
-`list each object once`. Observations of one subject may repeat. Two of them with the same
-conditions are fetches of one record, so different values of one field at one fetch time, or
+`list each object once for each class`. Observations of one subject may repeat. Two of them with the
+same conditions are fetches of one record, so different values of one field at one fetch time, or
 different missing reasons without a value, are refused with rule `conflict` and hint
 `state one value or missing reason of a field at one fetch time`. One value with two validity
 intervals is such a conflict.
@@ -564,7 +572,7 @@ only when the operation has none, so a second reader returns the first receipt. 
 write. A plan version covers one change of one counterpart object, so the same change on two
 objects or two resources is two plans, each with its own approval.
 
-A reviewed merge, split or reclassification moves the bindings of the object with the change itself;
+A reviewed merge, split or reclassification settles the bindings of the object with the change itself;
 see [identity changes](inventree-exchange.md#identity-changes). `bind` refuses a second active
 counterpart object, or a second active subject with the same KN ID, counterpart, resource and
 series. An identical re-bind appends nothing.

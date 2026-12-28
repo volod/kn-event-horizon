@@ -1,6 +1,6 @@
 {
   "as_of": "2026-01-15T12:00:00Z",
-  "contract_digest": "6df28c1232ad67a3400d1da92858c62443bc15d82daebd31162dff07a26df4bf",
+  "contract_digest": "6cfd06b865b6ff9edeede1c99bcd50723b031601b8fb62f8d501094b17c97373",
   "contract_version": "0.1.0",
   "counts": {
     "files": 1,
@@ -26,7 +26,7 @@
       "count": 1,
       "media_type": "application/x-ndjson",
       "path": "classes/object-manufacturer-part.jsonl",
-      "sha256": "d96ff6bd512dd5ba93247ab98d2001df6691fbc214ecc4998a6422898112285a"
+      "sha256": "772d680895e46b27800dd4fb31e1a38b65b066bbd0172da182f99b193d14e39b"
     }
   ],
   "generator_digest": "cded2807f8c379dff77eb53b3fb8f613e4a1dccce309842201a8502395878c53",

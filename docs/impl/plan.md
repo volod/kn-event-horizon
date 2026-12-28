@@ -38,41 +38,6 @@ archive.
 
 ### Identity changes and exchange scope -- `identity-effects`
 
-#### object-entity-classes
-
-An object can have only one entity class, so a record that states another one gives a second object,
-a review or a record that stays out.
-
-- Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
-- Agent status: CLEAR
-- Dependencies: The owner decided it in
-  [record 0182](records/0182-adhoc-object-classes-and-classifications.md). Observed: `identity.objects`
-  holds one `entity_class`, and a reclassification retires the object and mints a successor. A record
-  of a mismatched class goes to review, or stays out as `object_reclassified` with an `identity_drift`
-  item.
-- User-visible outcome: One object has every class that its sources state, under one KN ID, and a later
-  record of a reclassified object loads.
-- Scope boundary: The entity class, routing and reclassification rules of the
-  [specification](../design/spec.md#object-identity): the one-to-many relation, the rules for merge,
-  split and bindings, and disjoint classes. Remove the successor of a reclassification, the
-  `reclassified` route, `object_reclassified` and the queue item of `kn.review.left_out`. Records of
-  retired objects still stay out. Classifications belong to `object-classifications`.
-- Data and artifact paths: `src/kn/contracts/resources/identity/`, `src/kn/identity/`,
-  `src/kn/engine/`, `src/kn/review/`, `src/kn/semantic/`, `src/kn/interchange/`,
-  `contracts/interchange/`, `tests/identity/`, `tests/engine/`, `tests/integration/`.
-- Execution path: Add the failing cases first: a record of a second class with a shared identifier, and
-  one after a reclassification. Then change the event and the table, the matcher, the effects of a
-  change, and the readers of the one class. Rebuild the local data after the owner confirms it.
-- Acceptance gates: One object gets three classes from three sources in every order of arrival, with
-  equal results. A record that states an ended class loads without a review, for an ordinary source
-  and for InvenTree. A scored match never links across classes. A record of a disjoint class goes to
-  review, and a merge of disjoint classes is refused. A merge keeps the classes of both objects, and
-  a split gives each successor those of its links. Each class has its own binding, and closes only
-  that one when it ends. The effects table has a passing cell for each entry. A class from a new
-  ontology row loads without a code change. A rebuild gives the same objects, classes, claims, facts
-  and journal. `make ci`, `make ci-local` and `make test-inventree` pass.
-- Documentation target: [Object identity](current/object-identity.md).
-
 #### identity-effects-implementation-audit
 
 Every domain pipeline writes facts through these identity rules, so an effect that is missing here
@@ -80,7 +45,6 @@ damages data in all of them.
 
 - Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
 - Agent status: CLEAR
-- Requires: `object-entity-classes`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Identity changes are safe on every path in use, and every finding has a
@@ -846,7 +810,8 @@ publisher or a finance company.
 - Scope boundary: The [classification rule](../design/spec.md#object-identity): entity tags are the one
   relation from an object to any number of classifications, for all domains. One open role scheme
   replaces both fixed lists, and the two role tables are removed. Sources, curated files and the
-  InvenTree import write the tags. The entity classes belong to `object-entity-classes`.
+  InvenTree import write the tags. The [entity classes](current/object-identity.md#entity-classes) are
+  available.
 - Data and artifact paths: `src/kn/supply/objects.py`, `src/kn/semantic/`, `src/kn/engine/`,
   `src/kn/domains/space/`, `src/kn/contracts/resources/`, `contracts/interchange/`,
   `interchange/inventree/profiles/`, `tests/supply/`, `tests/integration/`.

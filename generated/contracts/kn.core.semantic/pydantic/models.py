@@ -82,6 +82,11 @@ class ConditionValues(_kn_pydantic.BaseModel):
     value: _kn_builtins.str = _kn_pydantic.Field(alias='value', description='Exact original condition value', json_schema_extra={'x-kn': {'fieldId': 'semantic.condition_values.value'}})
     unit: _kn_builtins.str | None = _kn_pydantic.Field(default=None, alias='unit', description='Original unit identifier', json_schema_extra={'x-kn': {'fieldId': 'semantic.condition_values.unit', 'key': {'role': 'logical_id'}}})
 
+class DisjointClasses(_kn_pydantic.BaseModel):
+    model_config = _kn_pydantic.ConfigDict(extra='forbid', strict=True)
+    class_id: _kn_builtins.str = _kn_pydantic.Field(alias='class_id', description='The class of the pair that sorts first', json_schema_extra={'x-kn': {'fieldId': 'semantic.disjoint_classes.class_id', 'foreignKey': {'fields': ['class_id'], 'table': 'entity_classes', 'targetFields': ['id']}, 'key': {'role': 'logical_id'}}})
+    other_id: _kn_builtins.str = _kn_pydantic.Field(alias='other_id', description='The class of the pair that sorts last', json_schema_extra={'x-kn': {'fieldId': 'semantic.disjoint_classes.other_id', 'foreignKey': {'fields': ['other_id'], 'table': 'entity_classes', 'targetFields': ['id']}, 'key': {'role': 'logical_id'}}})
+
 class EntityClasses(_kn_pydantic.BaseModel):
     model_config = _kn_pydantic.ConfigDict(extra='forbid', strict=True)
     id: _kn_builtins.str = _kn_pydantic.Field(alias='id', description='Stable qualified identifier', json_schema_extra={'x-kn': {'fieldId': 'semantic.entity_classes.id', 'foreignKey': {'fields': ['id'], 'table': 'terms', 'targetFields': ['id']}, 'key': {'role': 'logical_id'}}})

@@ -10,7 +10,7 @@ from kn.contracts.registry import registered_contracts
 from kn.evidence.read import lookup
 from kn.evidence.store import evidence_tables
 from kn.identity.events import Event
-from kn.identity.model import Merge, Reclassify, Split
+from kn.identity.model import Merge, Reclassify, Split, Unlink
 from kn.identity.state import State
 from kn.review.fact_scope import family
 from kn.review.facts import refresh_from
@@ -19,16 +19,14 @@ from kn.review.facts import refresh_from
 def moved(events: Iterable[Event]) -> frozenset[str]:
     """The objects whose claims these events give to other objects."""
     return frozenset(
-        payload.kn_id
-        for event in events
-        if isinstance(payload := event.payload, Merge | Split | Reclassify)
+        payload.kn_id for event in events if isinstance(payload := event.payload, Merge | Split)
     )
 
 
 def settle_facts(connection: Connection, state: State, events: Iterable[Event]) -> None:
     """Select again every fact of the moved objects, and every fact that names one as its value.
 
-    Retirement and restoration move no claim, so they change no fact.
+    A retirement, a restoration and a reclassification move no claim, so they change no fact.
     """
     objects = moved(events)
     if not objects:
@@ -44,7 +42,8 @@ def settle_facts(connection: Connection, state: State, events: Iterable[Event]) 
 def settle(connection: Connection, data_dir: Path, state: State, events: Iterable[Event]) -> None:
     """Settle the facts and the exchange bindings that the projected events moved."""
     found = tuple(events)
-    if not moved(found):
+    # An object that loses a class also loses the bindings of the class.
+    if not any(isinstance(item.payload, Merge | Split | Reclassify | Unlink) for item in found):
         return
     from kn.interchange.inventree.moves import settle_bindings
 

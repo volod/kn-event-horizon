@@ -21,6 +21,7 @@ from tests.interchange.builders import (
     PART,
     attribute,
     examples,
+    held,
     not_stated,
     stated,
 )
@@ -33,6 +34,7 @@ from tests.supply.fixtures import PART as SUPPLY_PART
 def _part(contract: InterchangeContract) -> dict[str, object]:
     return {
         "class": "core.manufacturer_part",
+        "classes": [held("core.manufacturer_part")],
         "contract_version": CONTRACT_VERSION,
         "fields": [
             stated("part.mpn", "added", value="LM358DR"),

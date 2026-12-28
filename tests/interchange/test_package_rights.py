@@ -7,7 +7,7 @@ from kn.interchange.export.package import source_counts
 from kn.interchange.load import load
 from kn.quality.project_root import discover_project_root
 from tests.books.export_rights import BookCase, Exported, check_export
-from tests.interchange.builders import ORG, provenance
+from tests.interchange.builders import ORG, held, provenance
 
 _AS_OF = "2026-06-15T00:00:00Z"
 
@@ -34,6 +34,7 @@ def _books(cases: tuple[BookCase, ...] | list[BookCase]) -> Snapshot:
             ObjectSnapshot(
                 kn_id=f"kn:019b76da-a800-7000-8000-0000000000c{index}",
                 class_id="core.manufacturer_part",
+                classes=(held("core.manufacturer_part"),),
                 state="active",
                 attributes=(
                     {

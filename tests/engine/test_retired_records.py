@@ -12,8 +12,8 @@ from kn.engine import snapshot as snapshot_runner
 from kn.evidence.store import evidence_tables
 from kn.identity import lifecycle
 from kn.identity.journal import Journal
-from kn.identity.lifecycle_reviews import Change, Reclassification, ReviewDetails
-from kn.identity.model import Restore, Retire, SourceKey
+from kn.identity.lifecycle_reviews import Change, ReviewDetails
+from kn.identity.model import Reclassify, Restore, Retire, SourceKey
 from tests.engine.conftest import SOURCE, ProfileFile, Reply, Site, build_database
 from tests.engine.test_mapped_run import configure
 from tests.engine.test_snapshot import interrupt_run, invoke, rows
@@ -62,6 +62,9 @@ class Runs:
     def owner(self, key: str = "sat-1") -> str:
         state = Journal(self.data).state()
         return state.links(SourceKey(source=SOURCE, key=key))[-1].kn_id
+
+    def classes(self, kn_id: str) -> tuple[str, ...]:
+        return Journal(self.data).state().classes.of(kn_id)
 
     def names(self) -> list[tuple[str, str]]:
         claims = rows(self.engine, evidence_tables()["claims"], "claim_key")
@@ -216,28 +219,19 @@ def _stop_before_claims(*given: Any, **options: Any) -> None:
         loader.load_records(*given, **options)
 
 
-def test_a_record_of_another_class_than_its_object_is_left_out_until_they_agree(
-    runs: Runs,
-) -> None:
+def test_a_record_that_states_an_ended_class_loads_and_gives_it_back(runs: Runs) -> None:
     runs.states(FIRST, SECOND)
     runs.fetch()
     first = runs.owner()
-    anchor = SourceKey(source="fixture:class", key="1")
-    runs.change(Reclassification(kn_id=first, entity_class="fixture.operator", anchor=anchor))
+    runs.change(Reclassify(kn_id=first, added="fixture.operator", ended="fixture.record"))
+    assert (first, "Sich-1") in runs.names(), "a reclassification moves no fact"
+    runs.rebuilds_alike()
+    assert runs.fetch()["status"] == "not_modified"
+    assert runs.classes(first) == ("fixture.operator",)
     runs.states({**FIRST, "name": "Sich-1M"}, {**SECOND, "name": "Sich-2M"})
     result = runs.fetch()
-    assert (result["status"], result["error_code"]) == ("partial", None)
-    assert result["quality"]["rules"] == {"object_reclassified": 1}
-    assert "Sich-1M" not in {name for _, name in runs.names()}
-    assert runs.fetch()["status"] == "not_modified"
-    runs.rebuilds_alike()
-
-    back = Reclassification(
-        kn_id=runs.owner(),
-        entity_class="fixture.record",
-        anchor=SourceKey(source="fixture:class", key="2"),
-    )
-    runs.change(back)
-    assert runs.fetch()["status"] == "success"
-    assert (runs.owner(), "Sich-1M") in runs.names()
+    assert (result["status"], result["error_code"]) == ("success", None)
+    assert runs.owner() == first
+    assert (first, "Sich-1M") in runs.names()
+    assert runs.classes(first) == ("fixture.operator", "fixture.record")
     runs.rebuilds_alike()

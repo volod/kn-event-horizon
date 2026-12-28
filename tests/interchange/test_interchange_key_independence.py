@@ -22,7 +22,7 @@ from kn.interchange.errors import InterchangeError
 from kn.interchange.export.model import ObjectSnapshot, Reading, Snapshot
 from kn.interchange.export.observations import Statement, collect_observations, wire_conditions
 from kn.interchange.export.package import build_package, verify_bytes
-from kn.interchange.export.query import _fact, assemble
+from kn.interchange.export.query import _fact
 from kn.interchange.export.select import UNKNOWN_FIELD, select
 from kn.interchange.export.ties import CONDITION_SETS, DISPUTED, latest
 from kn.interchange.inventree.export.store import load_plan, save_plan
@@ -31,7 +31,7 @@ from kn.interchange.model import CONTRACT_VERSION
 from kn.interchange.package_ties import refuse_ties
 from kn.quality.project_root import discover_project_root
 from kn.review import model
-from tests.interchange.builders import OFFER, ORG, OTHER_PART, PART, SUCCESSOR
+from tests.interchange.builders import OFFER, ORG, OTHER_PART, PART, SUCCESSOR, assemble_rows, held
 from tests.interchange.inventree.test_write_export import _binding, _plan
 from tests.interchange.sealing import read_records, seal_package
 from tests.key_schemes import SCHEMES, keys_from
@@ -46,10 +46,10 @@ PRICE = "price.unit_price"
 STOCK = "stock.quantity"
 RECORD = SourceKey(source="fixture", key="record")
 _CLASSES = {
-    OFFER: "core.supplier_offer",
-    PART: "core.manufacturer_part",
-    OTHER_PART: "core.manufacturer_part",
-    SUCCESSOR: "core.manufacturer_part",
+    OFFER: ("core.supplier_offer",),
+    PART: ("core.manufacturer_part",),
+    OTHER_PART: ("core.manufacturer_part",),
+    SUCCESSOR: ("core.manufacturer_part",),
 }
 
 type Stated = tuple[str, str, object, str]
@@ -221,15 +221,9 @@ def test_a_survivor_exports_the_identity_attribute_journaled_last(scheme: str) -
         state = replay(tuple(history))
         projected = rows(state)
         # The database returns these tables in the order of their primary keys.
-        snapshot = assemble(
-            projected["objects"],
-            projected["redirects"],
-            sorted(projected["identifiers"], key=lambda row: str(row["identifier_id"])),
-            sorted(projected["attributes"], key=lambda row: str(row["attribute_id"])),
-            projected["lifecycle_events"],
-            (),
-            as_of=AS_OF,
-        )
+        for table, key in (("identifiers", "identifier_id"), ("attributes", "attribute_id")):
+            projected[table] = sorted(projected[table], key=lambda row: str(row[key]))
+        snapshot = assemble_rows(projected, as_of=AS_OF)
     found = next(item for item in snapshot.objects if item.kn_id == ORG)
     assert [item["normalized"] for item in found.attributes] == ["Newer"]
     assert [item["valid_from"] for item in found.identifiers] == ["2026-01-02T00:00:00Z"]
@@ -237,11 +231,11 @@ def test_a_survivor_exports_the_identity_attribute_journaled_last(scheme: str) -
 
 def _part(readings: dict[str, tuple[str, dict[str, Any] | None]]) -> Snapshot:
     """A part whose weight readings arrive in the order of their fact keys."""
-    held = [
+    found = [
         _reading(name, "physical.weight", value, LATE, conditions=conditions, unit="kg")
         for name, (value, conditions) in readings.items()
     ]
-    held.sort(key=lambda item: model.digest(["fact", item.conditions]))
+    found.sort(key=lambda item: model.digest(["fact", item.conditions]))
     attributes = tuple(
         {"field_id": field_id, "normalizer": normalizer, "normalized": value, "original": value}
         for field_id, normalizer, value in (
@@ -250,7 +244,12 @@ def _part(readings: dict[str, tuple[str, dict[str, Any] | None]]) -> Snapshot:
         )
     )
     part = ObjectSnapshot(
-        PART, "core.manufacturer_part", "active", attributes=attributes, readings=tuple(held)
+        PART,
+        "core.manufacturer_part",
+        "active",
+        attributes=attributes,
+        readings=tuple(found),
+        classes=(held("core.manufacturer_part"),),
     )
     return Snapshot(AS_OF, (part,))
 

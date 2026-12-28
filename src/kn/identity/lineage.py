@@ -1,6 +1,6 @@
 """Read-only lineage of an object or field: identity history, records, claims and the fact.
 
-A lookup by a merged, split or reclassified ID shows the lineage of its terminal successors. The
+A lookup by a merged or split ID shows the lineage of its terminal successors. The
 view covers those successors and every object that redirects to them, so a merged ID shows its
 survivor's lineage with the merge event. A claim about a split object belongs to the successor
 that now holds its source record. Identity rows carry no rights statement, so an audience that
@@ -18,7 +18,7 @@ from kn.identity.events import Event
 from kn.identity.issuers import identifier_key
 from kn.identity.lineage_records import records
 from kn.identity.model import Attribute, Identifier, Link, Match, uuid7
-from kn.identity.queries import participants
+from kn.identity.queries import class_rows, participants
 from kn.identity.state import Holding, State
 from kn.keys.forms import KeyFormError
 from kn.keys.typed import KN_ID_FORM
@@ -178,7 +178,7 @@ def _object(state: State, kn_id: str) -> dict[str, Any]:
     item = state.objects[kn_id]
     return {
         "kn_id": kn_id,
-        "entity_class": item.entity_class,
+        "entity_classes": class_rows(state, kn_id),
         "state": item.state,
         "anchor": {**item.anchor.model_dump(mode="json"), "record_id": item.anchor.record_id},
         "mint_event": item.mint_event,

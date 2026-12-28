@@ -8,11 +8,22 @@ import pytest
 
 from kn.identity.events import Event, event
 from kn.identity.journal import Journal as IdentityJournal
-from kn.identity.model import Assignment, Link, Merge, Mint, Payload, Retire, SourceKey, Split
+from kn.identity.model import (
+    Assignment,
+    ClassStated,
+    Link,
+    Merge,
+    Mint,
+    Payload,
+    Reclassify,
+    Retire,
+    SourceKey,
+    Split,
+)
 from kn.identity.state import State, replay
-from kn.interchange.inventree.export.current import OVERTAKEN, CurrentPlan, current
+from kn.interchange.inventree.export.current import OVERTAKEN, CurrentPlan, current, with_classes
 from kn.interchange.inventree.export.errors import ExportError
-from kn.interchange.inventree.export.model import WAITING, ExportPlan
+from kn.interchange.inventree.export.model import WAITING, ExportPlan, plan_from_document
 from kn.interchange.inventree.export.profile import ExportProfile
 from kn.interchange.inventree.export.shapes import Remote
 from kn.interchange.inventree.moves import open_moves, settle_bindings, waiting
@@ -36,13 +47,14 @@ from tests.interchange.ledger_fixture import RECORDED, kn
 
 ORG, PART, OFFER = "core.organization", "core.manufacturer_part", "core.supplier_offer"
 CLASSES = {"b1": ORG, "b2": PART, "b3": OFFER, "b4": ORG, "b5": ORG}
+FAMILY, MODEL = "core.product_family", "core.product_model"
 SERIES = "rating.a"
 
 
 def _chain(payloads: Iterable[Payload]) -> list[Event]:
     found: list[Event] = []
     for payload in payloads:
-        lifecycle = isinstance(payload, Merge | Retire | Split)
+        lifecycle = isinstance(payload, Merge | Retire | Split | Reclassify)
         found.append(
             event(
                 payload,
@@ -180,11 +192,20 @@ def _journal(data: Path, *changes: Payload) -> None:
         journal.append(value)
 
 
-@pytest.mark.parametrize("change", [_merge("b1", "b4"), Retire(kn_id=kn("b1"))])
+@pytest.mark.parametrize(
+    "change",
+    [
+        _merge("b1", "b4"),
+        Retire(kn_id=kn("b1")),
+        Reclassify(kn_id=kn("b1"), added=FAMILY),
+        Reclassify(kn_id=kn("b1"), added=FAMILY, ended=ORG),
+    ],
+)
 def test_an_apply_refuses_a_plan_that_a_change_has_overtaken(
     tmp_path: Path, change: Payload
 ) -> None:
-    plan = _company_plan("Seller")
+    plan = with_classes(_company_plan("Seller"), _offer_snapshot())
+    assert plan_from_document(plan.document()) == plan
     _journal(tmp_path)
     CurrentPlan(plan, tmp_path)()
     _journal(tmp_path, change)
@@ -233,6 +254,63 @@ def test_a_new_binding_of_a_counterpart_object_keeps_the_ended_one(tmp_path: Pat
     _apply(tmp_path, replace(plan, objects=(found,)), Memory())
     rows = fold(Journal(tmp_path, INSTANCE).read()).bindings
     assert [(row.kn_id, row.binding_version) for row in rows] == [(kn("b4"), "1"), (kn("b1"), "2")]
+
+
+def _stated(name: str, *classes: str) -> list[Payload]:
+    """More classes of an object, each stated by a linked record of its own."""
+    found: list[Payload] = []
+    for class_id in classes:
+        record = SourceKey(source="fixture:x", key=name + class_id)
+        found += [
+            Link(record=record, kn_id=kn(name), method="existing_link"),
+            ClassStated(kn_id=kn(name), entity_class=class_id, record=record),
+        ]
+    return found
+
+
+def test_only_the_binding_of_an_ended_class_closes(tmp_path: Path) -> None:
+    """The object is a part and an offer. Its rating belongs to the part, its price to the offer."""
+    price = replace(
+        _binding("supplier_price_break", "core.price_observation", kn("b2"), "5"), series=SERIES
+    )
+    rows = [
+        _binding("manufacturer_part", PART, kn("b2"), "9"),
+        _binding("part", PART, kn("b2"), "3"),
+        _binding("supplier_part", OFFER, kn("b2"), "4"),
+        price,
+    ]
+    both = _stated("b2", OFFER)
+    kept = [("supplier_part", "4", "b2", "1"), ("supplier_price_break", "5", "b2", "1")]
+    state = replay(_events(*both, Reclassify(kn_id=kn("b2"), ended=PART)))
+    assert _settled(tmp_path, state, rows) == kept
+    ledger = fold(Journal(tmp_path, INSTANCE).read())
+    assert [(row.kind, row.resource) for row in open_moves(ledger)] == [
+        ("review", "manufacturer_part"),
+        ("review", "part"),
+    ]
+    assert waiting(ledger, state) == {kn("b2")}
+
+
+def test_the_parameters_of_an_ended_class_close_with_one_conflict(tmp_path: Path) -> None:
+    state = replay(_events(Reclassify(kn_id=kn("b1"), added=MODEL, ended=ORG)))
+    assert _settled(tmp_path, state, [_company("b1", "9"), _rating("b1", "7")]) == []
+    ledger = fold(Journal(tmp_path, INSTANCE).read())
+    assert [row.resource for row in open_moves(ledger)] == ["company"]
+
+
+def test_the_parameters_of_a_split_object_follow_its_binding(tmp_path: Path) -> None:
+    record = SourceKey(source=f"fixture:{INSTANCE}", key="company:9")
+    link = Link(record=record, kn_id=kn("b1"), method="minted")
+    held = _events(link)[-1].event_id
+    split = Split(
+        kn_id=kn("b1"),
+        successors=(kn("b4"), kn("b5")),
+        assignments=(Assignment(item_id=held, successor=kn("b5")),),
+    )
+    state = replay(_events(link, split))
+    found = _settled(tmp_path, state, [_company("b1", "9"), _rating("b1", "7")])
+    assert found == [("company", "9", "b5", "2"), ("parameter", "7", "b5", "2")]
+    assert open_moves(fold(Journal(tmp_path, INSTANCE).read())) == ()
 
 
 def test_a_split_reads_only_the_record_of_its_own_instance(tmp_path: Path) -> None:

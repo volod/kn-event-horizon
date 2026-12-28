@@ -3407,6 +3407,43 @@
       ],
       "type": "object"
     },
+    "object_class": {
+      "additionalProperties": false,
+      "description": "One validity interval of an entity class of the object.",
+      "properties": {
+        "class": {
+          "description": "Entity class. An object can have classes that this contract does not list.",
+          "pattern": "^[a-z][a-z0-9_]*(\\.[A-Za-z0-9_-]+)+$",
+          "type": "string",
+          "x-kn-field-id": "interchange.object_class.class"
+        },
+        "valid_from": {
+          "description": "Start of the validity.",
+          "format": "date-time",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+          "type": "string",
+          "x-kn-field-id": "interchange.object_class.valid_from"
+        },
+        "valid_to": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-kn-field-id": "interchange.object_class.valid_to"
+        }
+      },
+      "required": [
+        "class",
+        "valid_from",
+        "valid_to"
+      ],
+      "type": "object"
+    },
     "provenance": {
       "additionalProperties": false,
       "description": "The claim that states one field, by its producer instance, key and record version.",
@@ -3694,7 +3731,7 @@
   ],
   "title": "loss_report",
   "type": "object",
-  "x-kn-contract-digest": "6df28c1232ad67a3400d1da92858c62443bc15d82daebd31162dff07a26df4bf",
+  "x-kn-contract-digest": "6cfd06b865b6ff9edeede1c99bcd50723b031601b8fb62f8d501094b17c97373",
   "x-kn-contract-id": "kn.interchange",
   "x-kn-contract-version": "0.1.0"
 }

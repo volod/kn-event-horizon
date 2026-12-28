@@ -33,7 +33,7 @@ def validate_terms(data: Snapshot) -> None:
         if (
             not NAMESPACE_CODE.fullmatch(row["domain"])
             or not NAMESPACE_CODE.fullmatch(row["code"])
-            or row["id"] != row["domain"] + "." + row["code"]
+            or row["id"] not in _namespace_ids(row)
         ):
             refuse(("namespaces", index), "identifier", "qualify namespace codes by domain")
     datasets = {kind: indexed(data, dataset) for kind, dataset in DATASETS.items()}
@@ -42,6 +42,12 @@ def validate_terms(data: Snapshot) -> None:
     acyclic(indexed(data, "entity_classes"), "parent_id", "entity_classes")
     _labels(data)
     validate_text(data)
+
+
+def _namespace_ids(row: Row) -> set[str]:
+    """A namespace qualifies its code by its domain. The one of a whole domain is the domain."""
+    named = {row["domain"]} if row["code"] == row["domain"] else set()
+    return {row["domain"] + "." + row["code"], *named}
 
 
 def _term_kinds(data: Snapshot, datasets: dict[str, dict[str, Row]]) -> None:

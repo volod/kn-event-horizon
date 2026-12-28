@@ -12,6 +12,7 @@ EXPECTED_PHYSICAL = {
     "validity": "definition",
     "verification": "definition",
     "lifecycle": "definition",
+    "object_class": "definition",
     "field": "definition",
     "rights": "definition",
     "file_entry": "definition",

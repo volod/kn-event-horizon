@@ -127,28 +127,18 @@ def _merge_and_split(journal: Journal, caplog: pytest.LogCaptureFixture) -> tupl
 
 
 def _retire_and_restore(journal: Journal, caplog: pytest.LogCaptureFixture) -> tuple[dict, ...]:
-    reclassified = _run_cli(
-        caplog,
-        "reclassify",
-        E,
-        "core.manufacturer",
-        "--anchor-source",
-        "fixture:reclassification",
-        "--anchor-key",
-        "001",
-    )
-    successor = reclassified["event"]["payload"]["successor"]["kn_id"]
-    assert journal.state().resolve(E) == (successor,)
-    retire = _run_cli(caplog, "retire", successor)
-    restore = _run_cli(caplog, "restore", successor)
-    assert journal.state().owned(successor) == {}
-    assert journal.state().objects[successor].state == "active"
-
-    _refuse_cross_class(journal, caplog, successor)
+    added, ended = "core.product_model", "core.organization"
+    reclassified = _run_cli(caplog, "reclassify", E, "--add", added, "--end", ended)
+    assert journal.state().classes.of(E) == (added,)
+    assert journal.state().resolve(E) == (E,)
+    retire = _run_cli(caplog, "retire", E)
+    restore = _run_cli(caplog, "restore", E)
+    assert journal.state().objects[E].state == "active"
+    _refuse_disjoint_classes(journal, caplog)
     return reclassified, retire, restore
 
 
-def _refuse_cross_class(journal: Journal, caplog: pytest.LogCaptureFixture, successor: str) -> None:
+def _refuse_disjoint_classes(journal: Journal, caplog: pytest.LogCaptureFixture) -> None:
     count = len(journal.read())
     assert (
         cli.main(
@@ -157,13 +147,13 @@ def _refuse_cross_class(journal: Journal, caplog: pytest.LogCaptureFixture, succ
                 "identity",
                 "merge",
                 D,
-                successor,
+                E,
                 "--request-id",
-                "different-classes",
+                "disjoint-classes",
                 "--performed-at",
                 NOW.isoformat(),
                 "--reason",
-                "Attempt cross-class merge",
+                "Attempt a merge of disjoint classes",
                 "--evidence",
                 "archive:review",
             ]

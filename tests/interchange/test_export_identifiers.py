@@ -8,8 +8,7 @@ from kn.identity.model import Attribute, Identifier, Merge, Mint, Payload, Sourc
 from kn.identity.projection import rows
 from kn.identity.state import replay
 from kn.interchange.export.model import Snapshot
-from kn.interchange.export.query import assemble
-from tests.interchange.builders import FAMILY, ORG, OTHER_PART, PART, SUCCESSOR
+from tests.interchange.builders import FAMILY, ORG, OTHER_PART, PART, SUCCESSOR, assemble_rows
 
 START = datetime(2026, 1, 1, tzinfo=UTC)
 MERGED = datetime(2026, 3, 1, tzinfo=UTC)
@@ -72,8 +71,7 @@ def _snapshot(*payloads: Payload) -> Snapshot:
             )
         )
     held = rows(replay(events))
-    tables = [held[name] for name in ("objects", "redirects", "identifiers", "attributes")]
-    return assemble(*tables, held["lifecycle_events"], [], as_of=AS_OF)
+    return assemble_rows(held, as_of=AS_OF)
 
 
 def _stated(snapshot: Snapshot, kn_id: str) -> dict[str, tuple[str, str, str | None]]:

@@ -24,10 +24,18 @@ from kn.interchange.export.package import (
     verify_bytes,
     verify_package,
 )
-from kn.interchange.export.query import assemble
 from kn.interchange.load import load
 from kn.quality.project_root import discover_project_root
-from tests.interchange.builders import DIGEST, FAMILY, ORG, PART, SUCCESSOR, provenance, stamp
+from tests.interchange.builders import (
+    DIGEST,
+    FAMILY,
+    ORG,
+    PART,
+    SUCCESSOR,
+    assemble_rows,
+    provenance,
+    stamp,
+)
 
 EARLY = datetime(2026, 1, 1, tzinfo=UTC)
 LATE = datetime(2026, 6, 1, tzinfo=UTC)
@@ -185,14 +193,8 @@ def test_validate_refuses_a_partial_or_tampered_package(tmp_path: Path) -> None:
 def _snapshot() -> Snapshot:
     state = replay(_history())
     projected = rows(state)
-    contract_snapshot = assemble(
-        projected["objects"],
-        projected["redirects"],
-        projected["identifiers"],
-        projected["attributes"],
-        projected["lifecycle_events"],
-        [(PART, reading) for reading in _readings()],
-        as_of=AS_OF,
+    contract_snapshot = assemble_rows(
+        projected, [(PART, reading) for reading in _readings()], as_of=AS_OF
     )
     part = next(item for item in contract_snapshot.objects if item.kn_id == PART)
     assert part.state == "retired"

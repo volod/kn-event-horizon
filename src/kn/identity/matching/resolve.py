@@ -4,16 +4,17 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
 from kn.contracts.model import canonical
+from kn.identity.disjoint import excluded
 from kn.identity.matching.comparators import AGREEING_OUTCOMES, DISAGREE
 from kn.identity.matching.drift import guard
-from kn.identity.matching.former import left_out, record_owners, takers
+from kn.identity.matching.former import all_retired, record_owners, takers
 from kn.identity.matching.observe import Observation
 from kn.identity.matching.registry import (
     anchor,
     authoritative_targets,
     blocked_owners,
     current_attributes,
-    is_active,
+    is_comparable,
     surviving,
 )
 from kn.identity.matching.scoring import Value, blocks, prepare, score, shortcut
@@ -42,18 +43,16 @@ def _rank(candidates: list[Candidate]) -> tuple[Candidate, ...]:
 
 
 def _exact(state: State, incoming: Observation, entity_class: str) -> Decision | None:
-    authority, occupied = authoritative_targets(
-        state, incoming.authoritative, entity_class, incoming.observed_at
-    )
+    """The object of an identifier or a link. The record can state a class that it lacks."""
+    authority, occupied = authoritative_targets(state, incoming.authoritative, incoming.observed_at)
     hits = {
         kn_id: shortcut(kn_id, "authoritative_key", tuple(canonical(key.parts) for key in keys))
         for kn_id, keys in authority.items()
     }
     owners = record_owners(state, incoming.record)
-    reason = left_out(state, owners, entity_class)
-    if reason is not None and not hits:
-        return Decision(reason, "left_out")
-    held = takers(state, incoming.record, entity_class)
+    if not hits and all_retired(state, owners):
+        return Decision("retired", "left_out")
+    held = takers(state, incoming.record)
     source_key = (canonical(incoming.record.model_dump(mode="json")),)
     for owner in held:
         hits.setdefault(owner, shortcut(owner, "existing_link", source_key))
@@ -61,13 +60,20 @@ def _exact(state: State, incoming: Observation, entity_class: str) -> Decision |
     if occupied or len(hits) > 1 or (linked and not held):
         return Decision("conflict", "review", _rank(list(hits.values())))
     if hits:
-        (candidate,) = hits.values()
-        route: MatchRoute = "authoritative_key" if candidate.kn_id in authority else "existing_link"
-        return Decision(route, "link", (candidate,), candidate.kn_id)
+        ((kn_id, candidate),) = hits.items()
+        route: MatchRoute = "authoritative_key" if kn_id in authority else "existing_link"
+        return _only(state, candidate, route, entity_class)
     if owners or anchor(state, incoming.record) is not None:
         # The record has an object that cannot take it, or it anchored one and a person unlinked it.
         return Decision("conflict", "review")
     return None
+
+
+def _only(state: State, candidate: Candidate, route: MatchRoute, entity_class: str) -> Decision:
+    """The one object of a record takes it, unless the classes of the two are disjoint."""
+    if excluded(state, candidate.kn_id, entity_class):
+        return Decision("conflict", "review", (candidate,))
+    return Decision(route, "link", (candidate,), candidate.kn_id)
 
 
 def can_link(profile: Profile, ranked: tuple[Candidate, ...]) -> bool:
@@ -135,7 +141,7 @@ def _aliases(state: State, incoming: Observation, entity_class: str) -> set[str]
         successor
         for key in known
         for successor in state.resolve(key)
-        if is_active(state, entity_class, successor)
+        if is_comparable(state, entity_class, successor)
     }
 
 
@@ -195,7 +201,6 @@ def resolve(state: State, profile: Profile, incoming: Observation) -> Match:
         profile_version=profile.version,
         decision=result.decision,
         selected=result.selected,
-        stated_class=profile.entity_class if result.decision == "left_out" else None,
         candidates=result.candidates,
         trace=MatchTrace(
             route=result.route,

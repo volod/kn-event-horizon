@@ -3,11 +3,13 @@
 The binding of a merged object goes to the survivor. When the survivor is bound to another object of
 the same resource, the earlier binding ends and one conflict stays open until the owner removes one
 of the two in InvenTree. A binding that no successor can take is closed, with a conflict that the
-next import settles. The moves follow from the identity state and the ledger alone, so repeating
-them after an interruption appends only what is missing.
+next import settles, and so is the binding of a class that its object no longer has. The moves follow
+from the identity state and the ledger alone, so repeating them after an interruption appends only
+what is missing.
 """
 
 import json
+from collections import defaultdict
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field, replace
 from datetime import datetime
@@ -19,8 +21,11 @@ from kn.identity.state import State
 from kn.interchange.inventree.imports.scope import SHARED
 from kn.interchange.ledger.model import OBJECT_FIELD, Binding, Conflict, LedgerRows
 from kn.interchange.ledger.refs import next_version
+from kn.interchange.load import load
+from kn.interchange.model import InterchangeContract
 from kn.interchange.sync.fold import fold
 from kn.interchange.sync.journal import Event, exchange_journals
+from kn.quality.project_root import discover_project_root
 
 MERGED = "merged"
 SPLIT = "split"
@@ -52,9 +57,10 @@ def waiting(rows: LedgerRows, state: State) -> frozenset[str]:
 def settle_bindings(data_dir: Path, state: State) -> int:
     """Append the moves that each counterpart ledger still lacks, and return their number."""
     added = 0
+    contract = load(discover_project_root())
     for journal in exchange_journals(data_dir):
         with journal.locked() as locked:
-            moves = _Moves(state, fold(locked.events), journal.counterpart_id)
+            moves = _Moves(state, fold(locked.events), journal.counterpart_id, contract)
             added += locked.append(list(moves.events()))
     return added
 
@@ -64,9 +70,14 @@ class _Moves:
     state: State
     rows: LedgerRows
     instance: str
+    contract: InterchangeContract
     active: dict[tuple[str, str, str], Binding] = field(init=False)
     # Merged pairs of an ended and a kept object, whose dependent bindings do not move.
     paired: set[tuple[str, str]] = field(default_factory=set)
+    # The classes of the object bindings that this pass closed, by KN ID.
+    given_up: dict[str, set[str]] = field(default_factory=lambda: defaultdict(set))
+    # The classes of the object bindings that this pass moved, by KN ID and successor.
+    taken: dict[str, dict[str, set[str]]] = field(default_factory=lambda: defaultdict(dict))
 
     def __post_init__(self) -> None:
         self.active = {
@@ -84,16 +95,37 @@ class _Moves:
             owners = self.state.resolve(kn_id)
             if owners != (kn_id,):
                 yield from self._move(binding, kn_id, owners)
+            elif self._lost(binding, kn_id):
+                yield from self._close(binding, kn_id, RECLASSIFIED)
+
+    def _lost(self, binding: Binding, kn_id: str) -> bool:
+        """Whether the object no longer has the class that a binding stands for."""
+        if binding.series == "":
+            return not self.state.classes.has(kn_id, binding.class_id)
+        # A parameter or a price goes with the object that it belongs to in InvenTree.
+        subjects = self.contract.classes_by_id[binding.class_id].subject_classes
+        return not self.given_up[kn_id].isdisjoint(subjects)
+
+    def _close(self, binding: Binding, kn_id: str, reason: str) -> Iterator[Event]:
+        """End a binding. One conflict of the object stands for its parameters and prices too."""
+        closed = replace(binding, status="closed", ended_at=self._closes_at(binding, kn_id))
+        yield "binding", closed
+        if binding.series == "":
+            self.given_up[kn_id].add(binding.class_id)
+        if binding.series == "" or not self.given_up[kn_id]:
+            assert closed.ended_at is not None
+            yield "conflict", _conflict("review", closed, None, reason, closed.ended_at)
+
+    def _closes_at(self, binding: Binding, kn_id: str) -> datetime:
+        return max(self._changed_at(kn_id), binding.bound_at)
 
     def _move(self, binding: Binding, kn_id: str, owners: tuple[str, ...]) -> Iterator[Event]:
-        at = max(self._changed_at(kn_id), binding.bound_at)
+        at = self._closes_at(binding, kn_id)
         owner = self._owner(binding, owners)
-        objects = self.state.objects
-        if owner is None or objects[owner].entity_class != objects[kn_id].entity_class:
-            closed = replace(binding, status="closed", ended_at=at)
-            yield "binding", closed
-            reason = SPLIT if owner is None else RECLASSIFIED
-            yield "conflict", _conflict("review", closed, None, reason, at)
+        if owner is None or (
+            binding.series == "" and not self.state.classes.has(owner, binding.class_id)
+        ):
+            yield from self._close(binding, kn_id, SPLIT if owner is None else RECLASSIFIED)
             return
         ended = replace(
             binding,
@@ -103,6 +135,8 @@ class _Moves:
             ended_at=at,
         )
         yield "binding", ended
+        if binding.series == "":
+            self.taken[kn_id].setdefault(owner, set()).add(binding.class_id)
         key = (binding.resource, owner, binding.series)
         kept = self.active.get(key)
         if kept is None and (binding.series == "" or (kn_id, owner) not in self.paired):
@@ -122,7 +156,22 @@ class _Moves:
                 link = holding.event.payload
                 if isinstance(link, Link) and self._names(link, key):
                     return owner
-        return None
+        return self._parent_owner(binding)
+
+    def _parent_owner(self, binding: Binding) -> str | None:
+        """The one successor that got an object to which a parameter or a price can belong.
+
+        KN wrote it, so it has no record of its own that a split could give to a successor.
+        """
+        if binding.series == "" or binding.kn_id is None:
+            return None
+        subjects = self.contract.classes_by_id[binding.class_id].subject_classes
+        found = [
+            owner
+            for owner, classes in self.taken[binding.kn_id].items()
+            if not classes.isdisjoint(subjects)
+        ]
+        return found[0] if len(found) == 1 else None
 
     def _names(self, link: Link, key: str) -> bool:
         """Whether a link is of this instance's record. A source ID is a domain and the instance."""
@@ -153,7 +202,10 @@ def moved(rows: LedgerRows, ended: Binding, owner: str, at: datetime) -> Binding
 def returned(
     rows: LedgerRows, active: Iterable[Binding], settled: Conflict, owner: str
 ) -> tuple[Binding, ...]:
-    """The parameter and price bindings that a merge ended with an object that is bound again."""
+    """The parameter and price bindings that ended with an object that is bound again.
+
+    A merge redirected them, or the class of the object ended together with its own binding.
+    """
     current = tuple(active)
     objects = {(row.resource, row.counterpart_key) for row in current}
     series = {(row.resource, row.kn_id, row.series) for row in current}
@@ -161,7 +213,11 @@ def returned(
         row
         for row in rows.bindings
         if row.series != ""
-        and (row.kn_id, row.status) == (settled.kn_id, "redirected")
+        and row.kn_id == settled.kn_id
+        and (
+            row.status == "redirected"
+            or (row.kn_id == owner and (row.status, row.ended_at) == ("closed", settled.opened_at))
+        )
         and (row.resource, row.counterpart_key) not in objects
         and (row.resource, owner, row.series) not in series
     )

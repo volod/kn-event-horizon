@@ -41,7 +41,25 @@ def _object() -> tuple[str, list[dict[str, Any]]]:
             _text(
                 "object", "kn_id", required=True, description="Object KN ID.", pattern=KN_ID_PATTERN
             ),
-            _text("object", "class", required=True, description="Object class.", pattern=CLASS_ID),
+            _text(
+                "object",
+                "class",
+                required=True,
+                description=(
+                    "The class of this record. An object has one record for each of its classes."
+                ),
+                pattern=CLASS_ID,
+            ),
+            _refs(
+                "object",
+                "classes",
+                "object_class",
+                required=True,
+                description=(
+                    "Every class of the object with its validity, also the classes that have ended."
+                ),
+                minimum=1,
+            ),
             _ref(
                 "object", "lifecycle", "lifecycle", required=True, description="Identity lifecycle."
             ),

@@ -298,6 +298,11 @@ def _object_ids(contract: InterchangeContract) -> list[str]:
     return sorted(item.id for item in contract.classes if item.kind == "object")
 
 
+def _refine_object_class(schema: dict[str, Any], _contract: InterchangeContract) -> dict[str, Any]:
+    _replace(schema["properties"], "valid_to", _nullable_timestamp())
+    return schema
+
+
 def _refine_object(schema: dict[str, Any], contract: InterchangeContract) -> dict[str, Any]:
     _class_enum(schema, contract, "object")
     return schema
@@ -361,6 +366,7 @@ _REFINERS = {
     "file_entry": _refine_file,
     "loss_item": _refine_loss_item,
     "package_manifest": _refine_manifest,
+    "object_class": _refine_object_class,
     "object_record": _refine_object,
     "observation_record": _refine_observation,
     "relation_record": _refine_relation,

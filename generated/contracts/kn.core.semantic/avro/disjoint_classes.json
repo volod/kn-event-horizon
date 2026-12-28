@@ -1,0 +1,61 @@
+{
+  "fields": [
+    {
+      "kn.extensions": {
+        "fieldId": "semantic.disjoint_classes.class_id",
+        "foreignKey": {
+          "fields": [
+            "class_id"
+          ],
+          "table": "entity_classes",
+          "targetFields": [
+            "id"
+          ]
+        },
+        "key": {
+          "role": "logical_id"
+        }
+      },
+      "kn.fieldId": "semantic.disjoint_classes.class_id",
+      "name": "class_id",
+      "type": "string"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "semantic.disjoint_classes.other_id",
+        "foreignKey": {
+          "fields": [
+            "other_id"
+          ],
+          "table": "entity_classes",
+          "targetFields": [
+            "id"
+          ]
+        },
+        "key": {
+          "role": "logical_id"
+        }
+      },
+      "kn.fieldId": "semantic.disjoint_classes.other_id",
+      "name": "other_id",
+      "type": "string"
+    }
+  ],
+  "kn.contractDigest": "150bdf64d9234e60c18b8b1f3598363c668247ae1f9ef45e2209d4fe12243c46",
+  "kn.contractVersion": "1.0.0",
+  "kn.extensions": {
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "semantic.disjoint_classes.class_id",
+        "semantic.disjoint_classes.other_id"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    }
+  },
+  "name": "disjoint_classes",
+  "namespace": "kn.semantic",
+  "type": "record"
+}

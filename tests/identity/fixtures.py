@@ -8,6 +8,7 @@ from kn.identity.model import (
     Attribute,
     Candidate,
     ChangeSet,
+    ClassStated,
     Feature,
     FieldChange,
     FieldHash,
@@ -164,15 +165,7 @@ def history() -> tuple[Event, ...]:
     )
     add(Retire(kn_id=D))
     add(Restore(kn_id=D))
-    add(
-        Reclassify(
-            kn_id=E,
-            successor=Mint(
-                kn_id=F,
-                entity_class="core.manufacturer",
-                anchor=SourceKey(source="fixture:anchor", key="new-class"),
-            ),
-        )
-    )
+    add(ClassStated(kn_id=E, entity_class="core.manufacturer", record=OTHER))
+    add(Reclassify(kn_id=E, added="core.distributor", ended="core.organization"))
     replay(tuple(result))
     return tuple(result)

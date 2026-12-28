@@ -1,0 +1,177 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "ended_event": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "identity.object_classes.ended_event",
+            "foreignKey": {
+              "fields": [
+                "ended_event"
+              ],
+              "table": "lifecycle_events",
+              "targetFields": [
+                "event_id"
+              ]
+            },
+            "key": {
+              "role": "event_identity"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "entity_class": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "identity.object_classes.entity_class",
+        "key": {
+          "role": "logical_id"
+        }
+      }
+    },
+    "evidence": {
+      "type": "string",
+      "x-kn": {
+        "fieldId": "identity.object_classes.evidence",
+        "key": {
+          "role": "native_id"
+        }
+      }
+    },
+    "kn_id": {
+      "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "type": "string",
+      "x-kn": {
+        "fieldId": "identity.object_classes.kn_id",
+        "foreignKey": {
+          "fields": [
+            "kn_id"
+          ],
+          "table": "objects",
+          "targetFields": [
+            "kn_id"
+          ]
+        },
+        "key": {
+          "role": "opaque_id"
+        }
+      }
+    },
+    "record_id": {
+      "anyOf": [
+        {
+          "pattern": "^(?:srcrecord-201[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "identity.object_classes.record_id",
+            "foreignKey": {
+              "fields": [
+                "record_id"
+              ],
+              "table": "source_records",
+              "targetFields": [
+                "record_id"
+              ]
+            },
+            "key": {
+              "kinds": [
+                "srcrecord"
+              ],
+              "role": "content_key"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "statement_id": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string",
+      "x-kn": {
+        "fieldId": "identity.object_classes.statement_id",
+        "foreignKey": {
+          "fields": [
+            "statement_id"
+          ],
+          "table": "lifecycle_events",
+          "targetFields": [
+            "event_id"
+          ]
+        },
+        "key": {
+          "role": "event_identity"
+        }
+      }
+    },
+    "valid_from": {
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+      "type": "string",
+      "x-kn": {
+        "fieldId": "identity.object_classes.valid_from"
+      }
+    },
+    "valid_to": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "identity.object_classes.valid_to"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "statement_id",
+    "kn_id",
+    "entity_class",
+    "evidence",
+    "valid_from"
+  ],
+  "type": "object",
+  "x-kn": {
+    "humanVerification": {
+      "defaultFieldContext": "record",
+      "fieldContexts": {},
+      "recordFields": [
+        "identity.object_classes.statement_id",
+        "identity.object_classes.kn_id",
+        "identity.object_classes.entity_class",
+        "identity.object_classes.record_id",
+        "identity.object_classes.evidence",
+        "identity.object_classes.valid_from",
+        "identity.object_classes.valid_to",
+        "identity.object_classes.ended_event"
+      ],
+      "resolver": "contract-v1",
+      "strategy": "external"
+    },
+    "index": [
+      {
+        "fields": [
+          "kn_id",
+          "entity_class"
+        ],
+        "method": "btree",
+        "name": "identity_object_classes_object_idx",
+        "unique": false
+      }
+    ]
+  }
+}

@@ -53,15 +53,17 @@ def samples_from_state(state: State) -> tuple[Sample, ...]:
         attributes, identifiers = _holdings(state, owner, record)
         if owner in scored:
             identifiers = ()
-        rows.append(
+        stated = {item.entity_class for item in state.classes.stated(record, owner)}
+        rows.extend(
             Sample(
-                entity_class=state.objects[owner].entity_class,
+                entity_class=entity_class,
                 record=record,
                 version=latest.version,
                 observed_at=latest.observed_at,
                 attributes=attributes,
                 authoritative=identifiers,
             )
+            for entity_class in sorted(stated)
         )
     return tuple(rows)
 

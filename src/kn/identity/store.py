@@ -22,6 +22,7 @@ from kn.identity.state import replay as replay_state
 IDENTITY_LOCK = 0x4B4E4944
 MUTABLE_COLUMNS = {
     "objects": ("state", "current_redirect", "revision_event"),
+    "object_classes": ("valid_to", "ended_event"),
     "source_records": ("last_seen",),
     "identifiers": ("kn_id",),
     "attributes": ("kn_id",),

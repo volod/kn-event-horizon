@@ -26,6 +26,7 @@ from tests.interchange.builders import (
     PART,
     attribute,
     emptied,
+    held,
     not_stated,
     stated,
 )
@@ -161,7 +162,9 @@ def test_an_object_field_without_a_value_keeps_its_conditions() -> None:
         attribute(CONTRACT, class_id, "part.manufacturer", ORG),
         attribute(CONTRACT, class_id, "part.mpn", "LM358DR"),
     )
-    part = ObjectSnapshot(PART, class_id, "active", attributes=key, readings=readings)
+    part = ObjectSnapshot(
+        PART, class_id, "active", attributes=key, readings=readings, classes=(held(class_id),)
+    )
     fields, losses = _exported(Snapshot(AS_OF, objects=(part,)))
     assert losses == []
     assert {item["field_id"]: item["conditions"] for item in fields} == {

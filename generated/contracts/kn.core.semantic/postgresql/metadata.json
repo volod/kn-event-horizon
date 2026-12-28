@@ -1,5 +1,5 @@
 {
-  "contract_digest": "76746915c4208d62a099b7fc737232a2caf815ddf3e751a42191d7df8bdefb7f",
+  "contract_digest": "150bdf64d9234e60c18b8b1f3598363c668247ae1f9ef45e2209d4fe12243c46",
   "contract_version": "1.0.0",
   "schema": "semantic",
   "tables": {
@@ -541,6 +541,55 @@
       "primary_key": [
         "condition_set_id",
         "attribute_id"
+      ],
+      "unique_keys": []
+    },
+    "disjoint_classes": {
+      "checks": [],
+      "columns": [
+        {
+          "comment": "The class of the pair that sorts first",
+          "name": "class_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "The class of the pair that sorts last",
+          "name": "other_id",
+          "nullable": false,
+          "type": "TEXT"
+        }
+      ],
+      "comment": "Pairs of entity classes that one object cannot have together. Each pair is stated once.",
+      "foreign_keys": [
+        {
+          "columns": [
+            "class_id"
+          ],
+          "deferrable": true,
+          "initially": "DEFERRED",
+          "name": "fk_disjoint_classes_class_id",
+          "targets": [
+            "semantic.entity_classes.id"
+          ]
+        },
+        {
+          "columns": [
+            "other_id"
+          ],
+          "deferrable": true,
+          "initially": "DEFERRED",
+          "name": "fk_disjoint_classes_other_id",
+          "targets": [
+            "semantic.entity_classes.id"
+          ]
+        }
+      ],
+      "indexes": [],
+      "partition_by": null,
+      "primary_key": [
+        "class_id",
+        "other_id"
       ],
       "unique_keys": []
     },

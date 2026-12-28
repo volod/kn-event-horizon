@@ -35,7 +35,7 @@ class Reading:
 
 @dataclass(frozen=True, slots=True)
 class ObjectSnapshot:
-    """Lifecycle, published identity and field readings for one KN ID."""
+    """Lifecycle, published identity and field readings for one class of a KN ID."""
 
     kn_id: str
     class_id: str
@@ -45,6 +45,8 @@ class ObjectSnapshot:
     attributes: tuple[dict[str, str], ...] = ()
     readings: tuple[Reading, ...] = ()
     verification: dict[str, Any] | None = None
+    # Every class of the object with its validity, also those that have ended.
+    classes: tuple[dict[str, Any], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

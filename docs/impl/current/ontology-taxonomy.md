@@ -5,13 +5,13 @@ The packaged ODCS
 contract `src/kn/contracts/resources/semantic/1.0.0.json` defines `kn.core.semantic` in the `semantic`
 schema and is registered after governance, SATCOM and the canonical space model in the
 [deployment set](data-contracts.md#deployment-set). Source installations and wheels use the same contract.
-`make contract-compile` writes its 62 review artifacts to
+`make contract-compile` writes its 65 review artifacts to
 `generated/contracts/kn.core.semantic/`; `make contract-check` detects drift.
 Normal database upgrades and development rebuilds deploy it through the shared Alembic baseline.
 
 ## Datasets and identifiers
 
-The contract has 18 tables:
+The contract has 19 tables:
 
 | Tables | Purpose |
 | --- | --- |
@@ -19,6 +19,7 @@ The contract has 18 tables:
 | `terms` | Shared IDs, original string codes, kind, status and optional prose definition |
 | `labels`, `alternative_labels` | Source-language preferred labels, localized definitions, inverse labels, alternatives and translation review references |
 | `entity_classes` | Classes and their primary parent |
+| `disjoint_classes` | Pairs of classes that one [object](object-identity.md#entity-classes) cannot have together, each pair once in sorted order |
 | `relation_types` | Source/target classes, cardinality, minimum evidence and guarded errors |
 | `concept_schemes` | Origin, publisher, edition, publication URI, checksum and verification reason |
 | `concepts` | Scheme, primary parent and replacement link |
@@ -29,7 +30,8 @@ The contract has 18 tables:
 | `comparison_profiles`, `profile_attributes` | Entity class, condition set, attributes and required fields |
 | `rubrics`, `rubric_criteria` | Profile-bound analyst criteria, positive decimal weights and direction |
 
-A namespace ID is `<domain>.<code>`, for example `space.esa_gpt_1_1`. Each term ID is
+A namespace ID is `<domain>.<code>`, for example `space.esa_gpt_1_1`, or the domain alone for the shared
+`core` namespace. Each term ID is
 `<namespace-id>.<original-code>`. Codes stay strings, so `001` never becomes `1`. A scheme or edition
 with reused codes needs a separate namespace. Namespace parts use lowercase ASCII identifiers;
 native term codes allow ASCII letters, digits, underscores, dots, colons and hyphens. IDs are

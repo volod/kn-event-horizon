@@ -248,7 +248,6 @@ run is `partial`, and the report lists the record like a quarantined one. It doe
 | Rule | The record | It loads again when |
 | --- | --- | --- |
 | `object_retired` | belongs to a retired object | the object is restored |
-| `object_reclassified` | states a class that its object had before a reclassification | the source mapping states the new class, or the object is reclassified back |
 
 The identity journal records each left-out observation as a match with the decision `left_out`, so a
 rebuild leaves out the same records at the same place. When the object takes the record again, the

@@ -2,7 +2,7 @@
 
 Version: 1.0.0
 
-Digest: `76746915c4208d62a099b7fc737232a2caf815ddf3e751a42191d7df8bdefb7f`
+Digest: `150bdf64d9234e60c18b8b1f3598363c668247ae1f9ef45e2209d4fe12243c46`
 
 Storage schema: `semantic`
 
@@ -97,6 +97,15 @@ One explicit value per attribute in a condition set.
 | attribute_id | semantic.condition_values.attribute_id | string | True | True | Reference to attribute_definitions |
 | value | semantic.condition_values.value | string | True | False | Exact original condition value |
 | unit | semantic.condition_values.unit | string | False | False | Original unit identifier |
+
+## disjoint_classes
+
+Pairs of entity classes that one object cannot have together. Each pair is stated once.
+
+| Field | Stable ID | Type | Required | Primary key | Description |
+| --- | --- | --- | --- | --- | --- |
+| class_id | semantic.disjoint_classes.class_id | string | True | True | The class of the pair that sorts first |
+| other_id | semantic.disjoint_classes.other_id | string | True | True | The class of the pair that sorts last |
 
 ## entity_classes
 

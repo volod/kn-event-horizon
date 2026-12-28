@@ -52,6 +52,7 @@
       "kn.extensions": {
         "enum": [
           "minted",
+          "class_stated",
           "linked",
           "unlinked",
           "merged",
@@ -158,10 +159,6 @@
           },
           {
             "path": "/payload/assignments/*/successor",
-            "role": "opaque_id"
-          },
-          {
-            "path": "/payload/successor/kn_id",
             "role": "opaque_id"
           },
           {
@@ -274,11 +271,11 @@
             "role": "logical_id"
           },
           {
-            "path": "/payload/stated_class",
+            "path": "/payload/added",
             "role": "logical_id"
           },
           {
-            "path": "/payload/successor/entity_class",
+            "path": "/payload/ended",
             "role": "logical_id"
           },
           {
@@ -330,14 +327,6 @@
             "role": "native_id"
           },
           {
-            "path": "/payload/successor/anchor/source",
-            "role": "logical_id"
-          },
-          {
-            "path": "/payload/successor/anchor/key",
-            "role": "native_id"
-          },
-          {
             "path": "/payload/original",
             "role": "opaque_id"
           },
@@ -376,7 +365,7 @@
       "type": "string"
     }
   ],
-  "kn.contractDigest": "49b17f437d61c6d4a3b1ca9a9bbbb4e6b894543713285ede390386fb08dd77cf",
+  "kn.contractDigest": "2bd1c87dcb7ba51422ee6cb16fa1e9b55313927d2e0172a81918b1f46ff289a6",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

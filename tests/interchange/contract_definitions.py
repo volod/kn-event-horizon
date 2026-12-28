@@ -20,6 +20,7 @@ from tests.interchange.contract_nodes import (
     PRODUCER,
     RECORD_VERSION,
     REVIEWER,
+    TERM_ID,
     URI,
     _stamp,
     _strings,
@@ -143,6 +144,32 @@ def _validity() -> tuple[str, list[dict[str, Any]]]:
         [
             _stamp("validity", "valid_from", required=True, description="Interval start, or null."),
             _stamp("validity", "valid_to", required=True, description="Interval end, or null."),
+        ],
+    )
+
+
+def _object_class() -> tuple[str, list[dict[str, Any]]]:
+    return (
+        "One validity interval of an entity class of the object.",
+        [
+            _text(
+                "object_class",
+                "class",
+                required=True,
+                description=(
+                    "Entity class. An object can have classes that this contract does not list."
+                ),
+                pattern=TERM_ID,
+            ),
+            _stamp(
+                "object_class", "valid_from", required=True, description="Start of the validity."
+            ),
+            _stamp(
+                "object_class",
+                "valid_to",
+                required=True,
+                description="End of the validity, or null while the object has the class.",
+            ),
         ],
     )
 

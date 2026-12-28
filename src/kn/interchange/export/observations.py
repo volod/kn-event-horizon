@@ -66,7 +66,7 @@ def linked_fields(contract: InterchangeContract) -> dict[str, str]:
 
 def collect_observations(
     statements: Sequence[Statement],
-    classes: Mapping[str, str],
+    classes: Mapping[str, tuple[str, ...]],
     contract: InterchangeContract,
 ) -> tuple[tuple[ObservationSnapshot, ...], tuple[RelationSnapshot, ...], tuple[ExportLoss, ...]]:
     """The records and the omissions one set of statements, in journal order, produces."""
@@ -161,15 +161,16 @@ def _observation(
     kn_id: str,
     spec: ClassSpec,
     stated: Sequence[Statement],
-    classes: Mapping[str, str],
+    classes: Mapping[str, tuple[str, ...]],
     observations: list[ObservationSnapshot],
     omissions: list[ExportLoss],
 ) -> None:
     items = _current(kn_id, spec.id, stated, omissions)
     if not items:
         return
-    subject = classes.get(kn_id)
-    if not isinstance(subject, str) or subject not in spec.subject_classes:
+    # Of several classes that can be the subject, the first one names it.
+    subject = next((item for item in classes.get(kn_id, ()) if item in spec.subject_classes), None)
+    if subject is None:
         omissions.append(ExportLoss(SUBJECT_REASON, spec.id, kn_id))
         return
     observations.append(ObservationSnapshot(spec.id, kn_id, subject, _wired(items)))
@@ -179,22 +180,27 @@ def _relation(
     kn_id: str,
     spec: ClassSpec,
     stated: Sequence[Statement],
-    classes: Mapping[str, str],
+    classes: Mapping[str, tuple[str, ...]],
     relations: list[RelationSnapshot],
     omissions: list[ExportLoss],
 ) -> None:
     items = _relation_record(kn_id, spec.id, stated, omissions)
     if not items:
         return
-    source = classes.get(kn_id)
+    source_class, target_class = spec.source_class, spec.target_class
+    assert source_class is not None and target_class is not None
     target = _target(items)
-    target_class = None if target is None else classes.get(target)
-    distinct = target is not None and target != kn_id
-    if source != spec.source_class or target_class != spec.target_class or not distinct:
+    if (
+        target is None
+        or target == kn_id
+        or source_class not in classes.get(kn_id, ())
+        or target_class not in classes.get(target, ())
+    ):
         omissions.append(ExportLoss(TARGET_REASON, spec.id, kn_id))
         return
-    assert source is not None and target is not None and target_class is not None
-    relations.append(RelationSnapshot(spec.id, kn_id, source, target, target_class, _wired(items)))
+    relations.append(
+        RelationSnapshot(spec.id, kn_id, source_class, target, target_class, _wired(items))
+    )
 
 
 def _relation_record(

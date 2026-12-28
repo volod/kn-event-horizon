@@ -8,6 +8,7 @@ from typing import Any
 from kn.interchange.model import CONTRACT_VERSION, FieldSpec, InterchangeContract
 from kn.supply.contract import STRUCTURAL_PREFIX, columns, supply_contract
 from kn.supply.store import SupplyRow
+from tests.interchange.builders import held
 from tests.sample_keys import sample_key
 from tests.supply.fixtures import PART, one_of_each
 
@@ -392,6 +393,7 @@ def _object(
     ]
     return {
         "class": class_id,
+        "classes": [held(class_id)],
         "contract_version": CONTRACT_VERSION,
         "fields": [fields[key] for key in sorted(fields)],
         "identifiers": [],

@@ -2,7 +2,7 @@
   "sources": [
     {
       "meta": {
-        "contract_digest": "49b17f437d61c6d4a3b1ca9a9bbbb4e6b894543713285ede390386fb08dd77cf",
+        "contract_digest": "2bd1c87dcb7ba51422ee6cb16fa1e9b55313927d2e0172a81918b1f46ff289a6",
         "contract_id": "kn.core.identity"
       },
       "name": "identity",
@@ -388,6 +388,7 @@
               "meta": {
                 "enum": [
                   "minted",
+                  "class_stated",
                   "linked",
                   "unlinked",
                   "merged",
@@ -481,10 +482,6 @@
                   },
                   {
                     "path": "/payload/assignments/*/successor",
-                    "role": "opaque_id"
-                  },
-                  {
-                    "path": "/payload/successor/kn_id",
                     "role": "opaque_id"
                   },
                   {
@@ -597,11 +594,11 @@
                     "role": "logical_id"
                   },
                   {
-                    "path": "/payload/stated_class",
+                    "path": "/payload/added",
                     "role": "logical_id"
                   },
                   {
-                    "path": "/payload/successor/entity_class",
+                    "path": "/payload/ended",
                     "role": "logical_id"
                   },
                   {
@@ -650,14 +647,6 @@
                   },
                   {
                     "path": "/payload/anchor/key",
-                    "role": "native_id"
-                  },
-                  {
-                    "path": "/payload/successor/anchor/source",
-                    "role": "logical_id"
-                  },
-                  {
-                    "path": "/payload/successor/anchor/key",
                     "role": "native_id"
                   },
                   {
@@ -1073,6 +1062,154 @@
         {
           "columns": [
             {
+              "description": "The event that states the class.",
+              "meta": {
+                "fieldId": "identity.object_classes.statement_id",
+                "foreignKey": {
+                  "fields": [
+                    "statement_id"
+                  ],
+                  "table": "lifecycle_events",
+                  "targetFields": [
+                    "event_id"
+                  ]
+                },
+                "key": {
+                  "role": "event_identity"
+                }
+              },
+              "name": "statement_id"
+            },
+            {
+              "description": "The object that has the class.",
+              "meta": {
+                "fieldId": "identity.object_classes.kn_id",
+                "foreignKey": {
+                  "fields": [
+                    "kn_id"
+                  ],
+                  "table": "objects",
+                  "targetFields": [
+                    "kn_id"
+                  ]
+                },
+                "key": {
+                  "role": "opaque_id"
+                }
+              },
+              "name": "kn_id"
+            },
+            {
+              "description": "The class. Every class of an object has the same rank.",
+              "meta": {
+                "fieldId": "identity.object_classes.entity_class",
+                "key": {
+                  "role": "logical_id"
+                }
+              },
+              "name": "entity_class"
+            },
+            {
+              "description": "The source record that states the class, or null when a review added it.",
+              "meta": {
+                "fieldId": "identity.object_classes.record_id",
+                "foreignKey": {
+                  "fields": [
+                    "record_id"
+                  ],
+                  "table": "source_records",
+                  "targetFields": [
+                    "record_id"
+                  ]
+                },
+                "key": {
+                  "kinds": [
+                    "srcrecord"
+                  ],
+                  "role": "content_key"
+                }
+              },
+              "name": "record_id"
+            },
+            {
+              "description": "The evidence of the statement.",
+              "meta": {
+                "fieldId": "identity.object_classes.evidence",
+                "key": {
+                  "role": "native_id"
+                }
+              },
+              "name": "evidence"
+            },
+            {
+              "description": "The time from which the object has the class.",
+              "meta": {
+                "fieldId": "identity.object_classes.valid_from"
+              },
+              "name": "valid_from"
+            },
+            {
+              "description": "The time at which the class ended, or null.",
+              "meta": {
+                "fieldId": "identity.object_classes.valid_to"
+              },
+              "name": "valid_to"
+            },
+            {
+              "description": "The event that ended the statement, or null.",
+              "meta": {
+                "fieldId": "identity.object_classes.ended_event",
+                "foreignKey": {
+                  "fields": [
+                    "ended_event"
+                  ],
+                  "table": "lifecycle_events",
+                  "targetFields": [
+                    "event_id"
+                  ]
+                },
+                "key": {
+                  "role": "event_identity"
+                }
+              },
+              "name": "ended_event"
+            }
+          ],
+          "description": "The entity classes of each object: one row for each class and source record that states it.",
+          "meta": {
+            "humanVerification": {
+              "defaultFieldContext": "record",
+              "fieldContexts": {},
+              "recordFields": [
+                "identity.object_classes.statement_id",
+                "identity.object_classes.kn_id",
+                "identity.object_classes.entity_class",
+                "identity.object_classes.record_id",
+                "identity.object_classes.evidence",
+                "identity.object_classes.valid_from",
+                "identity.object_classes.valid_to",
+                "identity.object_classes.ended_event"
+              ],
+              "resolver": "contract-v1",
+              "strategy": "external"
+            },
+            "index": [
+              {
+                "fields": [
+                  "kn_id",
+                  "entity_class"
+                ],
+                "method": "btree",
+                "name": "identity_object_classes_object_idx",
+                "unique": false
+              }
+            ]
+          },
+          "name": "object_classes"
+        },
+        {
+          "columns": [
+            {
               "description": "objects: kn id.",
               "meta": {
                 "fieldId": "identity.objects.kn_id",
@@ -1081,16 +1218,6 @@
                 }
               },
               "name": "kn_id"
-            },
-            {
-              "description": "objects: entity class.",
-              "meta": {
-                "fieldId": "identity.objects.entity_class",
-                "key": {
-                  "role": "logical_id"
-                }
-              },
-              "name": "entity_class"
             },
             {
               "description": "objects: state.",
@@ -1192,7 +1319,6 @@
               "fieldContexts": {},
               "recordFields": [
                 "identity.objects.kn_id",
-                "identity.objects.entity_class",
                 "identity.objects.state",
                 "identity.objects.anchor_record_id",
                 "identity.objects.mint_event",

@@ -15,7 +15,7 @@ from kn.interchange.inventree.access import load_config
 from kn.interchange.inventree.export.apply import ApplyResult, apply_plan
 from kn.interchange.inventree.export.build import build_plan
 from kn.interchange.inventree.export.choose import collect
-from kn.interchange.inventree.export.current import CurrentPlan, read_known
+from kn.interchange.inventree.export.current import CurrentPlan, read_known, with_classes
 from kn.interchange.inventree.export.errors import ExportError
 from kn.interchange.inventree.export.gates import (
     approval_reference,
@@ -143,6 +143,7 @@ def _planned(
         history=FieldHistory.of(rows, known.decisions),
         waiting=known.waiting,
     )
+    plan = with_classes(plan, snapshot)
     save_plan(data_dir, plan)
     return plan
 

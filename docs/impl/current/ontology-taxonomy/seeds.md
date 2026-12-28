@@ -23,12 +23,13 @@ Each run writes `space.json`, `gdelt.json`, `microelectronics.json`, `fixtures.j
 
 The reviewed files are `domains/<domain>/seeds/semantic.json`. These are links to the packaged
 `src/kn/semantic/resources/<domain>.json` files, so source installations and wheels load the same
-bytes. Each envelope contains a format version, domain, contracted `snapshot`, and `provenance`
-keyed by term ID. Every term has source JSON filename and SHA-256, original workbook filename and
-SHA-256, sheet, original spreadsheet row, and origin. These checksums identify the supplied
-proposal conversion, not an independently verified official publication.
-Provenance also retains `source_language`, original `values`, and `formulas_not_evaluated`;
-proposal columns are never used as definitions. See [text integrity](text.md).
+bytes. The entity classes of KN itself belong to no domain and are only in `resources/core.json`.
+Each envelope contains a format version, domain, contracted `snapshot`, and `provenance` keyed by
+term ID. Every term has source JSON filename and SHA-256, original workbook filename and SHA-256,
+sheet, original spreadsheet row, and origin. These checksums identify the supplied proposal
+conversion, not an independently verified official publication. Provenance also retains
+`source_language`, original `values`, and `formulas_not_evaluated`; proposal columns are never used
+as definitions. See [text integrity](text.md).
 
 `kn.semantic.proposals` checks the manifest's sheet set, digests, row counts, source identity, and
 unique row locators. It reads the three converted domains only. The agent-authored `roboai` and

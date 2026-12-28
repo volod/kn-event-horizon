@@ -34,8 +34,8 @@ from kn.i18n.stream import SILENT_LEVEL, LogLevelError, diagnostic_level, operat
 from kn.identity import operator
 from kn.identity.calibration.run import calibrate
 from kn.identity.journal import Journal
-from kn.identity.lifecycle_reviews import Change, Reclassification, ReviewDetails
-from kn.identity.model import Assignment, Merge, Restore, Retire, SourceKey, Split
+from kn.identity.lifecycle_reviews import Change, ReviewDetails
+from kn.identity.model import Assignment, Merge, Reclassify, Restore, Retire, Split
 from kn.identity.queries import inspect
 from kn.interchange.evolution.command import add_parser as add_interchange_parser
 from kn.interchange.evolution.command import operation as interchange_diff
@@ -248,12 +248,11 @@ def _identity_arguments(
                 "--assign", action="append", default=[], help=tr.text("cli.identity_assign_help")
             )
         elif action == "reclassify":
-            command.add_argument("entity_class", help=tr.text("cli.identity_class_help"))
             command.add_argument(
-                "--anchor-source", required=True, help=tr.text("cli.identity_anchor_source_help")
+                "--add", metavar="CLASS", help=tr.text("cli.identity_add_class_help")
             )
             command.add_argument(
-                "--anchor-key", required=True, help=tr.text("cli.identity_anchor_key_help")
+                "--end", metavar="CLASS", help=tr.text("cli.identity_end_class_help")
             )
 
 
@@ -552,11 +551,7 @@ def _identity_change(args: argparse.Namespace) -> Change:
             kn_id=args.kn_id, successors=tuple(args.successors), assignments=tuple(assignments)
         )
     if args.action == "reclassify":
-        return Reclassification(
-            kn_id=args.kn_id,
-            entity_class=args.entity_class,
-            anchor=SourceKey(source=args.anchor_source, key=args.anchor_key),
-        )
+        return Reclassify(kn_id=args.kn_id, added=args.add, ended=args.end)
     if args.action == "retire":
         return Retire(kn_id=args.kn_id)
     return Restore(kn_id=args.kn_id)

@@ -1,6 +1,6 @@
 {
   "as_of": "2026-01-15T12:00:00Z",
-  "contract_digest": "6df28c1232ad67a3400d1da92858c62443bc15d82daebd31162dff07a26df4bf",
+  "contract_digest": "6cfd06b865b6ff9edeede1c99bcd50723b031601b8fb62f8d501094b17c97373",
   "contract_version": "0.1.0",
   "counts": {
     "files": 12,
@@ -26,49 +26,49 @@
       "count": 1,
       "media_type": "application/x-ndjson",
       "path": "classes/object-document-reference.jsonl",
-      "sha256": "bb968d9af04325e872d0e2af9c34410837ba03f9826e3a9fcb36c458b8061228"
+      "sha256": "290ccabd6b5b81209d5f2a354798934ffdef6e04a638e92e8fcda0d3c3b23073"
     },
     {
       "class": "core.manufacturer_part",
       "count": 1,
       "media_type": "application/x-ndjson",
       "path": "classes/object-manufacturer-part.jsonl",
-      "sha256": "d96ff6bd512dd5ba93247ab98d2001df6691fbc214ecc4998a6422898112285a"
+      "sha256": "772d680895e46b27800dd4fb31e1a38b65b066bbd0172da182f99b193d14e39b"
     },
     {
       "class": "core.orderable_variant",
       "count": 1,
       "media_type": "application/x-ndjson",
       "path": "classes/object-orderable-variant.jsonl",
-      "sha256": "dcfdbb04e1de30268d337aeb5bda28e4bc5ebf94243623d5a62adfeef3819290"
+      "sha256": "857526bea3a13590c4cf7047dc5f9b1bce139b06ce8fad00c1bbf1e4bdec0267"
     },
     {
       "class": "core.organization",
       "count": 1,
       "media_type": "application/x-ndjson",
       "path": "classes/object-organization.jsonl",
-      "sha256": "b1c15e4e911d479f7a5ed3c9a0c0c46404ee31a67a399130465a0f6e161169c9"
+      "sha256": "f5c0b96aef9ef8e50256c85854b58b1cbb183c0034875e3ea339f5965aa72642"
     },
     {
       "class": "core.product_family",
       "count": 1,
       "media_type": "application/x-ndjson",
       "path": "classes/object-product-family.jsonl",
-      "sha256": "0c50cd0416420e33c2b5570a3e9d32aa776768fa8a47f762b5f82b8597cf7b39"
+      "sha256": "8f0cfccffe4de30fed0a0feab2b53421663852a40124a66d0ce56a60d96e01a0"
     },
     {
       "class": "core.product_model",
       "count": 1,
       "media_type": "application/x-ndjson",
       "path": "classes/object-product-model.jsonl",
-      "sha256": "b7e01f9943b9822ed4c3cde3f0ffac155c64921326bafe53b8ab97b639320bdd"
+      "sha256": "e10b0aa986413a266471d24065803669229dab450915b86b40c4967c4d0d6232"
     },
     {
       "class": "core.supplier_offer",
       "count": 1,
       "media_type": "application/x-ndjson",
       "path": "classes/object-supplier-offer.jsonl",
-      "sha256": "1a1221cc3067e986d232e2e8fd0a14a914ca777e752846dc29a3d73991d7031e"
+      "sha256": "1f30b32e52c7aa239d1a02ed3b4b050400a634adee352571e0a79bc71b2f3606"
     },
     {
       "class": "core.leadtime_observation",

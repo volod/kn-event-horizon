@@ -1,10 +1,11 @@
 """Keep a plan and its apply on the current identities of KN.
 
-A plan names only active objects: values, references and observations of a merged, split or
-reclassified object belong to the object that holds them now. Apply refuses a plan that an identity
-change has overtaken.
+A plan names only active objects: values, references and observations of a merged or split object
+belong to the object that holds them now. The classes of an object select its resources. Apply
+refuses a plan that an identity change has overtaken.
 """
 
+from collections import defaultdict
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -30,7 +31,7 @@ from kn.review.fact_scope import applied
 from kn.review.model import Decision
 
 _ACTIVE = "active"
-OVERTAKEN = "an identity change moved an object of this plan; plan again"
+OVERTAKEN = "an identity change moved or reclassified an object of this plan; plan again"
 
 
 @dataclass(frozen=True, slots=True)
@@ -97,10 +98,11 @@ def _resolved(value: Any, state: State) -> Any:
 
 
 class CurrentPlan:
-    """Refuses to go on with a plan when an identity change has moved one of its objects."""
+    """Refuses to go on with a plan when an identity change has overtaken one of its objects."""
 
     def __init__(self, plan: ExportPlan, data_dir: Path) -> None:
-        self._named = frozenset(_named(plan))
+        self._classes = plan.classes
+        self._named = frozenset((*named(plan), *plan.classes))
         self._identity = IdentityJournal(data_dir)
         self._ledger = Journal(data_dir, plan.instance)
         self._seen: int | None = None
@@ -121,9 +123,21 @@ class CurrentPlan:
             for kn_id in self._named:
                 if kn_id in held or kn_id not in objects or objects[kn_id].state != _ACTIVE:
                     raise ExportError("reference", OVERTAKEN)
+            for kn_id, planned in self._classes.items():
+                if state.classes.of(kn_id) != planned:
+                    raise ExportError("reference", OVERTAKEN)
 
 
-def _named(plan: ExportPlan) -> Iterator[str]:
+def with_classes(plan: ExportPlan, snapshot: Snapshot) -> ExportPlan:
+    """The plan with the classes that its objects had when it was made."""
+    found: dict[str, list[str]] = defaultdict(list)
+    for item in snapshot.objects:
+        found[item.kn_id].append(item.class_id)
+    names = sorted(set(named(plan)) & found.keys())
+    return replace(plan, classes={kn_id: tuple(sorted(found[kn_id])) for kn_id in names})
+
+
+def named(plan: ExportPlan) -> Iterator[str]:
     """Every KN ID of the plan: its objects, the references they send, and its conflicts."""
     for item in plan.objects:
         yield from _ids(item.kn_id)

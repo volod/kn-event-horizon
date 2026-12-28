@@ -84,7 +84,7 @@ def test_dotted_conditions_keep_two_price_breaks_apart() -> None:
         *_break("100", _LATER_PRICE, LATE_CHANGE),
     )
     observations, relations, omissions = collect_observations(
-        statements, {OFFER: "core.supplier_offer"}, contract
+        statements, {OFFER: ("core.supplier_offer",)}, contract
     )
     assert relations == ()
     assert omissions == ()
@@ -111,7 +111,7 @@ def test_a_later_statement_of_one_break_replaces_the_earlier() -> None:
         _stated("price.unit_price", conditions, _LATER_PRICE, LATE_CHANGE),
     )
     observations, _relations, omissions = collect_observations(
-        statements, {OFFER: "core.supplier_offer"}, contract
+        statements, {OFFER: ("core.supplier_offer",)}, contract
     )
     assert omissions == ()
     assert len(observations) == 1
@@ -150,7 +150,7 @@ def test_a_substitute_without_its_target_is_a_loss() -> None:
         _stated("substitute.target_part", {}, OTHER_PART, FETCHED, kn_id=PART),
     )
     _observations, relations, omissions = collect_observations(
-        statements, {PART: "core.manufacturer_part"}, contract
+        statements, {PART: ("core.manufacturer_part",)}, contract
     )
     assert relations == ()
     assert len(omissions) == 1

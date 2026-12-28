@@ -260,10 +260,8 @@ import until the review links it.
 
 The record of a retired object without a binding, such as a product page, is left out as
 `object_retired`, and that of a bound one as `binding_conflict`. Both load again after the restoration.
-A part that was reclassified in KN is left out as `object_reclassified`. The review queue then shows
-one `identity_drift` item that names the manufacturer part to remove in InvenTree. When it is gone, or
-the object is reclassified back, the next import closes the conflicts of its bindings
-(`tests/integration/test_inventree_former_objects.py`).
+A part whose class ended in KN loads with the next import that reads a change of it. The object gets
+the class again, and its bindings open.
 
 An object whose metadata names a KN ID under the `kn` key, without an active binding of that object,
 is a copy, such as one that a data import made with its metadata; an internal part is one also when
@@ -529,7 +527,8 @@ make test-inventree
 
 ### Identity changes
 
-A reviewed merge, split or reclassification moves the bindings of the object in the same transaction
+A reviewed merge or split moves the bindings of the object, and a reclassification closes those of an
+ended class, in the same transaction
 (`src/kn/interchange/inventree/moves.py`). A retirement or restoration keeps them.
 
 | Case | Ledger | Until it is resolved |
@@ -537,7 +536,12 @@ A reviewed merge, split or reclassification moves the bindings of the object in 
 | The survivor of a merge has no binding of that resource | The binding ends as `redirected`, and the survivor gets the next version of it | Nothing waits |
 | Both merged objects are bound | The binding of the merged object ends as `redirected`, with one `duplicate_binding` conflict that names both counterpart objects. Its price breaks and parameters end with it. Two attachments of one document are normal and give no conflict | A plan blocks the survivor and every new reference to it |
 | A successor of a split holds the imported record | The successor gets the next version of the binding | Nothing waits |
-| No successor holds the record, or the class changed | The binding closes, with one `review` conflict | A plan blocks every successor |
+| No successor holds the record, or the successor does not have the class | The binding closes, with one `review` conflict | A plan blocks every successor |
+| A class of the object ended | Only the bindings of the resources of that class close, with one `review` conflict each | A plan blocks the object |
+| A class was added | The bindings stay | Nothing waits |
+
+Parameters and prices that KN wrote go with the binding of the object that they belong to, and one
+conflict stands for them all. They open again with it.
 
 The next import resolves the conflict. Delete one of two merged objects in InvenTree: the import then
 keeps the other one, and gives the survivor its binding when the deleted object had it. An object of
@@ -545,14 +549,15 @@ a split is bound again when its record is linked, by a match or by a
 [review decision](evidence-model.md#operator-review-queue). An import with such an object runs also
 when nothing in InvenTree changed.
 
-A plan reads only active objects, and reads a value that names a merged object as its survivor. It
-lists an object that waits under `blocked`, with the reason that an identity change waits for the owner
-or the next import. Apply first checks that
-the plan names only active objects without an open conflict, and checks again before each object when
+A plan records the classes of the objects that it names, because they select the resources. Apply
+refuses it when one of them has changed. A plan reads only active objects, and reads a value that
+names a merged object as its survivor. It lists an object that waits under `blocked`, with the
+reason that an identity change waits for the owner or the next import. Apply first checks that the
+plan names only active objects without an open conflict, and checks again before each object when
 the identity journal has grown. It stops with the error `reference` and a request for a new plan;
-what it already wrote has its receipts and bindings. `test_binding_moves.py` covers the moves and the
-refusals, and `tests/integration/test_identity_bindings.py` compares each case with a rebuild and
-with the next import.
+what it already wrote has its receipts and bindings. `test_binding_moves.py` covers the moves and
+the refusals, and `tests/integration/test_identity_bindings.py` compares each case with a rebuild
+and with the next import.
 
 ### Conflict decisions
 

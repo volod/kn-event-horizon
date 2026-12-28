@@ -22,8 +22,8 @@ from kn.evidence.values import TextValue
 from kn.identity import lifecycle, store
 from kn.identity.events import Event
 from kn.identity.journal import Journal
-from kn.identity.lifecycle_reviews import Change, Reclassification, ReviewDetails
-from kn.identity.model import Assignment, Merge, Restore, Retire, SourceKey, Split
+from kn.identity.lifecycle_reviews import Change, ReviewDetails
+from kn.identity.model import Assignment, Merge, Reclassify, Restore, Retire, Split
 from kn.review import settle
 from kn.review.facts import refresh
 from kn.review.operator import listing
@@ -87,8 +87,7 @@ def _split(source: StatedSource) -> Change:
 
 
 def _reclassify(_source: StatedSource) -> Change:
-    anchor = SourceKey(source="fixture:class", key="1")
-    return Reclassification(kn_id=ORG, entity_class="core.manufacturer", anchor=anchor)
+    return Reclassify(kn_id=ORG, added="core.manufacturer", ended="core.organization")
 
 
 def _retire(_source: StatedSource) -> Change:
@@ -102,7 +101,7 @@ def _restore(source: StatedSource) -> Change:
 
 def _decide(source: StatedSource) -> None:
     """A person accepts the name Alpha while the source also states Alpha Two for the object."""
-    source.load(_named(ORG, "Alpha Two", FIRST), key="b")
+    _second_name(source)
     connection, journal = source.connection, Journal(source.data)
     resolver = ContractResolver.registered(registered_contracts())
     found = items(connection, resolver, journal).values()
@@ -115,6 +114,10 @@ def _decide(source: StatedSource) -> None:
     review = request(item, chosen, at=DECIDED)
     submit(connection, source.data, "fixture", resolver, review, lambda: ACTOR, lambda: DECIDED)
     refresh(connection, journal, registered_contracts())
+
+
+def _second_name(source: StatedSource) -> None:
+    source.load(_named(ORG, "Alpha Two", FIRST), key="b")
 
 
 def _late_claim(source: StatedSource) -> None:
@@ -166,8 +169,11 @@ CASES = {
     "split_without_a_parent_link": Case(
         _split, CONFLICT, [("Alpha", "Alpha Direct", "Beta"), BOTH], _direct_record
     ),
-    "reclassify": Case(_reclassify, "Alpha", [], later=LIVE),
-    "reclassify_after_a_decision": Case(_reclassify, "Alpha", [], _decide, LIVE),
+    "reclassify": Case(_reclassify, "Alpha", []),
+    "reclassify_with_an_open_question": Case(
+        _reclassify, CONFLICT, [("Alpha", "Alpha Two")], _second_name
+    ),
+    "reclassify_after_a_decision": Case(_reclassify, "Alpha", [], _decide),
     "retire": Case(_retire, "Alpha", [], later=LIVE),
     "retire_after_a_decision": Case(_retire, "Alpha", [], _decide, LIVE),
     "restore": Case(_restore, "Alpha", [], later=LIVE),
@@ -224,7 +230,7 @@ def test_a_change_leaves_what_a_rebuild_gives(loaded: StatedSource, name: str) -
     loaded.rebuilds_give(evidence_rows(loaded.connection))
 
 
-@pytest.mark.parametrize("change", [_merge, _split, _reclassify])
+@pytest.mark.parametrize("change", [_merge, _split])
 def test_an_interrupted_change_leaves_the_old_data_and_the_next_write_finishes_it(
     loaded: StatedSource, monkeypatch: pytest.MonkeyPatch, change: Changing
 ) -> None:
