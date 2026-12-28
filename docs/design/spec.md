@@ -605,6 +605,7 @@ KN extension JSON Schemas. No top-level keys are added to ODCS. The extension fa
 | --- | --- |
 | `kn.entityClass`, `kn.relation` | Resolve against the ontology; compile references and endpoint validation |
 | `kn.fieldId`, `kn.identity` | Stable logical field identity; external key definition; identity strategy; source record key and version field; the class's identity attributes with their normalizer, comparator, and authority level; the match profile reference |
+| `kn.key`, `kn.nestedKeys` | The identity role of a key, digest or identifier column, the registered kinds it accepts, and the recorded reason when a reference has no foreign key; the same for every key inside a canonical JSON column |
 | `kn.updatePolicy` | Field update mode, priority criteria order, minimum source rank and evidence class, time basis, value tolerance, freshness threshold, and empty-value handling |
 | `kn.interchange` | Interchange exposure, field compatibility class (`stable`, `experimental`, `deprecated`), aliases of renamed fields, and counterpart mapping references |
 | `kn.units`, `kn.comparisonProfile` | Original and normalized unit, quantity type, conversion rule, comparison gate |
@@ -623,41 +624,41 @@ subset and its consumer boundary. The integrated `development-model-baseline` ga
 and rebuilds the complete set with deterministic fixtures before release approval. Changes
 to shared keys, types or meanings require explicit model work and baseline revalidation.
 
-The compiler (`kn contract lint|compile`) validates against a checksum-pinned ODCS schema and
-closed KN extensions. It produces canonical digests, SQLAlchemy metadata and generated DDL,
-strict Elasticsearch mappings, Avro schemas, JSON Schema validation, Pydantic models, dbt source
+The compiler (`kn contract lint|compile`) validates against a checksum-pinned ODCS schema and closed
+KN extensions. It produces canonical digests, SQLAlchemy metadata and generated DDL, strict
+Elasticsearch mappings, Avro schemas, JSON Schema validation, Pydantic models, dbt source
 definitions, and contract documentation. Compile-time semantic references resolve against a local
 reviewed catalog; no network lookup or runtime policy execution occurs during compilation. Decimal
 values remain exact; partial dates stay strings with declared precision rather than invented days.
-Unsupported types or metadata fail.
-A reviewed registry lists the deployed storage contracts in deployment order, starting with the
-governance contract whose `system.installed_contracts` table records the version and digest of each.
-Several contracts may share a KN schema, every table in a KN schema belongs to a registered
-contract, and a contract outside the platform schemas is refused before database access. SQL foreign
-keys stay within one contract; contracts refer to each other by stable field IDs and KN IDs, whose
-integrity the owning engines check.
-Identifying values follow the kn-ontology `3.1.0` identifier specification, which KN's [identifier
-design](identifiers.md) applies to its stores. A content key is a 16-byte UUIDv8 of a registered
-kind, derived through kn-ontology's key module from an explicit recipe that maps each `kn.fieldId`
-to a canonical member name, and stored as a native `uuid`. KN registers its kinds in its range,
-`0x200` to `0x3FF`, and pins the registry snapshot that derived them. Append-heavy kinds whose
-recipe already holds a retained, immutable identifying instant use the day-bucketed layout T, so
-B-tree inserts and lake files stay local. KN IDs (UUIDv7, written `kn:<uuid>`) and archive record
-and fetch IDs (name-based UUIDv5, never used for precedence) keep their values and are stored as
-`uuid`. Integrity digests, version digests, identity digests, and journal hash links are full
-SHA-256 values stored as 32 bytes. Source-native identifiers keep their form. Every key column
-declares its role and accepted kinds. The compiler checks each key column's kind code, version, and
-variant, with checks that stay definite for required and optional columns. It adds a foreign key for
-each reference within one contract unless the contract records why its target can be absent. An
-authoritative table is unpartitioned or partitioned on its key column, so uniqueness stays global.
-No decision, winner, or grouping depends on a key value. Exports, journals, packages, and rebuild
-comparisons use the text forms of these keys. An internal serial surrogate stays inside one
-contract, and only where a measured gate admits it.
-PostgreSQL deployment is `alembic upgrade head`: Python Alembic revisions over contract-generated
-SQLAlchemy metadata, whose environment converges a shared Python role/extension policy on every
-run. Every database statement is a SQLAlchemy or Alembic construct; there are no handwritten SQL
-deployment scripts, and no SQL text is executed. Generated artifacts, including generated DDL, are
-review output and cannot redefine contracts.
+Unsupported types or metadata fail. A reviewed registry lists the deployed storage contracts in
+deployment order, starting with the governance contract whose `system.installed_contracts` table
+records the version and digest of each. Several contracts may share a KN schema, every table in a KN
+schema belongs to a registered contract, and a contract outside the platform schemas is refused
+before database access. SQL foreign keys stay within one contract; contracts refer to each other by
+stable field IDs and KN IDs, whose integrity the owning engines check. Identifying values follow the
+kn-ontology `3.1.0` identifier specification, which KN's [identifier design](identifiers.md) applies
+to its stores. A content key is a 16-byte UUIDv8 of a registered kind, derived through kn-ontology's
+key module from an explicit recipe that maps each `kn.fieldId` to a canonical member name, and
+stored as a native `uuid`. KN registers its kinds in its range, `0x200` to `0x3FF`, and pins the
+registry snapshot that derived them. Append-heavy kinds whose recipe already holds a retained,
+immutable identifying instant use the day-bucketed layout T, so B-tree inserts and lake files stay
+local. KN IDs (UUIDv7, written `kn:<uuid>`) and archive record and fetch IDs (name-based UUIDv5,
+never used for precedence) keep their values and are stored as `uuid`. Integrity digests, version
+digests, identity digests, and journal hash links are full SHA-256 values stored as 32 bytes.
+Source-native identifiers keep their form. Every key column declares its role and accepted kinds.
+The compiler checks each key column's kind code, version, and variant, with checks that stay
+definite for required and optional columns. It adds a foreign key for each reference within one
+contract unless the contract records why its target can be absent. The field's ODCS `physicalType`
+selects the native form of its role, `uuid` or `bytea`; a field without one keeps text until its
+producers write the native form. An authoritative table is unpartitioned or partitioned on its key
+column, so uniqueness stays global. No decision, winner, or grouping depends on a key value.
+Exports, journals, packages, and rebuild comparisons use the text forms of these keys. An internal
+serial surrogate stays inside one contract, and only where a measured gate admits it. PostgreSQL
+deployment is `alembic upgrade head`: Python Alembic revisions over contract-generated SQLAlchemy
+metadata, whose environment converges a shared Python role/extension policy on every run. Every
+database statement is a SQLAlchemy or Alembic construct; there are no handwritten SQL deployment
+scripts, and no SQL text is executed. Generated artifacts, including generated DDL, are review
+output and cannot redefine contracts.
 
 SATCOM is the first prefetched source dataset: owner-supplied files from a real space source,
 integrated as a data example. More prefetched datasets follow it, and each comes through the same
@@ -1520,10 +1521,10 @@ safety rules. Google Drive publication and package import are possible future ex
 source then adds failing fixture tests first, then the general engine change that makes them pass.
 The core never branches on a source ID. For changes to source processing, `make ci-task` checks
 affected suites and an appropriate ingestion or recovery path. Shared or uncertain impact widens to
-the group gate. At each group audit, `make ci-local` verifies the ordinary suites and a synthetic
-history across transactions and clean rebuilds. Before release, `make ci-release` adds the remaining
-heavy checks, full fixture replay and the pinned disposable adapter. Logs are structured English
-JSON with secrets redacted.
+the group gate. `make ci-local` verifies the ordinary suites and a synthetic history across
+transactions and clean rebuilds. At each group audit and before release, `make ci-release` adds the
+remaining heavy checks, full fixture replay and the pinned disposable adapter. Logs are structured
+English JSON with secrets redacted.
 
 Boundary: no exactly-once network claim, and no per-source special cases inside the core.
 Prefetched datasets use local paths.

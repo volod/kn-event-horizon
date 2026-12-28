@@ -1,10 +1,19 @@
 {
-  "contract_digest": "f44250816c6f42f2bcc1803c1a3b4af31b6293615739b729be51fedfa72e1524",
+  "contract_digest": "c3600d6cb0e820cf6ab519383726003b47d71fc797d856dd816269982711cf1e",
   "contract_version": "1.0.0",
   "schema": "system",
   "tables": {
     "dataset_files": {
-      "checks": [],
+      "checks": [
+        {
+          "expression": "(octet_length(system.dataset_files.import_id) = 32) IS true",
+          "name": "ck_dataset_files_import_id_key"
+        },
+        {
+          "expression": "(octet_length(system.dataset_files.sha256) = 32) IS true",
+          "name": "ck_dataset_files_sha256_key"
+        }
+      ],
       "columns": [
         {
           "comment": null,
@@ -16,7 +25,7 @@
           "comment": null,
           "name": "import_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": null,
@@ -28,7 +37,7 @@
           "comment": null,
           "name": "sha256",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": null,
@@ -59,10 +68,24 @@
         "source_id",
         "import_id",
         "path"
-      ]
+      ],
+      "unique_keys": []
     },
     "dataset_imports": {
-      "checks": [],
+      "checks": [
+        {
+          "expression": "(get_byte(uuid_send(system.dataset_imports.archive_record_id), 8) & 192 = 128 AND get_byte(uuid_send(system.dataset_imports.archive_record_id), 6) >> 4 = 5) IS true",
+          "name": "ck_dataset_imports_archive_record_id_key"
+        },
+        {
+          "expression": "(octet_length(system.dataset_imports.contract_digest) = 32) IS true",
+          "name": "ck_dataset_imports_contract_digest_key"
+        },
+        {
+          "expression": "(octet_length(system.dataset_imports.import_id) = 32) IS true",
+          "name": "ck_dataset_imports_import_id_key"
+        }
+      ],
       "columns": [
         {
           "comment": null,
@@ -74,7 +97,7 @@
           "comment": null,
           "name": "import_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": null,
@@ -92,7 +115,7 @@
           "comment": null,
           "name": "contract_digest",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": null,
@@ -104,7 +127,7 @@
           "comment": null,
           "name": "archive_record_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         }
       ],
       "comment": null,
@@ -114,10 +137,16 @@
       "primary_key": [
         "source_id",
         "import_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "dataset_rows": {
-      "checks": [],
+      "checks": [
+        {
+          "expression": "(octet_length(system.dataset_rows.import_id) = 32) IS true",
+          "name": "ck_dataset_rows_import_id_key"
+        }
+      ],
       "columns": [
         {
           "comment": null,
@@ -129,7 +158,7 @@
           "comment": null,
           "name": "import_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": null,
@@ -173,7 +202,8 @@
         "import_id",
         "table_name",
         "row_number"
-      ]
+      ],
+      "unique_keys": []
     }
   }
 }

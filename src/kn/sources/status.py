@@ -9,7 +9,7 @@ import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 from sqlalchemy.sql.selectable import Subquery
 
-from kn.db.connection import engine_from_env
+from kn.db.connection import engine_from_env, read_transaction
 from kn.engine.attempts import USAGE_METRICS
 from kn.engine.checkpoints import (
     DEFAULT_SCOPE,
@@ -76,7 +76,7 @@ def source_status_operation(
     stream = StreamKey(config["identity"]["source_id"], scope, namespace)
     engine = engine_from_env()
     try:
-        with engine.connect() as connection:
+        with read_transaction(engine) as connection:
             return {"source_status": read_source_status(connection, stream, policy)}
     finally:
         engine.dispose()

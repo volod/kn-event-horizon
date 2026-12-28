@@ -11,7 +11,7 @@ def inventree_result(translator: Translator, result: dict[str, object]) -> str:
     if result.get("status") == "planned":
         return translator.text("cli.inventree_plan", **result)
     if result.get("status") == "applied":
-        return translator.text("cli.inventree_applied", **result)
+        return _applied(translator, result)
     if "promotion" in result:
         return _upgrade(translator, result)
     if "counts" in result:
@@ -40,6 +40,14 @@ def inventree_result(translator: Translator, result: dict[str, object]) -> str:
         for change in changes
     )
     return "\n".join((summary, *lines))
+
+
+def _applied(translator: Translator, result: dict[str, object]) -> str:
+    """The counts of an apply, then each field that it kept because it changed since the plan."""
+    changed = result["changed"]
+    assert isinstance(changed, list)
+    lines = (translator.text("cli.inventree_kept", **item) for item in changed)
+    return "\n".join((translator.text("cli.inventree_applied", **result), *lines))
 
 
 def _shown(result: dict[str, object]) -> dict[str, object]:

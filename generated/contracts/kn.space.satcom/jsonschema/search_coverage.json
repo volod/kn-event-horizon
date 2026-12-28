@@ -26,7 +26,10 @@
     "coverage_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.satcom.search_coverage.coverage_id"
+        "fieldId": "space.satcom.search_coverage.coverage_id",
+        "key": {
+          "role": "native_id"
+        }
       }
     },
     "entities_found": {
@@ -45,6 +48,7 @@
       ]
     },
     "import_id": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
         "fieldId": "space.satcom.search_coverage.import_id",
@@ -56,6 +60,9 @@
           "targetFields": [
             "import_id"
           ]
+        },
+        "key": {
+          "role": "integrity_digest"
         }
       }
     },

@@ -45,6 +45,7 @@
   "cli.inventree_export_profile_help": "export profile ID in interchange/inventree/exports/ (default: the instance profile, else supply)",
   "cli.inventree_help": "check an InvenTree instance and its API schema",
   "cli.inventree_instance_help": "instance ID of interchange/inventree/instances/<id>.yaml",
+  "cli.inventree_kept": "kept, changed since the plan: {resource} {counterpart_key} {field_id}",
   "cli.inventree_loss": "not representable: {items}: {reason}",
   "cli.inventree_mapping": "InvenTree profile {profile} (API {api_version}, interchange {contract_version}): {status}. {total} supply fields: {native} native, {parameter} parameter, {metadata} metadata, {not_representable} not representable.",
   "cli.inventree_mapping_help": "check an adapter profile and report what InvenTree cannot hold",
@@ -235,5 +236,7 @@
   "cli.book_package_help": "book package directory or ZIP",
   "cli.book_source_help": "reviewed book source configuration",
   "cli.book_ok": "Book package {snapshot_identity}: {status}. Report: {report}",
-  "cli.package_error": "E_PACKAGE: package refused ({reason}) {member}"
+  "cli.package_error": "E_PACKAGE: package refused ({reason}) {member}",
+  "cli.key_form_error": "E_KEY_FORM: a key has another form; {hint}.",
+  "cli.key_registry_error": "E_KEY_REGISTRY: the database was built under another key registry snapshot; restore that snapshot, or run make db-reset."
 }

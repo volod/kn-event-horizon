@@ -50,6 +50,12 @@
             {
               "property": "kn.fieldId",
               "value": "system.source_catalogue.source_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "The stable domain-qualified catalogue identifier",
@@ -84,6 +90,12 @@
             {
               "property": "kn.fieldId",
               "value": "system.source_catalogue.original_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "native_id"
+              }
             }
           ],
           "description": "Native proposal identifier when the sheet supplies one",
@@ -144,6 +156,10 @@
             {
               "property": "kn.fieldId",
               "value": "system.source_catalogue.access_notes_json"
+            },
+            {
+              "property": "kn.nestedKeys",
+              "value": []
             }
           ],
           "description": "Canonical JSON of provisional access notes",
@@ -228,11 +244,18 @@
             {
               "property": "kn.fieldId",
               "value": "system.source_catalogue.proposal_sha256"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "integrity_digest"
+              }
             }
           ],
           "description": "SHA-256 of the original proposal workbook",
           "logicalType": "string",
           "name": "proposal_sha256",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": false
         },
@@ -254,6 +277,10 @@
             {
               "property": "kn.fieldId",
               "value": "system.source_catalogue.proposal_values_json"
+            },
+            {
+              "property": "kn.nestedKeys",
+              "value": []
             }
           ],
           "description": "All proposal cells as canonical JSON including source text and nulls",
@@ -267,6 +294,10 @@
             {
               "property": "kn.fieldId",
               "value": "system.source_catalogue.registration_json"
+            },
+            {
+              "property": "kn.nestedKeys",
+              "value": []
             }
           ],
           "description": "Canonical JSON with the approver, reference and date for non-proposal sources",
@@ -280,6 +311,10 @@
             {
               "property": "kn.fieldId",
               "value": "system.source_catalogue.lifecycle_decisions_json"
+            },
+            {
+              "property": "kn.nestedKeys",
+              "value": []
             }
           ],
           "description": "Canonical JSON array of reviewed lifecycle decisions in order, empty for an undecided candidate",

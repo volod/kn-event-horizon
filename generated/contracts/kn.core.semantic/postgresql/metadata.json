@@ -1,5 +1,5 @@
 {
-  "contract_digest": "0fb9971b4b55742d2c3855f206bc7a8e25de93ea6beb0ba9be80f6c17e566944",
+  "contract_digest": "76746915c4208d62a099b7fc737232a2caf815ddf3e751a42191d7df8bdefb7f",
   "contract_version": "1.0.0",
   "schema": "semantic",
   "tables": {
@@ -57,7 +57,8 @@
         "term_id",
         "locale",
         "label"
-      ]
+      ],
+      "unique_keys": []
     },
     "attribute_definitions": {
       "checks": [
@@ -127,7 +128,8 @@
       "partition_by": null,
       "primary_key": [
         "id"
-      ]
+      ],
+      "unique_keys": []
     },
     "comparison_profiles": {
       "checks": [],
@@ -191,7 +193,8 @@
       "partition_by": null,
       "primary_key": [
         "id"
-      ]
+      ],
+      "unique_keys": []
     },
     "concept_mappings": {
       "checks": [
@@ -278,13 +281,18 @@
       "partition_by": null,
       "primary_key": [
         "id"
-      ]
+      ],
+      "unique_keys": []
     },
     "concept_schemes": {
       "checks": [
         {
           "expression": "semantic.concept_schemes.origin IN ('official', 'kb_normalized', 'kb_extension', 'service_extension', 'native')",
           "name": "ck_concept_schemes_origin_enum"
+        },
+        {
+          "expression": "semantic.concept_schemes.source_sha256 IS NULL OR (octet_length(semantic.concept_schemes.source_sha256) = 32) IS true",
+          "name": "ck_concept_schemes_source_sha256_key"
         },
         {
           "expression": "semantic.concept_schemes.verification_state IN ('unverified', 'verified')",
@@ -326,7 +334,7 @@
           "comment": "Checked publication checksum",
           "name": "source_sha256",
           "nullable": true,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "Official publication verification",
@@ -359,7 +367,8 @@
       "partition_by": null,
       "primary_key": [
         "id"
-      ]
+      ],
+      "unique_keys": []
     },
     "concepts": {
       "checks": [],
@@ -440,7 +449,8 @@
       "partition_by": null,
       "primary_key": [
         "id"
-      ]
+      ],
+      "unique_keys": []
     },
     "condition_sets": {
       "checks": [],
@@ -470,7 +480,8 @@
       "partition_by": null,
       "primary_key": [
         "id"
-      ]
+      ],
+      "unique_keys": []
     },
     "condition_values": {
       "checks": [],
@@ -530,7 +541,8 @@
       "primary_key": [
         "condition_set_id",
         "attribute_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "entity_classes": {
       "checks": [],
@@ -577,10 +589,15 @@
       "partition_by": null,
       "primary_key": [
         "id"
-      ]
+      ],
+      "unique_keys": []
     },
     "entity_tags": {
       "checks": [
+        {
+          "expression": "(get_byte(uuid_send(semantic.entity_tags.entity_id), 8) & 192 = 128 AND get_byte(uuid_send(semantic.entity_tags.entity_id), 6) >> 4 = 7) IS true",
+          "name": "ck_entity_tags_entity_id_key"
+        },
         {
           "expression": "semantic.entity_tags.verification_state IN ('unreviewed', 'corroborated', 'verified', 'disputed', 'rejected')",
           "name": "ck_entity_tags_verification_state_enum"
@@ -597,7 +614,7 @@
           "comment": "KN object reference resolved by caller",
           "name": "entity_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Reference to concepts",
@@ -665,7 +682,8 @@
       "partition_by": null,
       "primary_key": [
         "id"
-      ]
+      ],
+      "unique_keys": []
     },
     "labels": {
       "checks": [],
@@ -732,7 +750,8 @@
       "primary_key": [
         "term_id",
         "locale"
-      ]
+      ],
+      "unique_keys": []
     },
     "namespace_labels": {
       "checks": [],
@@ -787,7 +806,8 @@
       "primary_key": [
         "namespace_id",
         "locale"
-      ]
+      ],
+      "unique_keys": []
     },
     "namespaces": {
       "checks": [],
@@ -833,7 +853,8 @@
       "partition_by": null,
       "primary_key": [
         "id"
-      ]
+      ],
+      "unique_keys": []
     },
     "profile_attributes": {
       "checks": [],
@@ -887,7 +908,8 @@
       "primary_key": [
         "profile_id",
         "attribute_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "relation_types": {
       "checks": [
@@ -978,7 +1000,8 @@
       "partition_by": null,
       "primary_key": [
         "id"
-      ]
+      ],
+      "unique_keys": []
     },
     "rubric_criteria": {
       "checks": [
@@ -1043,7 +1066,8 @@
       "primary_key": [
         "rubric_id",
         "attribute_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "rubrics": {
       "checks": [],
@@ -1090,7 +1114,8 @@
       "partition_by": null,
       "primary_key": [
         "id"
-      ]
+      ],
+      "unique_keys": []
     },
     "terms": {
       "checks": [
@@ -1169,7 +1194,8 @@
       "partition_by": null,
       "primary_key": [
         "id"
-      ]
+      ],
+      "unique_keys": []
     }
   }
 }

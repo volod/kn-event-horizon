@@ -2,7 +2,7 @@
 
 Version: 1.0.0
 
-Digest: `985487dad7a3ad5d4b9b5443f5341aeb4e4f6b9f0353f24f63adfc32d493a8e4`
+Digest: `8c778eafc06143af4158c78604bb47fc261c18c80bb31182eb490da84d479f3f`
 
 Storage schema: `space`
 

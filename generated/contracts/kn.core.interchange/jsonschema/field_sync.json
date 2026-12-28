@@ -3,15 +3,25 @@
   "additionalProperties": false,
   "properties": {
     "base_hash": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.field_sync.base_hash"
+        "fieldId": "interchange.field_sync.base_hash",
+        "key": {
+          "role": "version_digest"
+        }
       }
     },
     "base_value": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.field_sync.base_value"
+        "fieldId": "interchange.field_sync.base_value",
+        "nestedKeys": [
+          {
+            "path": "",
+            "role": "opaque_id"
+          }
+        ]
       }
     },
     "base_version": {
@@ -21,6 +31,7 @@
       }
     },
     "binding_id": {
+      "pattern": "^(?:xbinding-240[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "interchange.field_sync.binding_id",
@@ -32,19 +43,35 @@
           "targetFields": [
             "binding_id"
           ]
+        },
+        "key": {
+          "kinds": [
+            "xbinding"
+          ],
+          "role": "content_key"
         }
       }
     },
     "counterpart_hash": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.field_sync.counterpart_hash"
+        "fieldId": "interchange.field_sync.counterpart_hash",
+        "key": {
+          "role": "version_digest"
+        }
       }
     },
     "counterpart_value": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.field_sync.counterpart_value"
+        "fieldId": "interchange.field_sync.counterpart_value",
+        "nestedKeys": [
+          {
+            "path": "",
+            "role": "opaque_id"
+          }
+        ]
       }
     },
     "counterpart_version": {
@@ -56,19 +83,32 @@
     "field_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.field_sync.field_id"
+        "fieldId": "interchange.field_sync.field_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "kn_hash": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.field_sync.kn_hash"
+        "fieldId": "interchange.field_sync.kn_hash",
+        "key": {
+          "role": "version_digest"
+        }
       }
     },
     "kn_value": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.field_sync.kn_value"
+        "fieldId": "interchange.field_sync.kn_value",
+        "nestedKeys": [
+          {
+            "path": "",
+            "role": "opaque_id"
+          }
+        ]
       }
     },
     "kn_version": {

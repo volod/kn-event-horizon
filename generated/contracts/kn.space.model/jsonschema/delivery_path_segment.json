@@ -36,9 +36,17 @@
     "claim_id": {
       "anyOf": [
         {
+          "pattern": "^(?:claim-211[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
           "type": "string",
           "x-kn": {
-            "fieldId": "space.delivery_path_segment.claim_id"
+            "fieldId": "space.delivery_path_segment.claim_id",
+            "key": {
+              "kinds": [
+                "claim"
+              ],
+              "role": "content_key",
+              "unlinked": "other_contract"
+            }
           }
         },
         {
@@ -73,9 +81,17 @@
       }
     },
     "evidence_id": {
+      "pattern": "^(?:evidence-210[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
-        "fieldId": "space.delivery_path_segment.evidence_id"
+        "fieldId": "space.delivery_path_segment.evidence_id",
+        "key": {
+          "kinds": [
+            "evidence"
+          ],
+          "role": "content_key",
+          "unlinked": "other_contract"
+        }
       }
     },
     "from_role": {
@@ -168,7 +184,10 @@
     "path_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.delivery_path_segment.path_id"
+        "fieldId": "space.delivery_path_segment.path_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "protocol": {
@@ -193,21 +212,36 @@
       }
     },
     "segment_id": {
+      "pattern": "^(?:pathsegment-267[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
-        "fieldId": "space.delivery_path_segment.segment_id"
+        "fieldId": "space.delivery_path_segment.segment_id",
+        "key": {
+          "kinds": [
+            "pathsegment"
+          ],
+          "role": "content_key"
+        }
       }
     },
     "source_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.delivery_path_segment.source_id"
+        "fieldId": "space.delivery_path_segment.source_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "source_version_id": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
-        "fieldId": "space.delivery_path_segment.source_version_id"
+        "fieldId": "space.delivery_path_segment.source_version_id",
+        "key": {
+          "role": "event_identity",
+          "unlinked": "other_contract"
+        }
       }
     },
     "to_role": {

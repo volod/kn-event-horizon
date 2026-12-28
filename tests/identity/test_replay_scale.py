@@ -31,6 +31,7 @@ from kn.identity.model import (
 )
 from tests.identity.fixtures import DIGEST, NOW
 from tests.identity.work_counter import CountedList, Work, unobserved
+from tests.sample_keys import archive_id
 
 _LOG = logging.getLogger(__name__)
 
@@ -62,8 +63,8 @@ def _payloads(number: int) -> list[Payload]:
         content_digest=DIGEST,
         field_hashes=(FieldHash(field_id="organization.name", digest=DIGEST),),
         observed_at=NOW + timedelta(seconds=number),
-        fetch_id="fetch:scale",
-        archive_record_id=f"archive:{number}",
+        fetch_id=archive_id("fetch:scale"),
+        archive_record_id=archive_id(f"archive:{number}"),
         code_digest=DIGEST,
     )
     return [

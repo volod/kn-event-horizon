@@ -2,7 +2,7 @@
   "sources": [
     {
       "meta": {
-        "contract_digest": "30561830107a4ed455668342f0323f54a299699e7ddec8a646c8e75eb8d997e9",
+        "contract_digest": "97a967c1d807c1b853812cace8143c6b14e494359b6b76eb704548a6d327513d",
         "contract_id": "kn.system.ingestion_state"
       },
       "name": "system",
@@ -13,21 +13,30 @@
             {
               "description": "Domain-qualified source identifier shared with the catalogue and archive",
               "meta": {
-                "fieldId": "system.source_checkpoints.source_id"
+                "fieldId": "system.source_checkpoints.source_id",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "source_id"
             },
             {
               "description": "Stable source-local synchronization stream",
               "meta": {
-                "fieldId": "system.source_checkpoints.scope"
+                "fieldId": "system.source_checkpoints.scope",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "scope"
             },
             {
               "description": "Live or configured backfill cursor namespace within the stream",
               "meta": {
-                "fieldId": "system.source_checkpoints.cursor_namespace"
+                "fieldId": "system.source_checkpoints.cursor_namespace",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "cursor_namespace"
             },
@@ -41,7 +50,10 @@
             {
               "description": "Logical run of the batch justifying the advance",
               "meta": {
-                "fieldId": "system.source_checkpoints.run_id"
+                "fieldId": "system.source_checkpoints.run_id",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "run_id"
             },
@@ -65,6 +77,9 @@
                     "run_id",
                     "batch_id"
                   ]
+                },
+                "key": {
+                  "role": "logical_id"
                 }
               },
               "name": "batch_id"
@@ -85,7 +100,10 @@
             {
               "description": "Snapshot SHA-256 or opaque stable source position for id_range",
               "meta": {
-                "fieldId": "system.source_checkpoints.cursor_token"
+                "fieldId": "system.source_checkpoints.cursor_token",
+                "key": {
+                  "role": "native_id"
+                }
               },
               "name": "cursor_token"
             },
@@ -156,28 +174,40 @@
             {
               "description": "Domain-qualified source identifier shared with the catalogue and archive",
               "meta": {
-                "fieldId": "system.source_http_requests.source_id"
+                "fieldId": "system.source_http_requests.source_id",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "source_id"
             },
             {
               "description": "Stable source-local synchronization stream",
               "meta": {
-                "fieldId": "system.source_http_requests.scope"
+                "fieldId": "system.source_http_requests.scope",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "scope"
             },
             {
               "description": "Live or configured backfill cursor namespace within the stream",
               "meta": {
-                "fieldId": "system.source_http_requests.cursor_namespace"
+                "fieldId": "system.source_http_requests.cursor_namespace",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "cursor_namespace"
             },
             {
               "description": "Stable logical run identifier reused by its retries",
               "meta": {
-                "fieldId": "system.source_http_requests.run_id"
+                "fieldId": "system.source_http_requests.run_id",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "run_id"
             },
@@ -273,35 +303,50 @@
             {
               "description": "Domain-qualified source identifier shared with the catalogue and archive",
               "meta": {
-                "fieldId": "system.source_loaded_batches.source_id"
+                "fieldId": "system.source_loaded_batches.source_id",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "source_id"
             },
             {
               "description": "Stable source-local synchronization stream",
               "meta": {
-                "fieldId": "system.source_loaded_batches.scope"
+                "fieldId": "system.source_loaded_batches.scope",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "scope"
             },
             {
               "description": "Live or configured backfill cursor namespace within the stream",
               "meta": {
-                "fieldId": "system.source_loaded_batches.cursor_namespace"
+                "fieldId": "system.source_loaded_batches.cursor_namespace",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "cursor_namespace"
             },
             {
               "description": "Stable logical run identifier reused by its retries",
               "meta": {
-                "fieldId": "system.source_loaded_batches.run_id"
+                "fieldId": "system.source_loaded_batches.run_id",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "run_id"
             },
             {
               "description": "Logical batch identifier within the run, stable across attempts",
               "meta": {
-                "fieldId": "system.source_loaded_batches.batch_id"
+                "fieldId": "system.source_loaded_batches.batch_id",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "batch_id"
             },
@@ -332,14 +377,20 @@
             {
               "description": "Run component of the retained raw archive BatchKey",
               "meta": {
-                "fieldId": "system.source_loaded_batches.archive_run_id"
+                "fieldId": "system.source_loaded_batches.archive_run_id",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "archive_run_id"
             },
             {
               "description": "Batch component of the retained raw archive BatchKey",
               "meta": {
-                "fieldId": "system.source_loaded_batches.archive_batch_id"
+                "fieldId": "system.source_loaded_batches.archive_batch_id",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "archive_batch_id"
             },
@@ -392,28 +443,40 @@
             {
               "description": "Domain-qualified source identifier shared with the catalogue and archive",
               "meta": {
-                "fieldId": "system.source_run_attempts.source_id"
+                "fieldId": "system.source_run_attempts.source_id",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "source_id"
             },
             {
               "description": "Stable source-local synchronization stream",
               "meta": {
-                "fieldId": "system.source_run_attempts.scope"
+                "fieldId": "system.source_run_attempts.scope",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "scope"
             },
             {
               "description": "Live or configured backfill cursor namespace within the stream",
               "meta": {
-                "fieldId": "system.source_run_attempts.cursor_namespace"
+                "fieldId": "system.source_run_attempts.cursor_namespace",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "cursor_namespace"
             },
             {
               "description": "Stable logical run identifier reused by its retries",
               "meta": {
-                "fieldId": "system.source_run_attempts.run_id"
+                "fieldId": "system.source_run_attempts.run_id",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "run_id"
             },
@@ -467,21 +530,30 @@
             {
               "description": "SHA-256 of the crawler configuration used by this attempt",
               "meta": {
-                "fieldId": "system.source_run_attempts.config_sha256"
+                "fieldId": "system.source_run_attempts.config_sha256",
+                "key": {
+                  "role": "integrity_digest"
+                }
               },
               "name": "config_sha256"
             },
             {
               "description": "SHA-256 of the code used by this attempt",
               "meta": {
-                "fieldId": "system.source_run_attempts.code_sha256"
+                "fieldId": "system.source_run_attempts.code_sha256",
+                "key": {
+                  "role": "integrity_digest"
+                }
               },
               "name": "code_sha256"
             },
             {
               "description": "Reviewed reason identifier for accepting incomplete or invalid input as success",
               "meta": {
-                "fieldId": "system.source_run_attempts.incomplete_reason"
+                "fieldId": "system.source_run_attempts.incomplete_reason",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "incomplete_reason"
             },
@@ -603,28 +675,40 @@
             {
               "description": "Domain-qualified source identifier shared with the catalogue and archive",
               "meta": {
-                "fieldId": "system.source_run_errors.source_id"
+                "fieldId": "system.source_run_errors.source_id",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "source_id"
             },
             {
               "description": "Stable source-local synchronization stream",
               "meta": {
-                "fieldId": "system.source_run_errors.scope"
+                "fieldId": "system.source_run_errors.scope",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "scope"
             },
             {
               "description": "Live or configured backfill cursor namespace within the stream",
               "meta": {
-                "fieldId": "system.source_run_errors.cursor_namespace"
+                "fieldId": "system.source_run_errors.cursor_namespace",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "cursor_namespace"
             },
             {
               "description": "Stable logical run identifier reused by its retries",
               "meta": {
-                "fieldId": "system.source_run_errors.run_id"
+                "fieldId": "system.source_run_errors.run_id",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "run_id"
             },

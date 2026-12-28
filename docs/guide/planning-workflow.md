@@ -17,9 +17,7 @@ The documentation lifecycle keeps product intent, future work, and available beh
   capability and plan its work before editing production code. Amend the owning section when
   changing an existing product promise.
 
-Review findings against the work contract. Fix in-scope findings, attach concrete follow-up to
-the owning open task or create one, and route new capabilities through the specification. Include
-observed behavior, impact, and an acceptance check when scheduling an unfixed bug.
+Follow [Discovered work](#discovered-work) for findings during planned work, direct requests and reviews.
 
 ## Task lanes
 
@@ -121,25 +119,41 @@ remains, keep its heading and run it against accepted records.
 ### Sequence and test cost
 
 Group work by outcomes that can be checked together. A task count does not establish safety. At each
-group audit require `make ci-local` on the audited content. Reuse its recorded pass when the tested
-inputs match. Explicit acceptance gates still apply.
+group audit require `make ci-release` on the audited content. It reuses the recorded pass of
+`make ci-local` when the tested inputs match. Explicit acceptance gates still apply.
 
 - Define the observable failure and the smallest check that can expose it. Include a real
   transaction when persistence, isolation or permissions are at risk. Record any additional checks
   the selector misses.
-- Run the group gate early for shared storage, migrations, journals, privilege changes or unclear
-  impact. If an audit waits for a person or the group spans independent deliverables, run it before
-  handing off a usable result or building on it elsewhere.
+- Leave the group gate to the audit. `make ci-task` runs every unit test and every named transaction
+  case for shared storage, migrations, journals, privilege changes or unclear impact. A defect that only
+  another service test shows is found at the audit; before a release that is acceptable.
 - Keep separate checks for independent sessions, grants, constraints, upgrades and failed recovery.
   At acceptance also exercise one connected history through normal entry points, verify independent
   expected results and check durable inputs after replay.
-- Before merge run `make ci`. Reserve broad scale and enabled adapter acceptance for
-  `make ci-release` unless a change or explicit gate requires earlier evidence.
+- Before merge run `make ci`. Only group audits and releases name `make ci-release` as a gate. A task
+  that needs evidence from one heavy test or adapter names that check.
+- [Split a task](#split-wide-tasks) that changes every contract, producer or consumer.
 - List in `Requires` only tasks whose result is used. The written order already gives the sequence, and
   a needless entry makes one missing approval, curator or account hold up unrelated work.
 - Place work that waits for a person after work of the group that does not.
 - Keep a `Host: STRONG` task out of the path of earlier groups. Give it to the group that uses its
   result.
+
+### Split wide tasks
+
+Before planning a task, list the contracts, producers and consumers that it changes. When it touches
+all of them, a small mistake repeats everywhere, every check widens to the whole suite, and one
+reviewer cannot see the whole change. Split it into parts that each leave the project working:
+
+1. The shared mechanism with one contract that uses it, and the regressions for the hard cases.
+2. The other contracts, by owner, in parts that one review can cover. Order them by dependency.
+3. The removal of the old form, with the check that finds any use that is left.
+
+Parts 2 and 3 name the earlier part in `Requires`. When a mixed state cannot work, for example because
+one key joins two contracts, move those contracts together and keep the others apart. If no part can
+stand alone, say why in `Dependencies`. A checkpoint that only verifies every contract is not a wide
+change, but its missing fixtures and fixes are work of their own.
 
 ## Implementation audits
 
@@ -151,19 +165,17 @@ For human decisions and one-time external writes, verify the recorded approval, 
 read-back evidence. Repeat a live operation only within its authorization. Document remaining
 uncertainties, supported limits and conditions for re-evaluation.
 
-Record findings when discovered during implementation as well as during the audit. For each,
-give a stable ID, severity, evidence, affected consumer, owner and disposition. Fix in-scope
-defects with a failing regression. Give deferred bugs, specified features and quality
-improvements a forward task with a concrete acceptance check and link its ID from the finding.
-Route new product promises through specification review. Insert prerequisite fixes before the audit and
-add their IDs to its `Requires`. A blocker keeps the audit open. For nonblocking follow-ups,
-gate affected consumers where necessary and document the residual risk. A clean audit records
-commands, results and the boundaries actually checked.
+Apply the [discovered work rules](#discovered-work) during implementation and audit. Give each
+finding a severity, affected consumer and owner. Insert prerequisite fixes before the audit and add
+their IDs to its `Requires`. A blocker keeps the audit open. For nonblocking follow-ups, gate
+affected consumers where necessary and document the residual risk. A clean audit records commands,
+results and the boundaries actually checked.
 
-The audit requires `make ci-local` on the audited inputs. Task checks are focused, so a failure can
-come from any change since the last group pass. `make plan-task` reports whether the recorded digest
-covers the current inputs. Rerun after fixes that change those inputs and verify any additional
-group-specific gates. Record each gate once when the same execution covers several tasks.
+The audit requires `make ci-release` on the audited inputs. It reuses a recorded group pass for
+identical inputs. Task checks are focused, so a failure can come from any change since the last
+group pass. `make plan-task` reports whether the recorded digest covers the current inputs. Rerun
+after fixes that change those inputs and verify any additional group-specific gates. Record each
+gate once when the same execution covers several tasks.
 
 The record gives each check a result:
 
@@ -196,16 +208,12 @@ command and its output, or a failing test), and one disposition:
 | Disposition | Rule |
 | --- | --- |
 | Fixed | An in-scope defect is fixed in the audit, starting from a failing regression test. |
-| Scheduled bug | A defect too large for the audit becomes a plan task in the owning group, with observed behavior, impact, and an acceptance check. |
-| Scheduled feature | A missing behavior that the specification already promises becomes a plan task with its operator problem. Tasks that need it gain a `Requires` entry. |
-| Specification change | A change to a product promise follows [Choose the work contract](#choose-the-work-contract) before any task is planned. |
-| Quality improvement | Schedule a measurable reliability, maintainability or verification improvement with an owner and acceptance check. |
-| Research | An uncertain path becomes a task with `Research: yes`. |
-| Accepted | A risk kept on purpose is listed under known limitations on the current-state page, with its reason and what would reopen it. |
+| Scheduled | Link the new or updated task in the owning group, including the acceptance check. Add its ID to `Requires` for tasks that depend on it. |
 
-A `blocker` is never accepted. An audit fixes defects and schedules the rest; it does not add
-features or refactor without a finding. A finding owned by another group is scheduled in that
-group. Record the before and after task counts like any other plan change.
+Fix confirmed in-scope findings before closing the audit. Keep blockers and major findings open
+until verified. Schedule missing promised behavior, quality improvements and investigations under
+the same rules. Follow [Choose the work contract](#choose-the-work-contract) before changing product
+promises. Record the before and after task counts like any other plan change.
 
 ## Record file naming
 
@@ -235,28 +243,60 @@ coding, and ask the owner when it changes a product promise. Write these tests f
 each one fails for the expected reason. A case that the current code already handles keeps its test.
 Add cases found during implementation to the list.
 
-The [task review](task-review.md) checks the same areas without reading the list, so the list does
-not replace it.
+No reviewer repeats this work for a single task. The [group review](task-review.md) checks the same areas
+for the whole group.
 
 ## Discovered work
 
-Work on a task can turn up defects, ideas and questions beyond its scope boundary. Look for them:
-the boundary limits what the task changes, not what it notices. Fix defects inside the boundary as
-part of the task. Note everything else under **Discovered work** in the task record when it is
-found, with its evidence and the capability it affects, and continue the task. Before the task
-closes, give each note one outcome:
+Record each bug, issue or problematic corner case under **Discovered work** in the task record as
+soon as you find it. Give it a stable ID. Capture the affected capability and code path, the input
+or steps that trigger it, expected and observed behavior, evidence and impact. For direct work
+without a record, put this context in the owning plan task or the report of the verified fix. Stay
+within the requested scope.
 
-- a forward task in the owning group with its operator problem and an acceptance check, or a new
-  acceptance check on the open task that already owns it;
-- a task with `Research: yes`, unless the
-  [closed-research register](../impl/future-research.md) already answers the question and its
-  reopening condition does not hold;
-- a specification change through [Choose the work contract](#choose-the-work-contract) when it
-  adds or changes a product promise;
-- dropped, with one line on why.
+Before closing, give every finding one of two outcomes.
 
-Link each new task ID from its note and list the new tasks in the final report so the owner can
-reorder or remove them. Change code for a note only in its own task.
+- **Fixed and verified.** Fix in-scope issues in the current task. For a bug, start with a failing
+  regression test. Record the change and the check that now passes.
+- **Tracked in the forward plan.** For every unresolved finding, create a task in the
+  [forward plan](../impl/plan.md) or update the open task that already owns it. Preserve the
+  evidence and add a concrete acceptance check for each finding. Split independent fixes when they
+  need different owners or gates. Link the task ID from the finding and cite the record and finding
+  ID in the task's `Dependencies` when available.
+
+Report each finding with its verification result or the new or updated task ID. A follow-up cannot
+satisfy a failing acceptance gate. Keep the affected task open until its gates pass.
+
+### Task threshold
+
+Every unresolved issue requires plan work, including minor defects, unusual inputs, intermittent
+failures, gaps in checks and issues found while fixing tooling. Severity and likelihood guide
+priority. Never drop a finding or leave it only in a record, a known limitation or a proposal.
+
+If the cause or fix is unclear, plan an investigation with the evidence, a reproduction attempt and
+a check that will resolve the question. A passing retry alone does not disprove a failure. Close a
+false alarm only with evidence showing why the reported problem cannot occur or why the behavior is
+correct.
+
+If a well-supported negative result is acceptable, use `Research: yes` and follow
+[Closed research](#closed-research). For a new product promise, follow
+[Choose the work contract](#choose-the-work-contract). A feature idea alone is not a defect. If an
+issue needs a human decision, track that decision in the plan and keep the issue linked until
+resolved.
+
+### Place a new task
+
+The audit of a group waits for every task in it, and later groups wait for the audit. Therefore:
+
+- Use the open group whose outcome the defect breaks. Without one, use the next open group that
+  depends on the affected behavior or measures it.
+- Place the task after the planned work of that group and before its audit, unless a planned task
+  depends on the fix.
+- Place it first in the plan only when the defect makes a required check unreliable, or damages data
+  on a path in use.
+
+If several tasks close without reducing the count, report the cause. Always track unresolved
+findings regardless of task counts.
 
 ## Completion transition
 
@@ -265,8 +305,8 @@ Before reporting completion:
 1. Capture the initial counts with `make plan-status` before editing the plan.
 2. Run the declared acceptance checks. Record exact commands, results, and any outstanding gate.
    A declared research negative can satisfy acceptance when the evidence supports it.
-3. For a task that changes code, run the [task review](task-review.md) in a fresh subagent and
-   resolve its findings while the task is still in the plan.
+3. For a group audit, run the [group review](task-review.md) in a fresh subagent and resolve its findings
+   while the audit is still in the plan. An ordinary task needs no review agent.
 4. Update current-state docs with interfaces, locations, verification methods, and durable findings.
    Give each [discovered work](#discovered-work) note its outcome.
 5. For a research task that closes negative, add its section to the

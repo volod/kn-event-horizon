@@ -11,15 +11,26 @@
           "targetFields": [
             "import_id"
           ]
+        },
+        "key": {
+          "role": "integrity_digest"
         }
       },
       "kn.fieldId": "space.satcom.satcom_rows.import_id",
       "name": "import_id",
-      "type": "string"
+      "type": {
+        "name": "sha256",
+        "namespace": "kn.key",
+        "size": 32,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
-        "fieldId": "space.satcom.satcom_rows.table_name"
+        "fieldId": "space.satcom.satcom_rows.table_name",
+        "key": {
+          "role": "native_id"
+        }
       },
       "kn.fieldId": "space.satcom.satcom_rows.table_name",
       "name": "table_name",
@@ -35,14 +46,15 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "space.satcom.satcom_rows.cells_json"
+        "fieldId": "space.satcom.satcom_rows.cells_json",
+        "nestedKeys": []
       },
       "kn.fieldId": "space.satcom.satcom_rows.cells_json",
       "name": "cells_json",
       "type": "string"
     }
   ],
-  "kn.contractDigest": "da2abfeadfbdca862c6144358576422fa5b48dcf078aad6a28478f2a65187246",
+  "kn.contractDigest": "8c1acb70d943fbe065759f154043ccae0e737bf648eb99dda5ea3bc3389bd8a8",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "csv": false,

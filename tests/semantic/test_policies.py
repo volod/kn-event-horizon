@@ -76,7 +76,7 @@ def test_invalid_publication_references_fail_without_exposing_values(
     model: Snapshot, column: str, value: str
 ) -> None:
     model["concept_schemes"][0][column] = value
-    with pytest.raises(ContractError, match=r"semantic\.(uri|checksum)") as error:
+    with pytest.raises(ContractError, match=r"semantic\.uri|source_sha256.*pattern") as error:
         validate_model(model, REFERENCES)
     assert value not in str(error.value)
 

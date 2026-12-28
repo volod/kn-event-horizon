@@ -2,16 +2,27 @@
   "fields": [
     {
       "kn.extensions": {
-        "fieldId": "space.launch_event.kn_id"
+        "fieldId": "space.launch_event.kn_id",
+        "key": {
+          "role": "opaque_id"
+        }
       },
       "kn.fieldId": "space.launch_event.kn_id",
       "name": "kn_id",
-      "type": "string"
+      "type": {
+        "name": "kn_id",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "default": null,
       "kn.extensions": {
         "fieldId": "space.launch_event.native_event_id",
+        "key": {
+          "role": "native_id"
+        },
         "updatePolicy": {
           "emptyValueHandling": "review",
           "freshnessSeconds": 0,
@@ -38,6 +49,10 @@
       "default": null,
       "kn.extensions": {
         "fieldId": "space.launch_event.vehicle_kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "projection"
+        },
         "updatePolicy": {
           "emptyValueHandling": "review",
           "freshnessSeconds": 0,
@@ -57,13 +72,17 @@
       "name": "vehicle_kn_id",
       "type": [
         "null",
-        "string"
+        "kn.key.kn_id"
       ]
     },
     {
       "default": null,
       "kn.extensions": {
         "fieldId": "space.launch_event.provider_kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "projection"
+        },
         "updatePolicy": {
           "emptyValueHandling": "review",
           "freshnessSeconds": 0,
@@ -83,13 +102,17 @@
       "name": "provider_kn_id",
       "type": [
         "null",
-        "string"
+        "kn.key.kn_id"
       ]
     },
     {
       "default": null,
       "kn.extensions": {
         "fieldId": "space.launch_event.site_kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "projection"
+        },
         "updatePolicy": {
           "emptyValueHandling": "review",
           "freshnessSeconds": 0,
@@ -109,7 +132,7 @@
       "name": "site_kn_id",
       "type": [
         "null",
-        "string"
+        "kn.key.kn_id"
       ]
     },
     {
@@ -322,14 +345,22 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "space.launch_event.fact_digest"
+        "fieldId": "space.launch_event.fact_digest",
+        "key": {
+          "role": "version_digest"
+        }
       },
       "kn.fieldId": "space.launch_event.fact_digest",
       "name": "fact_digest",
-      "type": "string"
+      "type": {
+        "name": "sha256",
+        "namespace": "kn.key",
+        "size": 32,
+        "type": "fixed"
+      }
     }
   ],
-  "kn.contractDigest": "985487dad7a3ad5d4b9b5443f5341aeb4e4f6b9f0353f24f63adfc32d493a8e4",
+  "kn.contractDigest": "8c778eafc06143af4158c78604bb47fc261c18c80bb31182eb490da84d479f3f",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "entityClass": "space.ontology.Launch_Event",

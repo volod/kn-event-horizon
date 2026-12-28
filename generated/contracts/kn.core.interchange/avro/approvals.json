@@ -2,11 +2,22 @@
   "fields": [
     {
       "kn.extensions": {
-        "fieldId": "interchange.approvals.approval_id"
+        "fieldId": "interchange.approvals.approval_id",
+        "key": {
+          "kinds": [
+            "xapproval"
+          ],
+          "role": "content_key"
+        }
       },
       "kn.fieldId": "interchange.approvals.approval_id",
       "name": "approval_id",
-      "type": "string"
+      "type": {
+        "name": "xapproval",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -19,11 +30,22 @@
           "targetFields": [
             "plan_id"
           ]
+        },
+        "key": {
+          "kinds": [
+            "xplan"
+          ],
+          "role": "operation_key"
         }
       },
       "kn.fieldId": "interchange.approvals.plan_id",
       "name": "plan_id",
-      "type": "string"
+      "type": {
+        "name": "xplan",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -39,7 +61,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "interchange.approvals.approver"
+        "fieldId": "interchange.approvals.approver",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "interchange.approvals.approver",
       "name": "approver",
@@ -73,11 +98,19 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "interchange.approvals.target_digest"
+        "fieldId": "interchange.approvals.target_digest",
+        "key": {
+          "role": "integrity_digest"
+        }
       },
       "kn.fieldId": "interchange.approvals.target_digest",
       "name": "target_digest",
-      "type": "string"
+      "type": {
+        "name": "sha256",
+        "namespace": "kn.key",
+        "size": 32,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -96,11 +129,41 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "interchange.approvals.claim_key"
+        "fieldId": "interchange.approvals.claim_key",
+        "key": {
+          "kinds": [
+            "claim",
+            "srcrecord",
+            "xobject",
+            "xplan"
+          ],
+          "role": "content_key",
+          "unlinked": "other_producer"
+        }
       },
       "kn.fieldId": "interchange.approvals.claim_key",
       "name": "claim_key",
-      "type": "string"
+      "type": [
+        {
+          "name": "claim",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        },
+        {
+          "name": "srcrecord",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        },
+        {
+          "name": "xobject",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        },
+        "kn.key.xplan"
+      ]
     },
     {
       "kn.extensions": {
@@ -138,7 +201,7 @@
       "type": "string"
     }
   ],
-  "kn.contractDigest": "b2ad0157e027e62b176978b95fdc158d0f037139b0467c155e779374e249a501",
+  "kn.contractDigest": "45894fa6885b90e5e2b889108ed6842a9d7bfc1b5763f4b2cc503401303f2495",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

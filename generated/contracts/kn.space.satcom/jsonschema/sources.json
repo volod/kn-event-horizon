@@ -46,9 +46,13 @@
     "content_sha256": {
       "anyOf": [
         {
+          "pattern": "^[0-9a-f]{64}$",
           "type": "string",
           "x-kn": {
-            "fieldId": "space.satcom.sources.content_sha256"
+            "fieldId": "space.satcom.sources.content_sha256",
+            "key": {
+              "role": "integrity_digest"
+            }
           }
         },
         {
@@ -147,6 +151,7 @@
       ]
     },
     "import_id": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
         "fieldId": "space.satcom.sources.import_id",
@@ -158,6 +163,9 @@
           "targetFields": [
             "import_id"
           ]
+        },
+        "key": {
+          "role": "integrity_digest"
         }
       }
     },
@@ -203,7 +211,10 @@
     "source_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.satcom.sources.source_id"
+        "fieldId": "space.satcom.sources.source_id",
+        "key": {
+          "role": "native_id"
+        }
       }
     },
     "title": {

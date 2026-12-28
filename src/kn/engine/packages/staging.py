@@ -23,7 +23,7 @@ from kn.archive.files import (
     sync_file,
     synced_write,
 )
-from kn.archive.model import ArchiveError, ByteCount, Digest, Document, VersionOne
+from kn.archive.model import ArchiveError, ByteCount, Document, VersionOne
 from kn.contracts.model import canonical
 from kn.engine.packages.files import (
     ZIP_SUFFIX,
@@ -32,6 +32,7 @@ from kn.engine.packages.files import (
     read_package_files,
     snapshot_identity,
 )
+from kn.keys.registry import Digest
 
 _ARCHIVE = "archive.zip"
 _MANIFEST = "manifest.json"

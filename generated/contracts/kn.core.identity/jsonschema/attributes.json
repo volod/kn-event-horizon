@@ -3,6 +3,7 @@
   "additionalProperties": false,
   "properties": {
     "attribute_id": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
         "fieldId": "identity.attributes.attribute_id",
@@ -14,22 +15,32 @@
           "targetFields": [
             "event_id"
           ]
+        },
+        "key": {
+          "role": "event_identity"
         }
       }
     },
     "evidence": {
       "type": "string",
       "x-kn": {
-        "fieldId": "identity.attributes.evidence"
+        "fieldId": "identity.attributes.evidence",
+        "key": {
+          "role": "native_id"
+        }
       }
     },
     "field_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "identity.attributes.field_id"
+        "fieldId": "identity.attributes.field_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "kn_id": {
+      "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
       "type": "string",
       "x-kn": {
         "fieldId": "identity.attributes.kn_id",
@@ -41,6 +52,9 @@
           "targetFields": [
             "kn_id"
           ]
+        },
+        "key": {
+          "role": "opaque_id"
         }
       }
     },
@@ -63,9 +77,13 @@
       }
     },
     "profile_digest": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
-        "fieldId": "identity.attributes.profile_digest"
+        "fieldId": "identity.attributes.profile_digest",
+        "key": {
+          "role": "integrity_digest"
+        }
       }
     }
   },

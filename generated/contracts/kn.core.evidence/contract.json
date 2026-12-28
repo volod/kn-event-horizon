@@ -84,11 +84,21 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.evidence_records.evidence_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "evidence"
+                ],
+                "role": "content_key"
+              }
             }
           ],
           "description": "SHA-256 of the canonical provenance content",
           "logicalType": "string",
           "name": "evidence_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -97,6 +107,12 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.evidence_records.source_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "Qualified source catalogue ID",
@@ -110,11 +126,22 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.evidence_records.fetch_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "stagedfetch"
+                ],
+                "role": "archive_identity",
+                "unlinked": "raw_archive"
+              }
             }
           ],
           "description": "Fetch run that retrieved the bytes",
           "logicalType": "string",
           "name": "fetch_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -123,11 +150,19 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.evidence_records.archive_record_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "archive_identity",
+                "unlinked": "raw_archive"
+              }
             }
           ],
           "description": "Raw archive record; null only for review decisions and curated entries",
           "logicalType": "string",
           "name": "archive_record_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -236,11 +271,18 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.evidence_records.code_digest"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "integrity_digest"
+              }
             }
           ],
           "description": "SHA-256 of the parser or mapping code",
           "logicalType": "string",
           "name": "code_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -249,11 +291,18 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.evidence_records.contract_digest"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "integrity_digest"
+              }
             }
           ],
           "description": "Digest of the contract the parser applied",
           "logicalType": "string",
           "name": "contract_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -262,6 +311,12 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.evidence_records.curator"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "Curator of a curated observation",
@@ -275,6 +330,12 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.evidence_records.cited_source_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "Catalogue ID of the cited source, when resolved by a reviewed curation profile",
@@ -358,11 +419,22 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.claim_evidence_status.claim_key"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "claim"
+                ],
+                "role": "content_key",
+                "unlinked": "retained"
+              }
             }
           ],
           "description": "Stable claim key, including claims whose payload cannot be rebuilt",
           "logicalType": "string",
           "name": "claim_key",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -371,11 +443,22 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.claim_evidence_status.record_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "srcrecord"
+                ],
+                "role": "content_key",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "Source record identity",
           "logicalType": "string",
           "name": "record_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -384,11 +467,19 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.claim_evidence_status.source_version_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "event_identity",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "Source record version that made the claim",
           "logicalType": "string",
           "name": "source_version_id",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -397,6 +488,12 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.claim_evidence_status.field_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "Stable field identifier",
@@ -410,11 +507,22 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.claim_evidence_status.source_item_key"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "setitem"
+                ],
+                "role": "content_key",
+                "unlinked": "unstored"
+              }
             }
           ],
           "description": "Set member identity when the claim describes a set item",
           "logicalType": "string",
           "name": "source_item_key",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -423,11 +531,19 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.claim_evidence_status.archive_record_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "archive_identity",
+                "unlinked": "raw_archive"
+              }
             }
           ],
           "description": "Withdrawn archive record ID when evidence is tombstoned",
           "logicalType": "string",
           "name": "archive_record_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -657,11 +773,21 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.claims.claim_key"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "claim"
+                ],
+                "role": "content_key"
+              }
             }
           ],
           "description": "Deterministic SHA-256 of the claim content and its evidence",
           "logicalType": "string",
           "name": "claim_key",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -670,11 +796,19 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.claims.kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "KN ID of the object the claim is about",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -683,6 +817,12 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.claims.field_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "Stable contract field ID the claim states",
@@ -696,11 +836,22 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.claims.source_item_key"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "setitem"
+                ],
+                "role": "content_key",
+                "unlinked": "unstored"
+              }
             }
           ],
           "description": "Stable SHA-256 key of a tracked set member, null for scalar claims",
           "logicalType": "string",
           "name": "source_item_key",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -709,6 +860,10 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.claims.conditions_json"
+            },
+            {
+              "property": "kn.nestedKeys",
+              "value": []
             }
           ],
           "description": "Canonical JSON object of conditions; {} when unconditioned",
@@ -722,6 +877,12 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.claims.source_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "Qualified source catalogue ID",
@@ -735,11 +896,22 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.claims.record_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "srcrecord"
+                ],
+                "role": "content_key",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "Identity source record that stated the value",
           "logicalType": "string",
           "name": "record_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -748,11 +920,19 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.claims.source_version_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "event_identity",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "Identity source record version that stated the value",
           "logicalType": "string",
           "name": "source_version_id",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -761,11 +941,19 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.claims.change_set_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "event_identity",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "Identity change set that produced the claim, when tracked",
           "logicalType": "string",
           "name": "change_set_id",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": false
         },
@@ -808,11 +996,21 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.claims.supersedes"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "claim"
+                ],
+                "role": "content_key"
+              }
             }
           ],
           "description": "Earlier claim of the same record and field",
           "logicalType": "string",
           "name": "supersedes",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -841,6 +1039,12 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.claims.decision_ref"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "Review decision that produced an owner-entered claim",
@@ -866,11 +1070,21 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.claims.evidence_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "evidence"
+                ],
+                "role": "content_key"
+              }
             }
           ],
           "description": "Evidence that carries the full provenance",
           "logicalType": "string",
           "name": "evidence_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -879,11 +1093,22 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.claims.fetch_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "stagedfetch"
+                ],
+                "role": "archive_identity",
+                "unlinked": "raw_archive"
+              }
             }
           ],
           "description": "Fetch ID of the evidence",
           "logicalType": "string",
           "name": "fetch_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -1013,6 +1238,12 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.claims.value_concept"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "Qualified semantic concept ID value",
@@ -1026,11 +1257,19 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.claims.value_kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "KN ID of a referenced object",
           "logicalType": "string",
           "name": "value_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -1395,11 +1634,21 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.claim_confirmations.confirmation_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "confirmation"
+                ],
+                "role": "content_key"
+              }
             }
           ],
           "description": "SHA-256 of the claim key, source version and fetch",
           "logicalType": "string",
           "name": "confirmation_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -1420,11 +1669,21 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.claim_confirmations.claim_key"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "claim"
+                ],
+                "role": "content_key"
+              }
             }
           ],
           "description": "Unchanged claim that was observed again",
           "logicalType": "string",
           "name": "claim_key",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -1433,11 +1692,19 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.claim_confirmations.source_version_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "event_identity",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "Source record version that repeated the value",
           "logicalType": "string",
           "name": "source_version_id",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -1458,11 +1725,21 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.claim_confirmations.evidence_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "evidence"
+                ],
+                "role": "content_key"
+              }
             }
           ],
           "description": "Evidence of the re-observation",
           "logicalType": "string",
           "name": "evidence_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -1471,11 +1748,22 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.claim_confirmations.fetch_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "stagedfetch"
+                ],
+                "role": "archive_identity",
+                "unlinked": "raw_archive"
+              }
             }
           ],
           "description": "Fetch ID of the re-observation",
           "logicalType": "string",
           "name": "fetch_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -1552,11 +1840,21 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.aliases.alias_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "alias"
+                ],
+                "role": "content_key"
+              }
             }
           ],
           "description": "SHA-256 of the object, text, language and claim",
           "logicalType": "string",
           "name": "alias_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -1565,11 +1863,19 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.aliases.kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "Object the alias weakly identifies",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -1604,6 +1910,12 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.aliases.normalized_key"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "Normalized lookup key; not unique",
@@ -1617,6 +1929,12 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.aliases.normalizer"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "Normalizer that produced the key",
@@ -1642,11 +1960,21 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.aliases.claim_key"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "claim"
+                ],
+                "role": "content_key"
+              }
             }
           ],
           "description": "Claim that states the alias",
           "logicalType": "string",
           "name": "claim_key",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -1710,11 +2038,21 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.text_translations.translation_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "translation"
+                ],
+                "role": "content_key"
+              }
             }
           ],
           "description": "SHA-256 of the claim, language, text and provenance",
           "logicalType": "string",
           "name": "translation_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -1735,11 +2073,21 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.text_translations.claim_key"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "claim"
+                ],
+                "role": "content_key"
+              }
             }
           ],
           "description": "Text claim whose original stays unchanged",
           "logicalType": "string",
           "name": "claim_key",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -1918,11 +2266,21 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.relation_assertions.assertion_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "assertion"
+                ],
+                "role": "content_key"
+              }
             }
           ],
           "description": "SHA-256 of the relation key and the claim that opened it",
           "logicalType": "string",
           "name": "assertion_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -1931,11 +2289,22 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.relation_assertions.relation_key"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "relation"
+                ],
+                "repeats": true,
+                "role": "content_key"
+              }
             }
           ],
           "description": "SHA-256 of subject, type, object, qualifiers and validity",
           "logicalType": "string",
           "name": "relation_key",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -1944,11 +2313,19 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.relation_assertions.subject_kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "Subject object",
           "logicalType": "string",
           "name": "subject_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -1957,6 +2334,12 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.relation_assertions.relation_type"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "Ontology relation type ID",
@@ -1970,11 +2353,19 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.relation_assertions.object_kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "Object at the other endpoint",
           "logicalType": "string",
           "name": "object_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -1983,6 +2374,10 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.relation_assertions.qualifiers_json"
+            },
+            {
+              "property": "kn.nestedKeys",
+              "value": []
             }
           ],
           "description": "Canonical JSON object of qualifiers; {} when none",
@@ -2094,6 +2489,12 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.relation_assertions.decision_ref"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "Review decision behind the review state",
@@ -2119,11 +2520,21 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.relation_assertions.opened_by"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "claim"
+                ],
+                "role": "content_key"
+              }
             }
           ],
           "description": "Claim that first asserted the relation",
           "logicalType": "string",
           "name": "opened_by",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -2215,11 +2626,21 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.relation_supports.assertion_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "assertion"
+                ],
+                "role": "content_key"
+              }
             }
           ],
           "description": "Supported relation assertion",
           "logicalType": "string",
           "name": "assertion_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -2240,11 +2661,21 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.relation_supports.claim_key"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "claim"
+                ],
+                "role": "content_key"
+              }
             }
           ],
           "description": "Claim that supports the assertion",
           "logicalType": "string",
           "name": "claim_key",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -2370,11 +2801,21 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.canonical_facts.fact_version_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "factversion"
+                ],
+                "role": "content_key"
+              }
             }
           ],
           "description": "SHA-256 of the fact key, selection content and knowledge start",
           "logicalType": "string",
           "name": "fact_version_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -2383,11 +2824,22 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.canonical_facts.fact_key"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "fact"
+                ],
+                "repeats": true,
+                "role": "content_key"
+              }
             }
           ],
           "description": "SHA-256 of object, field, conditions and audience",
           "logicalType": "string",
           "name": "fact_key",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -2396,11 +2848,19 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.canonical_facts.kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "Object of the fact; a survivor after merges",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -2409,6 +2869,12 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.canonical_facts.field_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "Stable contract field ID",
@@ -2422,6 +2888,10 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.canonical_facts.conditions_json"
+            },
+            {
+              "property": "kn.nestedKeys",
+              "value": []
             }
           ],
           "description": "Canonical JSON condition set; {} when unconditioned",
@@ -2460,11 +2930,21 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.canonical_facts.claim_key"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "claim"
+                ],
+                "role": "content_key"
+              }
             }
           ],
           "description": "Selected claim; null when unresolved",
           "logicalType": "string",
           "name": "claim_key",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -2517,11 +2997,18 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.canonical_facts.policy_digest"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "version_digest"
+              }
             }
           ],
           "description": "SHA-256 of the canonical update policy",
           "logicalType": "string",
           "name": "policy_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -2577,6 +3064,10 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.canonical_facts.winner_criteria_json"
+            },
+            {
+              "property": "kn.nestedKeys",
+              "value": []
             }
           ],
           "description": "Canonical criteria values of the winner",
@@ -2590,6 +3081,10 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.canonical_facts.runner_up_criteria_json"
+            },
+            {
+              "property": "kn.nestedKeys",
+              "value": []
             }
           ],
           "description": "Canonical criteria values of the runner-up",
@@ -2650,11 +3145,21 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.canonical_facts.review_item_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "reviewitem"
+                ],
+                "role": "content_key"
+              }
             }
           ],
           "description": "Open review item for this version",
           "logicalType": "string",
           "name": "review_item_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -2807,11 +3312,21 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.selection_outcomes.outcome_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "outcome"
+                ],
+                "role": "content_key"
+              }
             }
           ],
           "description": "SHA-256 of the fact version and evaluated claim",
           "logicalType": "string",
           "name": "outcome_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -2820,11 +3335,22 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.selection_outcomes.fact_key"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "fact"
+                ],
+                "role": "content_key",
+                "unlinked": "versioned"
+              }
             }
           ],
           "description": "Fact whose selection evaluated the claim",
           "logicalType": "string",
           "name": "fact_key",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -2845,11 +3371,21 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.selection_outcomes.claim_key"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "claim"
+                ],
+                "role": "content_key"
+              }
             }
           ],
           "description": "Evaluated claim",
           "logicalType": "string",
           "name": "claim_key",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -2870,11 +3406,21 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.selection_outcomes.fact_version_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "factversion"
+                ],
+                "role": "content_key"
+              }
             }
           ],
           "description": "Fact version current after the evaluation",
           "logicalType": "string",
           "name": "fact_version_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -2931,6 +3477,10 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.selection_outcomes.criteria_json"
+            },
+            {
+              "property": "kn.nestedKeys",
+              "value": []
             }
           ],
           "description": "Canonical criteria values of the evaluated claim",
@@ -3001,11 +3551,21 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.review_items.item_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "reviewitem"
+                ],
+                "role": "content_key"
+              }
             }
           ],
           "description": "SHA-256 of the kind, subject and sorted candidates",
           "logicalType": "string",
           "name": "item_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -3041,11 +3601,19 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.review_items.kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "Object under review, when the item has one",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -3054,6 +3622,12 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.review_items.field_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "Field under review, when the item has one",
@@ -3067,11 +3641,22 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.review_items.fact_key"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "fact"
+                ],
+                "role": "content_key",
+                "unlinked": "versioned"
+              }
             }
           ],
           "description": "Fact under review, when the item has one",
           "logicalType": "string",
           "name": "fact_key",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -3080,6 +3665,20 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.review_items.candidates_json"
+            },
+            {
+              "property": "kn.nestedKeys",
+              "value": [
+                {
+                  "kinds": [
+                    "claim",
+                    "bookproposal",
+                    "xcandidate"
+                  ],
+                  "path": "/*",
+                  "role": "content_key"
+                }
+              ]
             }
           ],
           "description": "Canonical sorted array of candidate claim keys or references",
@@ -3106,6 +3705,12 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.review_items.opened_by"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "Selection, run or match record that opened the item",
@@ -3177,11 +3782,18 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.review_decisions.decision_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "event_identity"
+              }
             }
           ],
           "description": "SHA-256 of the canonical decision event",
           "logicalType": "string",
           "name": "decision_id",
+          "physicalType": "bytea",
           "primaryKey": true,
           "required": true
         },
@@ -3202,11 +3814,21 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.review_decisions.item_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "reviewitem"
+                ],
+                "role": "content_key"
+              }
             }
           ],
           "description": "Decided review item",
           "logicalType": "string",
           "name": "item_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -3250,11 +3872,21 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.review_decisions.selected_claim_key"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "claim"
+                ],
+                "role": "content_key"
+              }
             }
           ],
           "description": "Claim selected by a select decision",
           "logicalType": "string",
           "name": "selected_claim_key",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -3275,11 +3907,18 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.review_decisions.predecessor"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "hash_link"
+              }
             }
           ],
           "description": "Earlier decision this one supersedes",
           "logicalType": "string",
           "name": "predecessor",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": false
         },
@@ -3288,6 +3927,12 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.review_decisions.reviewer"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "Authenticated reviewer principal",
@@ -3340,11 +3985,19 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.review_decisions.human_verification_decision_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "event_identity",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "Shared human verification decision, when the decision also verifies",
           "logicalType": "string",
           "name": "human_verification_decision_id",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": false
         },
@@ -3353,6 +4006,37 @@
             {
               "property": "kn.fieldId",
               "value": "evidence.review_decisions.event_json"
+            },
+            {
+              "property": "kn.nestedKeys",
+              "value": [
+                {
+                  "kinds": [
+                    "reviewitem"
+                  ],
+                  "path": "/item_id",
+                  "role": "content_key"
+                },
+                {
+                  "kinds": [
+                    "claim"
+                  ],
+                  "path": "/selected_claim_key",
+                  "role": "content_key"
+                },
+                {
+                  "path": "/predecessor",
+                  "role": "hash_link"
+                },
+                {
+                  "path": "/human_verification_decision_id",
+                  "role": "event_identity"
+                },
+                {
+                  "path": "/reviewer",
+                  "role": "logical_id"
+                }
+              ]
             }
           ],
           "description": "Canonical decision event; authoritative replay payload",

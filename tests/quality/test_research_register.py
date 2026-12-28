@@ -159,3 +159,32 @@ def test_main_exit_status_follows_findings(tmp_path: Path) -> None:
 
     assert main(["--root", str(valid)]) == 0
     assert main(["--root", str(invalid)]) == 1
+
+
+@pytest.mark.parametrize(
+    "fence",
+    [
+        pytest.param("~~~text\n{}\n~~~", id="tildes"),
+        pytest.param("````text\n```\n{}\n```\n````", id="nested"),
+    ],
+)
+def test_every_kind_of_fence_hides_sections_parts_and_tasks(tmp_path: Path, fence: str) -> None:
+    example = "## not a question\n### Question\n- Reopening task: `missing-task`"
+    register = VALID_REGISTER + "\n" + fence.format(example) + "\n"
+
+    assert register_findings(write_register(tmp_path, register)) == []
+
+
+def test_an_open_comment_does_not_hide_the_sections_after_it(tmp_path: Path) -> None:
+    register = f"{VALID_REGISTER}\n<!-- open note\n\n## bad heading\n"
+
+    findings = register_findings(write_register(tmp_path, register))
+
+    assert any("section heading must read" in finding for finding in findings), findings
+
+
+def test_fenced_text_fills_a_part(tmp_path: Path) -> None:
+    question = "Can the product claim conformance from public material alone?"
+    register = VALID_REGISTER.replace(question, "~~~text\nx = 1\n~~~")
+
+    assert register_findings(write_register(tmp_path, register)) == []

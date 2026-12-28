@@ -2,12 +2,12 @@
 
 import json
 from collections.abc import Mapping
-from dataclasses import replace
+from dataclasses import asdict, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from kn.db.connection import engine_from_env
+from kn.db.connection import engine_from_env, read_transaction
 from kn.evidence.ranking import Audience
 from kn.evidence.reviews import ReviewItem
 from kn.evidence.store import record
@@ -16,6 +16,7 @@ from kn.interchange.export.query import read_snapshot
 from kn.interchange.inventree.access import load_config
 from kn.interchange.inventree.export.apply import ApplyResult, apply_plan
 from kn.interchange.inventree.export.build import build_plan
+from kn.interchange.inventree.export.choose import collect
 from kn.interchange.inventree.export.errors import ExportError
 from kn.interchange.inventree.export.gates import (
     approval_reference,
@@ -29,7 +30,12 @@ from kn.interchange.inventree.export.http import HttpWriter
 from kn.interchange.inventree.export.model import ExportPlan
 from kn.interchange.inventree.export.pacing import pacing
 from kn.interchange.inventree.export.profile import load_export_profile
-from kn.interchange.inventree.export.remote import counterpart_objects
+from kn.interchange.inventree.export.remote import (
+    changed_metadata,
+    counterpart_objects,
+    with_metadata,
+)
+from kn.interchange.inventree.export.review import FieldHistory
 from kn.interchange.inventree.export.store import load_plan, save_plan
 from kn.interchange.inventree.imports.source import reviewed_adapter
 from kn.interchange.inventree.instance import resolve_instance
@@ -38,13 +44,16 @@ from kn.interchange.inventree.release import load_release
 from kn.interchange.inventree.session import Connection, probe
 from kn.interchange.inventree.snapshots import compare
 from kn.interchange.ledger.errors import LedgerError
-from kn.interchange.ledger.keys import digest
-from kn.interchange.ledger.model import Binding, FieldOwner, Provenance, Receipt
+from kn.interchange.ledger.keys import plan_reference
+from kn.interchange.ledger.model import FieldOwner, LedgerRows, Provenance, Receipt
 from kn.interchange.load import load
 from kn.interchange.model import InterchangeContract
 from kn.interchange.sync.fold import fold
 from kn.interchange.sync.journal import Journal
+from kn.interchange.sync.receipts import FieldTarget, latest_writes
 from kn.interchange.sync.session import Session
+from kn.review.facts import applied
+from kn.review.model import Decision
 
 _RIGHTS = "owner_private"
 _VERSION = "1"
@@ -92,6 +101,7 @@ def apply_export(root: Path, data_dir: Path, plan_id: str) -> dict[str, object]:
     except LedgerError as error:
         raise ExportError("payload_invalid", "the exchange ledger refused a row") from error
     return {
+        "changed": [asdict(item) for item in result.changed],
         "claims": result.claims,
         "plan_id": result.plan_id,
         "receipts": len(result.receipts),
@@ -114,21 +124,28 @@ def _planned(
     instance = resolve_instance(root, data_dir, instance_id)
     live = probe(instance).snapshot()
     require_readable(compare(root, live, str(load_release(root).api_version)))
+    rows = fold(Journal(data_dir, instance_id).read())
+    last_writes = _last_values(rows)
+    snapshot, decisions = _snapshot(audience.name)
+    owners = _owners(instance_id, adapter, config)
+    chosen, _ = collect(snapshot, adapter, owners, audience)
+    wanted = changed_metadata(chosen, rows.bindings, last_writes)
     with Connection(instance, pacing(config)) as connection:
-        remotes = counterpart_objects(connection, adapter, contract, _page_size(config))
-    bindings, last_writes = _journal(data_dir, instance_id)
+        listed = counterpart_objects(connection, adapter, _page_size(config))
+        remotes = with_metadata(connection, adapter, listed, wanted)
     plan = build_plan(
         instance=instance_id,
         export_profile=export_profile,
         adapter=adapter,
         schema_digest=live.digest,
         contract=contract,
-        snapshot=_snapshot(audience.name),
+        snapshot=snapshot,
         audience=audience,
-        owners=_owners(instance_id, adapter, config),
+        owners=owners,
         remotes=remotes,
-        bindings=bindings,
+        bindings=rows.bindings,
         last_writes=last_writes,
+        history=FieldHistory.of(rows, decisions),
     )
     save_plan(data_dir, plan)
     return plan
@@ -177,16 +194,9 @@ def _owners(
     return tuple(rows[key] for key in sorted(rows))
 
 
-def _journal(
-    data_dir: Path, instance_id: str
-) -> tuple[tuple[Binding, ...], dict[tuple[str, str, str], object]]:
-    rows = fold(Journal(data_dir, instance_id).read())
-    last: dict[tuple[str, str, str], object] = {}
-    for receipt in rows.receipts:
-        written = _written(receipt)
-        if written is not None:
-            last[(receipt.resource, receipt.counterpart_key, receipt.field_id)] = written
-    return rows.bindings, last
+def _last_values(rows: LedgerRows) -> dict[FieldTarget, object]:
+    written = {target: _written(receipt) for target, receipt in latest_writes(rows).items()}
+    return {target: value for target, value in written.items() if value is not None}
 
 
 def _written(receipt: Receipt) -> object | None:
@@ -196,10 +206,11 @@ def _written(receipt: Receipt) -> object | None:
     return loaded
 
 
-def _snapshot(audience: str) -> Snapshot:
+def _snapshot(audience: str) -> tuple[Snapshot, tuple[Decision, ...]]:
+    """The KN values and the applied review decisions, as of one moment."""
     engine = engine_from_env()
-    with engine.connect() as connection:
-        return read_snapshot(connection, audience)
+    with read_transaction(engine) as connection:
+        return read_snapshot(connection, audience), applied(connection)
 
 
 def _session(
@@ -210,7 +221,8 @@ def _session(
     at: datetime,
     contract: InterchangeContract,
 ) -> Session:
-    provenance = Provenance(digest({"plan": plan_id}), f"{url}/api/", at, _RIGHTS, _VERSION)
+    cited = plan_reference(instance_id, plan_id)
+    provenance = Provenance(cited, f"{url}/api/", at, _RIGHTS, _VERSION)
     return Session(data_dir, instance_id, contract, provenance)
 
 

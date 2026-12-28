@@ -62,7 +62,7 @@ and showing that a representative defect still fails it.
 | Editing | The smallest relevant example or regression |
 | Finish a task | `make ci-task` plus named gates and any missing risk-specific checks |
 | Merge | Complete service-free `make ci` on supported Python versions |
-| Group audit | `make ci-local` on the tested inputs and the group's own boundary checks |
+| Group audit | `make ci-release` on the audited inputs and the group's own boundary checks |
 | Release | `make ci-release` plus installation, upgrade, recovery and environment evidence |
 
 ### How a task selects tests
@@ -81,16 +81,15 @@ separately. A missing case or a skipped required test fails the gate.
 Use the selection as a minimum. Run the actual regression even when its file did not change. For
 persistence, permissions or concurrency, verify the smallest real failure across that boundary.
 Update the map when ownership changes. Unmapped inputs, shared fixtures, deleted tests, migrations,
-shared contracts, journals and an empty diff widen to the group gate. Before an unfinished group
-hands off a result or another group builds on it, run the group gate early. Use the full gate
-directly whenever impact is unclear.
+shared contracts, journals and an empty diff select every unit test and every named transaction case.
+The other service tests run in the group gate, at the group audit.
 
 `make ci-local` records a successful run in `$DATA_DIR/cache/full-suite.json`, outside Git.
 `make plan-status` reports whether the pass covers current inputs. The digest includes new files and
 configuration templates under `docs/`. It excludes prose and owner helpers. A change to tested
-inputs during the run prevents recording. A task that widens to a covered group run still runs
-static checks. For changed services or environment, run the gate again. Each computer keeps its own
-pass, and without one the gate runs.
+inputs during the run prevents recording. A task with shared impact that a recorded pass covers runs
+only the static checks. For changed services or environment, run the gate again. Each computer keeps
+its own pass, and without one the gate runs.
 
 ### Group and release checks
 
@@ -103,8 +102,9 @@ stay byte-identical. The remaining boundary tests cover independent sessions, gr
 and migrations. See [where tests run](../impl/current/runtime-platform.md#where-tests-run).
 
 `make ci-dev` runs `make ci` and ordinary database tests. `make test-integration` runs just those
-database tests. Use `TESTS=<path>` to narrow that command or `make test-heavy`. `make ci-release`
-runs the group gate, remaining heavy checks and the seeded local InvenTree gate once each. Check
+database tests. Use `TESTS=<path>` to narrow that command or `make test-heavy`. `make ci-release`,
+for group audits and releases, runs the group gate unless its recorded pass covers the content, then
+the remaining heavy checks and the seeded local InvenTree gate. Check
 fresh installation, upgrade from the supported predecessor and restore on disposable data before
 signing off a release. Record versions and actual outcomes, including every unresolved skip.
 
@@ -124,6 +124,23 @@ one at a time, and the run says how many waited. `PYTEST_WORKERS=<n>` overrides 
 `PYTEST_WORKERS=0` runs one process, with the same results. Each database worker works on a clone of
 its own, and the local targets record each run under `$DATA_DIR/test-runs/<run-id>/run.json`. See
 [where tests run](../impl/current/runtime-platform.md#where-tests-run).
+
+### Parallel runs
+
+On a computer with at least 24 GiB of memory, two database or heavy test commands can run at the same
+time. Each uses its own databases on the shared server. `make ci-release` does this for the heavy tests
+and the InvenTree gate when each has room for one heavy worker, and otherwise runs them in turn.
+
+To run two commands yourself:
+
+1. Check `free -g` and the containers that run. Run `make db-up` first, so that no run owns the server.
+2. Start each command with `PYTEST_SHARE=<percent>`, for example 50 and 50. Each then takes that
+   part of the free memory, CPUs and connections. Without it both count the same free memory. Give
+   the larger share to the command that gains from more workers.
+3. Do not include a `serial` test. It measures time, and a run with a share refuses it.
+4. Keep the checkout unchanged until both end, then run `make db-down`.
+
+Do not run two InvenTree gates at once: they share one seeded stack.
 
 ### Database tests
 
@@ -294,8 +311,11 @@ private directory, `<system temp>/kn-tests-<uid>/session-<pid>-<suffix>/`, outsi
   failed one keeps `basetemp/` for inspection until the next session starts, which removes the
   directories of sessions that no longer run. pytest's `/tmp/pytest-of-<user>` is never used.
 
-With pytest-xdist the controller owns the session directory; workers inherit its `TMPDIR` and keep
-their `tmp_path` directories below its `basetemp/`.
+The controller locks `owner.lock` before other sessions can see its directory. A second session
+sharing the temporary root leaves locked directories alone even when its sandbox cannot see the
+other controller's process ID. Older directories without a lock file still use the process ID check.
+With pytest-xdist the workers inherit the controller's `TMPDIR` and keep their `tmp_path`
+directories below its `basetemp/`.
 
 At the end of a run, `tests/tier_report.py` lists every test whose call took 10 seconds or more
 without the `heavy` marker. It never fails the run, because timings depend on the host; mark such a
@@ -332,9 +352,9 @@ describes the per-group fixture and integrated release checks.
 `make plan-status` ends with a session prompt for the next ready task in each lane, and
 `make plan-prompt LANE=agent|human` (or `kn-plan prompt <lane>`) prints only that prompt for an
 agent CLI. `plan_prompt.py` keeps one template per lane and fills in only the task ID, so a
-hand-edited task cannot break it. The prompt sends the agent to `make plan-task`, the project rules
-and [discovered work](planning-workflow.md#discovered-work). A lane with no ready task gets no
-prompt, and `plan-prompt` exits with status 1.
+hand-edited task cannot break it. Both prompts require a verified fix or a linked plan task with an
+acceptance check for each [finding](planning-workflow.md#discovered-work). A lane with no ready task
+gets no prompt, and `plan-prompt` exits with status 1.
 
 `make plan-diff` (or `kn-plan diff [BASE]`) compares the plan at a Git revision with the working
 tree by task ID. `plan_diff.py` lists removed tasks with their task records, added tasks, and
@@ -356,7 +376,10 @@ current files:
 
 The brief goes to standard output. An unknown ID exits with status 1 and names close matches. A plan
 with integrity findings is still printed, with a warning. `markdown_sections.py` splits a document
-into headings and line ranges for this command and for the link check.
+into headings and line ranges for this command and for the link check. The plan and documentation
+commands read Markdown with the runtime dependency `markdown-it-py`.
+`tests/test_installed_commands.py` fails when an installed command needs a package that only the `dev`
+extra installs.
 
 `make lint-spec-plan` also runs `research_register.py` over the
 [closed-research register](../impl/future-research.md). It reports, with the register line:
@@ -401,10 +424,31 @@ A file is written only when the rendered document stays the same; otherwise the 
 warning and the lint reports the long line.
 
 `make lint-doc-links` uses `doc_links.py` to validate relative links and heading anchors before a
-Git commit is required. It follows links that wrap over lines and ignores fenced code. Fixtures in
-`tests/quality/` exercise the failure cases of every check, including invalid task graphs,
-cross-lane scheduling, and refused register shapes, rather than only asserting that the repository
-passes.
+Git commit is required. It reads each document as rendered Markdown and reports, with the document
+and line:
+
+- an inline link or image whose file or heading is missing;
+- a link definition, `[label]: target`, whose file or heading is missing. It is reported once at its
+  own line, whether or not a reference uses it;
+- a reference, `[text][label]` or `[label][]`, without a definition in the same document;
+- a code fence that never closes, at the line where it opens. It turns the rest of the page, list item
+  or quotation into code. A closing line has the same mark as the opening one, is at least as long and
+  has no other text.
+
+External links are not checked. Code, comments and footnote marks give no finding, and neither does
+a single bracketed word, which Markdown shows as text when nothing defines it. Brackets directly
+after a word, as in `matrix[0][1]`, count as an index when their label has no definition.
+Put other adjacent brackets that are not a link, such as `[a-z][0-9]`, in a code span.
+`record_index.py` resolves the links of its rows by the same rule.
+
+`markdown_fences.py` holds the one rule for fenced code: backtick, tilde and nested fences, as the
+rendered document shows them. The link check uses it for headings, so a link to a heading in a fence
+is a missing anchor. The plan, specification, register and index checks use it to skip fenced
+headings, fields and rows. Fenced text still counts as the content of a register part.
+
+Fixtures in `tests/quality/` exercise the failure cases of every check, including invalid task
+graphs, cross-lane scheduling, and refused register shapes, rather than only asserting that the
+repository passes.
 
 ## Agent instructions
 

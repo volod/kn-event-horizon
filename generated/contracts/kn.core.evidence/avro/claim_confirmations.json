@@ -2,11 +2,22 @@
   "fields": [
     {
       "kn.extensions": {
-        "fieldId": "evidence.claim_confirmations.confirmation_id"
+        "fieldId": "evidence.claim_confirmations.confirmation_id",
+        "key": {
+          "kinds": [
+            "confirmation"
+          ],
+          "role": "content_key"
+        }
       },
       "kn.fieldId": "evidence.claim_confirmations.confirmation_id",
       "name": "confirmation_id",
-      "type": "string"
+      "type": {
+        "name": "confirmation",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -19,19 +30,39 @@
           "targetFields": [
             "claim_key"
           ]
+        },
+        "key": {
+          "kinds": [
+            "claim"
+          ],
+          "role": "content_key"
         }
       },
       "kn.fieldId": "evidence.claim_confirmations.claim_key",
       "name": "claim_key",
-      "type": "string"
+      "type": {
+        "name": "claim",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
-        "fieldId": "evidence.claim_confirmations.source_version_id"
+        "fieldId": "evidence.claim_confirmations.source_version_id",
+        "key": {
+          "role": "event_identity",
+          "unlinked": "other_contract"
+        }
       },
       "kn.fieldId": "evidence.claim_confirmations.source_version_id",
       "name": "source_version_id",
-      "type": "string"
+      "type": {
+        "name": "sha256",
+        "namespace": "kn.key",
+        "size": 32,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -44,19 +75,50 @@
           "targetFields": [
             "evidence_id"
           ]
+        },
+        "key": {
+          "kinds": [
+            "evidence"
+          ],
+          "role": "content_key"
         }
       },
       "kn.fieldId": "evidence.claim_confirmations.evidence_id",
       "name": "evidence_id",
-      "type": "string"
+      "type": {
+        "name": "evidence",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
-        "fieldId": "evidence.claim_confirmations.fetch_id"
+        "fieldId": "evidence.claim_confirmations.fetch_id",
+        "key": {
+          "kinds": [
+            "stagedfetch"
+          ],
+          "role": "archive_identity",
+          "unlinked": "raw_archive"
+        }
       },
       "kn.fieldId": "evidence.claim_confirmations.fetch_id",
       "name": "fetch_id",
-      "type": "string"
+      "type": [
+        {
+          "name": "archive_id",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        },
+        {
+          "name": "stagedfetch",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        }
+      ]
     },
     {
       "kn.extensions": {
@@ -81,7 +143,7 @@
       }
     }
   ],
-  "kn.contractDigest": "fea5bee227c1db2a3e931a1f7c503ba78b083316eab5d0db9009d65adf96a37d",
+  "kn.contractDigest": "98c9e7108a79cc5f95e0679b3e899db7e5656a641e12a796bbadf9babeae456d",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

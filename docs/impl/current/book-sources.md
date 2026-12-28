@@ -39,7 +39,8 @@ checkpoint. A rebuilt ZIP may hold the empty folder entries that `zip -r` and
 vocabulary, so a vocabulary change archives a new capture with a new classification.
 
 An applied snapshot writes page-and-span evidence with the raw capture's fetch and record IDs,
-the book's recorded capture time, and the citation contract digest. The operator queue lists
+the book's recorded capture time, and the citation contract digest. A staged import that has no archive
+fetch cites a `stagedfetch` key of the package's snapshot identity instead. The operator queue lists
 reported relations as open `relation_candidate` items. The candidates name proposal keys in
 `$DATA_DIR/book-import/<domain>/<source-slug>/<archive-run-id>/reconciliation.json`.
 That report also contains the native, unverified scheme, classified rows, their evidence IDs,
@@ -99,10 +100,11 @@ refuses before it commits an archive blob.
 | `source_mismatch` | A record, identity, anchors, scan-condition, or document metadata member names another book by its checksum or citation |
 | `document_key` | A document file is not named by a `book` key |
 | `history_source`, `history_segmentation`, `history_chain`, `history_current` | A publication history or segmentation descriptor that disagrees with the manifest, its digest, or itself |
+| `history_key` | A document part, revision or publication key that does not derive from its own fields, including those of superseded publications |
 | `history_document` | A document is not a current publication, or its bytes or metadata name another one |
 | `missing_citations`, `citation_document`, `citation_page`, `citation_span`, `citation_marker`, `undeclared_marker` | Citation sidecars that cannot back a locator |
 | `scan_condition_source`, `scan_condition_counts`, `scan_condition_page`, `scan_condition_duplicate`, `scan_condition_gap` | A scan-condition record that disagrees with the manifest or itself |
-| `skos_mismatch`, `member_json`, `member_encoding`, `member_shape` | Members that do not parse or disagree with each other. `member_shape` names the member with a missing field or a page, offset, or count that is not an integer |
+| `skos_mismatch`, `member_json`, `member_encoding`, `member_shape` | Members that do not parse or disagree with each other. `member_shape` names the member with a missing field a page, offset, or count that is not an integer, or a capture time outside 1970-01-01 to 2149-06-06 |
 | `document_count`, `duplicate_proposal` | The document count is outside `quality.expected_volume`, or two proposals share a kind and book ID |
 
 Replay and rebuild verify the retained package again. A capture whose projection no longer
@@ -116,6 +118,15 @@ labels come from the reviewed seed snapshot that classification reads. The stage
 the archive capture's code digest both use it. Evidence rows record it as their `code_digest`.
 
 ## Open review work
+
+`kn.books.schemes` marks a concept `needs_mapping` when its normalized label or alias matches a
+reviewed KN concept and the row passes the evidence and duplicate checks. Typed terms with valid
+labels and evidence also need mapping. The reconciliation report gives the reason. It does not
+propose scored matches or merge by label.
+
+In the whole-book trial, 2 of 1,461 concepts and all 584 typed entities needed mapping. The other
+1,459 concepts were accepted within the book's unverified scheme. The source run opened 81 relation
+reviews and wrote no claims.
 
 The quality result in `import.json` and in the reconciliation reports the review summary's totals
 and its `pages` rows. Each row gives a PDF page with its queued entries, open entries, and open
@@ -189,11 +200,11 @@ yet; their plan tasks and audits rerun this fixture.
 | Module | Role |
 | --- | --- |
 | `kn.engine.packages.files` | Dataset-neutral directory and ZIP reader with limits, and the snapshot identity; SATCOM uses the same identity |
-| `kn.books.contract` | Pinned contract and key registry digests, fixed members, classes, key formats, and the marker token |
+| `kn.books.contract` | Pinned contract digests, fixed members, classes, the key patterns of the producer's kinds, and the marker token |
 | `kn.books.profile` | Book source admission on top of `load_runtime_config`, and the options both paths check |
 | `kn.books.package` | Manifest header, class, and book checks, and the order of verification |
 | `kn.books.members` | Member path, digest, role, sidecar, and contract checks |
-| `kn.books.history` | Publication history and segmentation verification, and the corpus check against it |
+| `kn.books.history` | Publication history and segmentation verification, the derivation of every key in it, and the corpus check against it |
 | `kn.books.scan_condition` | Scan-condition verification and first-copy links |
 | `kn.books.locators` | Citation index, integer pages and offsets, evidence spans split around every overlapping marker, and first-copy span resolution |
 | `kn.books.schemes` | Classification, with each malformed row named by its member |
@@ -230,11 +241,9 @@ whole-scan import, archive verification, and unchanged retry.
   and checks evidence, classification, rights, idempotency in directory and rebuilt-ZIP form, the
   refusals above, the configuration admission, and the command surface.
 - `tests/books/test_locator_hazards.py`, `test_package_hazards.py`, `test_quality_report.py`, and
-  `test_archive_hazards.py` plant the hazards from the
-  [implementation audit](../records/0081-book-sources-book-sources-implementation-audit.md):
-  overlapping marker blocks and non-integer offsets. They also cover unlocatable documents, other
-  books' metadata, and missing manifest fields. Vocabulary changes, concurrent imports, and per-page
-  quality complete the set. The audit record maps each specification clause to its test.
+  `test_archive_hazards.py` cover overlapping marker blocks and non-integer offsets. They also cover
+  unlocatable documents, other books' metadata, and missing manifest fields. Vocabulary changes,
+  concurrent imports, and per-page quality complete the set.
 - `tests/books/test_release_pins.py` compares every pin and key format with the installed release and
   plants members of another book. `tests/books/test_publication_history.py` plants unsound histories,
   descriptors, documents, and packages of other releases.
@@ -243,17 +252,10 @@ whole-scan import, archive verification, and unchanged retry.
   It also tests invalid packages, blob tampering, configuration changes, and retry.
 - `tests/engine/test_package_files.py` checks the reader against hostile archives and links.
 - `tests/books/test_export_rights.py` runs the shared book-rights fixture through the export
-  filters, canonical selection, the lineage view, and the reviewed SKOS export. The
-  [export exclusion record](../records/0080-book-sources-book-export-exclusion.md) holds the
-  acceptance evidence.
-- The [archive-load record](../records/0067-book-sources-book-package-archive-load.md)
-  records the archive and rebuild checks after the shared-engine audit.
-- The [release re-pin](../records/0077-book-sources-book-ocr-release-repin.md) records the
-  staged fixture and six-page pilot. The [scan-condition record](../records/0078-book-sources-book-package-scan-condition.md)
-  records the repeated-page, gap, and replay checks. The
-  [3.0.0 re-pin](../records/0125-adhoc-book-ocr-v3-repin.md) records the staged fixture and the
-  whole merged handbook. The [3.1.0 re-pin](../records/0126-adhoc-book-ocr-v3-1-repin.md) records
-  the unchanged digests and the published key registry manifest.
+  filters, canonical selection, the lineage view, and the reviewed SKOS export.
+- `tests/books/test_scan_condition.py` checks repeated pages and gaps. The
+  [key registry](data-contracts/keys.md#key-registry) pins the manifest published by book-ocr 3.1.0
+  independently of the package schema version.
 
 ## Known limitations
 
@@ -262,8 +264,6 @@ whole-scan import, archive verification, and unchanged retry.
   that its `snapshot_identity` is not a full lowercase SHA-256 value, the human line stops with a
   `ValueError` traceback after the import has finished; `--json` still prints the stored result.
   KN writes the value only from a SHA-256 digest. A stored-result check reopens this.
-- KN checks a book key's kind and format, not its derivation from its fields, so a producer defect
-  that gives a well-formed but wrong key is not detected. `compact-key-contract` adds the check.
 - A capture of another package version stops `kn source replay` and `kn db rebuild` with
   `package_projection`. The [owner-approved source](#owner-approved-local-reference-source) is such
   a capture and stays with its own checkout.

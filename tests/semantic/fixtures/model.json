@@ -353,7 +353,7 @@
   "entity_tags": [
     {
       "id": "space.demo.tag",
-      "entity_id": "fixture.entity",
+      "entity_id": "kn:019b76da-a800-7000-8000-0000000000e1",
       "concept_id": "space.demo.002",
       "method": "fixture",
       "evidence_id": "fixture.evidence",

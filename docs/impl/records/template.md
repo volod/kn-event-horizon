@@ -21,13 +21,12 @@ Summarize the change and any material tradeoffs or authorized scope changes.
 
 ## Discovered work
 
-Note each defect, idea or question outside the scope boundary when it is found, with its evidence.
-Before the task closes, give each one its [outcome](../../guide/planning-workflow.md#discovered-work):
-a linked task ID, a register section, a specification change, or why it was dropped. Write `None.`
-when nothing was found.
+Capture each [finding](../../guide/planning-workflow.md#discovered-work) as you find it. Before
+closing, supply a verified fix or a linked new or updated plan task with an acceptance check for
+each issue. Write `None.` when nothing was found.
 
-| Note and evidence | Outcome |
-| --- | --- |
+| ID and affected path | Trigger, evidence, expected and observed behavior, impact | Verified fix and check result or linked task ID and acceptance check |
+| --- | --- | --- |
 
 ## Acceptance evidence
 
@@ -39,9 +38,9 @@ negative result meets the declared gate and link the question's section in the
 
 ## Task review
 
-For a task that changes code, name the reviewed revision, the reviewer model when known and the
-verdict of the [task review](../../guide/task-review.md). List each finding, or state that there
-were none. Otherwise give the reason that no review applies.
+Only for a group audit: name the reviewed range, the reviewer model when known and the verdict of the
+[group review](../../guide/task-review.md). List each finding, or state that there were none. For any
+other task write: Not required, the group audit reviews it.
 
 | ID | Severity | Finding and reproduction | Disposition |
 | --- | --- | --- | --- |

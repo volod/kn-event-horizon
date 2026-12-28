@@ -44,12 +44,21 @@ class RelationRef:
 
 
 @dataclass(frozen=True, slots=True)
+class ObjectRef:
+    """A scalar object value whose KN ID belongs to another instance, and the record of its object."""
+
+    field_id: str
+    record: SourceKey
+
+
+@dataclass(frozen=True, slots=True)
 class MappedRecord:
     locator: str
     entity_class: str | None
     observation: Observation
     delivery: Delivery
     relations: tuple[RelationRef, ...] = ()
+    objects: tuple[ObjectRef, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

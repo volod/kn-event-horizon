@@ -28,8 +28,9 @@ _NOT_STATED_ABSENT = (
     "provenance",
     "verification",
 )
-_EMPTIED_ABSENT = ("value", "unit", "qualifier", "conditions")
-_WITH_VALUE = ("unit", "qualifier", "conditions")
+# Conditions name the reading, so a field without a value keeps them.
+_EMPTIED_ABSENT = ("value", "unit", "qualifier")
+_WITH_VALUE = ("unit", "qualifier")
 
 
 def record_problems(

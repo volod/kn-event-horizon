@@ -16,6 +16,7 @@ from kn.contracts.document import read_document
 from kn.interchange.evolution.facts_model import AdapterProfile, MappedOperation, SchemaSnapshot
 from kn.interchange.inventree.mapping import ExcludedResource, Loss, ResourceMapping
 from kn.interchange.ledger.model import FieldOwner
+from kn.keys.registry import Digest
 
 PROFILES = Path("interchange") / "inventree" / "profiles"
 
@@ -25,7 +26,7 @@ class InventreeProfile(AdapterProfile):
 
     profile_id: Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9-]*$")]
     api_version: Annotated[str, Field(pattern=r"^[0-9]+$")]
-    schema_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+    schema_digest: Digest
     resources: tuple[ResourceMapping, ...] = ()
     excluded: tuple[ExcludedResource, ...] = ()
     losses: tuple[Loss, ...] = ()

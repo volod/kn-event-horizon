@@ -11,7 +11,10 @@
     "locale": {
       "type": "string",
       "x-kn": {
-        "fieldId": "semantic.namespace_labels.locale"
+        "fieldId": "semantic.namespace_labels.locale",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "namespace_id": {
@@ -26,6 +29,9 @@
           "targetFields": [
             "id"
           ]
+        },
+        "key": {
+          "role": "logical_id"
         }
       }
     },
@@ -34,7 +40,10 @@
         {
           "type": "string",
           "x-kn": {
-            "fieldId": "semantic.namespace_labels.review_reference"
+            "fieldId": "semantic.namespace_labels.review_reference",
+            "key": {
+              "role": "logical_id"
+            }
           }
         },
         {

@@ -11,6 +11,9 @@
           "targetFields": [
             "id"
           ]
+        },
+        "key": {
+          "role": "logical_id"
         }
       },
       "kn.fieldId": "semantic.condition_sets.id",
@@ -18,7 +21,7 @@
       "type": "string"
     }
   ],
-  "kn.contractDigest": "0fb9971b4b55742d2c3855f206bc7a8e25de93ea6beb0ba9be80f6c17e566944",
+  "kn.contractDigest": "76746915c4208d62a099b7fc737232a2caf815ddf3e751a42191d7df8bdefb7f",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

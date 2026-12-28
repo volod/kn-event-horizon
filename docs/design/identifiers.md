@@ -17,7 +17,7 @@ the comparison with serial numbers, and both second-model reviews with their dis
 | Identity journal event IDs, and the version, match, and change-set IDs that projections copy from them | Journal hash link, over the event projection that `src/kn/identity/events.py` defines, unchanged | 32 bytes | 64 lowercase hex, as today |
 | Human verification and review decision IDs and predecessors | Journal hash link | 32 bytes | 64 lowercase hex |
 | Archive record and fetch IDs | Archive identity, name-based UUIDv5 | `uuid` | `urn:uuid:<uuid>` |
-| Staged book import fetch references, today `book-package:<identity>` | Content key of a registered staged-fetch kind, keyed by the package snapshot identity | `uuid` | `<label>-<32 hex>` |
+| Staged book import fetch references, when no archive fetch exists | Content key of a registered staged-fetch kind, keyed by the package snapshot identity | `uuid` | `<label>-<32 hex>` |
 | Review target versions and policy digests | Version digest | 32 bytes | 64 lowercase hex |
 | Payload, member, code, contract, profile, configuration, approval target, and seed file digests, and pinned producer contract digests | Integrity digest | 32 bytes | 64 lowercase hex |
 | Identity digests kept beside keys whose identifying fields are not stored | Identity digest `D` | 32 bytes | 64 lowercase hex |
@@ -46,9 +46,9 @@ no check of its own. A recipe that embeds an archive record ID uses the same typ
 `archive` recipe declares schema `kn-ontology.key-registry` `1.1.0`, which kn-ontology `3.1.0` and
 later read.
 
-`Record.key` in `src/kn/evidence/records.py` currently hashes every column except the `FIRST_SEEN`,
-`MUTABLE`, and omitted-null sets. That rule is replaced, because a new or renamed column would change
-keys. `compact-key-contract` produces the reviewed recipe list, one entry per kind.
+A key never covers "every column of the table", because a new or renamed column would then change keys.
+The [reviewed recipe list](../impl/current/data-contracts/keys.md#key-registry) has one entry per
+kind.
 
 A kind uses layout T only under the specification's eligibility rule. Its recipe must hold a
 required, independently identifying instant, such as `fetched_at`, whose exact value is retained and
@@ -80,8 +80,8 @@ supply, review and identity code decide ties by these rules:
 | Equally scored views of one match candidate | A view that disagrees on a discriminating attribute, then the compared values without KN IDs, then the record journaled first |
 
 The fixtures in the `test_*key_independence.py` files and `test_capture_order.py` give the
-same outcomes under any key scheme. Those outcomes are the key-independent baseline that
-`compact-key-adoption` compares against.
+same outcomes under any key scheme. Those outcomes are the key-independent baseline for
+every change of keys.
 
 ## PostgreSQL
 
@@ -97,10 +97,9 @@ The contract compiler generates these structures from the declared roles:
   - an optional column has `CHECK (value IS NULL OR (valid_key(value)) IS TRUE)`, as
     `evidence.canonical_facts.claim_key` needs;
   - opaque IDs require version 7, and mixed columns accept exactly their declared union.
-- Foreign keys for references within one contract. The generated DDL already has them on 64-hex
-  text, for example from `evidence.aliases.claim_key` to `evidence.claims`. Every reference gets one
-  unless the contract records why its target can be absent, such as a reference into the raw
-  archive or a journal.
+- Foreign keys for references within one contract, for example from `evidence.aliases.claim_key` to
+  `evidence.claims`. Every reference gets one unless the contract records why its target can be
+  absent, such as a reference into the raw archive or a journal.
 - No key inside free JSON. Review candidates and identity projection payloads hold candidate keys in
   canonical JSON today. Each such reference moves to a typed association table, or its recipe
   declares the nested reference and ingestion validates it recursively.
@@ -201,8 +200,8 @@ KN has no release and no data to keep, so it changes its identifiers in place:
 - Book packages are read at schema `3.0.0` only. The owner writes any other package again from its
   recovery run. Its concepts, terms, mappings, and documents have new keys, so it is imported as a
   new package and every proposal is classified again.
-- The scheme namespace in `src/kn/books/schemes.py` uses the first 16 hex digits of the source
-  checksum. book-ocr registers no kind for a source, so it changes to the key of a KN kind.
+- book-ocr registers no kind for a source, so the scheme namespace of a scan holds the key of the KN
+  kind `booksource`, never a shortened checksum.
 - A withdrawn claim kept by `src/kn/engine/claim_withdrawals.py` without its full content keeps its
   stored key. Suppression works on that key, and no other key is derived from it.
 - The registry snapshot digest is recorded with the installed contracts. KN's registry extends the

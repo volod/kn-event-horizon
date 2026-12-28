@@ -3,33 +3,83 @@
   "additionalProperties": false,
   "properties": {
     "archive_record_id": {
+      "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
       "type": "string",
       "x-kn": {
-        "fieldId": "identity.source_versions.archive_record_id"
+        "fieldId": "identity.source_versions.archive_record_id",
+        "key": {
+          "role": "archive_identity",
+          "unlinked": "raw_archive"
+        }
       }
     },
     "code_digest": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
-        "fieldId": "identity.source_versions.code_digest"
+        "fieldId": "identity.source_versions.code_digest",
+        "key": {
+          "role": "integrity_digest"
+        }
       }
     },
     "content_digest": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
-        "fieldId": "identity.source_versions.content_digest"
+        "fieldId": "identity.source_versions.content_digest",
+        "key": {
+          "role": "version_digest"
+        }
       }
     },
     "fetch_id": {
-      "type": "string",
+      "anyOf": [
+        {
+          "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "type": "string"
+        },
+        {
+          "pattern": "^(?:stagedfetch-200[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+          "type": "string"
+        }
+      ],
       "x-kn": {
-        "fieldId": "identity.source_versions.fetch_id"
+        "fieldId": "identity.source_versions.fetch_id",
+        "key": {
+          "kinds": [
+            "stagedfetch"
+          ],
+          "role": "archive_identity",
+          "unlinked": "raw_archive"
+        }
       }
     },
     "field_hashes_json": {
       "type": "string",
       "x-kn": {
-        "fieldId": "identity.source_versions.field_hashes_json"
+        "fieldId": "identity.source_versions.field_hashes_json",
+        "nestedKeys": [
+          {
+            "path": "/*/digest",
+            "role": "version_digest"
+          },
+          {
+            "kinds": [
+              "setitem"
+            ],
+            "path": "/*/items/*/item_key",
+            "role": "content_key"
+          },
+          {
+            "path": "/*/items/*/digest",
+            "role": "version_digest"
+          },
+          {
+            "path": "/*/field_id",
+            "role": "logical_id"
+          }
+        ]
       }
     },
     "observed_at": {
@@ -41,6 +91,7 @@
       }
     },
     "record_id": {
+      "pattern": "^(?:srcrecord-201[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "identity.source_versions.record_id",
@@ -52,6 +103,12 @@
           "targetFields": [
             "record_id"
           ]
+        },
+        "key": {
+          "kinds": [
+            "srcrecord"
+          ],
+          "role": "content_key"
         }
       }
     },
@@ -73,10 +130,14 @@
     "version": {
       "type": "string",
       "x-kn": {
-        "fieldId": "identity.source_versions.version"
+        "fieldId": "identity.source_versions.version",
+        "key": {
+          "role": "native_id"
+        }
       }
     },
     "version_id": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
         "fieldId": "identity.source_versions.version_id",
@@ -88,6 +149,9 @@
           "targetFields": [
             "event_id"
           ]
+        },
+        "key": {
+          "role": "event_identity"
         }
       }
     }

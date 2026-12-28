@@ -13,6 +13,7 @@ from kn.domains.space.contract import space_tables
 from kn.domains.space.fixtures import one_of_each
 from kn.domains.space.store import write
 from tests.integration.harness import IntegrationDatabase, ScratchSchemas
+from tests.sample_keys import sample_key
 
 pytestmark = pytest.mark.integration
 Tables = dict[str, sa.Table]
@@ -132,13 +133,13 @@ def test_a_forecast_and_an_observation_of_one_interval_stay_separate_rows(
     observed.update(kind="observed", value_or_level="G1")
     forecast = {
         **observed,
-        "observation_id": "forecast-1",
+        "observation_id": sample_key("weather", "forecast-1"),
         "kind": "forecast",
         "value_or_level": "G3",
     }
     later = {
         **forecast,
-        "observation_id": "forecast-2",
+        "observation_id": sample_key("weather", "forecast-2"),
         "issue_time": observed["issue_time"] + timedelta(hours=12),
         "value_or_level": "G2",
     }
@@ -149,6 +150,6 @@ def test_a_forecast_and_an_observation_of_one_interval_stay_separate_rows(
             sa.select(tables["space_weather_observation"].c.value_or_level)
         ).scalars()
         assert sorted(stored) == ["G1", "G2", "G3"]
-    twin = {**later, "observation_id": "forecast-3"}
+    twin = {**later, "observation_id": sample_key("weather", "forecast-3")}
     message = _refused(engine, tables["space_weather_observation"], twin)
     assert "space_weather_observation_issue_idx" in message

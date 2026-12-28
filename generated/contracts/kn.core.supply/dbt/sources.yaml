@@ -2,7 +2,7 @@
   "sources": [
     {
       "meta": {
-        "contract_digest": "4b93095413366d3df0dfa42a95c4db38f8c0d9f8ed6a19bec68099864351ec09",
+        "contract_digest": "22f842b963290a9278b88fbfe934ab3f2433afe3b7db5fd606f488e952740b13",
         "contract_id": "kn.core.supply"
       },
       "name": "supply",
@@ -13,21 +13,34 @@
             {
               "description": "SHA-256 of the declaration and its source version",
               "meta": {
-                "fieldId": "supply.compliance_declarations.declaration_id"
+                "fieldId": "supply.compliance_declarations.declaration_id",
+                "key": {
+                  "kinds": [
+                    "compliance"
+                  ],
+                  "role": "content_key"
+                }
               },
               "name": "declaration_id"
             },
             {
               "description": "Manufacturer part or orderable variant KN ID",
               "meta": {
-                "fieldId": "supply.compliance_declarations.subject_kn_id"
+                "fieldId": "supply.compliance_declarations.subject_kn_id",
+                "key": {
+                  "role": "opaque_id",
+                  "unlinked": "projection"
+                }
               },
               "name": "subject_kn_id"
             },
             {
               "description": "ISO 3166-1 alpha-2 code or EU the declaration applies in; null when not jurisdictional",
               "meta": {
-                "fieldId": "supply.compliance_declarations.jurisdiction"
+                "fieldId": "supply.compliance_declarations.jurisdiction",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "jurisdiction"
             },
@@ -194,21 +207,35 @@
             {
               "description": "Qualified source catalogue ID",
               "meta": {
-                "fieldId": "supply.compliance_declarations.source_id"
+                "fieldId": "supply.compliance_declarations.source_id",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "source_id"
             },
             {
               "description": "Identity source record version that stated the row",
               "meta": {
-                "fieldId": "supply.compliance_declarations.source_version_id"
+                "fieldId": "supply.compliance_declarations.source_version_id",
+                "key": {
+                  "role": "event_identity",
+                  "unlinked": "other_contract"
+                }
               },
               "name": "source_version_id"
             },
             {
               "description": "Evidence record carrying the full provenance",
               "meta": {
-                "fieldId": "supply.compliance_declarations.evidence_id"
+                "fieldId": "supply.compliance_declarations.evidence_id",
+                "key": {
+                  "kinds": [
+                    "evidence"
+                  ],
+                  "role": "content_key",
+                  "unlinked": "other_contract"
+                }
               },
               "name": "evidence_id"
             },
@@ -307,21 +334,35 @@
             {
               "description": "SHA-256 of the link and its source version",
               "meta": {
-                "fieldId": "supply.document_links.link_id"
+                "fieldId": "supply.document_links.link_id",
+                "key": {
+                  "kinds": [
+                    "doclink"
+                  ],
+                  "role": "content_key"
+                }
               },
               "name": "link_id"
             },
             {
               "description": "KN ID of the object the document describes",
               "meta": {
-                "fieldId": "supply.document_links.subject_kn_id"
+                "fieldId": "supply.document_links.subject_kn_id",
+                "key": {
+                  "role": "opaque_id",
+                  "unlinked": "projection"
+                }
               },
               "name": "subject_kn_id"
             },
             {
               "description": "Document reference KN ID",
               "meta": {
-                "fieldId": "supply.document_links.document_kn_id"
+                "fieldId": "supply.document_links.document_kn_id",
+                "key": {
+                  "role": "opaque_id",
+                  "unlinked": "projection"
+                }
               },
               "name": "document_kn_id"
             },
@@ -335,21 +376,35 @@
             {
               "description": "Qualified source catalogue ID",
               "meta": {
-                "fieldId": "supply.document_links.source_id"
+                "fieldId": "supply.document_links.source_id",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "source_id"
             },
             {
               "description": "Identity source record version that stated the row",
               "meta": {
-                "fieldId": "supply.document_links.source_version_id"
+                "fieldId": "supply.document_links.source_version_id",
+                "key": {
+                  "role": "event_identity",
+                  "unlinked": "other_contract"
+                }
               },
               "name": "source_version_id"
             },
             {
               "description": "Evidence record carrying the full provenance",
               "meta": {
-                "fieldId": "supply.document_links.evidence_id"
+                "fieldId": "supply.document_links.evidence_id",
+                "key": {
+                  "kinds": [
+                    "evidence"
+                  ],
+                  "role": "content_key",
+                  "unlinked": "other_contract"
+                }
               },
               "name": "evidence_id"
             },
@@ -427,7 +482,10 @@
             {
               "description": "KN ID of the object",
               "meta": {
-                "fieldId": "supply.document_references.kn_id"
+                "fieldId": "supply.document_references.kn_id",
+                "key": {
+                  "role": "opaque_id"
+                }
               },
               "name": "kn_id"
             },
@@ -516,6 +574,9 @@
               "description": "Publisher document number such as BST-BMI270-DS000.",
               "meta": {
                 "fieldId": "document.number",
+                "key": {
+                  "role": "native_id"
+                },
                 "updatePolicy": {
                   "emptyValueHandling": "review",
                   "freshnessSeconds": 0,
@@ -580,6 +641,9 @@
               "description": "Computed by KN when the bytes are fetched under a permitting licence.",
               "meta": {
                 "fieldId": "document.sha256",
+                "key": {
+                  "role": "integrity_digest"
+                },
                 "updatePolicy": {
                   "emptyValueHandling": "review",
                   "freshnessSeconds": 0,
@@ -622,6 +686,9 @@
               "description": "notice.id",
               "meta": {
                 "fieldId": "notice.id",
+                "key": {
+                  "role": "native_id"
+                },
                 "updatePolicy": {
                   "emptyValueHandling": "review",
                   "freshnessSeconds": 0,
@@ -719,7 +786,10 @@
             {
               "description": "SHA-256 over the canonical fact versions the row reflects",
               "meta": {
-                "fieldId": "supply.document_references.fact_digest"
+                "fieldId": "supply.document_references.fact_digest",
+                "key": {
+                  "role": "version_digest"
+                }
               },
               "name": "fact_digest"
             }
@@ -841,14 +911,24 @@
             {
               "description": "SHA-256 of the lead time and its source version",
               "meta": {
-                "fieldId": "supply.leadtime_observations.leadtime_id"
+                "fieldId": "supply.leadtime_observations.leadtime_id",
+                "key": {
+                  "kinds": [
+                    "leadtime"
+                  ],
+                  "role": "content_key"
+                }
               },
               "name": "leadtime_id"
             },
             {
               "description": "Supplier offer KN ID",
               "meta": {
-                "fieldId": "supply.leadtime_observations.offer_kn_id"
+                "fieldId": "supply.leadtime_observations.offer_kn_id",
+                "key": {
+                  "role": "opaque_id",
+                  "unlinked": "projection"
+                }
               },
               "name": "offer_kn_id"
             },
@@ -897,21 +977,35 @@
             {
               "description": "Qualified source catalogue ID",
               "meta": {
-                "fieldId": "supply.leadtime_observations.source_id"
+                "fieldId": "supply.leadtime_observations.source_id",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "source_id"
             },
             {
               "description": "Identity source record version that stated the row",
               "meta": {
-                "fieldId": "supply.leadtime_observations.source_version_id"
+                "fieldId": "supply.leadtime_observations.source_version_id",
+                "key": {
+                  "role": "event_identity",
+                  "unlinked": "other_contract"
+                }
               },
               "name": "source_version_id"
             },
             {
               "description": "Evidence record carrying the full provenance",
               "meta": {
-                "fieldId": "supply.leadtime_observations.evidence_id"
+                "fieldId": "supply.leadtime_observations.evidence_id",
+                "key": {
+                  "kinds": [
+                    "evidence"
+                  ],
+                  "role": "content_key",
+                  "unlinked": "other_contract"
+                }
               },
               "name": "evidence_id"
             },
@@ -1001,14 +1095,24 @@
             {
               "description": "SHA-256 of the declaration and its source version",
               "meta": {
-                "fieldId": "supply.lifecycle_declarations.declaration_id"
+                "fieldId": "supply.lifecycle_declarations.declaration_id",
+                "key": {
+                  "kinds": [
+                    "lifecycle"
+                  ],
+                  "role": "content_key"
+                }
               },
               "name": "declaration_id"
             },
             {
               "description": "Manufacturer part or orderable variant KN ID",
               "meta": {
-                "fieldId": "supply.lifecycle_declarations.subject_kn_id"
+                "fieldId": "supply.lifecycle_declarations.subject_kn_id",
+                "key": {
+                  "role": "opaque_id",
+                  "unlinked": "projection"
+                }
               },
               "name": "subject_kn_id"
             },
@@ -1139,7 +1243,11 @@
             {
               "description": "Change or discontinuation notice document KN ID",
               "meta": {
-                "fieldId": "supply.lifecycle_declarations.notice_kn_id"
+                "fieldId": "supply.lifecycle_declarations.notice_kn_id",
+                "key": {
+                  "role": "opaque_id",
+                  "unlinked": "projection"
+                }
               },
               "name": "notice_kn_id"
             },
@@ -1153,21 +1261,35 @@
             {
               "description": "Qualified source catalogue ID",
               "meta": {
-                "fieldId": "supply.lifecycle_declarations.source_id"
+                "fieldId": "supply.lifecycle_declarations.source_id",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "source_id"
             },
             {
               "description": "Identity source record version that stated the row",
               "meta": {
-                "fieldId": "supply.lifecycle_declarations.source_version_id"
+                "fieldId": "supply.lifecycle_declarations.source_version_id",
+                "key": {
+                  "role": "event_identity",
+                  "unlinked": "other_contract"
+                }
               },
               "name": "source_version_id"
             },
             {
               "description": "Evidence record carrying the full provenance",
               "meta": {
-                "fieldId": "supply.lifecycle_declarations.evidence_id"
+                "fieldId": "supply.lifecycle_declarations.evidence_id",
+                "key": {
+                  "kinds": [
+                    "evidence"
+                  ],
+                  "role": "content_key",
+                  "unlinked": "other_contract"
+                }
               },
               "name": "evidence_id"
             },
@@ -1251,7 +1373,10 @@
             {
               "description": "KN ID of the object",
               "meta": {
-                "fieldId": "supply.manufacturer_parts.kn_id"
+                "fieldId": "supply.manufacturer_parts.kn_id",
+                "key": {
+                  "role": "opaque_id"
+                }
               },
               "name": "kn_id"
             },
@@ -1259,6 +1384,10 @@
               "description": "Legal manufacturer organization.",
               "meta": {
                 "fieldId": "part.manufacturer",
+                "key": {
+                  "role": "opaque_id",
+                  "unlinked": "projection"
+                },
                 "updatePolicy": {
                   "emptyValueHandling": "review",
                   "freshnessSeconds": 0,
@@ -1280,6 +1409,9 @@
               "description": "Exact MPN as published.",
               "meta": {
                 "fieldId": "part.mpn",
+                "key": {
+                  "role": "native_id"
+                },
                 "updatePolicy": {
                   "emptyValueHandling": "review",
                   "freshnessSeconds": 0,
@@ -1301,6 +1433,9 @@
               "description": "mpn-v1 normalization; derived, never published by a channel.",
               "meta": {
                 "fieldId": "part.mpn_normalized",
+                "key": {
+                  "role": "logical_id"
+                },
                 "updatePolicy": {
                   "emptyValueHandling": "review",
                   "freshnessSeconds": 0,
@@ -1322,6 +1457,10 @@
               "description": "Product model that the manufacturer part orders.",
               "meta": {
                 "fieldId": "part.model",
+                "key": {
+                  "role": "opaque_id",
+                  "unlinked": "projection"
+                },
                 "updatePolicy": {
                   "emptyValueHandling": "review",
                   "freshnessSeconds": 0,
@@ -1427,6 +1566,9 @@
               "description": "part.gtin",
               "meta": {
                 "fieldId": "part.gtin",
+                "key": {
+                  "role": "native_id"
+                },
                 "updatePolicy": {
                   "emptyValueHandling": "review",
                   "freshnessSeconds": 0,
@@ -1794,7 +1936,10 @@
             {
               "description": "SHA-256 over the canonical fact versions the row reflects",
               "meta": {
-                "fieldId": "supply.manufacturer_parts.fact_digest"
+                "fieldId": "supply.manufacturer_parts.fact_digest",
+                "key": {
+                  "role": "version_digest"
+                }
               },
               "name": "fact_digest"
             }
@@ -1922,14 +2067,24 @@
             {
               "description": "SHA-256 of the media reference and its source version",
               "meta": {
-                "fieldId": "supply.media_references.media_id"
+                "fieldId": "supply.media_references.media_id",
+                "key": {
+                  "kinds": [
+                    "media"
+                  ],
+                  "role": "content_key"
+                }
               },
               "name": "media_id"
             },
             {
               "description": "KN ID of the object the media shows",
               "meta": {
-                "fieldId": "supply.media_references.subject_kn_id"
+                "fieldId": "supply.media_references.subject_kn_id",
+                "key": {
+                  "role": "opaque_id",
+                  "unlinked": "projection"
+                }
               },
               "name": "subject_kn_id"
             },
@@ -1984,6 +2139,9 @@
               "description": "media.sha256",
               "meta": {
                 "fieldId": "media.sha256",
+                "key": {
+                  "role": "integrity_digest"
+                },
                 "updatePolicy": {
                   "emptyValueHandling": "review",
                   "freshnessSeconds": 0,
@@ -2032,21 +2190,35 @@
             {
               "description": "Qualified source catalogue ID",
               "meta": {
-                "fieldId": "supply.media_references.source_id"
+                "fieldId": "supply.media_references.source_id",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "source_id"
             },
             {
               "description": "Identity source record version that stated the row",
               "meta": {
-                "fieldId": "supply.media_references.source_version_id"
+                "fieldId": "supply.media_references.source_version_id",
+                "key": {
+                  "role": "event_identity",
+                  "unlinked": "other_contract"
+                }
               },
               "name": "source_version_id"
             },
             {
               "description": "Evidence record carrying the full provenance",
               "meta": {
-                "fieldId": "supply.media_references.evidence_id"
+                "fieldId": "supply.media_references.evidence_id",
+                "key": {
+                  "kinds": [
+                    "evidence"
+                  ],
+                  "role": "content_key",
+                  "unlinked": "other_contract"
+                }
               },
               "name": "evidence_id"
             },
@@ -2137,7 +2309,10 @@
             {
               "description": "KN ID of the object",
               "meta": {
-                "fieldId": "supply.orderable_variants.kn_id"
+                "fieldId": "supply.orderable_variants.kn_id",
+                "key": {
+                  "role": "opaque_id"
+                }
               },
               "name": "kn_id"
             },
@@ -2145,6 +2320,10 @@
               "description": "variant.part",
               "meta": {
                 "fieldId": "variant.part",
+                "key": {
+                  "role": "opaque_id",
+                  "unlinked": "projection"
+                },
                 "updatePolicy": {
                   "emptyValueHandling": "review",
                   "freshnessSeconds": 0,
@@ -2187,6 +2366,9 @@
               "description": "Manufacturer item number of an orderable variant, such as an NXP 12NC or a Bosch sales part number.",
               "meta": {
                 "fieldId": "variant.manufacturer_code",
+                "key": {
+                  "role": "native_id"
+                },
                 "updatePolicy": {
                   "emptyValueHandling": "review",
                   "freshnessSeconds": 0,
@@ -2208,6 +2390,9 @@
               "description": "variant.gtin",
               "meta": {
                 "fieldId": "variant.gtin",
+                "key": {
+                  "role": "native_id"
+                },
                 "updatePolicy": {
                   "emptyValueHandling": "review",
                   "freshnessSeconds": 0,
@@ -2319,7 +2504,10 @@
             {
               "description": "SHA-256 over the canonical fact versions the row reflects",
               "meta": {
-                "fieldId": "supply.orderable_variants.fact_digest"
+                "fieldId": "supply.orderable_variants.fact_digest",
+                "key": {
+                  "role": "version_digest"
+                }
               },
               "name": "fact_digest"
             }
@@ -2417,7 +2605,11 @@
             {
               "description": "Organization KN ID",
               "meta": {
-                "fieldId": "supply.organization_aliases.kn_id"
+                "fieldId": "supply.organization_aliases.kn_id",
+                "key": {
+                  "role": "opaque_id",
+                  "unlinked": "projection"
+                }
               },
               "name": "kn_id"
             },
@@ -2425,6 +2617,9 @@
               "description": "Alternative spelling or channel-native display name.",
               "meta": {
                 "fieldId": "organization.alias",
+                "key": {
+                  "role": "native_id"
+                },
                 "updatePolicy": {
                   "emptyValueHandling": "review",
                   "freshnessSeconds": 0,
@@ -2452,7 +2647,10 @@
             {
               "description": "SHA-256 over the canonical fact versions the row reflects",
               "meta": {
-                "fieldId": "supply.organization_aliases.fact_digest"
+                "fieldId": "supply.organization_aliases.fact_digest",
+                "key": {
+                  "role": "version_digest"
+                }
               },
               "name": "fact_digest"
             }
@@ -2490,7 +2688,11 @@
             {
               "description": "Brand owner KN ID",
               "meta": {
-                "fieldId": "supply.organization_brands.kn_id"
+                "fieldId": "supply.organization_brands.kn_id",
+                "key": {
+                  "role": "opaque_id",
+                  "unlinked": "projection"
+                }
               },
               "name": "kn_id"
             },
@@ -2498,6 +2700,9 @@
               "description": "Brand owned by the organization; a brand is never a legal manufacturer.",
               "meta": {
                 "fieldId": "organization.brand",
+                "key": {
+                  "role": "native_id"
+                },
                 "updatePolicy": {
                   "emptyValueHandling": "review",
                   "freshnessSeconds": 0,
@@ -2525,7 +2730,10 @@
             {
               "description": "SHA-256 over the canonical fact versions the row reflects",
               "meta": {
-                "fieldId": "supply.organization_brands.fact_digest"
+                "fieldId": "supply.organization_brands.fact_digest",
+                "key": {
+                  "role": "version_digest"
+                }
               },
               "name": "fact_digest"
             }
@@ -2563,14 +2771,24 @@
             {
               "description": "SHA-256 of the relation content and its source version",
               "meta": {
-                "fieldId": "supply.organization_control.control_id"
+                "fieldId": "supply.organization_control.control_id",
+                "key": {
+                  "kinds": [
+                    "orgcontrol"
+                  ],
+                  "role": "content_key"
+                }
               },
               "name": "control_id"
             },
             {
               "description": "Controlled organization KN ID",
               "meta": {
-                "fieldId": "supply.organization_control.subject_kn_id"
+                "fieldId": "supply.organization_control.subject_kn_id",
+                "key": {
+                  "role": "opaque_id",
+                  "unlinked": "projection"
+                }
               },
               "name": "subject_kn_id"
             },
@@ -2578,6 +2796,10 @@
               "description": "Parent or controlling organization with control type and as-of date.",
               "meta": {
                 "fieldId": "organization.parent",
+                "key": {
+                  "role": "opaque_id",
+                  "unlinked": "projection"
+                },
                 "updatePolicy": {
                   "emptyValueHandling": "review",
                   "freshnessSeconds": 0,
@@ -2626,21 +2848,35 @@
             {
               "description": "Qualified source catalogue ID",
               "meta": {
-                "fieldId": "supply.organization_control.source_id"
+                "fieldId": "supply.organization_control.source_id",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "source_id"
             },
             {
               "description": "Identity source record version that stated the row",
               "meta": {
-                "fieldId": "supply.organization_control.source_version_id"
+                "fieldId": "supply.organization_control.source_version_id",
+                "key": {
+                  "role": "event_identity",
+                  "unlinked": "other_contract"
+                }
               },
               "name": "source_version_id"
             },
             {
               "description": "Evidence record carrying the full provenance",
               "meta": {
-                "fieldId": "supply.organization_control.evidence_id"
+                "fieldId": "supply.organization_control.evidence_id",
+                "key": {
+                  "kinds": [
+                    "evidence"
+                  ],
+                  "role": "content_key",
+                  "unlinked": "other_contract"
+                }
               },
               "name": "evidence_id"
             },
@@ -2725,7 +2961,11 @@
             {
               "description": "Organization KN ID",
               "meta": {
-                "fieldId": "supply.organization_roles.kn_id"
+                "fieldId": "supply.organization_roles.kn_id",
+                "key": {
+                  "role": "opaque_id",
+                  "unlinked": "projection"
+                }
               },
               "name": "kn_id"
             },
@@ -2767,7 +3007,10 @@
             {
               "description": "SHA-256 over the canonical fact versions the row reflects",
               "meta": {
-                "fieldId": "supply.organization_roles.fact_digest"
+                "fieldId": "supply.organization_roles.fact_digest",
+                "key": {
+                  "role": "version_digest"
+                }
               },
               "name": "fact_digest"
             }
@@ -2805,14 +3048,21 @@
             {
               "description": "Organization KN ID",
               "meta": {
-                "fieldId": "supply.organization_tax_ids.kn_id"
+                "fieldId": "supply.organization_tax_ids.kn_id",
+                "key": {
+                  "role": "opaque_id",
+                  "unlinked": "projection"
+                }
               },
               "name": "kn_id"
             },
             {
               "description": "ISO 3166-1 alpha-2 code or EU of the issuing jurisdiction",
               "meta": {
-                "fieldId": "supply.organization_tax_ids.jurisdiction"
+                "fieldId": "supply.organization_tax_ids.jurisdiction",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "jurisdiction"
             },
@@ -2820,6 +3070,9 @@
               "description": "organization.tax_id",
               "meta": {
                 "fieldId": "organization.tax_id",
+                "key": {
+                  "role": "native_id"
+                },
                 "updatePolicy": {
                   "emptyValueHandling": "review",
                   "freshnessSeconds": 0,
@@ -2847,7 +3100,10 @@
             {
               "description": "SHA-256 over the canonical fact versions the row reflects",
               "meta": {
-                "fieldId": "supply.organization_tax_ids.fact_digest"
+                "fieldId": "supply.organization_tax_ids.fact_digest",
+                "key": {
+                  "role": "version_digest"
+                }
               },
               "name": "fact_digest"
             }
@@ -2886,7 +3142,10 @@
             {
               "description": "KN ID of the object",
               "meta": {
-                "fieldId": "supply.organizations.kn_id"
+                "fieldId": "supply.organizations.kn_id",
+                "key": {
+                  "role": "opaque_id"
+                }
               },
               "name": "kn_id"
             },
@@ -2915,6 +3174,9 @@
               "description": "organization.lei",
               "meta": {
                 "fieldId": "organization.lei",
+                "key": {
+                  "role": "native_id"
+                },
                 "updatePolicy": {
                   "emptyValueHandling": "review",
                   "freshnessSeconds": 0,
@@ -2957,6 +3219,9 @@
               "description": "Registrable domain derived from the website; identity profile key.",
               "meta": {
                 "fieldId": "organization.domain",
+                "key": {
+                  "role": "logical_id"
+                },
                 "updatePolicy": {
                   "emptyValueHandling": "review",
                   "freshnessSeconds": 0,
@@ -3005,7 +3270,10 @@
             {
               "description": "SHA-256 over the canonical fact versions the row reflects",
               "meta": {
-                "fieldId": "supply.organizations.fact_digest"
+                "fieldId": "supply.organizations.fact_digest",
+                "key": {
+                  "role": "version_digest"
+                }
               },
               "name": "fact_digest"
             }
@@ -3108,14 +3376,24 @@
             {
               "description": "SHA-256 of the observation and its source version",
               "meta": {
-                "fieldId": "supply.parameter_observations.observation_id"
+                "fieldId": "supply.parameter_observations.observation_id",
+                "key": {
+                  "kinds": [
+                    "parameter"
+                  ],
+                  "role": "content_key"
+                }
               },
               "name": "observation_id"
             },
             {
               "description": "Manufacturer part, orderable variant or product model KN ID",
               "meta": {
-                "fieldId": "supply.parameter_observations.subject_kn_id"
+                "fieldId": "supply.parameter_observations.subject_kn_id",
+                "key": {
+                  "role": "opaque_id",
+                  "unlinked": "projection"
+                }
               },
               "name": "subject_kn_id"
             },
@@ -3123,6 +3401,9 @@
               "description": "Attribute dictionary parameter ID",
               "meta": {
                 "fieldId": "parameter.field_id",
+                "key": {
+                  "role": "logical_id"
+                },
                 "updatePolicy": {
                   "emptyValueHandling": "review",
                   "freshnessSeconds": 0,
@@ -3167,6 +3448,9 @@
               "description": "parameter.native_code",
               "meta": {
                 "fieldId": "parameter.native_code",
+                "key": {
+                  "role": "native_id"
+                },
                 "updatePolicy": {
                   "emptyValueHandling": "review",
                   "freshnessSeconds": 0,
@@ -3343,6 +3627,7 @@
               "description": "Normalized token, canonical JSON list, or canonical JSON curve points for non-numeric value types.",
               "meta": {
                 "fieldId": "parameter.value_text",
+                "nestedKeys": [],
                 "updatePolicy": {
                   "emptyValueHandling": "review",
                   "freshnessSeconds": 0,
@@ -3394,6 +3679,7 @@
               "description": "Canonical JSON condition set keyed by the dictionary row's condition names; {} when none.",
               "meta": {
                 "fieldId": "parameter.conditions",
+                "nestedKeys": [],
                 "updatePolicy": {
                   "emptyValueHandling": "review",
                   "freshnessSeconds": 0,
@@ -3422,21 +3708,35 @@
             {
               "description": "Qualified source catalogue ID",
               "meta": {
-                "fieldId": "supply.parameter_observations.source_id"
+                "fieldId": "supply.parameter_observations.source_id",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "source_id"
             },
             {
               "description": "Identity source record version that stated the row",
               "meta": {
-                "fieldId": "supply.parameter_observations.source_version_id"
+                "fieldId": "supply.parameter_observations.source_version_id",
+                "key": {
+                  "role": "event_identity",
+                  "unlinked": "other_contract"
+                }
               },
               "name": "source_version_id"
             },
             {
               "description": "Evidence record carrying the full provenance",
               "meta": {
-                "fieldId": "supply.parameter_observations.evidence_id"
+                "fieldId": "supply.parameter_observations.evidence_id",
+                "key": {
+                  "kinds": [
+                    "evidence"
+                  ],
+                  "role": "content_key",
+                  "unlinked": "other_contract"
+                }
               },
               "name": "evidence_id"
             },
@@ -3538,7 +3838,11 @@
             {
               "description": "Manufacturer part KN ID",
               "meta": {
-                "fieldId": "supply.part_aliases.kn_id"
+                "fieldId": "supply.part_aliases.kn_id",
+                "key": {
+                  "role": "opaque_id",
+                  "unlinked": "projection"
+                }
               },
               "name": "kn_id"
             },
@@ -3546,6 +3850,9 @@
               "description": "Other published names of the same part; never an identity key.",
               "meta": {
                 "fieldId": "part.alias",
+                "key": {
+                  "role": "native_id"
+                },
                 "updatePolicy": {
                   "emptyValueHandling": "review",
                   "freshnessSeconds": 0,
@@ -3573,7 +3880,10 @@
             {
               "description": "SHA-256 over the canonical fact versions the row reflects",
               "meta": {
-                "fieldId": "supply.part_aliases.fact_digest"
+                "fieldId": "supply.part_aliases.fact_digest",
+                "key": {
+                  "role": "version_digest"
+                }
               },
               "name": "fact_digest"
             }
@@ -3611,14 +3921,24 @@
             {
               "description": "SHA-256 of the price break and its source version",
               "meta": {
-                "fieldId": "supply.price_observations.price_id"
+                "fieldId": "supply.price_observations.price_id",
+                "key": {
+                  "kinds": [
+                    "price"
+                  ],
+                  "role": "content_key"
+                }
               },
               "name": "price_id"
             },
             {
               "description": "Supplier offer KN ID",
               "meta": {
-                "fieldId": "supply.price_observations.offer_kn_id"
+                "fieldId": "supply.price_observations.offer_kn_id",
+                "key": {
+                  "role": "opaque_id",
+                  "unlinked": "projection"
+                }
               },
               "name": "offer_kn_id"
             },
@@ -3756,21 +4076,35 @@
             {
               "description": "Qualified source catalogue ID",
               "meta": {
-                "fieldId": "supply.price_observations.source_id"
+                "fieldId": "supply.price_observations.source_id",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "source_id"
             },
             {
               "description": "Identity source record version that stated the row",
               "meta": {
-                "fieldId": "supply.price_observations.source_version_id"
+                "fieldId": "supply.price_observations.source_version_id",
+                "key": {
+                  "role": "event_identity",
+                  "unlinked": "other_contract"
+                }
               },
               "name": "source_version_id"
             },
             {
               "description": "Evidence record carrying the full provenance",
               "meta": {
-                "fieldId": "supply.price_observations.evidence_id"
+                "fieldId": "supply.price_observations.evidence_id",
+                "key": {
+                  "kinds": [
+                    "evidence"
+                  ],
+                  "role": "content_key",
+                  "unlinked": "other_contract"
+                }
               },
               "name": "evidence_id"
             },
@@ -3864,7 +4198,10 @@
             {
               "description": "KN ID of the object",
               "meta": {
-                "fieldId": "supply.product_families.kn_id"
+                "fieldId": "supply.product_families.kn_id",
+                "key": {
+                  "role": "opaque_id"
+                }
               },
               "name": "kn_id"
             },
@@ -3872,6 +4209,10 @@
               "description": "Manufacturer organization that names the family.",
               "meta": {
                 "fieldId": "family.manufacturer",
+                "key": {
+                  "role": "opaque_id",
+                  "unlinked": "projection"
+                },
                 "updatePolicy": {
                   "emptyValueHandling": "review",
                   "freshnessSeconds": 0,
@@ -3920,7 +4261,10 @@
             {
               "description": "SHA-256 over the canonical fact versions the row reflects",
               "meta": {
-                "fieldId": "supply.product_families.fact_digest"
+                "fieldId": "supply.product_families.fact_digest",
+                "key": {
+                  "role": "version_digest"
+                }
               },
               "name": "fact_digest"
             }
@@ -3990,7 +4334,10 @@
             {
               "description": "KN ID of the object",
               "meta": {
-                "fieldId": "supply.product_models.kn_id"
+                "fieldId": "supply.product_models.kn_id",
+                "key": {
+                  "role": "opaque_id"
+                }
               },
               "name": "kn_id"
             },
@@ -3998,6 +4345,10 @@
               "description": "model.manufacturer",
               "meta": {
                 "fieldId": "model.manufacturer",
+                "key": {
+                  "role": "opaque_id",
+                  "unlinked": "projection"
+                },
                 "updatePolicy": {
                   "emptyValueHandling": "review",
                   "freshnessSeconds": 0,
@@ -4019,6 +4370,10 @@
               "description": "model.family",
               "meta": {
                 "fieldId": "model.family",
+                "key": {
+                  "role": "opaque_id",
+                  "unlinked": "projection"
+                },
                 "updatePolicy": {
                   "emptyValueHandling": "review",
                   "freshnessSeconds": 0,
@@ -4067,7 +4422,10 @@
             {
               "description": "SHA-256 over the canonical fact versions the row reflects",
               "meta": {
-                "fieldId": "supply.product_models.fact_digest"
+                "fieldId": "supply.product_models.fact_digest",
+                "key": {
+                  "role": "version_digest"
+                }
               },
               "name": "fact_digest"
             }
@@ -4144,14 +4502,24 @@
             {
               "description": "SHA-256 of the stock reading and its source version",
               "meta": {
-                "fieldId": "supply.stock_observations.stock_id"
+                "fieldId": "supply.stock_observations.stock_id",
+                "key": {
+                  "kinds": [
+                    "stock"
+                  ],
+                  "role": "content_key"
+                }
               },
               "name": "stock_id"
             },
             {
               "description": "Supplier offer KN ID",
               "meta": {
-                "fieldId": "supply.stock_observations.offer_kn_id"
+                "fieldId": "supply.stock_observations.offer_kn_id",
+                "key": {
+                  "role": "opaque_id",
+                  "unlinked": "projection"
+                }
               },
               "name": "offer_kn_id"
             },
@@ -4252,21 +4620,35 @@
             {
               "description": "Qualified source catalogue ID",
               "meta": {
-                "fieldId": "supply.stock_observations.source_id"
+                "fieldId": "supply.stock_observations.source_id",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "source_id"
             },
             {
               "description": "Identity source record version that stated the row",
               "meta": {
-                "fieldId": "supply.stock_observations.source_version_id"
+                "fieldId": "supply.stock_observations.source_version_id",
+                "key": {
+                  "role": "event_identity",
+                  "unlinked": "other_contract"
+                }
               },
               "name": "source_version_id"
             },
             {
               "description": "Evidence record carrying the full provenance",
               "meta": {
-                "fieldId": "supply.stock_observations.evidence_id"
+                "fieldId": "supply.stock_observations.evidence_id",
+                "key": {
+                  "kinds": [
+                    "evidence"
+                  ],
+                  "role": "content_key",
+                  "unlinked": "other_contract"
+                }
               },
               "name": "evidence_id"
             },
@@ -4358,7 +4740,13 @@
             {
               "description": "SHA-256 of the relation and its source version",
               "meta": {
-                "fieldId": "supply.substitute_relations.relation_id"
+                "fieldId": "supply.substitute_relations.relation_id",
+                "key": {
+                  "kinds": [
+                    "substitute"
+                  ],
+                  "role": "content_key"
+                }
               },
               "name": "relation_id"
             },
@@ -4366,6 +4754,10 @@
               "description": "substitute.source_part",
               "meta": {
                 "fieldId": "substitute.source_part",
+                "key": {
+                  "role": "opaque_id",
+                  "unlinked": "projection"
+                },
                 "updatePolicy": {
                   "emptyValueHandling": "review",
                   "freshnessSeconds": 0,
@@ -4387,6 +4779,10 @@
               "description": "substitute.target_part",
               "meta": {
                 "fieldId": "substitute.target_part",
+                "key": {
+                  "role": "opaque_id",
+                  "unlinked": "projection"
+                },
                 "updatePolicy": {
                   "emptyValueHandling": "review",
                   "freshnessSeconds": 0,
@@ -4468,21 +4864,35 @@
             {
               "description": "Qualified source catalogue ID",
               "meta": {
-                "fieldId": "supply.substitute_relations.source_id"
+                "fieldId": "supply.substitute_relations.source_id",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "source_id"
             },
             {
               "description": "Identity source record version that stated the row",
               "meta": {
-                "fieldId": "supply.substitute_relations.source_version_id"
+                "fieldId": "supply.substitute_relations.source_version_id",
+                "key": {
+                  "role": "event_identity",
+                  "unlinked": "other_contract"
+                }
               },
               "name": "source_version_id"
             },
             {
               "description": "Evidence record carrying the full provenance",
               "meta": {
-                "fieldId": "supply.substitute_relations.evidence_id"
+                "fieldId": "supply.substitute_relations.evidence_id",
+                "key": {
+                  "kinds": [
+                    "evidence"
+                  ],
+                  "role": "content_key",
+                  "unlinked": "other_contract"
+                }
               },
               "name": "evidence_id"
             },
@@ -4567,7 +4977,10 @@
             {
               "description": "KN ID of the object",
               "meta": {
-                "fieldId": "supply.supplier_offers.kn_id"
+                "fieldId": "supply.supplier_offers.kn_id",
+                "key": {
+                  "role": "opaque_id"
+                }
               },
               "name": "kn_id"
             },
@@ -4575,6 +4988,10 @@
               "description": "offer.supplier",
               "meta": {
                 "fieldId": "offer.supplier",
+                "key": {
+                  "role": "opaque_id",
+                  "unlinked": "projection"
+                },
                 "updatePolicy": {
                   "emptyValueHandling": "review",
                   "freshnessSeconds": 0,
@@ -4596,6 +5013,9 @@
               "description": "offer.sku",
               "meta": {
                 "fieldId": "offer.sku",
+                "key": {
+                  "role": "native_id"
+                },
                 "updatePolicy": {
                   "emptyValueHandling": "review",
                   "freshnessSeconds": 0,
@@ -4617,6 +5037,10 @@
               "description": "offer.variant",
               "meta": {
                 "fieldId": "offer.variant",
+                "key": {
+                  "role": "opaque_id",
+                  "unlinked": "projection"
+                },
                 "updatePolicy": {
                   "emptyValueHandling": "review",
                   "freshnessSeconds": 0,
@@ -4812,7 +5236,10 @@
             {
               "description": "SHA-256 over the canonical fact versions the row reflects",
               "meta": {
-                "fieldId": "supply.supplier_offers.fact_digest"
+                "fieldId": "supply.supplier_offers.fact_digest",
+                "key": {
+                  "role": "version_digest"
+                }
               },
               "name": "fact_digest"
             }
@@ -4916,14 +5343,24 @@
             {
               "description": "SHA-256 of the declaration and its source version",
               "meta": {
-                "fieldId": "supply.trade_declarations.declaration_id"
+                "fieldId": "supply.trade_declarations.declaration_id",
+                "key": {
+                  "kinds": [
+                    "trade"
+                  ],
+                  "role": "content_key"
+                }
               },
               "name": "declaration_id"
             },
             {
               "description": "Manufacturer part or orderable variant KN ID",
               "meta": {
-                "fieldId": "supply.trade_declarations.subject_kn_id"
+                "fieldId": "supply.trade_declarations.subject_kn_id",
+                "key": {
+                  "role": "opaque_id",
+                  "unlinked": "projection"
+                }
               },
               "name": "subject_kn_id"
             },
@@ -4931,6 +5368,9 @@
               "description": "ISO 3166-1 alpha-2 code or EU of the jurisdiction",
               "meta": {
                 "fieldId": "trade.jurisdiction",
+                "key": {
+                  "role": "logical_id"
+                },
                 "updatePolicy": {
                   "emptyValueHandling": "review",
                   "freshnessSeconds": 0,
@@ -5021,21 +5461,35 @@
             {
               "description": "Qualified source catalogue ID",
               "meta": {
-                "fieldId": "supply.trade_declarations.source_id"
+                "fieldId": "supply.trade_declarations.source_id",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "source_id"
             },
             {
               "description": "Identity source record version that stated the row",
               "meta": {
-                "fieldId": "supply.trade_declarations.source_version_id"
+                "fieldId": "supply.trade_declarations.source_version_id",
+                "key": {
+                  "role": "event_identity",
+                  "unlinked": "other_contract"
+                }
               },
               "name": "source_version_id"
             },
             {
               "description": "Evidence record carrying the full provenance",
               "meta": {
-                "fieldId": "supply.trade_declarations.evidence_id"
+                "fieldId": "supply.trade_declarations.evidence_id",
+                "key": {
+                  "kinds": [
+                    "evidence"
+                  ],
+                  "role": "content_key",
+                  "unlinked": "other_contract"
+                }
               },
               "name": "evidence_id"
             },
@@ -5128,14 +5582,24 @@
             {
               "description": "SHA-256 of the category and its source version",
               "meta": {
-                "fieldId": "supply.vendor_categories.category_id"
+                "fieldId": "supply.vendor_categories.category_id",
+                "key": {
+                  "kinds": [
+                    "category"
+                  ],
+                  "role": "content_key"
+                }
               },
               "name": "category_id"
             },
             {
               "description": "Manufacturer part KN ID",
               "meta": {
-                "fieldId": "supply.vendor_categories.subject_kn_id"
+                "fieldId": "supply.vendor_categories.subject_kn_id",
+                "key": {
+                  "role": "opaque_id",
+                  "unlinked": "projection"
+                }
               },
               "name": "subject_kn_id"
             },
@@ -5164,6 +5628,9 @@
               "description": "part.vendor_category_code",
               "meta": {
                 "fieldId": "part.vendor_category_code",
+                "key": {
+                  "role": "native_id"
+                },
                 "updatePolicy": {
                   "emptyValueHandling": "review",
                   "freshnessSeconds": 0,
@@ -5191,21 +5658,35 @@
             {
               "description": "Qualified source catalogue ID",
               "meta": {
-                "fieldId": "supply.vendor_categories.source_id"
+                "fieldId": "supply.vendor_categories.source_id",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "source_id"
             },
             {
               "description": "Identity source record version that stated the row",
               "meta": {
-                "fieldId": "supply.vendor_categories.source_version_id"
+                "fieldId": "supply.vendor_categories.source_version_id",
+                "key": {
+                  "role": "event_identity",
+                  "unlinked": "other_contract"
+                }
               },
               "name": "source_version_id"
             },
             {
               "description": "Evidence record carrying the full provenance",
               "meta": {
-                "fieldId": "supply.vendor_categories.evidence_id"
+                "fieldId": "supply.vendor_categories.evidence_id",
+                "key": {
+                  "kinds": [
+                    "evidence"
+                  ],
+                  "role": "content_key",
+                  "unlinked": "other_contract"
+                }
               },
               "name": "evidence_id"
             },

@@ -34,6 +34,9 @@
                 "import_id",
                 "country_iso2"
               ]
+            },
+            "key": {
+              "role": "native_id"
             }
           }
         },
@@ -93,6 +96,7 @@
       ]
     },
     "import_id": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
         "fieldId": "space.satcom.constellations_programs.import_id",
@@ -104,6 +108,9 @@
           "targetFields": [
             "import_id"
           ]
+        },
+        "key": {
+          "role": "integrity_digest"
         }
       }
     },
@@ -203,6 +210,9 @@
                 "import_id",
                 "org_id"
               ]
+            },
+            "key": {
+              "role": "native_id"
             }
           }
         },
@@ -261,6 +271,9 @@
                 "import_id",
                 "org_id"
               ]
+            },
+            "key": {
+              "role": "native_id"
             }
           }
         },
@@ -317,7 +330,10 @@
     "program_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.satcom.constellations_programs.program_id"
+        "fieldId": "space.satcom.constellations_programs.program_id",
+        "key": {
+          "role": "native_id"
+        }
       }
     },
     "service_start_date": {

@@ -135,11 +135,8 @@ tables. The loader does not read proposals, instantiate fixtures, fetch publicat
 
 - `make seed-check`: deterministic conversion, checked-in seed/fixture comparison, row reconciliation.
 - `make ci`: semantic integrity and conversion failures, all-row accounting, identifier stability
-  under reordered proposals, inverse direction, fixture isolation, both CLI locales and error paths.
+  under reordered proposals, inverse direction, fixture isolation, English and JSON output and error
+  paths.
 - `make test-integration`: exact content after two rebuilds, idempotent seed loading, stored-content
   conflict rollback, existing registry, privilege and rebuild failure paths.
 - `make build`: packages the seed snapshots, verification and publication-review resources.
-
-[Task record 0021](../../records/0021-ontology-taxonomy-seed-vocabulary-import.md) records acceptance
-evidence. [Publication verification](verification.md) and [SKOS export](skos.md) are available;
-executable pending policies remain open.

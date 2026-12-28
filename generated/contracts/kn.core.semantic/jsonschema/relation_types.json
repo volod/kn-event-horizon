@@ -38,6 +38,9 @@
           "targetFields": [
             "id"
           ]
+        },
+        "key": {
+          "role": "logical_id"
         }
       }
     },
@@ -71,6 +74,9 @@
           "targetFields": [
             "id"
           ]
+        },
+        "key": {
+          "role": "logical_id"
         }
       }
     },
@@ -86,6 +92,9 @@
           "targetFields": [
             "id"
           ]
+        },
+        "key": {
+          "role": "logical_id"
         }
       }
     }

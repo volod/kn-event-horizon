@@ -10,7 +10,8 @@ from kn.interchange.model import (
     MEDIA_TYPES,
     MISSING_REASONS,
 )
-from kn.interchange.schema import DIGEST_PATTERN, KN_ID_PATTERN
+from kn.keys.forms import KN_ID_PATTERN
+from kn.keys.registry import DIGEST_PATTERN
 from tests.interchange.contract_nodes import (
     CLASS_ID,
     FIELD_ID,
@@ -65,7 +66,7 @@ def _field() -> tuple[str, list[dict[str, Any]]]:
                 "conditions",
                 "object",
                 required=False,
-                description="Condition set for this value.",
+                description="Condition set of this reading, with or without a value.",
             ),
             _ref(
                 "field",

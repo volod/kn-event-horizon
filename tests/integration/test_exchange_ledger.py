@@ -16,6 +16,7 @@ from kn.interchange.load import load
 from tests.integration.ledger_fixtures import assert_ledger_snapshot, seed_ledger_fixture
 from tests.integration.test_model_baseline import _drain_references, _snapshot
 from tests.interchange.ledger_fixture import RESOURCE, SECOND_RESOURCE, kn, representative
+from tests.sample_keys import sample_key
 
 pytestmark = pytest.mark.integration
 ROOT = Path(__file__).resolve().parents[2]
@@ -66,7 +67,12 @@ def test_database_refuses_a_second_active_binding_and_a_changed_replay(
     ):
         connection.execute(
             bindings.insert().values(
-                **{**active, "binding_id": "b" * 64, "binding_version": "9", "kn_id": kn("a5")}
+                **{
+                    **active,
+                    "binding_id": sample_key("xbinding"),
+                    "binding_version": "9",
+                    "kn_id": kn("a5"),
+                }
             )
         )
     with (
@@ -77,7 +83,7 @@ def test_database_refuses_a_second_active_binding_and_a_changed_replay(
             bindings.insert().values(
                 **{
                     **active,
-                    "binding_id": "d" * 64,
+                    "binding_id": sample_key("xbinding", "d"),
                     "binding_version": "7",
                     "counterpart_key": "part:1999",
                 }
@@ -88,7 +94,7 @@ def test_database_refuses_a_second_active_binding_and_a_changed_replay(
             bindings.insert().values(
                 **{
                     **active,
-                    "binding_id": "c" * 64,
+                    "binding_id": sample_key("xbinding", "second"),
                     "binding_version": "8",
                     "status": "closed",
                     "ended_at": active["bound_at"],
@@ -103,7 +109,7 @@ def test_database_refuses_a_second_active_binding_and_a_changed_replay(
             bindings.insert().values(
                 **{
                     **active,
-                    "binding_id": "e" * 64,
+                    "binding_id": sample_key("xbinding", "e"),
                     "binding_version": "4",
                     "counterpart_key": "break:1",
                     "series": series,
@@ -118,7 +124,7 @@ def test_database_refuses_a_second_active_binding_and_a_changed_replay(
                 bindings.insert().values(
                     **{
                         **active,
-                        "binding_id": "f" * 64,
+                        "binding_id": sample_key("xbinding", "f"),
                         "binding_version": "5",
                         "counterpart_key": "break:2",
                         "series": series,

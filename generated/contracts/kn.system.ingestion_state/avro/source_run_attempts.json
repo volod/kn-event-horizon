@@ -2,7 +2,10 @@
   "fields": [
     {
       "kn.extensions": {
-        "fieldId": "system.source_run_attempts.source_id"
+        "fieldId": "system.source_run_attempts.source_id",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "system.source_run_attempts.source_id",
       "name": "source_id",
@@ -10,7 +13,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "system.source_run_attempts.scope"
+        "fieldId": "system.source_run_attempts.scope",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "system.source_run_attempts.scope",
       "name": "scope",
@@ -18,7 +24,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "system.source_run_attempts.cursor_namespace"
+        "fieldId": "system.source_run_attempts.cursor_namespace",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "system.source_run_attempts.cursor_namespace",
       "name": "cursor_namespace",
@@ -26,7 +35,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "system.source_run_attempts.run_id"
+        "fieldId": "system.source_run_attempts.run_id",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "system.source_run_attempts.run_id",
       "name": "run_id",
@@ -100,24 +112,38 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "system.source_run_attempts.config_sha256"
+        "fieldId": "system.source_run_attempts.config_sha256",
+        "key": {
+          "role": "integrity_digest"
+        }
       },
       "kn.fieldId": "system.source_run_attempts.config_sha256",
       "name": "config_sha256",
-      "type": "string"
+      "type": {
+        "name": "sha256",
+        "namespace": "kn.key",
+        "size": 32,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
-        "fieldId": "system.source_run_attempts.code_sha256"
+        "fieldId": "system.source_run_attempts.code_sha256",
+        "key": {
+          "role": "integrity_digest"
+        }
       },
       "kn.fieldId": "system.source_run_attempts.code_sha256",
       "name": "code_sha256",
-      "type": "string"
+      "type": "kn.key.sha256"
     },
     {
       "default": null,
       "kn.extensions": {
-        "fieldId": "system.source_run_attempts.incomplete_reason"
+        "fieldId": "system.source_run_attempts.incomplete_reason",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "system.source_run_attempts.incomplete_reason",
       "name": "incomplete_reason",
@@ -223,7 +249,7 @@
       ]
     }
   ],
-  "kn.contractDigest": "30561830107a4ed455668342f0323f54a299699e7ddec8a646c8e75eb8d997e9",
+  "kn.contractDigest": "97a967c1d807c1b853812cace8143c6b14e494359b6b76eb704548a6d327513d",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

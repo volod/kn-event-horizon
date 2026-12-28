@@ -11,11 +11,19 @@
           "targetFields": [
             "event_id"
           ]
+        },
+        "key": {
+          "role": "event_identity"
         }
       },
       "kn.fieldId": "identity.matches.match_id",
       "name": "match_id",
-      "type": "string"
+      "type": {
+        "name": "sha256",
+        "namespace": "kn.key",
+        "size": 32,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -28,19 +36,33 @@
           "targetFields": [
             "record_id"
           ]
+        },
+        "key": {
+          "kinds": [
+            "srcrecord"
+          ],
+          "role": "content_key"
         }
       },
       "kn.fieldId": "identity.matches.record_id",
       "name": "record_id",
-      "type": "string"
+      "type": {
+        "name": "srcrecord",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
-        "fieldId": "identity.matches.profile_digest"
+        "fieldId": "identity.matches.profile_digest",
+        "key": {
+          "role": "integrity_digest"
+        }
       },
       "kn.fieldId": "identity.matches.profile_digest",
       "name": "profile_digest",
-      "type": "string"
+      "type": "kn.key.sha256"
     },
     {
       "kn.extensions": {
@@ -52,7 +74,25 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "identity.matches.candidates_json"
+        "fieldId": "identity.matches.candidates_json",
+        "nestedKeys": [
+          {
+            "path": "/*/kn_id",
+            "role": "opaque_id"
+          },
+          {
+            "path": "/*/features/*/field_id",
+            "role": "logical_id"
+          },
+          {
+            "path": "/*/features/*/left",
+            "role": "opaque_id"
+          },
+          {
+            "path": "/*/features/*/right",
+            "role": "opaque_id"
+          }
+        ]
       },
       "kn.fieldId": "identity.matches.candidates_json",
       "name": "candidates_json",
@@ -83,19 +123,30 @@
           "targetFields": [
             "kn_id"
           ]
+        },
+        "key": {
+          "role": "opaque_id"
         }
       },
       "kn.fieldId": "identity.matches.selected",
       "name": "selected",
       "type": [
         "null",
-        "string"
+        {
+          "name": "kn_id",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        }
       ]
     },
     {
       "default": null,
       "kn.extensions": {
-        "fieldId": "identity.matches.decision_ref"
+        "fieldId": "identity.matches.decision_ref",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "identity.matches.decision_ref",
       "name": "decision_ref",
@@ -105,7 +156,7 @@
       ]
     }
   ],
-  "kn.contractDigest": "30574ce33df4be587e272e68d4644daa102e5df21ccc80bfc399980f2b2144d8",
+  "kn.contractDigest": "62962b0b9108dfe587beb68aa1c495d50f36516a9aa9c81eb2f701e2fbe15ae5",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

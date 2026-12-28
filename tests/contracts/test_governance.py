@@ -92,6 +92,20 @@ def test_rebuild_requires_caller_transaction(monkeypatch: pytest.MonkeyPatch) ->
     connection.execute.assert_not_called()
 
 
+def test_a_changed_key_registry_is_reported_by_name(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    from kn import cli
+    from kn.db.governance import KeyRegistryChanged
+
+    def refuse(*_: object) -> None:
+        raise KeyRegistryChanged("fixture")
+
+    monkeypatch.setattr(cli, "_run", refuse)
+    assert cli.main(["--json", "db", "rebuild"]) == 1
+    assert '"code": "E_KEY_REGISTRY"' in caplog.records[-1].message
+
+
 def test_rebuild_refusal_names_the_guard(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:

@@ -17,6 +17,7 @@ from typing import Any
 import pytest
 import sqlalchemy as sa
 import yaml
+from book_ocr.contracts import keys
 from book_ocr.testing.knowledge_package import write_fixture_package
 from sqlalchemy.engine import RowMapping
 
@@ -93,15 +94,44 @@ def rewrite_member(package: Path, member: str, data: bytes) -> None:
 
 
 def rewrite_document(package: Path, member: str, data: bytes) -> None:
-    """Change a document and the text digest that the publication history records for it."""
+    """Change a document and rederive the keys of its revision and publication, as its writer would.
+
+    The document must have one publication, which has no predecessor.
+    """
     rewrite_member(package, member, data)
-    key = Path(member).stem
+    history = json.loads((package / history_member(package)).read_bytes())
+    old = next(row for row in history["publications"] if row["revision"] == Path(member).stem)
+    digest = hashlib.sha256(data).hexdigest()
+    revision = keys.revision_identity(old["document"], digest).text
+    publication = keys.publication_identity(
+        old["document"], history["history_id"], revision, None
+    ).text
 
     def restate(record: dict[str, Any]) -> None:
-        row = next(item for item in record["publications"] if item["revision"] == key)
-        row["text_sha256"] = hashlib.sha256(data).hexdigest()
+        row = next(item for item in record["publications"] if item["revision"] == old["revision"])
+        row["text_sha256"] = digest
 
     edit_json(package, history_member(package), restate)
+    rename_document(package, old["revision"], revision)
+    replace_key(package, old["publication"], publication)
+
+
+def rename_document(package: Path, old: str, new: str) -> None:
+    """Give a document revision another key in every file name and every record."""
+    for path in sorted(package.glob(f"corpus/{old}.*")):
+        path.rename(path.with_name(path.name.replace(old, new)))
+    replace_key(package, old, new)
+
+
+def replace_key(package: Path, old: str, new: str) -> None:
+    """Replace a key in every JSON record, with the manifest last because it lists the digests."""
+    manifest = package / MANIFEST
+    manifest.write_text(manifest.read_text("utf-8").replace(old, new), encoding="utf-8")
+    for path in sorted(package.rglob("*.json")):
+        text = path.read_text("utf-8")
+        if path != manifest and old in text:
+            member = path.relative_to(package).as_posix()
+            rewrite_member(package, member, text.replace(old, new).encode())
 
 
 def history_member(package: Path) -> str:

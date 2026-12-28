@@ -24,7 +24,7 @@ from kn.interchange.export.observations import Statement, collect_observations, 
 from kn.interchange.export.package import build_package, verify_bytes
 from kn.interchange.export.query import _fact, assemble
 from kn.interchange.export.select import UNKNOWN_FIELD, select
-from kn.interchange.export.ties import CONDITION_SETS, DISPUTED, UNADDRESSED, latest
+from kn.interchange.export.ties import CONDITION_SETS, DISPUTED, latest
 from kn.interchange.import_identity import load_profiles
 from kn.interchange.import_load import plan_import
 from kn.interchange.import_order import refuse_ties
@@ -35,8 +35,9 @@ from kn.interchange.model import CONTRACT_VERSION
 from kn.quality.project_root import discover_project_root
 from kn.review import model
 from tests.interchange.builders import OFFER, ORG, OTHER_PART, PART, SUCCESSOR
-from tests.interchange.inventree.test_write_export import _plan
+from tests.interchange.inventree.test_write_export import _binding, _plan
 from tests.key_schemes import SCHEMES, keys_from
+from tests.sample_keys import archive_id, sample_key
 
 EARLY = "2026-01-15T00:00:00Z"
 LATE = "2026-06-01T00:00:00Z"
@@ -45,6 +46,7 @@ AT = datetime(2026, 6, 1, tzinfo=UTC)
 CONTRACT = load(discover_project_root())
 PRICE = "price.unit_price"
 STOCK = "stock.quantity"
+RECORD = SourceKey(source="fixture", key="record")
 _CLASSES = {
     OFFER: "core.supplier_offer",
     PART: "core.manufacturer_part",
@@ -62,7 +64,8 @@ def _reading(name: str, field_id: str, value: object, at: str, **extra: Any) -> 
     missing = value.reason if isinstance(value, Missing) else None
     stated = value is not None and missing is None
     provenance = {
-        "claim_key": model.digest(name),
+        "claim_key": sample_key("claim", model.digest(name)),
+        "producer_instance_id": "other",
         "fetched_at": at,
         "licence": "permitted",
         "origin_uri": "https://example.invalid/1",
@@ -86,7 +89,7 @@ def _reading(name: str, field_id: str, value: object, at: str, **extra: Any) -> 
 def _statements(kn_id: str, class_id: str, stated: Sequence[Stated]) -> list[Statement]:
     """Statements in the order of their claim keys, which says nothing about their content."""
     found = [
-        Statement(kn_id, class_id, field_id, {}, _reading(name, field_id, value, at))
+        Statement(kn_id, class_id, field_id, {}, _reading(name, field_id, value, at), RECORD)
         for name, field_id, value, at in stated
     ]
     return sorted(found, key=lambda item: str((item.reading.provenance or {})["claim_key"]))
@@ -276,7 +279,8 @@ def test_a_field_with_several_condition_sets_exports_its_general_reading(
         payload = build_package(
             snapshot, CONTRACT, Audience(), producer_instance_id="fixture", watermark=None
         )
-        plan = _plan(snapshot)
+        binding = _binding("manufacturer_part", "core.manufacturer_part", PART, "1")
+        plan = _plan(snapshot, bindings=(binding,))
         save_plan(tmp_path, plan)
         assert load_plan(tmp_path, plan.plan_id) == plan
     with ZipFile(io.BytesIO(payload)) as archive:
@@ -332,7 +336,11 @@ def test_a_parameter_template_takes_no_rights_from_one_of_its_parts() -> None:
             )
             for kn_id, token in ((PART, first), (OTHER_PART, second))
         )
-        plan = _plan(Snapshot(AS_OF, objects))
+        bindings = tuple(
+            _binding("manufacturer_part", obj.class_id, obj.kn_id, str(index))
+            for index, obj in enumerate(objects, 1)
+        )
+        plan = _plan(Snapshot(AS_OF, objects), bindings=bindings)
         return [item.rights for item in plan.objects if item.resource == "parameter_template"]
 
     assert rights("permitted", "restricted") == rights("restricted", "permitted")
@@ -348,7 +356,7 @@ def test_original_and_imported_conditions_name_one_exported_record(scheme: str) 
         imported = wire_conditions(original)
         assert imported is not None and set(imported) == {"series"}
         statements = [
-            Statement(OFFER, "core.price_observation", PRICE, conditions, reading)
+            Statement(OFFER, "core.price_observation", PRICE, conditions, reading, RECORD)
             for conditions, reading in (
                 (original, _reading("a", PRICE, first, LATE)),
                 (imported, _reading("b", PRICE, second, LATE)),
@@ -378,8 +386,7 @@ def _exported(snapshot: Snapshot, watermark: str | None = None) -> tuple[list[st
     )
 
 
-def test_an_observation_that_cannot_carry_its_conditions_is_reported() -> None:
-    """Missing reasons travel without conditions, so two series would become one record."""
+def test_missing_reasons_of_two_condition_sets_are_two_records() -> None:
     statements = [
         Statement(
             OFFER,
@@ -387,6 +394,7 @@ def test_an_observation_that_cannot_carry_its_conditions_is_reported() -> None:
             STOCK,
             {"warehouse": warehouse},
             _reading(warehouse, STOCK, value, LATE),
+            RECORD,
         )
         for warehouse, value in (("a", NOT_FOUND), ("b", NOT_APPLICABLE), ("c", None), ("d", 40))
     ]
@@ -394,9 +402,9 @@ def test_an_observation_that_cannot_carry_its_conditions_is_reported() -> None:
     assert omissions == ()
     snapshot = Snapshot(AS_OF, observations=observations)
     values, lost = _exported(snapshot)
-    assert select(snapshot, CONTRACT, Audience(), watermark=None).written_sources == {"fixture": 1}
-    assert values == ["40"]
-    assert lost == [UNADDRESSED] * 3
+    assert select(snapshot, CONTRACT, Audience(), watermark=None).written_sources == {"fixture": 4}
+    assert sorted(values) == ["40", "not_applicable", "not_found", "source_empty"]
+    assert lost == []
 
 
 def test_equal_statements_cite_the_first_by_origin_and_differ_by_validity() -> None:
@@ -464,7 +472,8 @@ def _stock(
         "change": "emptied" if value is None else "added",
         "field_id": field_id,
         "provenance": {
-            "claim_key": model.digest(name),
+            "claim_key": sample_key("claim", model.digest(name)),
+            "producer_instance_id": "other",
             "fetched_at": at,
             "licence": "permitted",
             "origin_uri": origin,
@@ -495,10 +504,11 @@ def _loaded(records: list[dict[str, Any]]) -> list[tuple[object, str]]:
         load_profiles(),
         package_producer="other",
         same_producer=False,
-        record_id=model.digest("record"),
-        fetch_id=model.digest("fetch"),
+        record_id=archive_id("record"),
+        fetch_id=archive_id("fetch"),
         inactive=frozenset(),
         known=lambda *_: True,
+        waits=lambda *_: False,
     )
     return [
         (_shown(row.delivery.statements[0].value), row.delivery.origin_uri[-1])

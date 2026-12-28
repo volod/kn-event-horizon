@@ -2,6 +2,8 @@
 
 from typing import Any
 
+from kn.contracts.key_roles import stored_type
+from kn.domains.space.keys import identity
 from kn.domains.space.model import Field, Table
 from kn.domains.space.schema import field_id
 from kn.domains.space.vocab import IDENTITY_WEAK
@@ -28,7 +30,7 @@ POLICIES = {
 
 
 def table_document(table: Table) -> dict[str, Any]:
-    properties = [_property(table.name, field) for field in table.fields]
+    properties = [_property(table, field) for field in table.fields]
     custom: list[dict[str, Any]] = [
         {
             "property": "kn.humanVerification",
@@ -158,10 +160,14 @@ def _identity(table: Table) -> dict[str, Any]:
     }
 
 
-def _property(table: str, field: Field) -> dict[str, Any]:
+def _property(table: Table, field: Field) -> dict[str, Any]:
     custom: list[dict[str, Any]] = [
-        {"property": "kn.fieldId", "value": field_id(table, field.name)}
+        {"property": "kn.fieldId", "value": field_id(table.name, field.name)}
     ]
+    key = identity(table, field)
+    stored = stored_type(key["role"]) if key else None
+    if key:
+        custom.append({"property": "kn.key", "value": key})
     if field.policy:
         custom.insert(0, {"property": "kn.updatePolicy", "value": POLICIES[field.policy]})
     if field.enum:
@@ -197,6 +203,7 @@ def _property(table: str, field: Field) -> dict[str, Any]:
     return {
         "name": field.name,
         "logicalType": field.logical,
+        **({"physicalType": stored} if stored else {}),
         "required": field.required,
         "primaryKey": field.pk,
         "customProperties": custom,

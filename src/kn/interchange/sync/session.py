@@ -22,6 +22,7 @@ from kn.interchange.ledger.series import binding_series
 from kn.interchange.model import InterchangeContract
 from kn.interchange.sync.calls import perform as send
 from kn.interchange.sync.calls import recover as recover_writes
+from kn.interchange.sync.calls import started as was_started
 from kn.interchange.sync.compare import decide, versions
 from kn.interchange.sync.errors import refuse
 from kn.interchange.sync.fold import fold
@@ -139,6 +140,10 @@ class Session:
         self._require_active(write.binding)
         self._require_writer(write)
         return send(self.journal, self.catalog, self.provenance, counterpart, write)
+
+    def started(self, write: Write) -> bool:
+        """True when `perform` would finish this write from its intent and not send it."""
+        return was_started(self.journal, self.catalog, self.provenance, write)
 
     def recover(self, counterpart: Counterpart) -> tuple[Receipt, ...]:
         """Read counterpart state for every intent that has no receipt."""

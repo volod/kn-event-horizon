@@ -14,6 +14,10 @@ one:
   holds at most (a development rebuild locks every KN table in one transaction);
 - an explicit override, `PYTEST_WORKERS`, replaces the rule when it is a number.
 
+`PYTEST_SHARE=<percent>` gives a run a part of the computer while other runs use the rest. Runs that
+start together would otherwise all count the same free memory. `can_share` tells whether every part
+is large enough.
+
 `shortage` refuses a database or heavy run that has no memory for even one worker.
 
 The budgets were measured on the development host; see docs/impl/current/runtime-platform.md.
@@ -21,8 +25,8 @@ The budgets were measured on the development host; see docs/impl/current/runtime
 
 import math
 import os
-from collections.abc import Mapping
-from dataclasses import dataclass
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from kn.quality.host import GIB, is_weak, meminfo_bytes
@@ -47,6 +51,8 @@ CONNECTION_RESERVE = 5
 # 4,400 in its transaction. Rounded up for a test that holds a second transaction.
 LOCKS_PER_WORKER = 6000
 OVERRIDE_VARIABLE = "PYTEST_WORKERS"
+SHARE_VARIABLE = "PYTEST_SHARE"
+WHOLE = 100
 NO_CGROUP_LIMIT = "max"
 
 
@@ -138,6 +144,29 @@ def shortage(resources: Resources, load: Load, *, override: str | None = None) -
         f"worker needs {needed / GIB:.1f} GiB. Close programs or stop containers that you do not "
         "need, such as the InvenTree stacks, or set PYTEST_WORKERS to run anyway."
     )
+
+
+def shared(resources: Resources, percent: int) -> Resources:
+    """The part of the computer that a run with this share may use."""
+
+    def part(value: int | None) -> int | None:
+        return None if value is None else value * percent // WHOLE
+
+    return replace(
+        resources,
+        cpus=max(resources.cpus * percent // WHOLE, 1),
+        memory_available=part(resources.memory_available),
+        cgroup_memory_room=part(resources.cgroup_memory_room),
+        free_connections=part(resources.free_connections),
+        free_locks=part(resources.free_locks),
+    )
+
+
+def can_share(resources: Resources, shares: Iterable[int]) -> bool:
+    """Whether every share has room for a heavy worker. Unknown memory is not enough."""
+    free = free_memory(shared(resources, min(shares)))
+    needed = HEAVY_WORKER_BYTES + CONTROLLER_BYTES + MEMORY_RESERVE_BYTES
+    return free is not None and free >= needed and not is_small_host(resources)
 
 
 def _is_count(override: str | None) -> bool:
@@ -241,3 +270,13 @@ def host_resources(
 def override_from(environ: Mapping[str, str]) -> str | None:
     value = environ.get(OVERRIDE_VARIABLE, "").strip()
     return value or None
+
+
+def share_from(environ: Mapping[str, str]) -> int:
+    """The percentage of the computer that this run may use; all of it without `PYTEST_SHARE`."""
+    value = environ.get(SHARE_VARIABLE, "").strip()
+    if not value:
+        return WHOLE
+    if not value.isdigit() or not 0 < int(value) <= WHOLE:
+        raise ValueError(f"{SHARE_VARIABLE} must be a percentage from 1 to {WHOLE}, got {value!r}")
+    return int(value)

@@ -91,7 +91,8 @@ def test_a_killed_rebuild_leaves_the_previous_schemas_in_use(
             with engine.begin() as connection:
                 # A row that the next rebuild would drop with its table.
                 connection.exec_driver_sql(
-                    "INSERT INTO space.satcom_imports VALUES ('kept', '1.0.0', 'kept', 'kept')"
+                    "INSERT INTO space.satcom_imports"
+                    " VALUES (sha256('kept'), '1.0.0', sha256('kept'), 'kept')"
                 )
                 before = catalog(connection)
             child = subprocess.Popen([sys.executable, "-c", CHILD, name], cwd=ROOT)
@@ -112,7 +113,7 @@ def test_a_killed_rebuild_leaves_the_previous_schemas_in_use(
                     child.wait()
             with engine.connect() as connection:
                 assert catalog(connection) == before
-                kept = "SELECT count(*) FROM space.satcom_imports WHERE import_id = 'kept'"
+                kept = "SELECT count(*) FROM space.satcom_imports WHERE import_id = sha256('kept')"
                 assert connection.scalar(sa.text(kept)) == 1
                 verify(connection)
             assert cli.main(["--json", "db", "rebuild"]) == 0

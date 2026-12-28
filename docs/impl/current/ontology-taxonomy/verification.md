@@ -100,14 +100,14 @@ reported under `stale_reviews`, so a proposal change can be reviewed without eve
 verification. The packaged loader requires stored scheme metadata to equal that review and refuses
 stale content before database writes. It never overwrites labels, codes or origins. A changed
 projection requires a new comparison and digest; updating only the seed cannot retain an old
-verification. Reviewed states and reasons are available in both locale runs' staged snapshots and in
+verification. Reviewed states and reasons are available in staged snapshots and in
 rebuilt `concept_schemes` rows. Future interfaces must carry these states and subset boundaries.
 [SKOS export](skos.md) carries them for every included scheme, including crosswalk counterparts.
 
 - `make seed-check` repeats the normal CLI path and checks reviewed snapshots and proposal fixtures.
 - `make ci` compares 268 selected publication rows offline, pins the three label mismatches, checks
-  review completeness, rejects stale content and unsupported verification, and exercises both
-  CLI locales and reordered proposals. No network is used by tests.
+  review completeness, rejects stale content and unsupported verification, and exercises English and
+  JSON reports and reordered proposals. Tests run offline.
 - `make test-integration` checks exact reviewed metadata through the existing transactional seed
   loader and repeated rebuild tests.
 - `make build` includes seed snapshots and review manifests for use outside the repository.

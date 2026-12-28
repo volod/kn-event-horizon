@@ -6,6 +6,9 @@ whose latest statements disagree on a field is left out and reported. A conditio
 the interchange conditions cannot carry is written as `series`,
 the digest of that set, on every field. Import stores it, and the next export groups the
 same way.
+
+The claims of a relation are also grouped by the target that their source record states, so each
+substitute of a part is a record of its own.
 """
 
 import re
@@ -15,6 +18,7 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 from kn.contracts.model import canonical
+from kn.identity.model import SourceKey
 from kn.interchange.export.model import (
     ExportLoss,
     ObservationSnapshot,
@@ -28,6 +32,7 @@ from kn.review.model import digest
 SERIES_CONDITION = "series"
 TARGET_FIELD = "substitute.target_part"
 SUBJECT_REASON = "subject is not a class of this observation"
+WITHDRAWN_CONDITIONS = "conditions of an emptied field were withdrawn with its value"
 TARGET_REASON = "relation target is not an object in this snapshot"
 _CONDITION = re.compile(r"^[a-z][a-z0-9_]*$")
 
@@ -41,6 +46,8 @@ class Statement:
     field_id: str
     conditions: dict[str, Any]
     reading: Reading
+    # The record that states it; for a package, the relation or observation and not its one field.
+    record: SourceKey
 
 
 def linked_fields(contract: InterchangeContract) -> dict[str, str]:
@@ -70,14 +77,14 @@ def collect_observations(
         spec = contract.classes_by_id.get(class_id)
         if spec is None:
             continue
-        current, disputed = _current(items)
-        if disputed:
-            omissions.extend(ExportLoss(DISPUTED, class_id, kn_id, item) for item in disputed)
-            continue
+        items = _without_lost_members(items)
         if spec.kind == "observation":
-            _observation(kn_id, spec, current, classes, observations, omissions)
-        else:
-            _relation(kn_id, spec, current, classes, relations, omissions)
+            _observation(kn_id, spec, items, classes, observations, omissions)
+            continue
+        groups, unclear = _by_target(items)
+        omissions.extend([ExportLoss(DISPUTED, class_id, kn_id, TARGET_FIELD)] * unclear)
+        for group in groups:
+            _relation(kn_id, spec, group, classes, relations, omissions)
     return (
         tuple(sorted(observations, key=_observation_order)),
         tuple(sorted(relations, key=_relation_order)),
@@ -102,24 +109,65 @@ def _grouped(statements: Sequence[Statement]) -> dict[tuple[str, str, str], list
     return found
 
 
-def _current(items: Sequence[Statement]) -> tuple[tuple[Statement, ...], tuple[str, ...]]:
-    """The current statement of each field, and the fields whose latest statements disagree."""
+def _without_lost_members(items: Sequence[Statement]) -> list[Statement]:
+    """Statements without the emptied members of a set that still has others.
+
+    A record has one current claim of a scalar field, so an emptied claim beside a current value of
+    the same record and field is a member that the set lost. The field itself is not empty.
+    """
+    valued = {(item.record, item.field_id) for item in items if item.reading.has_value}
+    return [
+        item
+        for item in items
+        if item.reading.change != "emptied" or (item.record, item.field_id) not in valued
+    ]
+
+
+def _by_target(items: Sequence[Statement]) -> tuple[list[list[Statement]], int]:
+    """The statements of each relation, and how many source records state several targets.
+
+    Records that state one target are one relation. A record without a target stays alone, so its
+    other fields enter no other relation. A new scalar value supersedes the earlier one, so several
+    current targets are members of one set that the record states together, whatever their times.
+    Each group keeps the given order.
+    """
+    targets: dict[SourceKey, set[str]] = defaultdict(set)
+    for item in items:
+        if (target := _stated_target(item)) is not None:
+            targets[item.record].add(target)
+    groups: dict[str | SourceKey, list[Statement]] = defaultdict(list)
+    for item in items:
+        stated = targets.get(item.record, set())
+        if len(stated) > 1:
+            continue
+        groups[next(iter(stated), item.record)].append(item)
+    return list(groups.values()), sum(len(stated) > 1 for stated in targets.values())
+
+
+def _current(
+    kn_id: str, class_id: str, items: Sequence[Statement], omissions: list[ExportLoss]
+) -> tuple[Statement, ...]:
+    """The current statement of each field, or none when the latest of a field disagree."""
     stated: dict[str, list[Statement]] = defaultdict(list)
     for item in items:
         stated[item.field_id].append(item)
     chosen = {key: latest(stated[key], lambda item: item.reading) for key in sorted(stated)}
-    current = tuple(item for item in chosen.values() if item is not None)
-    return current, tuple(key for key, item in chosen.items() if item is None)
+    disputed = [key for key, item in chosen.items() if item is None]
+    omissions.extend(ExportLoss(DISPUTED, class_id, kn_id, key) for key in disputed)
+    return () if disputed else tuple(item for item in chosen.values() if item is not None)
 
 
 def _observation(
     kn_id: str,
     spec: ClassSpec,
-    items: Sequence[Statement],
+    stated: Sequence[Statement],
     classes: Mapping[str, str],
     observations: list[ObservationSnapshot],
     omissions: list[ExportLoss],
 ) -> None:
+    items = _current(kn_id, spec.id, stated, omissions)
+    if not items:
+        return
     subject = classes.get(kn_id)
     if not isinstance(subject, str) or subject not in spec.subject_classes:
         omissions.append(ExportLoss(SUBJECT_REASON, spec.id, kn_id))
@@ -131,11 +179,14 @@ def _observation(
 def _relation(
     kn_id: str,
     spec: ClassSpec,
-    items: Sequence[Statement],
+    stated: Sequence[Statement],
     classes: Mapping[str, str],
     relations: list[RelationSnapshot],
     omissions: list[ExportLoss],
 ) -> None:
+    items = _current(kn_id, spec.id, stated, omissions)
+    if not items:
+        return
     source = classes.get(kn_id)
     target = _target(items)
     target_class = None if target is None else classes.get(target)
@@ -151,12 +202,13 @@ def _relation(
 
 
 def _target(items: Sequence[Statement]) -> str | None:
-    for item in items:
-        if item.field_id != TARGET_FIELD or not item.reading.has_value:
-            continue
-        if isinstance(item.reading.value, str):
-            return item.reading.value
-    return None
+    return next((found for item in items if (found := _stated_target(item)) is not None), None)
+
+
+def _stated_target(item: Statement) -> str | None:
+    if item.field_id != TARGET_FIELD or not item.reading.has_value:
+        return None
+    return item.reading.value if isinstance(item.reading.value, str) else None
 
 
 def _wired(items: Sequence[Statement]) -> tuple[Reading, ...]:

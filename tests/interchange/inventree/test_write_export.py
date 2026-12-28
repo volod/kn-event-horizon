@@ -2,6 +2,7 @@
 
 import json
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -9,7 +10,7 @@ import pytest
 
 from kn.evidence.ranking import Audience
 from kn.evidence.reviews import ReviewItem
-from kn.interchange.export.model import ObjectSnapshot, Reading, Snapshot
+from kn.interchange.export.model import ObjectSnapshot, ObservationSnapshot, Reading, Snapshot
 from kn.interchange.inventree.export.apply import ApplyResult, Writer, apply_plan
 from kn.interchange.inventree.export.build import Remote, build_plan
 from kn.interchange.inventree.export.errors import ExportError
@@ -70,6 +71,9 @@ class Memory(Writer):
         if planted is not None:
             return planted
         return self._values[(resource, key, field_id)]
+
+    def current(self, resource: str, key: str, field_id: str, shown: str) -> str:
+        return self._values.get((resource, key, field_id), "null")
 
     def find(self, resource: str, body: dict[str, object], kn_id: str) -> tuple[str, ...]:
         return ()
@@ -262,7 +266,7 @@ def _book_export(audience: Audience, cases: tuple[BookCase, ...] | list[BookCase
         audience=audience,
         owners=_adapter().field_owners(INSTANCE, "owner_private"),
         remotes=(),
-        bindings=(),
+        bindings=(_binding("company", "core.organization", ORG, "1"),),
         last_writes={},
     )
     text = json.dumps(plan.document())
@@ -323,26 +327,14 @@ def _part_plan(*, create_parts: bool):
     reading = Reading(
         "part.description_short", "added", "secret description", True, rights="permitted"
     )
-    snapshot = Snapshot(
-        _AS_OF,
-        (
-            ObjectSnapshot(
-                kn("b2"),
-                "core.manufacturer_part",
-                "active",
-                attributes=(
-                    {
-                        "field_id": "part.mpn",
-                        "normalizer": "mpn-v1",
-                        "original": "MPN-1",
-                        "normalized": "MPN-1",
-                    },
-                ),
-                readings=(reading,),
-            ),
-        ),
+    base = _offer_snapshot()
+    company, part, _offer = base.objects
+    snapshot = Snapshot(_AS_OF, (replace(part, readings=(reading,)),))
+    return _plan(
+        snapshot,
+        ExportProfile(profile_id="supply", create_parts=create_parts),
+        bindings=(_binding("company", company.class_id, company.kn_id, "1"),),
     )
-    return _plan(snapshot, ExportProfile(profile_id="supply", create_parts=create_parts))
 
 
 def _price_plan(price: str):
@@ -354,6 +346,11 @@ def _price_plan(price: str):
         ),
         Reading("price.currency", "added", "USD", True, conditions=conditions, rights="permitted"),
     )
+    return _plan(_offer_snapshot(readings), ExportProfile(profile_id="supply", create_parts=True))
+
+
+def _offer_snapshot(*breaks: tuple[Reading, ...]) -> Snapshot:
+    """One offer with its company and part, and a price observation for each tuple of readings."""
     offer = ObjectSnapshot(
         kn("b3"),
         "core.supplier_offer",
@@ -379,10 +376,9 @@ def _price_plan(price: str):
             },
         ),
     )
-    from kn.interchange.export.model import ObservationSnapshot
-
-    observation = ObservationSnapshot(
-        "core.price_observation", kn("b3"), "core.supplier_offer", readings
+    observations = tuple(
+        ObservationSnapshot("core.price_observation", kn("b3"), "core.supplier_offer", readings)
+        for readings in breaks
     )
     company = ObjectSnapshot(
         kn("b1"),
@@ -410,10 +406,7 @@ def _price_plan(price: str):
         ),
         readings=(Reading("part.mpn", "added", "MPN-1", True, rights="permitted"),),
     )
-    return _plan(
-        Snapshot(_AS_OF, (company, part, offer), (observation,)),
-        ExportProfile(profile_id="supply", create_parts=True),
-    )
+    return Snapshot(_AS_OF, (company, part, offer), observations)
 
 
 def _edited_company():
@@ -442,11 +435,12 @@ def _plan(snapshot: Snapshot, profile: ExportProfile | None = None, **extra: obj
         schema_digest=adapter.schema_digest,
         contract=contract,
         snapshot=snapshot,
-        audience=Audience(name="internal"),
+        audience=extra.get("audience", Audience(name="internal")),
         owners=adapter.field_owners(INSTANCE, "owner_private"),
         remotes=extra.get("remotes", ()),
         bindings=extra.get("bindings", ()),
         last_writes=extra.get("last_writes", {}),
+        history=extra.get("history"),
     )
 
 

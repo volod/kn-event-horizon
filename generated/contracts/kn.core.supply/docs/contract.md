@@ -2,7 +2,7 @@
 
 Version: 1.0.0
 
-Digest: `4b93095413366d3df0dfa42a95c4db38f8c0d9f8ed6a19bec68099864351ec09`
+Digest: `22f842b963290a9278b88fbfe934ab3f2433afe3b7db5fd606f488e952740b13`
 
 Storage schema: `supply`
 

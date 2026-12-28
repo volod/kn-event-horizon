@@ -3,23 +3,60 @@
   "additionalProperties": false,
   "properties": {
     "decision_id": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
-        "fieldId": "evidence.review_decisions.decision_id"
+        "fieldId": "evidence.review_decisions.decision_id",
+        "key": {
+          "role": "event_identity"
+        }
       }
     },
     "event_json": {
       "type": "string",
       "x-kn": {
-        "fieldId": "evidence.review_decisions.event_json"
+        "fieldId": "evidence.review_decisions.event_json",
+        "nestedKeys": [
+          {
+            "kinds": [
+              "reviewitem"
+            ],
+            "path": "/item_id",
+            "role": "content_key"
+          },
+          {
+            "kinds": [
+              "claim"
+            ],
+            "path": "/selected_claim_key",
+            "role": "content_key"
+          },
+          {
+            "path": "/predecessor",
+            "role": "hash_link"
+          },
+          {
+            "path": "/human_verification_decision_id",
+            "role": "event_identity"
+          },
+          {
+            "path": "/reviewer",
+            "role": "logical_id"
+          }
+        ]
       }
     },
     "human_verification_decision_id": {
       "anyOf": [
         {
+          "pattern": "^[0-9a-f]{64}$",
           "type": "string",
           "x-kn": {
-            "fieldId": "evidence.review_decisions.human_verification_decision_id"
+            "fieldId": "evidence.review_decisions.human_verification_decision_id",
+            "key": {
+              "role": "event_identity",
+              "unlinked": "other_contract"
+            }
           }
         },
         {
@@ -28,6 +65,7 @@
       ]
     },
     "item_id": {
+      "pattern": "^(?:reviewitem-21a[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "evidence.review_decisions.item_id",
@@ -39,6 +77,12 @@
           "targetFields": [
             "item_id"
           ]
+        },
+        "key": {
+          "kinds": [
+            "reviewitem"
+          ],
+          "role": "content_key"
         }
       }
     },
@@ -73,6 +117,7 @@
     "predecessor": {
       "anyOf": [
         {
+          "pattern": "^[0-9a-f]{64}$",
           "type": "string",
           "x-kn": {
             "fieldId": "evidence.review_decisions.predecessor",
@@ -84,6 +129,9 @@
               "targetFields": [
                 "decision_id"
               ]
+            },
+            "key": {
+              "role": "hash_link"
             }
           }
         },
@@ -109,12 +157,16 @@
     "reviewer": {
       "type": "string",
       "x-kn": {
-        "fieldId": "evidence.review_decisions.reviewer"
+        "fieldId": "evidence.review_decisions.reviewer",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "selected_claim_key": {
       "anyOf": [
         {
+          "pattern": "^(?:claim-211[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
           "type": "string",
           "x-kn": {
             "fieldId": "evidence.review_decisions.selected_claim_key",
@@ -126,6 +178,12 @@
               "targetFields": [
                 "claim_key"
               ]
+            },
+            "key": {
+              "kinds": [
+                "claim"
+              ],
+              "role": "content_key"
             }
           }
         },

@@ -5,7 +5,25 @@
     "candidates_json": {
       "type": "string",
       "x-kn": {
-        "fieldId": "identity.matches.candidates_json"
+        "fieldId": "identity.matches.candidates_json",
+        "nestedKeys": [
+          {
+            "path": "/*/kn_id",
+            "role": "opaque_id"
+          },
+          {
+            "path": "/*/features/*/field_id",
+            "role": "logical_id"
+          },
+          {
+            "path": "/*/features/*/left",
+            "role": "opaque_id"
+          },
+          {
+            "path": "/*/features/*/right",
+            "role": "opaque_id"
+          }
+        ]
       }
     },
     "decision": {
@@ -29,7 +47,10 @@
         {
           "type": "string",
           "x-kn": {
-            "fieldId": "identity.matches.decision_ref"
+            "fieldId": "identity.matches.decision_ref",
+            "key": {
+              "role": "logical_id"
+            }
           }
         },
         {
@@ -38,6 +59,7 @@
       ]
     },
     "match_id": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
         "fieldId": "identity.matches.match_id",
@@ -49,13 +71,20 @@
           "targetFields": [
             "event_id"
           ]
+        },
+        "key": {
+          "role": "event_identity"
         }
       }
     },
     "profile_digest": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
-        "fieldId": "identity.matches.profile_digest"
+        "fieldId": "identity.matches.profile_digest",
+        "key": {
+          "role": "integrity_digest"
+        }
       }
     },
     "profile_version": {
@@ -65,6 +94,7 @@
       }
     },
     "record_id": {
+      "pattern": "^(?:srcrecord-201[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "identity.matches.record_id",
@@ -76,12 +106,19 @@
           "targetFields": [
             "record_id"
           ]
+        },
+        "key": {
+          "kinds": [
+            "srcrecord"
+          ],
+          "role": "content_key"
         }
       }
     },
     "selected": {
       "anyOf": [
         {
+          "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
           "type": "string",
           "x-kn": {
             "fieldId": "identity.matches.selected",
@@ -93,6 +130,9 @@
               "targetFields": [
                 "kn_id"
               ]
+            },
+            "key": {
+              "role": "opaque_id"
             }
           }
         },

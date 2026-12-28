@@ -53,9 +53,17 @@
     "claim_id": {
       "anyOf": [
         {
+          "pattern": "^(?:claim-211[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
           "type": "string",
           "x-kn": {
-            "fieldId": "space.launch_payload.claim_id"
+            "fieldId": "space.launch_payload.claim_id",
+            "key": {
+              "kinds": [
+                "claim"
+              ],
+              "role": "content_key",
+              "unlinked": "other_contract"
+            }
           }
         },
         {
@@ -64,15 +72,28 @@
       ]
     },
     "event_kn_id": {
+      "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
       "type": "string",
       "x-kn": {
-        "fieldId": "space.launch_payload.event_kn_id"
+        "fieldId": "space.launch_payload.event_kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "projection"
+        }
       }
     },
     "evidence_id": {
+      "pattern": "^(?:evidence-210[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
-        "fieldId": "space.launch_payload.evidence_id"
+        "fieldId": "space.launch_payload.evidence_id",
+        "key": {
+          "kinds": [
+            "evidence"
+          ],
+          "role": "content_key",
+          "unlinked": "other_contract"
+        }
       }
     },
     "manifest_entry": {
@@ -136,9 +157,16 @@
       }
     },
     "payload_id": {
+      "pattern": "^(?:payload-261[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
-        "fieldId": "space.launch_payload.payload_id"
+        "fieldId": "space.launch_payload.payload_id",
+        "key": {
+          "kinds": [
+            "payload"
+          ],
+          "role": "content_key"
+        }
       }
     },
     "recorded_at": {
@@ -158,21 +186,34 @@
     "source_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.launch_payload.source_id"
+        "fieldId": "space.launch_payload.source_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "source_version_id": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
-        "fieldId": "space.launch_payload.source_version_id"
+        "fieldId": "space.launch_payload.source_version_id",
+        "key": {
+          "role": "event_identity",
+          "unlinked": "other_contract"
+        }
       }
     },
     "spacecraft_kn_id": {
       "anyOf": [
         {
+          "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
           "type": "string",
           "x-kn": {
-            "fieldId": "space.launch_payload.spacecraft_kn_id"
+            "fieldId": "space.launch_payload.spacecraft_kn_id",
+            "key": {
+              "role": "opaque_id",
+              "unlinked": "projection"
+            }
           }
         },
         {

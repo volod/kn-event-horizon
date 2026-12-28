@@ -5,7 +5,8 @@
     "access_notes_json": {
       "type": "string",
       "x-kn": {
-        "fieldId": "system.source_catalogue.access_notes_json"
+        "fieldId": "system.source_catalogue.access_notes_json",
+        "nestedKeys": []
       }
     },
     "access_verification": {
@@ -51,7 +52,8 @@
     "lifecycle_decisions_json": {
       "type": "string",
       "x-kn": {
-        "fieldId": "system.source_catalogue.lifecycle_decisions_json"
+        "fieldId": "system.source_catalogue.lifecycle_decisions_json",
+        "nestedKeys": []
       }
     },
     "lifecycle_state": {
@@ -85,7 +87,10 @@
         {
           "type": "string",
           "x-kn": {
-            "fieldId": "system.source_catalogue.original_id"
+            "fieldId": "system.source_catalogue.original_id",
+            "key": {
+              "role": "native_id"
+            }
           }
         },
         {
@@ -127,9 +132,13 @@
     "proposal_sha256": {
       "anyOf": [
         {
+          "pattern": "^[0-9a-f]{64}$",
           "type": "string",
           "x-kn": {
-            "fieldId": "system.source_catalogue.proposal_sha256"
+            "fieldId": "system.source_catalogue.proposal_sha256",
+            "key": {
+              "role": "integrity_digest"
+            }
           }
         },
         {
@@ -155,7 +164,8 @@
         {
           "type": "string",
           "x-kn": {
-            "fieldId": "system.source_catalogue.proposal_values_json"
+            "fieldId": "system.source_catalogue.proposal_values_json",
+            "nestedKeys": []
           }
         },
         {
@@ -181,7 +191,8 @@
         {
           "type": "string",
           "x-kn": {
-            "fieldId": "system.source_catalogue.registration_json"
+            "fieldId": "system.source_catalogue.registration_json",
+            "nestedKeys": []
           }
         },
         {
@@ -192,7 +203,10 @@
     "source_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "system.source_catalogue.source_id"
+        "fieldId": "system.source_catalogue.source_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     }
   },

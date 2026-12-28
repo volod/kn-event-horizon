@@ -1,13 +1,25 @@
 {
-  "contract_digest": "b2ad0157e027e62b176978b95fdc158d0f037139b0467c155e779374e249a501",
+  "contract_digest": "45894fa6885b90e5e2b889108ed6842a9d7bfc1b5763f4b2cc503401303f2495",
   "contract_version": "1.0.0",
   "schema": "interchange",
   "tables": {
     "approvals": {
       "checks": [
         {
+          "expression": "(get_byte(uuid_send(interchange.approvals.approval_id), 8) & 192 = 128 AND get_byte(uuid_send(interchange.approvals.approval_id), 6) >> 4 = 8 AND (get_byte(uuid_send(interchange.approvals.approval_id), 0) << 4) | (get_byte(uuid_send(interchange.approvals.approval_id), 1) >> 4) IN (579)) IS true",
+          "name": "ck_approvals_approval_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(interchange.approvals.claim_key), 8) & 192 = 128 AND get_byte(uuid_send(interchange.approvals.claim_key), 6) >> 4 = 8 AND (get_byte(uuid_send(interchange.approvals.claim_key), 0) << 4) | (get_byte(uuid_send(interchange.approvals.claim_key), 1) >> 4) IN (513, 529, 577, 582)) IS true",
+          "name": "ck_approvals_claim_key_key"
+        },
+        {
           "expression": "interchange.approvals.decision IN ('approved', 'rejected')",
           "name": "ck_approvals_decision_enum"
+        },
+        {
+          "expression": "(get_byte(uuid_send(interchange.approvals.plan_id), 8) & 192 = 128 AND get_byte(uuid_send(interchange.approvals.plan_id), 6) >> 4 = 8 AND (get_byte(uuid_send(interchange.approvals.plan_id), 0) << 4) | (get_byte(uuid_send(interchange.approvals.plan_id), 1) >> 4) IN (577)) IS true",
+          "name": "ck_approvals_plan_id_key"
         },
         {
           "expression": "interchange.approvals.purpose IN ('factual', 'publication', 'terminology', 'integrity', 'workflow')",
@@ -16,6 +28,10 @@
         {
           "expression": "interchange.approvals.rights IN ('forbidden', 'restricted', 'permitted', 'owner_private', 'unknown')",
           "name": "ck_approvals_rights_enum"
+        },
+        {
+          "expression": "(octet_length(interchange.approvals.target_digest) = 32) IS true",
+          "name": "ck_approvals_target_digest_key"
         }
       ],
       "columns": [
@@ -23,13 +39,13 @@
           "comment": "Deterministic approval id",
           "name": "approval_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Plan this decision covers",
           "name": "plan_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Approval decision",
@@ -59,7 +75,7 @@
           "comment": "Digest of the exact plan content",
           "name": "target_digest",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "Rights profile of the decision",
@@ -71,7 +87,7 @@
           "comment": "SHA-256 claim key cited by this row",
           "name": "claim_key",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Redacted origin URI with no userinfo",
@@ -125,10 +141,27 @@
       "partition_by": null,
       "primary_key": [
         "approval_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "bindings": {
       "checks": [
+        {
+          "expression": "(get_byte(uuid_send(interchange.bindings.binding_id), 8) & 192 = 128 AND get_byte(uuid_send(interchange.bindings.binding_id), 6) >> 4 = 8 AND (get_byte(uuid_send(interchange.bindings.binding_id), 0) << 4) | (get_byte(uuid_send(interchange.bindings.binding_id), 1) >> 4) IN (576)) IS true",
+          "name": "ck_bindings_binding_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(interchange.bindings.claim_key), 8) & 192 = 128 AND get_byte(uuid_send(interchange.bindings.claim_key), 6) >> 4 = 8 AND (get_byte(uuid_send(interchange.bindings.claim_key), 0) << 4) | (get_byte(uuid_send(interchange.bindings.claim_key), 1) >> 4) IN (513, 529, 577, 582)) IS true",
+          "name": "ck_bindings_claim_key_key"
+        },
+        {
+          "expression": "interchange.bindings.kn_id IS NULL OR (get_byte(uuid_send(interchange.bindings.kn_id), 8) & 192 = 128 AND get_byte(uuid_send(interchange.bindings.kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_bindings_kn_id_key"
+        },
+        {
+          "expression": "interchange.bindings.redirect_kn_id IS NULL OR (get_byte(uuid_send(interchange.bindings.redirect_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(interchange.bindings.redirect_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_bindings_redirect_kn_id_key"
+        },
         {
           "expression": "interchange.bindings.redirect_state IN ('none', 'redirect')",
           "name": "ck_bindings_redirect_state_enum"
@@ -147,7 +180,7 @@
           "comment": "Deterministic binding id",
           "name": "binding_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Synthetic counterpart instance id",
@@ -174,10 +207,10 @@
           "type": "TEXT"
         },
         {
-          "comment": "Subject KN ID; empty when the binding is a parameter template",
+          "comment": "Subject KN ID; null when the binding is a parameter template",
           "name": "kn_id",
-          "nullable": false,
-          "type": "TEXT"
+          "nullable": true,
+          "type": "UUID"
         },
         {
           "comment": "Observation series or template field; empty for an object",
@@ -213,7 +246,7 @@
           "comment": "KN ID the binding redirects to",
           "name": "redirect_kn_id",
           "nullable": true,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "UTC instant the binding closed",
@@ -231,7 +264,7 @@
           "comment": "SHA-256 claim key cited by this row",
           "name": "claim_key",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Redacted origin URI with no userinfo",
@@ -288,13 +321,38 @@
       "partition_by": null,
       "primary_key": [
         "binding_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "conflicts": {
       "checks": [
         {
+          "expression": "(get_byte(uuid_send(interchange.conflicts.binding_id), 8) & 192 = 128 AND get_byte(uuid_send(interchange.conflicts.binding_id), 6) >> 4 = 8 AND (get_byte(uuid_send(interchange.conflicts.binding_id), 0) << 4) | (get_byte(uuid_send(interchange.conflicts.binding_id), 1) >> 4) IN (576)) IS true",
+          "name": "ck_conflicts_binding_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(interchange.conflicts.claim_key), 8) & 192 = 128 AND get_byte(uuid_send(interchange.conflicts.claim_key), 6) >> 4 = 8 AND (get_byte(uuid_send(interchange.conflicts.claim_key), 0) << 4) | (get_byte(uuid_send(interchange.conflicts.claim_key), 1) >> 4) IN (513, 529, 577, 582)) IS true",
+          "name": "ck_conflicts_claim_key_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(interchange.conflicts.conflict_id), 8) & 192 = 128 AND get_byte(uuid_send(interchange.conflicts.conflict_id), 6) >> 4 = 8 AND (get_byte(uuid_send(interchange.conflicts.conflict_id), 0) << 4) | (get_byte(uuid_send(interchange.conflicts.conflict_id), 1) >> 4) IN (580)) IS true",
+          "name": "ck_conflicts_conflict_id_key"
+        },
+        {
           "expression": "interchange.conflicts.kind IN ('duplicate_binding', 'version_mismatch', 'ownership', 'counterpart_missing', 'review')",
           "name": "ck_conflicts_kind_enum"
+        },
+        {
+          "expression": "interchange.conflicts.kn_id IS NULL OR (get_byte(uuid_send(interchange.conflicts.kn_id), 8) & 192 = 128 AND get_byte(uuid_send(interchange.conflicts.kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_conflicts_kn_id_key"
+        },
+        {
+          "expression": "interchange.conflicts.other_binding_id IS NULL OR (get_byte(uuid_send(interchange.conflicts.other_binding_id), 8) & 192 = 128 AND get_byte(uuid_send(interchange.conflicts.other_binding_id), 6) >> 4 = 8 AND (get_byte(uuid_send(interchange.conflicts.other_binding_id), 0) << 4) | (get_byte(uuid_send(interchange.conflicts.other_binding_id), 1) >> 4) IN (576)) IS true",
+          "name": "ck_conflicts_other_binding_id_key"
+        },
+        {
+          "expression": "interchange.conflicts.plan_id IS NULL OR (get_byte(uuid_send(interchange.conflicts.plan_id), 8) & 192 = 128 AND get_byte(uuid_send(interchange.conflicts.plan_id), 6) >> 4 = 8 AND (get_byte(uuid_send(interchange.conflicts.plan_id), 0) << 4) | (get_byte(uuid_send(interchange.conflicts.plan_id), 1) >> 4) IN (577)) IS true",
+          "name": "ck_conflicts_plan_id_key"
         },
         {
           "expression": "interchange.conflicts.rights IN ('forbidden', 'restricted', 'permitted', 'owner_private', 'unknown')",
@@ -306,7 +364,7 @@
           "comment": "Deterministic conflict id",
           "name": "conflict_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Conflict kind",
@@ -318,13 +376,13 @@
           "comment": "Binding this conflict cites",
           "name": "binding_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Second binding of a duplicate-binding conflict",
           "name": "other_binding_id",
           "nullable": true,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Interchange field ID, or binding",
@@ -333,10 +391,10 @@
           "type": "TEXT"
         },
         {
-          "comment": "KN ID named by the conflict",
+          "comment": "KN ID named by the conflict; null for a parameter template",
           "name": "kn_id",
-          "nullable": false,
-          "type": "TEXT"
+          "nullable": true,
+          "type": "UUID"
         },
         {
           "comment": "Counterpart instance id",
@@ -378,7 +436,7 @@
           "comment": "Plan that recorded the conflict",
           "name": "plan_id",
           "nullable": true,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Canonical JSON object with no credentials",
@@ -396,7 +454,7 @@
           "comment": "SHA-256 claim key cited by this row",
           "name": "claim_key",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Redacted origin URI with no userinfo",
@@ -477,7 +535,8 @@
       "partition_by": null,
       "primary_key": [
         "conflict_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "field_owners": {
       "checks": [
@@ -536,10 +595,27 @@
         "counterpart_id",
         "resource",
         "field_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "field_sync": {
       "checks": [
+        {
+          "expression": "(octet_length(interchange.field_sync.base_hash) = 32) IS true",
+          "name": "ck_field_sync_base_hash_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(interchange.field_sync.binding_id), 8) & 192 = 128 AND get_byte(uuid_send(interchange.field_sync.binding_id), 6) >> 4 = 8 AND (get_byte(uuid_send(interchange.field_sync.binding_id), 0) << 4) | (get_byte(uuid_send(interchange.field_sync.binding_id), 1) >> 4) IN (576)) IS true",
+          "name": "ck_field_sync_binding_id_key"
+        },
+        {
+          "expression": "(octet_length(interchange.field_sync.counterpart_hash) = 32) IS true",
+          "name": "ck_field_sync_counterpart_hash_key"
+        },
+        {
+          "expression": "(octet_length(interchange.field_sync.kn_hash) = 32) IS true",
+          "name": "ck_field_sync_kn_hash_key"
+        },
         {
           "expression": "interchange.field_sync.owner IN ('kn', 'counterpart')",
           "name": "ck_field_sync_owner_enum"
@@ -554,7 +630,7 @@
           "comment": "Binding that holds this field",
           "name": "binding_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Interchange field ID",
@@ -584,7 +660,7 @@
           "comment": "SHA-256 of the base value",
           "name": "base_hash",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "Canonical JSON base value",
@@ -602,7 +678,7 @@
           "comment": "SHA-256 of the KN value",
           "name": "kn_hash",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "Canonical JSON KN value",
@@ -620,7 +696,7 @@
           "comment": "SHA-256 of the counterpart value",
           "name": "counterpart_hash",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "Canonical JSON counterpart value",
@@ -648,7 +724,8 @@
       "primary_key": [
         "binding_id",
         "field_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "plan_operations": {
       "checks": [
@@ -657,8 +734,28 @@
           "name": "ck_plan_operations_action_enum"
         },
         {
+          "expression": "(octet_length(interchange.plan_operations.after_hash) = 32) IS true",
+          "name": "ck_plan_operations_after_hash_key"
+        },
+        {
+          "expression": "(octet_length(interchange.plan_operations.before_hash) = 32) IS true",
+          "name": "ck_plan_operations_before_hash_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(interchange.plan_operations.binding_id), 8) & 192 = 128 AND get_byte(uuid_send(interchange.plan_operations.binding_id), 6) >> 4 = 8 AND (get_byte(uuid_send(interchange.plan_operations.binding_id), 0) << 4) | (get_byte(uuid_send(interchange.plan_operations.binding_id), 1) >> 4) IN (576)) IS true",
+          "name": "ck_plan_operations_binding_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(interchange.plan_operations.idempotency_key), 8) & 192 = 128 AND get_byte(uuid_send(interchange.plan_operations.idempotency_key), 6) >> 4 = 8 AND (get_byte(uuid_send(interchange.plan_operations.idempotency_key), 0) << 4) | (get_byte(uuid_send(interchange.plan_operations.idempotency_key), 1) >> 4) IN (578)) IS true",
+          "name": "ck_plan_operations_idempotency_key_key"
+        },
+        {
           "expression": "interchange.plan_operations.owner IN ('kn', 'counterpart')",
           "name": "ck_plan_operations_owner_enum"
+        },
+        {
+          "expression": "(get_byte(uuid_send(interchange.plan_operations.plan_id), 8) & 192 = 128 AND get_byte(uuid_send(interchange.plan_operations.plan_id), 6) >> 4 = 8 AND (get_byte(uuid_send(interchange.plan_operations.plan_id), 0) << 4) | (get_byte(uuid_send(interchange.plan_operations.plan_id), 1) >> 4) IN (577)) IS true",
+          "name": "ck_plan_operations_plan_id_key"
         },
         {
           "expression": "interchange.plan_operations.rights IN ('forbidden', 'restricted', 'permitted', 'owner_private', 'unknown')",
@@ -670,19 +767,19 @@
           "comment": "Resumable operation key",
           "name": "idempotency_key",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Plan that contains this action",
           "name": "plan_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Binding this action addresses",
           "name": "binding_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Interchange field ID",
@@ -724,7 +821,7 @@
           "comment": "Hash before the action",
           "name": "before_hash",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "Version the action proposes",
@@ -736,7 +833,7 @@
           "comment": "Hash the action proposes",
           "name": "after_hash",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         }
       ],
       "comment": "One field action. The primary key is the resumable operation key.",
@@ -779,10 +876,27 @@
       "partition_by": null,
       "primary_key": [
         "idempotency_key"
-      ]
+      ],
+      "unique_keys": []
     },
     "plans": {
       "checks": [
+        {
+          "expression": "(get_byte(uuid_send(interchange.plans.claim_key), 8) & 192 = 128 AND get_byte(uuid_send(interchange.plans.claim_key), 6) >> 4 = 8 AND (get_byte(uuid_send(interchange.plans.claim_key), 0) << 4) | (get_byte(uuid_send(interchange.plans.claim_key), 1) >> 4) IN (513, 529, 577, 582)) IS true",
+          "name": "ck_plans_claim_key_key"
+        },
+        {
+          "expression": "(octet_length(interchange.plans.contract_digest) = 32) IS true",
+          "name": "ck_plans_contract_digest_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(interchange.plans.idempotency_key), 8) & 192 = 128 AND get_byte(uuid_send(interchange.plans.idempotency_key), 6) >> 4 = 8 AND (get_byte(uuid_send(interchange.plans.idempotency_key), 0) << 4) | (get_byte(uuid_send(interchange.plans.idempotency_key), 1) >> 4) IN (577)) IS true",
+          "name": "ck_plans_idempotency_key_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(interchange.plans.plan_id), 8) & 192 = 128 AND get_byte(uuid_send(interchange.plans.plan_id), 6) >> 4 = 8 AND (get_byte(uuid_send(interchange.plans.plan_id), 0) << 4) | (get_byte(uuid_send(interchange.plans.plan_id), 1) >> 4) IN (577)) IS true",
+          "name": "ck_plans_plan_id_key"
+        },
         {
           "expression": "interchange.plans.rights IN ('forbidden', 'restricted', 'permitted', 'owner_private', 'unknown')",
           "name": "ck_plans_rights_enum"
@@ -797,13 +911,13 @@
           "comment": "Deterministic plan id",
           "name": "plan_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Resumable plan key",
           "name": "idempotency_key",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Counterpart instance id",
@@ -839,7 +953,7 @@
           "comment": "Interchange contract digest",
           "name": "contract_digest",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "Rights profile of the plan",
@@ -851,7 +965,7 @@
           "comment": "SHA-256 claim key cited by this row",
           "name": "claim_key",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Redacted origin URI with no userinfo",
@@ -893,13 +1007,54 @@
       "partition_by": null,
       "primary_key": [
         "plan_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "receipts": {
       "checks": [
         {
           "expression": "interchange.receipts.action IN ('create', 'update')",
           "name": "ck_receipts_action_enum"
+        },
+        {
+          "expression": "(get_byte(uuid_send(interchange.receipts.approval_id), 8) & 192 = 128 AND get_byte(uuid_send(interchange.receipts.approval_id), 6) >> 4 = 8 AND (get_byte(uuid_send(interchange.receipts.approval_id), 0) << 4) | (get_byte(uuid_send(interchange.receipts.approval_id), 1) >> 4) IN (579)) IS true",
+          "name": "ck_receipts_approval_id_key"
+        },
+        {
+          "expression": "(octet_length(interchange.receipts.base_hash) = 32) IS true",
+          "name": "ck_receipts_base_hash_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(interchange.receipts.binding_id), 8) & 192 = 128 AND get_byte(uuid_send(interchange.receipts.binding_id), 6) >> 4 = 8 AND (get_byte(uuid_send(interchange.receipts.binding_id), 0) << 4) | (get_byte(uuid_send(interchange.receipts.binding_id), 1) >> 4) IN (576)) IS true",
+          "name": "ck_receipts_binding_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(interchange.receipts.claim_key), 8) & 192 = 128 AND get_byte(uuid_send(interchange.receipts.claim_key), 6) >> 4 = 8 AND (get_byte(uuid_send(interchange.receipts.claim_key), 0) << 4) | (get_byte(uuid_send(interchange.receipts.claim_key), 1) >> 4) IN (513, 529, 577, 582)) IS true",
+          "name": "ck_receipts_claim_key_key"
+        },
+        {
+          "expression": "interchange.receipts.conflict_id IS NULL OR (get_byte(uuid_send(interchange.receipts.conflict_id), 8) & 192 = 128 AND get_byte(uuid_send(interchange.receipts.conflict_id), 6) >> 4 = 8 AND (get_byte(uuid_send(interchange.receipts.conflict_id), 0) << 4) | (get_byte(uuid_send(interchange.receipts.conflict_id), 1) >> 4) IN (580)) IS true",
+          "name": "ck_receipts_conflict_id_key"
+        },
+        {
+          "expression": "(octet_length(interchange.receipts.contract_digest) = 32) IS true",
+          "name": "ck_receipts_contract_digest_key"
+        },
+        {
+          "expression": "(octet_length(interchange.receipts.counterpart_hash) = 32) IS true",
+          "name": "ck_receipts_counterpart_hash_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(interchange.receipts.idempotency_key), 8) & 192 = 128 AND get_byte(uuid_send(interchange.receipts.idempotency_key), 6) >> 4 = 8 AND (get_byte(uuid_send(interchange.receipts.idempotency_key), 0) << 4) | (get_byte(uuid_send(interchange.receipts.idempotency_key), 1) >> 4) IN (578)) IS true",
+          "name": "ck_receipts_idempotency_key_key"
+        },
+        {
+          "expression": "(octet_length(interchange.receipts.kn_hash) = 32) IS true",
+          "name": "ck_receipts_kn_hash_key"
+        },
+        {
+          "expression": "interchange.receipts.kn_id IS NULL OR (get_byte(uuid_send(interchange.receipts.kn_id), 8) & 192 = 128 AND get_byte(uuid_send(interchange.receipts.kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_receipts_kn_id_key"
         },
         {
           "expression": "interchange.receipts.loss_kind IN ('rights_excluded', 'unrepresentable', 'verification_unsupported')",
@@ -914,8 +1069,20 @@
           "name": "ck_receipts_owner_enum"
         },
         {
+          "expression": "(get_byte(uuid_send(interchange.receipts.plan_id), 8) & 192 = 128 AND get_byte(uuid_send(interchange.receipts.plan_id), 6) >> 4 = 8 AND (get_byte(uuid_send(interchange.receipts.plan_id), 0) << 4) | (get_byte(uuid_send(interchange.receipts.plan_id), 1) >> 4) IN (577)) IS true",
+          "name": "ck_receipts_plan_id_key"
+        },
+        {
+          "expression": "interchange.receipts.read_back_hash IS NULL OR (octet_length(interchange.receipts.read_back_hash) = 32) IS true",
+          "name": "ck_receipts_read_back_hash_key"
+        },
+        {
           "expression": "num_nonnulls(interchange.receipts.read_back_version, interchange.receipts.read_back_hash, interchange.receipts.read_back_value) IN (0, 3)",
           "name": "ck_receipts_read_back_record_presence"
+        },
+        {
+          "expression": "(get_byte(uuid_send(interchange.receipts.receipt_id), 8) & 192 = 128 AND get_byte(uuid_send(interchange.receipts.receipt_id), 6) >> 4 = 8 AND (get_byte(uuid_send(interchange.receipts.receipt_id), 0) << 4) | (get_byte(uuid_send(interchange.receipts.receipt_id), 1) >> 4) IN (581)) IS true",
+          "name": "ck_receipts_receipt_id_key"
         },
         {
           "expression": "interchange.receipts.rights IN ('forbidden', 'restricted', 'permitted', 'owner_private', 'unknown')",
@@ -934,8 +1101,16 @@
           "name": "ck_receipts_verification_purpose_enum"
         },
         {
+          "expression": "interchange.receipts.verification_ref IS NULL OR (octet_length(interchange.receipts.verification_ref) = 32) IS true",
+          "name": "ck_receipts_verification_ref_key"
+        },
+        {
           "expression": "num_nonnulls(interchange.receipts.verification_ref, interchange.receipts.verification_purpose, interchange.receipts.verification_attribution) IN (0, 3)",
           "name": "ck_receipts_verification_ref_presence"
+        },
+        {
+          "expression": "interchange.receipts.written_hash IS NULL OR (octet_length(interchange.receipts.written_hash) = 32) IS true",
+          "name": "ck_receipts_written_hash_key"
         },
         {
           "expression": "num_nonnulls(interchange.receipts.written_version, interchange.receipts.written_hash, interchange.receipts.written_value) IN (0, 3)",
@@ -947,43 +1122,43 @@
           "comment": "Deterministic receipt id",
           "name": "receipt_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Operation key this receipt closes",
           "name": "idempotency_key",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Plan the operation belongs to",
           "name": "plan_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Approval that authorized the plan",
           "name": "approval_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Binding the receipt addresses",
           "name": "binding_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Conflict cited by a conflict outcome",
           "name": "conflict_id",
           "nullable": true,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
-          "comment": "Subject KN ID at receipt time; empty for a parameter template",
+          "comment": "Subject KN ID at receipt time; null for a parameter template",
           "name": "kn_id",
-          "nullable": false,
-          "type": "TEXT"
+          "nullable": true,
+          "type": "UUID"
         },
         {
           "comment": "Counterpart instance id",
@@ -1055,7 +1230,7 @@
           "comment": "SHA-256 of the base value",
           "name": "base_hash",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "Canonical JSON base value",
@@ -1073,7 +1248,7 @@
           "comment": "SHA-256 of the KN value",
           "name": "kn_hash",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "Canonical JSON KN value",
@@ -1091,7 +1266,7 @@
           "comment": "SHA-256 of the counterpart value",
           "name": "counterpart_hash",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "Canonical JSON counterpart value",
@@ -1109,7 +1284,7 @@
           "comment": "SHA-256 of the written value",
           "name": "written_hash",
           "nullable": true,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "Canonical JSON written value",
@@ -1127,7 +1302,7 @@
           "comment": "SHA-256 of the read-back value",
           "name": "read_back_hash",
           "nullable": true,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "Canonical JSON read-back value",
@@ -1157,13 +1332,13 @@
           "comment": "Interchange contract digest",
           "name": "contract_digest",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "SHA-256 claim key cited by this row",
           "name": "claim_key",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Redacted origin URI with no userinfo",
@@ -1193,7 +1368,7 @@
           "comment": "Digest of a referenced review",
           "name": "verification_ref",
           "nullable": true,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "Purpose of the referenced review",
@@ -1285,7 +1460,8 @@
       "partition_by": null,
       "primary_key": [
         "receipt_id"
-      ]
+      ],
+      "unique_keys": []
     }
   }
 }

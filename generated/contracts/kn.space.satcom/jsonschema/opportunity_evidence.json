@@ -16,10 +16,14 @@
             "import_id",
             "claim_id"
           ]
+        },
+        "key": {
+          "role": "native_id"
         }
       }
     },
     "import_id": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
         "fieldId": "space.satcom.opportunity_evidence.import_id",
@@ -31,6 +35,9 @@
           "targetFields": [
             "import_id"
           ]
+        },
+        "key": {
+          "role": "integrity_digest"
         }
       }
     },
@@ -48,6 +55,9 @@
             "import_id",
             "opportunity_id"
           ]
+        },
+        "key": {
+          "role": "native_id"
         }
       }
     }

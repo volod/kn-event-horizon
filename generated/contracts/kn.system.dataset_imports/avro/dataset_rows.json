@@ -2,7 +2,10 @@
   "fields": [
     {
       "kn.extensions": {
-        "fieldId": "system.dataset_rows.source_id"
+        "fieldId": "system.dataset_rows.source_id",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "system.dataset_rows.source_id",
       "name": "source_id",
@@ -21,15 +24,26 @@
             "source_id",
             "import_id"
           ]
+        },
+        "key": {
+          "role": "integrity_digest"
         }
       },
       "kn.fieldId": "system.dataset_rows.import_id",
       "name": "import_id",
-      "type": "string"
+      "type": {
+        "name": "sha256",
+        "namespace": "kn.key",
+        "size": 32,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
-        "fieldId": "system.dataset_rows.table_name"
+        "fieldId": "system.dataset_rows.table_name",
+        "key": {
+          "role": "native_id"
+        }
       },
       "kn.fieldId": "system.dataset_rows.table_name",
       "name": "table_name",
@@ -45,14 +59,15 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "system.dataset_rows.cells_json"
+        "fieldId": "system.dataset_rows.cells_json",
+        "nestedKeys": []
       },
       "kn.fieldId": "system.dataset_rows.cells_json",
       "name": "cells_json",
       "type": "string"
     }
   ],
-  "kn.contractDigest": "f44250816c6f42f2bcc1803c1a3b4af31b6293615739b729be51fedfa72e1524",
+  "kn.contractDigest": "c3600d6cb0e820cf6ab519383726003b47d71fc797d856dd816269982711cf1e",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

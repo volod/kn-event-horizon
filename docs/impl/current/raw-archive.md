@@ -4,10 +4,7 @@ The local archive commits approved captures and replays retained bytes by record
 It uses WARC 1.1 via `warcio` and streamed, SHA-256-addressed blobs. The Python entry point is
 `kn.archive.Archive`. The operator commands cover verification, reindex, retention enforcement,
 and purge recovery. See the
-[raw archive specification](../../design/spec.md#raw-archive), the
-[storage](../records/0055-raw-archive-warc-raw-store.md) and
-[fetch ledger](../records/0056-raw-archive-raw-fetch-ledger.md) task records, and the
-[group audit](../records/0057-raw-archive-raw-archive-implementation-audit.md).
+[raw archive specification](../../design/spec.md#raw-archive) and the [format decision](../future-research.md#raw-archive-format-selection----avro-and-iceberg-for-the-raw-archive).
 
 ## Configure and verify
 
@@ -119,6 +116,9 @@ sizes, and archive-relative payload locators with WARC offset and length. A cove
 records its ID and the responsible tombstone without a capture payload locator or descriptor fields.
 Reindex reads descriptors and checks live object lengths without decompressing response bodies. Use
 `kn raw verify` to verify full object and payload digests.
+
+Ledger version 3 stores record and fetch IDs as 16-byte and digests as 32-byte binary columns. A
+view of another version is refused until `kn raw reindex` writes it again.
 
 Point lookup currently searches the partition ID columns with a Parquet predicate and reads a
 single archive manifest on a hit. Time-scoped reindex scans manifests for the selected sources

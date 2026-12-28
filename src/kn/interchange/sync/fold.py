@@ -1,7 +1,7 @@
 """Fold an append-only journal into the current ledger rows.
 
 The file keeps every line. The projection keeps the latest row for each natural key.
-Claims and call intents stay in the file; they are not interchange tables.
+Claims, call intents and opened conflicts stay in the file; they are not interchange tables.
 """
 
 from collections.abc import Sequence
@@ -24,13 +24,15 @@ _LEDGER = frozenset(
     {"approval", "binding", "conflict", "operation", "owner", "plan", "receipt", "sync"}
 )
 
+_FILE_ONLY = frozenset({"claim", "intent", "opened"})
+
 
 def fold(events: Sequence[Event]) -> LedgerRows:
     """Latest row per key, in the order each key was last written."""
     buckets: dict[str, dict[object, object]] = {kind: {} for kind in sorted(_LEDGER)}
     for kind, body in events:
         if kind not in _LEDGER:
-            if kind not in {"claim", "intent"}:
+            if kind not in _FILE_ONLY:
                 raise ValueError("invalid exchange ledger; restore before appending")
             continue
         key = _key(kind, body)

@@ -15,6 +15,7 @@ from kn.identity.tracking.changes import Tracked, prepare
 from kn.identity.tracking.claims import evidence_rows
 from kn.identity.tracking.delivery import Delivery, SetItem, SetStatement, Statement
 from kn.review.model import digest
+from tests.sample_keys import archive_id
 
 T0 = datetime(2026, 4, 1, 8, tzinfo=UTC)
 ACTOR = "engine:tracking-fixture"
@@ -67,8 +68,8 @@ def delivery(*statements: Statement, fetch: int, **changes: Any) -> Delivery:
         "record": RECORD,
         "version": None,
         "ordering": "fetch",
-        "fetch_id": f"fetch-{fetch}",
-        "archive_record_id": f"warc:{fetch}",
+        "fetch_id": archive_id(f"fetch-{fetch}"),
+        "archive_record_id": archive_id(f"warc:{fetch}"),
         "fetched_at": T0 + timedelta(hours=fetch),
         "origin_uri": "https://distributor.example.test/offers/42",
         "locator_kind": "json_pointer",

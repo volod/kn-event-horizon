@@ -3,6 +3,7 @@
   "additionalProperties": false,
   "properties": {
     "claim_key": {
+      "pattern": "^(?:claim-211[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "evidence.claim_confirmations.claim_key",
@@ -14,16 +15,30 @@
           "targetFields": [
             "claim_key"
           ]
+        },
+        "key": {
+          "kinds": [
+            "claim"
+          ],
+          "role": "content_key"
         }
       }
     },
     "confirmation_id": {
+      "pattern": "^(?:confirmation-212[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
-        "fieldId": "evidence.claim_confirmations.confirmation_id"
+        "fieldId": "evidence.claim_confirmations.confirmation_id",
+        "key": {
+          "kinds": [
+            "confirmation"
+          ],
+          "role": "content_key"
+        }
       }
     },
     "evidence_id": {
+      "pattern": "^(?:evidence-210[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "evidence.claim_confirmations.evidence_id",
@@ -35,13 +50,35 @@
           "targetFields": [
             "evidence_id"
           ]
+        },
+        "key": {
+          "kinds": [
+            "evidence"
+          ],
+          "role": "content_key"
         }
       }
     },
     "fetch_id": {
-      "type": "string",
+      "anyOf": [
+        {
+          "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "type": "string"
+        },
+        {
+          "pattern": "^(?:stagedfetch-200[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+          "type": "string"
+        }
+      ],
       "x-kn": {
-        "fieldId": "evidence.claim_confirmations.fetch_id"
+        "fieldId": "evidence.claim_confirmations.fetch_id",
+        "key": {
+          "kinds": [
+            "stagedfetch"
+          ],
+          "role": "archive_identity",
+          "unlinked": "raw_archive"
+        }
       }
     },
     "observed_at": {
@@ -61,9 +98,14 @@
       }
     },
     "source_version_id": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
-        "fieldId": "evidence.claim_confirmations.source_version_id"
+        "fieldId": "evidence.claim_confirmations.source_version_id",
+        "key": {
+          "role": "event_identity",
+          "unlinked": "other_contract"
+        }
       }
     }
   },

@@ -2,7 +2,8 @@
 
 import json
 import logging
-from collections.abc import Mapping
+from collections import defaultdict
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 import sqlalchemy as sa
@@ -13,10 +14,17 @@ from kn.evidence.lineage import instant
 from kn.evidence.model import Claim, Evidence
 from kn.evidence.read import claim
 from kn.evidence.store import evidence_tables
+from kn.identity.model import SourceKey
 from kn.identity.store import contract as identity_contract
 from kn.interchange.export.model import ExportLoss, ObservationSnapshot, Reading, RelationSnapshot
-from kn.interchange.export.observations import Statement, collect_observations, linked_fields
+from kn.interchange.export.observations import (
+    WITHDRAWN_CONDITIONS,
+    Statement,
+    collect_observations,
+    linked_fields,
+)
 from kn.interchange.export.query import _CHANGES, _claim_value, _provenance, _validity
+from kn.interchange.import_identity import stating_record
 from kn.interchange.model import FieldSpec, InterchangeContract
 
 _LOG = logging.getLogger(__name__)
@@ -30,16 +38,28 @@ def read_linked(
     if not owned or not classes:
         return (), (), ()
     statements: list[Statement] = []
+    unknown: list[ExportLoss] = []
     skipped = 0
-    for item in _claims(connection, frozenset(owned), frozenset(classes)):
-        stated = _statement(item, owned[item.field_id], contract.fields_by_id[item.field_id])
+    found = _claims(connection, frozenset(owned), frozenset(classes))
+    records = _records(connection, found)
+    conditions = _stated_conditions(connection, found)
+    for item in found:
+        spec = contract.fields_by_id[item.field_id]
+        record = stating_record(records[item.record_id], item.field_id)
+        held = conditions.get(item.key, item.conditions)
+        if held is None:
+            loss = ExportLoss(WITHDRAWN_CONDITIONS, owned[item.field_id], item.kn_id, item.field_id)
+            unknown.append(loss)
+            continue
+        stated = _statement(item, owned[item.field_id], spec, record, held)
         if stated is None:
             skipped += 1
             continue
         statements.append(stated)
     if skipped:
         _LOG.info("skipped %d interchange observation claims", skipped)
-    return collect_observations(statements, classes, contract)
+    observations, relations, omissions = collect_observations(statements, classes, contract)
+    return observations, relations, (*omissions, *unknown)
 
 
 def _claims(
@@ -83,7 +103,60 @@ def _claims(
     return loaded
 
 
-def _statement(item: Claim, class_id: str, spec: FieldSpec) -> Statement | None:
+def _records(connection: Connection, claims: Sequence[Claim]) -> dict[str, SourceKey]:
+    """The tracked source record of each claim, by record ID."""
+    records = metadata(identity_contract()).tables["identity.source_records"]
+    query = sa.select(records.c.record_id, records.c.source, records.c.native_key).where(
+        records.c.record_id.in_(sorted({item.record_id for item in claims}))
+    )
+    return {
+        str(row.record_id): SourceKey(source=row.source, key=row.native_key)
+        for row in connection.execute(query)
+    }
+
+
+def _stated_conditions(
+    connection: Connection, claims: Sequence[Claim]
+) -> dict[str, dict[str, Any] | None]:
+    """The conditions of emptied claims that name none, by claim key.
+
+    A set that loses a member, and a package that states an emptied field without conditions, leave
+    them out. Such a claim empties the reading of the claim it supersedes, as in fact selection.
+    None means that this claim was withdrawn, so nothing tells which reading is empty.
+    """
+    table = evidence_tables()["claims"]
+    waiting: dict[str, list[str]] = defaultdict(list)
+    for item in claims:
+        if item.change_kind == "emptied" and not item.conditions and item.supersedes is not None:
+            waiting[item.supersedes].append(item.key)
+    found: dict[str, dict[str, Any] | None] = {
+        key: None for keys in waiting.values() for key in keys
+    }
+    while waiting:
+        rows = connection.execute(
+            sa.select(
+                table.c.claim_key, table.c.change_kind, table.c.conditions_json, table.c.supersedes
+            ).where(table.c.claim_key.in_(sorted(waiting)))
+        ).all()
+        earlier: dict[str, list[str]] = defaultdict(list)
+        for row in rows:
+            keys = waiting[str(row.claim_key)]
+            stated = json.loads(row.conditions_json)
+            if row.change_kind == "emptied" and not stated and row.supersedes is not None:
+                earlier[str(row.supersedes)].extend(keys)
+            else:
+                found.update(dict.fromkeys(keys, stated))
+        waiting = earlier
+    return found
+
+
+def _statement(
+    item: Claim,
+    class_id: str,
+    spec: FieldSpec,
+    record: SourceKey,
+    conditions: Mapping[str, Any],
+) -> Statement | None:
     change = _CHANGES.get(str(item.change_kind))
     if change is None:
         return None
@@ -96,8 +169,9 @@ def _statement(item: Claim, class_id: str, spec: FieldSpec) -> Statement | None:
         item.kn_id,
         class_id,
         item.field_id,
-        dict(item.conditions),
+        dict(conditions),
         reading,
+        record,
     )
 
 

@@ -2,9 +2,7 @@
 
 The identity storage contract, durable journal, deterministic replay with incremental writes,
 reviewed lifecycle commands, profile-driven matcher, field-level partial-update tracking,
-[match calibration](#match-calibration) and the [lineage lookup](#lineage-lookup) are available
-and passed the
-[object identity audit](../records/0049-object-identity-object-identity-implementation-audit.md).
+[match calibration](#match-calibration) and the [lineage lookup](#lineage-lookup) are available.
 The first authorized calibration run left every class review-only; see
 [record 0117](../records/0117-object-identity-identity-match-calibration.md) and the
 [closed-research register](../future-research.md).
@@ -39,12 +37,13 @@ file, and the identity and evidence loader privileges on an upgraded database.
 
 `kn identity --data-dir PATH ACTION ...` overrides `DATA_DIR`; relative paths resolve from the
 project root. When using a project's `.env`, load it with `scripts/shared/common.sh` and
-`kn_load_env` before running the CLI. Help, headings, confirmations and diagnostics use English.
-Use `--json` for structured output.
-Success for a mutation returns the full identity event and `decision_id`. Input or transition
-errors report `E_INPUT`, terminal or owner refusals report `E_IDENTITY_AUTH`, and SQL errors report
-`E_DATABASE`. While a source adapter's interrupted match waits for its retry, a mutation reports
-`E_INPUT` before the confirmation prompt and writes no review decision. Rerun the adapter first.
+`kn_load_env` before running the CLI. Help, headings, confirmations and diagnostics use English. Use
+`--json` for structured output. Success for a mutation returns the full identity event and
+`decision_id`. Input or transition errors report `E_INPUT`, a key of
+[another form](data-contracts/keys.md#text-forms-at-each-boundary) reports `E_KEY_FORM`, terminal or
+owner refusals report `E_IDENTITY_AUTH`, and SQL errors report `E_DATABASE`. While a source
+adapter's interrupted match waits for its retry, a mutation reports `E_INPUT` before the
+confirmation prompt and writes no review decision. Rerun the adapter first.
 
 Merge, split and reclassification preserve the original link ID and source record ID while
 changing link ownership. Later claim lineage can follow that source record through the move.
@@ -55,7 +54,8 @@ The original link and every move remain in history.
 `kn lineage REFERENCE [--field FIELD_ID] [--audience NAME] [--permit RIGHTS ...]` traces an object
 or one field to every record and decision behind it. `REFERENCE` is a KN ID or a qualified
 identifier `NAMESPACE:VALUE`, such as `inventree:vl-itree:part:42`; every colon is tried as the
-separator, and an identifier held by more than one object, or by none, reports `E_INPUT`. The
+separator, and an identifier held by more than one object, or by none, reports `E_INPUT`. A
+reference without a colon can only be a malformed KN ID, so it reports `E_KEY_FORM`. The
 command reads the identity journal, resolves the reference before it opens the database, and then
 reads the evidence schema in a PostgreSQL read-only transaction. It also reads
 `$DATA_DIR/exchange/` for outbound receipts. A missing exchange directory leaves that count at
@@ -126,7 +126,7 @@ Pydantic, wire and engine artifacts under `generated/contracts/kn.core.identity/
 | `objects` | KN UUIDv7, entity class, lifecycle state, anchoring source record, mint event, revision event and current single redirect |
 | `identifiers` | Namespace/native value, issuer, authority level, half-open validity and evidence |
 | `attributes` | Original and normalized values, field ID, normalizer, profile digest and evidence |
-| `source_records` | Source-qualified key digest, original source/key and last-seen instant |
+| `source_records` | `srcrecord` key of the source and its key, original source/key and last-seen instant |
 | `source_versions` | Opaque version, content/per-field hashes, source/observed times, fetch/archive references and code digest |
 | `links` | Historical and current record ownership, method, score/probability, profile version/digest, match/decision and closing event |
 | `matches` | Candidate set, features, comparator outcomes/weights, scores/probabilities, selected candidate and decision/profile references |
@@ -191,8 +191,10 @@ keys. At an observation instant each candidate has one view per contributing sou
 that record's latest reading of each field at or before the instant. A record whose readings all
 come later contributes its earliest reading, so an older observation that arrives late still finds
 the candidate. A record keeps its view through merges and splits, and one record's newer reading
-never hides another record's. Conflicting readings of one record at the same latest time leave that
-field missing in its view. Readings recorded without a source record form one view of their own.
+never hides another record's. A reading that holds the KN ID of a merged object counts as its
+survivor, for blocking, scores and the check of a changed attribute. Conflicting readings of one
+record at the same latest time leave that field missing in its view. Readings recorded without a
+source record form one view of their own.
 
 Scoring blocks on complete normalized keys in any view, scores each blocked view and keeps the
 highest-scoring one. Of equal scores it keeps a view that disagrees on a discriminating attribute,
@@ -295,10 +297,10 @@ and set member. If the evidence tables hold several, the delivery is refused bef
 changes. Each field hash covers the typed value, original value, original unit, conditions and any
 stated times with their precision. A `scheduled` revision kind is part of that hash; `correction`
 and an omitted kind hash alike. An empty statement hashes alike whatever its original text. A set
-member key hashes its normalized typed value and conditions. Original text, unit conversion rule,
-times and locators do not affect member identity. Each set hash binds the ordered list of member
-keys and their reading hashes, so source list order has no effect. Partial versions compare stated
-fields or members with their latest claims:
+member key is a `setitem` key of its normalized typed value and conditions. Original text, unit
+conversion rule, times and locators do not affect member identity. Each set hash binds the ordered
+list of member keys and their reading hashes, so source list order has no effect. Partial versions
+compare stated fields or members with their latest claims:
 
 | Class | Condition | Evidence rows |
 | --- | --- | --- |
@@ -315,16 +317,16 @@ earlier deliveries with their original scalar shape. A dropped member stays in t
 union while another record still supports it. [Canonical selection](evidence-model.md#canonical-selection)
 
 The change set records scalar fields and member-level changes. It is a journal event citing its
-version, which carries the fetch ID, archive record ID and code digest. A set field hash nests its
-member hashes, including an empty list for a stated empty set. Claims cite the version and change
-set. Set claims also store the member as `source_item_key` so retries and confirmations address the
-exact claim.
-A delivery whose content equals the current version without a new source version, or a repeat
-of a recorded source version in another fetch, appends a
-`record_seen` event instead of a version. It advances `last_seen` and confirms the current claims.
-A version that orders before the current one is kept as history: it records its hashes and
-advances `last_seen`, but has no change set, claims or confirmations. A record that stops
-appearing keeps its claims, its `last_seen` stops advancing and nothing is deleted.
+version, which carries the fetch ID, archive record ID and code digest. Events refuse a fetch or
+archive record ID of [another form](data-contracts/keys.md#text-forms-at-each-boundary). A set field
+hash nests its member hashes, including an empty list for a stated empty set. Claims cite the
+version and change set. Set claims also store the member as `source_item_key` so retries and
+confirmations address the exact claim. A delivery whose content equals the current version without a
+new source version, or a repeat of a recorded source version in another fetch, appends a
+`record_seen` event instead of a version. It advances `last_seen` and confirms the current claims. A
+version that orders before the current one is kept as history: it records its hashes and advances
+`last_seen`, but has no change set, claims or confirmations. A record that stops appearing keeps its
+claims, its `last_seen` stops advancing and nothing is deleted.
 
 A record with an active link claims about its owner, following merges and splits; a weak-key
 fragment without one uses its parent record's link. The fragment's `version_recorded` payload
@@ -511,6 +513,11 @@ loads of 5,000 and 50,000 synthetic organizations. It prepares the observation a
 ordinary warm submit logs elapsed and client CPU time. Core placement affects both and timing alone
 cannot isolate a change in work.
 
+The [target-host performance gate](../plan.md#performance-gate) still requires the warm median at
+50,000 objects to stay within twice the median at 5,000. Earlier isolated runs exceeded this limit
+on unchanged revisions `bc8588a` (2.359 times) and `95a9aa2` (2.28 times). The local test checks
+work counts separately.
+
 The heavy test compares the largest count at 50,000 with the smallest at 5,000 across five submits
 before and five after an explicit `ANALYZE`. Statements, scans, rows, KN steps, history elements and
 bytes read must not increase. Blocks can grow up to twice with index depth. The regular test at 500
@@ -532,7 +539,6 @@ submit's reference check at 2,000 and 50,000 objects, after the session cached i
 registry, and checks that a dangling reference is refused inside the submit. The suite also compares
 incremental writes to two rebuilds after database drops. It covers untouched rows, SQL prefix
 corruption, interrupted writes, retries and concurrent writers. See the
-[incremental writes record](../records/0048-object-identity-identity-incremental-writes.md) and the
 [reference check record](../records/0136-object-identity-identity-reference-check-scale.md) for
 commands and measurements. `make ci-local` also includes the local SKOS gate.
 
@@ -557,11 +563,6 @@ planted phase fails, and that a fixed amount of extra work per event passes. See
 [replay scale record](../records/0145-object-identity-replay-scale-variance.md).
 
 ## Known limitations
-
-These are accepted or scheduled findings of the
-[identity resolution audit](../records/0042-object-identity-identity-resolution-implementation-audit.md#findings),
-the [object identity audit](../records/0049-object-identity-object-identity-implementation-audit.md#findings)
-and the [evidence model audit](../records/0053-evidence-model-evidence-model-implementation-audit.md#findings).
 
 - The test proxy for a large mapping compares entries in its own insertion order. A plain dictionary
   on the left may use another order and stop earlier. The warm submit uses keyed lookups. Revisit
@@ -616,18 +617,3 @@ and the [evidence model audit](../records/0053-evidence-model-evidence-model-imp
   to score. Their keys are scoped to company records of one instance, so positive pairs come only
   from duplicates inside that instance. Organizations keep their name and domain. Reopen when a
   source supplies identity attributes beyond those keys, such as package code or GTIN.
-
-Acceptance evidence is retained in
-[record 0033](../records/0033-object-identity-identity-registry-contracts.md),
-[record 0039](../records/0039-object-identity-object-lifecycle-operations.md),
-[record 0040](../records/0040-object-identity-identity-match-engine.md),
-[record 0042](../records/0042-object-identity-identity-resolution-implementation-audit.md),
-[record 0045](../records/0045-object-identity-partial-update-tracking.md),
-[record 0046](../records/0046-object-identity-canonical-fact-selection.md),
-[record 0047](../records/0047-object-identity-object-lineage-lookup.md),
-[record 0048](../records/0048-object-identity-identity-incremental-writes.md),
-[record 0049](../records/0049-object-identity-object-identity-implementation-audit.md),
-[record 0066](../records/0066-object-identity-tracked-claim-times-and-sets.md),
-[record 0075](../records/0075-object-identity-fragment-claims-follow-splits.md),
-[record 0117](../records/0117-object-identity-identity-match-calibration.md) and
-[record 0120](../records/0120-inventree-exchange-counterpart-acceptance-implementation-audit.md).

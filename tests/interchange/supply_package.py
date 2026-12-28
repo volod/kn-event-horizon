@@ -6,9 +6,9 @@ from decimal import Decimal
 from typing import Any
 
 from kn.interchange.model import CONTRACT_VERSION, FieldSpec, InterchangeContract
-from kn.review.model import digest
 from kn.supply.contract import STRUCTURAL_PREFIX, columns, supply_contract
 from kn.supply.store import SupplyRow
+from tests.sample_keys import sample_key
 from tests.supply.fixtures import PART, one_of_each
 
 FETCHED = "2026-12-01T09:30:00Z"
@@ -150,7 +150,7 @@ def part_delta(
     field = next(item for item in part["fields"] if item["field_id"] == "part.description_short")
     provenance = dict(field["provenance"])
     provenance["fetched_at"] = fetched_at
-    provenance["claim_key"] = digest({"delta": "part.description_short", "value": None})
+    provenance["claim_key"] = sample_key("claim", "delta")
     updated = {
         "change": "emptied",
         "field_id": field["field_id"],
@@ -237,9 +237,8 @@ def _absent(spec: FieldSpec, change: str, reason: str, table: str, owner: str) -
 
 def _provenance(spec: FieldSpec, table: str, owner: str, marker: object) -> dict[str, str]:
     return {
-        "claim_key": digest(
-            {"field": spec.field_id, "marker": marker, "owner": owner, "table": table}
-        ),
+        "claim_key": sample_key("claim", (spec.field_id, marker, owner, table)),
+        "producer_instance_id": PRODUCER,
         "fetched_at": FETCHED,
         "licence": LICENCE,
         "origin_uri": f"urn:kn:supply:{table}",

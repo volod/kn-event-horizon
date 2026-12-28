@@ -23,6 +23,7 @@ from kn.contracts.registry import marker_table
 from kn.contracts.sqlalchemy import metadata
 from kn.db.governance import record_installed
 from kn.domains.space.satcom import SATCOM_CONTRACT
+from tests.sample_keys import sample_text
 
 
 def test_contract_compilation_is_deterministic_and_matches_reviewed_digests(tmp_path: Path) -> None:
@@ -88,7 +89,7 @@ def test_strict_mapping_and_avro_round_trip_preserve_decimal_date_and_null() -> 
     assert mapping["properties"]["fact_date"]["type"] == "keyword"
     schema = fastavro.parse_schema(avro(contract, table))
     values = {field.name: None for field in table.fields}
-    values.update({field.name: "source" for field in table.fields if field.required})
+    values.update({field.name: sample_text(field) for field in table.fields if field.required})
     values.update(
         is_canonical=False,
         value_num=Decimal("0.704"),
@@ -98,10 +99,12 @@ def test_strict_mapping_and_avro_round_trip_preserve_decimal_date_and_null() -> 
         verification_status="quote_verified",
         information_character="manufacturer_operator_statement",
     )
+    # Avro stores a digest as its 32 bytes, as PostgreSQL does.
+    stored = {**values, "import_id": bytes.fromhex(values["import_id"])}
     buffer = io.BytesIO()
-    fastavro.schemaless_writer(buffer, schema, values)
+    fastavro.schemaless_writer(buffer, schema, stored)
     buffer.seek(0)
-    assert fastavro.schemaless_reader(buffer, schema) == values
+    assert fastavro.schemaless_reader(buffer, schema) == stored
     wire = {
         name: str(value) if isinstance(value, (Decimal, date)) else value
         for name, value in values.items()
@@ -111,6 +114,9 @@ def test_strict_mapping_and_avro_round_trip_preserve_decimal_date_and_null() -> 
         validate({**wire, "unknown": "must fail"}, json_schema(table))
     for other in contract.tables:
         fastavro.parse_schema(avro(contract, other))
+
+
+DIGEST = "a" * 64
 
 
 def _contracts() -> tuple:
@@ -145,7 +151,7 @@ def test_additive_release_evolution_preserves_records() -> None:
         connection.execute(
             model.tables["countries"].insert(),
             {
-                "import_id": "snapshot",
+                "import_id": DIGEST,
                 "country_iso2": "UA",
                 "name_uk": "\u0423\u043a\u0440\u0430\u0457\u043d\u0430",
                 "name_en": "Ukraine",

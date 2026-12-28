@@ -7,11 +7,12 @@ import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 
 from kn.contracts.registry import registered_contracts
-from kn.db.connection import engine_from_env
+from kn.db.connection import engine_from_env, read_transaction
 from kn.evidence.lineage import jsonable
 from kn.evidence.store import evidence_tables
 from kn.i18n import Translator
 from kn.identity.journal import Journal as IdentityJournal
+from kn.keys.typed import CANDIDATE_FORM, REVIEW_FORM
 from kn.review.authorization import TTY, authorize
 from kn.review.facts import applied, refresh
 from kn.review.journal import Journal
@@ -71,6 +72,14 @@ def orphan_report(
     )
 
 
+def _check_forms(item_id: str, selected: str | None) -> None:
+    """Refuse a key of another form before the database opens."""
+    REVIEW_FORM.check(item_id)
+    # An identity item offers KN IDs or its own event, so its choice is compared with the item.
+    if selected and not item_id.startswith("idreview-"):
+        CANDIDATE_FORM.check(selected)
+
+
 def operation(
     translator: Translator,
     data_dir: Path,
@@ -84,12 +93,14 @@ def operation(
     overrides: bool = False,
     query: str | None = None,
 ) -> dict[str, object]:
+    if item_id:
+        _check_forms(item_id, selected)
     contracts = registered_contracts()
     resolver = ContractResolver.registered(contracts)
     engine = engine_from_env()
     try:
         if action == "decide":
-            with engine.connect() as connection:
+            with read_transaction(engine) as connection:
                 choice = None
                 reviewed = None
                 if item_id:
@@ -128,11 +139,12 @@ def operation(
                 )
                 refresh(connection, identity, contracts)
             return {"action": "decided", "decision": event.model_dump(mode="json")}
-        with engine.begin() as connection:
-            if action == "replay":
+        if action == "replay":
+            with engine.begin() as connection:
                 report = reattach(connection, data_dir, resolver)
                 refresh(connection, IdentityJournal(data_dir), contracts)
                 return {"action": "replayed", "report": report}
+        with read_transaction(engine) as connection:
             if query is not None:
                 from kn.review.verification import inspect
 

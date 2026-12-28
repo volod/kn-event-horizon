@@ -1,4 +1,4 @@
-"""Version 2 of the logical fetch ledger and its published coverage."""
+"""Version 3 of the logical fetch ledger and its published coverage."""
 
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
@@ -12,7 +12,6 @@ from kn.archive.model import (
     BatchKey,
     ByteCount,
     CaptureOrder,
-    Digest,
     Document,
     Domain,
     Kind,
@@ -25,8 +24,9 @@ from kn.archive.model import (
     Status,
     capture_order,
 )
+from kn.keys.registry import Digest
 
-LEDGER_VERSION = 2
+LEDGER_VERSION = 3
 
 
 class CaptureScope(Document):

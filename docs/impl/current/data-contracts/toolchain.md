@@ -76,6 +76,8 @@ name; tests place each value at its declared scope and plant invalid types and m
 | `kn.relation` | `type`, `sourceClass`, `targetClass` references | table |
 | `kn.fieldId` | Stable field reference | field |
 | `kn.identity` | `strategy`, `externalKeys`, `sourceRecordKey`, `attributes`, `matchProfile`; optional `sourceVersionField` | table |
+| `kn.key` | `role`; `kinds` for content and operation keys and fetch references; optional `unlinked` reason and `repeats` ([roles](keys.md#declared-roles)) | field |
+| `kn.nestedKeys` | Array, possibly empty, of `path`, `role` and optional `kinds` for the keys inside a JSON column | field |
 | `kn.updatePolicy` | `mode`, `priorityCriteria`, `minimumSourceRank`, `minimumEvidenceClass`, `timeBasis`, `valueTolerance`, `freshnessSeconds`, `emptyValueHandling`; optional `highImpact` | field |
 | `kn.interchange` | `exposed`, `compatibility`; optional `aliases`, `counterpartMappingRefs` | contract, table, field |
 | `kn.units` | `originalUnit`, `normalizedUnit`, `quantityType`, `conversionRule` | field |
@@ -100,7 +102,9 @@ The field extensions `kn.foreignKey`, `kn.enum`, `kn.partialDate`, `kn.precision
 
 ## Compilation boundary
 
-Lint validates structure without resolving external definitions. Compilation additionally resolves
+Lint validates structure without resolving external definitions. It also requires an
+[identity role](keys.md#declared-roles) on every key, digest and identifier column of a storage
+contract. Compilation additionally resolves
 reference catalogs and emits the [supported artifacts](compiler.md#entry-points-and-artifacts),
 including PostGIS templates, Pydantic and dbt. Runtime ontology and policy behavior remains owned by
 its capability tasks. The shipped [development rebuild](rebuild.md) supplies the all-schema

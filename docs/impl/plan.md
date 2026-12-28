@@ -36,411 +36,165 @@ archive.
 
 ### Compact keys and digest display -- `compact-keys`
 
-#### reference-link-check
+#### refused-load-rebuild
 
-A document can link a missing file or heading by reference, and the link check does not notice.
-
-- Serves: `documentation-integrity` --
-  [Documentation and planning integrity](../design/spec.md#documentation-and-planning-integrity)
-- Agent status: CLEAR
-- Dependencies: [Record 0149](records/0149-documentation-integrity-record-index-check.md), discovered
-  work D-1. Observed: a document with `[x][ref]` and `[ref]: missing.md` passes
-  `make lint-doc-links`, and an inline link to the same file does not. `part-supply-model.md`,
-  `ingestion-engine.md` and the records index link project files by reference.
-- User-visible outcome: A reader can follow every project link in the documentation, in either form.
-- Scope boundary: Relative reference links and their definitions in the checked documents. External
-  links stay unchecked.
-- Data and artifact paths: `src/kn/quality/doc_links.py`, `src/kn/quality/record_index.py`,
-  `tests/quality/`.
-- Execution path: Add failing fixtures for a definition with a missing file, one with a missing
-  heading and a reference without a definition. Then resolve references in `doc_links.py` and let
-  `record_index.py` use the same rule for its rows.
-- Acceptance gates: Each fixture gives a finding with the document and line. Bracketed text that is
-  not a link, and text in fenced code or a code span, gives none. The current documentation passes, and
-  one module holds the reference rule. `make ci` passes.
-- Documentation target: [Development guide](../guide/development.md).
-
-#### rebuild-reader-deadlock
-
-An export or a review listing that runs while `kn db rebuild` starts can end either command with a
-database deadlock.
-
-- Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
-- Agent status: CLEAR
-- Dependencies: The integration database and
-  [record 0142](records/0142-data-contracts-rebuild-autovacuum-deadlock.md), discovered work D-1.
-  Observed: `read_snapshot` in `src/kn/interchange/export/query.py` reads `identity.objects` and
-  then the evidence tables in one transaction without a KN lock. A rebuild that starts between the
-  two reads holds the evidence tables and waits for `identity.objects`, and PostgreSQL reports
-  `DeadlockDetected`. No data is lost: a cancelled rebuild restores the previous schemas.
-- User-visible outcome: A rebuild waits for a running export, listing or verification, and both
-  finish.
-- Scope boundary: The KN commands that read several tables in one transaction. A reader must not
-  block other readers, writers or source runs, and an export stays read-only. SQL sessions outside
-  KN are out of scope.
-- Data and artifact paths: `src/kn/db/`, `src/kn/interchange/export/`, `src/kn/review/`,
-  `tests/integration/test_rebuild_locks.py`.
-- Execution path: List the commands that read several tables without a lock. Add each as a failing
-  session to `test_a_rebuild_waits_for_a_running_session_and_both_finish`. Then let them share a lock
-  that the rebuild takes exclusively before it locks tables.
-- Acceptance gates: Each listed command and a rebuild both finish, and each case deadlocks before the
-  fix. Two readers, and a reader with a source run, do not wait for each other. `make ci-task` passes.
-- Documentation target: [Development rebuild](current/data-contracts/rebuild.md).
-
-#### batch-reference-check-cost
-
-Loading a large batch gets slower with every record, and a long session can check references by
-scanning whole tables outside the identity schema.
-
-- Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
-- Agent status: CLEAR
-- Dependencies: The integration database and
-  [record 0136](records/0136-object-identity-identity-reference-check-scale.md), findings D-1 and D-2.
-  Observed:
-  - `load_records` in `src/kn/engine/loader.py` tracks every record of a batch in one transaction.
-    PostgreSQL keeps the fired foreign key events of that transaction, and the reference check of
-    each write walks all of them. The median check took 1.5 ms near submit 500 and 2.7 ms near submit
-    2,000 of one transaction, and 21 ms after an uncommitted load of 50,000 objects.
-  - Foreign keys outside the `identity` schema are checked at commit with plans cached for the
-    session. A plan made while the referenced table filled one page scans the table after it has
-    grown: a two-table reproduction read 40,012 rows for one check.
-
-  Impact: the time of a batch grows faster than its size, and evidence, review and supply writes can
-  read a whole table for one reference.
-- User-visible outcome: The cost of each record in a batch stays flat as the batch grows, and no
-  reference check scans a table that grows with the registry.
-- Scope boundary: Reference checks of batch loads, and of writes to the other KN schemas. A batch
-  stays atomic, and every reference is still checked before its transaction commits. Key types change
-  in `compact-key-adoption`.
-- Data and artifact paths: `src/kn/engine/`, `src/kn/identity/`, `src/kn/evidence/`, `src/kn/db/`,
-  `tests/integration/`, and the task record.
-- Execution path: Add a failing regression that measures the event queue
-  (`pg_backend_memory_contexts`, `AfterTriggerEvents`) between the writes of one batch, and one that
-  counts the scans of an evidence, a review and a supply commit after their tables grew under cached
-  plans. Then fix each cause.
-- Acceptance gates: Between the writes of one batch the event queue does not grow with the records
-  already written. The commit of an evidence, a review and a supply write starts no sequential scan
-  of a grown referenced table. Both regressions fail without the fix. A dangling reference refuses
-  the whole batch, and two rebuilds give identical rows. `make ci` and `make ci-local` pass.
-- Documentation target: [Object identity](current/object-identity.md) and
-  [Ingestion engine](current/ingestion-engine.md).
-
-#### lifecycle-replay-scale
-
-Replay slows down with the square of a merge chain, and of the links that one source record has had,
-and the scale test of replay has neither history.
-
-- Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
-- Agent status: CLEAR
-- Dependencies: [Record 0145](records/0145-object-identity-replay-scale-variance.md), discovered
-  work D-1, and the counters in `tests/identity/work_counter.py`. Observed on `replay`:
-  - A chain in which each object merges into the next takes 0.17 s for 400 objects and 2.74 s for
-    1,600. `State.redirect` rewrites the redirect of every earlier object at each merge.
-  - Unlinking and relinking one record takes 0.010 s for 400 rounds and 0.124 s for 1,600.
-    `State.links` reads every closed link of the record to find the active one.
-  - Merging every object into one survivor stays linear.
-
-  Impact: each command that reads the journal afresh pays this. Every step needs a review decision,
-  so today's histories are short.
-- User-visible outcome: Replay time follows the length of the history whatever its merges and
-  relinks.
-- Scope boundary: Replay and projection of merge chains and of repeated links of one record.
-  Redirects still resolve in one step, and as-of lookups, rows and event content do not change.
-- Data and artifact paths: `src/kn/identity/state.py`, `src/kn/identity/transitions.py`,
-  `tests/identity/test_replay_scale.py`, and the task record.
-- Execution path: Add both histories to the scale test as failing cases. Keep the active link of a
-  record in an index. Then avoid the rewrite of all earlier redirects at each merge, or record the
-  longest chain that KN supports with its cost as a known limitation.
-- Acceptance gates: The relink history stays below the existing limit in each phase and fails without
-  the fix. The merge chain does too, or its limitation names a measured bound. Identity rows of
-  every existing fixture are identical before and after. `make ci` and `make ci-local` pass.
-- Documentation target: [Object identity](current/object-identity.md).
-
-#### unused-serial-test-lock
-
-Every test of a parallel database run takes a lock for `serial` tests, but no test carries that marker,
-so the mechanism costs time and nothing would notice if it broke.
-
-- Serves: `runtime-platform` -- [Runtime platform](../design/spec.md#runtime-platform)
-- Agent status: CLEAR
-- Dependencies: [Record 0145](records/0145-object-identity-replay-scale-variance.md), discovered
-  work D-2. Observed: the scale tests count work instead of time, and `grep -rn "mark.serial" tests`
-  finds nothing. `tests/parallel_runs.py` still orders such tests last and takes and releases an
-  advisory lock around each test.
-- User-visible outcome: The test harness holds only mechanisms that a test uses and checks.
-- Scope boundary: The `serial` marker, its ordering and its lock. Worker counts, databases per
-  process and the memory pause stay unchanged.
-- Data and artifact paths: `tests/parallel_runs.py`, `tests/conftest.py`,
-  `docs/guide/development.md` and `docs/impl/current/runtime-platform.md`.
-- Execution path: Search for a test that still needs to run alone. If there is none, remove the
-  marker, the lock and their documentation. Otherwise mark that test and add a check that it runs
-  alone.
-- Acceptance gates: No code or documentation names an unused marker, or a check fails when a
-  `serial` test overlaps another. `make ci-local` passes in parallel with the same test counts.
-- Documentation target: [Runtime platform](current/runtime-platform.md).
-
-#### utc-database-sessions
-
-A stored time near either end of the calendar cannot be read in a database session whose time zone is
-not UTC, and KN does not choose the zone of its sessions.
-
-- Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
-- Agent status: CLEAR
-- Dependencies: The integration database and
-  [record 0148](records/0148-data-contracts-out-of-range-source-instants.md), discovered work D-1.
-  Observed: `engine_from_env` in `src/kn/db/connection.py` sets no time zone, so a session takes the
-  zone of the server or of `PGTZ`. psycopg converts a loaded time to that zone. It raises `DataError`
-  for `9999-12-31T23:59:59.999999Z` in `Europe/Kyiv` and for `0001-01-01T00:00:00Z` in
-  `America/New_York`. Every input accepts both values. The Compose server uses UTC, so its reads work.
-- User-visible outcome: Every accepted time can be read back, whatever zone the server or the
-  environment of the command sets.
-- Scope boundary: The sessions that KN opens. Stored values, accepted input and SQL sessions outside
-  KN stay unchanged.
-- Data and artifact paths: `src/kn/db/connection.py`, `tests/integration/`.
-- Execution path: Add a failing case that reads both ends of the calendar through `engine_from_env`
-  with `PGTZ` set to each of the two zones. Then set the session zone where KN opens the connection.
-- Acceptance gates: The case fails without the fix and passes for both zones. A search for
-  `create_engine` in `src/kn/` finds no connection that skips the setting. `make ci-task` passes.
-- Documentation target: [Data contracts](current/data-contracts.md).
-
-#### row-timestamp-precision
-
-A source package or a generated row model silently drops the digits of a timestamp below a
-microsecond, while the JSON Schema of the same field refuses them.
-
-- Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
-- Agent status: CLEAR
-- Dependencies: [Record 0148](records/0148-data-contracts-out-of-range-source-instants.md), discovered
-  work D-2. Observed: `cell` in `src/kn/engine/packages/cells.py` and the JSON mode of a generated
-  Pydantic model read `2026-01-01T00:00:00.1234567Z` as `.123456`. `TIMESTAMP_PATTERN` in
-  `src/kn/contracts/field_exports.py` refuses the value. No registered package dataset has a
-  timestamp column yet, so no stored row is affected.
-- User-visible outcome: A timestamp that KN cannot store exactly is refused, not shortened.
-- Scope boundary: Timestamp cells of source packages and the generated row models. Accepted timestamps
-  and their stored form stay unchanged.
-- Data and artifact paths: `src/kn/engine/packages/cells.py`, `src/kn/contracts/`, `generated/`,
-  `tests/`.
-- Execution path: Add the value as a failing case for a cell and for a model in JSON mode. Then apply
-  the digit limit of `src/kn/contracts/field_exports.py` to both.
-- Acceptance gates: Both refuse a seventh fraction digit with their normal error and accept six. The
-  cell, the model and the JSON Schema agree on each case of `tests/contracts/test_type_mapping.py`.
-  `make contract-check` and `make ci-task` pass.
-- Documentation target: [Data contracts](current/data-contracts.md).
-
-#### compact-key-contract
-
-Every content-derived key is 64 characters of text that does not show its kind. Modules validate it
-with at least 15 separate patterns. Keys are derived from whatever columns a record has, so a new or
-renamed column changes them. Foreign keys compare these wide text values.
-
-- Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
-- Agent status: CLEAR
-- Execution stage: MODEL
-- Dependencies: The published kn-ontology `v3.1.0`, which book-ocr `v3.1.0` and KN's development
-  dependency already pin. [Record 0126](records/0126-adhoc-book-ocr-v3-1-repin.md) checked its
-  `archive` recipe type with KN archive IDs, and its registry with KN kinds over the book-ocr
-  manifest. The [identifier design](../design/identifiers.md) and
-  [record 0124](records/0124-adhoc-compact-key-study.md). Use ODCS-native physical types and string
-  formats where they suffice. A new KN extension family needs a specification amendment first.
-- User-visible outcome: Contracts and the compiler state identity explicitly:
-  - Every key, digest and identifier column declares one role from the identifier design: content
-    key, operation key, opaque ID, archive identity, version digest, integrity digest, hash link,
-    journal event identity, logical or source-native ID.
-  - Every content key has a registered KN kind with an explicit recipe of `kn.fieldId` values and a
-    layout.
-  - The compiler generates the storage profile: `uuid`, `bytea` of 32, JSON Schema patterns, a named
-    Avro `fixed` of 16, Pydantic key types and Elasticsearch `keyword`.
-  - It also generates the definite kind, version and variant checks, a non-deferrable unique
-    constraint for `ON CONFLICT`, and a foreign key for each reference within one contract unless a
-    recorded reason exempts it.
-- Scope boundary: kn-ontology `v3.1.0` as a runtime dependency, KN's registry extension with
-  field-to-member mappings, role declarations on the registered contracts, compiler support, and
-  kn-ontology's types in place of the parallel 64-hex patterns. The extension composes over
-  book-ocr's kinds, read from a reviewed copy of its published `registry/key-registry.json` in KN's
-  resources by the pinned digest, because the runtime never imports book-ocr and a package carries
-  only the digest. The book import then derives every document, part and publication key it
-  verifies, in place of the key patterns in `src/kn/books/contract.py`. Patterns come from
-  kn-ontology's `key_pattern` over KN's merged registry. Also the staged-fetch kind, the `archive`
-  recipe type for archive IDs in key input, and typed association tables or declared nested
-  references for keys now held in free JSON. KN calls kn-ontology's key module and does not
-  reimplement it. Existing inventoried derivations stay as explicit transitional allowances.
-  Physical types and producers change in `compact-key-adoption`. Source-native IDs, including
-  qualified book-ocr IDs and `urn:sha256:` origins, archive layout and book-ocr pins are out of
-  scope.
-- Data and artifact paths: `pyproject.toml`, `uv.lock`, `src/kn/`, `src/kn/contracts/`,
-  `src/kn/contracts/resources/`, `contracts/`, `generated/contracts/`, `tests/contracts/`,
-  `tests/books/`.
-- Execution path: Classify every column in the record's contract scan and write each KN recipe. Add
-  failing compiler fixtures for each role, each generated check with its null case, each foreign
-  key, and a planted new column that must not change a key. Add a book package whose document key
-  does not derive from its text, and an archive fetch ID in upper case. Then route every content-key
-  derivation and 64-hex check through kn-ontology.
-- Acceptance gates: The dependency set resolves to one kn-ontology, and the vendored book-ocr
-  manifest has the digest that `KEY_REGISTRY_SHA256` pins. The book package with the underivable key
-  is refused before staging, and the fixture package still imports. The upper-case fetch ID is
-  refused by its recipe's `archive` type. kn-ontology validates KN's registry extension, and
-  every `kn.fieldId` binding is complete and unique. A generated check refuses a non-RFC variant
-  whose version extraction is null, and an optional key column accepts NULL. A new descriptive
-  column leaves every key unchanged. Lint names any column without a role or kind, any reference
-  without a foreign key or a recorded reason, and any key derivation that is neither in kn-ontology
-  nor an inventoried transitional allowance. `kn contract compile --check` and `make ci` pass.
-- Documentation target: [Data contracts](current/data-contracts.md).
-
-#### compact-key-adoption
-
-Registered tables still store 64-character keys and UUIDs as text, so every key index and
-reference is two to four times wider than needed, and a misplaced reference goes unnoticed.
-
-- Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
-- Agent status: CLEAR
-- Requires: `compact-key-contract`
-- Dependencies: [Record 0124](records/0124-adhoc-compact-key-study.md) and the key-independent
-  outcomes of [record 0146](records/0146-data-interchange-interchange-key-independent-order.md). KN
-  has no release and no data to keep, so the switch replaces the 64-hex forms and leaves no reader
-  of them.
-- User-visible outcome: Every registered schema stores keys as native `uuid` and digests as 32
-  bytes, with the generated checks and foreign keys. Exports and commands use text forms. Journals,
-  ledgers, interchange packages and archived book packages written with the new keys replay to
-  identical rows and decisions.
-- Scope boundary: The switch covers these parts:
-  - registered contracts with their producers and consumers;
-  - `kn.interchange` 0.1.0, changed in place, with claim provenance as a reference to the
-    producer instance, key and record version;
-  - the key of a KN source kind in place of the 16-digit checksum in the book scheme namespace;
-  - staged book fetch references;
-  - the fetch ledger's binary key columns, in place of its text columns;
-  - review and identity command input;
-  - removal of every transitional derivation allowance and every 64-hex key pattern.
-
-  A crosswalk, a migration tool and any reader of the 64-hex forms are out of scope, as the
-  [identifier design](../design/identifiers.md#durable-inputs) states.
-  Integrity digests, hash links, journal event identities, archive files and pinned contract digests
-  keep their values. KN IDs and archive record and fetch IDs keep their values. No internal
-  serials.
-- Data and artifact paths: `src/kn/evidence/`, `src/kn/supply/`, `src/kn/identity/`,
-  `src/kn/review/`, `src/kn/interchange/`, `src/kn/books/`, `src/kn/archive/`, `src/kn/domains/`,
-  `src/kn/contracts/resources/`, `generated/`, `interchange/`, `tests/`,
-  `$DATA_DIR/compact-keys/<run-id>/`.
-- Execution path: First add failing regressions that write and replay with the new keys:
-  - a decision journal and an exchange ledger;
-  - an interchange package, with a claim from another producer;
-  - an archived book package with its proposals and relation review items;
-  - a withdrawn claim kept without full content.
-
-  Add a journal, a ledger and command input that hold a 64-hex key, a reference of the wrong kind
-  that the database refuses, and a review whose target text changed. Switch contracts and producers
-  together, and rewrite the fixtures. Rebuild the development database twice from the fixture inputs.
-  Measure heap and index bytes of keyed tables before and after on the same fixture load.
-- Acceptance gates: All of these hold:
-  - Two rebuilds give identical keys, rows and decisions.
-  - A 64-hex key in a journal, ledger, package or command is refused with a named error, and no code
-    path reads, maps or translates one.
-  - A claim key from another producer round-trips as that producer's reference and is never replaced
-    by a local key.
-  - Archive-only and ledger-backed replay agree.
-  - Claims, selections, winners, conflicts, supersession paths, review outcomes, lineage, identity
-    assignments and exchange bindings match the reviewed key-independent baseline.
-  - The changed-target review turns stale.
-  - The database refuses different content under one key, a key of the wrong kind, and a dangling
-    reference that a foreign key covers.
-  - The record lists key index bytes before and after.
-  - `make ci` and `make ci-release` pass.
-- Documentation target: [Data contracts](current/data-contracts.md),
-  [Evidence model](current/evidence-model.md), [Object identity](current/object-identity.md),
-  [Data interchange](current/data-interchange.md) and [Book sources](current/book-sources.md).
-
-#### substitute-relation-grouping
-
-A part with several substitutes exports at most one of them, so a package or a second KN instance
-misses declared alternatives.
+A package that is refused while it loads stays in the archive and stops every later rebuild.
 
 - Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
 - Agent status: CLEAR
-- Dependencies: [Record 0146](records/0146-data-interchange-interchange-key-independent-order.md),
-  discovered work D-1. Observed: `_grouped` in `src/kn/interchange/export/observations.py` groups
-  relation claims by subject, class and condition set. For two substitutes without conditions the later
-  one replaces the earlier, and two of one time are both left out as disputed. Import gives each target
-  its own record.
-- User-visible outcome: Every declared substitute of a part is exported with its own kind and declarer.
-- Scope boundary: How the export groups relation claims. Observations keep their grouping. The choice
-  between statements of one relation keeps the rules of `src/kn/interchange/export/ties.py`, and no
-  record ID or key decides a value.
-- Data and artifact paths: `src/kn/interchange/export/`, `tests/interchange/`,
-  `tests/integration/test_interchange_observation_export.py`.
-- Execution path: Add failing fixtures with two substitutes of one part, at one time and at different
-  times. Then group the claims of a relation by the target that their source record states.
-- Acceptance gates: Both substitutes are exported and return after import into an empty rebuild. Two
-  targets that one record states at one time stay a reported conflict. The result is the same under
-  every scheme of `tests/key_schemes.py`. `make ci` passes.
+- Dependencies: [Record 0166](records/0166-data-interchange-unknown-package-subject.md), discovered
+  work D-6. Observed: an import whose object needs an identity review, one whose KN ID has another
+  class here, and one whose merge has no shared identifier are refused with an `InterchangeError`
+  after the archive holds the package. Each rebuild then stops with the same error.
+  [Record 0167](records/0167-data-interchange-foreign-identity-attributes.md), discovered work D-3.
+  Observed: a package with two parts of one manufacturer and one part number stops with
+  `ValueError: link the record or its parent record before tracking its changes`. The archive holds the
+  package, and the journal holds a review that nothing can decide.
+- User-visible outcome: Every refused package leaves nothing behind, whatever the reason.
+- Scope boundary: Refusals of `kn interchange import` that follow from the package and the journal.
+  A failure of the database or an interruption keeps the package, because a repeated import
+  completes it. The match rules do not change.
+- Data and artifact paths: `src/kn/interchange/`, `src/kn/identity/matching/`, `tests/interchange/`,
+  `tests/integration/test_package_subjects.py`.
+- Execution path: Add a failing import and rebuild for each reason. Then resolve the identities and
+  the lifecycle of the package against the journal before the archive is written, and define what a
+  rebuild does with a package that an earlier version left.
+- Acceptance gates: For each reason the archive and the journal stay as they were, and a rebuild
+  after the refusal succeeds. Two objects of one package that match each other are refused with an
+  `InterchangeError` in the same way. A rebuild with a package that an earlier version left
+  completes and reports the package. An accepted package gives the same journal as before. `make ci`
+  passes.
 - Documentation target: [Data interchange](current/data-interchange.md).
 
-#### emptied-observation-conditions
+#### imported-object-merges
 
-A stock or price reading that a source later empties stays current in the KN instance that imports the
-packages.
+A package that merges two objects which are distinct in the receiving instance can never be imported.
 
 - Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
 - Agent status: CLEAR
-- Dependencies: [Record 0146](records/0146-data-interchange-interchange-key-independent-order.md),
-  discovered work D-2. Observed: the contract allows conditions only beside a value, and
-  `record_source` in `src/kn/interchange/import_identity.py` builds the record key from them. The
-  export therefore leaves out and reports an observation with conditions that has only emptied
-  fields or missing reasons.
-- User-visible outcome: A package that empties a conditioned observation clears that reading on import,
-  and no other.
-- Scope boundary: The conditions of emptied fields and missing reasons in `kn.interchange` 0.1.0,
-  changed in place, with its schema, export and import. Fields that are not stated keep their form.
-- Data and artifact paths: `interchange/`, `src/kn/interchange/`, `tests/interchange/`.
-- Execution path: Add a failing import of a full package and a delta that empties one of two
-  conditioned stock readings. Then carry the conditions on the field without a value, and remove the
-  loss.
-- Acceptance gates: The delta empties the matching reading and leaves the other current, in either
-  import order. Export and import round-trip the emptied reading. `make ci` passes.
+- Dependencies: [Record 0166](records/0166-data-interchange-unknown-package-subject.md), discovered
+  work D-7. Observed: the import needs an authoritative identifier that both objects hold, but the
+  registry refuses one identifier for two objects. A producer that merged two organizations exports
+  both with the shared identifier. The import into an instance with both stops with
+  `the package identity needs review`, and without stated fields with
+  `a merge needs a shared authoritative identifier`. A package of the same producer into an empty
+  instance fails too.
+- User-visible outcome: An instance that receives a merge of a producer has one object with the
+  claims of both.
+- Scope boundary: The lifecycle state `merged` in package import, for every producer. Split import
+  stays refused. A merge without a shared identifier in the package stays refused.
+- Data and artifact paths: `src/kn/interchange/import_identity.py`,
+  `src/kn/interchange/import_load.py`, `src/kn/identity/transitions.py`, `tests/interchange/`,
+  `tests/integration/`.
+- Execution path: Add failing imports of an exported merge into an empty instance and into one with
+  both objects, for both kinds of producer. Then take the proof from the package, and load the
+  shared identifier once.
+- Acceptance gates: Each import gives one active object with the claims of both, and the KN IDs of
+  the same producer stay. A repeated import adds nothing, and a rebuild gives the same objects and
+  claims. A survivor that the same package retires is merged first. `make ci` passes.
 - Documentation target: [Data interchange](current/data-interchange.md).
 
-#### interchange-import-validity
+#### own-package-known-objects
 
-A value with a limited validity becomes valid without limit when another KN instance imports it.
+An instance cannot import its own package when another source brought the objects in it.
 
 - Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
 - Agent status: CLEAR
-- Dependencies: [Record 0146](records/0146-data-interchange-interchange-key-independent-order.md),
-  discovered work D-3. Observed: `field_statement` in `src/kn/interchange/import_values.py` passes no
-  `valid_from` or `valid_to` to the statement, although the contract carries both and the statement
-  accepts them.
-- User-visible outcome: An imported claim has the validity interval that the package states.
-- Scope boundary: Validity of fields in package import, including the version of a field whose interval
-  alone changes. The contract does not change.
-- Data and artifact paths: `src/kn/interchange/`, `tests/interchange/`,
-  `tests/integration/test_interchange_import.py`.
-- Execution path: Add a failing import of a field with an interval and with an open end. Then pass the
-  interval to the statement and include it in the field version and in the tie check of `src/kn/interchange/import_order.py`.
-- Acceptance gates: Export, import and export again give the same interval, with an open end as JSON
-  null. A package that changes only the interval gives a new current version, and a repeated import adds
-  nothing. `make ci` passes.
+- Dependencies: [Record 0166](records/0166-data-interchange-unknown-package-subject.md), discovered
+  work D-8. Observed: an offer arrives from another producer and gets a local KN ID. A package of
+  this instance that lists the offer under that ID with a stated field is refused with
+  `the package identity needs review`. The same package without a field is imported.
+- User-visible outcome: An instance imports its own export, and every object keeps its KN ID.
+- Scope boundary: Listed objects of the same producer that this instance knows from another source.
+  Objects of other producers and the match rules do not change.
+- Data and artifact paths: `src/kn/interchange/import_identity.py`, `tests/integration/test_package_subjects.py`.
+- Execution path: Add failing imports of an own export with and without authoritative identifiers.
+  Then link the record of the package object to the object with its KN ID before the identities
+  resolve, and settle the issuer of an identifier that another source registered.
+- Acceptance gates: A full export of an instance with objects of two sources imports into the same
+  instance without a new object. A repeated import adds nothing, and a rebuild gives the same
+  objects and claims. A KN ID of another class is still refused. `make ci` passes.
 - Documentation target: [Data interchange](current/data-interchange.md).
 
-#### price-break-without-price
+#### import-producer-in-rebuild
 
-An InvenTree plan can create a price break without its price when the audience may not receive the
-price.
+A rebuild changes the rights and the keys of claims that were imported with `--producer`.
 
-- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
+- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
 - Agent status: CLEAR
-- Dependencies: [Record 0146](records/0146-data-interchange-interchange-key-independent-order.md),
-  discovered work D-4. Observed: with `price.unit_price` restricted and the other fields permitted,
-  `build_plan` creates a `supplier_price_break` from currency and quantity and counts one excluded
-  reading.
-- User-visible outcome: A price break is planned only with its price. Otherwise the plan reports it as
-  blocked and names the missing field.
-- Scope boundary: Creation of price breaks in the InvenTree plan. An update of a bound price break
-  still sends only the changed fields.
-- Data and artifact paths: `src/kn/interchange/inventree/export/`, `tests/interchange/inventree/`.
-- Execution path: Add failing plans with a restricted price, an emptied price and a missing quantity.
-  Then block the creation when a field that InvenTree requires is absent.
-- Acceptance gates: Each plan has a blocked entry and no create for the price break, and no supplier
-  part is created only for it. A complete price break is planned as before. `make ci` passes.
-- Documentation target: [InvenTree exchange](current/inventree-exchange.md).
+- Dependencies: [Record 0166](records/0166-data-interchange-unknown-package-subject.md), discovered
+  work D-9. Observed: `kn interchange import --producer other-host` of a package of `other-host`
+  keeps the licence `CC0-1.0`. A rebuild with `KN_INSTANCE_ID=local` reads the package as one of
+  another producer: the four claims get the rights `owner_private` and other keys, and the facts
+  change with them.
+  [Record 0167](records/0167-data-interchange-foreign-identity-attributes.md), discovered work D-4.
+  Observed: an own package whose field names an object of this instance that it does not list imports.
+  After a change of `KN_INSTANCE_ID` the rebuild stops with
+  `name an object of this package or of an earlier import`.
+- User-visible outcome: A rebuild gives the claims of each import, whatever instance ID the
+  environment has.
+- Scope boundary: The local producer of an import and of its replay. The command line and the
+  package format do not change.
+- Data and artifact paths: `src/kn/interchange/importer.py`, `src/kn/interchange/import_model.py`, `tests/integration/test_package_subjects.py`.
+- Execution path: Add a failing rebuild after an import with the flag, and one after a change of
+  `KN_INSTANCE_ID`. Then keep with the import whether its producer was the local one, and read that
+  in the replay. Define the result for earlier imports, which did not keep it.
+- Acceptance gates: The claims, facts and journal are the same after a rebuild in both cases, also for
+  an own package whose field names an object that it does not list. An
+  earlier import rebuilds as before. `make ci` passes.
+- Documentation target: [Data interchange](current/data-interchange.md).
+
+#### shared-identifier-issuers
+
+An instance cannot import an organization of another producer when it knows the same LEI from a
+different source.
+
+- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
+- Agent status: CLEAR
+- Dependencies: [Record 0167](records/0167-data-interchange-foreign-identity-attributes.md), discovered
+  work D-2. Observed: two producers each export an organization with one LEI. The second import is
+  refused with `the package identity needs review`. `identity_observation` in
+  `src/kn/interchange/import_identity.py` takes the producer of the package as the issuer of the
+  identifier, and the registry refuses one identifier with two issuers.
+- User-visible outcome: Two sources that state one authoritative identifier give one object.
+- Scope boundary: The issuer of an authoritative identifier in package import. An identifier whose
+  namespace is private to its producer never links objects of two producers. The match profiles do not
+  change.
+- Data and artifact paths: `src/kn/interchange/import_identity.py`, `src/kn/identity/matching/`,
+  `tests/interchange/`, `tests/integration/test_foreign_identities.py`.
+- Execution path: Add a failing import of one LEI from two producers, and from a local source and a
+  producer. Then define which namespaces have an issuer of their own, and define the result for
+  identifiers that the journal already holds with a producer as the issuer.
+- Acceptance gates: In each order of arrival the organization and its parts get one KN ID. Equal
+  values in a private namespace of two producers stay two objects. A repeated import adds nothing, and
+  a rebuild, also of an earlier journal, gives the same objects and claims. `make ci` passes.
+- Documentation target: [Data interchange](current/data-interchange.md).
+
+#### package-identity-decisions
+
+A package with a part that matches a local one is refused, and a person has no way to confirm the
+match.
+
+- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
+- Agent status: CLEAR
+- Requires: `refused-load-rebuild`
+- Dependencies: [Record 0167](records/0167-data-interchange-foreign-identity-attributes.md), discovered
+  work D-1. Observed: a local part exists, and a package of another producer brings the same part. The
+  supplied profiles are uncalibrated, so the match needs a review and the import is refused with
+  `the package identity needs review`. The refusal records no review item, and `kn identity` has no
+  command that links a source record to an object.
+- User-visible outcome: A person confirms or rejects the match once, and the package then imports.
+- Scope boundary: Identity reviews of package import. The match profiles, their thresholds and the
+  package format do not change. No match is accepted without a person.
+- Data and artifact paths: `src/kn/interchange/`, `src/kn/review/`, `tests/interchange/`,
+  `tests/integration/test_foreign_identities.py`.
+- Execution path: Add a failing import, decision and repeated import with the supplied profiles. Then
+  offer the candidates of the refused package for a decision, as the InvenTree read import does,
+  without leaving a package that stops a rebuild.
+- Acceptance gates: With the supplied profiles, an accepted match gives the part one KN ID and a
+  rejected one gives it a new KN ID. A repeated import adds nothing, and a rebuild gives the same
+  objects and claims. Before the decision a rebuild succeeds. `make ci` passes.
+- Documentation target: [Data interchange](current/data-interchange.md).
 
 #### compact-keys-implementation-audit
 
@@ -449,11 +203,8 @@ leaves.
 
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
-- Requires: `substitute-relation-grouping`, `emptied-observation-conditions`,
-  `interchange-import-validity`, `price-break-without-price`, `utc-database-sessions`,
-  `row-timestamp-precision`,
-  `reference-link-check`, `rebuild-reader-deadlock`, `batch-reference-check-cost`, `lifecycle-replay-scale`,
-  `unused-serial-test-lock`, `compact-key-adoption`
+- Requires: `refused-load-rebuild`, `imported-object-merges`, `own-package-known-objects`,
+  `import-producer-in-rebuild`, `shared-identifier-issuers`, `package-identity-decisions`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Key and digest roles are verified end to end, and every finding has a
@@ -769,7 +520,7 @@ Bearer token.
 
 - Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
 - Agent status: CLEAR
-- Dependencies: The [framework decision](records/0085-adhoc-scraping-framework-evaluation.md) and
+- Dependencies: The [acquisition design](current/ingestion-engine.md#acquisition-design) and
   the shipped [HTTP acquisition](current/ingestion-engine.md#http-acquisition) controls.
 - User-visible outcome: A crawler configuration declares an auth profile: `bearer`, `api_key` in
   a named header or query parameter, or `oauth2_client_credentials` with an allowlisted token
@@ -796,7 +547,7 @@ disables cookies.
 - Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
 - Agent status: CLEAR
 - Requires: `source-auth-profiles`
-- Dependencies: The [framework decision](records/0085-adhoc-scraping-framework-evaluation.md) and
+- Dependencies: The [acquisition design](current/ingestion-engine.md#acquisition-design) and
   the [source safety rules](../design/spec.md#source-safety-and-data-rights) on login.
 - User-visible outcome: A crawler configuration declares a `form_login` profile, or a
   `session_import` profile for logins that need JavaScript, MFA, or single sign-on. Configuration
@@ -902,8 +653,8 @@ organization instead of minting a second one, or every part it sells becomes a s
 
 - Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
 - Agent status: CLEAR
-- Dependencies: Finding SMA-08 of the [supply model
-  audit](records/0087-part-supply-model-part-supply-model-implementation-audit.md), the
+- Dependencies: The
+  [manufacturer matching limitation](current/part-supply-model.md#known-limitations) (SMA-08), the
   organization match profile, and the manufacturer names that matrix channels map to
   `part.manufacturer` and `organization.alias`.
 - User-visible outcome: A manufacturer name that equals a known organization's legal name up to
@@ -1625,7 +1376,7 @@ Dashboards must deploy reproducibly from one definition in both locales.
 - Dependencies: The read-only [lineage view](current/object-identity.md#lineage-lookup), which
   counts withheld rows for operators; this view must leave no restricted value, locator or count.
   A fact version's outcome, deciding criterion and runner-up describe the version when it opened
-  ([finding EMA-06](records/0053-evidence-model-evidence-model-implementation-audit.md#findings)).
+  ([fact history limitation](current/evidence-model.md#known-limitations), EMA-06).
   Competing values come from the claims current at the as-of time, read through the version's
   selection outcomes without claims superseded by then.
 - User-visible outcome: An analyst can open "Why this fact?" on a selected value and see why
@@ -2181,9 +1932,9 @@ owner. The channels and fields come from the
 [onboarding workflow](../guide/source-onboarding.md) and the
 [source safety rules](../design/spec.md#source-safety-and-data-rights). The owner supplies what an
 agent cannot: accounts, terms accepted at sign-up, pages the agent's network cannot reach, and
-judgment on sample output. All crawlers share the engine's single acquisition path. A
-[framework evaluation](records/0085-adhoc-scraping-framework-evaluation.md) chose `parsel`
-selectors on that path over embedding Scrapy or Crawlee.
+judgment on sample output. All crawlers share the
+[acquisition path](current/ingestion-engine.md#acquisition-design), with standalone `parsel`
+selectors for HTML.
 
 #### provide-supply-source-access
 
@@ -3486,6 +3237,29 @@ checks.
   reopen it.
 - Documentation target: [Data contracts](current/data-contracts.md) and the task record.
 
+#### model-baseline-coverage
+
+The baseline checkpoint can only verify when every registered model already has fixtures and checks.
+
+- Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
+- Agent status: CLEAR
+- Execution stage: MODEL
+- Requires: `compact-keys-implementation-audit`
+- Dependencies: The [registered-subset check](current/data-contracts/model-baseline.md) and the
+  registered core contracts. Models that later groups register add their fixtures in those groups.
+- User-visible outcome: `make model-baseline` covers the exchange file journal and reports a key, trait,
+  field ID or permission that two owners define differently.
+- Scope boundary: The missing core fixtures and the checks that compare owners. Exclude the domain
+  models of unfinished groups, the shared-database backfill and the checkpoint itself.
+- Data and artifact paths: `tests/integration/test_model_baseline.py`, its fixtures, and
+  `$DATA_DIR/model-baseline/<run-id>/`.
+- Execution path: Add the exchange journal to the fixture replay, compare common traits, field IDs,
+  references and permissions over the whole registry, and run `make model-baseline`.
+- Acceptance gates: The check fails for a registered owner without a fixture, for a planted trait or
+  field ID conflict, for a reference with another key form, and for a missing permission. The exchange
+  journal round trip is identical in two rebuilds. `make ci` and `make ci-local` pass.
+- Documentation target: [Registered model baseline](current/data-contracts/model-baseline.md).
+
 #### development-model-baseline
 
 Release evaluation needs one integrated rebuild and backfill across the complete registry.
@@ -3493,7 +3267,7 @@ Release evaluation needs one integrated rebuild and backfill across the complete
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
 - Execution stage: MODEL
-- Requires: `internal-surrogate-evaluation`, `compact-keys-implementation-audit`,
+- Requires: `model-baseline-coverage`, `internal-surrogate-evaluation`, `compact-keys-implementation-audit`,
   `space-elt-implementation-audit`, `gdelt-elt-implementation-audit`,
   `microelectronics-elt-implementation-audit`, `roboai-elt-implementation-audit`,
   `distedge-elt-implementation-audit`, `supplier-inquiries-implementation-audit`
@@ -3503,8 +3277,8 @@ Release evaluation needs one integrated rebuild and backfill across the complete
 - Dependencies: The [contract workflow](../guide/schema-first-development.md), registered
   core/domain contracts, reviewed seeds and deterministic fixture data. No live source is needed.
   [Record 0030](records/0030-data-contracts-development-model-baseline.md) prepares the
-  [registered-subset check](current/data-contracts/model-baseline.md); the complete checkpoint
-  also needs fixtures from every registered owner.
+  [registered-subset check](current/data-contracts/model-baseline.md); `model-baseline-coverage`
+  completes its fixtures and cross-owner checks, so this task only verifies.
 - User-visible outcome: One compiled development baseline contains the identity, evidence, human
   verification, supply/measurement, inquiry, source/run, exchange and five domain models together.
   Runtime tasks can use these definitions without introducing another interpretation of a key,
@@ -3516,14 +3290,14 @@ Release evaluation needs one integrated rebuild and backfill across the complete
   `src/kn/db/`, `tests/integration/`, `$DATA_DIR/model-baseline/<run-id>/`.
 - Execution path: Compile the complete registry, load representative fixtures for every model,
   rebuild twice, and compare identifiers, values, review metadata and all contract markers.
-  Extend `make model-baseline` and its fixture-owner coverage as prerequisite models register;
-  the registered-subset run alone does not satisfy this checkpoint.
+  The registered-subset run alone does not satisfy this checkpoint. A defect in one owner's model is
+  fixed in that owner's contract with its own regression.
 - Acceptance gates: Every registered contract compiles and rebuilds as one set. IDs and references,
   typed measurements, multilingual text, verification targets, cursors and exchange keys agree
   across owners. The real SATCOM fixture remains lossless. Two rebuilds preserve deterministic
   model data and human decision provenance; no live fetch or runtime engine is required. Review
   the generated diff as one baseline. Record recovery inputs, the development database backfill
-  and post-rebuild verification in the checkpoint record. `make ci` and `make ci-release` pass.
+  and post-rebuild verification in the checkpoint record. `make ci` and `make ci-local` pass.
   Existing snapshot-shaped SATCOM tables and new canonical tables have explicit ownership and
   non-colliding names/field IDs; original source fields are not silently reinterpreted.
 - Documentation target: [Data contracts](current/data-contracts.md).
@@ -3752,6 +3526,75 @@ Recovery objectives must be measured, not assumed.
   reproduce the topic investigation answers.
 - Documentation target: `current/operations.md` listed in the [areas index](current.md#areas).
 
+#### batch-reference-check-cost
+
+Loading a large batch gets slower with every record, and a long session can check references by
+scanning whole tables outside the identity schema.
+
+- Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
+- Agent status: CLEAR
+- Dependencies: The integration database and
+  [record 0136](records/0136-object-identity-identity-reference-check-scale.md), findings D-1 and D-2.
+  Observed:
+  - `load_records` in `src/kn/engine/loader.py` tracks every record of a batch in one transaction.
+    PostgreSQL keeps the fired foreign key events of that transaction, and the reference check of
+    each write walks all of them. The median check took 1.5 ms near submit 500 and 2.7 ms near submit
+    2,000 of one transaction, and 21 ms after an uncommitted load of 50,000 objects.
+  - Foreign keys outside the `identity` schema are checked at commit with plans cached for the
+    session. A plan made while the referenced table filled one page scans the table after it has
+    grown: a two-table reproduction read 40,012 rows for one check.
+
+  Impact: the time of a batch grows faster than its size, and evidence, review and supply writes can
+  read a whole table for one reference.
+- User-visible outcome: The cost of each record in a batch stays flat as the batch grows, and no
+  reference check scans a table that grows with the registry.
+- Scope boundary: Reference checks of batch loads, and of writes to the other KN schemas. A batch
+  stays atomic, and every reference is still checked before its transaction commits. Key types stay
+  as they are.
+- Data and artifact paths: `src/kn/engine/`, `src/kn/identity/`, `src/kn/evidence/`, `src/kn/db/`,
+  `tests/integration/`, and the task record.
+- Execution path: Add a failing regression that measures the event queue
+  (`pg_backend_memory_contexts`, `AfterTriggerEvents`) between the writes of one batch, and one that
+  counts the scans of an evidence, a review and a supply commit after their tables grew under cached
+  plans. Then fix each cause.
+- Acceptance gates: Between the writes of one batch the event queue does not grow with the records
+  already written. The commit of an evidence, a review and a supply write starts no sequential scan
+  of a grown referenced table. Both regressions fail without the fix. A dangling reference refuses
+  the whole batch, and two rebuilds give identical rows. `make ci` and `make ci-local` pass.
+- Documentation target: [Object identity](current/object-identity.md) and
+  [Ingestion engine](current/ingestion-engine.md).
+
+#### lifecycle-replay-scale
+
+Replay slows down with the square of a merge chain, and of the links that one source record has had,
+and the scale test of replay has neither history.
+
+- Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
+- Agent status: CLEAR
+- Dependencies: [Record 0145](records/0145-object-identity-replay-scale-variance.md), discovered
+  work D-1, and the counters in `tests/identity/work_counter.py`. Observed on `replay`:
+  - A chain in which each object merges into the next takes 0.17 s for 400 objects and 2.74 s for
+    1,600. `State.redirect` rewrites the redirect of every earlier object at each merge.
+  - Unlinking and relinking one record takes 0.010 s for 400 rounds and 0.124 s for 1,600.
+    `State.links` reads every closed link of the record to find the active one.
+  - Merging every object into one survivor stays linear.
+
+  Impact: each command that reads the journal afresh pays this. Every step needs a review decision,
+  so today's histories are short.
+- User-visible outcome: Replay time follows the length of the history whatever its merges and
+  relinks.
+- Scope boundary: Replay and projection of merge chains and of repeated links of one record.
+  Redirects still resolve in one step, and as-of lookups, rows and event content do not change.
+- Data and artifact paths: `src/kn/identity/state.py`, `src/kn/identity/transitions.py`,
+  `tests/identity/test_replay_scale.py`, and the task record.
+- Execution path: Add both histories to the scale test as failing cases. Keep the active link of a
+  record in an index. Then avoid the rewrite of all earlier redirects at each merge, or record the
+  longest chain that KN supports with its cost as a known limitation.
+- Acceptance gates: The relink history stays below the existing limit in each phase and fails without
+  the fix. The merge chain does too, or its limitation names a measured bound. Identity rows of
+  every existing fixture are identical before and after. `make ci` and `make ci-local` pass.
+- Documentation target: [Object identity](current/object-identity.md).
+
 #### performance-gate
 
 The target host must handle the declared load within the memory budget.
@@ -3770,19 +3613,17 @@ The target host must handle the declared load within the memory budget.
 - Scope boundary: Synthetic data only (50k catalog rows, 100k articles, 1M observations), with 2
   readers and 1 ingest. Exercise both many small sources across domains and one bulk-heavy source.
 - Data and artifact paths: `tests/performance/`, `$DATA_DIR/perf/<run-id>/`, and the task record.
-- Execution path: Declare lookup and reindex budgets before measuring, with full reindex inside
-  the restore time budget. Generate the load, measure query plans and timings, and adjust the
-  Compose limits. For each archive shape, record domain, source and capture counts, stored bytes,
-  archive and index file counts, scoped lookup p95, file planning time, and full and scoped
-  reindex duration and peak memory.
-  Profile the warmed PostgreSQL identity submit benchmark on the target host to diagnose the
-  [scale gate miss recorded on the base tree](records/0058-ingestion-engine-ingestion-state-contracts.md#findings).
-  The [lifecycle registry record](records/0062-source-management-source-lifecycle-registry.md#findings)
-  reproduces it on the original revision for that task.
+- Execution path: Declare lookup and reindex budgets before measuring, with full reindex inside the
+  restore time budget. Generate the load, measure query plans and timings, and adjust the Compose
+  limits. For each archive shape, record domain, source and capture counts, stored bytes, archive
+  and index file counts, scoped lookup p95, file planning time, and full and scoped reindex duration
+  and peak memory. Profile the warmed PostgreSQL identity submit benchmark on the target host to
+  diagnose the [previous timing overruns](current/object-identity.md#rebuild-and-verification)
+  (ISC-04).
 - Acceptance gates: Dashboard and map p95 are at most 5 s. There is no out-of-memory failure. Any
   deviation is recorded with measurements. Record whether either archive shape meets the
   [reopening condition](future-research.md#raw-archive-format-selection----avro-and-iceberg-for-the-raw-archive).
-  Verify the existing median submit ratio of at most 2.0 between 50,000 and 5,000 objects.
+  Verify a median submit ratio of at most 2.0 between 50,000 and 5,000 objects.
 - Documentation target: `current/operations.md` listed in the [areas index](current.md#areas).
 
 #### operations-hardening-implementation-audit
@@ -3793,7 +3634,7 @@ exposes the whole host.
 - Serves: `operations-hardening` -- [Operations hardening](../design/spec.md#operations-hardening)
 - Agent status: RUN NEEDED
 - Requires: `reverse-proxy-auth`, `security-test-suite`, `backup-restore-drill`,
-  `performance-gate`
+  `batch-reference-check-cost`, `lifecycle-replay-scale`, `performance-gate`
 - Human prerequisites: `approve-space-source-enablement`, `authorize-gdelt-collection`,
   `authorize-space-source-sampling`, `provide-target-server-and-backup`
 - Dependencies: The accepted task records of the group and the [implementation
@@ -4228,7 +4069,7 @@ but nothing proposes the match, so the reviewer starts every one from a label.
 - Serves: `book-sources` -- [Book sources](../design/spec.md#book-sources)
 - Agent status: CLEAR
 - Dependencies: The identity match engine, the reviewed vocabulary, and the
-  [book sources audit](records/0081-book-sources-book-sources-implementation-audit.md).
+  [book reconciliation results](current/book-sources.md#open-review-work).
 - User-visible outcome: Each `needs_mapping` concept and typed term carries scored match
   candidates with their method, reviewable through `kn review`.
 - Scope boundary: Candidates only; a label alone never merges, and a decision stays a KN review.

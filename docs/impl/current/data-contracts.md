@@ -1,9 +1,11 @@
 # Data Contracts and Space Example Import
 
 The owner-supplied SATCOM example is a prefetched dataset in the space domain. Its
-[package adapter](ingestion-engine.md#local-prefetched-packages) uses the shared local
-ingestion path alongside its existing operator commands. The remaining ontology content,
-matching, interchange and full raw replay work stays in the [plan](../plan.md).
+[package adapter](ingestion-engine.md#local-prefetched-packages) uses the shared local ingestion
+path alongside its existing operator commands. A [development rebuild](data-contracts/rebuild.md)
+restores committed packages from archived blobs. The
+[integrated baseline](data-contracts/model-baseline.md) describes which models have replay fixtures
+and what remains for release.
 
 ## One definition for each model
 
@@ -46,7 +48,8 @@ The interchange entry deploys the [exchange ledger](data-interchange.md#exchange
 The semantic entry deploys the [ontology meta-model](ontology-taxonomy.md), with no content import.
 The first entry is the governance contract `kn.system.governance`. Its table
 `system.installed_contracts` is the installed-contract marker: one row per registered contract with
-version, digest, storage schema and table names. The next entry deploys the
+version, digest, [key registry digest](data-contracts/keys.md#text-forms-at-each-boundary), storage schema
+and table names. The next entry deploys the
 [source catalogue](source-management.md) beside it. `kn.contracts.registry.registered_contracts()`
 loads and validates every entry without touching a database. It refuses a file outside the registry
 directory, a registry that does not start with the governance contract, a repeated contract ID, a
@@ -104,11 +107,18 @@ Normal upgrades and the explicit development rebuild both run the Alembic baseli
 contracts' SQLAlchemy metadata. No SQL text reaches the database:
 schema objects come from SQLAlchemy metadata, and the platform policy from typed statements.
 
+## Keys and identity roles
+
+Each key, digest and identifier column declares its role, its registered kind and its target, and
+`kn contract lint` names a column that does not. kn-ontology `3.1.0` owns every key form. The
+[key reference](data-contracts/keys.md) describes the registry of 53 KN kinds, the roles, the native
+forms, how each boundary refuses another form, and the inventory of the hashes that are not keys.
+
 ## Human verification metadata
 
 The [shared human verification protocol](evidence-model.md) adds a registered decision-log contract
 and typed record/field targets, UTC/null semantics, authenticated reviewer context, durable history
-and transactional application. The registry defines 143 tables and 1,603 fields, including the
+and transactional application. The registry defines 143 tables and 1,605 fields, including the
 [ingestion state](ingestion-engine.md),
 [prefetched dataset](ingestion-engine.md#local-prefetched-packages),
 [canonical space model](space-domain.md#storage-contract),
@@ -136,10 +146,12 @@ stores times outside that range, but psycopg cannot load them, so each input ref
 
 Review, identity, evidence and interchange inputs use the same rule
 ([evidence model](evidence-model.md), [data interchange](data-interchange.md)). The first and last
-instants of the range are accepted. They can be read back in a database session in UTC, the zone of
-the Compose server; KN does not set the session zone itself. Package cells, archive documents and
-row models keep the stated offset. JSON Schema cannot express the range, so a consumer that
-validates only with the generated schema checks it separately.
+instants of the range are accepted, and KN reads both back: `engine_from_env` in
+`src/kn/db/connection.py` opens every KN session and sets its zone to UTC, whatever zone `PGTZ`, the
+server, the database or the role sets. In another zone psycopg cannot load a time whose local value
+is outside the calendar, so an SQL client outside KN chooses its own zone. Package cells, archive
+documents and row models keep the stated offset. JSON Schema cannot express the range, so a consumer
+that validates only with the generated schema checks it separately.
 
 ## Identifying decimals
 
@@ -159,10 +171,11 @@ golden tracking journal was regenerated
 ([record 0132](../records/0132-data-contracts-exact-decimal-key-input.md)).
 
 SATCOM `verification_status` is imported source data; semantic `verification_state`, publication
-`reviewed_on` dates and label `review_reference` values retain their specialized meanings. None
-sets a universal human verification time. Existing data is not backfilled as human-verified from
-those values. The [model review](../records/0028-adhoc-human-verification-model-review.md) records
-why authority, exact time and version binding are required.
+`reviewed_on` dates and label `review_reference` values retain their specialized meanings. None sets
+a universal human verification time. Existing data is not backfilled as human-verified from those
+values. A
+[verification decision](../../design/human-verification.md#durable-decisions-and-version-binding)
+binds the reviewer and time to the exact version reviewed.
 
 ## Development baseline and release evolution
 
@@ -318,6 +331,9 @@ compiles through `kn.interchange` to JSON Schema only, as described in
 
 Known limitations, with what would reopen them:
 
+- A timestamp cell of a source package and a generated row model drop digits below a microsecond, while
+  the JSON Schema of the field refuses them. No registered package dataset has a timestamp column.
+  Reopen it before the first one is registered.
 - Registered contracts are package resources under `src/kn/contracts/resources/`, so source
   installations and wheels deploy the same bytes. Reviewed space copies under
   `domains/space/contracts/` stay identical to those packaged bytes. The registry still loads
@@ -358,23 +374,12 @@ Known limitations, with what would reopen them:
   `tests/semantic/test_policies.py` and `tests/sources/test_config_enablement.py`: both ends of the
   calendar for stated timestamps. `tests/integration/test_ingestion_state.py` reads them back from
   PostgreSQL.
+- `tests/integration/test_session_time_zone.py`: a KN session reads both ends of the calendar with
+  `PGTZ` east and west of UTC. `tests/contracts/test_statements.py` finds a session that another
+  module opens.
 - `tests/contracts/test_statements.py`: typed platform statements, and no SQL string in production
   code.
 - `tests/contracts/test_lint.py` and `test_document.py`: every extension family, invalid fixtures,
   schema tampering, compiler refusal of lint-only metadata, and safe YAML/JSON failure paths.
 - `make contract-toolchain-check`: isolated pinned external linter and export probe, separate from
   runtime dependencies and the deterministic network-free CI suite.
-
-The analysis, real import evidence and remaining scope are in
-[record 0011](../records/0011-data-contracts-satcom-schema-governance.md).
-The pinned lint toolchain and external export boundary are recorded in
-[record 0014](../records/0014-data-contracts-contract-toolchain-pin.md).
-
-The full compiler templates, offline reference resolution and drift acceptance are in
-[record 0015](../records/0015-data-contracts-contract-compiler.md).
-
-The all-schema rebuild and reviewed-seed hook are in
-[record 0016](../records/0016-data-contracts-development-rebuild-mode.md).
-
-The implementation audit of the group, its findings and their dispositions are in
-[record 0017](../records/0017-data-contracts-data-contracts-implementation-audit.md).

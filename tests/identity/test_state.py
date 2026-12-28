@@ -188,7 +188,7 @@ def test_envelope_rejects_digest_version_predecessor_and_reordering() -> None:
             Event.model_validate({**events[0].model_dump(), **update})
     with pytest.raises(ValueError, match="predecessor"):
         replay((events[1], events[0]))
-    with pytest.raises(ValueError, match="canonical kn"):
+    with pytest.raises(ValueError, match="text form of a KN ID"):
         Mint(kn_id="kn:550e8400-e29b-41d4-a716-446655440000", entity_class="x", anchor=KEY)
     with pytest.raises(ValueError, match="different class"):
         replay(

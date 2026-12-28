@@ -57,8 +57,8 @@ publications. KN refuses a package unless:
   give the text digest and keys of its publication.
 
 A corrected text is a new `book` key, so its evidence locators and evidence IDs are new. The history
-in the later package names the text it replaced. `compact-key-contract` adds the check that each key
-derives from its fields; until then KN checks a key's kind and format.
+in the later package names the text it replaced. KN derives every part, revision and publication key
+of the history from its fields and refuses the package when one differs.
 
 ## Package members and KN targets
 
@@ -70,15 +70,12 @@ derives from its fields; until then KN checks a key's kind and format.
 | `corpus/publication-history-<source-sha256>.json`, `corpus/segmentation-<sha256>.json` | Verification, and counts in the import report | The rules in [keys and publication history](#keys-and-publication-history) |
 | `identity/document_identity.json`, `identity/content_anchors.json` | Book check; kept in the archived package | Name the manifest's source; the identity record's citation equals the manifest's |
 | `corpus/<doc>.md.references.json` | Kept in the archived package | Printed cross-references; not imported yet |
-| `ontology/ontology.json` | Concept scheme proposal | Namespace `<domain>.book_<first 16 hex of the book digest>`, origin `native`, `unverified`; concepts and open proposals classified |
+| `ontology/ontology.json` | Concept scheme proposal | Namespace `<domain>.<booksource key of the book digest>`, origin `native`, `unverified`; concepts and open proposals classified |
 | `ontology/book.ttl` | Consistency check | One scheme with the class as `dcterms:accessRights`; its concepts, named `urn:book-ocr:ontology:<key>`, equal the record's concepts and typed terms |
 | `ontology/mappings.json` | Mapping candidates | Never accepted on import |
 | `ontology/graph.json` | Typed terms and relation candidates | `entity` nodes are identity questions; only `asserted` edges become reported relation candidates |
 | `review/summary.json` | Import quality result | Queue entries and open markers per page, checked against the corpus markers |
 | `corpus/scan-condition-<source-sha256>.json` | First-copy links and import quality | One record matching the manifest source, citation, and page count. The report lists repeated pages, first-copy locators, missing printed pages and chapters, and other defects. |
-
-The scheme namespace keeps the 16-digit checksum prefix until `compact-key-adoption` replaces it
-with the key of a KN kind.
 
 ## Classification
 
@@ -112,18 +109,14 @@ review.
 ## Dependency order
 
 The published `v3.1.0` fixture package feeds staged import and the shared prefetched archive path.
-[Release 3.1.0 re-pin](../../impl/records/0126-adhoc-book-ocr-v3-1-repin.md)
-[Release 3.0.0 re-pin](../../impl/records/0125-adhoc-book-ocr-v3-repin.md)
-[Release re-pin](../../impl/records/0077-book-sources-book-ocr-release-repin.md)
-[Scan-condition acceptance](../../impl/records/0078-book-sources-book-package-scan-condition.md)
+See [package verification](../../impl/current/book-sources.md#verification) for the release pins,
+scan checks and replay tests.
 
 The owner enabled a real book in
 [record 0079](../../impl/records/0079-book-sources-approve-book-source.md), and the
-[export exclusion](../../impl/current/book-sources.md#export-exclusion) holds every KN export to
-the book's current export audience. The
-[implementation audit](../../impl/records/0081-book-sources-book-sources-implementation-audit.md)
-closed the group without a package contract change. The staged import supplies book-ocr's Stage 3
-consumer evidence. The optional book extensions remain in the [plan](../../impl/plan.md).
+[export exclusion](../../impl/current/book-sources.md#export-exclusion) holds every KN export to the
+book's current export audience. Staged import supplies book-ocr's Stage 3 consumer evidence. The
+optional book extensions remain in the [plan](../../impl/plan.md).
 
 ## What would change this design
 

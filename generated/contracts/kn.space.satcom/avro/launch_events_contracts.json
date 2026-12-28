@@ -11,15 +11,26 @@
           "targetFields": [
             "import_id"
           ]
+        },
+        "key": {
+          "role": "integrity_digest"
         }
       },
       "kn.fieldId": "space.satcom.launch_events_contracts.import_id",
       "name": "import_id",
-      "type": "string"
+      "type": {
+        "name": "sha256",
+        "namespace": "kn.key",
+        "size": 32,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
-        "fieldId": "space.satcom.launch_events_contracts.event_id"
+        "fieldId": "space.satcom.launch_events_contracts.event_id",
+        "key": {
+          "role": "native_id"
+        }
       },
       "kn.fieldId": "space.satcom.launch_events_contracts.event_id",
       "name": "event_id",
@@ -54,6 +65,9 @@
             "import_id",
             "program_id"
           ]
+        },
+        "key": {
+          "role": "native_id"
         }
       },
       "kn.fieldId": "space.satcom.launch_events_contracts.program_id",
@@ -77,6 +91,9 @@
             "import_id",
             "lv_id"
           ]
+        },
+        "key": {
+          "role": "native_id"
         }
       },
       "kn.fieldId": "space.satcom.launch_events_contracts.lv_id",
@@ -100,6 +117,9 @@
             "import_id",
             "org_id"
           ]
+        },
+        "key": {
+          "role": "native_id"
         }
       },
       "kn.fieldId": "space.satcom.launch_events_contracts.customer_org_id",
@@ -123,6 +143,9 @@
             "import_id",
             "org_id"
           ]
+        },
+        "key": {
+          "role": "native_id"
         }
       },
       "kn.fieldId": "space.satcom.launch_events_contracts.provider_org_id",
@@ -234,6 +257,9 @@
             "import_id",
             "claim_id"
           ]
+        },
+        "key": {
+          "role": "native_id"
         }
       },
       "kn.fieldId": "space.satcom.launch_events_contracts.claim_id",
@@ -256,7 +282,7 @@
       ]
     }
   ],
-  "kn.contractDigest": "da2abfeadfbdca862c6144358576422fa5b48dcf078aad6a28478f2a65187246",
+  "kn.contractDigest": "8c1acb70d943fbe065759f154043ccae0e737bf648eb99dda5ea3bc3389bd8a8",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "csv": true,

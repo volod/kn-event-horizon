@@ -12,7 +12,7 @@ import sqlalchemy as sa
 from sqlalchemy.engine import Connection, RowMapping
 
 from kn.contracts.model import canonical
-from kn.db.platform import LOCK_NAMESPACE
+from kn.db.platform import share_platform
 from kn.engine.checkpoints import StreamKey
 from kn.engine.outcomes import ErrorCode, Metrics, Status
 from kn.engine.state import ATTEMPTS, ERRORS, state_table
@@ -53,17 +53,16 @@ def source_lock(connection: Connection, stream: StreamKey) -> Iterator[None]:
     """Hold one session lock across registration, acquisition, and the load commit."""
     key = canonical(("kn.ingestion", stream.source_id, stream.scope))
     identifier = int.from_bytes(sha256(key.encode("ascii")).digest()[:8], signed=True)
-    try:
-        with connection.begin():
-            connection.execute(sa.select(sa.func.pg_advisory_lock_shared(LOCK_NAMESPACE, 0)))
-            connection.execute(sa.select(sa.func.pg_advisory_lock(identifier)))
-        yield
-    finally:
-        # If the session has died, PostgreSQL has already released its lock.
-        if not connection.invalidated:
+    with share_platform(connection):
+        try:
             with connection.begin():
-                connection.execute(sa.select(sa.func.pg_advisory_unlock(identifier)))
-                connection.execute(sa.select(sa.func.pg_advisory_unlock_shared(LOCK_NAMESPACE, 0)))
+                connection.execute(sa.select(sa.func.pg_advisory_lock(identifier)))
+            yield
+        finally:
+            # If the session has died, PostgreSQL has already released its lock.
+            if not connection.invalidated:
+                with connection.begin():
+                    connection.execute(sa.select(sa.func.pg_advisory_unlock(identifier)))
 
 
 def register(

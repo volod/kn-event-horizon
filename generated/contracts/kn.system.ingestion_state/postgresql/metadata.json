@@ -1,5 +1,5 @@
 {
-  "contract_digest": "30561830107a4ed455668342f0323f54a299699e7ddec8a646c8e75eb8d997e9",
+  "contract_digest": "97a967c1d807c1b853812cace8143c6b14e494359b6b76eb704548a6d327513d",
   "contract_version": "1.0.0",
   "schema": "system",
   "tables": {
@@ -118,7 +118,8 @@
         "scope",
         "cursor_namespace",
         "revision"
-      ]
+      ],
+      "unique_keys": []
     },
     "source_http_requests": {
       "checks": [],
@@ -222,7 +223,8 @@
         "run_id",
         "attempt",
         "request_no"
-      ]
+      ],
+      "unique_keys": []
     },
     "source_loaded_batches": {
       "checks": [],
@@ -325,10 +327,19 @@
         "cursor_namespace",
         "run_id",
         "batch_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "source_run_attempts": {
       "checks": [
+        {
+          "expression": "(octet_length(system.source_run_attempts.code_sha256) = 32) IS true",
+          "name": "ck_source_run_attempts_code_sha256_key"
+        },
+        {
+          "expression": "(octet_length(system.source_run_attempts.config_sha256) = 32) IS true",
+          "name": "ck_source_run_attempts_config_sha256_key"
+        },
         {
           "expression": "system.source_run_attempts.mode IN ('fetch', 'replay')",
           "name": "ck_source_run_attempts_mode_enum"
@@ -401,13 +412,13 @@
           "comment": "SHA-256 of the crawler configuration used by this attempt",
           "name": "config_sha256",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "SHA-256 of the code used by this attempt",
           "name": "code_sha256",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "Reviewed reason identifier for accepting incomplete or invalid input as success",
@@ -486,7 +497,8 @@
         "cursor_namespace",
         "run_id",
         "attempt"
-      ]
+      ],
+      "unique_keys": []
     },
     "source_run_errors": {
       "checks": [
@@ -576,7 +588,8 @@
         "run_id",
         "attempt",
         "error_no"
-      ]
+      ],
+      "unique_keys": []
     }
   }
 }

@@ -153,7 +153,11 @@ def _claim(claim: Any, field: dict[str, Any], spec: FieldSpec) -> None:
     assert evidence.fetched_at == fetched_at(str(provenance["fetched_at"]))
     assert evidence.rights == provenance["licence"]
     assert evidence.locator == (
-        f"claim:{provenance['claim_key']}/{provenance['record_version']}/{provenance['licence']}"
+        "claim:"
+        + "/".join(
+            provenance[name]
+            for name in ("producer_instance_id", "claim_key", "record_version", "licence")
+        )
     )
     assert _stored(claim.value, field, spec)
 

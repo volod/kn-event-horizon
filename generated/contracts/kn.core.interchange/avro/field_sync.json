@@ -11,15 +11,29 @@
           "targetFields": [
             "binding_id"
           ]
+        },
+        "key": {
+          "kinds": [
+            "xbinding"
+          ],
+          "role": "content_key"
         }
       },
       "kn.fieldId": "interchange.field_sync.binding_id",
       "name": "binding_id",
-      "type": "string"
+      "type": {
+        "name": "xbinding",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
-        "fieldId": "interchange.field_sync.field_id"
+        "fieldId": "interchange.field_sync.field_id",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "interchange.field_sync.field_id",
       "name": "field_id",
@@ -61,15 +75,29 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "interchange.field_sync.base_hash"
+        "fieldId": "interchange.field_sync.base_hash",
+        "key": {
+          "role": "version_digest"
+        }
       },
       "kn.fieldId": "interchange.field_sync.base_hash",
       "name": "base_hash",
-      "type": "string"
+      "type": {
+        "name": "sha256",
+        "namespace": "kn.key",
+        "size": 32,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
-        "fieldId": "interchange.field_sync.base_value"
+        "fieldId": "interchange.field_sync.base_value",
+        "nestedKeys": [
+          {
+            "path": "",
+            "role": "opaque_id"
+          }
+        ]
       },
       "kn.fieldId": "interchange.field_sync.base_value",
       "name": "base_value",
@@ -85,15 +113,24 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "interchange.field_sync.kn_hash"
+        "fieldId": "interchange.field_sync.kn_hash",
+        "key": {
+          "role": "version_digest"
+        }
       },
       "kn.fieldId": "interchange.field_sync.kn_hash",
       "name": "kn_hash",
-      "type": "string"
+      "type": "kn.key.sha256"
     },
     {
       "kn.extensions": {
-        "fieldId": "interchange.field_sync.kn_value"
+        "fieldId": "interchange.field_sync.kn_value",
+        "nestedKeys": [
+          {
+            "path": "",
+            "role": "opaque_id"
+          }
+        ]
       },
       "kn.fieldId": "interchange.field_sync.kn_value",
       "name": "kn_value",
@@ -109,22 +146,31 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "interchange.field_sync.counterpart_hash"
+        "fieldId": "interchange.field_sync.counterpart_hash",
+        "key": {
+          "role": "version_digest"
+        }
       },
       "kn.fieldId": "interchange.field_sync.counterpart_hash",
       "name": "counterpart_hash",
-      "type": "string"
+      "type": "kn.key.sha256"
     },
     {
       "kn.extensions": {
-        "fieldId": "interchange.field_sync.counterpart_value"
+        "fieldId": "interchange.field_sync.counterpart_value",
+        "nestedKeys": [
+          {
+            "path": "",
+            "role": "opaque_id"
+          }
+        ]
       },
       "kn.fieldId": "interchange.field_sync.counterpart_value",
       "name": "counterpart_value",
       "type": "string"
     }
   ],
-  "kn.contractDigest": "b2ad0157e027e62b176978b95fdc158d0f037139b0467c155e779374e249a501",
+  "kn.contractDigest": "45894fa6885b90e5e2b889108ed6842a9d7bfc1b5763f4b2cc503401303f2495",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

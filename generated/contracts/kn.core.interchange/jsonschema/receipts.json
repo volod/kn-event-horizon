@@ -277,6 +277,7 @@
       }
     },
     "approval_id": {
+      "pattern": "^(?:xapproval-243[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "interchange.receipts.approval_id",
@@ -288,19 +289,35 @@
           "targetFields": [
             "approval_id"
           ]
+        },
+        "key": {
+          "kinds": [
+            "xapproval"
+          ],
+          "role": "content_key"
         }
       }
     },
     "base_hash": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.receipts.base_hash"
+        "fieldId": "interchange.receipts.base_hash",
+        "key": {
+          "role": "version_digest"
+        }
       }
     },
     "base_value": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.receipts.base_value"
+        "fieldId": "interchange.receipts.base_value",
+        "nestedKeys": [
+          {
+            "path": "",
+            "role": "opaque_id"
+          }
+        ]
       }
     },
     "base_version": {
@@ -310,6 +327,7 @@
       }
     },
     "binding_id": {
+      "pattern": "^(?:xbinding-240[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "interchange.receipts.binding_id",
@@ -321,6 +339,12 @@
           "targetFields": [
             "binding_id"
           ]
+        },
+        "key": {
+          "kinds": [
+            "xbinding"
+          ],
+          "role": "content_key"
         }
       }
     },
@@ -331,20 +355,51 @@
       }
     },
     "claim_key": {
-      "type": "string",
+      "anyOf": [
+        {
+          "pattern": "^(?:claim-211[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+          "type": "string"
+        },
+        {
+          "pattern": "^(?:srcrecord-201[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+          "type": "string"
+        },
+        {
+          "pattern": "^(?:xobject-246[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+          "type": "string"
+        },
+        {
+          "pattern": "^(?:xplan-241[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+          "type": "string"
+        }
+      ],
       "x-kn": {
-        "fieldId": "interchange.receipts.claim_key"
+        "fieldId": "interchange.receipts.claim_key",
+        "key": {
+          "kinds": [
+            "claim",
+            "srcrecord",
+            "xobject",
+            "xplan"
+          ],
+          "role": "content_key",
+          "unlinked": "other_producer"
+        }
       }
     },
     "class_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.receipts.class_id"
+        "fieldId": "interchange.receipts.class_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "conflict_id": {
       "anyOf": [
         {
+          "pattern": "^(?:xconflict-244[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
           "type": "string",
           "x-kn": {
             "fieldId": "interchange.receipts.conflict_id",
@@ -356,6 +411,12 @@
               "targetFields": [
                 "conflict_id"
               ]
+            },
+            "key": {
+              "kinds": [
+                "xconflict"
+              ],
+              "role": "content_key"
             }
           }
         },
@@ -365,9 +426,13 @@
       ]
     },
     "contract_digest": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.receipts.contract_digest"
+        "fieldId": "interchange.receipts.contract_digest",
+        "key": {
+          "role": "integrity_digest"
+        }
       }
     },
     "contract_version": {
@@ -377,27 +442,43 @@
       }
     },
     "counterpart_hash": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.receipts.counterpart_hash"
+        "fieldId": "interchange.receipts.counterpart_hash",
+        "key": {
+          "role": "version_digest"
+        }
       }
     },
     "counterpart_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.receipts.counterpart_id"
+        "fieldId": "interchange.receipts.counterpart_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "counterpart_key": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.receipts.counterpart_key"
+        "fieldId": "interchange.receipts.counterpart_key",
+        "key": {
+          "role": "native_id"
+        }
       }
     },
     "counterpart_value": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.receipts.counterpart_value"
+        "fieldId": "interchange.receipts.counterpart_value",
+        "nestedKeys": [
+          {
+            "path": "",
+            "role": "opaque_id"
+          }
+        ]
       }
     },
     "counterpart_version": {
@@ -417,10 +498,14 @@
     "field_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.receipts.field_id"
+        "fieldId": "interchange.receipts.field_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "idempotency_key": {
+      "pattern": "^(?:xoperation-242[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "interchange.receipts.idempotency_key",
@@ -432,25 +517,53 @@
           "targetFields": [
             "idempotency_key"
           ]
+        },
+        "key": {
+          "kinds": [
+            "xoperation"
+          ],
+          "role": "operation_key"
         }
       }
     },
     "kn_hash": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.receipts.kn_hash"
+        "fieldId": "interchange.receipts.kn_hash",
+        "key": {
+          "role": "version_digest"
+        }
       }
     },
     "kn_id": {
-      "type": "string",
-      "x-kn": {
-        "fieldId": "interchange.receipts.kn_id"
-      }
+      "anyOf": [
+        {
+          "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "interchange.receipts.kn_id",
+            "key": {
+              "role": "opaque_id",
+              "unlinked": "other_contract"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
     },
     "kn_value": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.receipts.kn_value"
+        "fieldId": "interchange.receipts.kn_value",
+        "nestedKeys": [
+          {
+            "path": "",
+            "role": "opaque_id"
+          }
+        ]
       }
     },
     "kn_version": {
@@ -529,6 +642,7 @@
       }
     },
     "plan_id": {
+      "pattern": "^(?:xplan-241[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "interchange.receipts.plan_id",
@@ -540,15 +654,25 @@
           "targetFields": [
             "plan_id"
           ]
+        },
+        "key": {
+          "kinds": [
+            "xplan"
+          ],
+          "role": "operation_key"
         }
       }
     },
     "read_back_hash": {
       "anyOf": [
         {
+          "pattern": "^[0-9a-f]{64}$",
           "type": "string",
           "x-kn": {
-            "fieldId": "interchange.receipts.read_back_hash"
+            "fieldId": "interchange.receipts.read_back_hash",
+            "key": {
+              "role": "version_digest"
+            }
           }
         },
         {
@@ -561,7 +685,13 @@
         {
           "type": "string",
           "x-kn": {
-            "fieldId": "interchange.receipts.read_back_value"
+            "fieldId": "interchange.receipts.read_back_value",
+            "nestedKeys": [
+              {
+                "path": "",
+                "role": "opaque_id"
+              }
+            ]
           }
         },
         {
@@ -583,9 +713,16 @@
       ]
     },
     "receipt_id": {
+      "pattern": "^(?:xreceipt-245[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.receipts.receipt_id"
+        "fieldId": "interchange.receipts.receipt_id",
+        "key": {
+          "kinds": [
+            "xreceipt"
+          ],
+          "role": "content_key"
+        }
       }
     },
     "record_version": {
@@ -605,7 +742,10 @@
     "resource": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.receipts.resource"
+        "fieldId": "interchange.receipts.resource",
+        "key": {
+          "role": "native_id"
+        }
       }
     },
     "rights": {
@@ -697,9 +837,14 @@
     "verification_ref": {
       "anyOf": [
         {
+          "pattern": "^[0-9a-f]{64}$",
           "type": "string",
           "x-kn": {
-            "fieldId": "interchange.receipts.verification_ref"
+            "fieldId": "interchange.receipts.verification_ref",
+            "key": {
+              "role": "event_identity",
+              "unlinked": "other_contract"
+            }
           }
         },
         {
@@ -710,9 +855,13 @@
     "written_hash": {
       "anyOf": [
         {
+          "pattern": "^[0-9a-f]{64}$",
           "type": "string",
           "x-kn": {
-            "fieldId": "interchange.receipts.written_hash"
+            "fieldId": "interchange.receipts.written_hash",
+            "key": {
+              "role": "version_digest"
+            }
           }
         },
         {
@@ -725,7 +874,13 @@
         {
           "type": "string",
           "x-kn": {
-            "fieldId": "interchange.receipts.written_value"
+            "fieldId": "interchange.receipts.written_value",
+            "nestedKeys": [
+              {
+                "path": "",
+                "role": "opaque_id"
+              }
+            ]
           }
         },
         {
@@ -753,7 +908,6 @@
     "plan_id",
     "approval_id",
     "binding_id",
-    "kn_id",
     "counterpart_id",
     "resource",
     "class_id",

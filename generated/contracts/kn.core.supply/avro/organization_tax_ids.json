@@ -2,15 +2,27 @@
   "fields": [
     {
       "kn.extensions": {
-        "fieldId": "supply.organization_tax_ids.kn_id"
+        "fieldId": "supply.organization_tax_ids.kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "projection"
+        }
       },
       "kn.fieldId": "supply.organization_tax_ids.kn_id",
       "name": "kn_id",
-      "type": "string"
+      "type": {
+        "name": "kn_id",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
-        "fieldId": "supply.organization_tax_ids.jurisdiction"
+        "fieldId": "supply.organization_tax_ids.jurisdiction",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "supply.organization_tax_ids.jurisdiction",
       "name": "jurisdiction",
@@ -19,6 +31,9 @@
     {
       "kn.extensions": {
         "fieldId": "organization.tax_id",
+        "key": {
+          "role": "native_id"
+        },
         "updatePolicy": {
           "emptyValueHandling": "review",
           "freshnessSeconds": 0,
@@ -51,14 +66,22 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "supply.organization_tax_ids.fact_digest"
+        "fieldId": "supply.organization_tax_ids.fact_digest",
+        "key": {
+          "role": "version_digest"
+        }
       },
       "kn.fieldId": "supply.organization_tax_ids.fact_digest",
       "name": "fact_digest",
-      "type": "string"
+      "type": {
+        "name": "sha256",
+        "namespace": "kn.key",
+        "size": 32,
+        "type": "fixed"
+      }
     }
   ],
-  "kn.contractDigest": "4b93095413366d3df0dfa42a95c4db38f8c0d9f8ed6a19bec68099864351ec09",
+  "kn.contractDigest": "22f842b963290a9278b88fbfe934ab3f2433afe3b7db5fd606f488e952740b13",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

@@ -56,6 +56,12 @@
             {
               "property": "kn.fieldId",
               "value": "fixture.observations.fixture_observations.observation_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "native_id"
+              }
             }
           ]
         },

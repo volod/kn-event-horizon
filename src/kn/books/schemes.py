@@ -18,6 +18,7 @@ from kn.books.locators import Document, cited_span
 from kn.books.package import BookPackage
 from kn.books.skos import skos_concept_ids
 from kn.engine.packages.files import PackageError
+from kn.keys.registry import derive, fits_key
 from kn.semantic.terms import normalized_label
 
 type Status = Literal["accepted", "duplicate", "needs_mapping", "rejected"]
@@ -62,7 +63,8 @@ def classify(
     domain: str,
     reviewed_labels: Mapping[str, str],
 ) -> BookScheme:
-    namespace = f"{domain}.book_{package.source_sha256[:16]}"
+    book = derive("booksource", {"source_sha256": package.source_sha256}).text
+    namespace = f"{domain}.{book}"
     ontology, graph = package.json(ONTOLOGY), package.json(GRAPH)
     with _shape(ONTOLOGY):
         concepts = _concepts(ontology["concepts"], namespace, documents, reviewed_labels, package)
@@ -92,6 +94,8 @@ def _shape(member: str) -> Iterator[None]:
 
 
 def _qualified(package: BookPackage, book_id: str) -> str:
+    if not fits_key(book_id):
+        raise ValueError("the book ID has no proposal key")
     return f"book-ocr:{package.source_sha256}:{book_id}"
 
 
@@ -265,5 +269,7 @@ def _relations(
 
 def _check_skos(package: BookPackage, book_ids: set[str]) -> None:
     """The SKOS copy carries the same concepts and typed terms as the package records."""
-    if {_qualified(package, item) for item in skos_concept_ids(package)} != book_ids:
+    with _shape(SKOS_MEMBER):
+        stated = {_qualified(package, item) for item in skos_concept_ids(package)}
+    if stated != book_ids:
         raise PackageError("skos_mismatch", SKOS_MEMBER)

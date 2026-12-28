@@ -2,15 +2,29 @@
   "fields": [
     {
       "kn.extensions": {
-        "fieldId": "interchange.bindings.binding_id"
+        "fieldId": "interchange.bindings.binding_id",
+        "key": {
+          "kinds": [
+            "xbinding"
+          ],
+          "role": "content_key"
+        }
       },
       "kn.fieldId": "interchange.bindings.binding_id",
       "name": "binding_id",
-      "type": "string"
+      "type": {
+        "name": "xbinding",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
-        "fieldId": "interchange.bindings.counterpart_id"
+        "fieldId": "interchange.bindings.counterpart_id",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "interchange.bindings.counterpart_id",
       "name": "counterpart_id",
@@ -18,7 +32,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "interchange.bindings.resource"
+        "fieldId": "interchange.bindings.resource",
+        "key": {
+          "role": "native_id"
+        }
       },
       "kn.fieldId": "interchange.bindings.resource",
       "name": "resource",
@@ -26,7 +43,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "interchange.bindings.class_id"
+        "fieldId": "interchange.bindings.class_id",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "interchange.bindings.class_id",
       "name": "class_id",
@@ -34,19 +54,35 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "interchange.bindings.counterpart_key"
+        "fieldId": "interchange.bindings.counterpart_key",
+        "key": {
+          "role": "native_id"
+        }
       },
       "kn.fieldId": "interchange.bindings.counterpart_key",
       "name": "counterpart_key",
       "type": "string"
     },
     {
+      "default": null,
       "kn.extensions": {
-        "fieldId": "interchange.bindings.kn_id"
+        "fieldId": "interchange.bindings.kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "other_contract"
+        }
       },
       "kn.fieldId": "interchange.bindings.kn_id",
       "name": "kn_id",
-      "type": "string"
+      "type": [
+        "null",
+        {
+          "name": "kn_id",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        }
+      ]
     },
     {
       "kn.extensions": {
@@ -104,13 +140,17 @@
     {
       "default": null,
       "kn.extensions": {
-        "fieldId": "interchange.bindings.redirect_kn_id"
+        "fieldId": "interchange.bindings.redirect_kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "other_contract"
+        }
       },
       "kn.fieldId": "interchange.bindings.redirect_kn_id",
       "name": "redirect_kn_id",
       "type": [
         "null",
-        "string"
+        "kn.key.kn_id"
       ]
     },
     {
@@ -145,11 +185,46 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "interchange.bindings.claim_key"
+        "fieldId": "interchange.bindings.claim_key",
+        "key": {
+          "kinds": [
+            "claim",
+            "srcrecord",
+            "xobject",
+            "xplan"
+          ],
+          "role": "content_key",
+          "unlinked": "other_producer"
+        }
       },
       "kn.fieldId": "interchange.bindings.claim_key",
       "name": "claim_key",
-      "type": "string"
+      "type": [
+        {
+          "name": "claim",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        },
+        {
+          "name": "srcrecord",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        },
+        {
+          "name": "xobject",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        },
+        {
+          "name": "xplan",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        }
+      ]
     },
     {
       "kn.extensions": {
@@ -187,7 +262,7 @@
       "type": "string"
     }
   ],
-  "kn.contractDigest": "b2ad0157e027e62b176978b95fdc158d0f037139b0467c155e779374e249a501",
+  "kn.contractDigest": "45894fa6885b90e5e2b889108ed6842a9d7bfc1b5763f4b2cc503401303f2495",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {
@@ -238,6 +313,7 @@
         ],
         "method": "btree",
         "name": "bindings_active_subject_idx",
+        "nullsNotDistinct": true,
         "unique": true,
         "whereNull": "ended_at"
       }

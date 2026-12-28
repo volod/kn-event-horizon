@@ -1,11 +1,13 @@
 """Rebuild for tests: empty the KN schemas instead of recreating them when they are intact.
 
 A development rebuild drops, recreates and verifies about 145 tables, which takes most of the time
-of the database tests. When a fingerprint of the catalog equals the one that this process took after
-a full, verified rebuild, the schemas already are what the rebuild would create, so their tables are
+of the database tests. When a fingerprint of the catalog equals the one that was taken after
+a full, verified creation, the schemas already are what the rebuild would create, so their tables are
 emptied. Every other step of the rebuild runs as usual. The full rebuild runs:
 
-- for the first rebuild of a process, whose verified result gives the fingerprint;
+- for the first rebuild of a process outside a test session, whose verified result gives the
+  fingerprint. In a session the template database gives it: the upgrade that a rebuild also runs,
+  verified once for all processes (`verified_fingerprint`);
 - when the schemas are missing or differ in any way that the fingerprint reads;
 - for other contracts than the installed ones, or when a test replaced a step of the rebuild;
 - in tests marked `full_rebuild`, which test the rebuild itself.
@@ -99,6 +101,12 @@ def fingerprint(connection: Connection) -> str | None:
     return None if value is None else str(value)
 
 
+def verified_fingerprint(connection: Connection) -> str | None:
+    """Verify freshly upgraded schemas as the full rebuild does, and return their fingerprint."""
+    _VERIFY(connection, module.deployment())
+    return fingerprint(connection)
+
+
 def _installed(connection: Connection, deployed: Sequence[Contract]) -> bool:
     marker = marker_table()
     if connection.scalar(sa.select(sa.func.to_regclass(marker.fullname))) is None:
@@ -155,7 +163,7 @@ def _registered(deployed: Sequence[Contract]) -> bool:
     return [item.digest for item in deployed] == [item.digest for item in module.deployment()]
 
 
-# One per process: the fingerprint of the first full rebuild serves every later test.
+# One per process. Its fingerprint comes from the session template or the first full rebuild.
 REBUILD = FastRebuild()
 
 

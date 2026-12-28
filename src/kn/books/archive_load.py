@@ -27,7 +27,7 @@ from kn.engine.packages.files import PackageError
 from kn.evidence.model import Evidence
 from kn.evidence.reviews import ReviewItem
 from kn.evidence.store import record
-from kn.review.model import digest
+from kn.keys.registry import derive
 from kn.review.queue_model import domain_name
 
 
@@ -63,7 +63,7 @@ class BookProjection:
         record(connection, (*evidence, *items))
         scheme = {
             **book.scheme.scheme_row(book.package),
-            "proposal_key": digest((capture.record_id, "scheme", book.scheme.namespace_id)),
+            "proposal_key": _proposal(capture, "scheme", book.scheme.namespace_id),
         }
         report = (
             data_dir
@@ -112,7 +112,7 @@ def _proposals(
     documents = []
     reviews = []
     for row in rows:
-        key = digest((capture.record_id, row.kind, row.book_id))
+        key = _proposal(capture, row.kind, row.book_id)
         ids = {identifier for locator in row.evidence for identifier in _support(locator, spans)}
         documents.append({**asdict(row), "proposal_key": key, "evidence_ids": sorted(ids)})
         if row.kind == "relation":
@@ -126,6 +126,12 @@ def _proposals(
                 )
             )
     return documents, reviews
+
+
+def _proposal(capture: Metadata, kind: str, native_id: str) -> str:
+    """The key of one row that the archived package proposes."""
+    fields = {"archive_record": capture.record_id, "row_kind": kind, "native_id": native_id}
+    return derive("bookproposal", fields).text
 
 
 def _support(locator: str, spans: dict[tuple[str, int], list[tuple[Span, str]]]) -> tuple[str, ...]:

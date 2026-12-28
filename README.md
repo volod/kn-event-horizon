@@ -51,7 +51,7 @@ session prompt for it. `make agent` starts an interactive agent session on the n
 | `make ci-task` | Check affected behavior and static rules, widening to the group gate for shared or unknown impact |
 | `make ci-dev` | Development tier: run `make ci` and the integration tests that are not heavy |
 | `make ci-local` | Record the group gate with `make ci`, ordinary database checks, `make test-history` and SKOS |
-| `make ci-release` | Run the group gate, remaining heavy tests and the pinned InvenTree test stack |
+| `make ci-release` | For group audits and releases: the group gate or its recorded pass, remaining heavy tests and the pinned InvenTree test stack |
 | `make skos-reference-tools` | Install the pinned Java 21 runtime and Apache Jena that `make skos-reference-check` runs |
 | `make skos-reference-check` | Validate every SKOS export with the pinned Apache Jena RIOT |
 | `make quality` | Run CI checks, coverage, and package build |
@@ -69,7 +69,7 @@ session prompt for it. `make agent` starts an interactive agent session on the n
 | `make gitct "<task name>"` | Owner helper: commit the whole tree as `<PREFIX> \| implemented <task name>`, push after confirmation and print the pull request link |
 | `make plan-diff` | List plan tasks removed, added and changed since the branch left `main` |
 | `make lint-spec-plan` | Check the capability registry, plan, closed-research register, and records index |
-| `make lint-doc-links` | Check relative Markdown files and anchors |
+| `make lint-doc-links` | Check relative Markdown files, anchors and code fences |
 | `make quality-report` | Report files over the soft size limit |
 
 Use Make targets for repeatable workflows. Direct `uv` debugging should first source

@@ -1,5 +1,6 @@
 """Journal replay, echo claims, merge redirects and crash recovery."""
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -13,6 +14,7 @@ from kn.interchange.sync.compare import snapshot
 from kn.interchange.sync.journal import Journal
 from kn.interchange.sync.model import Counterpart, Observation, Write
 from kn.interchange.sync.session import Session
+from kn.keys.forms import KeyFormError
 from tests.interchange.ledger_fixture import (
     BOUND,
     CLASS_ID,
@@ -285,3 +287,13 @@ def test_a_symlink_or_a_partial_line_refuses_the_ledger(tmp_path: Path) -> None:
     path.write_bytes(path.read_bytes() + b"{")
     with pytest.raises(ValueError, match="incomplete"):
         session.journal.read()
+
+
+def test_a_key_that_no_reader_accepts_is_refused_before_it_is_written(tmp_path: Path) -> None:
+    session = _session(tmp_path)
+    session.bind(_binding("1", "a1"))
+    before = session.journal.read()
+    retired = replace(claim("a2"), claim_key="a" * 64)
+    with pytest.raises(KeyFormError):
+        session.bind(replace(_binding("2", "a2"), provenance=retired))
+    assert session.journal.read() == before

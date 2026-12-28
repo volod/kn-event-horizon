@@ -4,6 +4,7 @@
 every key. `class_id` is the interchange class of the bound KN object. It is in no key, because
 the binding and the field ID already decide it. `series` is empty for an object, the condition
 digest or field of an observation, and the attribute field of a template that has no KN ID.
+`claim_key` is the key of a claim or, where no claim exists, of what the value came from.
 """
 
 from dataclasses import dataclass
@@ -67,7 +68,7 @@ class Binding:
     resource: str
     class_id: str
     counterpart_key: str
-    kn_id: str
+    kn_id: str | None
     binding_version: str
     bound_at: datetime
     status: str
@@ -77,6 +78,11 @@ class Binding:
     rights: str
     provenance: Provenance
     series: str = ""
+
+    @property
+    def subject(self) -> str:
+        """The KN ID for a lookup, or empty text for a parameter template."""
+        return self.kn_id or ""
 
 
 @dataclass(frozen=True)
@@ -156,7 +162,7 @@ class Conflict:
     class_id: str
     counterpart_key: str
     field_id: str
-    kn_id: str
+    kn_id: str | None
     binding_version: str
     other_counterpart_key: str | None
     other_binding_version: str | None

@@ -2,7 +2,7 @@
 
 import json
 import logging
-from contextlib import contextmanager, nullcontext
+from contextlib import contextmanager
 
 import sqlalchemy as sa
 
@@ -21,9 +21,6 @@ class Engine:
     def __init__(self, connection):
         self.connection = connection
 
-    def connect(self):
-        return nullcontext(self.connection)
-
     @contextmanager
     def begin(self):
         with self.connection.begin_nested():
@@ -39,6 +36,7 @@ def test_cli_prepares_reviews_accepts_and_revokes_a_field(
     connection = rebuild_connection
     resolver, _ = prepare(connection, tmp_path)
     monkeypatch.setattr(operator, "engine_from_env", lambda: Engine(connection))
+    monkeypatch.setattr(operator, "read_transaction", Engine.begin)
     dataset = resolver.dataset("kn.core.semantic", "namespace_labels")
     row = dict(
         connection.execute(

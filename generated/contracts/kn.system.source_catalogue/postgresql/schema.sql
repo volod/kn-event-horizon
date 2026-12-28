@@ -10,7 +10,7 @@ CREATE TABLE system.source_catalogue (
 	lifecycle_state TEXT NOT NULL,
 	proposal_workbook TEXT,
 	proposal_sheet TEXT,
-	proposal_sha256 TEXT,
+	proposal_sha256 BYTEA,
 	proposal_row BIGINT,
 	proposal_values_json TEXT,
 	registration_json TEXT,
@@ -19,7 +19,8 @@ CREATE TABLE system.source_catalogue (
 	CONSTRAINT ck_source_catalogue_domain_enum CHECK (domain IN ('space', 'microelectronics', 'gdelt')),
 	CONSTRAINT ck_source_catalogue_priority_enum CHECK (priority IN ('P0', 'P1', 'P2')),
 	CONSTRAINT ck_source_catalogue_access_verification_enum CHECK (access_verification IN ('unverified')),
-	CONSTRAINT ck_source_catalogue_lifecycle_state_enum CHECK (lifecycle_state IN ('candidate', 'investigating', 'sampling_authorized', 'approved', 'enabled', 'paused', 'retired', 'rejected'))
+	CONSTRAINT ck_source_catalogue_lifecycle_state_enum CHECK (lifecycle_state IN ('candidate', 'investigating', 'sampling_authorized', 'approved', 'enabled', 'paused', 'retired', 'rejected')),
+	CONSTRAINT ck_source_catalogue_proposal_sha256_key CHECK (proposal_sha256 IS NULL OR (octet_length(proposal_sha256) = 32) IS true)
 );
 
 COMMENT ON TABLE system.source_catalogue IS 'Source discovery and lifecycle catalogue. Catalogue rows confer no execution authority.';

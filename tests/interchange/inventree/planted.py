@@ -21,6 +21,7 @@ from kn.interchange.sync.model import Write
 from kn.interchange.sync.session import Session
 from tests.integration.harness import ROOT
 from tests.interchange.inventree.import_support import INSTANCE, VENDOR, ProfileFile
+from tests.sample_keys import archive_id, sample_key
 
 PUBLISHED = datetime(2026, 11, 1, 12, tzinfo=UTC)
 
@@ -37,8 +38,8 @@ def vendor(
     delivery = Delivery(
         record=record,
         ordering="fetch",
-        fetch_id="fixture:vendor",
-        archive_record_id="fixture:vendor",
+        fetch_id=archive_id("fixture:vendor"),
+        archive_record_id=archive_id("fixture:vendor"),
         fetched_at=PUBLISHED,
         origin_uri="https://vendor.example.com/parts",
         locator_kind="json_pointer",
@@ -73,7 +74,9 @@ def text(value: str) -> TextValue:
 
 
 def _session(profile: ProfileFile) -> Session:
-    provenance = Provenance("a" * 64, "https://example.com/plan", PUBLISHED, "owner_private", "1")
+    provenance = Provenance(
+        sample_key("claim"), "https://example.com/plan", PUBLISHED, "owner_private", "1"
+    )
     return Session(profile.data_dir, INSTANCE, load(ROOT), provenance)
 
 

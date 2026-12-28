@@ -49,8 +49,8 @@ CREATE TABLE system.source_run_attempts (
 	started_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	finished_at TIMESTAMP WITH TIME ZONE,
 	status TEXT,
-	config_sha256 TEXT NOT NULL,
-	code_sha256 TEXT NOT NULL,
+	config_sha256 BYTEA NOT NULL,
+	code_sha256 BYTEA NOT NULL,
 	incomplete_reason TEXT,
 	record_count BIGINT,
 	claim_count BIGINT,
@@ -63,6 +63,8 @@ CREATE TABLE system.source_run_attempts (
 	CONSTRAINT pk_source_run_attempts PRIMARY KEY (source_id, scope, cursor_namespace, run_id, attempt),
 	CONSTRAINT ck_source_run_attempts_mode_enum CHECK (mode IN ('fetch', 'replay')),
 	CONSTRAINT ck_source_run_attempts_status_enum CHECK (status IN ('success', 'partial', 'not_modified', 'blocked', 'failed', 'skipped')),
+	CONSTRAINT ck_source_run_attempts_config_sha256_key CHECK ((octet_length(config_sha256) = 32) IS true),
+	CONSTRAINT ck_source_run_attempts_code_sha256_key CHECK ((octet_length(code_sha256) = 32) IS true),
 	CONSTRAINT ck_source_run_attempts_terminal_outcome_presence CHECK (num_nonnulls(finished_at, status) IN (0, 2))
 );
 

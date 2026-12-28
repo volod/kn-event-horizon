@@ -244,6 +244,7 @@
       ]
     },
     "import_id": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
         "fieldId": "space.satcom.terminal_models.import_id",
@@ -255,6 +256,9 @@
           "targetFields": [
             "import_id"
           ]
+        },
+        "key": {
+          "role": "integrity_digest"
         }
       }
     },
@@ -300,6 +304,9 @@
                 "import_id",
                 "org_id"
               ]
+            },
+            "key": {
+              "role": "native_id"
             }
           }
         },
@@ -609,6 +616,9 @@
                 "import_id",
                 "program_id"
               ]
+            },
+            "key": {
+              "role": "native_id"
             }
           }
         },
@@ -704,7 +714,10 @@
     "terminal_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.satcom.terminal_models.terminal_id"
+        "fieldId": "space.satcom.terminal_models.terminal_id",
+        "key": {
+          "role": "native_id"
+        }
       }
     },
     "ul_peak_mbps": {

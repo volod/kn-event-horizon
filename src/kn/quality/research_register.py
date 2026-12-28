@@ -7,6 +7,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from kn.quality.markdown_fences import without_fences
 from kn.quality.plan_integrity import PLAN_DOC
 from kn.quality.plan_model import read_tasks
 from kn.quality.project_root import discover_project_root
@@ -50,11 +51,10 @@ class ClosedQuestion:
 def read_register(register: Path) -> list[ClosedQuestion]:
     """Read `##` sections in order, ignoring the header and fenced examples."""
     sections: list[ClosedQuestion] = []
-    fenced = False
-    for number, line in enumerate(register.read_text(encoding="utf-8").splitlines(), 1):
-        fence = line.lstrip().startswith("```")
-        structural = not (fenced or fence)
-        fenced = fenced != fence
+    text = register.read_text(encoding="utf-8")
+    pairs = zip(text.split("\n"), without_fences(text).split("\n"), strict=True)
+    for number, (line, shown) in enumerate(pairs, 1):
+        structural = line == shown
         if structural and line.startswith("## "):
             matched = _CLOSED_QUESTION.match(line)
             sections.append(ClosedQuestion(number, matched.group(1) if matched else None))

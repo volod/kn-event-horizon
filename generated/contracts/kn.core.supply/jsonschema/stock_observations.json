@@ -21,9 +21,17 @@
       }
     },
     "evidence_id": {
+      "pattern": "^(?:evidence-210[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
-        "fieldId": "supply.stock_observations.evidence_id"
+        "fieldId": "supply.stock_observations.evidence_id",
+        "key": {
+          "kinds": [
+            "evidence"
+          ],
+          "role": "content_key",
+          "unlinked": "other_contract"
+        }
       }
     },
     "expected_on": {
@@ -111,9 +119,14 @@
       }
     },
     "offer_kn_id": {
+      "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
       "type": "string",
       "x-kn": {
-        "fieldId": "supply.stock_observations.offer_kn_id"
+        "fieldId": "supply.stock_observations.offer_kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "projection"
+        }
       }
     },
     "quantity": {
@@ -150,19 +163,34 @@
     "source_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "supply.stock_observations.source_id"
+        "fieldId": "supply.stock_observations.source_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "source_version_id": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
-        "fieldId": "supply.stock_observations.source_version_id"
+        "fieldId": "supply.stock_observations.source_version_id",
+        "key": {
+          "role": "event_identity",
+          "unlinked": "other_contract"
+        }
       }
     },
     "stock_id": {
+      "pattern": "^(?:stock-221[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
-        "fieldId": "supply.stock_observations.stock_id"
+        "fieldId": "supply.stock_observations.stock_id",
+        "key": {
+          "kinds": [
+            "stock"
+          ],
+          "role": "content_key"
+        }
       }
     }
   },

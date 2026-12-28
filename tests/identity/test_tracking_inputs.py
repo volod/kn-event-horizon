@@ -26,6 +26,7 @@ from tests.identity.tracking_fixtures import (
     price,
     track,
 )
+from tests.sample_keys import archive_id
 
 MAPPING = {
     "record_key": ["publisher", "id"],
@@ -181,12 +182,12 @@ def test_replay_checks_change_set_hashes_and_sightings(tmp_path: Path) -> None:
     wrong = FieldChange(field_id=PRICE, change="added", current_hash=A)
     with pytest.raises(ValueError, match="field hashes"):
         replay(_append(events[:-1], ChangeSet(version_id=version_id, changes=(wrong,))))
-    seen = {"archive_record_id": "warc:2", "observed_at": T0}
+    seen = {"archive_record_id": archive_id("warc:2"), "observed_at": T0}
     with pytest.raises(ValueError, match="known source version"):
-        replay(_append(events, Seen(version_id=A, fetch_id="fetch-2", **seen)))
+        replay(_append(events, Seen(version_id=A, fetch_id=archive_id("fetch-2"), **seen)))
     with pytest.raises(ValueError, match="already seen"):
-        replay(_append(events, Seen(version_id=version_id, fetch_id="fetch-1", **seen)))
-    twice = _append(events, Seen(version_id=version_id, fetch_id="fetch-2", **seen))
+        replay(_append(events, Seen(version_id=version_id, fetch_id=archive_id("fetch-1"), **seen)))
+    twice = _append(events, Seen(version_id=version_id, fetch_id=archive_id("fetch-2"), **seen))
     assert replay(twice).last_seen[RECORD.record_id] == T0 + timedelta(hours=1)
     with pytest.raises(ValueError, match="already seen"):
-        replay(_append(twice, Seen(version_id=version_id, fetch_id="fetch-2", **seen)))
+        replay(_append(twice, Seen(version_id=version_id, fetch_id=archive_id("fetch-2"), **seen)))

@@ -28,6 +28,12 @@
             {
               "property": "kn.fieldId",
               "value": "system.source_run_attempts.source_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -41,6 +47,12 @@
             {
               "property": "kn.fieldId",
               "value": "system.source_run_attempts.scope"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -54,6 +66,12 @@
             {
               "property": "kn.fieldId",
               "value": "system.source_run_attempts.cursor_namespace"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -67,6 +85,12 @@
             {
               "property": "kn.fieldId",
               "value": "system.source_run_attempts.run_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -156,6 +180,7 @@
         {
           "name": "config_sha256",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "description": "SHA-256 of the crawler configuration used by this attempt",
@@ -163,12 +188,19 @@
             {
               "property": "kn.fieldId",
               "value": "system.source_run_attempts.config_sha256"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "integrity_digest"
+              }
             }
           ]
         },
         {
           "name": "code_sha256",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "description": "SHA-256 of the code used by this attempt",
@@ -176,6 +208,12 @@
             {
               "property": "kn.fieldId",
               "value": "system.source_run_attempts.code_sha256"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "integrity_digest"
+              }
             }
           ]
         },
@@ -189,6 +227,12 @@
             {
               "property": "kn.fieldId",
               "value": "system.source_run_attempts.incomplete_reason"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -376,6 +420,12 @@
             {
               "property": "kn.fieldId",
               "value": "system.source_run_errors.source_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -389,6 +439,12 @@
             {
               "property": "kn.fieldId",
               "value": "system.source_run_errors.scope"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -402,6 +458,12 @@
             {
               "property": "kn.fieldId",
               "value": "system.source_run_errors.cursor_namespace"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -415,6 +477,12 @@
             {
               "property": "kn.fieldId",
               "value": "system.source_run_errors.run_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -543,6 +611,12 @@
             {
               "property": "kn.fieldId",
               "value": "system.source_loaded_batches.source_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -556,6 +630,12 @@
             {
               "property": "kn.fieldId",
               "value": "system.source_loaded_batches.scope"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -569,6 +649,12 @@
             {
               "property": "kn.fieldId",
               "value": "system.source_loaded_batches.cursor_namespace"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -582,6 +668,12 @@
             {
               "property": "kn.fieldId",
               "value": "system.source_loaded_batches.run_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -595,6 +687,12 @@
             {
               "property": "kn.fieldId",
               "value": "system.source_loaded_batches.batch_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -641,6 +739,12 @@
             {
               "property": "kn.fieldId",
               "value": "system.source_loaded_batches.archive_run_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -654,6 +758,12 @@
             {
               "property": "kn.fieldId",
               "value": "system.source_loaded_batches.archive_batch_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -727,6 +837,12 @@
             {
               "property": "kn.fieldId",
               "value": "system.source_checkpoints.source_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -740,6 +856,12 @@
             {
               "property": "kn.fieldId",
               "value": "system.source_checkpoints.scope"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -753,6 +875,12 @@
             {
               "property": "kn.fieldId",
               "value": "system.source_checkpoints.cursor_namespace"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -779,6 +907,12 @@
             {
               "property": "kn.fieldId",
               "value": "system.source_checkpoints.run_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -792,6 +926,12 @@
             {
               "property": "kn.fieldId",
               "value": "system.source_checkpoints.batch_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             },
             {
               "property": "kn.foreignKey",
@@ -847,6 +987,12 @@
             {
               "property": "kn.fieldId",
               "value": "system.source_checkpoints.cursor_token"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "native_id"
+              }
             }
           ]
         },
@@ -947,6 +1093,12 @@
             {
               "property": "kn.fieldId",
               "value": "system.source_http_requests.source_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -960,6 +1112,12 @@
             {
               "property": "kn.fieldId",
               "value": "system.source_http_requests.scope"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -973,6 +1131,12 @@
             {
               "property": "kn.fieldId",
               "value": "system.source_http_requests.cursor_namespace"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -986,6 +1150,12 @@
             {
               "property": "kn.fieldId",
               "value": "system.source_http_requests.run_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },

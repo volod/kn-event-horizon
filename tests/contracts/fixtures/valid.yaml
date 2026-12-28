@@ -19,3 +19,5 @@ schema:
         customProperties:
           - property: kn.fieldId
             value: space.satellite.id
+          - property: kn.key
+            value: {role: logical_id}

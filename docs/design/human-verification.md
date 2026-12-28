@@ -140,5 +140,5 @@ The registration gate rejects missing coverage so a new domain cannot omit this 
 When a target or old assessment lacks enough identity, time or authority, the valid result is a
 null timestamp plus an explicit unsupported/legacy/stale reason, with original data retained.
 
-The [review record](../impl/records/0028-adhoc-human-verification-model-review.md) maps current gaps
-to the implementation tasks in the [forward plan](../impl/plan.md).
+See [coverage and target resolvers](../impl/current/evidence-model.md#coverage-and-target-resolvers)
+for the deployed record and field checks.

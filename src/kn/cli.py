@@ -20,6 +20,7 @@ from kn.archive.model import ArchiveError
 from kn.books import import_book_package
 from kn.books.rights import named_audience
 from kn.contracts.diagnostics import ContractError
+from kn.db.governance import KeyRegistryChanged
 from kn.db.rebuild import RebuildRefused
 from kn.domains.space.satcom.operations import satcom_operation
 from kn.engine.checkpoints import DEFAULT_SCOPE
@@ -41,6 +42,7 @@ from kn.interchange.evolution.command import operation as interchange_diff
 from kn.interchange.export.command import export_operation, import_operation, validate_operation
 from kn.interchange.inventree.command import InventreeError, inventree_operation
 from kn.interchange.inventree.command import add_parser as add_inventree_parser
+from kn.keys.forms import key_form_error
 from kn.metadata import project_info
 from kn.operations import (
     contract_operation,
@@ -298,14 +300,29 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _execute(args, translator, json_output)
 
 
+def _report_refused_rebuild(translator: Translator, error: Exception, json_output: bool) -> None:
+    if isinstance(error, KeyRegistryChanged):
+        _report_error(translator.text("cli.key_registry_error"), "E_KEY_REGISTRY", json_output)
+    else:
+        _report_error(translator.text("cli.rebuild_refused"), "E_INPUT", json_output)
+
+
+def _report_input_error(translator: Translator, error: Exception, json_output: bool) -> None:
+    if refused := key_form_error(error):
+        message = translator.text("cli.key_form_error", hint=refused.hint)
+        _report_error(message, "E_KEY_FORM", json_output, {"hint": refused.hint})
+    else:
+        _report_error(translator.text("cli.input_error"), "E_INPUT", json_output)
+
+
 def _execute(args: argparse.Namespace, translator: Translator, json_output: bool) -> int:
     try:
         result = _run(args, translator)
     except SQLAlchemyError:
         _report_error(translator.text("cli.database_error"), "E_DATABASE", json_output)
         return 1
-    except RebuildRefused:
-        _report_error(translator.text("cli.rebuild_refused"), "E_INPUT", json_output)
+    except (RebuildRefused, KeyRegistryChanged) as error:
+        _report_refused_rebuild(translator, error, json_output)
         return 1
     except (ArchiveError, PackageError) as error:
         _report_storage_error(translator, error, json_output)
@@ -338,8 +355,8 @@ def _execute(args: argparse.Namespace, translator: Translator, json_output: bool
         path = ".".join(map(str, error.absolute_path))
         _report_error(translator.text("cli.validation_error", path=path), "E_CONTRACT", json_output)
         return 1
-    except (ValueError, OSError, UnicodeError, csv.Error):
-        _report_error(translator.text("cli.input_error"), "E_INPUT", json_output)
+    except (ValueError, OSError, UnicodeError, csv.Error) as error:
+        _report_input_error(translator, error, json_output)
         return 1
     output = (
         json.dumps(result, ensure_ascii=True, sort_keys=True)

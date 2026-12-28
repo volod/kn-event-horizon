@@ -7,19 +7,13 @@ verified ZIP from a snapshot. `kn interchange import` loads that ZIP back throug
 `kn interchange validate` checks a ZIP against the version it declares. The registered contract
 `kn.core.interchange` stores bindings, plans and receipts. The exchange journal under
 `$DATA_DIR/exchange/<counterpart>/` records sync decisions, and rebuild loads them into that schema.
-The [data interchange](../../design/spec.md#data-interchange) capability is shipped. Records
-[0088](../records/0088-data-interchange-interchange-contract.md),
-[0089](../records/0089-data-interchange-interchange-schema-evolution.md),
-[0090](../records/0090-data-interchange-exchange-ledger-contracts.md),
-[0091](../records/0091-data-interchange-interchange-package-export.md),
-[0092](../records/0092-data-interchange-exchange-binding-ledger.md) and
-[0093](../records/0093-data-interchange-interchange-package-import.md) hold the acceptance evidence,
-and the [implementation
-audit](../records/0094-data-interchange-data-interchange-implementation-audit.md) holds the audit
-findings. Record [0104](../records/0104-data-interchange-exchange-binding-resources.md) added the
-counterpart resource to the ledger keys. Record
-[0110](../records/0110-data-interchange-exchange-observation-bindings.md) binds each observation of
-one subject, and a parameter template, and stores the counterpart scale on the write intent.
+The [exchange ledger](#exchange-ledger) keys bindings by counterpart and resource. Observations of
+one subject and parameter templates can have separate bindings. Write intents retain the counterpart
+scale.
+
+Check the [import limits](#known-limits) before moving data between instances. A package that is
+refused for its identities or its lifecycle stays in the archive and blocks rebuild. A part of another
+producer that matches a local one needs a review, and a package has no way to record that decision.
 
 `kn contract compile` and the storage registry do not include this contract. The storage profile
 requires `physicalType: table`, so `kn.contracts.loader.load_contract` refuses the interchange
@@ -83,8 +77,9 @@ Field changes are `added`, `changed`, `unchanged`, `emptied`, and `not_stated`. 
 
 Missing reasons are the evidence vocabulary: `source_empty`, `not_found`, `not_disclosed`,
 `requires_vendor_quote`, `cannot_verify`, and `not_applicable`. A quantity with a value must use
-the catalog's normalized unit. Omit the unit when the field has no value. Qualifiers and
-conditions travel only with a value.
+the catalog's normalized unit. Omit the unit when the field has no value. A qualifier travels only
+with a value. Conditions name the reading, so an emptied field and a missing reason carry the
+conditions that its value has or had.
 
 Integers are JSON integers in the BIGINT range. Decimals, including prices, are exact decimal
 strings. Dates from the matrix are partial ISO dates. Timestamps are UTC instants with an explicit
@@ -94,8 +89,13 @@ fails. So does a value whose UTC time falls before year 1 or after year 9999, su
 JSON values and condition sets are objects with snake_case keys and scalar values.
 `parameter.field_id` is free text and is not checked against the attribute dictionary.
 
-Provenance is the claim key, a redacted origin URI, the fetch time, a licence token, and the
-record version. An origin URI with userinfo is refused, and the diagnostic does not echo it.
+Provenance is a reference to the claim, a redacted origin URI, the fetch time and a licence token.
+The reference is the producer instance, the claim key and the record version. Claim keys of two
+instances name different claims, so a package states the instance of each claim, and an instance
+that passes a claim on keeps the reference of its first producer. An origin URI with userinfo is
+refused, and the diagnostic does not echo it. A fetch time outside 1970-01-01 to 2149-06-06 is refused
+with rule `key.day`, and an origin URI, record version and licence of more than 64,000 bytes together
+with rule `key.size`, because their evidence would have [no key](data-contracts/keys.md#text-forms-at-each-boundary).
 
 ## Identity and lifecycle
 
@@ -198,7 +198,8 @@ defaults to `permitted` and is stored on the manifest. The holder is `owner` and
 A stamp whose members are all null is omitted, and that omission is not a loss. A complete stamp
 keeps its purpose and target version. An unknown key, a partial stamp, or a purpose outside the
 contract is `verification_unsupported`. The field value can still be exported without that stamp.
-A validity end of JSON null is preserved.
+A field with a value, a missing reason or an empty statement carries the validity interval of its
+claim. An open start or end is JSON null.
 
 An object record holds one reading of a field. When canonical facts state the field under several
 condition sets, the reading without conditions is exported. Without one, no reading is. Each reading
@@ -227,7 +228,19 @@ cite: the export cites the first by source, rights and origin, then by journal p
 values of one time, or different missing reasons without a value, have no order, so the record is
 left out, and each disputed field is `unrepresentable` with reason
 `statements of one time disagree on this field`. Keys, record IDs and version IDs take no part
-(`kn.interchange.export.ties`). A claim that another claim supersedes is not current. A delta
+(`kn.interchange.export.ties`). A claim that another claim supersedes is not current.
+
+A relation is also told apart by its target, so each substitute of a part is a record with its own
+kind and declarer. The target is the one that the source record of the claim states. Records that
+state one target are one relation, and the rules above choose between their statements. An import
+tracks each field as a record of its own, so the export joins those fields again by their package
+record. A record that states several targets has no single relation for its other fields: it is left
+out, and `substitute.target_part` is `unrepresentable` with reason
+`statements of one time disagree on this field`. The members of a set count as stated together, even
+when the source added them at different times. A record without a target is a loss of its own and
+adds nothing to another relation.
+
+A delta
 includes an observation or relation only when that revision is strictly after the watermark, and
 then includes every field the audience may receive. A record with no remaining fields is omitted.
 Each field uses the same rights and loss rules as an object field. A subject that is not a class of
@@ -239,9 +252,15 @@ Condition keys must match `^[a-z][a-z0-9_]*$`, and values must be strings withou
 numbers, booleans or null. A set the wire cannot carry, such as InvenTree's `price.quantity`, is
 written as `series` with the SHA-256 of the canonical set. Import stores that key, and the next
 export groups the same way: an original set and its imported `series` are one record. Empty
-conditions are omitted. Only a value carries conditions, so an observation or relation with
-conditions and no exported value is left out. It is `unrepresentable`, reason
-`only a value carries the conditions of an observation`.
+conditions are omitted. Every field with a value or a missing reason carries the conditions, so an
+observation that has only emptied fields still names its own reading.
+
+An emptied claim can name no conditions: a set that lost a member, and a package written before
+emptied fields carried them, leave them out. The export gives it the conditions of the claim that it
+supersedes, as fact selection does. An emptied member of a set that still has another member is not
+exported, because the field is not empty. The InvenTree import states each parameter as such a set.
+When the superseded claim was withdrawn, nothing tells which reading is empty. The claim is left out
+and is `unrepresentable`, reason `conditions of an emptied field were withdrawn with its value`.
 
 Class files sort objects by KN ID. Observations sort by subject and canonical fields. Relations
 sort by source, target and canonical fields. A decimal is the shortest exact text, so a stored
@@ -254,6 +273,7 @@ audience.
 ```bash
 uv run pytest tests/interchange/test_package_export.py \
   tests/interchange/test_observation_export.py \
+  tests/interchange/test_relation_grouping.py \
   tests/interchange/test_package_rights.py \
   tests/interchange/test_package_cli.py
 uv run pytest tests/integration/test_interchange_observation_export.py
@@ -281,7 +301,8 @@ than 32 are refused. An object KN ID may appear once in a package, with hint
 `list each object once`. Observations of one subject may repeat. Two of them with the same
 conditions are fetches of one record, so different values of one field at one fetch time, or
 different missing reasons without a value, are refused with rule `conflict` and hint
-`state one value or missing reason of a field at one fetch time`.
+`state one value or missing reason of a field at one fetch time`. One value with two validity
+intervals is such a conflict.
 
 ```bash
 uv run pytest tests/interchange/test_package_integrity.py
@@ -302,13 +323,15 @@ The command reads a package file and refuses a symlink. A manifest rights profil
 or a field licence `forbidden`, is refused before the archive commit and before any claim. The
 rule is `rights` and the hint is `refuse a forbidden licence`.
 
-The blob is the original ZIP. The batch id is `interchange`, the MIME type is `application/zip`,
-the source id is `interchange:package`, and the capture key is `package`. The origin is
+The blob is the original ZIP. The batch id is `interchange`, the MIME type is `application/zip`, the
+source id is `interchange:package`, and the capture key is `package`. The origin is
 `urn:sha256:<zip-sha256>`. The run id is that digest. Retention access is the manifest rights
 profile, and the deletion scope is `interchange.package`. `config_sha256` is the loaded contract
-digest. `code_sha256` is the SHA-256 of the bytes `kn.interchange.import 0.1.0` followed by a
-newline. The stored blob is the original bytes.
-Committing those same bytes again returns the existing capture.
+digest. `code_sha256` names the import rule: it is the SHA-256 of the bytes
+`kn.interchange.import 0.1.0 waiting validity` followed by a newline. Captures from before the
+validity intervals name `kn.interchange.import 0.1.0 waiting`, and those from before the waiting
+statements `kn.interchange.import 0.1.0`, as the evidence of an import still does. The
+stored blob is the original bytes. Committing those same bytes again returns the existing capture.
 
 Rebuild replays a capture with that batch id and MIME type through the same load and does not write
 the blob again. The capture time of a package is its `as_of`, which its producer chose, so a package
@@ -340,26 +363,57 @@ local id. Evidence rights are `owner_private`, and the original licence stays in
 locator. A later package from that producer with the same authoritative identifier links to the
 same local id when its fetch time is strictly later.
 
+An identity attribute of another producer can hold a KN ID, such as the manufacturer of a part. The
+engine gives the named object its identity first, whatever the order in the package, and then stores
+the object of this instance as the attribute (`kn.engine.identities`). A listed object that only an
+attribute names gets an identity too, also at the end of a chain from offer to variant, part and
+manufacturer. The request digest keeps the producer's ID, so a repeated import adds nothing after a
+merge of the named object, and a replay names the object as of the decision. A package is refused
+before it is archived when an attribute names an object that neither it nor this instance has, or when
+the identities of listed objects name each other. A journal from before this rule keeps the producer's
+ID in the attribute, and its replay repeats it.
+
 Each stated field is one delivery of its own tracked record, `<producer>:<kn-id>#<field-id>`, whose
 parent is the object's source record. Each field therefore orders by its own fetch time: a delta
 imported before its full package leaves every other field of the full package current. Within one
 package, deliveries load by fetch time. Of one time an empty statement loads first, then a missing
 reason, then a value, so the strongest is current. Equal ones follow their content and the order of
-the package, never a claim key or a fetch ID (`kn.interchange.import_order`). An
-omitted field is not a delivery. A field that is empty on first sight is an omission: it is not
-delivered and creates no claim, so it cannot make an earlier package's value of that field
-history. A later delta that empties a stated field records `source_empty`. Any other missing reason
-is stored on the claim and is not selected as
-a canonical fact. The locator is `claim:<claim_key>/<record_version>/<licence>`. Export reads
-the claim key and the record version from that locator. The licence on the claim is the
-evidence rights.
+the package, never a claim key or a fetch ID (`kn.interchange.import_order`). An omitted field is
+not a delivery. An object field that is empty on first sight is an omission: it is not delivered and
+creates no claim, so it cannot make an earlier package's value of that field history. A later delta
+that empties a stated field records `source_empty`. Any other missing reason is stored on the claim and
+is not selected as a canonical fact. The locator is
+`claim:<producer_instance_id>/<claim_key>/<record_version>/<licence>`. Export states that reference
+again and never replaces it with a local key; a claim that KN made itself names the exporting
+instance. The licence on the claim is the evidence rights.
 
-An observation or relation is its own source record. The key is `<producer>:<digest>` of the
-class, the owner, the relation target when there is one, and the condition sets when any field
-has them. Each of its fields is `<that key>#<field-id>`. Two price breaks of one offer are two
+An observation or relation is its own source record. Its key is a `pkgrecord` key of the
+producer, the class, the owner, the relation target when there is one, and the condition sets when any
+field has them. Each of its fields is `<that key>#<field-id>`. Two price breaks of one offer are two
 source records, so neither supersedes the other. A later package with the same conditions is a
-new version of that record. An observation with no conditions keeps the digest of class, owner
-and target.
+new version of that record. The key of an observation with no conditions has
+no condition member.
+
+An observation or relation field that is empty on first sight waits, because an earlier package can
+still bring its value. It creates no claim. The journal records it as a version of the record
+`<that key>#<field-id>#waiting`. When an import loads an older value of the field, it reads the
+packages that wait for it from the archive again and loads only their waiting fields
+(`kn.interchange.import_waiting`). A delta therefore empties the matching reading, and no other,
+whether it arrives before or after the full package. A withdrawn package empties nothing. An empty
+statement about a subject that neither the package nor this instance has is refused, like a value.
+An import that stopped before it recorded a waiting statement is completed by a repeated import or
+a rebuild. Imports before this rule recorded none, and a rebuild leaves them out again: the capture in
+the archive names the import rule.
+
+A claim has the validity interval that its field states, and an end that is null stays open. The
+contract carries instants without a precision, so an imported end is precise to the second, or to its
+fraction. The interval is part of the field version: a package that changes only the interval gives a
+new current version. A package that was imported before this rule gave claims without an interval. A
+rebuild and a repeated import of the same file repeat that, because its capture names the earlier rule.
+A new export of the same claims corrects them (`tests/integration/test_import_validity.py`).
+
+The version of a field without a value includes its conditions. The same claim that an earlier
+package stated without them is a new version, and the reading does not change.
 
 Evidence class is `secondary` and assertion type is `declared`. `interchange:package` ranks as
 `first_party`, which meets a third-party minimum. A field that requires primary evidence keeps
@@ -373,8 +427,41 @@ one redirect whose survivor shares an authoritative identifier, and the hint oth
 retire it.
 
 Observations and relations are imported and exported. Their subject or source must be an object
-in the same package or already known locally. An object value must name an object the import has
-minted or that already exists. Selection refuses an unknown KN ID.
+in the same package or already known locally. A field value can also name an object, such as
+`part.manufacturer` or `substitute.target_part`, under the same condition. Any other object is
+refused before the archive and the journal are written, for every producer, with rule `reference` and
+hint `name an object of this package or of an earlier import` (`kn.interchange.import_references`). An
+archived package replays in each rebuild, so one that cannot be loaded would stop them all.
+
+The subject of an observation and the source of a relation follow these rules
+(`tests/integration/test_package_subjects.py`):
+
+- The object has the class that the record states. Another class is refused at the same point, with
+  hint `use the class of the object with this kn identifier`.
+- A record is refused for its subject also when it states no field that this reader knows.
+- A listed subject is enough without a stated field. It gets its identity when a record about it loads.
+- A package of this instance can name an object that another source brought. The import links the
+  package's record of that object to it.
+- A new record about an object that was retired here is left out. An observation that is linked stays
+  with its object, also after a reviewed split or reclassification of the subject.
+- A package that an earlier version refused for its subject is still in the archive, and rebuilds stop
+  at it. Import the subject. The next rebuild then completes that package, and so does a repeated
+  import.
+
+In a package of another producer such a value is the KN ID of that producer. The claim names the
+object that the package object belongs to here (`kn.engine.references`):
+
+- The version in the journal keeps the ID that the package states, so a repeated import and a rebuild
+  find the same version. They name the object as it was just before that version, whatever was merged
+  since then.
+- A statement after a merge names the survivor. One about an object that is retired here names that
+  object. A record that a person unlinked names none.
+- A listed object that states no field, for example because its fields are withheld, gets its identity
+  when a value names it.
+- An object that the producer merged and its survivor share an authoritative identifier, so they can
+  be one object here. Nothing is merged then, nor into a survivor that was retired here.
+- An import that failed on such a value before this rule left its package in the archive. A repeated
+  import or a rebuild completes it.
 
 A package older than `0.1.0` is refused with rule `version` and hint `refuse an older version`. A
 newer major is refused with hint `refuse a newer major version`. A newer minor or patch is accepted.
@@ -389,16 +476,24 @@ package whose identity needs review fails with rule `identity` and hint
 `the package identity needs review`.
 
 ```bash
-uv run pytest tests/interchange/test_package_import.py
+uv run pytest tests/interchange/test_package_import.py tests/interchange/test_emptied_conditions.py \
+  tests/interchange/test_foreign_references.py tests/engine/test_object_references.py \
+  tests/engine/test_identity_names.py
 source scripts/shared/common.sh && kn_load_env && kn_db_test_env
 uv run pytest tests/integration/test_interchange_import.py \
+  tests/integration/test_emptied_observations.py \
+  tests/integration/test_foreign_references.py \
+  tests/integration/test_foreign_identities.py \
+  tests/integration/test_package_subjects.py \
   tests/integration/test_interchange_reorder.py
 ```
 
 `make ci` runs the unit file. The SQL round trip is integration and runs separately.
 `test_interchange_reorder.py` imports a full package and its delta in order, reordered, and
 repeated. The current facts agree. The reordered import lacks only the delta's `source_empty`
-claim, which a second import of the delta adds.
+claim of an object field, which a second import of the delta adds.
+`test_emptied_observations.py` empties one of two conditioned stock readings and price breaks in each
+order, and compares the claims, facts and next export, also after a rebuild.
 
 ## Schema evolution
 
@@ -510,10 +605,10 @@ use the same counterpart key. `field_owners` has primary key `counterpart_id`, `
 `field_id`, so KN can own a field on `manufacturer_part` while the counterpart owns the same field
 on `part`.
 
-Ids and the plan idempotency key are SHA-256 digests of canonical JSON. A binding id covers the
-counterpart, resource, counterpart key and binding version. A plan key uses kind `plan-key`. An
-operation key uses kind `operation` and covers the action, binding version, counterpart, object
-key, field, plan version and resource. A changed payload keeps this key, and the store refuses
+Ids are [registered keys](data-contracts/keys.md#key-registry). A binding id (`xbinding`) covers the
+counterpart, resource, counterpart key and binding version. A plan (`xplan`) has one key, over the
+counterpart and plan version, which is also its idempotency key. An operation key (`xoperation`) covers
+the plan, the binding, the field and the action. A changed payload keeps this key, and the store refuses
 the new content. `plan_operations.idempotency_key` is the primary key so a receipt can cite it.
 Receipts are unique on that key. Plans are unique on their plan key.
 
@@ -527,8 +622,8 @@ history. Replay reports a second active row as rule `duplicate_binding` before a
 each resource. An observation's series is the SHA-256 of its canonical condition set, from
 `kn.interchange.ledger.series.observation_series`. That digest is the `series` condition package
 export writes when the condition keys cannot travel on the wire. A parameter with no conditions
-uses its interchange field id, such as `offer.authorized`. A parameter template stores an empty
-`kn_id`, which the unique index treats as one value, and its series is the attribute-dictionary
+uses its interchange field id, such as `offer.authorized`. A parameter template has no KN
+object, so its `kn_id` is null, which the unique index treats as one value, and its series is the attribute-dictionary
 field it stands for, such as `param.operating_temp_min_max`. A template does not redirect. The
 binding id still covers only the counterpart, resource, counterpart key and binding version.
 
@@ -674,6 +769,29 @@ uv run pytest tests/integration/test_exchange_sync.py
   set, and the original keys are not on the wire (finding DIA-14, resolved by reading claims).
   Identity attributes stay on an object when field values are withheld, because the object record
   requires its blocking key.
+- An emptied observation has nothing to clear in an instance without its value. The import creates no
+  claim, so the next export of that instance does not state the emptied reading. The engine records
+  `source_empty` only after a value.
+- Records that state one substitute are one relation, and each field keeps its latest statement.
+  When one source changes the kind after another declared the same target, the relation can show the
+  kind of the first beside the declarer of the second. The contract identifies a relation by its
+  source, target and conditions. Reopen when a current source states substitutes.
+- A delta whose field or identity attribute names an object that neither it nor this instance has is
+  refused. Import the full package first.
+- A package whose identities need review, whose KN ID has another class here, or whose merge has no
+  shared identifier is refused only after it is archived, and each later rebuild stops at it. The
+  planned task `refused-load-rebuild` owns this.
+- A package that merges two objects which are distinct here is always refused, because one identifier
+  cannot belong to both. The planned task `imported-object-merges` owns this.
+- An instance cannot import its own package with the fields of an object that another source brought:
+  the identity needs review. The planned task `own-package-known-objects` owns this.
+- A rebuild takes the instance ID from `KN_INSTANCE_ID`. After an import with another `--producer`, the
+  rights and the keys of its claims change. The planned task `import-producer-in-rebuild` owns this.
+- The supplied match profiles are uncalibrated, so a part that matches a local one is refused with
+  `the package identity needs review`, and no command records the decision. The planned task
+  `package-identity-decisions` owns this.
+- An authoritative identifier that another source registered here, such as one LEI, refuses the
+  organization of a package. The planned task `shared-identifier-issuers` owns this.
 - Schema diffs read fixture snapshots. The registered ledger stores authored sync state. Version
   agreement is a replay rule, and PostgreSQL keeps the authored columns.
 - A field stated by an earlier package that arrives after a later one stays engine history, as the

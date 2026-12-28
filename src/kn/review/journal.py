@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import BinaryIO
 
 from kn.contracts.model import canonical
+from kn.keys.forms import key_form_error
 from kn.review.model import Decision
 from kn.review.protocol import validate_history
 
@@ -28,8 +29,10 @@ class LockedJournal:
         try:
             self.events = tuple(Decision.model_validate_json(line) for line in content.splitlines())
             validate_history(self.events)
-        except ValueError:
-            raise ValueError("invalid decision journal; restore before appending") from None
+        except ValueError as error:
+            raise key_form_error(error) or ValueError(
+                "invalid decision journal; restore before appending"
+            ) from None
 
     def append(self, event: Decision) -> bool:
         if event in self.events:

@@ -1,5 +1,5 @@
 {
-  "contract_digest": "3f95478ced82bbd471a59b7451e1dbaabe21caf9a633809a402b2c84d75997af",
+  "contract_digest": "1e34e800fa3a9a40d3a41807224489ecfcebad1223448d0d9e377602e6d0a332",
   "contract_version": "1.0.0",
   "schema": "system",
   "tables": {
@@ -20,6 +20,10 @@
         {
           "expression": "system.source_catalogue.priority IN ('P0', 'P1', 'P2')",
           "name": "ck_source_catalogue_priority_enum"
+        },
+        {
+          "expression": "system.source_catalogue.proposal_sha256 IS NULL OR (octet_length(system.source_catalogue.proposal_sha256) = 32) IS true",
+          "name": "ck_source_catalogue_proposal_sha256_key"
         }
       ],
       "columns": [
@@ -93,7 +97,7 @@
           "comment": "SHA-256 of the original proposal workbook",
           "name": "proposal_sha256",
           "nullable": true,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "One-based row number in the original workbook",
@@ -126,7 +130,8 @@
       "partition_by": null,
       "primary_key": [
         "source_id"
-      ]
+      ],
+      "unique_keys": []
     }
   }
 }

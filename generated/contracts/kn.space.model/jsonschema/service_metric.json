@@ -23,9 +23,17 @@
     "claim_id": {
       "anyOf": [
         {
+          "pattern": "^(?:claim-211[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
           "type": "string",
           "x-kn": {
-            "fieldId": "space.service_metric.claim_id"
+            "fieldId": "space.service_metric.claim_id",
+            "key": {
+              "kinds": [
+                "claim"
+              ],
+              "role": "content_key",
+              "unlinked": "other_contract"
+            }
           }
         },
         {
@@ -47,9 +55,17 @@
       ]
     },
     "evidence_id": {
+      "pattern": "^(?:evidence-210[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
-        "fieldId": "space.service_metric.evidence_id"
+        "fieldId": "space.service_metric.evidence_id",
+        "key": {
+          "kinds": [
+            "evidence"
+          ],
+          "role": "content_key",
+          "unlinked": "other_contract"
+        }
       }
     },
     "geography": {
@@ -72,9 +88,16 @@
       }
     },
     "metric_id": {
+      "pattern": "^(?:metric-265[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
-        "fieldId": "space.service_metric.metric_id"
+        "fieldId": "space.service_metric.metric_id",
+        "key": {
+          "kinds": [
+            "metric"
+          ],
+          "role": "content_key"
+        }
       }
     },
     "missing_reason": {
@@ -172,19 +195,32 @@
     "source_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.service_metric.source_id"
+        "fieldId": "space.service_metric.source_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "source_version_id": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
-        "fieldId": "space.service_metric.source_version_id"
+        "fieldId": "space.service_metric.source_version_id",
+        "key": {
+          "role": "event_identity",
+          "unlinked": "other_contract"
+        }
       }
     },
     "subject_kn_id": {
+      "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
       "type": "string",
       "x-kn": {
-        "fieldId": "space.service_metric.subject_kn_id"
+        "fieldId": "space.service_metric.subject_kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "projection"
+        }
       }
     },
     "unit": {

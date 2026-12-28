@@ -2,11 +2,12 @@
 
 import re
 from typing import Annotated, Literal, Self
-from uuid import UUID
 
 from pydantic import AfterValidator, Field, model_validator
 
-from kn.review.model import Digest, Frozen, Instant, Text, digest
+from kn.keys.registry import Digest, derive
+from kn.keys.typed import KN_ID_FORM, ArchiveId, FetchRef, SetItemKey
+from kn.review.model import Frozen, Instant, Text, digest
 
 Authority = Literal["authoritative", "source_qualified", "weak"]
 Method = Literal["authoritative_key", "existing_link", "scored_match", "review_decision", "minted"]
@@ -23,10 +24,7 @@ MATCH_LINK_METHODS: dict[MatchRoute, Method] = {
 
 
 def uuid7(value: str) -> str:
-    parsed = UUID(value.removeprefix("kn:"))
-    if parsed.version != 7 or value != f"kn:{parsed}":
-        raise ValueError("use a canonical kn: UUIDv7")
-    return value
+    return KN_ID_FORM.check(value)
 
 
 KnId = Annotated[Text, AfterValidator(uuid7)]
@@ -42,6 +40,10 @@ def without_kn_ids(text: str) -> str:
     return _KN_ID.sub("kn:", text)
 
 
+# A character takes at most twelve bytes of the 65,536 that a canonical key input may have.
+_SURELY_KEYED_CHARACTERS = 5_000
+
+
 Probability = Annotated[float, Field(ge=0, le=1, allow_inf_nan=False)]
 Score = Annotated[float, Field(allow_inf_nan=False)]
 
@@ -50,9 +52,16 @@ class SourceKey(Frozen):
     source: Text
     key: Text
 
+    @model_validator(mode="after")
+    def _has_record_id(self) -> Self:
+        # Deriving is cheap but frequent, so only a text that could exceed the key input is tried.
+        if len(self.source) + len(self.key) > _SURELY_KEYED_CHARACTERS:
+            _ = self.record_id
+        return self
+
     @property
     def record_id(self) -> str:
-        return digest(self.model_dump(mode="json"))
+        return derive("srcrecord", {"source": self.source, "native_key": self.key}).text
 
 
 class Mint(Frozen):
@@ -160,7 +169,7 @@ class Attribute(Frozen):
 
 
 class ItemHash(Frozen):
-    item_key: Digest
+    item_key: SetItemKey
     digest: Digest
 
 
@@ -193,8 +202,8 @@ class Version(Frozen):
     field_hashes: tuple[FieldHash, ...]
     observed_at: Instant
     source_updated_at: Instant | None = None
-    fetch_id: Text
-    archive_record_id: Text
+    fetch_id: FetchRef
+    archive_record_id: ArchiveId
     code_digest: Digest
     # Only fragments using a parent's link record it.
     parent_link_id: Digest | None = Field(default=None, exclude_if=lambda value: value is None)
@@ -255,7 +264,7 @@ class FieldChange(Frozen):
     change: Change
     previous_hash: Digest | None = None
     current_hash: Digest | None = None
-    item_key: Digest | None = Field(default=None, exclude_if=lambda value: value is None)
+    item_key: SetItemKey | None = Field(default=None, exclude_if=lambda value: value is None)
 
     @property
     def slot(self) -> tuple[str, str | None]:
@@ -288,8 +297,8 @@ class Seen(Frozen):
 
     kind: Literal["record_seen"] = "record_seen"
     version_id: Digest
-    fetch_id: Text
-    archive_record_id: Text
+    fetch_id: FetchRef
+    archive_record_id: ArchiveId
     observed_at: Instant
 
 

@@ -31,6 +31,9 @@
                 "import_id",
                 "country_iso2"
               ]
+            },
+            "key": {
+              "role": "native_id"
             }
           }
         },
@@ -40,6 +43,7 @@
       ]
     },
     "import_id": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
         "fieldId": "space.satcom.organizations.import_id",
@@ -51,6 +55,9 @@
           "targetFields": [
             "import_id"
           ]
+        },
+        "key": {
+          "role": "integrity_digest"
         }
       }
     },
@@ -89,7 +96,10 @@
     "org_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.satcom.organizations.org_id"
+        "fieldId": "space.satcom.organizations.org_id",
+        "key": {
+          "role": "native_id"
+        }
       }
     },
     "org_type": {
@@ -183,6 +193,9 @@
                 "import_id",
                 "org_id"
               ]
+            },
+            "key": {
+              "role": "native_id"
             }
           }
         },

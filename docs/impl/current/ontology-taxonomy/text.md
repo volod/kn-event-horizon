@@ -59,10 +59,9 @@ for `uk`. These carry the requested and selected languages, exact selected text 
 tag, provenance, originality and fallback. Thus a Ukrainian display choice selects `"..."@en`
 with `fallback true` when the translation is absent.
 
-The command reports `fallbacks_en` and `fallbacks_uk` in JSON and in both human interface locales.
-Counts cover all described labels, including mapped counterpart concepts and schemes. Both choices
-are always in the file, so changing interface locale preserves identical Turtle bytes and keeps
-source data independent of the interface language.
+The English report and JSON output include `fallbacks_en` and `fallbacks_uk`. Counts cover all
+described labels, including mapped counterpart concepts and schemes. Both display choices appear in
+the same Turtle file. Selecting JSON changes only the report.
 
 ## Publication comparisons and verification
 
@@ -77,7 +76,7 @@ Later label edits still invalidate the content digest and require review before 
 - `tests/semantic/test_text*.py`: all 16 schemes, absence of false `uk` copies and JSON definitions,
   retained original columns, reviewed identical labels, missing translations, other source
   languages, shared selection, unchanged publication comparisons and new review digests.
-- `make ci`: those regressions, both interface locales, contract generation and strict independent
+- `make ci`: those regressions, English and JSON reports, contract generation and strict independent
   RDF parsing with Oxigraph, plus the normal quality gates.
 - `make test-integration`: nullable definitions, review-reference columns, exact reviewed seeds,
   repeated rebuilds, idempotency and conflict rollback in PostgreSQL.

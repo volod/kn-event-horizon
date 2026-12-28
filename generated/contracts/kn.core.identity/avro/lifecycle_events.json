@@ -2,11 +2,19 @@
   "fields": [
     {
       "kn.extensions": {
-        "fieldId": "identity.lifecycle_events.event_id"
+        "fieldId": "identity.lifecycle_events.event_id",
+        "key": {
+          "role": "event_identity"
+        }
       },
       "kn.fieldId": "identity.lifecycle_events.event_id",
       "name": "event_id",
-      "type": "string"
+      "type": {
+        "name": "sha256",
+        "namespace": "kn.key",
+        "size": 32,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -28,13 +36,16 @@
           "targetFields": [
             "event_id"
           ]
+        },
+        "key": {
+          "role": "hash_link"
         }
       },
       "kn.fieldId": "identity.lifecycle_events.previous",
       "name": "previous",
       "type": [
         "null",
-        "string"
+        "kn.key.sha256"
       ]
     },
     {
@@ -74,7 +85,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "identity.lifecycle_events.actor"
+        "fieldId": "identity.lifecycle_events.actor",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "identity.lifecycle_events.actor",
       "name": "actor",
@@ -90,7 +104,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "identity.lifecycle_events.evidence"
+        "fieldId": "identity.lifecycle_events.evidence",
+        "key": {
+          "role": "native_id"
+        }
       },
       "kn.fieldId": "identity.lifecycle_events.evidence",
       "name": "evidence",
@@ -99,7 +116,10 @@
     {
       "default": null,
       "kn.extensions": {
-        "fieldId": "identity.lifecycle_events.decision_ref"
+        "fieldId": "identity.lifecycle_events.decision_ref",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "identity.lifecycle_events.decision_ref",
       "name": "decision_ref",
@@ -110,14 +130,249 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "identity.lifecycle_events.event_json"
+        "fieldId": "identity.lifecycle_events.event_json",
+        "nestedKeys": [
+          {
+            "path": "/event_id",
+            "role": "event_identity"
+          },
+          {
+            "path": "/previous",
+            "role": "hash_link"
+          },
+          {
+            "path": "/payload/kn_id",
+            "role": "opaque_id"
+          },
+          {
+            "path": "/payload/survivor",
+            "role": "opaque_id"
+          },
+          {
+            "path": "/payload/authoritative/kn_id",
+            "role": "opaque_id"
+          },
+          {
+            "path": "/payload/successors/*",
+            "role": "opaque_id"
+          },
+          {
+            "path": "/payload/assignments/*/successor",
+            "role": "opaque_id"
+          },
+          {
+            "path": "/payload/successor/kn_id",
+            "role": "opaque_id"
+          },
+          {
+            "path": "/payload/profile_digest",
+            "role": "integrity_digest"
+          },
+          {
+            "path": "/payload/match_id",
+            "role": "event_identity"
+          },
+          {
+            "path": "/payload/assignments/*/item_id",
+            "role": "event_identity"
+          },
+          {
+            "path": "/payload/version_id",
+            "role": "event_identity"
+          },
+          {
+            "path": "/payload/parent_link_id",
+            "role": "event_identity"
+          },
+          {
+            "path": "/payload/content_digest",
+            "role": "version_digest"
+          },
+          {
+            "path": "/payload/code_digest",
+            "role": "integrity_digest"
+          },
+          {
+            "kinds": [
+              "stagedfetch"
+            ],
+            "path": "/payload/fetch_id",
+            "role": "archive_identity"
+          },
+          {
+            "path": "/payload/archive_record_id",
+            "role": "archive_identity"
+          },
+          {
+            "path": "/payload/field_hashes/*/digest",
+            "role": "version_digest"
+          },
+          {
+            "kinds": [
+              "setitem"
+            ],
+            "path": "/payload/field_hashes/*/items/*/item_key",
+            "role": "content_key"
+          },
+          {
+            "path": "/payload/field_hashes/*/items/*/digest",
+            "role": "version_digest"
+          },
+          {
+            "path": "/payload/candidates/*/kn_id",
+            "role": "opaque_id"
+          },
+          {
+            "path": "/payload/selected",
+            "role": "opaque_id"
+          },
+          {
+            "path": "/payload/trace/request_digest",
+            "role": "version_digest"
+          },
+          {
+            "path": "/payload/trace/minted_id",
+            "role": "opaque_id"
+          },
+          {
+            "kinds": [
+              "setitem"
+            ],
+            "path": "/payload/changes/*/item_key",
+            "role": "content_key"
+          },
+          {
+            "path": "/payload/changes/*/previous_hash",
+            "role": "version_digest"
+          },
+          {
+            "path": "/payload/changes/*/current_hash",
+            "role": "version_digest"
+          },
+          {
+            "path": "/evidence",
+            "role": "native_id"
+          },
+          {
+            "path": "/decision_ref",
+            "role": "logical_id"
+          },
+          {
+            "path": "/payload/version",
+            "role": "native_id"
+          },
+          {
+            "path": "/actor",
+            "role": "logical_id"
+          },
+          {
+            "path": "/payload/trace/source_version",
+            "role": "native_id"
+          },
+          {
+            "path": "/payload/entity_class",
+            "role": "logical_id"
+          },
+          {
+            "path": "/payload/successor/entity_class",
+            "role": "logical_id"
+          },
+          {
+            "path": "/payload/field_id",
+            "role": "logical_id"
+          },
+          {
+            "path": "/payload/field_hashes/*/field_id",
+            "role": "logical_id"
+          },
+          {
+            "path": "/payload/changes/*/field_id",
+            "role": "logical_id"
+          },
+          {
+            "path": "/payload/candidates/*/features/*/field_id",
+            "role": "logical_id"
+          },
+          {
+            "path": "/payload/namespace",
+            "role": "logical_id"
+          },
+          {
+            "path": "/payload/authoritative/namespace",
+            "role": "logical_id"
+          },
+          {
+            "path": "/payload/value",
+            "role": "native_id"
+          },
+          {
+            "path": "/payload/authoritative/value",
+            "role": "native_id"
+          },
+          {
+            "path": "/payload/record/source",
+            "role": "logical_id"
+          },
+          {
+            "path": "/payload/record/key",
+            "role": "native_id"
+          },
+          {
+            "path": "/payload/anchor/source",
+            "role": "logical_id"
+          },
+          {
+            "path": "/payload/anchor/key",
+            "role": "native_id"
+          },
+          {
+            "path": "/payload/successor/anchor/source",
+            "role": "logical_id"
+          },
+          {
+            "path": "/payload/successor/anchor/key",
+            "role": "native_id"
+          },
+          {
+            "path": "/payload/original",
+            "role": "opaque_id"
+          },
+          {
+            "path": "/payload/normalized",
+            "role": "opaque_id"
+          },
+          {
+            "path": "/payload/issuer",
+            "role": "opaque_id"
+          },
+          {
+            "path": "/payload/authoritative/issuer",
+            "role": "opaque_id"
+          },
+          {
+            "path": "/payload/issuer",
+            "role": "logical_id"
+          },
+          {
+            "path": "/payload/authoritative/issuer",
+            "role": "logical_id"
+          },
+          {
+            "path": "/payload/candidates/*/features/*/left",
+            "role": "opaque_id"
+          },
+          {
+            "path": "/payload/candidates/*/features/*/right",
+            "role": "opaque_id"
+          }
+        ]
       },
       "kn.fieldId": "identity.lifecycle_events.event_json",
       "name": "event_json",
       "type": "string"
     }
   ],
-  "kn.contractDigest": "30574ce33df4be587e272e68d4644daa102e5df21ccc80bfc399980f2b2144d8",
+  "kn.contractDigest": "62962b0b9108dfe587beb68aa1c495d50f36516a9aa9c81eb2f701e2fbe15ae5",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

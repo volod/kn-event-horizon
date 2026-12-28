@@ -10,6 +10,7 @@ from kn.interchange.model import RECORD_DOCUMENTS, InterchangeContract
 from kn.interchange.packages import loss_problems, manifest_problems
 from kn.interchange.records import record_problems
 from kn.interchange.schema import compile_schemas
+from kn.interchange.values import claim_key_problem
 
 _SCHEMAS: dict[str, dict[str, dict[str, Any]]] = {}
 _REFERENCE = frozenset(
@@ -84,6 +85,8 @@ def _schema_problems(document: dict[str, Any], schema: dict[str, Any]) -> list[C
 
 def _schema_problem(error: ValidationError) -> ContractError:
     path = tuple(error.absolute_path)
+    if path and path[-1] == "claim_key":
+        return claim_key_problem(path)
     return problem(path, _rule(path), _hint(error))
 
 

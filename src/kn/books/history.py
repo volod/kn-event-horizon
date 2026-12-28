@@ -3,7 +3,7 @@
 The history names every document part, every publication of a part with its predecessor, and the
 publications a reader finds now. A package holds exactly the current documents. KN checks the
 record's links, the segmentation descriptors it names, and each document's bytes and metadata.
-Key derivation belongs to kn-ontology, so the reader checks a key's kind and never derives one.
+kn-ontology derives every part, revision and publication key again from the fields it identifies.
 """
 
 import hashlib
@@ -17,16 +17,20 @@ from kn.books.contract import (
     DOCUMENT_KEY,
     DOCUMENT_SUFFIX,
     PART_KEY,
+    PART_KIND,
     PUBLICATION_KEY,
+    PUBLICATION_KIND,
+    REVISION_KIND,
+    SEGMENTATION_PREFIX,
     SEGMENTATION_ROLE,
-    SHA256,
+    SEGMENTATION_SUFFIX,
 )
 from kn.engine.packages.files import PackageError
+from kn.keys.registry import Digest, derived
 
-Digest = Annotated[str, Field(pattern=f"^{SHA256.pattern}$")]
-PartKey = Annotated[str, Field(pattern=f"^{PART_KEY.pattern}$")]
-RevisionKey = Annotated[str, Field(pattern=f"^{DOCUMENT_KEY.pattern}$")]
-PublicationKey = Annotated[str, Field(pattern=f"^{PUBLICATION_KEY.pattern}$")]
+PartKey = Annotated[str, Field(pattern=PART_KEY.pattern)]
+RevisionKey = Annotated[str, Field(pattern=DOCUMENT_KEY.pattern)]
+PublicationKey = Annotated[str, Field(pattern=PUBLICATION_KEY.pattern)]
 Name = Annotated[str, Field(min_length=1)]
 Index = Annotated[int, Field(ge=0)]
 
@@ -98,7 +102,7 @@ def history_path(source_sha256: str) -> str:
 
 
 def segmentation_path(digest: str) -> str:
-    return f"{CORPUS_DIRECTORY}segmentation-{digest}.json"
+    return f"{SEGMENTATION_PREFIX}{digest}{SEGMENTATION_SUFFIX}"
 
 
 def read_history(
@@ -119,6 +123,7 @@ def read_history(
     _check_chain(history, path)
     _check_continuity(history, path)
     _check_current(history, path)
+    _check_keys(history, path)
     return history
 
 
@@ -205,6 +210,44 @@ def _check_continuity(history: PublicationHistory, path: str) -> None:
         new, old = segmentations.get(row.document), segmentations.get(row.continues)
         if new is None or old is None or new == old:
             raise PackageError("history_chain", path)
+
+
+def _check_keys(history: PublicationHistory, path: str) -> None:
+    """Every key is the one its own fields derive, including those of superseded publications.
+
+    A later key embeds an earlier one: a revision names its part, and a publication its revision
+    and predecessor. The chain check already placed each of them in this history.
+    """
+    sound = all(
+        derived(
+            PART_KIND,
+            part.document,
+            {
+                "source_sha256": history.source_sha256,
+                "segmentation_sha256": part.segmentation_sha256,
+                "node_id": part.node_id,
+                "part_index": part.part_index,
+            },
+        )
+        for part in history.parts
+    ) and all(
+        derived(
+            REVISION_KIND, row.revision, {"document": row.document, "text_sha256": row.text_sha256}
+        )
+        and derived(
+            PUBLICATION_KIND,
+            row.publication,
+            {
+                "document": row.document,
+                "history_id": history.history_id,
+                "revision": row.revision,
+                "previous": row.previous,
+            },
+        )
+        for row in history.publications
+    )
+    if not sound:
+        raise PackageError("history_key", path)
 
 
 def _check_current(history: PublicationHistory, path: str) -> None:

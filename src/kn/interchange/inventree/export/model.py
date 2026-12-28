@@ -19,16 +19,26 @@ ORDER = (
 )
 OWNER_EDIT = "owner_edit"
 TIED_RANK = "tied_rank"
+NO_OWNER = "missing owner"
 NO_PART = "no bound part; part creation is off"
 NO_CATEGORY = "category creation is off"
 NOT_OURS = "the counterpart object was not created by KN"
 CREATE_OFF = "the adapter profile does not create this resource"
+# Followed by the field IDs that a create needs and the plan does not have.
+MISSING = "missing "
+# Followed by the reference fields whose new object is neither bound nor planned.
+NO_OBJECT = "missing object of "
 PROBE_REQUESTS = 2
+METADATA = "metadata"
 
 
 @dataclass(frozen=True, slots=True)
 class FieldChange:
-    """One KN-owned field. `before` is the counterpart value, or None when creating."""
+    """One KN-owned field. `before` is the counterpart value, or None when creating.
+
+    `last_receipt` is the receipt of the field's last KN write when the plan was built. `decision`
+    is the review decision that lets this change replace a counterpart edit.
+    """
 
     field_id: str
     native: str
@@ -37,6 +47,8 @@ class FieldChange:
     after: object
     scale: int | None
     carrier: str
+    last_receipt: str | None = None
+    decision: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -56,7 +68,7 @@ class ObjectChange:
 
 @dataclass(frozen=True, slots=True)
 class PlanConflict:
-    """A KN-owned field that apply records and does not overwrite."""
+    """A KN-owned field that apply records and does not overwrite until a review rejects it."""
 
     resource: str
     class_id: str
@@ -68,6 +80,7 @@ class PlanConflict:
     counterpart_value: object
     reason: str
     scale: int | None
+    last_receipt: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -180,6 +193,8 @@ def _load_field(item: dict[str, Any]) -> FieldChange:
         item["after"],
         item["scale"],
         item["carrier"],
+        item["last_receipt"],
+        item["decision"],
     )
 
 
@@ -195,18 +210,22 @@ def _load_conflict(item: dict[str, Any]) -> PlanConflict:
         item["counterpart_value"],
         item["reason"],
         item["scale"],
+        item["last_receipt"],
     )
 
 
 def estimate_for(
     objects: tuple[ObjectChange, ...], conflicts: tuple[PlanConflict, ...], metadata: int
 ) -> dict[str, int]:
-    """Requests apply sends: a probe, each create or field write, its read-back, and the metadata
-    calls (`metadata`, a read and a write for each binding stored on an object)."""
+    """Requests apply sends: a probe, each create or field write, its read-back, the check before an
+    update, and the metadata calls (`metadata`, a read and a write for each binding stored on an
+    object). A field in the metadata is merged, so its write reads the metadata first."""
     field_count = sum(len(item.fields) for item in objects)
     creates = sum(item.action == "create" for item in objects)
     writes = field_count + creates
-    reads = field_count + len(conflicts)
+    checks = sum(len(item.fields) for item in objects if item.action == "update")
+    merges = sum(field.carrier == METADATA for item in objects for field in item.fields)
+    reads = field_count + checks + merges + len(conflicts)
     total = PROBE_REQUESTS + writes + reads + metadata
     return {
         "metadata": metadata,
@@ -236,7 +255,9 @@ def _field(item: FieldChange) -> dict[str, object]:
         "after": item.after,
         "before": item.before,
         "carrier": item.carrier,
+        "decision": item.decision,
         "field_id": item.field_id,
+        "last_receipt": item.last_receipt,
         "native": item.native,
         "owner": item.owner,
         "scale": item.scale,
@@ -251,6 +272,7 @@ def _conflict(item: PlanConflict) -> dict[str, object]:
         "field_id": item.field_id,
         "kn_id": item.kn_id,
         "kn_value": item.kn_value,
+        "last_receipt": item.last_receipt,
         "reason": item.reason,
         "resource": item.resource,
         "scale": item.scale,

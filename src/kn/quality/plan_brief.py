@@ -6,7 +6,7 @@ from difflib import get_close_matches
 from pathlib import Path
 
 from kn.quality.doc_links import link_targets
-from kn.quality.full_suite import FULL_SUITE_COMMAND, is_covered
+from kn.quality.full_suite import AUDIT_COMMAND, is_covered
 from kn.quality.host import is_weak, total_memory
 from kn.quality.markdown_sections import Section, read_sections
 from kn.quality.plan_dependencies import prerequisites
@@ -169,11 +169,9 @@ def _test_block(root: Path, task: Task, data_dir: Path | None) -> str:
     """Say which test runs the task needs beyond the checks of its own change."""
     lines = []
     if task.is_group_audit:
-        lines.append(f"- This audit needs a pass of the full suite: `{FULL_SUITE_COMMAND}`.")
+        lines.append(f"- This audit needs `{AUDIT_COMMAND}` on the audited content.")
         if is_covered(root, data_dir):
-            lines.append(
-                "- The recorded pass covers the current content. Repeat it after a change."
-            )
+            lines.append("- The recorded pass covers the current content, so the gate reuses it.")
     else:
         lines.append("- `make ci-task` during and after the task.")
     if task.needs_strong_host and is_weak(total_memory()):

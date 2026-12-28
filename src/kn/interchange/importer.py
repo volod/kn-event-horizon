@@ -4,9 +4,8 @@ import hashlib
 import io
 import logging
 import os
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import Any
 
 import sqlalchemy as sa
 from sqlalchemy.engine import Connection
@@ -14,9 +13,11 @@ from sqlalchemy.engine import Connection
 from kn.archive import Archive
 from kn.archive.model import BatchKey, Capture, Limits, Metadata, Retention
 from kn.db.connection import engine_from_env
+from kn.engine.identities import Request
 from kn.engine.loader import load_records
 from kn.engine.outcomes import RunFailure
 from kn.engine.profile import deployed_contracts
+from kn.engine.references import UnknownObject
 from kn.evidence.store import evidence_tables
 from kn.identity import store
 from kn.identity.journal import Journal
@@ -29,19 +30,22 @@ from kn.interchange.import_identity import (
     mint_same,
 )
 from kn.interchange.import_known import at_import, at_replay
-from kn.interchange.import_load import plan_import
+from kn.interchange.import_load import Groups, plan_import
 from kn.interchange.import_model import (
+    CAPTURE_CODE,
     DELETION_SCOPE,
     PACKAGE_BATCH,
-    PACKAGE_CODE,
     PACKAGE_DOMAIN,
     PACKAGE_KEY,
     PACKAGE_MIME,
     PACKAGE_SOURCE_ID,
     OpenedPackage,
+    reads_validity,
 )
 from kn.interchange.import_read import open_package
+from kn.interchange.import_references import refuse_unknown, unknown_object
 from kn.interchange.import_values import fetched_at
+from kn.interchange.import_waiting import due
 from kn.interchange.load import load
 from kn.interchange.model import InterchangeContract
 from kn.quality.project_root import discover_project_root
@@ -77,17 +81,24 @@ def import_bytes(
     record_id: str | None = None,
     fetch_id: str | None = None,
     deferred: list[int] | None = None,
+    code_sha256: str = CAPTURE_CODE,
 ) -> dict[str, object]:
     """Load package bytes. Replay passes the capture ids and does not write the blob again.
 
-    Replay can also pass `deferred`, which receives counts of records whose predecessor is missing.
+    Replay also passes the import rule that the capture names, and `deferred`, which receives counts
+    of records whose predecessor is missing.
     """
     contract = load(discover_project_root())
-    opened = open_package(payload, contract)
+    opened = open_package(payload, contract, validity=reads_validity(code_sha256))
     local = producer or os.environ.get("KN_INSTANCE_ID", "local")
     package_producer = str(opened.manifest.get("producer_instance_id"))
     if commit:
-        record_id, fetch_id = _commit(payload, opened, contract.digest)
+        same = package_producer == local
+        refuse_unknown(opened.records, contract, Journal(data_dir), package_producer, same=same)
+        record_id, fetch_id, code_sha256 = _commit(payload, opened, contract.digest)
+        if not reads_validity(code_sha256):
+            # An earlier import of these bytes. A rebuild repeats that rule, so this import does too.
+            opened = open_package(payload, contract, validity=False)
     if record_id is None or fetch_id is None:
         raise InterchangeError([problem((), "package", "name the archived package capture")])
     claims = _load(
@@ -100,6 +111,7 @@ def import_bytes(
         record_id=record_id,
         fetch_id=fetch_id,
         deferred=deferred,
+        code_sha256=code_sha256,
     )
     run_id = hashlib.sha256(payload).hexdigest()
     _LOG.info(
@@ -143,6 +155,7 @@ def replay_interchange(
         record_id=capture.record_id,
         fetch_id=capture.fetch_id,
         deferred=deferred,
+        code_sha256=capture.code_sha256,
     )
     return sum(deferred)
 
@@ -158,6 +171,7 @@ def _load(
     record_id: str,
     fetch_id: str,
     deferred: list[int] | None,
+    code_sha256: str,
 ) -> int:
     journal = Journal(data_dir)
     same = package_producer == local
@@ -173,6 +187,7 @@ def _load(
             record_id=record_id,
             fetch_id=fetch_id,
             deferred=deferred,
+            code_sha256=code_sha256,
         )
 
     if connection is not None:
@@ -196,6 +211,7 @@ def _apply(
     record_id: str,
     fetch_id: str,
     deferred: list[int] | None,
+    code_sha256: str,
 ) -> int:
     # Taken before the first read: a rebuild holds this lock while it waits for the tables, so an
     # import that had read a table and then asked for the lock would deadlock with it.
@@ -205,6 +221,9 @@ def _apply(
     state = journal.state()
     inactive = inactive_ids(state, opened.records, package_producer, same=same)
     profiles = load_profiles()
+    sight = (
+        at_import(state) if deferred is None else at_replay(state, record_id, fetch_id, code_sha256)
+    )
     planned = plan_import(
         opened,
         contract,
@@ -215,7 +234,8 @@ def _apply(
         fetch_id=fetch_id,
         inactive=inactive,
         replay_state=state if deferred is not None else None,
-        known=at_import(state) if deferred is None else at_replay(state, record_id, fetch_id),
+        known=sight.known,
+        waits=sight.waits,
     )
     try:
         if same:
@@ -226,14 +246,26 @@ def _apply(
                     locked, opened.records, package_producer, record_id, inactive
                 ),
             )
-        _load_groups(connection, journal, planned.objects, deferred)
+        identities = [(*item, record_id) for item in planned.identities]
+        _load_groups(connection, journal, planned.objects, deferred, identities)
         if planned.links:
             store.apply(
                 connection,
                 journal,
-                lambda locked: link_records(locked, planned.links, package_producer, at, record_id),
+                lambda locked: link_records(
+                    locked, planned.links, package_producer, at, record_id, same=same
+                ),
             )
         _load_groups(connection, journal, planned.others, deferred)
+        waiting = due(
+            journal.state(),
+            planned,
+            contract,
+            profiles,
+            package_producer=package_producer,
+            same=same,
+        )
+        _load_groups(connection, journal, waiting, deferred)
         store.apply(
             connection,
             journal,
@@ -245,18 +277,23 @@ def _apply(
         raise InterchangeError(
             [problem((), "identity", "the package identity needs review")]
         ) from None
+    except UnknownObject:
+        raise InterchangeError([unknown_object()]) from None
     return _claim_count(connection) - before
 
 
 def _load_groups(
     connection: Connection,
     journal: Journal,
-    groups: tuple[tuple[Any, tuple[Any, ...]], ...],
+    groups: Groups,
     deferred: list[int] | None,
+    identities: Sequence[Request] = (),
 ) -> None:
-    if groups:
+    if groups or identities:
         defer = deferred is not None
-        loaded = load_records(connection, journal, groups, deployed_contracts(), defer=defer)
+        loaded = load_records(
+            connection, journal, groups, deployed_contracts(), identities=identities, defer=defer
+        )
         if deferred is not None:
             deferred.append(loaded.deferred)
 
@@ -274,7 +311,8 @@ def _transaction(connection: Connection, apply: Callable[[Connection], int]) -> 
         return apply(connection)
 
 
-def _commit(payload: bytes, opened: OpenedPackage, contract_digest: str) -> tuple[str, str]:
+def _commit(payload: bytes, opened: OpenedPackage, contract_digest: str) -> tuple[str, str, str]:
+    """The capture of the package and the import rule that it names, new or committed before."""
     digest = hashlib.sha256(payload).hexdigest()
     rights = opened.manifest.get("rights")
     profile = "unknown"
@@ -292,7 +330,7 @@ def _commit(payload: bytes, opened: OpenedPackage, contract_digest: str) -> tupl
         fetched_at=fetched_at(str(opened.manifest["as_of"])),
         body=io.BytesIO(payload),
         config_sha256=contract_digest,
-        code_sha256=PACKAGE_CODE,
+        code_sha256=CAPTURE_CODE,
         retention=Retention(access=profile, deletion_scope=DELETION_SCOPE),
         backend="blob",
         mime_type=PACKAGE_MIME,
@@ -301,4 +339,6 @@ def _commit(payload: bytes, opened: OpenedPackage, contract_digest: str) -> tupl
     archive.root.mkdir(parents=True, exist_ok=True)
     manifest = archive.commit(batch, (capture,), limits=Limits(len(payload), len(payload)))
     entry = next(item for item in manifest.captures if item.key == PACKAGE_KEY)
-    return entry.record_id, entry.fetch_id
+    known = archive.batch_metadata(batch)
+    code = next((item.code_sha256 for item in known if item.key == PACKAGE_KEY), CAPTURE_CODE)
+    return entry.record_id, entry.fetch_id, code

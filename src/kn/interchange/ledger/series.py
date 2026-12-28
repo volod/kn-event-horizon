@@ -14,8 +14,8 @@ from kn.contracts.diagnostics import ContractError, Location
 from kn.interchange.ledger.checks import kn_id, problem
 from kn.interchange.ledger.keys import digest
 from kn.interchange.ledger.model import Binding
+from kn.keys.registry import DIGEST_TEXT
 
-_DIGEST = re.compile(r"^[0-9a-f]{64}$")
 _FIELD = re.compile(r"^[a-z][a-z0-9_]*(?:\.[a-z0-9_]+)+$")
 _FIELD_LIMIT = 128
 
@@ -37,14 +37,14 @@ def binding_series(row: Binding, kind: str | None, path: Location) -> list[Contr
 
 
 def _object_series(row: Binding, path: Location) -> list[ContractError]:
-    found = kn_id(row.kn_id, (*path, "kn_id"))
+    found = kn_id(row.subject, (*path, "kn_id"))
     if row.series != "":
         found.append(problem((*path, "series"), "key", "leave the series empty for an object"))
     return found
 
 
 def _observed_series(row: Binding, path: Location) -> list[ContractError]:
-    if row.kn_id == "":
+    if row.kn_id is None:
         return _template(row, path)
     found = kn_id(row.kn_id, (*path, "kn_id"))
     if not _observation_key(row.series):
@@ -63,7 +63,7 @@ def _template(row: Binding, path: Location) -> list[ContractError]:
 
 
 def _observation_key(value: str) -> bool:
-    return _DIGEST.fullmatch(value) is not None or _field_key(value)
+    return DIGEST_TEXT.fullmatch(value) is not None or _field_key(value)
 
 
 def _field_key(value: str) -> bool:

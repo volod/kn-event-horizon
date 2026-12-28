@@ -5,7 +5,10 @@
     "code": {
       "type": "string",
       "x-kn": {
-        "fieldId": "semantic.namespaces.code"
+        "fieldId": "semantic.namespaces.code",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "definition": {
@@ -17,13 +20,19 @@
     "domain": {
       "type": "string",
       "x-kn": {
-        "fieldId": "semantic.namespaces.domain"
+        "fieldId": "semantic.namespaces.domain",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "semantic.namespaces.id"
+        "fieldId": "semantic.namespaces.id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     }
   },

@@ -5,25 +5,46 @@
     "contract_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "system.governance.installed_contracts.contract_id"
+        "fieldId": "system.governance.installed_contracts.contract_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "digest": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
-        "fieldId": "system.governance.installed_contracts.digest"
+        "fieldId": "system.governance.installed_contracts.digest",
+        "key": {
+          "role": "integrity_digest"
+        }
+      }
+    },
+    "key_registry_digest": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string",
+      "x-kn": {
+        "fieldId": "system.governance.installed_contracts.key_registry_digest",
+        "key": {
+          "role": "integrity_digest"
+        }
       }
     },
     "managed_tables_json": {
       "type": "string",
       "x-kn": {
-        "fieldId": "system.governance.installed_contracts.managed_tables_json"
+        "fieldId": "system.governance.installed_contracts.managed_tables_json",
+        "nestedKeys": []
       }
     },
     "storage_schema": {
       "type": "string",
       "x-kn": {
-        "fieldId": "system.governance.installed_contracts.storage_schema"
+        "fieldId": "system.governance.installed_contracts.storage_schema",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "version": {
@@ -37,6 +58,7 @@
     "contract_id",
     "version",
     "digest",
+    "key_registry_digest",
     "storage_schema",
     "managed_tables_json"
   ],
@@ -49,6 +71,7 @@
         "system.governance.installed_contracts.contract_id",
         "system.governance.installed_contracts.version",
         "system.governance.installed_contracts.digest",
+        "system.governance.installed_contracts.key_registry_digest",
         "system.governance.installed_contracts.storage_schema",
         "system.governance.installed_contracts.managed_tables_json"
       ],

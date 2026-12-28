@@ -10,16 +10,9 @@ from typing import Any, ClassVar, Literal, Self
 from pydantic import model_validator
 
 from kn.identity.model import KnId
+from kn.keys.registry import Digest
 from kn.review.model import Text
-from kn.supply.rows import (
-    Count,
-    Currency,
-    NonNegativeAmount,
-    Observed,
-    PartialDate,
-    PositiveCount,
-    Sha256,
-)
+from kn.supply.rows import Count, Currency, NonNegativeAmount, Observed, PartialDate, PositiveCount
 
 type CustomerClass = Literal["list", "account", "contract"]
 type StockKind = Literal["on_hand", "factory", "on_order"]
@@ -33,6 +26,7 @@ class PriceBreak(Observed):
 
     TABLE: ClassVar[str] = "price_observations"
     KEY: ClassVar[str] = "price_id"
+    LABEL: ClassVar[str] = "price"
     offer_kn_id: KnId
     quantity: PositiveCount
     unit_price: NonNegativeAmount
@@ -59,6 +53,7 @@ class StockReading(Observed):
 
     TABLE: ClassVar[str] = "stock_observations"
     KEY: ClassVar[str] = "stock_id"
+    LABEL: ClassVar[str] = "stock"
     offer_kn_id: KnId
     kind: StockKind
     quantity: Count
@@ -85,6 +80,7 @@ class StockReading(Observed):
 class LeadTime(Observed):
     TABLE: ClassVar[str] = "leadtime_observations"
     KEY: ClassVar[str] = "leadtime_id"
+    LABEL: ClassVar[str] = "leadtime"
     offer_kn_id: KnId
     factory_days: Count
 
@@ -102,6 +98,7 @@ type SeriesRow = PriceBreak | StockReading | LeadTime
 class DocumentLink(Observed):
     TABLE: ClassVar[str] = "document_links"
     KEY: ClassVar[str] = "link_id"
+    LABEL: ClassVar[str] = "doclink"
     subject_kn_id: KnId
     document_kn_id: KnId
 
@@ -114,10 +111,11 @@ class MediaReference(Observed):
 
     TABLE: ClassVar[str] = "media_references"
     KEY: ClassVar[str] = "media_id"
+    LABEL: ClassVar[str] = "media"
     subject_kn_id: KnId
     kind: MediaKind
     uri: Text
-    sha256: Sha256 | None = None
+    sha256: Digest | None = None
     credit: Text | None = None
 
     def content(self) -> dict[str, Any]:
@@ -133,6 +131,7 @@ class MediaReference(Observed):
 class VendorCategory(Observed):
     TABLE: ClassVar[str] = "vendor_categories"
     KEY: ClassVar[str] = "category_id"
+    LABEL: ClassVar[str] = "category"
     subject_kn_id: KnId
     label: Text
     code: Text | None = None
@@ -146,6 +145,7 @@ class SubstituteRelation(Observed):
 
     TABLE: ClassVar[str] = "substitute_relations"
     KEY: ClassVar[str] = "relation_id"
+    LABEL: ClassVar[str] = "substitute"
     source_part_kn_id: KnId
     target_part_kn_id: KnId
     declared_by: DeclaredBy

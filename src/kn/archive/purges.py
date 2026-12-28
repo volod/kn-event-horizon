@@ -21,7 +21,6 @@ from kn.archive.files import (
 from kn.archive.model import (
     MAX_DESCRIPTOR,
     ArchiveError,
-    Digest,
     Document,
     RecordID,
     Tombstone,
@@ -30,6 +29,7 @@ from kn.archive.model import (
     encode,
     record_directory,
 )
+from kn.keys.registry import Digest
 
 _DIRECTORY = "purges"
 

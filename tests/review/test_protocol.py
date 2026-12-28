@@ -186,3 +186,9 @@ def test_journal_refuses_symlink_paths(tmp_path: Path) -> None:
     (tmp_path / "decisions").symlink_to(tmp_path, target_is_directory=True)
     with pytest.raises(ValueError, match="symlink"):
         Journal(tmp_path).append(event())
+
+
+def test_a_request_id_that_no_request_key_can_hold_is_refused_before_the_journal():
+    assert request(request_id="r" * 59_000)
+    with pytest.raises(ValidationError, match="request ID"):
+        request(request_id="r" * 66_000)

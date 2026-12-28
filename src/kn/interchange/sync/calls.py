@@ -53,6 +53,13 @@ def perform(
     return _finish(journal, catalog, counterpart, intent)
 
 
+def started(
+    journal: Journal, catalog: InterchangeContract, provenance: Provenance, write: Write
+) -> bool:
+    """True when the intent of `write` is durable, so its value may already be in place."""
+    return _intent_for(journal, intent_row(catalog, provenance, write).operation) is not None
+
+
 def recover(
     journal: Journal, catalog: InterchangeContract, counterpart: Counterpart
 ) -> tuple[Receipt, ...]:

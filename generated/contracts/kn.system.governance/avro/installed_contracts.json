@@ -2,7 +2,10 @@
   "fields": [
     {
       "kn.extensions": {
-        "fieldId": "system.governance.installed_contracts.contract_id"
+        "fieldId": "system.governance.installed_contracts.contract_id",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "system.governance.installed_contracts.contract_id",
       "name": "contract_id",
@@ -18,15 +21,37 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "system.governance.installed_contracts.digest"
+        "fieldId": "system.governance.installed_contracts.digest",
+        "key": {
+          "role": "integrity_digest"
+        }
       },
       "kn.fieldId": "system.governance.installed_contracts.digest",
       "name": "digest",
-      "type": "string"
+      "type": {
+        "name": "sha256",
+        "namespace": "kn.key",
+        "size": 32,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
-        "fieldId": "system.governance.installed_contracts.storage_schema"
+        "fieldId": "system.governance.installed_contracts.key_registry_digest",
+        "key": {
+          "role": "integrity_digest"
+        }
+      },
+      "kn.fieldId": "system.governance.installed_contracts.key_registry_digest",
+      "name": "key_registry_digest",
+      "type": "kn.key.sha256"
+    },
+    {
+      "kn.extensions": {
+        "fieldId": "system.governance.installed_contracts.storage_schema",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "system.governance.installed_contracts.storage_schema",
       "name": "storage_schema",
@@ -34,14 +59,15 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "system.governance.installed_contracts.managed_tables_json"
+        "fieldId": "system.governance.installed_contracts.managed_tables_json",
+        "nestedKeys": []
       },
       "kn.fieldId": "system.governance.installed_contracts.managed_tables_json",
       "name": "managed_tables_json",
       "type": "string"
     }
   ],
-  "kn.contractDigest": "e7000add899f2410545fcecfce284780101ecde63c854c3a17a128ffcb7f008e",
+  "kn.contractDigest": "25817ad5f7b8430b17ec992f04ee4571f150dd505b841009a9e3aeac08af98f9",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {
@@ -51,6 +77,7 @@
         "system.governance.installed_contracts.contract_id",
         "system.governance.installed_contracts.version",
         "system.governance.installed_contracts.digest",
+        "system.governance.installed_contracts.key_registry_digest",
         "system.governance.installed_contracts.storage_schema",
         "system.governance.installed_contracts.managed_tables_json"
       ],

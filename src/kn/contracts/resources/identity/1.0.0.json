@@ -57,6 +57,7 @@
         {
           "name": "event_id",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": true,
           "description": "lifecycle_events: event id.",
@@ -64,6 +65,12 @@
             {
               "property": "kn.fieldId",
               "value": "identity.lifecycle_events.event_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "event_identity"
+              }
             }
           ]
         },
@@ -83,6 +90,7 @@
         {
           "name": "previous",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": false,
           "primaryKey": false,
           "description": "lifecycle_events: previous.",
@@ -90,6 +98,12 @@
             {
               "property": "kn.fieldId",
               "value": "identity.lifecycle_events.previous"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "hash_link"
+              }
             },
             {
               "property": "kn.foreignKey",
@@ -160,6 +174,12 @@
             {
               "property": "kn.fieldId",
               "value": "identity.lifecycle_events.actor"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -186,6 +206,12 @@
             {
               "property": "kn.fieldId",
               "value": "identity.lifecycle_events.evidence"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "native_id"
+              }
             }
           ]
         },
@@ -199,6 +225,12 @@
             {
               "property": "kn.fieldId",
               "value": "identity.lifecycle_events.decision_ref"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -212,6 +244,244 @@
             {
               "property": "kn.fieldId",
               "value": "identity.lifecycle_events.event_json"
+            },
+            {
+              "property": "kn.nestedKeys",
+              "value": [
+                {
+                  "path": "/event_id",
+                  "role": "event_identity"
+                },
+                {
+                  "path": "/previous",
+                  "role": "hash_link"
+                },
+                {
+                  "path": "/payload/kn_id",
+                  "role": "opaque_id"
+                },
+                {
+                  "path": "/payload/survivor",
+                  "role": "opaque_id"
+                },
+                {
+                  "path": "/payload/authoritative/kn_id",
+                  "role": "opaque_id"
+                },
+                {
+                  "path": "/payload/successors/*",
+                  "role": "opaque_id"
+                },
+                {
+                  "path": "/payload/assignments/*/successor",
+                  "role": "opaque_id"
+                },
+                {
+                  "path": "/payload/successor/kn_id",
+                  "role": "opaque_id"
+                },
+                {
+                  "path": "/payload/profile_digest",
+                  "role": "integrity_digest"
+                },
+                {
+                  "path": "/payload/match_id",
+                  "role": "event_identity"
+                },
+                {
+                  "path": "/payload/assignments/*/item_id",
+                  "role": "event_identity"
+                },
+                {
+                  "path": "/payload/version_id",
+                  "role": "event_identity"
+                },
+                {
+                  "path": "/payload/parent_link_id",
+                  "role": "event_identity"
+                },
+                {
+                  "path": "/payload/content_digest",
+                  "role": "version_digest"
+                },
+                {
+                  "path": "/payload/code_digest",
+                  "role": "integrity_digest"
+                },
+                {
+                  "path": "/payload/fetch_id",
+                  "role": "archive_identity",
+                  "kinds": [
+                    "stagedfetch"
+                  ]
+                },
+                {
+                  "path": "/payload/archive_record_id",
+                  "role": "archive_identity"
+                },
+                {
+                  "path": "/payload/field_hashes/*/digest",
+                  "role": "version_digest"
+                },
+                {
+                  "path": "/payload/field_hashes/*/items/*/item_key",
+                  "role": "content_key",
+                  "kinds": [
+                    "setitem"
+                  ]
+                },
+                {
+                  "path": "/payload/field_hashes/*/items/*/digest",
+                  "role": "version_digest"
+                },
+                {
+                  "path": "/payload/candidates/*/kn_id",
+                  "role": "opaque_id"
+                },
+                {
+                  "path": "/payload/selected",
+                  "role": "opaque_id"
+                },
+                {
+                  "path": "/payload/trace/request_digest",
+                  "role": "version_digest"
+                },
+                {
+                  "path": "/payload/trace/minted_id",
+                  "role": "opaque_id"
+                },
+                {
+                  "path": "/payload/changes/*/item_key",
+                  "role": "content_key",
+                  "kinds": [
+                    "setitem"
+                  ]
+                },
+                {
+                  "path": "/payload/changes/*/previous_hash",
+                  "role": "version_digest"
+                },
+                {
+                  "path": "/payload/changes/*/current_hash",
+                  "role": "version_digest"
+                },
+                {
+                  "path": "/evidence",
+                  "role": "native_id"
+                },
+                {
+                  "path": "/decision_ref",
+                  "role": "logical_id"
+                },
+                {
+                  "path": "/payload/version",
+                  "role": "native_id"
+                },
+                {
+                  "path": "/actor",
+                  "role": "logical_id"
+                },
+                {
+                  "path": "/payload/trace/source_version",
+                  "role": "native_id"
+                },
+                {
+                  "path": "/payload/entity_class",
+                  "role": "logical_id"
+                },
+                {
+                  "path": "/payload/successor/entity_class",
+                  "role": "logical_id"
+                },
+                {
+                  "path": "/payload/field_id",
+                  "role": "logical_id"
+                },
+                {
+                  "path": "/payload/field_hashes/*/field_id",
+                  "role": "logical_id"
+                },
+                {
+                  "path": "/payload/changes/*/field_id",
+                  "role": "logical_id"
+                },
+                {
+                  "path": "/payload/candidates/*/features/*/field_id",
+                  "role": "logical_id"
+                },
+                {
+                  "path": "/payload/namespace",
+                  "role": "logical_id"
+                },
+                {
+                  "path": "/payload/authoritative/namespace",
+                  "role": "logical_id"
+                },
+                {
+                  "path": "/payload/value",
+                  "role": "native_id"
+                },
+                {
+                  "path": "/payload/authoritative/value",
+                  "role": "native_id"
+                },
+                {
+                  "path": "/payload/record/source",
+                  "role": "logical_id"
+                },
+                {
+                  "path": "/payload/record/key",
+                  "role": "native_id"
+                },
+                {
+                  "path": "/payload/anchor/source",
+                  "role": "logical_id"
+                },
+                {
+                  "path": "/payload/anchor/key",
+                  "role": "native_id"
+                },
+                {
+                  "path": "/payload/successor/anchor/source",
+                  "role": "logical_id"
+                },
+                {
+                  "path": "/payload/successor/anchor/key",
+                  "role": "native_id"
+                },
+                {
+                  "path": "/payload/original",
+                  "role": "opaque_id"
+                },
+                {
+                  "path": "/payload/normalized",
+                  "role": "opaque_id"
+                },
+                {
+                  "path": "/payload/issuer",
+                  "role": "opaque_id"
+                },
+                {
+                  "path": "/payload/authoritative/issuer",
+                  "role": "opaque_id"
+                },
+                {
+                  "path": "/payload/issuer",
+                  "role": "logical_id"
+                },
+                {
+                  "path": "/payload/authoritative/issuer",
+                  "role": "logical_id"
+                },
+                {
+                  "path": "/payload/candidates/*/features/*/left",
+                  "role": "opaque_id"
+                },
+                {
+                  "path": "/payload/candidates/*/features/*/right",
+                  "role": "opaque_id"
+                }
+              ]
             }
           ]
         }
@@ -286,6 +556,7 @@
         {
           "name": "kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": true,
           "description": "objects: kn id.",
@@ -293,6 +564,12 @@
             {
               "property": "kn.fieldId",
               "value": "identity.objects.kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id"
+              }
             }
           ]
         },
@@ -306,6 +583,12 @@
             {
               "property": "kn.fieldId",
               "value": "identity.objects.entity_class"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -334,6 +617,7 @@
         {
           "name": "anchor_record_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "description": "objects: anchor record id.",
@@ -341,6 +625,15 @@
             {
               "property": "kn.fieldId",
               "value": "identity.objects.anchor_record_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "content_key",
+                "kinds": [
+                  "srcrecord"
+                ]
+              }
             },
             {
               "property": "kn.foreignKey",
@@ -359,6 +652,7 @@
         {
           "name": "mint_event",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "description": "objects: mint event.",
@@ -366,6 +660,12 @@
             {
               "property": "kn.fieldId",
               "value": "identity.objects.mint_event"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "event_identity"
+              }
             },
             {
               "property": "kn.foreignKey",
@@ -384,6 +684,7 @@
         {
           "name": "current_redirect",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": false,
           "primaryKey": false,
           "description": "objects: current redirect.",
@@ -391,6 +692,12 @@
             {
               "property": "kn.fieldId",
               "value": "identity.objects.current_redirect"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id"
+              }
             },
             {
               "property": "kn.foreignKey",
@@ -409,6 +716,7 @@
         {
           "name": "revision_event",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "description": "Lifecycle event defining the current object revision.",
@@ -416,6 +724,12 @@
             {
               "property": "kn.fieldId",
               "value": "identity.objects.revision_event"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "event_identity"
+              }
             },
             {
               "property": "kn.foreignKey",
@@ -499,6 +813,7 @@
         {
           "name": "record_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": true,
           "description": "source_records: record id.",
@@ -506,6 +821,15 @@
             {
               "property": "kn.fieldId",
               "value": "identity.source_records.record_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "content_key",
+                "kinds": [
+                  "srcrecord"
+                ]
+              }
             }
           ]
         },
@@ -519,6 +843,12 @@
             {
               "property": "kn.fieldId",
               "value": "identity.source_records.source"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -532,6 +862,12 @@
             {
               "property": "kn.fieldId",
               "value": "identity.source_records.native_key"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "native_id"
+              }
             }
           ]
         },
@@ -596,6 +932,7 @@
         {
           "name": "version_id",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": true,
           "description": "source_versions: version id.",
@@ -603,6 +940,12 @@
             {
               "property": "kn.fieldId",
               "value": "identity.source_versions.version_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "event_identity"
+              }
             },
             {
               "property": "kn.foreignKey",
@@ -621,6 +964,7 @@
         {
           "name": "record_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "description": "source_versions: record id.",
@@ -628,6 +972,15 @@
             {
               "property": "kn.fieldId",
               "value": "identity.source_versions.record_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "content_key",
+                "kinds": [
+                  "srcrecord"
+                ]
+              }
             },
             {
               "property": "kn.foreignKey",
@@ -653,12 +1006,19 @@
             {
               "property": "kn.fieldId",
               "value": "identity.source_versions.version"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "native_id"
+              }
             }
           ]
         },
         {
           "name": "content_digest",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "description": "source_versions: content digest.",
@@ -666,6 +1026,12 @@
             {
               "property": "kn.fieldId",
               "value": "identity.source_versions.content_digest"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "version_digest"
+              }
             }
           ]
         },
@@ -679,6 +1045,30 @@
             {
               "property": "kn.fieldId",
               "value": "identity.source_versions.field_hashes_json"
+            },
+            {
+              "property": "kn.nestedKeys",
+              "value": [
+                {
+                  "path": "/*/digest",
+                  "role": "version_digest"
+                },
+                {
+                  "path": "/*/items/*/item_key",
+                  "role": "content_key",
+                  "kinds": [
+                    "setitem"
+                  ]
+                },
+                {
+                  "path": "/*/items/*/digest",
+                  "role": "version_digest"
+                },
+                {
+                  "path": "/*/field_id",
+                  "role": "logical_id"
+                }
+              ]
             }
           ]
         },
@@ -711,6 +1101,7 @@
         {
           "name": "fetch_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "description": "source_versions: fetch id.",
@@ -718,12 +1109,23 @@
             {
               "property": "kn.fieldId",
               "value": "identity.source_versions.fetch_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "archive_identity",
+                "kinds": [
+                  "stagedfetch"
+                ],
+                "unlinked": "raw_archive"
+              }
             }
           ]
         },
         {
           "name": "archive_record_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "description": "source_versions: archive record id.",
@@ -731,12 +1133,20 @@
             {
               "property": "kn.fieldId",
               "value": "identity.source_versions.archive_record_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "archive_identity",
+                "unlinked": "raw_archive"
+              }
             }
           ]
         },
         {
           "name": "code_digest",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "description": "source_versions: code digest.",
@@ -744,6 +1154,12 @@
             {
               "property": "kn.fieldId",
               "value": "identity.source_versions.code_digest"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "integrity_digest"
+              }
             }
           ]
         }
@@ -780,6 +1196,7 @@
         {
           "name": "identifier_id",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": true,
           "description": "identifiers: identifier id.",
@@ -787,6 +1204,12 @@
             {
               "property": "kn.fieldId",
               "value": "identity.identifiers.identifier_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "event_identity"
+              }
             },
             {
               "property": "kn.foreignKey",
@@ -805,6 +1228,7 @@
         {
           "name": "kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "description": "identifiers: kn id.",
@@ -812,6 +1236,12 @@
             {
               "property": "kn.fieldId",
               "value": "identity.identifiers.kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id"
+              }
             },
             {
               "property": "kn.foreignKey",
@@ -837,6 +1267,12 @@
             {
               "property": "kn.fieldId",
               "value": "identity.identifiers.namespace"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -850,6 +1286,12 @@
             {
               "property": "kn.fieldId",
               "value": "identity.identifiers.value"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "native_id"
+              }
             }
           ]
         },
@@ -863,6 +1305,12 @@
             {
               "property": "kn.fieldId",
               "value": "identity.identifiers.issuer"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -923,6 +1371,12 @@
             {
               "property": "kn.fieldId",
               "value": "identity.identifiers.evidence"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "native_id"
+              }
             }
           ]
         }
@@ -958,6 +1412,7 @@
         {
           "name": "attribute_id",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": true,
           "description": "attributes: attribute id.",
@@ -965,6 +1420,12 @@
             {
               "property": "kn.fieldId",
               "value": "identity.attributes.attribute_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "event_identity"
+              }
             },
             {
               "property": "kn.foreignKey",
@@ -983,6 +1444,7 @@
         {
           "name": "kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "description": "attributes: kn id.",
@@ -990,6 +1452,12 @@
             {
               "property": "kn.fieldId",
               "value": "identity.attributes.kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id"
+              }
             },
             {
               "property": "kn.foreignKey",
@@ -1015,6 +1483,12 @@
             {
               "property": "kn.fieldId",
               "value": "identity.attributes.field_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -1060,6 +1534,7 @@
         {
           "name": "profile_digest",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "description": "attributes: profile digest.",
@@ -1067,6 +1542,12 @@
             {
               "property": "kn.fieldId",
               "value": "identity.attributes.profile_digest"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "integrity_digest"
+              }
             }
           ]
         },
@@ -1080,6 +1561,12 @@
             {
               "property": "kn.fieldId",
               "value": "identity.attributes.evidence"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "native_id"
+              }
             }
           ]
         }
@@ -1132,6 +1619,7 @@
         {
           "name": "link_id",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": true,
           "description": "links: link id.",
@@ -1139,6 +1627,12 @@
             {
               "property": "kn.fieldId",
               "value": "identity.links.link_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "event_identity"
+              }
             },
             {
               "property": "kn.foreignKey",
@@ -1157,6 +1651,7 @@
         {
           "name": "record_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "description": "links: record id.",
@@ -1164,6 +1659,15 @@
             {
               "property": "kn.fieldId",
               "value": "identity.links.record_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "content_key",
+                "kinds": [
+                  "srcrecord"
+                ]
+              }
             },
             {
               "property": "kn.foreignKey",
@@ -1182,6 +1686,7 @@
         {
           "name": "kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "description": "links: kn id.",
@@ -1189,6 +1694,12 @@
             {
               "property": "kn.fieldId",
               "value": "identity.links.kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id"
+              }
             },
             {
               "property": "kn.foreignKey",
@@ -1256,6 +1767,7 @@
         {
           "name": "profile_digest",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": false,
           "primaryKey": false,
           "description": "links: profile digest.",
@@ -1263,6 +1775,12 @@
             {
               "property": "kn.fieldId",
               "value": "identity.links.profile_digest"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "integrity_digest"
+              }
             }
           ]
         },
@@ -1282,6 +1800,7 @@
         {
           "name": "match_id",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": false,
           "primaryKey": false,
           "description": "links: match id.",
@@ -1289,6 +1808,12 @@
             {
               "property": "kn.fieldId",
               "value": "identity.links.match_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "event_identity"
+              }
             },
             {
               "property": "kn.foreignKey",
@@ -1314,12 +1839,19 @@
             {
               "property": "kn.fieldId",
               "value": "identity.links.decision_ref"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
         {
           "name": "ended_event",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": false,
           "primaryKey": false,
           "description": "links: ended event.",
@@ -1327,6 +1859,12 @@
             {
               "property": "kn.fieldId",
               "value": "identity.links.ended_event"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "event_identity"
+              }
             },
             {
               "property": "kn.foreignKey",
@@ -1374,6 +1912,7 @@
         {
           "name": "match_id",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": true,
           "description": "matches: match id.",
@@ -1381,6 +1920,12 @@
             {
               "property": "kn.fieldId",
               "value": "identity.matches.match_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "event_identity"
+              }
             },
             {
               "property": "kn.foreignKey",
@@ -1399,6 +1944,7 @@
         {
           "name": "record_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "description": "matches: record id.",
@@ -1406,6 +1952,15 @@
             {
               "property": "kn.fieldId",
               "value": "identity.matches.record_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "content_key",
+                "kinds": [
+                  "srcrecord"
+                ]
+              }
             },
             {
               "property": "kn.foreignKey",
@@ -1424,6 +1979,7 @@
         {
           "name": "profile_digest",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "description": "matches: profile digest.",
@@ -1431,6 +1987,12 @@
             {
               "property": "kn.fieldId",
               "value": "identity.matches.profile_digest"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "integrity_digest"
+              }
             }
           ]
         },
@@ -1457,6 +2019,27 @@
             {
               "property": "kn.fieldId",
               "value": "identity.matches.candidates_json"
+            },
+            {
+              "property": "kn.nestedKeys",
+              "value": [
+                {
+                  "path": "/*/kn_id",
+                  "role": "opaque_id"
+                },
+                {
+                  "path": "/*/features/*/field_id",
+                  "role": "logical_id"
+                },
+                {
+                  "path": "/*/features/*/left",
+                  "role": "opaque_id"
+                },
+                {
+                  "path": "/*/features/*/right",
+                  "role": "opaque_id"
+                }
+              ]
             }
           ]
         },
@@ -1484,6 +2067,7 @@
         {
           "name": "selected",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": false,
           "primaryKey": false,
           "description": "matches: selected.",
@@ -1491,6 +2075,12 @@
             {
               "property": "kn.fieldId",
               "value": "identity.matches.selected"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id"
+              }
             },
             {
               "property": "kn.foreignKey",
@@ -1516,6 +2106,12 @@
             {
               "property": "kn.fieldId",
               "value": "identity.matches.decision_ref"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         }
@@ -1559,6 +2155,7 @@
         {
           "name": "change_set_id",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": true,
           "description": "change_sets: change set id.",
@@ -1566,6 +2163,12 @@
             {
               "property": "kn.fieldId",
               "value": "identity.change_sets.change_set_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "event_identity"
+              }
             },
             {
               "property": "kn.foreignKey",
@@ -1584,6 +2187,7 @@
         {
           "name": "version_id",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "description": "change_sets: version id.",
@@ -1591,6 +2195,12 @@
             {
               "property": "kn.fieldId",
               "value": "identity.change_sets.version_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "event_identity"
+              }
             },
             {
               "property": "kn.foreignKey",
@@ -1616,6 +2226,30 @@
             {
               "property": "kn.fieldId",
               "value": "identity.change_sets.changes_json"
+            },
+            {
+              "property": "kn.nestedKeys",
+              "value": [
+                {
+                  "path": "/*/item_key",
+                  "role": "content_key",
+                  "kinds": [
+                    "setitem"
+                  ]
+                },
+                {
+                  "path": "/*/previous_hash",
+                  "role": "version_digest"
+                },
+                {
+                  "path": "/*/current_hash",
+                  "role": "version_digest"
+                },
+                {
+                  "path": "/*/field_id",
+                  "role": "logical_id"
+                }
+              ]
             }
           ]
         }
@@ -1645,6 +2279,7 @@
         {
           "name": "kn_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": true,
           "description": "redirects: kn id.",
@@ -1652,6 +2287,12 @@
             {
               "property": "kn.fieldId",
               "value": "identity.redirects.kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id"
+              }
             },
             {
               "property": "kn.foreignKey",
@@ -1670,6 +2311,7 @@
         {
           "name": "successor",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": true,
           "description": "redirects: successor.",
@@ -1677,6 +2319,12 @@
             {
               "property": "kn.fieldId",
               "value": "identity.redirects.successor"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id"
+              }
             },
             {
               "property": "kn.foreignKey",

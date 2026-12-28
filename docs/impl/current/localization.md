@@ -127,8 +127,6 @@ placeholders, and key usage. Missing dashboard or map keys fail in either langua
 
 The CLI goldens normalize continuation line breaks in argparse usage synopses for both successful
 help and argument errors. The assertions retain the help body, diagnostic text, and exit status.
-See the [CLI scope change record](../records/0050-adhoc-cli-localization-scope.md) for the regression
-and verification.
 
 The operator stream regressions run a real `kn` process: a repeated `--json` book import and a
 fixture `--json interchange export` each give stderr that parses as one JSON document, and the

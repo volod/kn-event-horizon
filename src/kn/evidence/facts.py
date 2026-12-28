@@ -9,6 +9,8 @@ from typing import Any, ClassVar, Self
 from pydantic import Field, JsonValue, model_validator
 
 from kn.contracts.model import canonical
+from kn.contracts.row_keys import row_key
+from kn.evidence.contract import evidence_contract
 from kn.evidence.policy import Criteria
 from kn.evidence.records import Record, Time, json_object, time_columns, validity
 from kn.evidence.vocabulary import (
@@ -20,12 +22,23 @@ from kn.evidence.vocabulary import (
     UnresolvedReason,
 )
 from kn.identity.model import KnId
-from kn.review.model import Digest, Instant, Text, digest
+from kn.keys.registry import Digest
+from kn.keys.typed import ClaimKey, FactKey, FactVersionKey, ReviewItemKey
+from kn.review.model import Instant, Text
 
 
 def fact_key(kn_id: str, field_id: str, conditions: dict[str, JsonValue], audience: str) -> str:
     """One canonical fact per object, field, condition set and audience; never per locale."""
-    return digest([kn_id, field_id, json_object(conditions), audience])
+    return row_key(
+        evidence_contract(),
+        "fact",
+        {
+            "kn_id": kn_id,
+            "field_id": field_id,
+            "conditions_json": json_object(conditions),
+            "audience": audience,
+        },
+    )
 
 
 class CanonicalFact(Record):
@@ -33,6 +46,7 @@ class CanonicalFact(Record):
 
     TABLE: ClassVar[str] = "canonical_facts"
     KEY: ClassVar[str] = "fact_version_id"
+    LABEL: ClassVar[str] = "factversion"
     FIRST_SEEN: ClassVar[frozenset[str]] = frozenset()
     MUTABLE: ClassVar[frozenset[str]] = frozenset({"knowledge_to"})
 
@@ -40,7 +54,7 @@ class CanonicalFact(Record):
     field_id: Text
     conditions: dict[str, JsonValue] = Field(default_factory=dict)
     audience: Text
-    claim_key: Digest | None = None
+    claim_key: ClaimKey | None = None
     unresolved_reason: UnresolvedReason | None = None
     mode: Mode
     policy_digest: Digest
@@ -50,7 +64,7 @@ class CanonicalFact(Record):
     runner_up_criteria: Criteria | None = None
     verification_state: FactVerification
     owner_override: bool = False
-    review_item_id: Digest | None = None
+    review_item_id: ReviewItemKey | None = None
     valid_from: Time | None = None
     valid_to: Time | None = None
     knowledge_from: Instant
@@ -108,10 +122,11 @@ class SelectionOutcome(Record):
 
     TABLE: ClassVar[str] = "selection_outcomes"
     KEY: ClassVar[str] = "outcome_id"
+    LABEL: ClassVar[str] = "outcome"
 
-    fact_key: Digest
-    claim_key: Digest
-    fact_version_id: Digest
+    fact_key: FactKey
+    claim_key: ClaimKey
+    fact_version_id: FactVersionKey
     outcome: Outcome
     criterion: Criterion
     criteria: Criteria

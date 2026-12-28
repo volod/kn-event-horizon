@@ -26,18 +26,31 @@
             {
               "property": "kn.fieldId",
               "value": "system.dataset_imports.source_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
         {
           "name": "import_id",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": true,
           "customProperties": [
             {
               "property": "kn.fieldId",
               "value": "system.dataset_imports.import_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "integrity_digest"
+              }
             }
           ]
         },
@@ -50,6 +63,12 @@
             {
               "property": "kn.fieldId",
               "value": "system.dataset_imports.contract_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -68,12 +87,19 @@
         {
           "name": "contract_digest",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "customProperties": [
             {
               "property": "kn.fieldId",
               "value": "system.dataset_imports.contract_digest"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "integrity_digest"
+              }
             }
           ]
         },
@@ -92,12 +118,20 @@
         {
           "name": "archive_record_id",
           "logicalType": "string",
+          "physicalType": "uuid",
           "required": true,
           "primaryKey": false,
           "customProperties": [
             {
               "property": "kn.fieldId",
               "value": "system.dataset_imports.archive_record_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "archive_identity",
+                "unlinked": "raw_archive"
+              }
             }
           ]
         }
@@ -137,18 +171,31 @@
             {
               "property": "kn.fieldId",
               "value": "system.dataset_files.source_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
         {
           "name": "import_id",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": true,
           "customProperties": [
             {
               "property": "kn.fieldId",
               "value": "system.dataset_files.import_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "integrity_digest"
+              }
             },
             {
               "property": "kn.foreignKey",
@@ -175,18 +222,31 @@
             {
               "property": "kn.fieldId",
               "value": "system.dataset_files.path"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "native_id"
+              }
             }
           ]
         },
         {
           "name": "sha256",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "customProperties": [
             {
               "property": "kn.fieldId",
               "value": "system.dataset_files.sha256"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "integrity_digest"
+              }
             }
           ]
         },
@@ -236,18 +296,31 @@
             {
               "property": "kn.fieldId",
               "value": "system.dataset_rows.source_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
         {
           "name": "import_id",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": true,
           "customProperties": [
             {
               "property": "kn.fieldId",
               "value": "system.dataset_rows.import_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "integrity_digest"
+              }
             },
             {
               "property": "kn.foreignKey",
@@ -274,6 +347,12 @@
             {
               "property": "kn.fieldId",
               "value": "system.dataset_rows.table_name"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "native_id"
+              }
             }
           ]
         },
@@ -298,6 +377,10 @@
             {
               "property": "kn.fieldId",
               "value": "system.dataset_rows.cells_json"
+            },
+            {
+              "property": "kn.nestedKeys",
+              "value": []
             }
           ]
         }

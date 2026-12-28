@@ -2,11 +2,22 @@
   "fields": [
     {
       "kn.extensions": {
-        "fieldId": "interchange.receipts.receipt_id"
+        "fieldId": "interchange.receipts.receipt_id",
+        "key": {
+          "kinds": [
+            "xreceipt"
+          ],
+          "role": "content_key"
+        }
       },
       "kn.fieldId": "interchange.receipts.receipt_id",
       "name": "receipt_id",
-      "type": "string"
+      "type": {
+        "name": "xreceipt",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -19,11 +30,22 @@
           "targetFields": [
             "idempotency_key"
           ]
+        },
+        "key": {
+          "kinds": [
+            "xoperation"
+          ],
+          "role": "operation_key"
         }
       },
       "kn.fieldId": "interchange.receipts.idempotency_key",
       "name": "idempotency_key",
-      "type": "string"
+      "type": {
+        "name": "xoperation",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -36,11 +58,22 @@
           "targetFields": [
             "plan_id"
           ]
+        },
+        "key": {
+          "kinds": [
+            "xplan"
+          ],
+          "role": "operation_key"
         }
       },
       "kn.fieldId": "interchange.receipts.plan_id",
       "name": "plan_id",
-      "type": "string"
+      "type": {
+        "name": "xplan",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -53,11 +86,22 @@
           "targetFields": [
             "approval_id"
           ]
+        },
+        "key": {
+          "kinds": [
+            "xapproval"
+          ],
+          "role": "content_key"
         }
       },
       "kn.fieldId": "interchange.receipts.approval_id",
       "name": "approval_id",
-      "type": "string"
+      "type": {
+        "name": "xapproval",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -70,11 +114,22 @@
           "targetFields": [
             "binding_id"
           ]
+        },
+        "key": {
+          "kinds": [
+            "xbinding"
+          ],
+          "role": "content_key"
         }
       },
       "kn.fieldId": "interchange.receipts.binding_id",
       "name": "binding_id",
-      "type": "string"
+      "type": {
+        "name": "xbinding",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "default": null,
@@ -88,26 +143,53 @@
           "targetFields": [
             "conflict_id"
           ]
+        },
+        "key": {
+          "kinds": [
+            "xconflict"
+          ],
+          "role": "content_key"
         }
       },
       "kn.fieldId": "interchange.receipts.conflict_id",
       "name": "conflict_id",
       "type": [
         "null",
-        "string"
+        {
+          "name": "xconflict",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        }
+      ]
+    },
+    {
+      "default": null,
+      "kn.extensions": {
+        "fieldId": "interchange.receipts.kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "other_contract"
+        }
+      },
+      "kn.fieldId": "interchange.receipts.kn_id",
+      "name": "kn_id",
+      "type": [
+        "null",
+        {
+          "name": "kn_id",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        }
       ]
     },
     {
       "kn.extensions": {
-        "fieldId": "interchange.receipts.kn_id"
-      },
-      "kn.fieldId": "interchange.receipts.kn_id",
-      "name": "kn_id",
-      "type": "string"
-    },
-    {
-      "kn.extensions": {
-        "fieldId": "interchange.receipts.counterpart_id"
+        "fieldId": "interchange.receipts.counterpart_id",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "interchange.receipts.counterpart_id",
       "name": "counterpart_id",
@@ -115,7 +197,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "interchange.receipts.resource"
+        "fieldId": "interchange.receipts.resource",
+        "key": {
+          "role": "native_id"
+        }
       },
       "kn.fieldId": "interchange.receipts.resource",
       "name": "resource",
@@ -123,7 +208,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "interchange.receipts.class_id"
+        "fieldId": "interchange.receipts.class_id",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "interchange.receipts.class_id",
       "name": "class_id",
@@ -131,7 +219,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "interchange.receipts.counterpart_key"
+        "fieldId": "interchange.receipts.counterpart_key",
+        "key": {
+          "role": "native_id"
+        }
       },
       "kn.fieldId": "interchange.receipts.counterpart_key",
       "name": "counterpart_key",
@@ -139,7 +230,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "interchange.receipts.field_id"
+        "fieldId": "interchange.receipts.field_id",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "interchange.receipts.field_id",
       "name": "field_id",
@@ -216,15 +310,29 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "interchange.receipts.base_hash"
+        "fieldId": "interchange.receipts.base_hash",
+        "key": {
+          "role": "version_digest"
+        }
       },
       "kn.fieldId": "interchange.receipts.base_hash",
       "name": "base_hash",
-      "type": "string"
+      "type": {
+        "name": "sha256",
+        "namespace": "kn.key",
+        "size": 32,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
-        "fieldId": "interchange.receipts.base_value"
+        "fieldId": "interchange.receipts.base_value",
+        "nestedKeys": [
+          {
+            "path": "",
+            "role": "opaque_id"
+          }
+        ]
       },
       "kn.fieldId": "interchange.receipts.base_value",
       "name": "base_value",
@@ -240,15 +348,24 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "interchange.receipts.kn_hash"
+        "fieldId": "interchange.receipts.kn_hash",
+        "key": {
+          "role": "version_digest"
+        }
       },
       "kn.fieldId": "interchange.receipts.kn_hash",
       "name": "kn_hash",
-      "type": "string"
+      "type": "kn.key.sha256"
     },
     {
       "kn.extensions": {
-        "fieldId": "interchange.receipts.kn_value"
+        "fieldId": "interchange.receipts.kn_value",
+        "nestedKeys": [
+          {
+            "path": "",
+            "role": "opaque_id"
+          }
+        ]
       },
       "kn.fieldId": "interchange.receipts.kn_value",
       "name": "kn_value",
@@ -264,15 +381,24 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "interchange.receipts.counterpart_hash"
+        "fieldId": "interchange.receipts.counterpart_hash",
+        "key": {
+          "role": "version_digest"
+        }
       },
       "kn.fieldId": "interchange.receipts.counterpart_hash",
       "name": "counterpart_hash",
-      "type": "string"
+      "type": "kn.key.sha256"
     },
     {
       "kn.extensions": {
-        "fieldId": "interchange.receipts.counterpart_value"
+        "fieldId": "interchange.receipts.counterpart_value",
+        "nestedKeys": [
+          {
+            "path": "",
+            "role": "opaque_id"
+          }
+        ]
       },
       "kn.fieldId": "interchange.receipts.counterpart_value",
       "name": "counterpart_value",
@@ -293,19 +419,28 @@
     {
       "default": null,
       "kn.extensions": {
-        "fieldId": "interchange.receipts.written_hash"
+        "fieldId": "interchange.receipts.written_hash",
+        "key": {
+          "role": "version_digest"
+        }
       },
       "kn.fieldId": "interchange.receipts.written_hash",
       "name": "written_hash",
       "type": [
         "null",
-        "string"
+        "kn.key.sha256"
       ]
     },
     {
       "default": null,
       "kn.extensions": {
-        "fieldId": "interchange.receipts.written_value"
+        "fieldId": "interchange.receipts.written_value",
+        "nestedKeys": [
+          {
+            "path": "",
+            "role": "opaque_id"
+          }
+        ]
       },
       "kn.fieldId": "interchange.receipts.written_value",
       "name": "written_value",
@@ -329,19 +464,28 @@
     {
       "default": null,
       "kn.extensions": {
-        "fieldId": "interchange.receipts.read_back_hash"
+        "fieldId": "interchange.receipts.read_back_hash",
+        "key": {
+          "role": "version_digest"
+        }
       },
       "kn.fieldId": "interchange.receipts.read_back_hash",
       "name": "read_back_hash",
       "type": [
         "null",
-        "string"
+        "kn.key.sha256"
       ]
     },
     {
       "default": null,
       "kn.extensions": {
-        "fieldId": "interchange.receipts.read_back_value"
+        "fieldId": "interchange.receipts.read_back_value",
+        "nestedKeys": [
+          {
+            "path": "",
+            "role": "opaque_id"
+          }
+        ]
       },
       "kn.fieldId": "interchange.receipts.read_back_value",
       "name": "read_back_value",
@@ -386,19 +530,52 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "interchange.receipts.contract_digest"
+        "fieldId": "interchange.receipts.contract_digest",
+        "key": {
+          "role": "integrity_digest"
+        }
       },
       "kn.fieldId": "interchange.receipts.contract_digest",
       "name": "contract_digest",
-      "type": "string"
+      "type": "kn.key.sha256"
     },
     {
       "kn.extensions": {
-        "fieldId": "interchange.receipts.claim_key"
+        "fieldId": "interchange.receipts.claim_key",
+        "key": {
+          "kinds": [
+            "claim",
+            "srcrecord",
+            "xobject",
+            "xplan"
+          ],
+          "role": "content_key",
+          "unlinked": "other_producer"
+        }
       },
       "kn.fieldId": "interchange.receipts.claim_key",
       "name": "claim_key",
-      "type": "string"
+      "type": [
+        {
+          "name": "claim",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        },
+        {
+          "name": "srcrecord",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        },
+        {
+          "name": "xobject",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        },
+        "kn.key.xplan"
+      ]
     },
     {
       "kn.extensions": {
@@ -438,13 +615,17 @@
     {
       "default": null,
       "kn.extensions": {
-        "fieldId": "interchange.receipts.verification_ref"
+        "fieldId": "interchange.receipts.verification_ref",
+        "key": {
+          "role": "event_identity",
+          "unlinked": "other_contract"
+        }
       },
       "kn.fieldId": "interchange.receipts.verification_ref",
       "name": "verification_ref",
       "type": [
         "null",
-        "string"
+        "kn.key.sha256"
       ]
     },
     {
@@ -500,7 +681,7 @@
       ]
     }
   ],
-  "kn.contractDigest": "b2ad0157e027e62b176978b95fdc158d0f037139b0467c155e779374e249a501",
+  "kn.contractDigest": "45894fa6885b90e5e2b889108ed6842a9d7bfc1b5763f4b2cc503401303f2495",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

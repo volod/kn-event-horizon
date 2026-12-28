@@ -8,10 +8,12 @@ from decimal import Decimal
 
 import pytest
 
+from kn.review.model import digest
 from kn.supply.declarations import TradeDeclaration, declared_origin
 from kn.supply.observations import PriceBreak
 from kn.supply.series import default_freshness, label
 from tests.key_schemes import SCHEMES, archive_id, keys_from
+from tests.sample_keys import sample_key
 from tests.supply.fixtures import MAKER_SOURCE, REEL, T0, price, provenance
 
 SOON = T0 + timedelta(hours=1)
@@ -23,8 +25,8 @@ def quoted(scheme: str, amount: str, version: str, **changes: object) -> PriceBr
     """A price whose source version and evidence IDs are replaced with the keys."""
     data = price(amount=amount).model_dump()
     ids = {
-        "source_version_id": archive_id(scheme, version),
-        "evidence_id": archive_id(scheme, f"evidence/{version}"),
+        "source_version_id": digest([scheme, version]),
+        "evidence_id": sample_key("evidence", f"{scheme}/{version}"),
     }
     return PriceBreak.model_validate({**data, **ids, **changes})
 

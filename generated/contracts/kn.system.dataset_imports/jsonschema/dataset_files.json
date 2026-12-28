@@ -3,6 +3,7 @@
   "additionalProperties": false,
   "properties": {
     "import_id": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
         "fieldId": "system.dataset_files.import_id",
@@ -16,19 +17,29 @@
             "source_id",
             "import_id"
           ]
+        },
+        "key": {
+          "role": "integrity_digest"
         }
       }
     },
     "path": {
       "type": "string",
       "x-kn": {
-        "fieldId": "system.dataset_files.path"
+        "fieldId": "system.dataset_files.path",
+        "key": {
+          "role": "native_id"
+        }
       }
     },
     "sha256": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
-        "fieldId": "system.dataset_files.sha256"
+        "fieldId": "system.dataset_files.sha256",
+        "key": {
+          "role": "integrity_digest"
+        }
       }
     },
     "size_bytes": {
@@ -42,7 +53,10 @@
     "source_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "system.dataset_files.source_id"
+        "fieldId": "system.dataset_files.source_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     }
   },

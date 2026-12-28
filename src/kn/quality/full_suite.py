@@ -18,6 +18,8 @@ PASS_FILE = Path("cache/full-suite.json")
 START_FILE = Path("cache/full-suite-start")
 DEFAULT_DATA_DIR = Path(".data")
 FULL_SUITE_COMMAND = "make ci-local"
+# What an audit and a release run: the group gate, unless its pass covers the content, and the rest.
+AUDIT_COMMAND = "make ci-release"
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,12 +72,12 @@ def status_line(root: Path, data_dir: Path | None = None) -> str:
     try:
         state = read_state(root, data_dir)
     except FullSuiteError as error:
-        return f"full suite: {error}. Run {FULL_SUITE_COMMAND} for the group audit"
+        return f"full suite: {error}. Run {AUDIT_COMMAND} for the group audit"
     if state is None:
         return "full suite: no pass recorded, required at group audit"
     if is_covered(root, data_dir):
         return f"full suite: the pass covers the current content ({state.passed_at})"
-    return f"full suite: changed since {state.passed_at}, run {FULL_SUITE_COMMAND} at group audit"
+    return f"full suite: changed since {state.passed_at}, run {AUDIT_COMMAND} at group audit"
 
 
 def start(root: Path, data_dir: Path | None = None) -> None:

@@ -59,9 +59,17 @@
     "claim_id": {
       "anyOf": [
         {
+          "pattern": "^(?:claim-211[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
           "type": "string",
           "x-kn": {
-            "fieldId": "space.orbital_shell.claim_id"
+            "fieldId": "space.orbital_shell.claim_id",
+            "key": {
+              "kinds": [
+                "claim"
+              ],
+              "role": "content_key",
+              "unlinked": "other_contract"
+            }
           }
         },
         {
@@ -70,15 +78,28 @@
       ]
     },
     "constellation_kn_id": {
+      "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
       "type": "string",
       "x-kn": {
-        "fieldId": "space.orbital_shell.constellation_kn_id"
+        "fieldId": "space.orbital_shell.constellation_kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "projection"
+        }
       }
     },
     "evidence_id": {
+      "pattern": "^(?:evidence-210[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
-        "fieldId": "space.orbital_shell.evidence_id"
+        "fieldId": "space.orbital_shell.evidence_id",
+        "key": {
+          "kinds": [
+            "evidence"
+          ],
+          "role": "content_key",
+          "unlinked": "other_contract"
+        }
       }
     },
     "inclination_deg": {
@@ -143,7 +164,10 @@
     "native_shell_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.orbital_shell.native_shell_id"
+        "fieldId": "space.orbital_shell.native_shell_id",
+        "key": {
+          "role": "native_id"
+        }
       }
     },
     "observed_at": {
@@ -178,21 +202,36 @@
       }
     },
     "shell_id": {
+      "pattern": "^(?:shell-262[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
-        "fieldId": "space.orbital_shell.shell_id"
+        "fieldId": "space.orbital_shell.shell_id",
+        "key": {
+          "kinds": [
+            "shell"
+          ],
+          "role": "content_key"
+        }
       }
     },
     "source_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.orbital_shell.source_id"
+        "fieldId": "space.orbital_shell.source_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "source_version_id": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
-        "fieldId": "space.orbital_shell.source_version_id"
+        "fieldId": "space.orbital_shell.source_version_id",
+        "key": {
+          "role": "event_identity",
+          "unlinked": "other_contract"
+        }
       }
     },
     "spacecraft_per_plane": {

@@ -10,6 +10,7 @@ from book_ocr.contracts import keys
 from book_ocr.knowledge_package.members import contract_digests
 
 from kn.books import contract
+from kn.keys.registry import KEY_REGISTRY_SHA256
 from tests.books.conftest import edit_json, refusal
 
 type Record = dict[str, Any]
@@ -21,13 +22,13 @@ def test_the_pins_equal_the_installed_release() -> None:
     assert dict(contract.PINNED_CONTRACTS) == {
         row.schema_id: (row.schema_version, row.sha256) for row in contract_digests()
     }
-    assert keys.REGISTRY.digest == contract.KEY_REGISTRY_SHA256
+    assert keys.REGISTRY.digest == KEY_REGISTRY_SHA256
     for pattern, published in (
         (contract.PART_KEY, keys.PART_KEY_PATTERN),
         (contract.DOCUMENT_KEY, keys.DOCUMENT_KEY_PATTERN),
         (contract.PUBLICATION_KEY, keys.PUBLICATION_KEY_PATTERN),
     ):
-        assert f"^(?:{pattern.pattern})$" == published
+        assert pattern.pattern == published
 
 
 @pytest.mark.parametrize(

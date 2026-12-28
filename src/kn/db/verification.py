@@ -6,6 +6,7 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
+from sqlalchemy.dialects.postgresql.base import PGDialect
 from sqlalchemy.engine import Connection
 from sqlalchemy.engine.reflection import Inspector
 
@@ -18,8 +19,23 @@ from kn.db.statements import ResetRole, SetRole
 from kn.identity.checkpoint import CHECKPOINT
 
 
+class _ReflectedGeometry(Geometry):
+    """PostgreSQL supplies typmod arguments as strings and may omit either argument."""
+
+    def __init__(self, geometry_type: str = "Geometry", srid: str = "0") -> None:
+        super().__init__(geometry_type, int(srid))
+
+
+def register_geometry(connection: Connection) -> None:
+    """Teach this engine to reflect PostGIS, preserving any installed spatial mapping."""
+    dialect = connection.dialect
+    if isinstance(dialect, PGDialect) and "geometry" not in dialect.ischema_names:
+        dialect.ischema_names = {**dialect.ischema_names, "geometry": _ReflectedGeometry}
+
+
 def verify_structure(connection: Connection, contracts: Sequence[Contract] | None = None) -> None:
     """Compare the registered contracts, or supplied ones, with the database through Alembic."""
+    register_geometry(connection)
     contracts = contracts or registered_contracts()
     managed = {(contract.schema, table.name) for contract in contracts for table in contract.tables}
     schemas = {schema for schema, _ in managed}
@@ -46,7 +62,7 @@ def verify_structure(connection: Connection, contracts: Sequence[Contract] | Non
 
 
 def _geometry_drift(connection: Connection, model: sa.MetaData) -> bool:
-    """Alembic reflects PostGIS columns as an unknown type, so compare their typmods here."""
+    """Verify the exact PostGIS type and SRID independently of Alembic type comparison."""
     quote = connection.dialect.identifier_preparer.format_table
     for table in model.tables.values():
         for column in table.columns:
@@ -167,6 +183,7 @@ def verify_compiled_catalog(
     connection: Connection, contracts: Sequence[Contract] | None = None
 ) -> None:
     """Check compiled keys, checks and comments that Alembic does not fully compare."""
+    register_geometry(connection)
     contracts = contracts or registered_contracts()
     inspector = sa.inspect(connection)
     for table in deployment_metadata(contracts).tables.values():
@@ -193,7 +210,7 @@ def _verify_compiled_table(inspector: Inspector, table: sa.Table) -> None:
         str(item.name) for item in table.foreign_key_constraints
     }:
         raise ValueError(f"compiled foreign key mismatch: {table.fullname}")
-    _verify_index_predicates(inspector, table)
+    _verify_index_options(inspector, table)
     comment = inspector.get_table_comment(table.name, schema=table.schema)["text"]
     columns = inspector.get_columns(table.name, schema=table.schema)
     if comment != table.comment or any(
@@ -202,12 +219,16 @@ def _verify_compiled_table(inspector: Inspector, table: sa.Table) -> None:
         raise ValueError(f"compiled comment mismatch: {table.fullname}")
 
 
-def _verify_index_predicates(inspector: Inspector, table: sa.Table) -> None:
+def _verify_index_options(inspector: Inspector, table: sa.Table) -> None:
     actual = {
-        item["name"]: item.get("dialect_options", {}).get("postgresql_where")
+        item["name"]: item.get("dialect_options", {})
         for item in inspector.get_indexes(table.name, schema=table.schema)
     }
     for index in table.indexes:
+        found = actual.get(str(index.name), {})
+        same_nulls = bool(index.dialect_options["postgresql"].get("nulls_not_distinct"))
+        if bool(found.get("postgresql_nulls_not_distinct")) != same_nulls:
+            raise ValueError(f"compiled index null rule mismatch: {table.fullname}")
         predicate = index.dialect_options["postgresql"].get("where")
         expected = (
             ""
@@ -219,5 +240,5 @@ def _verify_index_predicates(inspector: Inspector, table: sa.Table) -> None:
                 )
             )
         )
-        if str(actual.get(str(index.name)) or "").strip("() ") != expected:
+        if str(found.get("postgresql_where") or "").strip("() ") != expected:
             raise ValueError(f"compiled index predicate mismatch: {table.fullname}")

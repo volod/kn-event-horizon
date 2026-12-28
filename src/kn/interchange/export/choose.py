@@ -9,7 +9,6 @@ from kn.evidence.ranking import Audience
 from kn.interchange.export.model import ObservationSnapshot, Reading, RelationSnapshot, Snapshot
 from kn.interchange.export.render import observation_document, relation_document
 from kn.interchange.export.select import _after, _fields, _lose
-from kn.interchange.export.ties import UNADDRESSED
 from kn.interchange.model import InterchangeContract
 
 
@@ -126,13 +125,8 @@ def _record_fields(
     written: Counter[str],
     excluded: Counter[str],
 ) -> list[dict[str, Any]]:
-    """Every field of one record, or none when the record would lose its conditions.
-
-    The conditions tell the records of one subject apart. Without a value to carry them, the record
-    would state its missing reasons for the readings that have no conditions.
-    """
-    held: Counter[str] = Counter()
-    fields = _fields(
+    """Every field of one record, also those that a delta did not change."""
+    return _fields(
         class_id,
         kn_id,
         readings,
@@ -140,16 +134,10 @@ def _record_fields(
         audience,
         since,
         losses,
-        held,
+        written,
         excluded,
         complete=True,
     )
-    conditioned = any(reading.conditions for reading in readings)
-    if fields and conditioned and not any("conditions" in field for field in fields):
-        _lose(losses, "unrepresentable", UNADDRESSED, class_id=class_id, kn_id=kn_id)
-        return []
-    written.update(held)
-    return fields
 
 
 def _covered(class_id: str, classes: frozenset[str] | None) -> bool:

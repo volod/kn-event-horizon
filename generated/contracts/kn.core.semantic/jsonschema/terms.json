@@ -5,7 +5,10 @@
     "code": {
       "type": "string",
       "x-kn": {
-        "fieldId": "semantic.terms.code"
+        "fieldId": "semantic.terms.code",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "definition": {
@@ -24,7 +27,10 @@
     "id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "semantic.terms.id"
+        "fieldId": "semantic.terms.id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "kind": {
@@ -69,6 +75,9 @@
           "targetFields": [
             "id"
           ]
+        },
+        "key": {
+          "role": "logical_id"
         }
       }
     },

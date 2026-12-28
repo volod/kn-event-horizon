@@ -3,6 +3,7 @@
   "additionalProperties": false,
   "properties": {
     "binding_id": {
+      "pattern": "^(?:xbinding-240[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "interchange.conflicts.binding_id",
@@ -14,43 +15,93 @@
           "targetFields": [
             "binding_id"
           ]
+        },
+        "key": {
+          "kinds": [
+            "xbinding"
+          ],
+          "role": "content_key"
         }
       }
     },
     "claim_key": {
-      "type": "string",
+      "anyOf": [
+        {
+          "pattern": "^(?:claim-211[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+          "type": "string"
+        },
+        {
+          "pattern": "^(?:srcrecord-201[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+          "type": "string"
+        },
+        {
+          "pattern": "^(?:xobject-246[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+          "type": "string"
+        },
+        {
+          "pattern": "^(?:xplan-241[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+          "type": "string"
+        }
+      ],
       "x-kn": {
-        "fieldId": "interchange.conflicts.claim_key"
+        "fieldId": "interchange.conflicts.claim_key",
+        "key": {
+          "kinds": [
+            "claim",
+            "srcrecord",
+            "xobject",
+            "xplan"
+          ],
+          "role": "content_key",
+          "unlinked": "other_producer"
+        }
       }
     },
     "class_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.conflicts.class_id"
+        "fieldId": "interchange.conflicts.class_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "conflict_id": {
+      "pattern": "^(?:xconflict-244[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.conflicts.conflict_id"
+        "fieldId": "interchange.conflicts.conflict_id",
+        "key": {
+          "kinds": [
+            "xconflict"
+          ],
+          "role": "content_key"
+        }
       }
     },
     "counterpart_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.conflicts.counterpart_id"
+        "fieldId": "interchange.conflicts.counterpart_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "counterpart_key": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.conflicts.counterpart_key"
+        "fieldId": "interchange.conflicts.counterpart_key",
+        "key": {
+          "role": "native_id"
+        }
       }
     },
     "detail_json": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.conflicts.detail_json"
+        "fieldId": "interchange.conflicts.detail_json",
+        "nestedKeys": []
       }
     },
     "fetched_at": {
@@ -64,7 +115,10 @@
     "field_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.conflicts.field_id"
+        "fieldId": "interchange.conflicts.field_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "kind": {
@@ -88,10 +142,22 @@
       }
     },
     "kn_id": {
-      "type": "string",
-      "x-kn": {
-        "fieldId": "interchange.conflicts.kn_id"
-      }
+      "anyOf": [
+        {
+          "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "interchange.conflicts.kn_id",
+            "key": {
+              "role": "opaque_id",
+              "unlinked": "other_contract"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
     },
     "licence": {
       "type": "string",
@@ -116,6 +182,7 @@
     "other_binding_id": {
       "anyOf": [
         {
+          "pattern": "^(?:xbinding-240[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
           "type": "string",
           "x-kn": {
             "fieldId": "interchange.conflicts.other_binding_id",
@@ -127,6 +194,12 @@
               "targetFields": [
                 "binding_id"
               ]
+            },
+            "key": {
+              "kinds": [
+                "xbinding"
+              ],
+              "role": "content_key"
             }
           }
         },
@@ -138,6 +211,7 @@
     "plan_id": {
       "anyOf": [
         {
+          "pattern": "^(?:xplan-241[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
           "type": "string",
           "x-kn": {
             "fieldId": "interchange.conflicts.plan_id",
@@ -149,6 +223,12 @@
               "targetFields": [
                 "plan_id"
               ]
+            },
+            "key": {
+              "kinds": [
+                "xplan"
+              ],
+              "role": "operation_key"
             }
           }
         },
@@ -181,7 +261,10 @@
     "resource": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.conflicts.resource"
+        "fieldId": "interchange.conflicts.resource",
+        "key": {
+          "role": "native_id"
+        }
       }
     },
     "rights": {
@@ -210,7 +293,6 @@
     "kind",
     "binding_id",
     "field_id",
-    "kn_id",
     "counterpart_id",
     "resource",
     "class_id",

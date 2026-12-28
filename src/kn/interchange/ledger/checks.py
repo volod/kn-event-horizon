@@ -1,9 +1,10 @@
 """Shape checks for one ledger row. Cross-row rules live in `validate`."""
 
-import hashlib
 import json
 import re
 from datetime import datetime
+
+from kn_ontology.keys import text_digest
 
 from kn.contracts.diagnostics import ContractError, Location
 from kn.contracts.model import canonical
@@ -28,13 +29,14 @@ from kn.interchange.ledger.model import (
     ValueHash,
     Verification,
 )
-from kn.interchange.schema import KN_ID_PATTERN
 from kn.interchange.values import origin_problems
+from kn.keys.forms import KN_ID_PATTERN, KeyFormError
+from kn.keys.registry import DIGEST_TEXT
+from kn.keys.typed import CITED_FORM
 
 _VERSION = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
 _COUNTERPART = re.compile(r"^[a-z][a-z0-9-]{0,62}$")
 _TOKEN = re.compile(r"^[a-z][a-z0-9_-]{0,63}$")
-_HASH = re.compile(r"^[0-9a-f]{64}$")
 _KN = re.compile(KN_ID_PATTERN)
 _CREDENTIALS = frozenset({"authorization", "password", "secret", "token"})
 
@@ -75,15 +77,22 @@ def kn_id(value: str, path: Location) -> list[ContractError]:
     return []
 
 
-def subject_id(value: str, path: Location) -> list[ContractError]:
-    """A subject KN ID, or empty when the row cites a parameter template."""
-    if value == "":
-        return []
-    return kn_id(value, path)
+def subject_id(value: str | None, path: Location) -> list[ContractError]:
+    """A subject KN ID, or null when the row cites a parameter template."""
+    return [] if value is None else kn_id(value, path)
+
+
+def cited(value: str, path: Location) -> list[ContractError]:
+    """The key of a claim or of its stand-in. A SHA-256 key has no kind and is refused."""
+    try:
+        CITED_FORM.check(value)
+    except KeyFormError as error:
+        return [problem(path, error.code, error.hint)]
+    return []
 
 
 def digest(value: str, path: Location) -> list[ContractError]:
-    if _HASH.fullmatch(value) is None:
+    if DIGEST_TEXT.fullmatch(value) is None:
         return [problem(path, "hash", "use a SHA-256 hex digest")]
     return []
 
@@ -103,7 +112,7 @@ def instant(value: datetime, path: Location) -> list[ContractError]:
 
 
 def provenance(item: Provenance, path: Location) -> list[ContractError]:
-    found = digest(item.claim_key, (*path, "claim_key"))
+    found = cited(item.claim_key, (*path, "claim_key"))
     found.extend(origin_problems(item.origin_uri, (*path, "origin_uri")))
     found.extend(instant(item.fetched_at, (*path, "fetched_at")))
     if _TOKEN.fullmatch(item.licence) is None:
@@ -200,14 +209,13 @@ def _redirect_target(
 
 
 def _canonical(text: str, digest_value: str, path: Location) -> list[ContractError]:
-    if _HASH.fullmatch(digest_value) is None:
+    if DIGEST_TEXT.fullmatch(digest_value) is None:
         return []
     try:
         parsed = json.loads(text)
-        encoded = text.encode("ascii")
-    except (json.JSONDecodeError, UnicodeEncodeError):
+    except json.JSONDecodeError:
         return [problem(path, "hash", "match the hash to the canonical value")]
-    if canonical(parsed) != text or hashlib.sha256(encoded).hexdigest() != digest_value:
+    if canonical(parsed) != text or text_digest(text) != digest_value:
         return [problem(path, "hash", "match the hash to the canonical value")]
     return []
 

@@ -1,10 +1,19 @@
 {
-  "contract_digest": "e7000add899f2410545fcecfce284780101ecde63c854c3a17a128ffcb7f008e",
+  "contract_digest": "25817ad5f7b8430b17ec992f04ee4571f150dd505b841009a9e3aeac08af98f9",
   "contract_version": "1.0.0",
   "schema": "system",
   "tables": {
     "installed_contracts": {
-      "checks": [],
+      "checks": [
+        {
+          "expression": "(octet_length(system.installed_contracts.digest) = 32) IS true",
+          "name": "ck_installed_contracts_digest_key"
+        },
+        {
+          "expression": "(octet_length(system.installed_contracts.key_registry_digest) = 32) IS true",
+          "name": "ck_installed_contracts_key_registry_digest_key"
+        }
+      ],
       "columns": [
         {
           "comment": "ODCS id of the deployed storage contract",
@@ -22,7 +31,13 @@
           "comment": "Canonical SHA-256 digest of the contract and its reference catalog",
           "name": "digest",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
+        },
+        {
+          "comment": "Digest of the key registry snapshot that derived the stored keys",
+          "name": "key_registry_digest",
+          "nullable": false,
+          "type": "BYTEA"
         },
         {
           "comment": "KN schema that holds the contract's tables",
@@ -43,7 +58,8 @@
       "partition_by": null,
       "primary_key": [
         "contract_id"
-      ]
+      ],
+      "unique_keys": []
     }
   }
 }

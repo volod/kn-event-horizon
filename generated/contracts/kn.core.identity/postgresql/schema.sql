@@ -1,25 +1,30 @@
 CREATE TABLE identity.attributes (
-	attribute_id TEXT NOT NULL,
-	kn_id TEXT NOT NULL,
+	attribute_id BYTEA NOT NULL,
+	kn_id UUID NOT NULL,
 	field_id TEXT NOT NULL,
 	original TEXT NOT NULL,
 	normalized TEXT NOT NULL,
 	normalizer TEXT NOT NULL,
-	profile_digest TEXT NOT NULL,
+	profile_digest BYTEA NOT NULL,
 	evidence TEXT NOT NULL,
-	CONSTRAINT pk_attributes PRIMARY KEY (attribute_id)
+	CONSTRAINT pk_attributes PRIMARY KEY (attribute_id),
+	CONSTRAINT ck_attributes_attribute_id_key CHECK ((octet_length(attribute_id) = 32) IS true),
+	CONSTRAINT ck_attributes_kn_id_key CHECK ((get_byte(uuid_send(kn_id), 8) & 192 = 128 AND get_byte(uuid_send(kn_id), 6) >> 4 = 7) IS true),
+	CONSTRAINT ck_attributes_profile_digest_key CHECK ((octet_length(profile_digest) = 32) IS true)
 );
 
 CREATE TABLE identity.change_sets (
-	change_set_id TEXT NOT NULL,
-	version_id TEXT NOT NULL,
+	change_set_id BYTEA NOT NULL,
+	version_id BYTEA NOT NULL,
 	changes_json TEXT NOT NULL,
-	CONSTRAINT pk_change_sets PRIMARY KEY (change_set_id)
+	CONSTRAINT pk_change_sets PRIMARY KEY (change_set_id),
+	CONSTRAINT ck_change_sets_change_set_id_key CHECK ((octet_length(change_set_id) = 32) IS true),
+	CONSTRAINT ck_change_sets_version_id_key CHECK ((octet_length(version_id) = 32) IS true)
 );
 
 CREATE TABLE identity.identifiers (
-	identifier_id TEXT NOT NULL,
-	kn_id TEXT NOT NULL,
+	identifier_id BYTEA NOT NULL,
+	kn_id UUID NOT NULL,
 	namespace TEXT NOT NULL,
 	value TEXT NOT NULL,
 	issuer TEXT NOT NULL,
@@ -28,13 +33,15 @@ CREATE TABLE identity.identifiers (
 	valid_to TIMESTAMP WITH TIME ZONE,
 	evidence TEXT NOT NULL,
 	CONSTRAINT pk_identifiers PRIMARY KEY (identifier_id),
+	CONSTRAINT ck_identifiers_identifier_id_key CHECK ((octet_length(identifier_id) = 32) IS true),
+	CONSTRAINT ck_identifiers_kn_id_key CHECK ((get_byte(uuid_send(kn_id), 8) & 192 = 128 AND get_byte(uuid_send(kn_id), 6) >> 4 = 7) IS true),
 	CONSTRAINT ck_identifiers_authority_enum CHECK (authority IN ('authoritative', 'source_qualified', 'weak'))
 );
 
 CREATE TABLE identity.lifecycle_events (
-	event_id TEXT NOT NULL,
+	event_id BYTEA NOT NULL,
 	sequence BIGINT NOT NULL,
-	previous TEXT,
+	previous BYTEA,
 	kind TEXT NOT NULL,
 	occurred_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	actor TEXT NOT NULL,
@@ -43,76 +50,102 @@ CREATE TABLE identity.lifecycle_events (
 	decision_ref TEXT,
 	event_json TEXT NOT NULL,
 	CONSTRAINT pk_lifecycle_events PRIMARY KEY (event_id),
+	CONSTRAINT ck_lifecycle_events_event_id_key CHECK ((octet_length(event_id) = 32) IS true),
+	CONSTRAINT ck_lifecycle_events_previous_key CHECK (previous IS NULL OR (octet_length(previous) = 32) IS true),
 	CONSTRAINT ck_lifecycle_events_kind_enum CHECK (kind IN ('minted', 'linked', 'unlinked', 'merged', 'split', 'reclassified', 'retired', 'restored', 'identifier_recorded', 'attribute_recorded', 'version_recorded', 'match_recorded', 'changes_recorded', 'record_seen'))
 );
 
 CREATE TABLE identity.links (
-	link_id TEXT NOT NULL,
-	record_id TEXT NOT NULL,
-	kn_id TEXT NOT NULL,
+	link_id BYTEA NOT NULL,
+	record_id UUID NOT NULL,
+	kn_id UUID NOT NULL,
 	method TEXT NOT NULL,
 	score NUMERIC(38, 18),
 	probability NUMERIC(38, 18),
-	profile_digest TEXT,
+	profile_digest BYTEA,
 	profile_version TEXT,
-	match_id TEXT,
+	match_id BYTEA,
 	decision_ref TEXT,
-	ended_event TEXT,
+	ended_event BYTEA,
 	CONSTRAINT pk_links PRIMARY KEY (link_id),
-	CONSTRAINT ck_links_method_enum CHECK (method IN ('authoritative_key', 'existing_link', 'scored_match', 'review_decision', 'minted'))
+	CONSTRAINT ck_links_link_id_key CHECK ((octet_length(link_id) = 32) IS true),
+	CONSTRAINT ck_links_record_id_key CHECK ((get_byte(uuid_send(record_id), 8) & 192 = 128 AND get_byte(uuid_send(record_id), 6) >> 4 = 8 AND (get_byte(uuid_send(record_id), 0) << 4) | (get_byte(uuid_send(record_id), 1) >> 4) IN (513)) IS true),
+	CONSTRAINT ck_links_kn_id_key CHECK ((get_byte(uuid_send(kn_id), 8) & 192 = 128 AND get_byte(uuid_send(kn_id), 6) >> 4 = 7) IS true),
+	CONSTRAINT ck_links_method_enum CHECK (method IN ('authoritative_key', 'existing_link', 'scored_match', 'review_decision', 'minted')),
+	CONSTRAINT ck_links_profile_digest_key CHECK (profile_digest IS NULL OR (octet_length(profile_digest) = 32) IS true),
+	CONSTRAINT ck_links_match_id_key CHECK (match_id IS NULL OR (octet_length(match_id) = 32) IS true),
+	CONSTRAINT ck_links_ended_event_key CHECK (ended_event IS NULL OR (octet_length(ended_event) = 32) IS true)
 );
 
 CREATE TABLE identity.matches (
-	match_id TEXT NOT NULL,
-	record_id TEXT NOT NULL,
-	profile_digest TEXT NOT NULL,
+	match_id BYTEA NOT NULL,
+	record_id UUID NOT NULL,
+	profile_digest BYTEA NOT NULL,
 	profile_version TEXT NOT NULL,
 	candidates_json TEXT NOT NULL,
 	decision TEXT NOT NULL,
-	selected TEXT,
+	selected UUID,
 	decision_ref TEXT,
 	CONSTRAINT pk_matches PRIMARY KEY (match_id),
-	CONSTRAINT ck_matches_decision_enum CHECK (decision IN ('link', 'review', 'mint'))
+	CONSTRAINT ck_matches_match_id_key CHECK ((octet_length(match_id) = 32) IS true),
+	CONSTRAINT ck_matches_record_id_key CHECK ((get_byte(uuid_send(record_id), 8) & 192 = 128 AND get_byte(uuid_send(record_id), 6) >> 4 = 8 AND (get_byte(uuid_send(record_id), 0) << 4) | (get_byte(uuid_send(record_id), 1) >> 4) IN (513)) IS true),
+	CONSTRAINT ck_matches_profile_digest_key CHECK ((octet_length(profile_digest) = 32) IS true),
+	CONSTRAINT ck_matches_decision_enum CHECK (decision IN ('link', 'review', 'mint')),
+	CONSTRAINT ck_matches_selected_key CHECK (selected IS NULL OR (get_byte(uuid_send(selected), 8) & 192 = 128 AND get_byte(uuid_send(selected), 6) >> 4 = 7) IS true)
 );
 
 CREATE TABLE identity.objects (
-	kn_id TEXT NOT NULL,
+	kn_id UUID NOT NULL,
 	entity_class TEXT NOT NULL,
 	state TEXT NOT NULL,
-	anchor_record_id TEXT NOT NULL,
-	mint_event TEXT NOT NULL,
-	current_redirect TEXT,
-	revision_event TEXT NOT NULL,
+	anchor_record_id UUID NOT NULL,
+	mint_event BYTEA NOT NULL,
+	current_redirect UUID,
+	revision_event BYTEA NOT NULL,
 	CONSTRAINT pk_objects PRIMARY KEY (kn_id),
-	CONSTRAINT ck_objects_state_enum CHECK (state IN ('active', 'merged', 'split', 'retired'))
+	CONSTRAINT ck_objects_kn_id_key CHECK ((get_byte(uuid_send(kn_id), 8) & 192 = 128 AND get_byte(uuid_send(kn_id), 6) >> 4 = 7) IS true),
+	CONSTRAINT ck_objects_state_enum CHECK (state IN ('active', 'merged', 'split', 'retired')),
+	CONSTRAINT ck_objects_anchor_record_id_key CHECK ((get_byte(uuid_send(anchor_record_id), 8) & 192 = 128 AND get_byte(uuid_send(anchor_record_id), 6) >> 4 = 8 AND (get_byte(uuid_send(anchor_record_id), 0) << 4) | (get_byte(uuid_send(anchor_record_id), 1) >> 4) IN (513)) IS true),
+	CONSTRAINT ck_objects_mint_event_key CHECK ((octet_length(mint_event) = 32) IS true),
+	CONSTRAINT ck_objects_current_redirect_key CHECK (current_redirect IS NULL OR (get_byte(uuid_send(current_redirect), 8) & 192 = 128 AND get_byte(uuid_send(current_redirect), 6) >> 4 = 7) IS true),
+	CONSTRAINT ck_objects_revision_event_key CHECK ((octet_length(revision_event) = 32) IS true)
 );
 
 CREATE TABLE identity.redirects (
-	kn_id TEXT NOT NULL,
-	successor TEXT NOT NULL,
-	CONSTRAINT pk_redirects PRIMARY KEY (kn_id, successor)
+	kn_id UUID NOT NULL,
+	successor UUID NOT NULL,
+	CONSTRAINT pk_redirects PRIMARY KEY (kn_id, successor),
+	CONSTRAINT ck_redirects_kn_id_key CHECK ((get_byte(uuid_send(kn_id), 8) & 192 = 128 AND get_byte(uuid_send(kn_id), 6) >> 4 = 7) IS true),
+	CONSTRAINT ck_redirects_successor_key CHECK ((get_byte(uuid_send(successor), 8) & 192 = 128 AND get_byte(uuid_send(successor), 6) >> 4 = 7) IS true)
 );
 
 CREATE TABLE identity.source_records (
-	record_id TEXT NOT NULL,
+	record_id UUID NOT NULL,
 	source TEXT NOT NULL,
 	native_key TEXT NOT NULL,
 	last_seen TIMESTAMP WITH TIME ZONE,
-	CONSTRAINT pk_source_records PRIMARY KEY (record_id)
+	CONSTRAINT pk_source_records PRIMARY KEY (record_id),
+	CONSTRAINT ck_source_records_record_id_key CHECK ((get_byte(uuid_send(record_id), 8) & 192 = 128 AND get_byte(uuid_send(record_id), 6) >> 4 = 8 AND (get_byte(uuid_send(record_id), 0) << 4) | (get_byte(uuid_send(record_id), 1) >> 4) IN (513)) IS true)
 );
 
 CREATE TABLE identity.source_versions (
-	version_id TEXT NOT NULL,
-	record_id TEXT NOT NULL,
+	version_id BYTEA NOT NULL,
+	record_id UUID NOT NULL,
 	version TEXT NOT NULL,
-	content_digest TEXT NOT NULL,
+	content_digest BYTEA NOT NULL,
 	field_hashes_json TEXT NOT NULL,
 	observed_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	source_updated_at TIMESTAMP WITH TIME ZONE,
-	fetch_id TEXT NOT NULL,
-	archive_record_id TEXT NOT NULL,
-	code_digest TEXT NOT NULL,
-	CONSTRAINT pk_source_versions PRIMARY KEY (version_id)
+	fetch_id UUID NOT NULL,
+	archive_record_id UUID NOT NULL,
+	code_digest BYTEA NOT NULL,
+	CONSTRAINT pk_source_versions PRIMARY KEY (version_id),
+	CONSTRAINT ck_source_versions_version_id_key CHECK ((octet_length(version_id) = 32) IS true),
+	CONSTRAINT ck_source_versions_record_id_key CHECK ((get_byte(uuid_send(record_id), 8) & 192 = 128 AND get_byte(uuid_send(record_id), 6) >> 4 = 8 AND (get_byte(uuid_send(record_id), 0) << 4) | (get_byte(uuid_send(record_id), 1) >> 4) IN (513)) IS true),
+	CONSTRAINT ck_source_versions_content_digest_key CHECK ((octet_length(content_digest) = 32) IS true),
+	CONSTRAINT ck_source_versions_fetch_id_key CHECK ((get_byte(uuid_send(fetch_id), 8) & 192 = 128 AND (get_byte(uuid_send(fetch_id), 6) >> 4 = 5 OR get_byte(uuid_send(fetch_id), 6) >> 4 = 8 AND (get_byte(uuid_send(fetch_id), 0) << 4) | (get_byte(uuid_send(fetch_id), 1) >> 4) IN (512))) IS true),
+	CONSTRAINT ck_source_versions_archive_record_id_key CHECK ((get_byte(uuid_send(archive_record_id), 8) & 192 = 128 AND get_byte(uuid_send(archive_record_id), 6) >> 4 = 5) IS true),
+	CONSTRAINT ck_source_versions_code_digest_key CHECK ((octet_length(code_digest) = 32) IS true)
 );
 
 ALTER TABLE identity.attributes ADD CONSTRAINT fk_attributes_attribute_id FOREIGN KEY(attribute_id) REFERENCES identity.lifecycle_events (event_id) DEFERRABLE INITIALLY DEFERRED;

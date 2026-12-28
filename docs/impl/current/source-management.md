@@ -307,7 +307,7 @@ formats and explains the manual review for rights and sensitive data.
 ## Verification
 
 - `make ci` reconciles every seed against its original proposal row, validates malformed
-  inputs and rank references, checks both CLI locales, and detects generated-contract drift.
+  inputs and rank references, checks English and JSON CLI output, and detects generated-contract drift.
 - `make ci` also runs the crawler fixtures, checks the declared retry class for every code, and
   exercises CLI diagnostics and enabled configurations with missing or failing evidence.
 - The fixture check has regression cases for planted credentials and personal data, encodings,
@@ -320,27 +320,14 @@ formats and explains the manual review for rights and sensitive data.
   states across two rebuilds, run the registered fixture, and check that applying a pause through
   upgrade prevents further requests. The [combined baseline](data-contracts/model-baseline.md)
   also compares all stored catalogue fields across two rebuilds.
-
-[Catalogue record 0035](../records/0035-source-management-source-catalogue-import.md),
-[crawler configuration record 0036](../records/0036-source-management-crawler-config-schema.md),
-and [onboarding record 0037](../records/0037-source-management-source-onboarding-workflow.md)
-preserve the member gates. The
-[source admission audit](../records/0038-source-management-source-admission-implementation-audit.md)
-records the handoff. The
-[source status record](../records/0060-source-management-source-status-monitoring.md) gives
-the fixture commands and results for both operator output formats, the registered vocabulary,
-the freshness boundary, and the reader role. The
-[source management audit](../records/0061-source-management-source-management-implementation-audit.md)
-reproduces the member gates and records its findings. The
-[lifecycle registry record](../records/0062-source-management-source-lifecycle-registry.md)
-records the registration, deployment, and run checks.
+- `tests/sources/test_status_policy.py` covers the freshness boundary. `tests/sources/test_cli.py`
+  checks the operator commands and structured errors.
+- `tests/engine/test_sampling.py` uses loopback requests to check expiry, scope, cumulative budgets
+  and recovery of a committed capture after interruption.
 
 The snapshot runner enforces the reviewed HTTP rate limit and robots rules. Source status
 includes requests and measured response bytes across the latest logical run's attempts, including
 interrupted attempts. See [HTTP acquisition and run accounting](ingestion-engine.md#http-acquisition).
-
-The [sampling admission record](../records/0065-source-management-source-sampling-admission.md)
-preserves loopback checks for capture, expiry, scope, budget and interrupted runs.
 
 [Development rebuild](ingestion-engine.md#rebuild-from-raw) restores committed batches after a
 source is paused or retired. Its catalogue state still controls new source operations.

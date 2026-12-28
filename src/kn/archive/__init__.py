@@ -75,6 +75,15 @@ class Archive:
         check_directories(self.root, directory)
         return read_manifest(directory, self.root)
 
+    def batch_metadata(self, key: BatchKey) -> tuple[Metadata, ...]:
+        """The retained captures of one committed batch, in commit order, without their bytes."""
+        directory = batch_directory(self.root, key)
+        return tuple(
+            read_metadata(Located(key, directory, entry, position))
+            for position, entry in enumerate(self.batch(key).captures)
+            if not self.is_tombstoned(entry)
+        )
+
     def read_batch(self, key: BatchKey) -> Iterator[tuple[Metadata, bytes]]:
         """Verify and read the retained captures of one committed batch, in commit order.
 

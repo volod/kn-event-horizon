@@ -14,8 +14,9 @@ from pydantic import model_validator
 
 from kn.identity.matching.normalizers import mpn
 from kn.identity.model import KnId
+from kn.keys.registry import Digest
 from kn.review.model import Frozen, Instant, Text, digest
-from kn.supply.rows import Amount, Count, Country, Language, PartialDate, PositiveCount, Sha256
+from kn.supply.rows import Amount, Count, Country, Language, PartialDate, PositiveCount
 
 type Role = Literal[
     "manufacturer", "brand_owner", "distributor", "authorized_reseller", "contract_manufacturer"
@@ -55,7 +56,7 @@ class Projected(Frozen):
     KEYS: ClassVar[tuple[str, ...]] = ("kn_id",)
     kn_id: KnId
     projected_at: Instant
-    fact_digest: Sha256
+    fact_digest: Digest
 
     def row(self) -> dict[str, Any]:
         return self.model_dump()
@@ -187,7 +188,7 @@ class DocumentReference(Projected):
     number: Text | None = None
     revision: Text | None = None
     published_on: PartialDate | None = None
-    sha256: Sha256 | None = None
+    sha256: Digest | None = None
     rights: Text | None = None
     notice_id: Text | None = None
     notice_kind: NoticeKind | None = None

@@ -120,15 +120,15 @@ including `min`, `typical`, `max` and `nominal`, financial bases and missing rea
 - `make model-baseline`: two rebuilds with one row of every registered table, including the
   29 canonical space tables.
 - `make seed-check`: reviewed space seeds match the staged proposal conversion.
+- `tests/integration/test_contract_governance.py` treats an unknown geometry warning as an error and
+  checks that a type change is refused. Verification and the transactional rebuild in
+  `tests/integration/test_satcom.py` register the PostGIS geometry type on the engine for SQLAlchemy
+  and Alembic reflection. Verification checks geometry types and SRIDs directly against the
+  PostgreSQL catalogue.
 
-Known limitations: no source loader or fact projection writes canonical space rows yet.
-Match profiles stay uncalibrated. Representative fixtures store null geometry; the facility
-round trip covers a point, and PostGIS type, SRID and `ST_IsValid` checks apply to every writer.
-Observation keys such as `observation_id` are free text, so each loader must derive them
-deterministically for a rerun to stay a no-op. Each observation row has one `missing_reason`; a
-reading with one known and one unknown amount keeps the unknown as null without its own reason.
-Database commands log SQLAlchemy's `Did not recognize type 'geometry'` warning and Alembic's
-`Couldn't determine database type` lines for `facility.geometry` and
-`coverage_observation.geometry`. Structural verification compares geometry types and SRIDs
-separately, so the noise hides no drift. Reopen when an operator job needs warning-free
-database output.
+Known limitations: no source loader or fact projection writes canonical space rows yet. Match
+profiles stay uncalibrated. Representative fixtures store null geometry; the facility round trip
+covers a point, and PostGIS type, SRID and `ST_IsValid` checks apply to every writer. Observation
+keys such as `observation_id` are free text, so each loader must derive them deterministically for a
+rerun to stay a no-op. Each observation row has one `missing_reason`; a reading with one known and
+one unknown amount keeps the unknown as null without its own reason.

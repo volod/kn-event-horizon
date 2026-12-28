@@ -2,7 +2,7 @@
   "sources": [
     {
       "meta": {
-        "contract_digest": "da2abfeadfbdca862c6144358576422fa5b48dcf078aad6a28478f2a65187246",
+        "contract_digest": "8c1acb70d943fbe065759f154043ccae0e737bf648eb99dda5ea3bc3389bd8a8",
         "contract_id": "kn.space.satcom"
       },
       "name": "space",
@@ -22,6 +22,9 @@
                   "targetFields": [
                     "import_id"
                   ]
+                },
+                "key": {
+                  "role": "integrity_digest"
                 }
               },
               "name": "import_id"
@@ -29,7 +32,10 @@
             {
               "description": "",
               "meta": {
-                "fieldId": "space.satcom.aliases_crosswalk.alias_id"
+                "fieldId": "space.satcom.aliases_crosswalk.alias_id",
+                "key": {
+                  "role": "native_id"
+                }
               },
               "name": "alias_id"
             },
@@ -47,6 +53,9 @@
                     "import_id",
                     "entity_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "entity_id"
@@ -95,6 +104,9 @@
                     "import_id",
                     "source_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "source_id"
@@ -144,6 +156,9 @@
                   "targetFields": [
                     "import_id"
                   ]
+                },
+                "key": {
+                  "role": "integrity_digest"
                 }
               },
               "name": "import_id"
@@ -151,7 +166,10 @@
             {
               "description": "\u0421\u0442\u0430\u0431\u0456\u043b\u044c\u043d\u0438\u0439 \u043a\u043e\u0434 \u043a\u043b\u0430\u0441\u0443 (scheme:code)",
               "meta": {
-                "fieldId": "space.satcom.classifications.class_id"
+                "fieldId": "space.satcom.classifications.class_id",
+                "key": {
+                  "role": "native_id"
+                }
               },
               "name": "class_id"
             },
@@ -165,7 +183,10 @@
             {
               "description": "\u041a\u043e\u0434 \u0443 \u043c\u0435\u0436\u0430\u0445 \u0441\u0445\u0435\u043c\u0438",
               "meta": {
-                "fieldId": "space.satcom.classifications.code"
+                "fieldId": "space.satcom.classifications.code",
+                "key": {
+                  "role": "native_id"
+                }
               },
               "name": "code"
             },
@@ -197,6 +218,9 @@
                     "import_id",
                     "class_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "parent_class_id"
@@ -253,6 +277,9 @@
                   "targetFields": [
                     "import_id"
                   ]
+                },
+                "key": {
+                  "role": "integrity_digest"
                 }
               },
               "name": "import_id"
@@ -260,7 +287,10 @@
             {
               "description": "ID (CMP-\u2026)",
               "meta": {
-                "fieldId": "space.satcom.compatibility.compatibility_id"
+                "fieldId": "space.satcom.compatibility.compatibility_id",
+                "key": {
+                  "role": "native_id"
+                }
               },
               "name": "compatibility_id"
             },
@@ -278,6 +308,9 @@
                     "import_id",
                     "entity_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "subject_id"
@@ -296,6 +329,9 @@
                     "import_id",
                     "program_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "program_id"
@@ -328,6 +364,9 @@
                     "import_id",
                     "claim_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "claim_id"
@@ -368,6 +407,9 @@
                   "targetFields": [
                     "import_id"
                   ]
+                },
+                "key": {
+                  "role": "integrity_digest"
                 }
               },
               "name": "import_id"
@@ -375,7 +417,10 @@
             {
               "description": "ID \u043f\u0440\u043e\u0433\u0440\u0430\u043c\u0438 / \u0444\u043b\u043e\u0442\u0443 / \u0441\u0435\u0440\u0432\u0456\u0441\u043d\u043e\u0433\u043e \u0431\u0440\u0435\u043d\u0434\u0443 (PRG-\u2026)",
               "meta": {
-                "fieldId": "space.satcom.constellations_programs.program_id"
+                "fieldId": "space.satcom.constellations_programs.program_id",
+                "key": {
+                  "role": "native_id"
+                }
               },
               "name": "program_id"
             },
@@ -483,6 +528,9 @@
                     "import_id",
                     "org_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "operator_org_id"
@@ -501,6 +549,9 @@
                     "import_id",
                     "org_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "owner_org_id"
@@ -519,6 +570,9 @@
                     "import_id",
                     "country_iso2"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "country_iso2"
@@ -672,6 +726,9 @@
                   "targetFields": [
                     "import_id"
                   ]
+                },
+                "key": {
+                  "role": "integrity_digest"
                 }
               },
               "name": "import_id"
@@ -679,7 +736,10 @@
             {
               "description": "\u041a\u043e\u0434 ISO 3166-1 alpha-2; XX \u2014 \u043c\u0456\u0436\u043d\u0430\u0440\u043e\u0434\u043d\u0430 / \u0431\u0430\u0433\u0430\u0442\u043e\u043d\u0430\u0446\u0456\u043e\u043d\u0430\u043b\u044c\u043d\u0430 \u043e\u0440\u0433\u0430\u043d\u0456\u0437\u0430\u0446\u0456\u044f, EU \u2014 \u0404\u0421",
               "meta": {
-                "fieldId": "space.satcom.countries.country_iso2"
+                "fieldId": "space.satcom.countries.country_iso2",
+                "key": {
+                  "role": "native_id"
+                }
               },
               "name": "country_iso2"
             },
@@ -756,6 +816,9 @@
                   "targetFields": [
                     "import_id"
                   ]
+                },
+                "key": {
+                  "role": "integrity_digest"
                 }
               },
               "name": "import_id"
@@ -763,7 +826,10 @@
             {
               "description": "ID \u0441\u043f\u043e\u0441\u0442\u0435\u0440\u0435\u0436\u0435\u043d\u043d\u044f (DEP-\u2026)",
               "meta": {
-                "fieldId": "space.satcom.deployment_observations.observation_id"
+                "fieldId": "space.satcom.deployment_observations.observation_id",
+                "key": {
+                  "role": "native_id"
+                }
               },
               "name": "observation_id"
             },
@@ -781,6 +847,9 @@
                     "import_id",
                     "program_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "program_id"
@@ -799,6 +868,9 @@
                     "import_id",
                     "spacecraft_model_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "spacecraft_model_id"
@@ -881,6 +953,9 @@
                     "import_id",
                     "claim_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "claim_id"
@@ -924,6 +999,9 @@
                   "targetFields": [
                     "import_id"
                   ]
+                },
+                "key": {
+                  "role": "integrity_digest"
                 }
               },
               "name": "import_id"
@@ -931,7 +1009,10 @@
             {
               "description": "ID (TEC-\u2026)",
               "meta": {
-                "fieldId": "space.satcom.enabling_devices_technologies.tech_id"
+                "fieldId": "space.satcom.enabling_devices_technologies.tech_id",
+                "key": {
+                  "role": "native_id"
+                }
               },
               "name": "tech_id"
             },
@@ -977,6 +1058,9 @@
                     "import_id",
                     "org_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "vendor_org_id"
@@ -1066,6 +1150,9 @@
                     "import_id",
                     "claim_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "claim_id"
@@ -1114,6 +1201,9 @@
                   "targetFields": [
                     "import_id"
                   ]
+                },
+                "key": {
+                  "role": "integrity_digest"
                 }
               },
               "name": "import_id"
@@ -1132,6 +1222,9 @@
                     "import_id",
                     "entity_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "entity_id"
@@ -1150,6 +1243,9 @@
                     "import_id",
                     "class_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "class_id"
@@ -1194,6 +1290,9 @@
                   "targetFields": [
                     "import_id"
                   ]
+                },
+                "key": {
+                  "role": "integrity_digest"
                 }
               },
               "name": "import_id"
@@ -1201,7 +1300,10 @@
             {
               "description": "\u0413\u043b\u043e\u0431\u0430\u043b\u044c\u043d\u043e \u0443\u043d\u0456\u043a\u0430\u043b\u044c\u043d\u0438\u0439 ID \u0441\u0443\u0442\u043d\u043e\u0441\u0442\u0456 \u0431\u0443\u0434\u044c-\u044f\u043a\u043e\u0457 \u043f\u0440\u0435\u0434\u043c\u0435\u0442\u043d\u043e\u0457 \u0442\u0430\u0431\u043b\u0438\u0446\u0456",
               "meta": {
-                "fieldId": "space.satcom.entity_registry.entity_id"
+                "fieldId": "space.satcom.entity_registry.entity_id",
+                "key": {
+                  "role": "native_id"
+                }
               },
               "name": "entity_id"
             },
@@ -1252,6 +1354,9 @@
                   "targetFields": [
                     "import_id"
                   ]
+                },
+                "key": {
+                  "role": "integrity_digest"
                 }
               },
               "name": "import_id"
@@ -1259,7 +1364,10 @@
             {
               "description": "\u0421\u0442\u0430\u0431\u0456\u043b\u044c\u043d\u0438\u0439 ID (CLM-\u2026; \u0445\u0435\u0448 entity/field/source/value)",
               "meta": {
-                "fieldId": "space.satcom.evidence_claims.claim_id"
+                "fieldId": "space.satcom.evidence_claims.claim_id",
+                "key": {
+                  "role": "native_id"
+                }
               },
               "name": "claim_id"
             },
@@ -1277,6 +1385,9 @@
                     "import_id",
                     "entity_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "entity_id"
@@ -1284,7 +1395,10 @@
             {
               "description": "\u041a\u043b\u044e\u0447 \u043f\u043e\u043b\u044f (\u0434\u0438\u0432. field_dictionary)",
               "meta": {
-                "fieldId": "space.satcom.evidence_claims.field_key"
+                "fieldId": "space.satcom.evidence_claims.field_key",
+                "key": {
+                  "role": "native_id"
+                }
               },
               "name": "field_key"
             },
@@ -1399,6 +1513,9 @@
                     "import_id",
                     "source_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "source_id"
@@ -1475,7 +1592,10 @@
             {
               "description": "\u0412\u0445\u0456\u0434\u043d\u0456 claim_id \u0440\u043e\u0437\u0440\u0430\u0445\u0443\u043d\u043a\u0443 (\u0447\u0435\u0440\u0435\u0437 ';')",
               "meta": {
-                "fieldId": "space.satcom.evidence_claims.input_claim_ids"
+                "fieldId": "space.satcom.evidence_claims.input_claim_ids",
+                "key": {
+                  "role": "native_id"
+                }
               },
               "name": "input_claim_ids"
             },
@@ -1549,6 +1669,9 @@
                   "targetFields": [
                     "import_id"
                   ]
+                },
+                "key": {
+                  "role": "integrity_digest"
                 }
               },
               "name": "import_id"
@@ -1556,7 +1679,10 @@
             {
               "description": "",
               "meta": {
-                "fieldId": "space.satcom.field_dictionary.field_key"
+                "fieldId": "space.satcom.field_dictionary.field_key",
+                "key": {
+                  "role": "native_id"
+                }
               },
               "name": "field_key"
             },
@@ -1631,6 +1757,9 @@
                   "targetFields": [
                     "import_id"
                   ]
+                },
+                "key": {
+                  "role": "integrity_digest"
                 }
               },
               "name": "import_id"
@@ -1638,7 +1767,10 @@
             {
               "description": "ID (FIN-\u2026)",
               "meta": {
-                "fieldId": "space.satcom.financial_observations.fin_id"
+                "fieldId": "space.satcom.financial_observations.fin_id",
+                "key": {
+                  "role": "native_id"
+                }
               },
               "name": "fin_id"
             },
@@ -1656,6 +1788,9 @@
                     "import_id",
                     "entity_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "entity_id"
@@ -1731,6 +1866,9 @@
                     "import_id",
                     "fx_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "fx_id"
@@ -1773,6 +1911,9 @@
                     "import_id",
                     "org_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "counterparty_org_id"
@@ -1805,6 +1946,9 @@
                     "import_id",
                     "claim_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "claim_id"
@@ -1862,6 +2006,9 @@
                   "targetFields": [
                     "import_id"
                   ]
+                },
+                "key": {
+                  "role": "integrity_digest"
                 }
               },
               "name": "import_id"
@@ -1869,7 +2016,10 @@
             {
               "description": "",
               "meta": {
-                "fieldId": "space.satcom.fx_rates.fx_id"
+                "fieldId": "space.satcom.fx_rates.fx_id",
+                "key": {
+                  "role": "native_id"
+                }
               },
               "name": "fx_id"
             },
@@ -1910,6 +2060,9 @@
                     "import_id",
                     "source_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "source_id"
@@ -1957,6 +2110,9 @@
                   "targetFields": [
                     "import_id"
                   ]
+                },
+                "key": {
+                  "role": "integrity_digest"
                 }
               },
               "name": "import_id"
@@ -1964,7 +2120,10 @@
             {
               "description": "ID (GND-\u2026)",
               "meta": {
-                "fieldId": "space.satcom.ground_infrastructure.ground_id"
+                "fieldId": "space.satcom.ground_infrastructure.ground_id",
+                "key": {
+                  "role": "native_id"
+                }
               },
               "name": "ground_id"
             },
@@ -2008,6 +2167,9 @@
                     "import_id",
                     "org_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "operator_org_id"
@@ -2026,6 +2188,9 @@
                     "import_id",
                     "program_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "program_id"
@@ -2044,6 +2209,9 @@
                     "import_id",
                     "country_iso2"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "country_iso2"
@@ -2090,6 +2258,9 @@
                     "import_id",
                     "claim_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "claim_id"
@@ -2143,6 +2314,9 @@
                   "targetFields": [
                     "import_id"
                   ]
+                },
+                "key": {
+                  "role": "integrity_digest"
                 }
               },
               "name": "import_id"
@@ -2150,7 +2324,10 @@
             {
               "description": "ID \u043a\u043e\u043d\u0444\u0456\u0433\u0443\u0440\u0430\u0446\u0456\u0457 (LVC-\u2026)",
               "meta": {
-                "fieldId": "space.satcom.launch_configurations.config_id"
+                "fieldId": "space.satcom.launch_configurations.config_id",
+                "key": {
+                  "role": "native_id"
+                }
               },
               "name": "config_id"
             },
@@ -2168,6 +2345,9 @@
                     "import_id",
                     "lv_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "lv_id"
@@ -2261,6 +2441,9 @@
                     "import_id",
                     "claim_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "claim_id"
@@ -2314,6 +2497,9 @@
                   "targetFields": [
                     "import_id"
                   ]
+                },
+                "key": {
+                  "role": "integrity_digest"
                 }
               },
               "name": "import_id"
@@ -2321,7 +2507,10 @@
             {
               "description": "ID (LEC-\u2026)",
               "meta": {
-                "fieldId": "space.satcom.launch_events_contracts.event_id"
+                "fieldId": "space.satcom.launch_events_contracts.event_id",
+                "key": {
+                  "role": "native_id"
+                }
               },
               "name": "event_id"
             },
@@ -2353,6 +2542,9 @@
                     "import_id",
                     "program_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "program_id"
@@ -2371,6 +2563,9 @@
                     "import_id",
                     "lv_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "lv_id"
@@ -2389,6 +2584,9 @@
                     "import_id",
                     "org_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "customer_org_id"
@@ -2407,6 +2605,9 @@
                     "import_id",
                     "org_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "provider_org_id"
@@ -2478,6 +2679,9 @@
                     "import_id",
                     "claim_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "claim_id"
@@ -2534,6 +2738,9 @@
                   "targetFields": [
                     "import_id"
                   ]
+                },
+                "key": {
+                  "role": "integrity_digest"
                 }
               },
               "name": "import_id"
@@ -2541,7 +2748,10 @@
             {
               "description": "ID \u043d\u043e\u0441\u0456\u044f (LV-\u2026)",
               "meta": {
-                "fieldId": "space.satcom.launch_vehicles.lv_id"
+                "fieldId": "space.satcom.launch_vehicles.lv_id",
+                "key": {
+                  "role": "native_id"
+                }
               },
               "name": "lv_id"
             },
@@ -2573,6 +2783,9 @@
                     "import_id",
                     "org_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "provider_org_id"
@@ -2591,6 +2804,9 @@
                     "import_id",
                     "country_iso2"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "country_iso2"
@@ -2760,6 +2976,9 @@
                   "targetFields": [
                     "import_id"
                   ]
+                },
+                "key": {
+                  "role": "integrity_digest"
                 }
               },
               "name": "import_id"
@@ -2778,6 +2997,9 @@
                     "import_id",
                     "opportunity_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "opportunity_id"
@@ -2796,6 +3018,9 @@
                     "import_id",
                     "claim_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "claim_id"
@@ -2832,6 +3057,9 @@
                   "targetFields": [
                     "import_id"
                   ]
+                },
+                "key": {
+                  "role": "integrity_digest"
                 }
               },
               "name": "import_id"
@@ -2839,7 +3067,10 @@
             {
               "description": "ID \u0437\u0432'\u044f\u0437\u043a\u0443 (REL-\u2026)",
               "meta": {
-                "fieldId": "space.satcom.organization_relationships.relationship_id"
+                "fieldId": "space.satcom.organization_relationships.relationship_id",
+                "key": {
+                  "role": "native_id"
+                }
               },
               "name": "relationship_id"
             },
@@ -2857,6 +3088,9 @@
                     "import_id",
                     "org_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "from_org_id"
@@ -2875,6 +3109,9 @@
                     "import_id",
                     "org_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "to_org_id"
@@ -2941,6 +3178,9 @@
                     "import_id",
                     "program_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "program_id"
@@ -2959,6 +3199,9 @@
                     "import_id",
                     "claim_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "claim_id"
@@ -3010,6 +3253,9 @@
                   "targetFields": [
                     "import_id"
                   ]
+                },
+                "key": {
+                  "role": "integrity_digest"
                 }
               },
               "name": "import_id"
@@ -3017,7 +3263,10 @@
             {
               "description": "ID \u043e\u0440\u0433\u0430\u043d\u0456\u0437\u0430\u0446\u0456\u0457 (ORG-\u2026)",
               "meta": {
-                "fieldId": "space.satcom.organizations.org_id"
+                "fieldId": "space.satcom.organizations.org_id",
+                "key": {
+                  "role": "native_id"
+                }
               },
               "name": "org_id"
             },
@@ -3049,6 +3298,9 @@
                     "import_id",
                     "country_iso2"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "country_iso2"
@@ -3109,6 +3361,9 @@
                     "import_id",
                     "org_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "parent_org_id"
@@ -3190,6 +3445,9 @@
                   "targetFields": [
                     "import_id"
                   ]
+                },
+                "key": {
+                  "role": "integrity_digest"
                 }
               },
               "name": "import_id"
@@ -3197,7 +3455,10 @@
             {
               "description": "",
               "meta": {
-                "fieldId": "space.satcom.parameter_gaps.gap_id"
+                "fieldId": "space.satcom.parameter_gaps.gap_id",
+                "key": {
+                  "role": "native_id"
+                }
               },
               "name": "gap_id"
             },
@@ -3215,6 +3476,9 @@
                     "import_id",
                     "entity_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "entity_id"
@@ -3222,7 +3486,10 @@
             {
               "description": "",
               "meta": {
-                "fieldId": "space.satcom.parameter_gaps.field_key"
+                "fieldId": "space.satcom.parameter_gaps.field_key",
+                "key": {
+                  "role": "native_id"
+                }
               },
               "name": "field_key"
             },
@@ -3291,6 +3558,9 @@
                   "targetFields": [
                     "import_id"
                   ]
+                },
+                "key": {
+                  "role": "integrity_digest"
                 }
               },
               "name": "import_id"
@@ -3298,7 +3568,10 @@
             {
               "description": "ID (OPP-\u2026)",
               "meta": {
-                "fieldId": "space.satcom.partnerships_opportunities.opportunity_id"
+                "fieldId": "space.satcom.partnerships_opportunities.opportunity_id",
+                "key": {
+                  "role": "native_id"
+                }
               },
               "name": "opportunity_id"
             },
@@ -3341,6 +3614,9 @@
                     "import_id",
                     "org_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "counterparty_org_id"
@@ -3359,6 +3635,9 @@
                     "import_id",
                     "program_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "program_id"
@@ -3426,6 +3705,9 @@
                     "import_id",
                     "claim_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "basis_claim_id"
@@ -3473,6 +3755,9 @@
                   "targetFields": [
                     "import_id"
                   ]
+                },
+                "key": {
+                  "role": "integrity_digest"
                 }
               },
               "name": "import_id"
@@ -3491,6 +3776,9 @@
                     "import_id",
                     "program_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "program_id"
@@ -3509,6 +3797,9 @@
                     "import_id",
                     "org_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "org_id"
@@ -3549,6 +3840,9 @@
                     "import_id",
                     "claim_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "claim_id"
@@ -3587,6 +3881,9 @@
                   "targetFields": [
                     "import_id"
                   ]
+                },
+                "key": {
+                  "role": "integrity_digest"
                 }
               },
               "name": "import_id"
@@ -3594,14 +3891,20 @@
             {
               "description": "",
               "meta": {
-                "fieldId": "space.satcom.satcom_files.path"
+                "fieldId": "space.satcom.satcom_files.path",
+                "key": {
+                  "role": "native_id"
+                }
               },
               "name": "path"
             },
             {
               "description": "",
               "meta": {
-                "fieldId": "space.satcom.satcom_files.sha256"
+                "fieldId": "space.satcom.satcom_files.sha256",
+                "key": {
+                  "role": "integrity_digest"
+                }
               },
               "name": "sha256"
             },
@@ -3636,7 +3939,10 @@
             {
               "description": "",
               "meta": {
-                "fieldId": "space.satcom.satcom_imports.import_id"
+                "fieldId": "space.satcom.satcom_imports.import_id",
+                "key": {
+                  "role": "integrity_digest"
+                }
               },
               "name": "import_id"
             },
@@ -3650,7 +3956,10 @@
             {
               "description": "",
               "meta": {
-                "fieldId": "space.satcom.satcom_imports.contract_digest"
+                "fieldId": "space.satcom.satcom_imports.contract_digest",
+                "key": {
+                  "role": "integrity_digest"
+                }
               },
               "name": "contract_digest"
             },
@@ -3694,6 +4003,9 @@
                   "targetFields": [
                     "import_id"
                   ]
+                },
+                "key": {
+                  "role": "integrity_digest"
                 }
               },
               "name": "import_id"
@@ -3701,7 +4013,10 @@
             {
               "description": "",
               "meta": {
-                "fieldId": "space.satcom.satcom_rows.table_name"
+                "fieldId": "space.satcom.satcom_rows.table_name",
+                "key": {
+                  "role": "native_id"
+                }
               },
               "name": "table_name"
             },
@@ -3715,7 +4030,8 @@
             {
               "description": "",
               "meta": {
-                "fieldId": "space.satcom.satcom_rows.cells_json"
+                "fieldId": "space.satcom.satcom_rows.cells_json",
+                "nestedKeys": []
               },
               "name": "cells_json"
             }
@@ -3752,6 +4068,9 @@
                   "targetFields": [
                     "import_id"
                   ]
+                },
+                "key": {
+                  "role": "integrity_digest"
                 }
               },
               "name": "import_id"
@@ -3759,7 +4078,10 @@
             {
               "description": "",
               "meta": {
-                "fieldId": "space.satcom.search_coverage.coverage_id"
+                "fieldId": "space.satcom.search_coverage.coverage_id",
+                "key": {
+                  "role": "native_id"
+                }
               },
               "name": "coverage_id"
             },
@@ -3850,6 +4172,9 @@
                   "targetFields": [
                     "import_id"
                   ]
+                },
+                "key": {
+                  "role": "integrity_digest"
                 }
               },
               "name": "import_id"
@@ -3857,7 +4182,10 @@
             {
               "description": "ID (SVC-\u2026)",
               "meta": {
-                "fieldId": "space.satcom.services_offerings.service_id"
+                "fieldId": "space.satcom.services_offerings.service_id",
+                "key": {
+                  "role": "native_id"
+                }
               },
               "name": "service_id"
             },
@@ -3882,6 +4210,9 @@
                     "import_id",
                     "org_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "provider_org_id"
@@ -3900,6 +4231,9 @@
                     "import_id",
                     "program_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "program_id"
@@ -4019,6 +4353,9 @@
                     "import_id",
                     "claim_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "claim_id"
@@ -4075,6 +4412,9 @@
                   "targetFields": [
                     "import_id"
                   ]
+                },
+                "key": {
+                  "role": "integrity_digest"
                 }
               },
               "name": "import_id"
@@ -4082,7 +4422,10 @@
             {
               "description": "\u0421\u0442\u0430\u0431\u0456\u043b\u044c\u043d\u0438\u0439 ID \u0434\u0436\u0435\u0440\u0435\u043b\u0430 (SRC-\u2026; \u0445\u0435\u0448 URL)",
               "meta": {
-                "fieldId": "space.satcom.sources.source_id"
+                "fieldId": "space.satcom.sources.source_id",
+                "key": {
+                  "role": "native_id"
+                }
               },
               "name": "source_id"
             },
@@ -4177,7 +4520,10 @@
             {
               "description": "SHA-256 \u0437\u0430\u0432\u0430\u043d\u0442\u0430\u0436\u0435\u043d\u043e\u0433\u043e \u0432\u043c\u0456\u0441\u0442\u0443 (\u043a\u0435\u0448 output/cache/sources)",
               "meta": {
-                "fieldId": "space.satcom.sources.content_sha256"
+                "fieldId": "space.satcom.sources.content_sha256",
+                "key": {
+                  "role": "integrity_digest"
+                }
               },
               "name": "content_sha256"
             },
@@ -4256,6 +4602,9 @@
                   "targetFields": [
                     "import_id"
                   ]
+                },
+                "key": {
+                  "role": "integrity_digest"
                 }
               },
               "name": "import_id"
@@ -4263,7 +4612,10 @@
             {
               "description": "ID \u043c\u043e\u0434\u0435\u043b\u0456 / \u043f\u043e\u043a\u043e\u043b\u0456\u043d\u043d\u044f \u041a\u0410 (SCM-\u2026)",
               "meta": {
-                "fieldId": "space.satcom.spacecraft_models.spacecraft_model_id"
+                "fieldId": "space.satcom.spacecraft_models.spacecraft_model_id",
+                "key": {
+                  "role": "native_id"
+                }
               },
               "name": "spacecraft_model_id"
             },
@@ -4281,6 +4633,9 @@
                     "import_id",
                     "program_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "program_id"
@@ -4313,6 +4668,9 @@
                     "import_id",
                     "org_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "manufacturer_org_id"
@@ -4401,7 +4759,10 @@
             {
               "description": "COSPAR (\u0434\u043b\u044f \u043e\u0434\u0438\u043d\u0438\u0447\u043d\u043e\u0433\u043e \u041a\u0410)",
               "meta": {
-                "fieldId": "space.satcom.spacecraft_models.cospar_id"
+                "fieldId": "space.satcom.spacecraft_models.cospar_id",
+                "key": {
+                  "role": "native_id"
+                }
               },
               "name": "cospar_id"
             },
@@ -4467,6 +4828,9 @@
                   "targetFields": [
                     "import_id"
                   ]
+                },
+                "key": {
+                  "role": "integrity_digest"
                 }
               },
               "name": "import_id"
@@ -4474,7 +4838,10 @@
             {
               "description": "ID \u043c\u043e\u0434\u0435\u043b\u0456 (TRM-\u2026)",
               "meta": {
-                "fieldId": "space.satcom.terminal_models.terminal_id"
+                "fieldId": "space.satcom.terminal_models.terminal_id",
+                "key": {
+                  "role": "native_id"
+                }
               },
               "name": "terminal_id"
             },
@@ -4513,6 +4880,9 @@
                     "import_id",
                     "org_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "manufacturer_org_id"
@@ -4531,6 +4901,9 @@
                     "import_id",
                     "program_id"
                   ]
+                },
+                "key": {
+                  "role": "native_id"
                 }
               },
               "name": "primary_program_id"

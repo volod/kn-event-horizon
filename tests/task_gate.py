@@ -90,15 +90,22 @@ def run(choice: Selection, checks: bool, data_dir: Path | None) -> int:
     if choice.mode == "docs":
         sys.stdout.write("Prose changes only. No pytest or services.\n")
         return _make("lint-md", "lint-spec-plan") if checks else 0
-    if choice.mode == "full":
+    if choice.mode == "broad":
         if checks and is_covered(Path.cwd(), data_dir):
-            sys.stdout.write(
-                "The recorded group run covers these inputs. Rechecking static rules.\n"
-            )
-            return _make("ci-checks")
-        sys.stdout.write("Shared or unknown impact. Running the broad checks.\n")
-        return _make(FULL_SUITE_COMMAND.split()[-1]) if checks else _make("test", "test-group")
+            return group(data_dir)
+        sys.stdout.write("Shared or unknown impact. Every unit test and named service case runs.\n")
     return _focused(_collect(choice), checks)
+
+
+def group(data_dir: Path | None) -> int:
+    """The group gate. A pass that tested the same content leaves only the static checks."""
+    if is_covered(Path.cwd(), data_dir):
+        sys.stdout.write("The recorded group run covers these inputs. Rechecking static rules.\n")
+        sys.stdout.flush()
+        return _make("ci-checks")
+    sys.stdout.write("No group run covers these inputs. Running the broad checks.\n")
+    sys.stdout.flush()
+    return _make(FULL_SUITE_COMMAND.split()[-1])
 
 
 def _focused(probe: Probe, checks: bool) -> int:
@@ -124,10 +131,13 @@ def _focused(probe: Probe, checks: bool) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--checks", action="store_true")
+    parser.add_argument("--group", action="store_true")
     parser.add_argument("--base")
     parser.add_argument("--data-dir", type=Path)
     args = parser.parse_args()
     root = Path.cwd()
+    if args.group:
+        return group(args.data_dir)
     try:
         changed = changed_paths(root, args.base)
         status = run(task_tests(root, changed), args.checks, args.data_dir)

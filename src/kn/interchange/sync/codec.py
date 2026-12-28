@@ -22,7 +22,8 @@ from kn.interchange.ledger.model import (
     ValueHash,
     Verification,
 )
-from kn.interchange.sync.model import Intent, StoredClaim
+from kn.interchange.sync.model import Intent, OpenedConflict, StoredClaim
+from kn.keys.typed import CITED_FORM, RECEIPT_FORM
 
 _INVALID = "invalid exchange ledger; restore before appending"
 _UNIONS = (Union, types.UnionType)
@@ -32,6 +33,7 @@ TYPES: dict[str, type[object]] = {
     "claim": StoredClaim,
     "conflict": Conflict,
     "intent": Intent,
+    "opened": OpenedConflict,
     "operation": Operation,
     "owner": FieldOwner,
     "plan": Plan,
@@ -91,6 +93,10 @@ def load_into(cls: type[object], data: dict[str, object]) -> object:
     if set(filled) != expected:
         raise ValueError(_INVALID)
     values = {item.name: _coerce(item.type, filled[item.name]) for item in fields(cls)}
+    if cls is Provenance:
+        CITED_FORM.check(str(values["claim_key"]))
+    if cls is OpenedConflict and values["last_receipt"] is not None:
+        RECEIPT_FORM.check(str(values["last_receipt"]))
     return cls(**values)
 
 

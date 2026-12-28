@@ -108,7 +108,7 @@ launcher refuses `inventree`, an empty password, and a short one.
   was removed from the `Requires` of `vl-itree-read-acceptance` and from eight `Human prerequisites`
   lists.
 - `align-vl-itree-release` followed on the same day
-  ([record 0102](0102-inventree-exchange-align-vl-itree-release.md)).
+  (record 0102 in [Git history](README.md#git-history)).
 - `inventree-read-import` replaces the profile's parser, fingerprint, and mapping placeholders and
   defines how the adapter reads the token file that `auth_env` names.
 - A new data volume has a new CA, and the trusted root then changes

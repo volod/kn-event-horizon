@@ -5,7 +5,8 @@ from typing import Literal, Self
 from pydantic import Field, model_validator
 
 from kn.identity.model import Merge, Payload
-from kn.review.model import Digest, Frozen, Instant, Text, digest
+from kn.keys.registry import Digest
+from kn.review.model import Frozen, Instant, Text, digest
 
 REVIEW_REF = "identity-review:"
 

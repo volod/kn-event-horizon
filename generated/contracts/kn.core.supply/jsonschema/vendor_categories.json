@@ -21,9 +21,16 @@
       }
     },
     "category_id": {
+      "pattern": "^(?:category-22a[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
-        "fieldId": "supply.vendor_categories.category_id"
+        "fieldId": "supply.vendor_categories.category_id",
+        "key": {
+          "kinds": [
+            "category"
+          ],
+          "role": "content_key"
+        }
       }
     },
     "code": {
@@ -32,6 +39,9 @@
           "type": "string",
           "x-kn": {
             "fieldId": "part.vendor_category_code",
+            "key": {
+              "role": "native_id"
+            },
             "updatePolicy": {
               "emptyValueHandling": "review",
               "freshnessSeconds": 0,
@@ -54,9 +64,17 @@
       ]
     },
     "evidence_id": {
+      "pattern": "^(?:evidence-210[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
-        "fieldId": "supply.vendor_categories.evidence_id"
+        "fieldId": "supply.vendor_categories.evidence_id",
+        "key": {
+          "kinds": [
+            "evidence"
+          ],
+          "role": "content_key",
+          "unlinked": "other_contract"
+        }
       }
     },
     "label": {
@@ -98,19 +116,32 @@
     "source_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "supply.vendor_categories.source_id"
+        "fieldId": "supply.vendor_categories.source_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "source_version_id": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
-        "fieldId": "supply.vendor_categories.source_version_id"
+        "fieldId": "supply.vendor_categories.source_version_id",
+        "key": {
+          "role": "event_identity",
+          "unlinked": "other_contract"
+        }
       }
     },
     "subject_kn_id": {
+      "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
       "type": "string",
       "x-kn": {
-        "fieldId": "supply.vendor_categories.subject_kn_id"
+        "fieldId": "supply.vendor_categories.subject_kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "projection"
+        }
       }
     }
   },

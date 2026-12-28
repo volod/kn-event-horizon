@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from kn.quality.task_policy import BOUNDARIES
 from kn.quality.task_tests import ChangeError, changed_paths, task_tests
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -19,7 +20,11 @@ def test_prose_needs_no_test_but_executable_inputs_do() -> None:
         "tests/test_deleted.py",
         "pyproject.toml",
     ):
-        assert task_tests(ROOT, [path]).mode == "full"
+        choice = task_tests(ROOT, [path, "tests/test_cli.py"])
+        assert (choice.mode, choice.units) == ("broad", ("tests",))
+        assert choice.files == ("tests/test_cli.py",)
+        assert set(choice.boundaries) == {case for cases in BOUNDARIES.values() for case in cases}
+    assert task_tests(ROOT, []).mode == "broad"
 
 
 def test_unit_edit_and_changed_regression_need_no_unrelated_service() -> None:
@@ -53,8 +58,8 @@ def test_production_writes_select_unchanged_transaction_checks() -> None:
     assert any("rollback_and_retry" in case for case in result.boundaries)
     assert any("concurrent_sql" in case for case in result.boundaries)
     assert not any("inventree" in case for case in result.boundaries)
-    assert task_tests(ROOT, ["src/kn/db/migrations/upgrade.py"]).mode == "full"
-    assert task_tests(ROOT, ["src/kn/identity/journal.py"]).mode == "full"
+    assert task_tests(ROOT, ["src/kn/db/migrations/upgrade.py"]).mode == "broad"
+    assert task_tests(ROOT, ["src/kn/identity/journal.py"]).mode == "broad"
     assert task_tests(ROOT, ["locales/uk/messages.po"]).units == ("tests/i18n",)
 
 

@@ -27,8 +27,13 @@ from kn.interchange.package_files import (
 from kn.interchange.validate import validate
 
 
-def open_package(payload: bytes, contract: InterchangeContract) -> OpenedPackage:
-    """Validate a package of the current version or a newer minor. A forbidden licence is refused."""
+def open_package(
+    payload: bytes, contract: InterchangeContract, *, validity: bool = True
+) -> OpenedPackage:
+    """Validate a package of the current version or a newer minor. A forbidden licence is refused.
+
+    Without `validity` the fields lose their intervals, as in an import of an earlier rule.
+    """
     frame = read_frame(payload)
     manifest = frame.manifest
     records = [parse_object(line) for line in frame.lines()]
@@ -41,7 +46,7 @@ def open_package(payload: bytes, contract: InterchangeContract) -> OpenedPackage
         _newer_minor(version, contract)
         records, skipped = _known_classes(records, contract)
         extensions = (*skipped, *_unknown_fields(records, contract))
-    prepared = tuple(_prepare(record, contract, extensions) for record in records)
+    prepared = tuple(_prepare(record, contract, extensions, validity) for record in records)
     for record in prepared:
         name = document_name(contract, str(record.get("class")))
         if name is None:
@@ -131,7 +136,10 @@ def _unknown_fields(
 
 
 def _prepare(
-    record: dict[str, Any], contract: InterchangeContract, extensions: tuple[str, ...]
+    record: dict[str, Any],
+    contract: InterchangeContract,
+    extensions: tuple[str, ...],
+    validity: bool,
 ) -> dict[str, Any]:
     cleaned = dict(record)
     cleaned["contract_version"] = contract.version
@@ -143,7 +151,15 @@ def _prepare(
             for field in fields
             if not isinstance(field, dict) or field.get("field_id") not in skip
         ]
+        if not validity:
+            cleaned["fields"] = [_unlimited(field) for field in cleaned["fields"]]
     return cleaned
+
+
+def _unlimited(field: object) -> object:
+    if not isinstance(field, dict):
+        return field
+    return {name: value for name, value in field.items() if name != "validity"}
 
 
 def _rights(manifest: dict[str, Any], records: tuple[dict[str, Any], ...]) -> None:

@@ -69,9 +69,14 @@
     "archive_record_id": {
       "anyOf": [
         {
+          "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
           "type": "string",
           "x-kn": {
-            "fieldId": "evidence.evidence_records.archive_record_id"
+            "fieldId": "evidence.evidence_records.archive_record_id",
+            "key": {
+              "role": "archive_identity",
+              "unlinked": "raw_archive"
+            }
           }
         },
         {
@@ -84,7 +89,10 @@
         {
           "type": "string",
           "x-kn": {
-            "fieldId": "evidence.evidence_records.cited_source_id"
+            "fieldId": "evidence.evidence_records.cited_source_id",
+            "key": {
+              "role": "logical_id"
+            }
           }
         },
         {
@@ -93,15 +101,23 @@
       ]
     },
     "code_digest": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
-        "fieldId": "evidence.evidence_records.code_digest"
+        "fieldId": "evidence.evidence_records.code_digest",
+        "key": {
+          "role": "integrity_digest"
+        }
       }
     },
     "contract_digest": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
-        "fieldId": "evidence.evidence_records.contract_digest"
+        "fieldId": "evidence.evidence_records.contract_digest",
+        "key": {
+          "role": "integrity_digest"
+        }
       }
     },
     "curator": {
@@ -109,7 +125,10 @@
         {
           "type": "string",
           "x-kn": {
-            "fieldId": "evidence.evidence_records.curator"
+            "fieldId": "evidence.evidence_records.curator",
+            "key": {
+              "role": "logical_id"
+            }
           }
         },
         {
@@ -118,9 +137,16 @@
       ]
     },
     "evidence_id": {
+      "pattern": "^(?:evidence-210[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
-        "fieldId": "evidence.evidence_records.evidence_id"
+        "fieldId": "evidence.evidence_records.evidence_id",
+        "key": {
+          "kinds": [
+            "evidence"
+          ],
+          "role": "content_key"
+        }
       }
     },
     "excerpt": {
@@ -150,9 +176,25 @@
       ]
     },
     "fetch_id": {
-      "type": "string",
+      "anyOf": [
+        {
+          "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "type": "string"
+        },
+        {
+          "pattern": "^(?:stagedfetch-200[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+          "type": "string"
+        }
+      ],
       "x-kn": {
-        "fieldId": "evidence.evidence_records.fetch_id"
+        "fieldId": "evidence.evidence_records.fetch_id",
+        "key": {
+          "kinds": [
+            "stagedfetch"
+          ],
+          "role": "archive_identity",
+          "unlinked": "raw_archive"
+        }
       }
     },
     "fetched_at": {
@@ -210,7 +252,10 @@
     "source_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "evidence.evidence_records.source_id"
+        "fieldId": "evidence.evidence_records.source_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     }
   },

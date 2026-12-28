@@ -1,45 +1,14 @@
 # InvenTree Exchange
 
-The [InvenTree exchange](../../design/spec.md#inventree-exchange) capability is shipped; the
-[counterpart acceptance audit](../records/0120-inventree-exchange-counterpart-acceptance-implementation-audit.md)
-closed it. What exists is the [API schema registry](#api-schema-registry), which tells which
-InvenTree API an
-instance has and whether it still matches the reviewed target, the
-[adapter profile](#adapter-profile) that maps that API to the interchange contract, the
-[read import](#read-import) that turns an instance into KN evidence through `kn source run`,
-including native part categories and tags, the
-[write export](#write-export) that sends an approved plan back to an instance, the
-[upgrade check](#upgrade-check) of a candidate vl-itree release, access
-to InvenTree instances, and KN's own stacks: a development stack, a test stack and a candidate
-stack for the upgrade check, all run from KN's clone of the pinned vl-itree release beside the
-owner's instance, a seed with a synthetic catalogue, one access check for any of them or a
-separate node, and the profile template that records what an instance allows. The owner's
-`vl-itree` instance runs on the same host at `https://inventree.localhost:18443`; the owner runs
-it. Its profile is enabled and write-approved, the first read import archived an empty
-catalogue, the approved first write applied that empty plan, and `make inventree-write-access`
-grants the approved write roles on that local instance. The
-[InvenTree instance setup guide](../../guide/inventree-instance.md) has the steps and variables.
-The [InvenTree upgrade check](../../guide/inventree-upgrade.md) has the promotion procedure.
-Records [0096](../records/0096-adhoc-inventree-dev-instance.md),
-[0098](../records/0098-inventree-exchange-inventree-test-service.md),
-[0101](../records/0101-inventree-exchange-provide-inventree-instance-access.md),
-[0103](../records/0103-inventree-exchange-inventree-schema-registry.md),
-[0105](../records/0105-inventree-exchange-inventree-adapter-profiles.md),
-[0106](../records/0106-inventree-exchange-inventree-read-import.md),
-[0107](../records/0107-adhoc-vl-itree-2-1-0.md),
-[0108](../records/0108-inventree-exchange-inventree-dev-stack.md),
-[0111](../records/0111-inventree-exchange-inventree-write-export.md),
-[0112](../records/0112-inventree-exchange-inventree-upgrade-check.md), the implementation audit
-[0113](../records/0113-inventree-exchange-inventree-exchange-implementation-audit.md), the owner
-read acceptance
-[0114](../records/0114-inventree-exchange-vl-itree-read-acceptance.md), the write approval
-[0115](../records/0115-inventree-exchange-approve-inventree-write-exchange.md), the local
-write-access grant
-[0116](../records/0116-inventree-exchange-inventree-write-access.md), the owner write
-acceptance
-[0118](../records/0118-inventree-exchange-vl-itree-write-acceptance.md), and the category and tag
-import
-[0119](../records/0119-inventree-exchange-inventree-category-tag-import.md) hold the evidence.
+The [API schema registry](#api-schema-registry) checks an instance against the reviewed API. The
+[adapter profile](#adapter-profile) maps its fields to the interchange contract.
+[Read import](#read-import) brings catalogue data, categories and tags into KN through
+`kn source run`. [Write export](#write-export) sends an approved plan back to the instance.
+
+The [instance guide](../../guide/inventree-instance.md) separates the owner's enabled `vl-itree`
+instance from KN's disposable development, test and candidate stacks. The
+[upgrade guide](../../guide/inventree-upgrade.md) describes how to test a candidate release before
+promotion.
 
 ## Pinned counterpart
 
@@ -419,6 +388,32 @@ part is blocked while `create_parts` is false and no part is already bound. A pr
 its supplier part from the offer identity when the company, the manufacturer part and the part
 are ready.
 
+A new company needs a permitted, nonblank name. A website alone leaves it blocked with
+`missing organization.name`. An existing company can still receive a website update. A manufacturer
+part cannot be created without its manufacturer. KN has no owner for a document reference, so a new
+attachment is blocked with `missing owner`. Apply continues with the other objects and records the
+plan's reviews.
+
+A parameter observation belongs to the resource of its subject. Companies, manufacturer parts and
+offers use `company`, `manufacturer_part` and `supplier_part` respectively. The adapter profile
+supplies the InvenTree model type. The owner must be bound or created in the plan. An offer can
+supply its supplier part from its identity as for a price break. A missing owner or missing
+`parameter.raw_value` blocks the create. Only parameters that can be created need a new template.
+
+A unit on a new or bound parameter template applies to every value that uses it. The planner expects
+a decimal number, optionally in scientific notation, with no suffix, the stated unit, or a unit that
+KN knows measures the same quantity. It keeps the original text. For example, `3.3` and `3300mV` fit
+a template in volts. The text `C` is blocked with
+`parameter.raw_value incompatible with parameter.unit`. Conflicting unit declarations for one
+template block its parameters with `conflicting parameter.unit`. A unitless template can still hold
+text. `test_parameter_units.py` checks these cases.
+
+A price break is created only with its quantity, its unit price and its currency. InvenTree would take
+a missing currency from its own settings. When one of them is restricted, empty or not stated, or the
+counterpart owns it, the price break is blocked, the reason names the missing fields, such as
+`missing price.unit_price`, and no supplier part is created only for it. A bound price break still
+updates its other fields. One that InvenTree no longer has counts as a new one.
+
 The plan lists each field change and its owner, conflicts, blocked objects, the loss report of
 values InvenTree cannot hold, how many readings rights excluded, and a request estimate. It also lists
 the undecided fields: mapped fields without a planned value, or planned from their reading without
@@ -433,12 +428,29 @@ an instance profile with no `exchange.write_approval_reference`, a plan whose ex
 not the one the instance approved, a schema that is not the reviewed profile, a plan built for a
 different schema digest, and an estimate above `access.request_budget.max_requests`. It creates
 companies, parameter templates, then parts and categories when the export profile allows them,
-then manufacturer parts, supplier parts, price breaks, parameters and attachment links. A second
+then manufacturer parts, supplier parts, price breaks and parameters. A second
 apply finds the receipts and sends nothing. A number that comes back rounded to the field's scale
 reads back equal. A counterpart edit of a KN-owned field becomes an owner claim and an
 `owner_override` review item, and is not overwritten.
+
+**Edits after the plan.** Apply reads each field right before it updates it, and replaces only the value
+that the plan shows in `before`. A field with another value keeps it. The command prints
+`kept, changed since the plan: <resource> <key> <field>`, the JSON output lists it under `changed`, and
+apply continues with the other fields and objects. The next plan lists the edit as a conflict. When
+InvenTree already holds KN's value, nothing is sent and the field counts as unchanged. An object that
+a stopped create left behind is checked in the same way on resume. The estimate counts one more request
+for each planned update. InvenTree has no conditional write, so an edit between the check and the
+write that follows it is still replaced.
+
+**References and metadata.** A plan shows a reference, such as the manufacturer of a part, as the KN
+ID of the bound object, or as `{"key", "resource"}` when no KN object is bound to it. A changed
+reference to an object that is neither bound nor in the plan is blocked with
+`missing object of part.manufacturer`, and the other fields are updated. A field that KN keeps in
+the metadata of an object, such as `part.description_long`, is read with one request for each bound
+object, and only when KN's value is not the last one that it wrote.
+
 An equal-rank disagreement becomes a `fact_conflict` review item. Both are listed by `kn review
-list` when the evidence database is open.
+list` when the evidence database is open, and an operator [decides them](#conflict-decisions) there.
 
 An object that the plan found by its natural key, without a binding, is bound and updated; apply
 never creates a second one. A company create states every role flag that KN owns, because
@@ -462,22 +474,34 @@ their metadata, and binds the one it finds. It creates the object only when none
 stops with `integrity_lost` when several are.
 
 The binding stored on the object is `{"kn": {"kn_id", "binding_version"}}` in its metadata. A price
-break has no metadata, so its binding is only in the ledger. A parameter's series is its attribute
-field. A template binds by that field and has no KN ID. A price break's series is the digest of its
+break has no metadata, so its binding is only in the ledger. A parameter keeps its observation
+series when present. Otherwise it uses the field ID, native name or `parameter.raw_value`. The
+template has no KN ID and binds by the field ID, falling back to the native name or series. A name
+outside the ledger's dotted field syntax uses `parameter.` followed by the digest of the parameter
+condition for its binding. A series that is already a digest takes the same prefix for the template
+only. The original name travels to InvenTree. A price break's series is the digest of its
 conditions.
 
 `src/kn/interchange/inventree/export/` holds the planner, the plan store and the apply path:
-`apply.py` (writes and read-back), `place.py` (bind or create each object), `creates.py` (the
-create log), `pacing.py` (rate limit and budget), and `http.py` (the calls).
-`tests/interchange/inventree/test_write_export.py` covers a deterministic plan, a no-op second
-apply, a value set back after a change, scale read-back, an owner edit, an unapproved or drifted
-instance, a blocked manufacturer part, and the shared book-rights fixture.
-`test_write_failures.py` and `test_write_pacing.py` apply over the real HTTP writer against a
-scripted instance (`write_site.py`): a revoked token, a lost create reply and a refused create, each
-resumed without a second object; 409 and 400; role flags; a trimmed name; a natural-key match; a
-drifted plan; 429 with `Retry-After`; and the budget. `test_write_export_live.py` creates companies
-on the test stack with the seed token, checks the read-back, the second apply, a stopped apply that
-resumes with one object, and the refused view-only token. It runs with `make test-inventree`.
+`apply.py` (writes and read-back), `stale.py` (the check before an update), `place.py` (bind or
+create each object), `creates.py` (the create log), `pacing.py` (rate limit and budget), and
+`http.py` (the calls). `tests/interchange/inventree/test_write_export.py` covers a deterministic
+plan, a no-op second apply, a value set back after a change, scale read-back, an owner edit, an
+unapproved or drifted instance, a blocked manufacturer part, and the shared book-rights fixture.
+`test_price_breaks.py` covers complete and incomplete price breaks. `test_stale_edits.py` covers
+edits after the plan, a stopped write of each kind of value, a concurrent apply and the estimate.
+`test_plan_reads.py` covers references, metadata and the two commands. `test_plan_objects.py` checks
+the owner keys, template links, read-back and second apply, blocked creates and continued reviews.
+See [record 0164](../records/0164-inventree-exchange-unappliable-plan-objects.md) for the live
+parameter checks. `test_conflict_items.py` and `test_conflict_decisions.py` cover the review items
+and what the next plan does with each decision, and `tests/integration/test_exchange_decisions.py`
+covers the queue, the command and two rebuilds. `test_write_failures.py` and `test_write_pacing.py`
+apply over the real HTTP writer against a scripted instance (`write_site.py`): a revoked token, a
+lost create reply and a refused create, each resumed without a second object; 409 and 400; role
+flags; a trimmed name; a natural-key match; a drifted plan; 429 with `Retry-After`; and the budget.
+`test_write_export_live.py` creates companies on the test stack with the seed token, checks the
+read-back, the second apply, a stopped apply that resumes with one object, an edit after the plan,
+and the refused view-only token. It runs with `make test-inventree`.
 
 The owner's `vl-itree` accepted the first write of
 [record 0118](../records/0118-inventree-exchange-vl-itree-write-acceptance.md). KN held 0 objects
@@ -493,6 +517,36 @@ source scripts/shared/common.sh && kn_load_env
 uv run pytest tests/interchange/inventree/test_write_export.py
 make test-inventree
 ```
+
+### Conflict decisions
+
+The listed item has an `exchange` entry with the instance, the object, `kn_value`,
+`counterpart_value` and, under `selects`, which of the two each outcome keeps:
+
+| Outcome | Keeps | Next plan, while both values are unchanged |
+| --- | --- | --- |
+| `accept` | The InvenTree value | Lists neither a change nor a conflict |
+| `reject` | The KN value | Lists an update to the KN value, with the decision ID in `decision` |
+
+```bash
+kn review decide --domain microelectronics --item ITEM_ID --select XCANDIDATE_KEY \
+  --outcome reject --request-id exchange-42 --performed-at 2026-12-27T12:00:00Z \
+  --reason "Typing error in InvenTree" --evidence review:42
+```
+
+A decision writes nothing to InvenTree. A rejected edit is replaced only when the next plan is applied.
+`kn inventree plan` reads the decisions that the database has applied. A revoked decision, or two
+decisions that compete, leave the conflict open. An accepted item does not change the KN value. An
+import still reads the InvenTree value as an owner claim, and that claim has its own review.
+
+A decision is about two values since the last KN write of the field. The candidate key covers both
+values and the receipt of that write, so a changed value opens a new item, and so does the same edit
+made again after KN restored its value. A write names the same receipt, so an equal change planned
+later is sent and is not taken for the earlier one.
+
+Apply stores each item as an `opened` line of the exchange journal before the database. A rebuild opens
+the same items again from there, with their first opening time, and then restores the decisions. A
+decision on an item that no journal holds is refused.
 
 ## Upgrade check
 
@@ -521,8 +575,7 @@ rerun leaves that extra company, because the suite does not delete.
 The target `v2.1.0` checked against itself reports `compatible`, digest
 `ca276b5dae77e2db4438d448430aa5389532a61122c8a01da13dc8f9122c082d`, token `v2`, and a passing
 suite. InvenTree 1.7.7, from a local vl-itree checkout that pins it, reports the same digest and API
-version, token `v2`, a passing suite, and promotion `allowed`
-([record 0113](../records/0113-inventree-exchange-inventree-exchange-implementation-audit.md)).
+version, token `v2`, a passing suite, and promotion `allowed`.
 `tests/interchange/inventree/test_upgrade_check.py` plants the schema-change fixtures on
 the target snapshot and checks that a failing suite blocks promotion.
 
@@ -581,9 +634,7 @@ stack's CA and token under `$DATA_DIR/inventree-<stack>/secrets/` and reads none
 `KN_INVENTREE_*` variables for them, so `kn inventree probe --instance kn-inventree-dev` and
 `make inventree-check INSTANCE=vl-itree` pass in one shell.
 
-KN's stacks run the pinned release `v2.1.0`
-([record 0107](../records/0107-adhoc-vl-itree-2-1-0.md); `v2.0.0` in
-[record 0102](../records/0102-inventree-exchange-align-vl-itree-release.md)). From `v2.1.0`, `up`
+KN's stacks run the pinned release `v2.1.0`. From that release, `up`
 collects the web UI's static files and every container runs as the user who runs `make`; a stack
 volume written by `v2.0.0` is deleted by the stack's reset
 ([From vl-itree 2.0.0](../../guide/inventree-instance.md#from-vl-itree-200)).
@@ -633,6 +684,8 @@ make test-inventree
 
 ## Known limits
 
+- An owner edit of a field in the metadata of an object is seen only when KN's own value changes. A list
+  does not return metadata, and one request for each object would exceed the request budget.
 - A schema diff sees only what the OpenAPI schema declares. On 1.7.6 a supplier part list also
   returns `available`, `availability_updated`, and `on_order`, which the schema declares only for an
   update. `make test-inventree` checks that this list has not changed. On a schema that is only

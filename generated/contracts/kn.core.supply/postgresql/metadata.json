@@ -1,5 +1,5 @@
 {
-  "contract_digest": "4b93095413366d3df0dfa42a95c4db38f8c0d9f8ed6a19bec68099864351ec09",
+  "contract_digest": "22f842b963290a9278b88fbfe934ab3f2433afe3b7db5fd606f488e952740b13",
   "contract_version": "1.0.0",
   "schema": "supply",
   "tables": {
@@ -10,12 +10,28 @@
           "name": "ck_compliance_declarations_assertion_type_enum"
         },
         {
+          "expression": "(get_byte(uuid_send(supply.compliance_declarations.declaration_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.compliance_declarations.declaration_id), 6) >> 4 = 8 AND (get_byte(uuid_send(supply.compliance_declarations.declaration_id), 0) << 4) | (get_byte(uuid_send(supply.compliance_declarations.declaration_id), 1) >> 4) IN (549)) IS true",
+          "name": "ck_compliance_declarations_declaration_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.compliance_declarations.evidence_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.compliance_declarations.evidence_id), 6) >> 4 = 8 AND (get_byte(uuid_send(supply.compliance_declarations.evidence_id), 0) << 4) | (get_byte(uuid_send(supply.compliance_declarations.evidence_id), 1) >> 4) IN (528)) IS true",
+          "name": "ck_compliance_declarations_evidence_id_key"
+        },
+        {
           "expression": "num_nonnulls(supply.compliance_declarations.rohs_status, supply.compliance_declarations.reach_svhc, supply.compliance_declarations.halogen_free, supply.compliance_declarations.lead_free, supply.compliance_declarations.conflict_minerals_report, supply.compliance_declarations.material_declaration) = 1",
           "name": "ck_compliance_declarations_one_declaration_presence"
         },
         {
           "expression": "supply.compliance_declarations.rohs_status IN ('compliant', 'compliant_with_exemption', 'not_compliant', 'unknown')",
           "name": "ck_compliance_declarations_rohs_status_enum"
+        },
+        {
+          "expression": "(octet_length(supply.compliance_declarations.source_version_id) = 32) IS true",
+          "name": "ck_compliance_declarations_source_version_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.compliance_declarations.subject_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.compliance_declarations.subject_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_compliance_declarations_subject_kn_id_key"
         }
       ],
       "columns": [
@@ -23,13 +39,13 @@
           "comment": "SHA-256 of the declaration and its source version",
           "name": "declaration_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Manufacturer part or orderable variant KN ID",
           "name": "subject_kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "ISO 3166-1 alpha-2 code or EU the declaration applies in; null when not jurisdictional",
@@ -95,13 +111,13 @@
           "comment": "Identity source record version that stated the row",
           "name": "source_version_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "Evidence record carrying the full provenance",
           "name": "evidence_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "How the source asserts the row",
@@ -131,13 +147,34 @@
       "partition_by": null,
       "primary_key": [
         "declaration_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "document_links": {
       "checks": [
         {
           "expression": "supply.document_links.assertion_type IN ('declared', 'observed', 'derived', 'reported')",
           "name": "ck_document_links_assertion_type_enum"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.document_links.document_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.document_links.document_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_document_links_document_kn_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.document_links.evidence_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.document_links.evidence_id), 6) >> 4 = 8 AND (get_byte(uuid_send(supply.document_links.evidence_id), 0) << 4) | (get_byte(uuid_send(supply.document_links.evidence_id), 1) >> 4) IN (528)) IS true",
+          "name": "ck_document_links_evidence_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.document_links.link_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.document_links.link_id), 6) >> 4 = 8 AND (get_byte(uuid_send(supply.document_links.link_id), 0) << 4) | (get_byte(uuid_send(supply.document_links.link_id), 1) >> 4) IN (552)) IS true",
+          "name": "ck_document_links_link_id_key"
+        },
+        {
+          "expression": "(octet_length(supply.document_links.source_version_id) = 32) IS true",
+          "name": "ck_document_links_source_version_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.document_links.subject_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.document_links.subject_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_document_links_subject_kn_id_key"
         }
       ],
       "columns": [
@@ -145,19 +182,19 @@
           "comment": "SHA-256 of the link and its source version",
           "name": "link_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "KN ID of the object the document describes",
           "name": "subject_kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Document reference KN ID",
           "name": "document_kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "UTC time the value was observed",
@@ -175,13 +212,13 @@
           "comment": "Identity source record version that stated the row",
           "name": "source_version_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "Evidence record carrying the full provenance",
           "name": "evidence_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "How the source asserts the row",
@@ -211,13 +248,22 @@
       "partition_by": null,
       "primary_key": [
         "link_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "document_references": {
       "checks": [
         {
+          "expression": "(octet_length(supply.document_references.fact_digest) = 32) IS true",
+          "name": "ck_document_references_fact_digest_key"
+        },
+        {
           "expression": "supply.document_references.kind IN ('datasheet', 'errata', 'application_note', 'reference_manual', 'user_manual', 'pcn', 'pdn', 'cad_symbol', 'footprint', 'model_3d', 'compliance_declaration', 'certificate', 'handling_instructions', 'product_page', 'flyer', 'other')",
           "name": "ck_document_references_kind_enum"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.document_references.kn_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.document_references.kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_document_references_kn_id_key"
         },
         {
           "expression": "supply.document_references.notice_effective_on ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'",
@@ -238,6 +284,10 @@
         {
           "expression": "supply.document_references.published_on ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'",
           "name": "ck_document_references_published_on_precision"
+        },
+        {
+          "expression": "supply.document_references.sha256 IS NULL OR (octet_length(supply.document_references.sha256) = 32) IS true",
+          "name": "ck_document_references_sha256_key"
         }
       ],
       "columns": [
@@ -245,7 +295,7 @@
           "comment": "KN ID of the object",
           "name": "kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "document.kind",
@@ -287,7 +337,7 @@
           "comment": "Computed by KN when the bytes are fetched under a permitting licence.",
           "name": "sha256",
           "nullable": true,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "Copy permission and access condition, such as account required.",
@@ -329,7 +379,7 @@
           "comment": "SHA-256 over the canonical fact versions the row reflects",
           "name": "fact_digest",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         }
       ],
       "comment": "Documents and notices as link-and-hash references; bytes only where the licence permits.",
@@ -347,13 +397,30 @@
       "partition_by": null,
       "primary_key": [
         "kn_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "leadtime_observations": {
       "checks": [
         {
           "expression": "supply.leadtime_observations.assertion_type IN ('declared', 'observed', 'derived', 'reported')",
           "name": "ck_leadtime_observations_assertion_type_enum"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.leadtime_observations.evidence_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.leadtime_observations.evidence_id), 6) >> 4 = 8 AND (get_byte(uuid_send(supply.leadtime_observations.evidence_id), 0) << 4) | (get_byte(uuid_send(supply.leadtime_observations.evidence_id), 1) >> 4) IN (528)) IS true",
+          "name": "ck_leadtime_observations_evidence_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.leadtime_observations.leadtime_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.leadtime_observations.leadtime_id), 6) >> 4 = 8 AND (get_byte(uuid_send(supply.leadtime_observations.leadtime_id), 0) << 4) | (get_byte(uuid_send(supply.leadtime_observations.leadtime_id), 1) >> 4) IN (546)) IS true",
+          "name": "ck_leadtime_observations_leadtime_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.leadtime_observations.offer_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.leadtime_observations.offer_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_leadtime_observations_offer_kn_id_key"
+        },
+        {
+          "expression": "(octet_length(supply.leadtime_observations.source_version_id) = 32) IS true",
+          "name": "ck_leadtime_observations_source_version_id_key"
         }
       ],
       "columns": [
@@ -361,13 +428,13 @@
           "comment": "SHA-256 of the lead time and its source version",
           "name": "leadtime_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Supplier offer KN ID",
           "name": "offer_kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Factory lead time in days",
@@ -391,13 +458,13 @@
           "comment": "Identity source record version that stated the row",
           "name": "source_version_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "Evidence record carrying the full provenance",
           "name": "evidence_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "How the source asserts the row",
@@ -428,7 +495,8 @@
       "partition_by": null,
       "primary_key": [
         "leadtime_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "lifecycle_declarations": {
       "checks": [
@@ -437,8 +505,16 @@
           "name": "ck_lifecycle_declarations_assertion_type_enum"
         },
         {
+          "expression": "(get_byte(uuid_send(supply.lifecycle_declarations.declaration_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.lifecycle_declarations.declaration_id), 6) >> 4 = 8 AND (get_byte(uuid_send(supply.lifecycle_declarations.declaration_id), 0) << 4) | (get_byte(uuid_send(supply.lifecycle_declarations.declaration_id), 1) >> 4) IN (548)) IS true",
+          "name": "ck_lifecycle_declarations_declaration_id_key"
+        },
+        {
           "expression": "supply.lifecycle_declarations.effective_date ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'",
           "name": "ck_lifecycle_declarations_effective_date_precision"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.lifecycle_declarations.evidence_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.lifecycle_declarations.evidence_id), 6) >> 4 = 8 AND (get_byte(uuid_send(supply.lifecycle_declarations.evidence_id), 0) << 4) | (get_byte(uuid_send(supply.lifecycle_declarations.evidence_id), 1) >> 4) IN (528)) IS true",
+          "name": "ck_lifecycle_declarations_evidence_id_key"
         },
         {
           "expression": "supply.lifecycle_declarations.last_ship_date ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'",
@@ -453,8 +529,20 @@
           "name": "ck_lifecycle_declarations_longevity_end_date_precision"
         },
         {
+          "expression": "supply.lifecycle_declarations.notice_kn_id IS NULL OR (get_byte(uuid_send(supply.lifecycle_declarations.notice_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.lifecycle_declarations.notice_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_lifecycle_declarations_notice_kn_id_key"
+        },
+        {
+          "expression": "(octet_length(supply.lifecycle_declarations.source_version_id) = 32) IS true",
+          "name": "ck_lifecycle_declarations_source_version_id_key"
+        },
+        {
           "expression": "supply.lifecycle_declarations.status IN ('research', 'announced', 'preview', 'sampling', 'active', 'nrnd', 'last_time_buy', 'end_of_life', 'obsolete')",
           "name": "ck_lifecycle_declarations_status_enum"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.lifecycle_declarations.subject_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.lifecycle_declarations.subject_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_lifecycle_declarations_subject_kn_id_key"
         }
       ],
       "columns": [
@@ -462,13 +550,13 @@
           "comment": "SHA-256 of the declaration and its source version",
           "name": "declaration_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Manufacturer part or orderable variant KN ID",
           "name": "subject_kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Cited claim of the declaring source; separate from identity lifecycle. Research, announced and sampling come from the attribute dictionary.",
@@ -504,7 +592,7 @@
           "comment": "Change or discontinuation notice document KN ID",
           "name": "notice_kn_id",
           "nullable": true,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "UTC time the value was observed",
@@ -522,13 +610,13 @@
           "comment": "Identity source record version that stated the row",
           "name": "source_version_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "Evidence record carrying the full provenance",
           "name": "evidence_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "How the source asserts the row",
@@ -559,10 +647,27 @@
       "partition_by": null,
       "primary_key": [
         "declaration_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "manufacturer_parts": {
       "checks": [
+        {
+          "expression": "(octet_length(supply.manufacturer_parts.fact_digest) = 32) IS true",
+          "name": "ck_manufacturer_parts_fact_digest_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.manufacturer_parts.kn_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.manufacturer_parts.kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_manufacturer_parts_kn_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.manufacturer_parts.manufacturer_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.manufacturer_parts.manufacturer_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_manufacturer_parts_manufacturer_kn_id_key"
+        },
+        {
+          "expression": "supply.manufacturer_parts.model_kn_id IS NULL OR (get_byte(uuid_send(supply.manufacturer_parts.model_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.manufacturer_parts.model_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_manufacturer_parts_model_kn_id_key"
+        },
         {
           "expression": "supply.manufacturer_parts.msl IN ('1', '2', '2a', '3', '4', '5', '5a', '6')",
           "name": "ck_manufacturer_parts_msl_enum"
@@ -573,13 +678,13 @@
           "comment": "KN ID of the object",
           "name": "kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Legal manufacturer organization.",
           "name": "manufacturer_kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Exact MPN as published.",
@@ -597,7 +702,7 @@
           "comment": "Product model that the manufacturer part orders.",
           "name": "model_kn_id",
           "nullable": true,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "part.series",
@@ -723,7 +828,7 @@
           "comment": "SHA-256 over the canonical fact versions the row reflects",
           "name": "fact_digest",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         }
       ],
       "comment": "Manufacturer parts: a legal manufacturer plus an exact MPN.",
@@ -750,7 +855,8 @@
       "partition_by": null,
       "primary_key": [
         "kn_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "media_references": {
       "checks": [
@@ -759,8 +865,28 @@
           "name": "ck_media_references_assertion_type_enum"
         },
         {
+          "expression": "(get_byte(uuid_send(supply.media_references.evidence_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.media_references.evidence_id), 6) >> 4 = 8 AND (get_byte(uuid_send(supply.media_references.evidence_id), 0) << 4) | (get_byte(uuid_send(supply.media_references.evidence_id), 1) >> 4) IN (528)) IS true",
+          "name": "ck_media_references_evidence_id_key"
+        },
+        {
           "expression": "supply.media_references.kind IN ('image', 'diagram', 'video')",
           "name": "ck_media_references_kind_enum"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.media_references.media_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.media_references.media_id), 6) >> 4 = 8 AND (get_byte(uuid_send(supply.media_references.media_id), 0) << 4) | (get_byte(uuid_send(supply.media_references.media_id), 1) >> 4) IN (553)) IS true",
+          "name": "ck_media_references_media_id_key"
+        },
+        {
+          "expression": "supply.media_references.sha256 IS NULL OR (octet_length(supply.media_references.sha256) = 32) IS true",
+          "name": "ck_media_references_sha256_key"
+        },
+        {
+          "expression": "(octet_length(supply.media_references.source_version_id) = 32) IS true",
+          "name": "ck_media_references_source_version_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.media_references.subject_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.media_references.subject_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_media_references_subject_kn_id_key"
         }
       ],
       "columns": [
@@ -768,13 +894,13 @@
           "comment": "SHA-256 of the media reference and its source version",
           "name": "media_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "KN ID of the object the media shows",
           "name": "subject_kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "media.kind",
@@ -792,7 +918,7 @@
           "comment": "media.sha256",
           "name": "sha256",
           "nullable": true,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "Credit text and link that a licence requires to be shown.",
@@ -816,13 +942,13 @@
           "comment": "Identity source record version that stated the row",
           "name": "source_version_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "Evidence record carrying the full provenance",
           "name": "evidence_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "How the source asserts the row",
@@ -852,22 +978,36 @@
       "partition_by": null,
       "primary_key": [
         "media_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "orderable_variants": {
-      "checks": [],
+      "checks": [
+        {
+          "expression": "(octet_length(supply.orderable_variants.fact_digest) = 32) IS true",
+          "name": "ck_orderable_variants_fact_digest_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.orderable_variants.kn_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.orderable_variants.kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_orderable_variants_kn_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.orderable_variants.part_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.orderable_variants.part_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_orderable_variants_part_kn_id_key"
+        }
+      ],
       "columns": [
         {
           "comment": "KN ID of the object",
           "name": "kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "variant.part",
           "name": "part_kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "variant.ordering_suffix",
@@ -921,7 +1061,7 @@
           "comment": "SHA-256 over the canonical fact versions the row reflects",
           "name": "fact_digest",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         }
       ],
       "comment": "Orderable variants: one packaging or ordering suffix of a manufacturer part.",
@@ -939,16 +1079,26 @@
       "partition_by": null,
       "primary_key": [
         "kn_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "organization_aliases": {
-      "checks": [],
+      "checks": [
+        {
+          "expression": "(octet_length(supply.organization_aliases.fact_digest) = 32) IS true",
+          "name": "ck_organization_aliases_fact_digest_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.organization_aliases.kn_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.organization_aliases.kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_organization_aliases_kn_id_key"
+        }
+      ],
       "columns": [
         {
           "comment": "Organization KN ID",
           "name": "kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Alternative spelling or channel-native display name.",
@@ -966,7 +1116,7 @@
           "comment": "SHA-256 over the canonical fact versions the row reflects",
           "name": "fact_digest",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         }
       ],
       "comment": "Other published names of an organization; never an identity key.",
@@ -976,16 +1126,26 @@
       "primary_key": [
         "kn_id",
         "alias"
-      ]
+      ],
+      "unique_keys": []
     },
     "organization_brands": {
-      "checks": [],
+      "checks": [
+        {
+          "expression": "(octet_length(supply.organization_brands.fact_digest) = 32) IS true",
+          "name": "ck_organization_brands_fact_digest_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.organization_brands.kn_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.organization_brands.kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_organization_brands_kn_id_key"
+        }
+      ],
       "columns": [
         {
           "comment": "Brand owner KN ID",
           "name": "kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Brand owned by the organization; a brand is never a legal manufacturer.",
@@ -1003,7 +1163,7 @@
           "comment": "SHA-256 over the canonical fact versions the row reflects",
           "name": "fact_digest",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         }
       ],
       "comment": "Brands an organization owns; a brand is never a legal manufacturer.",
@@ -1013,7 +1173,8 @@
       "primary_key": [
         "kn_id",
         "brand"
-      ]
+      ],
+      "unique_keys": []
     },
     "organization_control": {
       "checks": [
@@ -1026,8 +1187,28 @@
           "name": "ck_organization_control_assertion_type_enum"
         },
         {
+          "expression": "(get_byte(uuid_send(supply.organization_control.control_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.organization_control.control_id), 6) >> 4 = 8 AND (get_byte(uuid_send(supply.organization_control.control_id), 0) << 4) | (get_byte(uuid_send(supply.organization_control.control_id), 1) >> 4) IN (551)) IS true",
+          "name": "ck_organization_control_control_id_key"
+        },
+        {
           "expression": "supply.organization_control.control_type IN ('direct_parent', 'ultimate_parent', 'controlling_interest')",
           "name": "ck_organization_control_control_type_enum"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.organization_control.evidence_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.organization_control.evidence_id), 6) >> 4 = 8 AND (get_byte(uuid_send(supply.organization_control.evidence_id), 0) << 4) | (get_byte(uuid_send(supply.organization_control.evidence_id), 1) >> 4) IN (528)) IS true",
+          "name": "ck_organization_control_evidence_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.organization_control.parent_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.organization_control.parent_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_organization_control_parent_kn_id_key"
+        },
+        {
+          "expression": "(octet_length(supply.organization_control.source_version_id) = 32) IS true",
+          "name": "ck_organization_control_source_version_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.organization_control.subject_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.organization_control.subject_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_organization_control_subject_kn_id_key"
         }
       ],
       "columns": [
@@ -1035,19 +1216,19 @@
           "comment": "SHA-256 of the relation content and its source version",
           "name": "control_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Controlled organization KN ID",
           "name": "subject_kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Parent or controlling organization with control type and as-of date.",
           "name": "parent_kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Kind of control the source declares",
@@ -1077,13 +1258,13 @@
           "comment": "Identity source record version that stated the row",
           "name": "source_version_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "Evidence record carrying the full provenance",
           "name": "evidence_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "How the source asserts the row",
@@ -1113,10 +1294,19 @@
       "partition_by": null,
       "primary_key": [
         "control_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "organization_roles": {
       "checks": [
+        {
+          "expression": "(octet_length(supply.organization_roles.fact_digest) = 32) IS true",
+          "name": "ck_organization_roles_fact_digest_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.organization_roles.kn_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.organization_roles.kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_organization_roles_kn_id_key"
+        },
         {
           "expression": "supply.organization_roles.role IN ('manufacturer', 'brand_owner', 'distributor', 'authorized_reseller', 'contract_manufacturer')",
           "name": "ck_organization_roles_role_enum"
@@ -1127,7 +1317,7 @@
           "comment": "Organization KN ID",
           "name": "kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "organization.role",
@@ -1145,7 +1335,7 @@
           "comment": "SHA-256 over the canonical fact versions the row reflects",
           "name": "fact_digest",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         }
       ],
       "comment": "Selected supply roles of an organization.",
@@ -1155,16 +1345,26 @@
       "primary_key": [
         "kn_id",
         "role"
-      ]
+      ],
+      "unique_keys": []
     },
     "organization_tax_ids": {
-      "checks": [],
+      "checks": [
+        {
+          "expression": "(octet_length(supply.organization_tax_ids.fact_digest) = 32) IS true",
+          "name": "ck_organization_tax_ids_fact_digest_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.organization_tax_ids.kn_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.organization_tax_ids.kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_organization_tax_ids_kn_id_key"
+        }
+      ],
       "columns": [
         {
           "comment": "Organization KN ID",
           "name": "kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "ISO 3166-1 alpha-2 code or EU of the issuing jurisdiction",
@@ -1188,7 +1388,7 @@
           "comment": "SHA-256 over the canonical fact versions the row reflects",
           "name": "fact_digest",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         }
       ],
       "comment": "Tax or VAT identifiers of an organization, each per jurisdiction.",
@@ -1199,16 +1399,26 @@
         "kn_id",
         "jurisdiction",
         "tax_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "organizations": {
-      "checks": [],
+      "checks": [
+        {
+          "expression": "(octet_length(supply.organizations.fact_digest) = 32) IS true",
+          "name": "ck_organizations_fact_digest_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.organizations.kn_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.organizations.kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_organizations_kn_id_key"
+        }
+      ],
       "columns": [
         {
           "comment": "KN ID of the object",
           "name": "kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Legal name as registered.",
@@ -1250,7 +1460,7 @@
           "comment": "SHA-256 over the canonical fact versions the row reflects",
           "name": "fact_digest",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         }
       ],
       "comment": "Organizations in any supply role, as selected from claims.",
@@ -1276,7 +1486,8 @@
       "partition_by": null,
       "primary_key": [
         "kn_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "parameter_observations": {
       "checks": [
@@ -1285,8 +1496,24 @@
           "name": "ck_parameter_observations_assertion_type_enum"
         },
         {
+          "expression": "(get_byte(uuid_send(supply.parameter_observations.evidence_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.parameter_observations.evidence_id), 6) >> 4 = 8 AND (get_byte(uuid_send(supply.parameter_observations.evidence_id), 0) << 4) | (get_byte(uuid_send(supply.parameter_observations.evidence_id), 1) >> 4) IN (528)) IS true",
+          "name": "ck_parameter_observations_evidence_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.parameter_observations.observation_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.parameter_observations.observation_id), 6) >> 4 = 8 AND (get_byte(uuid_send(supply.parameter_observations.observation_id), 0) << 4) | (get_byte(uuid_send(supply.parameter_observations.observation_id), 1) >> 4) IN (547)) IS true",
+          "name": "ck_parameter_observations_observation_id_key"
+        },
+        {
           "expression": "supply.parameter_observations.qualifier IN ('measured', 'declared', 'derived', 'absolute_maximum', 'recommended_operating')",
           "name": "ck_parameter_observations_qualifier_enum"
+        },
+        {
+          "expression": "(octet_length(supply.parameter_observations.source_version_id) = 32) IS true",
+          "name": "ck_parameter_observations_source_version_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.parameter_observations.subject_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.parameter_observations.subject_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_parameter_observations_subject_kn_id_key"
         },
         {
           "expression": "num_nonnulls(supply.parameter_observations.normalized_unit, supply.parameter_observations.conversion_rule) IN (0, 2)",
@@ -1298,13 +1525,13 @@
           "comment": "SHA-256 of the observation and its source version",
           "name": "observation_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Manufacturer part, orderable variant or product model KN ID",
           "name": "subject_kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Attribute dictionary parameter ID",
@@ -1400,13 +1627,13 @@
           "comment": "Identity source record version that stated the row",
           "name": "source_version_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "Evidence record carrying the full provenance",
           "name": "evidence_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "How the source asserts the row",
@@ -1437,16 +1664,26 @@
       "partition_by": null,
       "primary_key": [
         "observation_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "part_aliases": {
-      "checks": [],
+      "checks": [
+        {
+          "expression": "(octet_length(supply.part_aliases.fact_digest) = 32) IS true",
+          "name": "ck_part_aliases_fact_digest_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.part_aliases.kn_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.part_aliases.kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_part_aliases_kn_id_key"
+        }
+      ],
       "columns": [
         {
           "comment": "Manufacturer part KN ID",
           "name": "kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Other published names of the same part; never an identity key.",
@@ -1464,7 +1701,7 @@
           "comment": "SHA-256 over the canonical fact versions the row reflects",
           "name": "fact_digest",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         }
       ],
       "comment": "Other published names of a manufacturer part; never an identity key.",
@@ -1474,7 +1711,8 @@
       "primary_key": [
         "kn_id",
         "alias"
-      ]
+      ],
+      "unique_keys": []
     },
     "price_observations": {
       "checks": [
@@ -1485,6 +1723,22 @@
         {
           "expression": "supply.price_observations.customer_class IN ('list', 'account', 'contract')",
           "name": "ck_price_observations_customer_class_enum"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.price_observations.evidence_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.price_observations.evidence_id), 6) >> 4 = 8 AND (get_byte(uuid_send(supply.price_observations.evidence_id), 0) << 4) | (get_byte(uuid_send(supply.price_observations.evidence_id), 1) >> 4) IN (528)) IS true",
+          "name": "ck_price_observations_evidence_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.price_observations.offer_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.price_observations.offer_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_price_observations_offer_kn_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.price_observations.price_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.price_observations.price_id), 6) >> 4 = 8 AND (get_byte(uuid_send(supply.price_observations.price_id), 0) << 4) | (get_byte(uuid_send(supply.price_observations.price_id), 1) >> 4) IN (544)) IS true",
+          "name": "ck_price_observations_price_id_key"
+        },
+        {
+          "expression": "(octet_length(supply.price_observations.source_version_id) = 32) IS true",
+          "name": "ck_price_observations_source_version_id_key"
         }
       ],
       "columns": [
@@ -1492,13 +1746,13 @@
           "comment": "SHA-256 of the price break and its source version",
           "name": "price_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Supplier offer KN ID",
           "name": "offer_kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Break quantity, at least one",
@@ -1546,13 +1800,13 @@
           "comment": "Identity source record version that stated the row",
           "name": "source_version_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "Evidence record carrying the full provenance",
           "name": "evidence_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "How the source asserts the row",
@@ -1583,22 +1837,36 @@
       "partition_by": null,
       "primary_key": [
         "price_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "product_families": {
-      "checks": [],
+      "checks": [
+        {
+          "expression": "(octet_length(supply.product_families.fact_digest) = 32) IS true",
+          "name": "ck_product_families_fact_digest_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.product_families.kn_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.product_families.kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_product_families_kn_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.product_families.manufacturer_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.product_families.manufacturer_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_product_families_manufacturer_kn_id_key"
+        }
+      ],
       "columns": [
         {
           "comment": "KN ID of the object",
           "name": "kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Manufacturer organization that names the family.",
           "name": "manufacturer_kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "family.name",
@@ -1616,7 +1884,7 @@
           "comment": "SHA-256 over the canonical fact versions the row reflects",
           "name": "fact_digest",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         }
       ],
       "comment": "Product families a manufacturer names.",
@@ -1625,28 +1893,46 @@
       "partition_by": null,
       "primary_key": [
         "kn_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "product_models": {
-      "checks": [],
+      "checks": [
+        {
+          "expression": "(octet_length(supply.product_models.fact_digest) = 32) IS true",
+          "name": "ck_product_models_fact_digest_key"
+        },
+        {
+          "expression": "supply.product_models.family_kn_id IS NULL OR (get_byte(uuid_send(supply.product_models.family_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.product_models.family_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_product_models_family_kn_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.product_models.kn_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.product_models.kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_product_models_kn_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.product_models.manufacturer_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.product_models.manufacturer_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_product_models_manufacturer_kn_id_key"
+        }
+      ],
       "columns": [
         {
           "comment": "KN ID of the object",
           "name": "kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "model.manufacturer",
           "name": "manufacturer_kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "model.family",
           "name": "family_kn_id",
           "nullable": true,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "model.name",
@@ -1664,7 +1950,7 @@
           "comment": "SHA-256 over the canonical fact versions the row reflects",
           "name": "fact_digest",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         }
       ],
       "comment": "Product models: the design that one or more manufacturer parts order.",
@@ -1673,7 +1959,8 @@
       "partition_by": null,
       "primary_key": [
         "kn_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "stock_observations": {
       "checks": [
@@ -1682,12 +1969,28 @@
           "name": "ck_stock_observations_assertion_type_enum"
         },
         {
+          "expression": "(get_byte(uuid_send(supply.stock_observations.evidence_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.stock_observations.evidence_id), 6) >> 4 = 8 AND (get_byte(uuid_send(supply.stock_observations.evidence_id), 0) << 4) | (get_byte(uuid_send(supply.stock_observations.evidence_id), 1) >> 4) IN (528)) IS true",
+          "name": "ck_stock_observations_evidence_id_key"
+        },
+        {
           "expression": "supply.stock_observations.expected_on ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'",
           "name": "ck_stock_observations_expected_on_precision"
         },
         {
           "expression": "supply.stock_observations.kind IN ('on_hand', 'factory', 'on_order')",
           "name": "ck_stock_observations_kind_enum"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.stock_observations.offer_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.stock_observations.offer_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_stock_observations_offer_kn_id_key"
+        },
+        {
+          "expression": "(octet_length(supply.stock_observations.source_version_id) = 32) IS true",
+          "name": "ck_stock_observations_source_version_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.stock_observations.stock_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.stock_observations.stock_id), 6) >> 4 = 8 AND (get_byte(uuid_send(supply.stock_observations.stock_id), 0) << 4) | (get_byte(uuid_send(supply.stock_observations.stock_id), 1) >> 4) IN (545)) IS true",
+          "name": "ck_stock_observations_stock_id_key"
         }
       ],
       "columns": [
@@ -1695,13 +1998,13 @@
           "comment": "SHA-256 of the stock reading and its source version",
           "name": "stock_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Supplier offer KN ID",
           "name": "offer_kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "stock.kind",
@@ -1737,13 +2040,13 @@
           "comment": "Identity source record version that stated the row",
           "name": "source_version_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "Evidence record carrying the full provenance",
           "name": "evidence_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "How the source asserts the row",
@@ -1774,7 +2077,8 @@
       "partition_by": null,
       "primary_key": [
         "stock_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "substitute_relations": {
       "checks": [
@@ -1787,8 +2091,28 @@
           "name": "ck_substitute_relations_declared_by_enum"
         },
         {
+          "expression": "(get_byte(uuid_send(supply.substitute_relations.evidence_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.substitute_relations.evidence_id), 6) >> 4 = 8 AND (get_byte(uuid_send(supply.substitute_relations.evidence_id), 0) << 4) | (get_byte(uuid_send(supply.substitute_relations.evidence_id), 1) >> 4) IN (528)) IS true",
+          "name": "ck_substitute_relations_evidence_id_key"
+        },
+        {
           "expression": "supply.substitute_relations.kind IN ('drop_in', 'functional_equivalent', 'upgrade', 'cross_reference')",
           "name": "ck_substitute_relations_kind_enum"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.substitute_relations.relation_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.substitute_relations.relation_id), 6) >> 4 = 8 AND (get_byte(uuid_send(supply.substitute_relations.relation_id), 0) << 4) | (get_byte(uuid_send(supply.substitute_relations.relation_id), 1) >> 4) IN (555)) IS true",
+          "name": "ck_substitute_relations_relation_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.substitute_relations.source_part_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.substitute_relations.source_part_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_substitute_relations_source_part_kn_id_key"
+        },
+        {
+          "expression": "(octet_length(supply.substitute_relations.source_version_id) = 32) IS true",
+          "name": "ck_substitute_relations_source_version_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.substitute_relations.target_part_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.substitute_relations.target_part_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_substitute_relations_target_part_kn_id_key"
         }
       ],
       "columns": [
@@ -1796,19 +2120,19 @@
           "comment": "SHA-256 of the relation and its source version",
           "name": "relation_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "substitute.source_part",
           "name": "source_part_kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "substitute.target_part",
           "name": "target_part_kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "substitute.declared_by",
@@ -1838,13 +2162,13 @@
           "comment": "Identity source record version that stated the row",
           "name": "source_version_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "Evidence record carrying the full provenance",
           "name": "evidence_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "How the source asserts the row",
@@ -1874,22 +2198,40 @@
       "partition_by": null,
       "primary_key": [
         "relation_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "supplier_offers": {
-      "checks": [],
+      "checks": [
+        {
+          "expression": "(octet_length(supply.supplier_offers.fact_digest) = 32) IS true",
+          "name": "ck_supplier_offers_fact_digest_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.supplier_offers.kn_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.supplier_offers.kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_supplier_offers_kn_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.supplier_offers.supplier_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.supplier_offers.supplier_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_supplier_offers_supplier_kn_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.supplier_offers.variant_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.supplier_offers.variant_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_supplier_offers_variant_kn_id_key"
+        }
+      ],
       "columns": [
         {
           "comment": "KN ID of the object",
           "name": "kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "offer.supplier",
           "name": "supplier_kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "offer.sku",
@@ -1901,7 +2243,7 @@
           "comment": "offer.variant",
           "name": "variant_kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "offer.packaging",
@@ -1961,7 +2303,7 @@
           "comment": "SHA-256 over the canonical fact versions the row reflects",
           "name": "fact_digest",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         }
       ],
       "comment": "Supplier offers: one supplier SKU for one orderable variant.",
@@ -1988,7 +2330,8 @@
       "partition_by": null,
       "primary_key": [
         "kn_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "trade_declarations": {
       "checks": [
@@ -1997,8 +2340,24 @@
           "name": "ck_trade_declarations_assertion_type_enum"
         },
         {
+          "expression": "(get_byte(uuid_send(supply.trade_declarations.declaration_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.trade_declarations.declaration_id), 6) >> 4 = 8 AND (get_byte(uuid_send(supply.trade_declarations.declaration_id), 0) << 4) | (get_byte(uuid_send(supply.trade_declarations.declaration_id), 1) >> 4) IN (550)) IS true",
+          "name": "ck_trade_declarations_declaration_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.trade_declarations.evidence_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.trade_declarations.evidence_id), 6) >> 4 = 8 AND (get_byte(uuid_send(supply.trade_declarations.evidence_id), 0) << 4) | (get_byte(uuid_send(supply.trade_declarations.evidence_id), 1) >> 4) IN (528)) IS true",
+          "name": "ck_trade_declarations_evidence_id_key"
+        },
+        {
           "expression": "num_nonnulls(supply.trade_declarations.country_of_origin, supply.trade_declarations.export_classification, supply.trade_declarations.tariff_code) = 1",
           "name": "ck_trade_declarations_one_declaration_presence"
+        },
+        {
+          "expression": "(octet_length(supply.trade_declarations.source_version_id) = 32) IS true",
+          "name": "ck_trade_declarations_source_version_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.trade_declarations.subject_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.trade_declarations.subject_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_trade_declarations_subject_kn_id_key"
         }
       ],
       "columns": [
@@ -2006,13 +2365,13 @@
           "comment": "SHA-256 of the declaration and its source version",
           "name": "declaration_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Manufacturer part or orderable variant KN ID",
           "name": "subject_kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "ISO 3166-1 alpha-2 code or EU of the jurisdiction",
@@ -2054,13 +2413,13 @@
           "comment": "Identity source record version that stated the row",
           "name": "source_version_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "Evidence record carrying the full provenance",
           "name": "evidence_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "How the source asserts the row",
@@ -2091,13 +2450,30 @@
       "partition_by": null,
       "primary_key": [
         "declaration_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "vendor_categories": {
       "checks": [
         {
           "expression": "supply.vendor_categories.assertion_type IN ('declared', 'observed', 'derived', 'reported')",
           "name": "ck_vendor_categories_assertion_type_enum"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.vendor_categories.category_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.vendor_categories.category_id), 6) >> 4 = 8 AND (get_byte(uuid_send(supply.vendor_categories.category_id), 0) << 4) | (get_byte(uuid_send(supply.vendor_categories.category_id), 1) >> 4) IN (554)) IS true",
+          "name": "ck_vendor_categories_category_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.vendor_categories.evidence_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.vendor_categories.evidence_id), 6) >> 4 = 8 AND (get_byte(uuid_send(supply.vendor_categories.evidence_id), 0) << 4) | (get_byte(uuid_send(supply.vendor_categories.evidence_id), 1) >> 4) IN (528)) IS true",
+          "name": "ck_vendor_categories_evidence_id_key"
+        },
+        {
+          "expression": "(octet_length(supply.vendor_categories.source_version_id) = 32) IS true",
+          "name": "ck_vendor_categories_source_version_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(supply.vendor_categories.subject_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(supply.vendor_categories.subject_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_vendor_categories_subject_kn_id_key"
         }
       ],
       "columns": [
@@ -2105,13 +2481,13 @@
           "comment": "SHA-256 of the category and its source version",
           "name": "category_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Manufacturer part KN ID",
           "name": "subject_kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Vendor category label; crosswalked to KN schemes, never a KN class.",
@@ -2141,13 +2517,13 @@
           "comment": "Identity source record version that stated the row",
           "name": "source_version_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "Evidence record carrying the full provenance",
           "name": "evidence_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "How the source asserts the row",
@@ -2177,7 +2553,8 @@
       "partition_by": null,
       "primary_key": [
         "category_id"
-      ]
+      ],
+      "unique_keys": []
     }
   }
 }

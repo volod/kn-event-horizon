@@ -4,6 +4,7 @@ from datetime import datetime
 from typing import Any
 
 from kn.contracts.model import canonical
+from kn.engine.references import stated_object
 from kn.identity.events import event
 from kn.identity.journal import LockedJournal
 from kn.identity.matching.observe import Key, Observation, Reading
@@ -13,8 +14,12 @@ from kn.identity.profiles import Profile
 from kn.identity.state import State
 from kn.interchange.errors import InterchangeError, problem
 from kn.interchange.import_model import ACTOR, IDENTITY_AT, PACKAGE_SOURCE_ID
+from kn.interchange.model import InterchangeContract
+from kn.keys.registry import derive
 from kn.quality.project_root import discover_project_root
 from kn.review.model import digest
+
+UNKNOWN_OBJECT = "name an object of this package or of an earlier import"
 
 
 def load_profiles() -> dict[str, Profile]:
@@ -49,6 +54,33 @@ def field_record(source: SourceKey, field_id: str) -> SourceKey:
     return SourceKey(source=source.source, key=f"{source.key}#{field_id}")
 
 
+def stating_record(record: SourceKey, field_id: str) -> SourceKey:
+    """The source record that stated a field: the inverse of `field_record`.
+
+    Only a package keeps a tracked record per field. A record of another source is its own.
+    """
+    suffix = f"#{field_id}"
+    if record.source != PACKAGE_SOURCE_ID or not record.key.endswith(suffix):
+        return record
+    return SourceKey(source=record.source, key=record.key.removesuffix(suffix))
+
+
+_WAITING = "#waiting"
+
+
+def waiting_record(record: SourceKey) -> SourceKey:
+    """The record of the empty statements that arrived before any value of a tracked field.
+
+    The field's own record cannot hold them: its version would make an earlier value history.
+    """
+    return SourceKey(source=record.source, key=f"{record.key}{_WAITING}")
+
+
+def awaited_record(record: SourceKey) -> SourceKey:
+    """The field's own record: the inverse of `waiting_record`, or the record itself."""
+    return SourceKey(source=record.source, key=record.key.removesuffix(_WAITING))
+
+
 def record_source(producer: str, record: dict[str, Any]) -> SourceKey:
     """One source key per object, or per observation of one subject and condition set.
 
@@ -58,15 +90,15 @@ def record_source(producer: str, record: dict[str, Any]) -> SourceKey:
     """
     if "lifecycle" in record and isinstance(record.get("kn_id"), str):
         return object_source(producer, str(record["kn_id"]))
-    identity: dict[str, Any] = {
-        "class": record.get("class"),
+    conditions = _condition_sets(record)
+    fields = {
+        "producer": producer,
+        "record_class": record.get("class"),
         "owner": owner_id(record),
         "target": record.get("target_kn_id"),
+        "conditions_sha256": digest(conditions) if conditions else None,
     }
-    conditions = _condition_sets(record)
-    if conditions:
-        identity["conditions"] = conditions
-    return SourceKey(source=PACKAGE_SOURCE_ID, key=f"{producer}:{digest(identity)}")
+    return SourceKey(source=PACKAGE_SOURCE_ID, key=derive("pkgrecord", fields).text)
 
 
 def _condition_sets(record: dict[str, Any]) -> list[dict[str, Any]]:
@@ -97,15 +129,49 @@ def owner_id(record: dict[str, Any]) -> str:
 
 
 def local_owner(state: State, producer: str, kn_id: str) -> str | None:
+    """The object of this instance that a package ID names, also after it was retired here."""
     source = object_source(producer, kn_id)
-    linked = state.link_owner(source)
-    return linked if linked is not None else anchor(state, source)
+    return stated_object(state, source, None) or anchor(state, source)
 
 
-def identity_observation(record: dict[str, Any], source: SourceKey, producer: str) -> Observation:
-    """Attributes and authoritative identifiers. The clock stays fixed so a repeat resumes."""
+def subject_owner(state: State, producer: str, kn_id: str, *, same: bool) -> str | None:
+    """The object that an observation or relation of the package belongs to.
+
+    A package of this instance can name an object that another source brought. No record of a package
+    leads to it yet, but its KN ID is one of this instance.
+    """
+    owner = local_owner(state, producer, kn_id)
+    return kn_id if owner is None and same and kn_id in state.objects else owner
+
+
+def object_fields(contract: InterchangeContract) -> frozenset[str]:
+    """The fields whose value is a KN ID."""
+    return frozenset(
+        item.field_id for item in contract.fields_by_id.values() if item.value_kind == "kn_id"
+    )
+
+
+def named_ids(record: dict[str, Any], names: frozenset[str]) -> list[str]:
+    """The KN IDs that the identity attributes of a record hold."""
+    attributes = _dicts(record.get("identity_attributes"))
+    return [str(item["normalized"]) for item in attributes if item["field_id"] in names]
+
+
+def identity_observation(
+    record: dict[str, Any], source: SourceKey, producer: str, names: frozenset[str]
+) -> Observation:
+    """Attributes and authoritative identifiers. The clock stays fixed so a repeat resumes.
+
+    `names` are the attributes that hold a KN ID of another producer. The version keeps that ID.
+    """
     attributes = tuple(
-        Reading(field_id=str(item["field_id"]), value=str(item["normalized"]))
+        Reading(
+            field_id=str(item["field_id"]),
+            value=str(item["normalized"]),
+            named=object_source(producer, str(item["normalized"]))
+            if item["field_id"] in names
+            else None,
+        )
         for item in _dicts(record.get("identity_attributes"))
     )
     authoritative = tuple(
@@ -168,14 +234,23 @@ def link_records(
     producer: str,
     at: datetime,
     evidence: str,
+    *,
+    same: bool,
 ) -> None:
-    """Point an observation or relation at the subject imported in this package."""
+    """Point an observation or relation at its subject.
+
+    One that is linked already stays: a reviewed split can have given it another object than the one
+    that the record of its subject has now.
+    """
     for source, package_id in links:
-        owner = local_owner(locked.state, producer, package_id)
+        if locked.state.link_owner(source) is not None:
+            continue
+        owner = subject_owner(locked.state, producer, package_id, same=same)
         if owner is None:
-            raise InterchangeError(
-                [problem(("subject_kn_id",), "reference", "import the subject in this package")]
-            )
+            raise InterchangeError([problem(("subject_kn_id",), "reference", UNKNOWN_OBJECT)])
+        if local_owner(locked.state, producer, package_id) is None:
+            # A replay finds the object by this link, also when the instance ID has changed.
+            _link(locked, object_source(producer, package_id), owner, at, evidence)
         _link(locked, source, owner, at, evidence)
 
 
@@ -222,13 +297,6 @@ def _mint_one(
 def _link(
     locked: LockedJournal, source: SourceKey, kn_id: str, at: datetime, evidence: str
 ) -> None:
-    current = locked.state.link_owner(source)
-    if current == kn_id:
-        return
-    if current is not None:
-        raise InterchangeError(
-            [problem(("class",), "identity", "keep the object linked to this source record")]
-        )
     _append(
         locked,
         Link(record=source, kn_id=kn_id, method="existing_link"),
@@ -278,7 +346,12 @@ def _merge(
     if not isinstance(redirects, list) or not redirects or not isinstance(redirects[0], str):
         return
     survivor = redirects[0] if same else local_owner(locked.state, producer, redirects[0])
-    if survivor is None:
+    # Both can be one object here, because they share an authoritative identifier.
+    if survivor is None or survivor == owner:
+        return
+    known = locked.state.objects.get(survivor)
+    if known is not None and known.state == "retired":
+        # The survivor was retired here, so it takes no other object.
         return
     proof = _proof(locked.state, owner, survivor, at)
     if proof is None:

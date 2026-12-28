@@ -10,7 +10,7 @@ from kn.evidence.model import Claim
 from kn.evidence.ranking import Context
 from kn.evidence.read import claim as read_claim
 from kn.review.journal import Journal
-from kn.review.model import Choice, Request
+from kn.review.model import Choice, Request, digest
 from kn.review.protocol import decide
 from kn.review.queue_model import domain_name
 from kn.review.selection import accepted_reviews, dispute_rates
@@ -27,6 +27,9 @@ from tests.evidence.selection_fixtures import (
     stated,
 )
 from tests.review.test_protocol import NOW, reviewer, target
+from tests.sample_keys import sample_key
+
+ITEM, CLAIM = sample_key("reviewitem"), sample_key("claim")
 
 
 def decision(outcome="accept", parents=(), at=NOW, **choice):
@@ -40,10 +43,10 @@ def decision(outcome="accept", parents=(), at=NOW, **choice):
             evidence="review:fixture",
             predecessors=parents,
             queue=Choice(
-                item_id="a" * 64,
+                item_id=ITEM,
                 kind="fact_conflict",
-                candidates=("b" * 64, "c" * 64),
-                selected=choice.get("selected", "b" * 64),
+                candidates=(CLAIM, sample_key("claim", "other")),
+                selected=choice.get("selected", CLAIM),
             ),
         ),
         reviewer(),
@@ -57,7 +60,7 @@ def test_applied_reviews_preserve_history_and_revocation_for_every_replay_order(
     for events in permutations((accepted, revoked)):
         result = accepted_reviews(events)
         assert result.selected == {}
-        assert result.at(NOW).selected == {"b" * 64: NOW}
+        assert result.at(NOW).selected == {CLAIM: NOW}
         assert result.at(revoked.recorded_at).selected == {}
         assert result.times() == {NOW, revoked.recorded_at}
 
@@ -66,8 +69,8 @@ def _kept(item: str, candidates: tuple[str, ...], selected: str, at):
     """An accepted fixed-value review on its own item that keeps the selected claim."""
     return decide(
         Request(
-            request_id=f"keep-{item[:8]}",
-            target=target(version=item),
+            request_id=f"keep-{item}",
+            target=target(version=digest(item)),
             outcome="accept",
             performed_at=at,
             reason="Checked fixture",
@@ -86,8 +89,10 @@ def test_a_claim_accepted_in_two_items_settles_the_same_challengers_in_every_ord
     held = stated(AGGREGATOR, name("Acme"), at=T0)
     early = stated(MAKER, name("Acme Corp"), at=T0 + hour)
     late = stated(MAKER_TWO, name("ACME Inc"), at=T0 + 3 * hour)
-    first = _kept("a" * 64, (held.key, early.key), held.key, T0 + 2 * hour)
-    second = _kept("e" * 64, (held.key, late.key), held.key, T0 + 4 * hour)
+    first = _kept(ITEM, (held.key, early.key), held.key, T0 + 2 * hour)
+    second = _kept(
+        sample_key("reviewitem", "second"), (held.key, late.key), held.key, T0 + 4 * hour
+    )
     for events in permutations((first, second)):
         reviews = accepted_reviews(events)
         assert reviews.selected == {held.key: second.recorded_at}
@@ -105,16 +110,16 @@ def test_independent_decisions_conflict_instead_of_last_writer_winning():
     resolved = decision(
         "supersede", (first.decision_id, second.decision_id), NOW + timedelta(hours=1)
     )
-    assert accepted_reviews([resolved, first, second]).selected == {"b" * 64: resolved.recorded_at}
+    assert accepted_reviews([resolved, first, second]).selected == {CLAIM: resolved.recorded_at}
 
 
 def test_source_dispute_rates_count_claims_once_and_clear_on_revocation():
     rejected = decision("reject")
-    assert dispute_rates([rejected, rejected], {"b" * 64: "fixture:source"}) == [
+    assert dispute_rates([rejected, rejected], {CLAIM: "fixture:source"}) == [
         {"source_id": "fixture:source", "reviewed": 1, "disputed": 1, "dispute_rate": 1.0}
     ]
     revoked = decision("revoke", (rejected.decision_id,), NOW + timedelta(hours=1))
-    assert dispute_rates([rejected, revoked], {"b" * 64: "fixture:source"}) == []
+    assert dispute_rates([rejected, revoked], {CLAIM: "fixture:source"}) == []
 
 
 def test_domain_journal_retains_old_wire_events_and_refuses_path_escape(tmp_path: Path):

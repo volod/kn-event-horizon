@@ -16,6 +16,9 @@
             "import_id",
             "claim_id"
           ]
+        },
+        "key": {
+          "role": "native_id"
         }
       }
     },
@@ -41,6 +44,7 @@
       ]
     },
     "import_id": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
         "fieldId": "space.satcom.deployment_observations.import_id",
@@ -52,6 +56,9 @@
           "targetFields": [
             "import_id"
           ]
+        },
+        "key": {
+          "role": "integrity_digest"
         }
       }
     },
@@ -105,7 +112,10 @@
     "observation_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.satcom.deployment_observations.observation_id"
+        "fieldId": "space.satcom.deployment_observations.observation_id",
+        "key": {
+          "role": "native_id"
+        }
       }
     },
     "program_id": {
@@ -122,6 +132,9 @@
             "import_id",
             "program_id"
           ]
+        },
+        "key": {
+          "role": "native_id"
         }
       }
     },
@@ -141,6 +154,9 @@
                 "import_id",
                 "spacecraft_model_id"
               ]
+            },
+            "key": {
+              "role": "native_id"
             }
           }
         },

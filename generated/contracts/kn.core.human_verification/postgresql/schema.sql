@@ -1,13 +1,16 @@
 CREATE TABLE evidence.human_verification_decisions (
-	decision_id TEXT NOT NULL,
-	target_id TEXT NOT NULL,
-	request_key TEXT NOT NULL,
+	decision_id BYTEA NOT NULL,
+	target_id BYTEA NOT NULL,
+	request_key UUID NOT NULL,
 	reviewer TEXT NOT NULL,
 	performed_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	recorded_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	outcome TEXT NOT NULL,
 	event_json TEXT NOT NULL,
 	CONSTRAINT pk_human_verification_decisions PRIMARY KEY (decision_id),
+	CONSTRAINT ck_human_verification_decisions_decision_id_key CHECK ((octet_length(decision_id) = 32) IS true),
+	CONSTRAINT ck_human_verification_decisions_target_id_key CHECK ((octet_length(target_id) = 32) IS true),
+	CONSTRAINT ck_human_verification_decisions_request_key_key CHECK ((get_byte(uuid_send(request_key), 8) & 192 = 128 AND get_byte(uuid_send(request_key), 6) >> 4 = 8 AND (get_byte(uuid_send(request_key), 0) << 4) | (get_byte(uuid_send(request_key), 1) >> 4) IN (519)) IS true),
 	CONSTRAINT ck_human_verification_decisions_outcome_enum CHECK (outcome IN ('accept', 'reject', 'revoke', 'supersede'))
 );
 

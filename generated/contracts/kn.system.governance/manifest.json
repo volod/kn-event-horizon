@@ -1,15 +1,15 @@
 {
   "artifacts": {
-    "avro/installed_contracts.json": "896ab70dc2910e1ee6a849683947f49c6caf5105852d525f6ffd44b9e25b024e",
-    "contract.json": "0e851664edb3272f61b4e99df52ec82a1baab0a599d67a0a735df7f299af3ecf",
-    "dbt/sources.yaml": "b97f3df77a21b578d9eeb8ba11cb728c407ec370edeab79caf072979177516eb",
-    "docs/contract.md": "079869fb59b301fba641ca307c294061b8c819f010fc6e638a694b8fbf9ff2e3",
-    "elasticsearch/installed_contracts.json": "1fb7fc1cc5d9c3143b7bb72aca1eaf0c865998c0c6177d8f0fc1d654a2687e8f",
-    "jsonschema/installed_contracts.json": "ccebb5beddf4108579b67c5bc7bec4de0558f94b2bd88d330f5fab60bbc73e37",
-    "postgresql/metadata.json": "869d7f014b40cff93ed7b73f43e492755b5490f07b5c4954e82cc71356348b90",
-    "postgresql/schema.sql": "6aa5d9b4457e5b22455e650602513a11e7175add9145bc3fb80a76b36dfaad08",
-    "pydantic/models.py": "6bdbeb54e5aac8903356393c80111bd6918ea198f06dcaf48133b483dbaf2393",
+    "avro/installed_contracts.json": "2a4812d4786670ceb7556996d3ae928ff78ab74d57b9022df32b98bb1ff099e1",
+    "contract.json": "39d4a751d16bc4fd66ba8fc54c1930bcc56ca8d043ab6660193e175ddc783288",
+    "dbt/sources.yaml": "37a1cf83e61e2afdaa461f6dca23a2e19dd074cd117ee38ac06ce1ee99f0feb1",
+    "docs/contract.md": "7d0d1a4de4a029a7d8ce7e0e10eb77364ebc0cbef8987af67c71157c0c4aa4be",
+    "elasticsearch/installed_contracts.json": "216bca90bcaaf65475411cc24a40f478bc8a7946cc18ba6f0b2b3f04c7d7f308",
+    "jsonschema/installed_contracts.json": "122cf136578982fc31eb64058a4f6c53c5604d0f60075333f0d8f66125701824",
+    "postgresql/metadata.json": "453196e16125a30fef6de14a2d0c11d191a2fe55b234d378351f2a27641ac416",
+    "postgresql/schema.sql": "6a3e73baaea56c6b82905063aacc70a8c4e3f9ea4f817b2fd111dcdd2287584a",
+    "pydantic/models.py": "ee58a09f4586c7569859bfd063f2dbce3ffb1010e92fe13f8ae82ac7601ddfa0",
     "references.json": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
   },
-  "contract_digest": "e7000add899f2410545fcecfce284780101ecde63c854c3a17a128ffcb7f008e"
+  "contract_digest": "25817ad5f7b8430b17ec992f04ee4571f150dd505b841009a9e3aeac08af98f9"
 }

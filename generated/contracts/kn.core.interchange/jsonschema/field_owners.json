@@ -5,19 +5,28 @@
     "class_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.field_owners.class_id"
+        "fieldId": "interchange.field_owners.class_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "counterpart_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.field_owners.counterpart_id"
+        "fieldId": "interchange.field_owners.counterpart_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "field_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.field_owners.field_id"
+        "fieldId": "interchange.field_owners.field_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "owner": {
@@ -37,7 +46,10 @@
     "resource": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.field_owners.resource"
+        "fieldId": "interchange.field_owners.resource",
+        "key": {
+          "role": "native_id"
+        }
       }
     },
     "rights": {

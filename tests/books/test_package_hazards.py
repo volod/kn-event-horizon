@@ -9,10 +9,17 @@ import pytest
 
 from kn.books import importer, verification
 from kn.books.importer import import_book_package
-from tests.books.conftest import edit_json, refusal, with_reviewed_label, write_source
+from tests.books.conftest import (
+    edit_json,
+    refusal,
+    rewrite_member,
+    with_reviewed_label,
+    write_source,
+)
 
 type Record = dict[str, Any]
 ONTOLOGY = "ontology/ontology.json"
+SKOS = "ontology/book.ttl"
 SUMMARY = "review/summary.json"
 MANIFEST = "manifest.json"
 CRAFT = "space.audit.Spacecraft"
@@ -137,6 +144,46 @@ def test_a_manifest_without_a_field_the_import_reads_is_refused(
     del manifest[field]
     (package_dir / MANIFEST).write_text(json.dumps(manifest), encoding="utf-8")
     assert refusal(package_dir, source, tmp_path) == ("member_shape", MANIFEST)
+
+
+@pytest.mark.parametrize("at", ["1969-12-31T23:59:59Z", "2149-06-07T00:00:00Z"])
+def test_a_capture_time_that_no_evidence_key_can_hold_is_refused(
+    package_dir: Path, source: Path, tmp_path: Path, at: str
+) -> None:
+    manifest = json.loads((package_dir / MANIFEST).read_bytes())
+    manifest["captured_at"] = at
+    (package_dir / MANIFEST).write_text(json.dumps(manifest), encoding="utf-8")
+    assert refusal(package_dir, source, tmp_path) == ("member_shape", MANIFEST)
+
+
+def _long(record: Record, dataset: str, field: str) -> None:
+    record[dataset][0][field] = "x" * 66_000
+
+
+@pytest.mark.parametrize(
+    ("member", "dataset", "field"),
+    [
+        (ONTOLOGY, "proposals", "proposal_id"),
+        (ONTOLOGY, "concepts", "concept_id"),
+        ("ontology/mappings.json", "mappings", "mapping_id"),
+    ],
+)
+def test_a_row_id_that_no_proposal_key_can_hold_is_refused(
+    package_dir: Path, source: Path, tmp_path: Path, member: str, dataset: str, field: str
+) -> None:
+    edit_json(package_dir, member, lambda record: _long(record, dataset, field))
+    assert refusal(package_dir, source, tmp_path) == ("member_shape", member)
+
+
+def test_a_long_skos_concept_id_names_the_skos_member(
+    package_dir: Path, source: Path, tmp_path: Path
+) -> None:
+    concept = json.loads((package_dir / ONTOLOGY).read_bytes())["concepts"][0]["concept_id"]
+    text = (package_dir / SKOS).read_text(encoding="utf-8")
+    assert concept in text
+    changed = text.replace(concept, concept + "x" * 66_000)
+    rewrite_member(package_dir, SKOS, changed.encode("utf-8"))
+    assert refusal(package_dir, source, tmp_path) == ("member_shape", SKOS)
 
 
 def _node_without_label(record: Record) -> None:

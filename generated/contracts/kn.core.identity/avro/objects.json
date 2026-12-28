@@ -2,15 +2,26 @@
   "fields": [
     {
       "kn.extensions": {
-        "fieldId": "identity.objects.kn_id"
+        "fieldId": "identity.objects.kn_id",
+        "key": {
+          "role": "opaque_id"
+        }
       },
       "kn.fieldId": "identity.objects.kn_id",
       "name": "kn_id",
-      "type": "string"
+      "type": {
+        "name": "kn_id",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
-        "fieldId": "identity.objects.entity_class"
+        "fieldId": "identity.objects.entity_class",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "identity.objects.entity_class",
       "name": "entity_class",
@@ -41,11 +52,22 @@
           "targetFields": [
             "record_id"
           ]
+        },
+        "key": {
+          "kinds": [
+            "srcrecord"
+          ],
+          "role": "content_key"
         }
       },
       "kn.fieldId": "identity.objects.anchor_record_id",
       "name": "anchor_record_id",
-      "type": "string"
+      "type": {
+        "name": "srcrecord",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -58,11 +80,19 @@
           "targetFields": [
             "event_id"
           ]
+        },
+        "key": {
+          "role": "event_identity"
         }
       },
       "kn.fieldId": "identity.objects.mint_event",
       "name": "mint_event",
-      "type": "string"
+      "type": {
+        "name": "sha256",
+        "namespace": "kn.key",
+        "size": 32,
+        "type": "fixed"
+      }
     },
     {
       "default": null,
@@ -76,13 +106,16 @@
           "targetFields": [
             "kn_id"
           ]
+        },
+        "key": {
+          "role": "opaque_id"
         }
       },
       "kn.fieldId": "identity.objects.current_redirect",
       "name": "current_redirect",
       "type": [
         "null",
-        "string"
+        "kn.key.kn_id"
       ]
     },
     {
@@ -96,14 +129,17 @@
           "targetFields": [
             "event_id"
           ]
+        },
+        "key": {
+          "role": "event_identity"
         }
       },
       "kn.fieldId": "identity.objects.revision_event",
       "name": "revision_event",
-      "type": "string"
+      "type": "kn.key.sha256"
     }
   ],
-  "kn.contractDigest": "30574ce33df4be587e272e68d4644daa102e5df21ccc80bfc399980f2b2144d8",
+  "kn.contractDigest": "62962b0b9108dfe587beb68aa1c495d50f36516a9aa9c81eb2f701e2fbe15ae5",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

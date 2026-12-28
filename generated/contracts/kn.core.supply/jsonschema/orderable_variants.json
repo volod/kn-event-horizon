@@ -3,9 +3,13 @@
   "additionalProperties": false,
   "properties": {
     "fact_digest": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
-        "fieldId": "supply.orderable_variants.fact_digest"
+        "fieldId": "supply.orderable_variants.fact_digest",
+        "key": {
+          "role": "version_digest"
+        }
       }
     },
     "gtin": {
@@ -14,6 +18,9 @@
           "type": "string",
           "x-kn": {
             "fieldId": "variant.gtin",
+            "key": {
+              "role": "native_id"
+            },
             "updatePolicy": {
               "emptyValueHandling": "review",
               "freshnessSeconds": 0,
@@ -36,9 +43,13 @@
       ]
     },
     "kn_id": {
+      "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
       "type": "string",
       "x-kn": {
-        "fieldId": "supply.orderable_variants.kn_id"
+        "fieldId": "supply.orderable_variants.kn_id",
+        "key": {
+          "role": "opaque_id"
+        }
       }
     },
     "manufacturer_code": {
@@ -47,6 +58,9 @@
           "type": "string",
           "x-kn": {
             "fieldId": "variant.manufacturer_code",
+            "key": {
+              "role": "native_id"
+            },
             "updatePolicy": {
               "emptyValueHandling": "review",
               "freshnessSeconds": 0,
@@ -181,9 +195,14 @@
       ]
     },
     "part_kn_id": {
+      "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
       "type": "string",
       "x-kn": {
         "fieldId": "variant.part",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "projection"
+        },
         "updatePolicy": {
           "emptyValueHandling": "review",
           "freshnessSeconds": 0,

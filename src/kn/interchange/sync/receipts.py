@@ -6,12 +6,29 @@ from pathlib import Path
 from kn.evidence.lineage import instant
 from kn.evidence.ranking import Audience
 from kn.interchange.ledger.keys import operation_key, receipt_id
-from kn.interchange.ledger.model import Binding, Operation, Receipt
+from kn.interchange.ledger.model import Binding, LedgerRows, Operation, Receipt
 from kn.interchange.ledger.refs import binding_key, operation_identity
 from kn.interchange.sync.fold import fold
 from kn.interchange.sync.journal import exchange_journals
 
 _INVALID = "invalid exchange ledger; restore before appending"
+
+
+type FieldTarget = tuple[str, str, str]
+
+
+def latest_writes(rows: LedgerRows) -> dict[FieldTarget, Receipt]:
+    """The receipt of the last KN write of each field, by resource, counterpart key and field."""
+    return {
+        (item.resource, item.counterpart_key, item.field_id): item
+        for item in rows.receipts
+        if item.written is not None
+    }
+
+
+def receipt_reference(receipt: Receipt) -> str:
+    """The key of a receipt, from the operation that it names."""
+    return receipt_id(receipt, operation_key(receipt))
 
 
 def visible_receipts(data_dir: Path, kn_ids: Collection[str]) -> list[dict[str, object]]:

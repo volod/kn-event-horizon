@@ -26,6 +26,7 @@ from kn.identity.model import (
     Version,
 )
 from kn.identity.state import replay
+from tests.sample_keys import archive_id
 
 NOW = datetime(2026, 1, 1, tzinfo=UTC)
 A, B, C, D, E, F = (f"kn:019b76da-a800-7000-8000-{number:012d}" for number in range(1, 7))
@@ -87,8 +88,8 @@ def history() -> tuple[Event, ...]:
             content_digest=DIGEST,
             field_hashes=(FieldHash(field_id="organization.name", digest=DIGEST),),
             observed_at=NOW,
-            fetch_id="fetch:fixture",
-            archive_record_id="archive:fixture",
+            fetch_id=archive_id("fetch:fixture"),
+            archive_record_id=archive_id("archive:fixture"),
             code_digest=DIGEST,
         )
     )

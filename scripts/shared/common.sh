@@ -75,6 +75,11 @@ KN_DB_HOST_ADDRESS="127.0.0.1"
 # Non-standard, so that another PostgreSQL on the same host keeps 5432.
 KN_DB_HOST_PORT_DEFAULT=15432
 KN_DB_HOST_PORT_MAX=65535
+# CONNECTIONS_PER_WORKER of tests/worker_sizing.py, and connections for other clients.
+KN_DB_CONNECTIONS_PER_CPU=6
+KN_DB_CONNECTIONS_RESERVED=10
+KN_DB_MIN_CONNECTIONS=100
+KN_DB_MAX_CONNECTIONS=800
 
 # Print the loopback port that publishes the database; refuse a value that is not a TCP port.
 kn_db_host_port() {
@@ -86,6 +91,24 @@ kn_db_host_port() {
   fi
   echo "ERROR: KN_POSTGRES_HOST_PORT must be a port from 1 to $KN_DB_HOST_PORT_MAX, got '$port'" >&2
   return 1
+}
+
+# Print the connection limit of the server. Parallel test workers follow the CPUs, so the limit does too:
+# with PostgreSQL's default of 100 every computer would stop at 15 workers (tests/worker_sizing.py).
+# It reads the installed CPUs, not those of the calling process, so that the service keeps one setting.
+kn_db_max_connections() {
+  local limit="${KN_POSTGRES_MAX_CONNECTIONS:-}"
+  local cpus
+  if [ -z "$limit" ]; then
+    cpus="${1:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 1)}"
+    limit=$((cpus * KN_DB_CONNECTIONS_PER_CPU + KN_DB_CONNECTIONS_RESERVED))
+    [ "$limit" -ge "$KN_DB_MIN_CONNECTIONS" ] || limit="$KN_DB_MIN_CONNECTIONS"
+    [ "$limit" -le "$KN_DB_MAX_CONNECTIONS" ] || limit="$KN_DB_MAX_CONNECTIONS"
+  elif ! [[ "$limit" =~ ^[1-9][0-9]{1,3}$ ]]; then
+    echo "ERROR: KN_POSTGRES_MAX_CONNECTIONS must be a number from 10 to 9999, got '$limit'" >&2
+    return 1
+  fi
+  printf '%s\n' "$limit"
 }
 
 kn_db_volume_dir() {
@@ -121,18 +144,21 @@ kn_db_ensure_password() {
 kn_compose() {
   local uid
   local port
+  local connections
   uid="$(id -u)"
   if [ "$uid" = "0" ]; then
     echo "ERROR: run the local services as a regular user in the docker group, not root" >&2
     return 1
   fi
   port="$(kn_db_host_port)" || return 1
+  connections="$(kn_db_max_connections)" || return 1
   if ! docker compose version >/dev/null 2>&1; then
     echo "ERROR: Docker Engine with the Compose v2 plugin is required" >&2
     return 1
   fi
   KN_UID="$uid" KN_GID="$(id -g)" KN_POSTGRES_PASSWORD_FILE="$(kn_db_password_file)" \
-    KN_POSTGRES_HOST_PORT="$port" docker compose --file "$KN_COMPOSE_FILE" "$@"
+    KN_POSTGRES_HOST_PORT="$port" KN_POSTGRES_MAX_CONNECTIONS="$connections" \
+    docker compose --file "$KN_COMPOSE_FILE" "$@"
 }
 
 # Run psql as the superuser in database kn inside the running service container.
@@ -193,9 +219,17 @@ kn_db_running() {
   [ -n "$(kn_compose ps --status running --quiet "$KN_DB_SERVICE" 2>/dev/null)" ]
 }
 
+# kn_db_in_use: whether another client is connected, such as a test run that shares the database.
+kn_db_in_use() {
+  local clients
+  clients="$(kn_db_psql -At -c "SELECT count(*) FROM pg_stat_activity
+    WHERE backend_type = 'client backend' AND pid <> pg_backend_pid()" 2>/dev/null)" || return 1
+  [ "${clients:-0}" -gt 0 ]
+}
+
 # kn_with_test_database COMMAND...: run COMMAND against the test database. A database that is not
 # running is started for the run and stopped when it ends, also after a failure or an interrupt.
-# A database that was already running is left running.
+# A database that was already running, or that another run uses by then, is left running.
 kn_with_test_database() {
   local status=0
   if kn_db_running; then
@@ -212,6 +246,10 @@ kn_with_test_database() {
     status=1
   fi
   trap - INT TERM
+  if kn_db_in_use; then
+    echo "Another run uses the database, so it stays up; stop it later with make db-down."
+    return "$status"
+  fi
   kn_db_down >/dev/null 2>&1 || echo "WARNING: could not stop the database; run make db-down" >&2
   echo "Stopped the database that this run started."
   return "$status"

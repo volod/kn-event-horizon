@@ -1,16 +1,29 @@
 {
-  "contract_digest": "985487dad7a3ad5d4b9b5443f5341aeb4e4f6b9f0353f24f63adfc32d493a8e4",
+  "contract_digest": "8c778eafc06143af4158c78604bb47fc261c18c80bb31182eb490da84d479f3f",
   "contract_version": "1.0.0",
   "schema": "space",
   "tables": {
     "constellation": {
-      "checks": [],
+      "checks": [
+        {
+          "expression": "(octet_length(space.constellation.fact_digest) = 32) IS true",
+          "name": "ck_constellation_fact_digest_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.constellation.kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.constellation.kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_constellation_kn_id_key"
+        },
+        {
+          "expression": "space.constellation.parent_program_kn_id IS NULL OR (get_byte(uuid_send(space.constellation.parent_program_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.constellation.parent_program_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_constellation_parent_program_kn_id_key"
+        }
+      ],
       "columns": [
         {
           "comment": "KN ID of the object",
           "name": "kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "native_system_id",
@@ -46,7 +59,7 @@
           "comment": "parent_program_kn_id",
           "name": "parent_program_kn_id",
           "nullable": true,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "planned_count",
@@ -76,7 +89,7 @@
           "comment": "SHA-256 of selected fact versions",
           "name": "fact_digest",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         }
       ],
       "comment": "Constellation or fleet; planned, authorized and observed counts stay separate.",
@@ -85,7 +98,8 @@
       "partition_by": null,
       "primary_key": [
         "kn_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "contract_award": {
       "checks": [
@@ -98,8 +112,24 @@
           "name": "ck_contract_award_binding_status_enum"
         },
         {
+          "expression": "space.contract_award.counterparty_kn_id IS NULL OR (get_byte(uuid_send(space.contract_award.counterparty_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.contract_award.counterparty_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_contract_award_counterparty_kn_id_key"
+        },
+        {
+          "expression": "(octet_length(space.contract_award.fact_digest) = 32) IS true",
+          "name": "ck_contract_award_fact_digest_key"
+        },
+        {
           "expression": "space.contract_award.financial_basis IN ('credit_facility', 'contract_value', 'list_price', 'subsidy', 'unknown')",
           "name": "ck_contract_award_financial_basis_enum"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.contract_award.kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.contract_award.kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_contract_award_kn_id_key"
+        },
+        {
+          "expression": "space.contract_award.party_kn_id IS NULL OR (get_byte(uuid_send(space.contract_award.party_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.contract_award.party_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_contract_award_party_kn_id_key"
         }
       ],
       "columns": [
@@ -107,7 +137,7 @@
           "comment": "KN ID of the object",
           "name": "kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "title",
@@ -119,13 +149,13 @@
           "comment": "party_kn_id",
           "name": "party_kn_id",
           "nullable": true,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "counterparty_kn_id",
           "name": "counterparty_kn_id",
           "nullable": true,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "stated_value",
@@ -179,7 +209,7 @@
           "comment": "SHA-256 of selected fact versions",
           "name": "fact_digest",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         }
       ],
       "comment": "Award, MoU or LoI; binding status stays explicit.",
@@ -188,7 +218,8 @@
       "partition_by": null,
       "primary_key": [
         "kn_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "coverage_observation": {
       "checks": [
@@ -201,8 +232,16 @@
           "name": "ck_coverage_observation_availability_status_enum"
         },
         {
+          "expression": "space.coverage_observation.claim_id IS NULL OR (get_byte(uuid_send(space.coverage_observation.claim_id), 8) & 192 = 128 AND get_byte(uuid_send(space.coverage_observation.claim_id), 6) >> 4 = 8 AND (get_byte(uuid_send(space.coverage_observation.claim_id), 0) << 4) | (get_byte(uuid_send(space.coverage_observation.claim_id), 1) >> 4) IN (529)) IS true",
+          "name": "ck_coverage_observation_claim_id_key"
+        },
+        {
           "expression": "space.coverage_observation.coverage_kind IN ('provider_declared_geometric', 'provider_declared_commercial', 'regulatory_authorization', 'derived_model', 'unknown')",
           "name": "ck_coverage_observation_coverage_kind_enum"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.coverage_observation.evidence_id), 8) & 192 = 128 AND get_byte(uuid_send(space.coverage_observation.evidence_id), 6) >> 4 = 8 AND (get_byte(uuid_send(space.coverage_observation.evidence_id), 0) << 4) | (get_byte(uuid_send(space.coverage_observation.evidence_id), 1) >> 4) IN (528)) IS true",
+          "name": "ck_coverage_observation_evidence_id_key"
         },
         {
           "expression": "ST_IsValid(space.coverage_observation.geometry)",
@@ -211,6 +250,18 @@
         {
           "expression": "space.coverage_observation.missing_reason IN ('source_empty', 'not_found', 'not_disclosed', 'requires_vendor_quote', 'cannot_verify', 'not_applicable', 'stale_elements', 'login', 'country_not_offered', 'no_advertised_value', 'source_blocked')",
           "name": "ck_coverage_observation_missing_reason_enum"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.coverage_observation.observation_id), 8) & 192 = 128 AND get_byte(uuid_send(space.coverage_observation.observation_id), 6) >> 4 = 8 AND (get_byte(uuid_send(space.coverage_observation.observation_id), 0) << 4) | (get_byte(uuid_send(space.coverage_observation.observation_id), 1) >> 4) IN (614)) IS true",
+          "name": "ck_coverage_observation_observation_id_key"
+        },
+        {
+          "expression": "(octet_length(space.coverage_observation.source_version_id) = 32) IS true",
+          "name": "ck_coverage_observation_source_version_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.coverage_observation.subject_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.coverage_observation.subject_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_coverage_observation_subject_kn_id_key"
         }
       ],
       "columns": [
@@ -218,13 +269,13 @@
           "comment": "observation_id",
           "name": "observation_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "subject_kn_id",
           "name": "subject_kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "geometry",
@@ -278,7 +329,7 @@
           "comment": "Opening claim; engines check the KN claim key",
           "name": "claim_id",
           "nullable": true,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Unknown is never stored as zero",
@@ -296,13 +347,13 @@
           "comment": "source_version_id",
           "name": "source_version_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "evidence_id",
           "name": "evidence_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "assertion_type",
@@ -329,7 +380,8 @@
       "partition_by": null,
       "primary_key": [
         "observation_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "delivery_path_segment": {
       "checks": [
@@ -338,12 +390,28 @@
           "name": "ck_delivery_path_segment_assertion_type_enum"
         },
         {
+          "expression": "space.delivery_path_segment.claim_id IS NULL OR (get_byte(uuid_send(space.delivery_path_segment.claim_id), 8) & 192 = 128 AND get_byte(uuid_send(space.delivery_path_segment.claim_id), 6) >> 4 = 8 AND (get_byte(uuid_send(space.delivery_path_segment.claim_id), 0) << 4) | (get_byte(uuid_send(space.delivery_path_segment.claim_id), 1) >> 4) IN (529)) IS true",
+          "name": "ck_delivery_path_segment_claim_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.delivery_path_segment.evidence_id), 8) & 192 = 128 AND get_byte(uuid_send(space.delivery_path_segment.evidence_id), 6) >> 4 = 8 AND (get_byte(uuid_send(space.delivery_path_segment.evidence_id), 0) << 4) | (get_byte(uuid_send(space.delivery_path_segment.evidence_id), 1) >> 4) IN (528)) IS true",
+          "name": "ck_delivery_path_segment_evidence_id_key"
+        },
+        {
           "expression": "space.delivery_path_segment.from_role IN ('device', 'access_link', 'satellite_payload', 'onboard_store', 'inter_satellite_link', 'gateway', 'network', 'destination')",
           "name": "ck_delivery_path_segment_from_role_enum"
         },
         {
           "expression": "space.delivery_path_segment.missing_reason IN ('source_empty', 'not_found', 'not_disclosed', 'requires_vendor_quote', 'cannot_verify', 'not_applicable', 'stale_elements', 'login', 'country_not_offered', 'no_advertised_value', 'source_blocked')",
           "name": "ck_delivery_path_segment_missing_reason_enum"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.delivery_path_segment.segment_id), 8) & 192 = 128 AND get_byte(uuid_send(space.delivery_path_segment.segment_id), 6) >> 4 = 8 AND (get_byte(uuid_send(space.delivery_path_segment.segment_id), 0) << 4) | (get_byte(uuid_send(space.delivery_path_segment.segment_id), 1) >> 4) IN (615)) IS true",
+          "name": "ck_delivery_path_segment_segment_id_key"
+        },
+        {
+          "expression": "(octet_length(space.delivery_path_segment.source_version_id) = 32) IS true",
+          "name": "ck_delivery_path_segment_source_version_id_key"
         },
         {
           "expression": "space.delivery_path_segment.to_role IN ('device', 'access_link', 'satellite_payload', 'onboard_store', 'inter_satellite_link', 'gateway', 'network', 'destination')",
@@ -355,7 +423,7 @@
           "comment": "segment_id",
           "name": "segment_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "path_id",
@@ -415,7 +483,7 @@
           "comment": "Opening claim; engines check the KN claim key",
           "name": "claim_id",
           "nullable": true,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Unknown is never stored as zero",
@@ -433,13 +501,13 @@
           "comment": "source_version_id",
           "name": "source_version_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "evidence_id",
           "name": "evidence_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "assertion_type",
@@ -476,13 +544,26 @@
       "partition_by": null,
       "primary_key": [
         "segment_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "facility": {
       "checks": [
         {
+          "expression": "(octet_length(space.facility.fact_digest) = 32) IS true",
+          "name": "ck_facility_fact_digest_key"
+        },
+        {
           "expression": "ST_IsValid(space.facility.geometry)",
           "name": "ck_facility_geometry_geometry"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.facility.kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.facility.kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_facility_kn_id_key"
+        },
+        {
+          "expression": "space.facility.organization_kn_id IS NULL OR (get_byte(uuid_send(space.facility.organization_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.facility.organization_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_facility_organization_kn_id_key"
         }
       ],
       "columns": [
@@ -490,7 +571,7 @@
           "comment": "KN ID of the object",
           "name": "kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "facility_class",
@@ -502,7 +583,7 @@
           "comment": "organization_kn_id",
           "name": "organization_kn_id",
           "nullable": true,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "country",
@@ -544,7 +625,7 @@
           "comment": "SHA-256 of selected fact versions",
           "name": "fact_digest",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         }
       ],
       "comment": "Spaceport, pad, teleport, ground station or AIT facility.",
@@ -553,7 +634,8 @@
       "partition_by": null,
       "primary_key": [
         "kn_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "launch_event": {
       "checks": [
@@ -562,12 +644,32 @@
           "name": "ck_launch_event_actual_pair_presence"
         },
         {
+          "expression": "(octet_length(space.launch_event.fact_digest) = 32) IS true",
+          "name": "ck_launch_event_fact_digest_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.launch_event.kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.launch_event.kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_launch_event_kn_id_key"
+        },
+        {
+          "expression": "space.launch_event.provider_kn_id IS NULL OR (get_byte(uuid_send(space.launch_event.provider_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.launch_event.provider_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_launch_event_provider_kn_id_key"
+        },
+        {
           "expression": "space.launch_event.result IN ('success', 'failure', 'partial', 'unknown')",
           "name": "ck_launch_event_result_enum"
         },
         {
           "expression": "num_nonnulls(space.launch_event.scheduled_time, space.launch_event.scheduled_precision) IN (0, 2)",
           "name": "ck_launch_event_scheduled_pair_presence"
+        },
+        {
+          "expression": "space.launch_event.site_kn_id IS NULL OR (get_byte(uuid_send(space.launch_event.site_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.launch_event.site_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_launch_event_site_kn_id_key"
+        },
+        {
+          "expression": "space.launch_event.vehicle_kn_id IS NULL OR (get_byte(uuid_send(space.launch_event.vehicle_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.launch_event.vehicle_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_launch_event_vehicle_kn_id_key"
         }
       ],
       "columns": [
@@ -575,7 +677,7 @@
           "comment": "KN ID of the object",
           "name": "kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "native_event_id",
@@ -587,19 +689,19 @@
           "comment": "vehicle_kn_id",
           "name": "vehicle_kn_id",
           "nullable": true,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "provider_kn_id",
           "name": "provider_kn_id",
           "nullable": true,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "site_kn_id",
           "name": "site_kn_id",
           "nullable": true,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "scheduled_time",
@@ -653,7 +755,7 @@
           "comment": "SHA-256 of selected fact versions",
           "name": "fact_digest",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         }
       ],
       "comment": "Launch event with planned and actual times in separate fields.",
@@ -662,7 +764,8 @@
       "partition_by": null,
       "primary_key": [
         "kn_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "launch_payload": {
       "checks": [
@@ -671,12 +774,36 @@
           "name": "ck_launch_payload_assertion_type_enum"
         },
         {
+          "expression": "space.launch_payload.claim_id IS NULL OR (get_byte(uuid_send(space.launch_payload.claim_id), 8) & 192 = 128 AND get_byte(uuid_send(space.launch_payload.claim_id), 6) >> 4 = 8 AND (get_byte(uuid_send(space.launch_payload.claim_id), 0) << 4) | (get_byte(uuid_send(space.launch_payload.claim_id), 1) >> 4) IN (529)) IS true",
+          "name": "ck_launch_payload_claim_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.launch_payload.event_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.launch_payload.event_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_launch_payload_event_kn_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.launch_payload.evidence_id), 8) & 192 = 128 AND get_byte(uuid_send(space.launch_payload.evidence_id), 6) >> 4 = 8 AND (get_byte(uuid_send(space.launch_payload.evidence_id), 0) << 4) | (get_byte(uuid_send(space.launch_payload.evidence_id), 1) >> 4) IN (528)) IS true",
+          "name": "ck_launch_payload_evidence_id_key"
+        },
+        {
           "expression": "space.launch_payload.missing_reason IN ('source_empty', 'not_found', 'not_disclosed', 'requires_vendor_quote', 'cannot_verify', 'not_applicable', 'stale_elements', 'login', 'country_not_offered', 'no_advertised_value', 'source_blocked')",
           "name": "ck_launch_payload_missing_reason_enum"
         },
         {
+          "expression": "(get_byte(uuid_send(space.launch_payload.payload_id), 8) & 192 = 128 AND get_byte(uuid_send(space.launch_payload.payload_id), 6) >> 4 = 8 AND (get_byte(uuid_send(space.launch_payload.payload_id), 0) << 4) | (get_byte(uuid_send(space.launch_payload.payload_id), 1) >> 4) IN (609)) IS true",
+          "name": "ck_launch_payload_payload_id_key"
+        },
+        {
           "expression": "num_nonnulls(space.launch_payload.spacecraft_kn_id, space.launch_payload.manifest_entry) = 1",
           "name": "ck_launch_payload_payload_identity_presence"
+        },
+        {
+          "expression": "(octet_length(space.launch_payload.source_version_id) = 32) IS true",
+          "name": "ck_launch_payload_source_version_id_key"
+        },
+        {
+          "expression": "space.launch_payload.spacecraft_kn_id IS NULL OR (get_byte(uuid_send(space.launch_payload.spacecraft_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.launch_payload.spacecraft_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_launch_payload_spacecraft_kn_id_key"
         }
       ],
       "columns": [
@@ -684,19 +811,19 @@
           "comment": "payload_id",
           "name": "payload_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "event_kn_id",
           "name": "event_kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "spacecraft_kn_id",
           "name": "spacecraft_kn_id",
           "nullable": true,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "manifest_entry",
@@ -714,7 +841,7 @@
           "comment": "Opening claim; engines check the KN claim key",
           "name": "claim_id",
           "nullable": true,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Unknown is never stored as zero",
@@ -732,13 +859,13 @@
           "comment": "source_version_id",
           "name": "source_version_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "evidence_id",
           "name": "evidence_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "assertion_type",
@@ -765,7 +892,8 @@
       "partition_by": null,
       "primary_key": [
         "payload_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "launch_performance": {
       "checks": [
@@ -774,12 +902,32 @@
           "name": "ck_launch_performance_assertion_type_enum"
         },
         {
+          "expression": "space.launch_performance.claim_id IS NULL OR (get_byte(uuid_send(space.launch_performance.claim_id), 8) & 192 = 128 AND get_byte(uuid_send(space.launch_performance.claim_id), 6) >> 4 = 8 AND (get_byte(uuid_send(space.launch_performance.claim_id), 0) << 4) | (get_byte(uuid_send(space.launch_performance.claim_id), 1) >> 4) IN (529)) IS true",
+          "name": "ck_launch_performance_claim_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.launch_performance.evidence_id), 8) & 192 = 128 AND get_byte(uuid_send(space.launch_performance.evidence_id), 6) >> 4 = 8 AND (get_byte(uuid_send(space.launch_performance.evidence_id), 0) << 4) | (get_byte(uuid_send(space.launch_performance.evidence_id), 1) >> 4) IN (528)) IS true",
+          "name": "ck_launch_performance_evidence_id_key"
+        },
+        {
           "expression": "space.launch_performance.missing_reason IN ('source_empty', 'not_found', 'not_disclosed', 'requires_vendor_quote', 'cannot_verify', 'not_applicable', 'stale_elements', 'login', 'country_not_offered', 'no_advertised_value', 'source_blocked')",
           "name": "ck_launch_performance_missing_reason_enum"
         },
         {
+          "expression": "(get_byte(uuid_send(space.launch_performance.observation_id), 8) & 192 = 128 AND get_byte(uuid_send(space.launch_performance.observation_id), 6) >> 4 = 8 AND (get_byte(uuid_send(space.launch_performance.observation_id), 0) << 4) | (get_byte(uuid_send(space.launch_performance.observation_id), 1) >> 4) IN (608)) IS true",
+          "name": "ck_launch_performance_observation_id_key"
+        },
+        {
           "expression": "space.launch_performance.qualifier IN ('exact', 'approx', 'upper_bound', 'lower_bound', 'range', 'min', 'typical', 'max', 'nominal', 'unknown')",
           "name": "ck_launch_performance_qualifier_enum"
+        },
+        {
+          "expression": "(octet_length(space.launch_performance.source_version_id) = 32) IS true",
+          "name": "ck_launch_performance_source_version_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.launch_performance.vehicle_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.launch_performance.vehicle_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_launch_performance_vehicle_kn_id_key"
         }
       ],
       "columns": [
@@ -787,13 +935,13 @@
           "comment": "observation_id",
           "name": "observation_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "vehicle_kn_id",
           "name": "vehicle_kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "target_orbit_class",
@@ -865,7 +1013,7 @@
           "comment": "Opening claim; engines check the KN claim key",
           "name": "claim_id",
           "nullable": true,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Unknown is never stored as zero",
@@ -883,13 +1031,13 @@
           "comment": "source_version_id",
           "name": "source_version_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "evidence_id",
           "name": "evidence_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "assertion_type",
@@ -928,13 +1076,30 @@
       "partition_by": null,
       "primary_key": [
         "observation_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "launch_vehicle": {
       "checks": [
         {
+          "expression": "(octet_length(space.launch_vehicle.fact_digest) = 32) IS true",
+          "name": "ck_launch_vehicle_fact_digest_key"
+        },
+        {
           "expression": "space.launch_vehicle.first_launch ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'",
           "name": "ck_launch_vehicle_first_launch_precision"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.launch_vehicle.kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.launch_vehicle.kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_launch_vehicle_kn_id_key"
+        },
+        {
+          "expression": "space.launch_vehicle.manufacturer_kn_id IS NULL OR (get_byte(uuid_send(space.launch_vehicle.manufacturer_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.launch_vehicle.manufacturer_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_launch_vehicle_manufacturer_kn_id_key"
+        },
+        {
+          "expression": "space.launch_vehicle.provider_kn_id IS NULL OR (get_byte(uuid_send(space.launch_vehicle.provider_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.launch_vehicle.provider_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_launch_vehicle_provider_kn_id_key"
         }
       ],
       "columns": [
@@ -942,7 +1107,7 @@
           "comment": "KN ID of the object",
           "name": "kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "family",
@@ -960,13 +1125,13 @@
           "comment": "manufacturer_kn_id",
           "name": "manufacturer_kn_id",
           "nullable": true,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "provider_kn_id",
           "name": "provider_kn_id",
           "nullable": true,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "status",
@@ -1032,7 +1197,7 @@
           "comment": "SHA-256 of selected fact versions",
           "name": "fact_digest",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         }
       ],
       "comment": "Launch vehicle family or configuration.",
@@ -1041,7 +1206,8 @@
       "partition_by": null,
       "primary_key": [
         "kn_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "maturity_assessment": {
       "checks": [
@@ -1054,16 +1220,36 @@
           "name": "ck_maturity_assessment_assessed_on_precision"
         },
         {
+          "expression": "(get_byte(uuid_send(space.maturity_assessment.assessment_id), 8) & 192 = 128 AND get_byte(uuid_send(space.maturity_assessment.assessment_id), 6) >> 4 = 8 AND (get_byte(uuid_send(space.maturity_assessment.assessment_id), 0) << 4) | (get_byte(uuid_send(space.maturity_assessment.assessment_id), 1) >> 4) IN (616)) IS true",
+          "name": "ck_maturity_assessment_assessment_id_key"
+        },
+        {
           "expression": "space.maturity_assessment.basis IN ('current', 'historical_peak')",
           "name": "ck_maturity_assessment_basis_enum"
+        },
+        {
+          "expression": "space.maturity_assessment.claim_id IS NULL OR (get_byte(uuid_send(space.maturity_assessment.claim_id), 8) & 192 = 128 AND get_byte(uuid_send(space.maturity_assessment.claim_id), 6) >> 4 = 8 AND (get_byte(uuid_send(space.maturity_assessment.claim_id), 0) << 4) | (get_byte(uuid_send(space.maturity_assessment.claim_id), 1) >> 4) IN (529)) IS true",
+          "name": "ck_maturity_assessment_claim_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.maturity_assessment.evidence_id), 8) & 192 = 128 AND get_byte(uuid_send(space.maturity_assessment.evidence_id), 6) >> 4 = 8 AND (get_byte(uuid_send(space.maturity_assessment.evidence_id), 0) << 4) | (get_byte(uuid_send(space.maturity_assessment.evidence_id), 1) >> 4) IN (528)) IS true",
+          "name": "ck_maturity_assessment_evidence_id_key"
         },
         {
           "expression": "space.maturity_assessment.missing_reason IN ('source_empty', 'not_found', 'not_disclosed', 'requires_vendor_quote', 'cannot_verify', 'not_applicable', 'stale_elements', 'login', 'country_not_offered', 'no_advertised_value', 'source_blocked')",
           "name": "ck_maturity_assessment_missing_reason_enum"
         },
         {
+          "expression": "(octet_length(space.maturity_assessment.source_version_id) = 32) IS true",
+          "name": "ck_maturity_assessment_source_version_id_key"
+        },
+        {
           "expression": "space.maturity_assessment.stage IN ('simulation', 'bench', 'field', 'orbital_demonstration', 'repeat_operation')",
           "name": "ck_maturity_assessment_stage_enum"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.maturity_assessment.subject_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.maturity_assessment.subject_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_maturity_assessment_subject_kn_id_key"
         }
       ],
       "columns": [
@@ -1071,13 +1257,13 @@
           "comment": "assessment_id",
           "name": "assessment_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "subject_kn_id",
           "name": "subject_kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "configuration",
@@ -1107,7 +1293,7 @@
           "comment": "Opening claim; engines check the KN claim key",
           "name": "claim_id",
           "nullable": true,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Unknown is never stored as zero",
@@ -1125,13 +1311,13 @@
           "comment": "source_version_id",
           "name": "source_version_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "evidence_id",
           "name": "evidence_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "assertion_type",
@@ -1170,7 +1356,8 @@
       "partition_by": null,
       "primary_key": [
         "assessment_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "orbital_element_set": {
       "checks": [
@@ -1179,8 +1366,28 @@
           "name": "ck_orbital_element_set_assertion_type_enum"
         },
         {
+          "expression": "space.orbital_element_set.claim_id IS NULL OR (get_byte(uuid_send(space.orbital_element_set.claim_id), 8) & 192 = 128 AND get_byte(uuid_send(space.orbital_element_set.claim_id), 6) >> 4 = 8 AND (get_byte(uuid_send(space.orbital_element_set.claim_id), 0) << 4) | (get_byte(uuid_send(space.orbital_element_set.claim_id), 1) >> 4) IN (529)) IS true",
+          "name": "ck_orbital_element_set_claim_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.orbital_element_set.element_set_id), 8) & 192 = 128 AND get_byte(uuid_send(space.orbital_element_set.element_set_id), 6) >> 4 = 8 AND (get_byte(uuid_send(space.orbital_element_set.element_set_id), 0) << 4) | (get_byte(uuid_send(space.orbital_element_set.element_set_id), 1) >> 4) IN (611)) IS true",
+          "name": "ck_orbital_element_set_element_set_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.orbital_element_set.evidence_id), 8) & 192 = 128 AND get_byte(uuid_send(space.orbital_element_set.evidence_id), 6) >> 4 = 8 AND (get_byte(uuid_send(space.orbital_element_set.evidence_id), 0) << 4) | (get_byte(uuid_send(space.orbital_element_set.evidence_id), 1) >> 4) IN (528)) IS true",
+          "name": "ck_orbital_element_set_evidence_id_key"
+        },
+        {
           "expression": "space.orbital_element_set.missing_reason IN ('source_empty', 'not_found', 'not_disclosed', 'requires_vendor_quote', 'cannot_verify', 'not_applicable', 'stale_elements', 'login', 'country_not_offered', 'no_advertised_value', 'source_blocked')",
           "name": "ck_orbital_element_set_missing_reason_enum"
+        },
+        {
+          "expression": "(octet_length(space.orbital_element_set.source_version_id) = 32) IS true",
+          "name": "ck_orbital_element_set_source_version_id_key"
+        },
+        {
+          "expression": "space.orbital_element_set.spacecraft_kn_id IS NULL OR (get_byte(uuid_send(space.orbital_element_set.spacecraft_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.orbital_element_set.spacecraft_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_orbital_element_set_spacecraft_kn_id_key"
         }
       ],
       "columns": [
@@ -1188,7 +1395,7 @@
           "comment": "element_set_id",
           "name": "element_set_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "catalog_id",
@@ -1200,7 +1407,7 @@
           "comment": "spacecraft_kn_id",
           "name": "spacecraft_kn_id",
           "nullable": true,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "epoch",
@@ -1272,7 +1479,7 @@
           "comment": "Opening claim; engines check the KN claim key",
           "name": "claim_id",
           "nullable": true,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Unknown is never stored as zero",
@@ -1290,13 +1497,13 @@
           "comment": "source_version_id",
           "name": "source_version_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "evidence_id",
           "name": "evidence_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "assertion_type",
@@ -1334,7 +1541,8 @@
       "partition_by": null,
       "primary_key": [
         "element_set_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "orbital_shell": {
       "checks": [
@@ -1347,8 +1555,28 @@
           "name": "ck_orbital_shell_basis_enum"
         },
         {
+          "expression": "space.orbital_shell.claim_id IS NULL OR (get_byte(uuid_send(space.orbital_shell.claim_id), 8) & 192 = 128 AND get_byte(uuid_send(space.orbital_shell.claim_id), 6) >> 4 = 8 AND (get_byte(uuid_send(space.orbital_shell.claim_id), 0) << 4) | (get_byte(uuid_send(space.orbital_shell.claim_id), 1) >> 4) IN (529)) IS true",
+          "name": "ck_orbital_shell_claim_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.orbital_shell.constellation_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.orbital_shell.constellation_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_orbital_shell_constellation_kn_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.orbital_shell.evidence_id), 8) & 192 = 128 AND get_byte(uuid_send(space.orbital_shell.evidence_id), 6) >> 4 = 8 AND (get_byte(uuid_send(space.orbital_shell.evidence_id), 0) << 4) | (get_byte(uuid_send(space.orbital_shell.evidence_id), 1) >> 4) IN (528)) IS true",
+          "name": "ck_orbital_shell_evidence_id_key"
+        },
+        {
           "expression": "space.orbital_shell.missing_reason IN ('source_empty', 'not_found', 'not_disclosed', 'requires_vendor_quote', 'cannot_verify', 'not_applicable', 'stale_elements', 'login', 'country_not_offered', 'no_advertised_value', 'source_blocked')",
           "name": "ck_orbital_shell_missing_reason_enum"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.orbital_shell.shell_id), 8) & 192 = 128 AND get_byte(uuid_send(space.orbital_shell.shell_id), 6) >> 4 = 8 AND (get_byte(uuid_send(space.orbital_shell.shell_id), 0) << 4) | (get_byte(uuid_send(space.orbital_shell.shell_id), 1) >> 4) IN (610)) IS true",
+          "name": "ck_orbital_shell_shell_id_key"
+        },
+        {
+          "expression": "(octet_length(space.orbital_shell.source_version_id) = 32) IS true",
+          "name": "ck_orbital_shell_source_version_id_key"
         }
       ],
       "columns": [
@@ -1356,13 +1584,13 @@
           "comment": "shell_id",
           "name": "shell_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "constellation_kn_id",
           "name": "constellation_kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "native_shell_id",
@@ -1416,7 +1644,7 @@
           "comment": "Opening claim; engines check the KN claim key",
           "name": "claim_id",
           "nullable": true,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Unknown is never stored as zero",
@@ -1434,13 +1662,13 @@
           "comment": "source_version_id",
           "name": "source_version_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "evidence_id",
           "name": "evidence_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "assertion_type",
@@ -1467,16 +1695,26 @@
       "partition_by": null,
       "primary_key": [
         "shell_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "organization": {
-      "checks": [],
+      "checks": [
+        {
+          "expression": "(octet_length(space.organization.fact_digest) = 32) IS true",
+          "name": "ck_organization_fact_digest_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.organization.kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.organization.kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_organization_kn_id_key"
+        }
+      ],
       "columns": [
         {
           "comment": "KN ID of the object",
           "name": "kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "legal_name",
@@ -1524,7 +1762,7 @@
           "comment": "SHA-256 of selected fact versions",
           "name": "fact_digest",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         }
       ],
       "comment": "Canonical space organization; SATCOM organizations stay a source snapshot.",
@@ -1533,16 +1771,26 @@
       "partition_by": null,
       "primary_key": [
         "kn_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "organization_alias": {
-      "checks": [],
+      "checks": [
+        {
+          "expression": "(octet_length(space.organization_alias.fact_digest) = 32) IS true",
+          "name": "ck_organization_alias_fact_digest_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.organization_alias.kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.organization_alias.kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_organization_alias_kn_id_key"
+        }
+      ],
       "columns": [
         {
           "comment": "kn_id",
           "name": "kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "alias",
@@ -1560,7 +1808,7 @@
           "comment": "SHA-256 of selected fact versions",
           "name": "fact_digest",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         }
       ],
       "comment": "Organization aliases accumulate; they never mint a second organization.",
@@ -1570,16 +1818,26 @@
       "primary_key": [
         "kn_id",
         "alias"
-      ]
+      ],
+      "unique_keys": []
     },
     "organization_role": {
-      "checks": [],
+      "checks": [
+        {
+          "expression": "(octet_length(space.organization_role.fact_digest) = 32) IS true",
+          "name": "ck_organization_role_fact_digest_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.organization_role.kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.organization_role.kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_organization_role_kn_id_key"
+        }
+      ],
       "columns": [
         {
           "comment": "kn_id",
           "name": "kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "role",
@@ -1597,7 +1855,7 @@
           "comment": "SHA-256 of selected fact versions",
           "name": "fact_digest",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         }
       ],
       "comment": "Actor roles of a space organization.",
@@ -1607,16 +1865,26 @@
       "primary_key": [
         "kn_id",
         "role"
-      ]
+      ],
+      "unique_keys": []
     },
     "program": {
-      "checks": [],
+      "checks": [
+        {
+          "expression": "(octet_length(space.program.fact_digest) = 32) IS true",
+          "name": "ck_program_fact_digest_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.program.kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.program.kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_program_kn_id_key"
+        }
+      ],
       "columns": [
         {
           "comment": "KN ID of the object",
           "name": "kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "native_program_id",
@@ -1646,7 +1914,7 @@
           "comment": "SHA-256 of selected fact versions",
           "name": "fact_digest",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         }
       ],
       "comment": "Program identity, distinct from constellation and service.",
@@ -1655,10 +1923,23 @@
       "partition_by": null,
       "primary_key": [
         "kn_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "regulatory_record": {
       "checks": [
+        {
+          "expression": "(octet_length(space.regulatory_record.fact_digest) = 32) IS true",
+          "name": "ck_regulatory_record_fact_digest_key"
+        },
+        {
+          "expression": "space.regulatory_record.holder_kn_id IS NULL OR (get_byte(uuid_send(space.regulatory_record.holder_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.regulatory_record.holder_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_regulatory_record_holder_kn_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.regulatory_record.kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.regulatory_record.kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_regulatory_record_kn_id_key"
+        },
         {
           "expression": "space.regulatory_record.recorded_on ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'",
           "name": "ck_regulatory_record_recorded_on_precision"
@@ -1669,7 +1950,7 @@
           "comment": "KN ID of the object",
           "name": "kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "administration",
@@ -1687,7 +1968,7 @@
           "comment": "holder_kn_id",
           "name": "holder_kn_id",
           "nullable": true,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "network",
@@ -1729,7 +2010,7 @@
           "comment": "SHA-256 of selected fact versions",
           "name": "fact_digest",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         }
       ],
       "comment": "Filing or licence; never a deployed capability.",
@@ -1738,22 +2019,36 @@
       "partition_by": null,
       "primary_key": [
         "kn_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "service": {
-      "checks": [],
+      "checks": [
+        {
+          "expression": "(octet_length(space.service.fact_digest) = 32) IS true",
+          "name": "ck_service_fact_digest_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.service.kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.service.kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_service_kn_id_key"
+        },
+        {
+          "expression": "space.service.provider_kn_id IS NULL OR (get_byte(uuid_send(space.service.provider_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.service.provider_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_service_provider_kn_id_key"
+        }
+      ],
       "columns": [
         {
           "comment": "KN ID of the object",
           "name": "kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "provider_kn_id",
           "name": "provider_kn_id",
           "nullable": true,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "service_type",
@@ -1801,7 +2096,7 @@
           "comment": "SHA-256 of selected fact versions",
           "name": "fact_digest",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         }
       ],
       "comment": "Named service offer, distinct from constellation and program.",
@@ -1810,7 +2105,8 @@
       "partition_by": null,
       "primary_key": [
         "kn_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "service_metric": {
       "checks": [
@@ -1819,12 +2115,32 @@
           "name": "ck_service_metric_assertion_type_enum"
         },
         {
+          "expression": "space.service_metric.claim_id IS NULL OR (get_byte(uuid_send(space.service_metric.claim_id), 8) & 192 = 128 AND get_byte(uuid_send(space.service_metric.claim_id), 6) >> 4 = 8 AND (get_byte(uuid_send(space.service_metric.claim_id), 0) << 4) | (get_byte(uuid_send(space.service_metric.claim_id), 1) >> 4) IN (529)) IS true",
+          "name": "ck_service_metric_claim_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.service_metric.evidence_id), 8) & 192 = 128 AND get_byte(uuid_send(space.service_metric.evidence_id), 6) >> 4 = 8 AND (get_byte(uuid_send(space.service_metric.evidence_id), 0) << 4) | (get_byte(uuid_send(space.service_metric.evidence_id), 1) >> 4) IN (528)) IS true",
+          "name": "ck_service_metric_evidence_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.service_metric.metric_id), 8) & 192 = 128 AND get_byte(uuid_send(space.service_metric.metric_id), 6) >> 4 = 8 AND (get_byte(uuid_send(space.service_metric.metric_id), 0) << 4) | (get_byte(uuid_send(space.service_metric.metric_id), 1) >> 4) IN (613)) IS true",
+          "name": "ck_service_metric_metric_id_key"
+        },
+        {
           "expression": "space.service_metric.missing_reason IN ('source_empty', 'not_found', 'not_disclosed', 'requires_vendor_quote', 'cannot_verify', 'not_applicable', 'stale_elements', 'login', 'country_not_offered', 'no_advertised_value', 'source_blocked')",
           "name": "ck_service_metric_missing_reason_enum"
         },
         {
           "expression": "space.service_metric.qualifier IN ('exact', 'approx', 'upper_bound', 'lower_bound', 'range', 'min', 'typical', 'max', 'nominal', 'unknown')",
           "name": "ck_service_metric_qualifier_enum"
+        },
+        {
+          "expression": "(octet_length(space.service_metric.source_version_id) = 32) IS true",
+          "name": "ck_service_metric_source_version_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.service_metric.subject_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.service_metric.subject_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_service_metric_subject_kn_id_key"
         }
       ],
       "columns": [
@@ -1832,13 +2148,13 @@
           "comment": "metric_id",
           "name": "metric_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "subject_kn_id",
           "name": "subject_kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "metric",
@@ -1904,7 +2220,7 @@
           "comment": "Opening claim; engines check the KN claim key",
           "name": "claim_id",
           "nullable": true,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Unknown is never stored as zero",
@@ -1922,13 +2238,13 @@
           "comment": "source_version_id",
           "name": "source_version_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "evidence_id",
           "name": "evidence_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "assertion_type",
@@ -1955,13 +2271,26 @@
       "partition_by": null,
       "primary_key": [
         "metric_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "space_weather_alert": {
       "checks": [
         {
+          "expression": "(get_byte(uuid_send(space.space_weather_alert.alert_id), 8) & 192 = 128 AND get_byte(uuid_send(space.space_weather_alert.alert_id), 6) >> 4 = 8 AND (get_byte(uuid_send(space.space_weather_alert.alert_id), 0) << 4) | (get_byte(uuid_send(space.space_weather_alert.alert_id), 1) >> 4) IN (619)) IS true",
+          "name": "ck_space_weather_alert_alert_id_key"
+        },
+        {
           "expression": "space.space_weather_alert.assertion_type IN ('declared', 'observed', 'derived', 'reported')",
           "name": "ck_space_weather_alert_assertion_type_enum"
+        },
+        {
+          "expression": "space.space_weather_alert.claim_id IS NULL OR (get_byte(uuid_send(space.space_weather_alert.claim_id), 8) & 192 = 128 AND get_byte(uuid_send(space.space_weather_alert.claim_id), 6) >> 4 = 8 AND (get_byte(uuid_send(space.space_weather_alert.claim_id), 0) << 4) | (get_byte(uuid_send(space.space_weather_alert.claim_id), 1) >> 4) IN (529)) IS true",
+          "name": "ck_space_weather_alert_claim_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.space_weather_alert.evidence_id), 8) & 192 = 128 AND get_byte(uuid_send(space.space_weather_alert.evidence_id), 6) >> 4 = 8 AND (get_byte(uuid_send(space.space_weather_alert.evidence_id), 0) << 4) | (get_byte(uuid_send(space.space_weather_alert.evidence_id), 1) >> 4) IN (528)) IS true",
+          "name": "ck_space_weather_alert_evidence_id_key"
         },
         {
           "expression": "space.space_weather_alert.message_type IN ('watch', 'warning', 'alert', 'summary')",
@@ -1970,6 +2299,10 @@
         {
           "expression": "space.space_weather_alert.missing_reason IN ('source_empty', 'not_found', 'not_disclosed', 'requires_vendor_quote', 'cannot_verify', 'not_applicable', 'stale_elements', 'login', 'country_not_offered', 'no_advertised_value', 'source_blocked')",
           "name": "ck_space_weather_alert_missing_reason_enum"
+        },
+        {
+          "expression": "(octet_length(space.space_weather_alert.source_version_id) = 32) IS true",
+          "name": "ck_space_weather_alert_source_version_id_key"
         }
       ],
       "columns": [
@@ -1977,7 +2310,7 @@
           "comment": "alert_id",
           "name": "alert_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "product",
@@ -2031,7 +2364,7 @@
           "comment": "Opening claim; engines check the KN claim key",
           "name": "claim_id",
           "nullable": true,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Unknown is never stored as zero",
@@ -2049,13 +2382,13 @@
           "comment": "source_version_id",
           "name": "source_version_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "evidence_id",
           "name": "evidence_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "assertion_type",
@@ -2092,7 +2425,8 @@
       "partition_by": null,
       "primary_key": [
         "alert_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "space_weather_observation": {
       "checks": [
@@ -2101,12 +2435,28 @@
           "name": "ck_space_weather_observation_assertion_type_enum"
         },
         {
+          "expression": "space.space_weather_observation.claim_id IS NULL OR (get_byte(uuid_send(space.space_weather_observation.claim_id), 8) & 192 = 128 AND get_byte(uuid_send(space.space_weather_observation.claim_id), 6) >> 4 = 8 AND (get_byte(uuid_send(space.space_weather_observation.claim_id), 0) << 4) | (get_byte(uuid_send(space.space_weather_observation.claim_id), 1) >> 4) IN (529)) IS true",
+          "name": "ck_space_weather_observation_claim_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.space_weather_observation.evidence_id), 8) & 192 = 128 AND get_byte(uuid_send(space.space_weather_observation.evidence_id), 6) >> 4 = 8 AND (get_byte(uuid_send(space.space_weather_observation.evidence_id), 0) << 4) | (get_byte(uuid_send(space.space_weather_observation.evidence_id), 1) >> 4) IN (528)) IS true",
+          "name": "ck_space_weather_observation_evidence_id_key"
+        },
+        {
           "expression": "space.space_weather_observation.kind IN ('observed', 'forecast')",
           "name": "ck_space_weather_observation_kind_enum"
         },
         {
           "expression": "space.space_weather_observation.missing_reason IN ('source_empty', 'not_found', 'not_disclosed', 'requires_vendor_quote', 'cannot_verify', 'not_applicable', 'stale_elements', 'login', 'country_not_offered', 'no_advertised_value', 'source_blocked')",
           "name": "ck_space_weather_observation_missing_reason_enum"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.space_weather_observation.observation_id), 8) & 192 = 128 AND get_byte(uuid_send(space.space_weather_observation.observation_id), 6) >> 4 = 8 AND (get_byte(uuid_send(space.space_weather_observation.observation_id), 0) << 4) | (get_byte(uuid_send(space.space_weather_observation.observation_id), 1) >> 4) IN (618)) IS true",
+          "name": "ck_space_weather_observation_observation_id_key"
+        },
+        {
+          "expression": "(octet_length(space.space_weather_observation.source_version_id) = 32) IS true",
+          "name": "ck_space_weather_observation_source_version_id_key"
         }
       ],
       "columns": [
@@ -2114,7 +2464,7 @@
           "comment": "observation_id",
           "name": "observation_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "product",
@@ -2162,7 +2512,7 @@
           "comment": "Opening claim; engines check the KN claim key",
           "name": "claim_id",
           "nullable": true,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Unknown is never stored as zero",
@@ -2180,13 +2530,13 @@
           "comment": "source_version_id",
           "name": "source_version_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "evidence_id",
           "name": "evidence_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "assertion_type",
@@ -2226,7 +2576,8 @@
       "partition_by": null,
       "primary_key": [
         "observation_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "spacecraft": {
       "checks": [
@@ -2243,6 +2594,22 @@
           "name": "ck_spacecraft_decay_date_precision"
         },
         {
+          "expression": "(octet_length(space.spacecraft.fact_digest) = 32) IS true",
+          "name": "ck_spacecraft_fact_digest_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.spacecraft.kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.spacecraft.kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_spacecraft_kn_id_key"
+        },
+        {
+          "expression": "space.spacecraft.launch_event_kn_id IS NULL OR (get_byte(uuid_send(space.spacecraft.launch_event_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.spacecraft.launch_event_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_spacecraft_launch_event_kn_id_key"
+        },
+        {
+          "expression": "space.spacecraft.model_kn_id IS NULL OR (get_byte(uuid_send(space.spacecraft.model_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.spacecraft.model_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_spacecraft_model_kn_id_key"
+        },
+        {
           "expression": "space.spacecraft.operational_status IN ('operational', 'not_operational', 'unknown')",
           "name": "ck_spacecraft_operational_status_enum"
         }
@@ -2252,13 +2619,13 @@
           "comment": "KN ID of the object",
           "name": "kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "model_kn_id",
           "name": "model_kn_id",
           "nullable": true,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "norad_id",
@@ -2276,7 +2643,7 @@
           "comment": "launch_event_kn_id",
           "name": "launch_event_kn_id",
           "nullable": true,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "catalog_status",
@@ -2318,7 +2685,7 @@
           "comment": "SHA-256 of selected fact versions",
           "name": "fact_digest",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         }
       ],
       "comment": "Individual spacecraft; cataloged and operational status stay separate.",
@@ -2327,10 +2694,19 @@
       "partition_by": null,
       "primary_key": [
         "kn_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "spacecraft_identifier": {
       "checks": [
+        {
+          "expression": "(octet_length(space.spacecraft_identifier.fact_digest) = 32) IS true",
+          "name": "ck_spacecraft_identifier_fact_digest_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.spacecraft_identifier.kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.spacecraft_identifier.kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_spacecraft_identifier_kn_id_key"
+        },
         {
           "expression": "space.spacecraft_identifier.scheme IN ('cospar', 'norad', 'manufacturer')",
           "name": "ck_spacecraft_identifier_scheme_enum"
@@ -2341,7 +2717,7 @@
           "comment": "kn_id",
           "name": "kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "scheme",
@@ -2365,7 +2741,7 @@
           "comment": "SHA-256 of selected fact versions",
           "name": "fact_digest",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         }
       ],
       "comment": "Qualified spacecraft identifiers; COSPAR, NORAD and manufacturer IDs stay distinct.",
@@ -2386,16 +2762,30 @@
         "kn_id",
         "scheme",
         "value"
-      ]
+      ],
+      "unique_keys": []
     },
     "spacecraft_model": {
-      "checks": [],
+      "checks": [
+        {
+          "expression": "(octet_length(space.spacecraft_model.fact_digest) = 32) IS true",
+          "name": "ck_spacecraft_model_fact_digest_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.spacecraft_model.kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.spacecraft_model.kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_spacecraft_model_kn_id_key"
+        },
+        {
+          "expression": "space.spacecraft_model.manufacturer_kn_id IS NULL OR (get_byte(uuid_send(space.spacecraft_model.manufacturer_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.spacecraft_model.manufacturer_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_spacecraft_model_manufacturer_kn_id_key"
+        }
+      ],
       "columns": [
         {
           "comment": "KN ID of the object",
           "name": "kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "name",
@@ -2407,7 +2797,7 @@
           "comment": "manufacturer_kn_id",
           "name": "manufacturer_kn_id",
           "nullable": true,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "platform",
@@ -2473,7 +2863,7 @@
           "comment": "SHA-256 of selected fact versions",
           "name": "fact_digest",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         }
       ],
       "comment": "Spacecraft design; catalog identifiers belong to individual spacecraft.",
@@ -2482,13 +2872,26 @@
       "partition_by": null,
       "primary_key": [
         "kn_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "system_band_assignment": {
       "checks": [
         {
           "expression": "space.system_band_assignment.assertion_type IN ('declared', 'observed', 'derived', 'reported')",
           "name": "ck_system_band_assignment_assertion_type_enum"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.system_band_assignment.assignment_id), 8) & 192 = 128 AND get_byte(uuid_send(space.system_band_assignment.assignment_id), 6) >> 4 = 8 AND (get_byte(uuid_send(space.system_band_assignment.assignment_id), 0) << 4) | (get_byte(uuid_send(space.system_band_assignment.assignment_id), 1) >> 4) IN (620)) IS true",
+          "name": "ck_system_band_assignment_assignment_id_key"
+        },
+        {
+          "expression": "space.system_band_assignment.claim_id IS NULL OR (get_byte(uuid_send(space.system_band_assignment.claim_id), 8) & 192 = 128 AND get_byte(uuid_send(space.system_band_assignment.claim_id), 6) >> 4 = 8 AND (get_byte(uuid_send(space.system_band_assignment.claim_id), 0) << 4) | (get_byte(uuid_send(space.system_band_assignment.claim_id), 1) >> 4) IN (529)) IS true",
+          "name": "ck_system_band_assignment_claim_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.system_band_assignment.evidence_id), 8) & 192 = 128 AND get_byte(uuid_send(space.system_band_assignment.evidence_id), 6) >> 4 = 8 AND (get_byte(uuid_send(space.system_band_assignment.evidence_id), 0) << 4) | (get_byte(uuid_send(space.system_band_assignment.evidence_id), 1) >> 4) IN (528)) IS true",
+          "name": "ck_system_band_assignment_evidence_id_key"
         },
         {
           "expression": "num_nonnulls(space.system_band_assignment.frequency_low_hz, space.system_band_assignment.frequency_high_hz) IN (0, 2)",
@@ -2511,8 +2914,16 @@
           "name": "ck_system_band_assignment_role_enum"
         },
         {
+          "expression": "(octet_length(space.system_band_assignment.source_version_id) = 32) IS true",
+          "name": "ck_system_band_assignment_source_version_id_key"
+        },
+        {
           "expression": "space.system_band_assignment.status IN ('used', 'planned', 'unconfirmed')",
           "name": "ck_system_band_assignment_status_enum"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.system_band_assignment.system_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.system_band_assignment.system_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_system_band_assignment_system_kn_id_key"
         }
       ],
       "columns": [
@@ -2520,13 +2931,13 @@
           "comment": "assignment_id",
           "name": "assignment_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "system_kn_id",
           "name": "system_kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "frequency_low_hz",
@@ -2604,7 +3015,7 @@
           "comment": "Opening claim; engines check the KN claim key",
           "name": "claim_id",
           "nullable": true,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Unknown is never stored as zero",
@@ -2622,13 +3033,13 @@
           "comment": "source_version_id",
           "name": "source_version_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "evidence_id",
           "name": "evidence_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "assertion_type",
@@ -2655,13 +3066,22 @@
       "partition_by": null,
       "primary_key": [
         "assignment_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "tariff_observation": {
       "checks": [
         {
           "expression": "space.tariff_observation.assertion_type IN ('declared', 'observed', 'derived', 'reported')",
           "name": "ck_tariff_observation_assertion_type_enum"
+        },
+        {
+          "expression": "space.tariff_observation.claim_id IS NULL OR (get_byte(uuid_send(space.tariff_observation.claim_id), 8) & 192 = 128 AND get_byte(uuid_send(space.tariff_observation.claim_id), 6) >> 4 = 8 AND (get_byte(uuid_send(space.tariff_observation.claim_id), 0) << 4) | (get_byte(uuid_send(space.tariff_observation.claim_id), 1) >> 4) IN (529)) IS true",
+          "name": "ck_tariff_observation_claim_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.tariff_observation.evidence_id), 8) & 192 = 128 AND get_byte(uuid_send(space.tariff_observation.evidence_id), 6) >> 4 = 8 AND (get_byte(uuid_send(space.tariff_observation.evidence_id), 0) << 4) | (get_byte(uuid_send(space.tariff_observation.evidence_id), 1) >> 4) IN (528)) IS true",
+          "name": "ck_tariff_observation_evidence_id_key"
         },
         {
           "expression": "space.tariff_observation.financial_basis IN ('credit_facility', 'contract_value', 'list_price', 'subsidy', 'unknown')",
@@ -2672,8 +3092,24 @@
           "name": "ck_tariff_observation_missing_reason_enum"
         },
         {
+          "expression": "(get_byte(uuid_send(space.tariff_observation.observation_id), 8) & 192 = 128 AND get_byte(uuid_send(space.tariff_observation.observation_id), 6) >> 4 = 8 AND (get_byte(uuid_send(space.tariff_observation.observation_id), 0) << 4) | (get_byte(uuid_send(space.tariff_observation.observation_id), 1) >> 4) IN (612)) IS true",
+          "name": "ck_tariff_observation_observation_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.tariff_observation.plan_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.tariff_observation.plan_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_tariff_observation_plan_kn_id_key"
+        },
+        {
           "expression": "num_nonnulls(space.tariff_observation.recurring_amount, space.tariff_observation.recurring_cadence) IN (0, 2)",
           "name": "ck_tariff_observation_recurring_pair_presence"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.tariff_observation.service_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.tariff_observation.service_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_tariff_observation_service_kn_id_key"
+        },
+        {
+          "expression": "(octet_length(space.tariff_observation.source_version_id) = 32) IS true",
+          "name": "ck_tariff_observation_source_version_id_key"
         }
       ],
       "columns": [
@@ -2681,19 +3117,19 @@
           "comment": "observation_id",
           "name": "observation_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "plan_kn_id",
           "name": "plan_kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "service_kn_id",
           "name": "service_kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "market",
@@ -2807,7 +3243,7 @@
           "comment": "Opening claim; engines check the KN claim key",
           "name": "claim_id",
           "nullable": true,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Unknown is never stored as zero",
@@ -2825,13 +3261,13 @@
           "comment": "source_version_id",
           "name": "source_version_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "evidence_id",
           "name": "evidence_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "assertion_type",
@@ -2858,22 +3294,36 @@
       "partition_by": null,
       "primary_key": [
         "observation_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "tariff_plan": {
-      "checks": [],
+      "checks": [
+        {
+          "expression": "(octet_length(space.tariff_plan.fact_digest) = 32) IS true",
+          "name": "ck_tariff_plan_fact_digest_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.tariff_plan.kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.tariff_plan.kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_tariff_plan_kn_id_key"
+        },
+        {
+          "expression": "space.tariff_plan.service_kn_id IS NULL OR (get_byte(uuid_send(space.tariff_plan.service_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.tariff_plan.service_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_tariff_plan_service_kn_id_key"
+        }
+      ],
       "columns": [
         {
           "comment": "KN ID of the object",
           "name": "kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "service_kn_id",
           "name": "service_kn_id",
           "nullable": true,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "named_offer",
@@ -2891,7 +3341,7 @@
           "comment": "SHA-256 of selected fact versions",
           "name": "fact_digest",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         }
       ],
       "comment": "Named tariff offer with immutable identity across price changes.",
@@ -2900,10 +3350,23 @@
       "partition_by": null,
       "primary_key": [
         "kn_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "terminal_model": {
       "checks": [
+        {
+          "expression": "(octet_length(space.terminal_model.fact_digest) = 32) IS true",
+          "name": "ck_terminal_model_fact_digest_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.terminal_model.kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.terminal_model.kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_terminal_model_kn_id_key"
+        },
+        {
+          "expression": "space.terminal_model.manufacturer_kn_id IS NULL OR (get_byte(uuid_send(space.terminal_model.manufacturer_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.terminal_model.manufacturer_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_terminal_model_manufacturer_kn_id_key"
+        },
         {
           "expression": "space.terminal_model.mass_basis IN ('antenna', 'with_mount', 'device_with_battery', 'idu', 'psu', 'with_mount_cable', 'installed', 'packaged', 'unspecified', 'dry', 'launch')",
           "name": "ck_terminal_model_mass_basis_enum"
@@ -2918,7 +3381,7 @@
           "comment": "KN ID of the object",
           "name": "kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "model_or_mpn",
@@ -2930,7 +3393,7 @@
           "comment": "manufacturer_kn_id",
           "name": "manufacturer_kn_id",
           "nullable": true,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "compatible_systems",
@@ -3020,7 +3483,7 @@
           "comment": "SHA-256 of selected fact versions",
           "name": "fact_digest",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         }
       ],
       "comment": "User terminal model; each mass keeps its basis.",
@@ -3029,7 +3492,8 @@
       "partition_by": null,
       "primary_key": [
         "kn_id"
-      ]
+      ],
+      "unique_keys": []
     },
     "visibility_statistic": {
       "checks": [
@@ -3038,12 +3502,32 @@
           "name": "ck_visibility_statistic_assertion_type_enum"
         },
         {
+          "expression": "space.visibility_statistic.claim_id IS NULL OR (get_byte(uuid_send(space.visibility_statistic.claim_id), 8) & 192 = 128 AND get_byte(uuid_send(space.visibility_statistic.claim_id), 6) >> 4 = 8 AND (get_byte(uuid_send(space.visibility_statistic.claim_id), 0) << 4) | (get_byte(uuid_send(space.visibility_statistic.claim_id), 1) >> 4) IN (529)) IS true",
+          "name": "ck_visibility_statistic_claim_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.visibility_statistic.evidence_id), 8) & 192 = 128 AND get_byte(uuid_send(space.visibility_statistic.evidence_id), 6) >> 4 = 8 AND (get_byte(uuid_send(space.visibility_statistic.evidence_id), 0) << 4) | (get_byte(uuid_send(space.visibility_statistic.evidence_id), 1) >> 4) IN (528)) IS true",
+          "name": "ck_visibility_statistic_evidence_id_key"
+        },
+        {
           "expression": "space.visibility_statistic.missing_reason IN ('source_empty', 'not_found', 'not_disclosed', 'requires_vendor_quote', 'cannot_verify', 'not_applicable', 'stale_elements', 'login', 'country_not_offered', 'no_advertised_value', 'source_blocked')",
           "name": "ck_visibility_statistic_missing_reason_enum"
         },
         {
+          "expression": "(octet_length(space.visibility_statistic.source_version_id) = 32) IS true",
+          "name": "ck_visibility_statistic_source_version_id_key"
+        },
+        {
           "expression": "space.visibility_statistic.statistic_date ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'",
           "name": "ck_visibility_statistic_statistic_date_precision"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.visibility_statistic.statistic_id), 8) & 192 = 128 AND get_byte(uuid_send(space.visibility_statistic.statistic_id), 6) >> 4 = 8 AND (get_byte(uuid_send(space.visibility_statistic.statistic_id), 0) << 4) | (get_byte(uuid_send(space.visibility_statistic.statistic_id), 1) >> 4) IN (617)) IS true",
+          "name": "ck_visibility_statistic_statistic_id_key"
+        },
+        {
+          "expression": "(get_byte(uuid_send(space.visibility_statistic.system_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(space.visibility_statistic.system_kn_id), 6) >> 4 = 7) IS true",
+          "name": "ck_visibility_statistic_system_kn_id_key"
         }
       ],
       "columns": [
@@ -3051,13 +3535,13 @@
           "comment": "statistic_id",
           "name": "statistic_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "system_kn_id",
           "name": "system_kn_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "market",
@@ -3147,7 +3631,7 @@
           "comment": "Opening claim; engines check the KN claim key",
           "name": "claim_id",
           "nullable": true,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Unknown is never stored as zero",
@@ -3165,13 +3649,13 @@
           "comment": "source_version_id",
           "name": "source_version_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "evidence_id",
           "name": "evidence_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "assertion_type",
@@ -3211,7 +3695,8 @@
       "partition_by": null,
       "primary_key": [
         "statistic_id"
-      ]
+      ],
+      "unique_keys": []
     }
   }
 }

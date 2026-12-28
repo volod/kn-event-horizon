@@ -6,6 +6,7 @@ from typing import Any
 from pydantic import BaseModel
 
 from kn.contracts.diagnostics import ContractError
+from kn.contracts.key_profile import native_key, python_key
 from kn.contracts.model import Contract, Field, Table
 from kn.contracts.physical import EXACTLY_ONE, column_names, extensions, presence_rules
 from kn.contracts.sqlalchemy import INTEGER_MAX, INTEGER_MIN, PARTIAL_DATE
@@ -127,6 +128,8 @@ def _model_field(table: Table, field: Field, index: int) -> str:
 
 
 def _annotation(field: Field) -> str:
+    if key := native_key(field):
+        return python_key(key)
     if field.enum:
         return "_kn_typing.Literal[" + ", ".join(ascii(value) for value in field.enum) + "]"
     if field.partial_date:

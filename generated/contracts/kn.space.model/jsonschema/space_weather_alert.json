@@ -3,9 +3,16 @@
   "additionalProperties": false,
   "properties": {
     "alert_id": {
+      "pattern": "^(?:alert-26b[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
-        "fieldId": "space.space_weather_alert.alert_id"
+        "fieldId": "space.space_weather_alert.alert_id",
+        "key": {
+          "kinds": [
+            "alert"
+          ],
+          "role": "content_key"
+        }
       }
     },
     "assertion_type": {
@@ -29,9 +36,17 @@
     "claim_id": {
       "anyOf": [
         {
+          "pattern": "^(?:claim-211[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
           "type": "string",
           "x-kn": {
-            "fieldId": "space.space_weather_alert.claim_id"
+            "fieldId": "space.space_weather_alert.claim_id",
+            "key": {
+              "kinds": [
+                "claim"
+              ],
+              "role": "content_key",
+              "unlinked": "other_contract"
+            }
           }
         },
         {
@@ -40,9 +55,17 @@
       ]
     },
     "evidence_id": {
+      "pattern": "^(?:evidence-210[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
-        "fieldId": "space.space_weather_alert.evidence_id"
+        "fieldId": "space.space_weather_alert.evidence_id",
+        "key": {
+          "kinds": [
+            "evidence"
+          ],
+          "role": "content_key",
+          "unlinked": "other_contract"
+        }
       }
     },
     "issue_time": {
@@ -56,7 +79,10 @@
     "message_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.space_weather_alert.message_id"
+        "fieldId": "space.space_weather_alert.message_id",
+        "key": {
+          "role": "native_id"
+        }
       }
     },
     "message_text": {
@@ -167,13 +193,21 @@
     "source_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.space_weather_alert.source_id"
+        "fieldId": "space.space_weather_alert.source_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "source_version_id": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
-        "fieldId": "space.space_weather_alert.source_version_id"
+        "fieldId": "space.space_weather_alert.source_version_id",
+        "key": {
+          "role": "event_identity",
+          "unlinked": "other_contract"
+        }
       }
     },
     "valid_from": {

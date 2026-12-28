@@ -5,10 +5,14 @@ from typing import Annotated, Any, ClassVar, Self
 
 from pydantic import AfterValidator, Field, StringConstraints, model_validator
 
+from kn.contracts.model import Contract
 from kn.contracts.sqlalchemy import INTEGER_MAX, PARTIAL_DATE
 from kn.evidence.records import NUMBER_INTEGER_DIGITS, NUMBER_SCALE, Record, exact
 from kn.evidence.vocabulary import AssertionType
+from kn.keys.registry import Digest
+from kn.keys.typed import EvidenceKey
 from kn.review.model import Frozen, Instant, Text
+from kn.supply.contract import supply_contract
 
 # ISO 3166-1 alpha-2 codes; `EU` names the Union where a regulation applies to it as a whole.
 Country = Annotated[str, StringConstraints(strict=True, pattern=r"^[A-Z]{2}$")]
@@ -17,7 +21,6 @@ Language = Annotated[
     str, StringConstraints(strict=True, pattern=r"^[a-z]{2,3}(-[A-Za-z0-9]{1,8})*$")
 ]
 PartialDate = Annotated[str, StringConstraints(strict=True, pattern=PARTIAL_DATE)]
-Sha256 = Annotated[str, StringConstraints(strict=True, pattern=r"^[0-9a-f]{64}$")]
 # Counts are stored as BIGINT, so a larger value is refused before it can fail a write.
 Count = Annotated[int, Field(ge=0, le=INTEGER_MAX, strict=True)]
 PositiveCount = Annotated[int, Field(ge=1, le=INTEGER_MAX, strict=True)]
@@ -36,8 +39,8 @@ class Provenance(Frozen):
     """Who stated a row and when: the source, its record version, evidence and times."""
 
     source_id: Text
-    source_version_id: Text
-    evidence_id: Text
+    source_version_id: Digest
+    evidence_id: EvidenceKey
     assertion_type: AssertionType
     observed_at: Instant
     recorded_at: Instant
@@ -50,6 +53,10 @@ class Observed(Provenance, Record):
     evidence reference. A rerun of the same record version yields the same key, because the
     first-seen `recorded_at` is outside it.
     """
+
+    @classmethod
+    def contract(cls) -> Contract:
+        return supply_contract()
 
     def content(self) -> dict[str, Any]:
         """Row-specific columns other than the key and provenance."""

@@ -95,6 +95,7 @@ def test_real_mixture_round_trips_and_additive_evolution_preserves_data(
         engine.dispose()
 
 
+@pytest.mark.filterwarnings("error:Did not recognize type 'geometry'")
 def test_development_rebuild_is_transactional_and_drops_kn_tables(
     integration_database: IntegrationDatabase, monkeypatch: pytest.MonkeyPatch
 ) -> None:

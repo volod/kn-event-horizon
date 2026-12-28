@@ -2,7 +2,7 @@
   "sources": [
     {
       "meta": {
-        "contract_digest": "3f95478ced82bbd471a59b7451e1dbaabe21caf9a633809a402b2c84d75997af",
+        "contract_digest": "1e34e800fa3a9a40d3a41807224489ecfcebad1223448d0d9e377602e6d0a332",
         "contract_id": "kn.system.source_catalogue"
       },
       "name": "system",
@@ -13,7 +13,10 @@
             {
               "description": "The stable domain-qualified catalogue identifier",
               "meta": {
-                "fieldId": "system.source_catalogue.source_id"
+                "fieldId": "system.source_catalogue.source_id",
+                "key": {
+                  "role": "logical_id"
+                }
               },
               "name": "source_id"
             },
@@ -32,7 +35,10 @@
             {
               "description": "Native proposal identifier when the sheet supplies one",
               "meta": {
-                "fieldId": "system.source_catalogue.original_id"
+                "fieldId": "system.source_catalogue.original_id",
+                "key": {
+                  "role": "native_id"
+                }
               },
               "name": "original_id"
             },
@@ -65,7 +71,8 @@
             {
               "description": "Canonical JSON of provisional access notes",
               "meta": {
-                "fieldId": "system.source_catalogue.access_notes_json"
+                "fieldId": "system.source_catalogue.access_notes_json",
+                "nestedKeys": []
               },
               "name": "access_notes_json"
             },
@@ -113,7 +120,10 @@
             {
               "description": "SHA-256 of the original proposal workbook",
               "meta": {
-                "fieldId": "system.source_catalogue.proposal_sha256"
+                "fieldId": "system.source_catalogue.proposal_sha256",
+                "key": {
+                  "role": "integrity_digest"
+                }
               },
               "name": "proposal_sha256"
             },
@@ -127,21 +137,24 @@
             {
               "description": "All proposal cells as canonical JSON including source text and nulls",
               "meta": {
-                "fieldId": "system.source_catalogue.proposal_values_json"
+                "fieldId": "system.source_catalogue.proposal_values_json",
+                "nestedKeys": []
               },
               "name": "proposal_values_json"
             },
             {
               "description": "Canonical JSON with the approver, reference and date for non-proposal sources",
               "meta": {
-                "fieldId": "system.source_catalogue.registration_json"
+                "fieldId": "system.source_catalogue.registration_json",
+                "nestedKeys": []
               },
               "name": "registration_json"
             },
             {
               "description": "Canonical JSON array of reviewed lifecycle decisions in order, empty for an undecided candidate",
               "meta": {
-                "fieldId": "system.source_catalogue.lifecycle_decisions_json"
+                "fieldId": "system.source_catalogue.lifecycle_decisions_json",
+                "nestedKeys": []
               },
               "name": "lifecycle_decisions_json"
             }

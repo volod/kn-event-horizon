@@ -11,7 +11,10 @@
     "entity_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.satcom.entity_registry.entity_id"
+        "fieldId": "space.satcom.entity_registry.entity_id",
+        "key": {
+          "role": "native_id"
+        }
       }
     },
     "entity_table": {
@@ -21,6 +24,7 @@
       }
     },
     "import_id": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
         "fieldId": "space.satcom.entity_registry.import_id",
@@ -32,6 +36,9 @@
           "targetFields": [
             "import_id"
           ]
+        },
+        "key": {
+          "role": "integrity_digest"
         }
       }
     }

@@ -3,9 +3,16 @@
   "additionalProperties": false,
   "properties": {
     "binding_id": {
+      "pattern": "^(?:xbinding-240[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.bindings.binding_id"
+        "fieldId": "interchange.bindings.binding_id",
+        "key": {
+          "kinds": [
+            "xbinding"
+          ],
+          "role": "content_key"
+        }
       }
     },
     "binding_version": {
@@ -23,27 +30,63 @@
       }
     },
     "claim_key": {
-      "type": "string",
+      "anyOf": [
+        {
+          "pattern": "^(?:claim-211[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+          "type": "string"
+        },
+        {
+          "pattern": "^(?:srcrecord-201[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+          "type": "string"
+        },
+        {
+          "pattern": "^(?:xobject-246[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+          "type": "string"
+        },
+        {
+          "pattern": "^(?:xplan-241[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+          "type": "string"
+        }
+      ],
       "x-kn": {
-        "fieldId": "interchange.bindings.claim_key"
+        "fieldId": "interchange.bindings.claim_key",
+        "key": {
+          "kinds": [
+            "claim",
+            "srcrecord",
+            "xobject",
+            "xplan"
+          ],
+          "role": "content_key",
+          "unlinked": "other_producer"
+        }
       }
     },
     "class_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.bindings.class_id"
+        "fieldId": "interchange.bindings.class_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "counterpart_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.bindings.counterpart_id"
+        "fieldId": "interchange.bindings.counterpart_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "counterpart_key": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.bindings.counterpart_key"
+        "fieldId": "interchange.bindings.counterpart_key",
+        "key": {
+          "role": "native_id"
+        }
       }
     },
     "ended_at": {
@@ -70,10 +113,22 @@
       }
     },
     "kn_id": {
-      "type": "string",
-      "x-kn": {
-        "fieldId": "interchange.bindings.kn_id"
-      }
+      "anyOf": [
+        {
+          "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "interchange.bindings.kn_id",
+            "key": {
+              "role": "opaque_id",
+              "unlinked": "other_contract"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
     },
     "licence": {
       "type": "string",
@@ -96,9 +151,14 @@
     "redirect_kn_id": {
       "anyOf": [
         {
+          "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
           "type": "string",
           "x-kn": {
-            "fieldId": "interchange.bindings.redirect_kn_id"
+            "fieldId": "interchange.bindings.redirect_kn_id",
+            "key": {
+              "role": "opaque_id",
+              "unlinked": "other_contract"
+            }
           }
         },
         {
@@ -123,7 +183,10 @@
     "resource": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.bindings.resource"
+        "fieldId": "interchange.bindings.resource",
+        "key": {
+          "role": "native_id"
+        }
       }
     },
     "rights": {
@@ -177,7 +240,6 @@
     "resource",
     "class_id",
     "counterpart_key",
-    "kn_id",
     "series",
     "binding_version",
     "bound_at",
@@ -240,6 +302,7 @@
         ],
         "method": "btree",
         "name": "bindings_active_subject_idx",
+        "nullsNotDistinct": true,
         "unique": true,
         "whereNull": "ended_at"
       }

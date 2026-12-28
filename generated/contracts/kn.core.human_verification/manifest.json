@@ -1,15 +1,15 @@
 {
   "artifacts": {
-    "avro/human_verification_decisions.json": "a4c0ef59b03a961e386aabf9f82441aa4bb0f92a5b100488814381eb22c95d8d",
-    "contract.json": "5f915102ff75b1b5e20043ae7373acd912a482f202337c2ef5b5122168c72114",
-    "dbt/sources.yaml": "7b537a735fd4cdb928c0b4774ef8f34ff84dc7774f0b71d9e2fb8019489fb03b",
-    "docs/contract.md": "0bf0e6028a36fc20496ae7c8db9d8c0fadc5090b353fbe385ebca312537f2a19",
-    "elasticsearch/human_verification_decisions.json": "0cb5d3c0c3456dddbcff888f92bd75ecf90039c18f5fa4abdcf582fe9908667c",
-    "jsonschema/human_verification_decisions.json": "d83bef6b9aaf8a80fb3770205567795cf8e5e3ac6da7edd9cc677758bb4813b9",
-    "postgresql/metadata.json": "90f597f56da213e164d3f7ae600713ecd4a2d6aaa723f8ba6f77fadff620aef5",
-    "postgresql/schema.sql": "48d18b33dac743f6b3e0baeed2b8e0dc733db809813a4ea96b3c7dee0cbb04b2",
-    "pydantic/models.py": "af528cd9956e7e1ea7ad65138062c59b3b7f769fa263ff4a3d6ac53aacb715fb",
+    "avro/human_verification_decisions.json": "76887c4ad76c628f1a29ed7653b83d9deebb9462f2fc602d8f201f592303a30d",
+    "contract.json": "38e468e0040d369efb96a917e0012c9e6bfab501a6517063118cd4c5ebd8074c",
+    "dbt/sources.yaml": "c008f0a2384ebaa0992c0b68988193352964597902b4fcbe8181afa8499f831f",
+    "docs/contract.md": "57fcf9ba3f669975913137a64aabe3415a3fbd3f2b8a974d6a1f1757daf032c6",
+    "elasticsearch/human_verification_decisions.json": "eeda70ea0dac5fbdbaa7ce8d690bfd0e00d78ac346001d001c4b0a968d1f42b2",
+    "jsonschema/human_verification_decisions.json": "8a585aee5b648b6ec3a21183a950b8a7988de472fe6d91246f0f93cae053c07e",
+    "postgresql/metadata.json": "e5b514770c66f3b47a148872e1c5abc98bc2f85d89d80191d42f2791f9ab89ea",
+    "postgresql/schema.sql": "c7947939574cd5769ce18b83f20c779e620068b0bef44afec1918ac0958bd4fc",
+    "pydantic/models.py": "e7897e40519d90a5d3fed600144717a4403bdb953b30989a9e67060f51c7ece4",
     "references.json": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
   },
-  "contract_digest": "5fce8e3b635a0bd6a49f2e31f4e20905a541ed7696909e464922628d6be73e35"
+  "contract_digest": "8a79e1283e9c3d6457b265f55527d03ff961417578a660954de5d8bab249766f"
 }

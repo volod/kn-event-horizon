@@ -15,6 +15,7 @@ from kn.interchange.inventree.imports.native import (
 )
 from kn.interchange.inventree.profiles import load_profile
 from tests.interchange.inventree.snapshot_edits import ROOT
+from tests.sample_keys import archive_id
 
 SOURCE = "microelectronics:inventree-test"
 AT = datetime(2026, 12, 17, 18, 7, tzinfo=UTC)
@@ -29,8 +30,8 @@ def _capture() -> Metadata:
             run_id="run",
             batch_id="inventree-import",
         ),
-        record_id="urn:uuid:00000000-0000-0000-0000-000000000001",
-        fetch_id="urn:uuid:00000000-0000-0000-0000-000000000002",
+        record_id=archive_id("record"),
+        fetch_id=archive_id("fetch"),
         origin_uri="https://inventree-test.localhost/api/part/category/",
         fetched_at=AT,
         kind="response",

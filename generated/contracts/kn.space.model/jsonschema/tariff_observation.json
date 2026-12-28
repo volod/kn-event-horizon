@@ -114,9 +114,17 @@
     "claim_id": {
       "anyOf": [
         {
+          "pattern": "^(?:claim-211[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
           "type": "string",
           "x-kn": {
-            "fieldId": "space.tariff_observation.claim_id"
+            "fieldId": "space.tariff_observation.claim_id",
+            "key": {
+              "kinds": [
+                "claim"
+              ],
+              "role": "content_key",
+              "unlinked": "other_contract"
+            }
           }
         },
         {
@@ -164,9 +172,17 @@
       ]
     },
     "evidence_id": {
+      "pattern": "^(?:evidence-210[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
-        "fieldId": "space.tariff_observation.evidence_id"
+        "fieldId": "space.tariff_observation.evidence_id",
+        "key": {
+          "kinds": [
+            "evidence"
+          ],
+          "role": "content_key",
+          "unlinked": "other_contract"
+        }
       }
     },
     "fair_use_policy": {
@@ -255,9 +271,16 @@
       ]
     },
     "observation_id": {
+      "pattern": "^(?:tariff-264[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
-        "fieldId": "space.tariff_observation.observation_id"
+        "fieldId": "space.tariff_observation.observation_id",
+        "key": {
+          "kinds": [
+            "tariff"
+          ],
+          "role": "content_key"
+        }
       }
     },
     "observed_at": {
@@ -269,9 +292,14 @@
       }
     },
     "plan_kn_id": {
+      "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
       "type": "string",
       "x-kn": {
-        "fieldId": "space.tariff_observation.plan_kn_id"
+        "fieldId": "space.tariff_observation.plan_kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "projection"
+        }
       }
     },
     "priority_tier": {
@@ -349,21 +377,34 @@
       ]
     },
     "service_kn_id": {
+      "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
       "type": "string",
       "x-kn": {
-        "fieldId": "space.tariff_observation.service_kn_id"
+        "fieldId": "space.tariff_observation.service_kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "projection"
+        }
       }
     },
     "source_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.tariff_observation.source_id"
+        "fieldId": "space.tariff_observation.source_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "source_version_id": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
-        "fieldId": "space.tariff_observation.source_version_id"
+        "fieldId": "space.tariff_observation.source_version_id",
+        "key": {
+          "role": "event_identity",
+          "unlinked": "other_contract"
+        }
       }
     },
     "tax_inclusion": {

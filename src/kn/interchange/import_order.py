@@ -3,7 +3,7 @@
 Observations of one subject and condition set are fetches of one record, so a package may hold
 several. Their fetch times order them. At one fetch time a value stands before a missing reason, and
 that before an empty statement. Different values of one time, or different missing reasons without a
-value, have no order: the package is refused.
+value, have no order: the package is refused. One value with two validity intervals is two values.
 """
 
 from collections import defaultdict
@@ -12,8 +12,9 @@ from datetime import datetime
 from typing import Any
 
 from kn.contracts.model import canonical
+from kn.evidence.records import Time
 from kn.evidence.values import Missing, Value
-from kn.identity.tracking.delivery import Delivery
+from kn.identity.tracking.delivery import Delivery, Statement
 from kn.interchange.errors import InterchangeError, problem
 from kn.interchange.import_identity import record_source
 from kn.interchange.import_values import fetched_at, field_statement
@@ -49,10 +50,15 @@ def load_order(delivery: Delivery) -> tuple[datetime, int, str]:
         statement.field_id,
         statement.conditions,
         None if statement.value is None else statement.value.model_dump(mode="json"),
+        [None if end is None else end.model_dump(mode="json") for end in _interval(statement)],
         delivery.origin_uri,
         delivery.rights,
     ]
     return delivery.fetched_at, _strength(statement.value), canonical(content)
+
+
+def _interval(statement: Statement) -> tuple[Time | None, Time | None]:
+    return statement.valid_from, statement.valid_to
 
 
 def _strength(value: Value | None) -> int:
@@ -65,7 +71,7 @@ def _disagree(fields: list[dict[str, Any]], spec: FieldSpec) -> bool:
     statements = [item for field in fields if (item := field_statement(field, spec)) is not None]
     strongest = max(_strength(item.value) for item in statements)
     held = [
-        (item.value, item.conditions)
+        (item.value, item.conditions, _interval(item))
         for item in statements
         if _strength(item.value) == strongest and strongest != _EMPTIED
     ]

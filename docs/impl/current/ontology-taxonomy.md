@@ -126,15 +126,13 @@ execute conversions, ranking or evidence selection.
   zeroes, Unicode, decimals, duplicate IDs, invalid status and missing parents.
 - `make test-integration`: the new round trip and existing registry deployment/rebuild verification.
 
-The [task record](../records/0020-ontology-taxonomy-semantic-model-contracts.md) contains acceptance
-evidence. The [separate verified OECD product scheme and crosswalks](ontology-taxonomy/oecd.md)
+The [separate verified OECD product scheme and crosswalks](ontology-taxonomy/oecd.md)
 are available alongside the original mixed product vocabulary.
 [Seed import and proposal reconciliation](ontology-taxonomy/seeds.md) and
 [official publication comparison](ontology-taxonomy/verification.md) are available.
 [SKOS Turtle export](ontology-taxonomy/skos.md) uses a configurable authority within `urn:publicid`
 that defaults to `summa.dev`. It preserves labels, hierarchy, mappings, scheme origins,
-verification states and publication boundaries. The group's findings and their dispositions are in the
-[implementation audit](../records/0025-ontology-taxonomy-ontology-taxonomy-implementation-audit.md).
+verification states and publication boundaries.
 
 ## Known limitations
 

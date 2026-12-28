@@ -1,13 +1,25 @@
 {
-  "contract_digest": "5fce8e3b635a0bd6a49f2e31f4e20905a541ed7696909e464922628d6be73e35",
+  "contract_digest": "8a79e1283e9c3d6457b265f55527d03ff961417578a660954de5d8bab249766f",
   "contract_version": "1.0.0",
   "schema": "evidence",
   "tables": {
     "human_verification_decisions": {
       "checks": [
         {
+          "expression": "(octet_length(evidence.human_verification_decisions.decision_id) = 32) IS true",
+          "name": "ck_human_verification_decisions_decision_id_key"
+        },
+        {
           "expression": "evidence.human_verification_decisions.outcome IN ('accept', 'reject', 'revoke', 'supersede')",
           "name": "ck_human_verification_decisions_outcome_enum"
+        },
+        {
+          "expression": "(get_byte(uuid_send(evidence.human_verification_decisions.request_key), 8) & 192 = 128 AND get_byte(uuid_send(evidence.human_verification_decisions.request_key), 6) >> 4 = 8 AND (get_byte(uuid_send(evidence.human_verification_decisions.request_key), 0) << 4) | (get_byte(uuid_send(evidence.human_verification_decisions.request_key), 1) >> 4) IN (519)) IS true",
+          "name": "ck_human_verification_decisions_request_key_key"
+        },
+        {
+          "expression": "(octet_length(evidence.human_verification_decisions.target_id) = 32) IS true",
+          "name": "ck_human_verification_decisions_target_id_key"
         }
       ],
       "columns": [
@@ -15,19 +27,19 @@
           "comment": "Deterministic SHA-256 of the canonical typed event",
           "name": "decision_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "SHA-256 of the exact typed target including scope, version and purpose",
           "name": "target_id",
           "nullable": false,
-          "type": "TEXT"
+          "type": "BYTEA"
         },
         {
           "comment": "SHA-256 of authenticated reviewer and client request ID",
           "name": "request_key",
           "nullable": false,
-          "type": "TEXT"
+          "type": "UUID"
         },
         {
           "comment": "Authenticated authorized human principal reference",
@@ -83,7 +95,8 @@
       "partition_by": null,
       "primary_key": [
         "decision_id"
-      ]
+      ],
+      "unique_keys": []
     }
   }
 }

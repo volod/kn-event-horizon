@@ -4,8 +4,8 @@
   checks, and agent adapters that came with the project template.
 - [Planning workflow](planning-workflow.md) covers capability discovery, task lanes, ordering, the
   transition from forward plan to current state, and closing or reopening research questions.
-- [Task review](task-review.md) covers the independent review of each code task before acceptance:
-  when it applies, how an agent starts it, what the reviewer checks and how findings close.
+- [Group review](task-review.md) covers the one independent review of a finished group, inside its audit:
+  how an agent starts it, what the reviewer checks and how findings close.
 - [Contract development](schema-first-development.md) covers model ownership, fixture checks within
   delivery groups and integrated acceptance before release.
 - [Source onboarding](source-onboarding.md) covers terms review, bounded sampling, fixtures, and

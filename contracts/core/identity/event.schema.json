@@ -261,7 +261,7 @@
         "item_key": {
           "anyOf": [
             {
-              "pattern": "^[0-9a-f]{64}$",
+              "pattern": "^(?:setitem-202[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
               "type": "string"
             },
             {
@@ -392,7 +392,7 @@
       "additionalProperties": false,
       "properties": {
         "item_key": {
-          "pattern": "^[0-9a-f]{64}$",
+          "pattern": "^(?:setitem-202[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
           "title": "Item Key",
           "type": "string"
         },
@@ -830,14 +830,20 @@
           "type": "string"
         },
         "fetch_id": {
-          "minLength": 1,
-          "pattern": "\\S",
-          "title": "Fetch Id",
-          "type": "string"
+          "anyOf": [
+            {
+              "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {
+              "pattern": "^(?:stagedfetch-200[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+              "type": "string"
+            }
+          ],
+          "title": "Fetch Id"
         },
         "archive_record_id": {
-          "minLength": 1,
-          "pattern": "\\S",
+          "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
           "title": "Archive Record Id",
           "type": "string"
         },
@@ -995,14 +1001,20 @@
           "title": "Source Updated At"
         },
         "fetch_id": {
-          "minLength": 1,
-          "pattern": "\\S",
-          "title": "Fetch Id",
-          "type": "string"
+          "anyOf": [
+            {
+              "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {
+              "pattern": "^(?:stagedfetch-200[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+              "type": "string"
+            }
+          ],
+          "title": "Fetch Id"
         },
         "archive_record_id": {
-          "minLength": 1,
-          "pattern": "\\S",
+          "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
           "title": "Archive Record Id",
           "type": "string"
         },

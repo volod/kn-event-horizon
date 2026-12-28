@@ -2,15 +2,29 @@
   "fields": [
     {
       "kn.extensions": {
-        "fieldId": "space.orbital_element_set.element_set_id"
+        "fieldId": "space.orbital_element_set.element_set_id",
+        "key": {
+          "kinds": [
+            "elementset"
+          ],
+          "role": "content_key"
+        }
       },
       "kn.fieldId": "space.orbital_element_set.element_set_id",
       "name": "element_set_id",
-      "type": "string"
+      "type": {
+        "name": "elementset",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
-        "fieldId": "space.orbital_element_set.catalog_id"
+        "fieldId": "space.orbital_element_set.catalog_id",
+        "key": {
+          "role": "native_id"
+        }
       },
       "kn.fieldId": "space.orbital_element_set.catalog_id",
       "name": "catalog_id",
@@ -19,13 +33,22 @@
     {
       "default": null,
       "kn.extensions": {
-        "fieldId": "space.orbital_element_set.spacecraft_kn_id"
+        "fieldId": "space.orbital_element_set.spacecraft_kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "projection"
+        }
       },
       "kn.fieldId": "space.orbital_element_set.spacecraft_kn_id",
       "name": "spacecraft_kn_id",
       "type": [
         "null",
-        "string"
+        {
+          "name": "kn_id",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        }
       ]
     },
     {
@@ -203,13 +226,25 @@
     {
       "default": null,
       "kn.extensions": {
-        "fieldId": "space.orbital_element_set.claim_id"
+        "fieldId": "space.orbital_element_set.claim_id",
+        "key": {
+          "kinds": [
+            "claim"
+          ],
+          "role": "content_key",
+          "unlinked": "other_contract"
+        }
       },
       "kn.fieldId": "space.orbital_element_set.claim_id",
       "name": "claim_id",
       "type": [
         "null",
-        "string"
+        {
+          "name": "claim",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        }
       ]
     },
     {
@@ -239,7 +274,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "space.orbital_element_set.source_id"
+        "fieldId": "space.orbital_element_set.source_id",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "space.orbital_element_set.source_id",
       "name": "source_id",
@@ -247,19 +285,40 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "space.orbital_element_set.source_version_id"
+        "fieldId": "space.orbital_element_set.source_version_id",
+        "key": {
+          "role": "event_identity",
+          "unlinked": "other_contract"
+        }
       },
       "kn.fieldId": "space.orbital_element_set.source_version_id",
       "name": "source_version_id",
-      "type": "string"
+      "type": {
+        "name": "sha256",
+        "namespace": "kn.key",
+        "size": 32,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
-        "fieldId": "space.orbital_element_set.evidence_id"
+        "fieldId": "space.orbital_element_set.evidence_id",
+        "key": {
+          "kinds": [
+            "evidence"
+          ],
+          "role": "content_key",
+          "unlinked": "other_contract"
+        }
       },
       "kn.fieldId": "space.orbital_element_set.evidence_id",
       "name": "evidence_id",
-      "type": "string"
+      "type": {
+        "name": "evidence",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -298,7 +357,7 @@
       }
     }
   ],
-  "kn.contractDigest": "985487dad7a3ad5d4b9b5443f5341aeb4e4f6b9f0353f24f63adfc32d493a8e4",
+  "kn.contractDigest": "8c778eafc06143af4158c78604bb47fc261c18c80bb31182eb490da84d479f3f",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "evidence": {

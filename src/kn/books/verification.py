@@ -24,6 +24,7 @@ from kn.books.schemes import BookScheme, classify
 from kn.engine.packages.files import PackageError
 from kn.evidence.model import Evidence
 from kn.instants import utc
+from kn.keys.registry import in_key_range
 from kn.review.model import digest
 from kn.semantic.seeds import reviewed_snapshot
 from kn.semantic.terms import normalized_label
@@ -119,9 +120,12 @@ def book_origin(package: BookPackage) -> str:
 
 def capture_time(package: BookPackage) -> datetime:
     try:
-        return utc(package.manifest["captured_at"])
+        captured = utc(package.manifest["captured_at"])
     except (KeyError, TypeError, ValueError, OverflowError):
         raise PackageError("member_shape", MANIFEST) from None
+    if not in_key_range(captured):
+        raise PackageError("member_shape", MANIFEST)
+    return captured
 
 
 def book_evidence(

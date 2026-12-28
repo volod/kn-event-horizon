@@ -5,15 +5,34 @@
     "candidates_json": {
       "type": "string",
       "x-kn": {
-        "fieldId": "evidence.review_items.candidates_json"
+        "fieldId": "evidence.review_items.candidates_json",
+        "nestedKeys": [
+          {
+            "kinds": [
+              "claim",
+              "bookproposal",
+              "xcandidate"
+            ],
+            "path": "/*",
+            "role": "content_key"
+          }
+        ]
       }
     },
     "fact_key": {
       "anyOf": [
         {
+          "pattern": "^(?:fact-217[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
           "type": "string",
           "x-kn": {
-            "fieldId": "evidence.review_items.fact_key"
+            "fieldId": "evidence.review_items.fact_key",
+            "key": {
+              "kinds": [
+                "fact"
+              ],
+              "role": "content_key",
+              "unlinked": "versioned"
+            }
           }
         },
         {
@@ -26,7 +45,10 @@
         {
           "type": "string",
           "x-kn": {
-            "fieldId": "evidence.review_items.field_id"
+            "fieldId": "evidence.review_items.field_id",
+            "key": {
+              "role": "logical_id"
+            }
           }
         },
         {
@@ -35,9 +57,16 @@
       ]
     },
     "item_id": {
+      "pattern": "^(?:reviewitem-21a[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
-        "fieldId": "evidence.review_items.item_id"
+        "fieldId": "evidence.review_items.item_id",
+        "key": {
+          "kinds": [
+            "reviewitem"
+          ],
+          "role": "content_key"
+        }
       }
     },
     "kind": {
@@ -71,9 +100,14 @@
     "kn_id": {
       "anyOf": [
         {
+          "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
           "type": "string",
           "x-kn": {
-            "fieldId": "evidence.review_items.kn_id"
+            "fieldId": "evidence.review_items.kn_id",
+            "key": {
+              "role": "opaque_id",
+              "unlinked": "other_contract"
+            }
           }
         },
         {
@@ -92,7 +126,10 @@
     "opened_by": {
       "type": "string",
       "x-kn": {
-        "fieldId": "evidence.review_items.opened_by"
+        "fieldId": "evidence.review_items.opened_by",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "reason_code": {

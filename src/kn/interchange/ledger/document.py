@@ -19,6 +19,7 @@ from kn.interchange.ledger.model import (
     RIGHTS,
     SYNC_STATES,
 )
+from kn.interchange.ledger.roles import identity, native_type
 from kn.interchange.model import ATTRIBUTIONS, PURPOSES
 
 CONTRACT_ID = "kn.core.interchange"
@@ -64,8 +65,10 @@ def _field(
     enum: tuple[str, ...] = (),
     foreign: tuple[str, str] | None = None,
 ) -> dict[str, Any]:
+    declared = identity(table, name)
     properties: list[dict[str, Any]] = [
-        {"property": "kn.fieldId", "value": f"interchange.{table}.{name}"}
+        {"property": "kn.fieldId", "value": f"interchange.{table}.{name}"},
+        *declared,
     ]
     if enum:
         properties.append({"property": "kn.enum", "value": list(enum)})
@@ -84,6 +87,7 @@ def _field(
     return {
         "name": name,
         "logicalType": logical,
+        **native_type(declared),
         "required": required,
         "primaryKey": primary,
         "customProperties": properties,
@@ -92,7 +96,12 @@ def _field(
 
 
 def _index(
-    name: str, fields: tuple[str, ...], *, unique: bool, where_null: str | None = None
+    name: str,
+    fields: tuple[str, ...],
+    *,
+    unique: bool,
+    where_null: str | None = None,
+    nulls_equal: bool = False,
 ) -> dict[str, Any]:
     item: dict[str, Any] = {
         "name": name,
@@ -102,6 +111,9 @@ def _index(
     }
     if where_null is not None:
         item["whereNull"] = where_null
+    if nulls_equal:
+        # Two active templates of one field conflict although neither has a KN ID.
+        item["nullsNotDistinct"] = True
     return item
 
 
@@ -169,7 +181,8 @@ def _bindings() -> dict[str, Any]:
                 table,
                 "kn_id",
                 "string",
-                "Subject KN ID; empty when the binding is a parameter template",
+                "Subject KN ID; null when the binding is a parameter template",
+                required=False,
             ),
             _field(
                 table,
@@ -206,6 +219,7 @@ def _bindings() -> dict[str, Any]:
                 ("kn_id", "counterpart_id", "resource", "series"),
                 unique=True,
                 where_null="ended_at",
+                nulls_equal=True,
             ),
         ],
     )
@@ -379,7 +393,13 @@ def _conflicts() -> dict[str, Any]:
                 foreign=("bindings", "binding_id"),
             ),
             _field(table, "field_id", "string", "Interchange field ID, or binding"),
-            _field(table, "kn_id", "string", "KN ID named by the conflict"),
+            _field(
+                table,
+                "kn_id",
+                "string",
+                "KN ID named by the conflict; null for a parameter template",
+                required=False,
+            ),
             _field(table, "counterpart_id", "string", "Counterpart instance id"),
             _field(table, "resource", "string", "Counterpart resource name"),
             _field(table, "class_id", "string", "Interchange class id of the bound KN object"),
@@ -474,7 +494,8 @@ def _receipts() -> dict[str, Any]:
                 table,
                 "kn_id",
                 "string",
-                "Subject KN ID at receipt time; empty for a parameter template",
+                "Subject KN ID at receipt time; null for a parameter template",
+                required=False,
             ),
             _field(table, "counterpart_id", "string", "Counterpart instance id"),
             _field(table, "resource", "string", "Counterpart resource name"),

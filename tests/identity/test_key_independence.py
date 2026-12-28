@@ -32,6 +32,7 @@ from tests.identity.tracking_fixtures import (
     track,
 )
 from tests.key_schemes import SCHEMES, archive_id, keys_from
+from tests.sample_keys import sample_key
 
 NOON = T0 + timedelta(hours=4)
 
@@ -73,7 +74,11 @@ def test_simultaneous_unversioned_fetches_follow_journal_order(scheme: str, tmp_
 def test_a_version_named_by_a_digest_follows_journal_order(scheme: str, tmp_path: Path) -> None:
     """The package import names each version by a digest of the producer's keys and the value."""
     with keys_from(scheme):
-        provenance = {"claim_key": archive_id(scheme, "claim"), "record_version": "1"}
+        provenance = {
+            "producer_instance_id": "producer:fixture",
+            "claim_key": sample_key("claim", scheme),
+            "record_version": "1",
+        }
         for number, amounts in enumerate((("1.10", "1.20"), ("1.20", "1.10"))):
             journal, _ = linked_journal(tmp_path / str(number))
             claims = MemoryClaims()

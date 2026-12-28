@@ -117,11 +117,12 @@ or rights enforcement. Those remain owned by their respective capability tasks.
 Generated DDL creates tables first, then sorted deferred foreign keys, indexes and comments. This
 supports cyclic references without depending on set iteration order. `src/kn/contracts/names.py`
 derives every constraint name once, for DDL, `postgresql/metadata.json`, and catalog verification:
-`pk_<table>`, `fk_<table>_<every referencing column>`, `ck_<table>_<field>_<geometry|enum|precision>`,
+`pk_<table>`, `uq_<table>_<field>`, `fk_<table>_<every referencing column>`,
+`ck_<table>_<field>_<geometry|enum|precision|key>`,
 and `ck_<table>_<rule>_presence`.
 A name over the PostgreSQL limit of 63 bytes keeps its first 54 characters and gains `_` and eight
 hex digits of its SHA-256. Compilation refuses names that coincide: a table named like another
-table's primary key index, an index named like a table, or two references that derive one name.
+table's primary or unique key index, an index named like a table, or two references that derive one name.
 Integer primary keys are plain `BIGINT` with no sequence or default. Schemas and PostGIS must
 already be provisioned by the Python platform policy. Check and enum literals are escaped by the
 PostgreSQL dialect; non-ASCII literals use PostgreSQL Unicode escapes, preserving original text.
@@ -164,6 +165,9 @@ rounds extra fractional digits. Dates match `YYYY-MM-DD`. Timestamps need an exp
 `+hh:mm`) and at most six fractional digits; PostgreSQL would read a naive timestamp in the session
 time zone. These are patterns, because `format` is only an annotation in JSON Schema 2020-12.
 
+ODCS `physicalType` is accepted only on a column with a `kn.key` role, where it selects the
+[native key form](keys.md#generated-native-forms).
+
 ## Drift and verification
 
 With `--check`, compilation compares the exact file set, manifest and bytes of the output directory
@@ -187,7 +191,4 @@ the committed output and default directories. `tests/integration/test_contract_c
 generated SQL in scratch schemas: the complete SATCOM model, Unicode comments, invalid geometry and
 SRIDs, GiST indexes, and a partitioned parent. `tests/integration/test_contract_governance.py`
 applies long and composite names and verifies the compiled catalog, evolves with comments, and
-refuses a changed geometry type. Run `make ci-local` after `make db-up` for both test sets. The
-acceptance evidence is in [record 0015](../../records/0015-data-contracts-contract-compiler.md), and
-the audit of the group in [record
-0017](../../records/0017-data-contracts-data-contracts-implementation-audit.md).
+refuses a changed geometry type. Run `make ci-local` after `make db-up` for both test sets.

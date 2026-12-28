@@ -1,73 +1,87 @@
 CREATE TABLE interchange.approvals (
-	approval_id TEXT NOT NULL,
-	plan_id TEXT NOT NULL,
+	approval_id UUID NOT NULL,
+	plan_id UUID NOT NULL,
 	decision TEXT NOT NULL,
 	approver TEXT NOT NULL,
 	approved_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	purpose TEXT NOT NULL,
-	target_digest TEXT NOT NULL,
+	target_digest BYTEA NOT NULL,
 	rights TEXT NOT NULL,
-	claim_key TEXT NOT NULL,
+	claim_key UUID NOT NULL,
 	origin_uri TEXT NOT NULL,
 	fetched_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	licence TEXT NOT NULL,
 	record_version TEXT NOT NULL,
 	CONSTRAINT pk_approvals PRIMARY KEY (approval_id),
+	CONSTRAINT ck_approvals_approval_id_key CHECK ((get_byte(uuid_send(approval_id), 8) & 192 = 128 AND get_byte(uuid_send(approval_id), 6) >> 4 = 8 AND (get_byte(uuid_send(approval_id), 0) << 4) | (get_byte(uuid_send(approval_id), 1) >> 4) IN (579)) IS true),
+	CONSTRAINT ck_approvals_plan_id_key CHECK ((get_byte(uuid_send(plan_id), 8) & 192 = 128 AND get_byte(uuid_send(plan_id), 6) >> 4 = 8 AND (get_byte(uuid_send(plan_id), 0) << 4) | (get_byte(uuid_send(plan_id), 1) >> 4) IN (577)) IS true),
 	CONSTRAINT ck_approvals_decision_enum CHECK (decision IN ('approved', 'rejected')),
 	CONSTRAINT ck_approvals_purpose_enum CHECK (purpose IN ('factual', 'publication', 'terminology', 'integrity', 'workflow')),
-	CONSTRAINT ck_approvals_rights_enum CHECK (rights IN ('forbidden', 'restricted', 'permitted', 'owner_private', 'unknown'))
+	CONSTRAINT ck_approvals_target_digest_key CHECK ((octet_length(target_digest) = 32) IS true),
+	CONSTRAINT ck_approvals_rights_enum CHECK (rights IN ('forbidden', 'restricted', 'permitted', 'owner_private', 'unknown')),
+	CONSTRAINT ck_approvals_claim_key_key CHECK ((get_byte(uuid_send(claim_key), 8) & 192 = 128 AND get_byte(uuid_send(claim_key), 6) >> 4 = 8 AND (get_byte(uuid_send(claim_key), 0) << 4) | (get_byte(uuid_send(claim_key), 1) >> 4) IN (513, 529, 577, 582)) IS true)
 );
 
 CREATE TABLE interchange.bindings (
-	binding_id TEXT NOT NULL,
+	binding_id UUID NOT NULL,
 	counterpart_id TEXT NOT NULL,
 	resource TEXT NOT NULL,
 	class_id TEXT NOT NULL,
 	counterpart_key TEXT NOT NULL,
-	kn_id TEXT NOT NULL,
+	kn_id UUID,
 	series TEXT NOT NULL,
 	binding_version TEXT NOT NULL,
 	bound_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	status TEXT NOT NULL,
 	redirect_state TEXT NOT NULL,
-	redirect_kn_id TEXT,
+	redirect_kn_id UUID,
 	ended_at TIMESTAMP WITH TIME ZONE,
 	rights TEXT NOT NULL,
-	claim_key TEXT NOT NULL,
+	claim_key UUID NOT NULL,
 	origin_uri TEXT NOT NULL,
 	fetched_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	licence TEXT NOT NULL,
 	record_version TEXT NOT NULL,
 	CONSTRAINT pk_bindings PRIMARY KEY (binding_id),
+	CONSTRAINT ck_bindings_binding_id_key CHECK ((get_byte(uuid_send(binding_id), 8) & 192 = 128 AND get_byte(uuid_send(binding_id), 6) >> 4 = 8 AND (get_byte(uuid_send(binding_id), 0) << 4) | (get_byte(uuid_send(binding_id), 1) >> 4) IN (576)) IS true),
+	CONSTRAINT ck_bindings_kn_id_key CHECK (kn_id IS NULL OR (get_byte(uuid_send(kn_id), 8) & 192 = 128 AND get_byte(uuid_send(kn_id), 6) >> 4 = 7) IS true),
 	CONSTRAINT ck_bindings_status_enum CHECK (status IN ('active', 'redirected', 'counterpart_missing', 'closed')),
 	CONSTRAINT ck_bindings_redirect_state_enum CHECK (redirect_state IN ('none', 'redirect')),
-	CONSTRAINT ck_bindings_rights_enum CHECK (rights IN ('forbidden', 'restricted', 'permitted', 'owner_private', 'unknown'))
+	CONSTRAINT ck_bindings_redirect_kn_id_key CHECK (redirect_kn_id IS NULL OR (get_byte(uuid_send(redirect_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(redirect_kn_id), 6) >> 4 = 7) IS true),
+	CONSTRAINT ck_bindings_rights_enum CHECK (rights IN ('forbidden', 'restricted', 'permitted', 'owner_private', 'unknown')),
+	CONSTRAINT ck_bindings_claim_key_key CHECK ((get_byte(uuid_send(claim_key), 8) & 192 = 128 AND get_byte(uuid_send(claim_key), 6) >> 4 = 8 AND (get_byte(uuid_send(claim_key), 0) << 4) | (get_byte(uuid_send(claim_key), 1) >> 4) IN (513, 529, 577, 582)) IS true)
 );
 
 CREATE TABLE interchange.conflicts (
-	conflict_id TEXT NOT NULL,
+	conflict_id UUID NOT NULL,
 	kind TEXT NOT NULL,
-	binding_id TEXT NOT NULL,
-	other_binding_id TEXT,
+	binding_id UUID NOT NULL,
+	other_binding_id UUID,
 	field_id TEXT NOT NULL,
-	kn_id TEXT NOT NULL,
+	kn_id UUID,
 	counterpart_id TEXT NOT NULL,
 	resource TEXT NOT NULL,
 	class_id TEXT NOT NULL,
 	counterpart_key TEXT NOT NULL,
 	opened_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	resolved_at TIMESTAMP WITH TIME ZONE,
-	plan_id TEXT,
+	plan_id UUID,
 	detail_json TEXT NOT NULL,
 	rights TEXT NOT NULL,
-	claim_key TEXT NOT NULL,
+	claim_key UUID NOT NULL,
 	origin_uri TEXT NOT NULL,
 	fetched_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	licence TEXT NOT NULL,
 	record_version TEXT NOT NULL,
 	CONSTRAINT pk_conflicts PRIMARY KEY (conflict_id),
+	CONSTRAINT ck_conflicts_conflict_id_key CHECK ((get_byte(uuid_send(conflict_id), 8) & 192 = 128 AND get_byte(uuid_send(conflict_id), 6) >> 4 = 8 AND (get_byte(uuid_send(conflict_id), 0) << 4) | (get_byte(uuid_send(conflict_id), 1) >> 4) IN (580)) IS true),
 	CONSTRAINT ck_conflicts_kind_enum CHECK (kind IN ('duplicate_binding', 'version_mismatch', 'ownership', 'counterpart_missing', 'review')),
-	CONSTRAINT ck_conflicts_rights_enum CHECK (rights IN ('forbidden', 'restricted', 'permitted', 'owner_private', 'unknown'))
+	CONSTRAINT ck_conflicts_binding_id_key CHECK ((get_byte(uuid_send(binding_id), 8) & 192 = 128 AND get_byte(uuid_send(binding_id), 6) >> 4 = 8 AND (get_byte(uuid_send(binding_id), 0) << 4) | (get_byte(uuid_send(binding_id), 1) >> 4) IN (576)) IS true),
+	CONSTRAINT ck_conflicts_other_binding_id_key CHECK (other_binding_id IS NULL OR (get_byte(uuid_send(other_binding_id), 8) & 192 = 128 AND get_byte(uuid_send(other_binding_id), 6) >> 4 = 8 AND (get_byte(uuid_send(other_binding_id), 0) << 4) | (get_byte(uuid_send(other_binding_id), 1) >> 4) IN (576)) IS true),
+	CONSTRAINT ck_conflicts_kn_id_key CHECK (kn_id IS NULL OR (get_byte(uuid_send(kn_id), 8) & 192 = 128 AND get_byte(uuid_send(kn_id), 6) >> 4 = 7) IS true),
+	CONSTRAINT ck_conflicts_plan_id_key CHECK (plan_id IS NULL OR (get_byte(uuid_send(plan_id), 8) & 192 = 128 AND get_byte(uuid_send(plan_id), 6) >> 4 = 8 AND (get_byte(uuid_send(plan_id), 0) << 4) | (get_byte(uuid_send(plan_id), 1) >> 4) IN (577)) IS true),
+	CONSTRAINT ck_conflicts_rights_enum CHECK (rights IN ('forbidden', 'restricted', 'permitted', 'owner_private', 'unknown')),
+	CONSTRAINT ck_conflicts_claim_key_key CHECK ((get_byte(uuid_send(claim_key), 8) & 192 = 128 AND get_byte(uuid_send(claim_key), 6) >> 4 = 8 AND (get_byte(uuid_send(claim_key), 0) << 4) | (get_byte(uuid_send(claim_key), 1) >> 4) IN (513, 529, 577, 582)) IS true)
 );
 
 CREATE TABLE interchange.field_owners (
@@ -83,71 +97,84 @@ CREATE TABLE interchange.field_owners (
 );
 
 CREATE TABLE interchange.field_sync (
-	binding_id TEXT NOT NULL,
+	binding_id UUID NOT NULL,
 	field_id TEXT NOT NULL,
 	owner TEXT NOT NULL,
 	sync_state TEXT NOT NULL,
 	base_version TEXT NOT NULL,
-	base_hash TEXT NOT NULL,
+	base_hash BYTEA NOT NULL,
 	base_value TEXT NOT NULL,
 	kn_version TEXT NOT NULL,
-	kn_hash TEXT NOT NULL,
+	kn_hash BYTEA NOT NULL,
 	kn_value TEXT NOT NULL,
 	counterpart_version TEXT NOT NULL,
-	counterpart_hash TEXT NOT NULL,
+	counterpart_hash BYTEA NOT NULL,
 	counterpart_value TEXT NOT NULL,
 	CONSTRAINT pk_field_sync PRIMARY KEY (binding_id, field_id),
+	CONSTRAINT ck_field_sync_binding_id_key CHECK ((get_byte(uuid_send(binding_id), 8) & 192 = 128 AND get_byte(uuid_send(binding_id), 6) >> 4 = 8 AND (get_byte(uuid_send(binding_id), 0) << 4) | (get_byte(uuid_send(binding_id), 1) >> 4) IN (576)) IS true),
 	CONSTRAINT ck_field_sync_owner_enum CHECK (owner IN ('kn', 'counterpart')),
-	CONSTRAINT ck_field_sync_sync_state_enum CHECK (sync_state IN ('in_sync', 'kn_changed', 'counterpart_changed', 'both_changed'))
+	CONSTRAINT ck_field_sync_sync_state_enum CHECK (sync_state IN ('in_sync', 'kn_changed', 'counterpart_changed', 'both_changed')),
+	CONSTRAINT ck_field_sync_base_hash_key CHECK ((octet_length(base_hash) = 32) IS true),
+	CONSTRAINT ck_field_sync_kn_hash_key CHECK ((octet_length(kn_hash) = 32) IS true),
+	CONSTRAINT ck_field_sync_counterpart_hash_key CHECK ((octet_length(counterpart_hash) = 32) IS true)
 );
 
 CREATE TABLE interchange.plan_operations (
-	idempotency_key TEXT NOT NULL,
-	plan_id TEXT NOT NULL,
-	binding_id TEXT NOT NULL,
+	idempotency_key UUID NOT NULL,
+	plan_id UUID NOT NULL,
+	binding_id UUID NOT NULL,
 	field_id TEXT NOT NULL,
 	action TEXT NOT NULL,
 	sequence BIGINT NOT NULL,
 	owner TEXT NOT NULL,
 	rights TEXT NOT NULL,
 	before_version TEXT NOT NULL,
-	before_hash TEXT NOT NULL,
+	before_hash BYTEA NOT NULL,
 	after_version TEXT NOT NULL,
-	after_hash TEXT NOT NULL,
+	after_hash BYTEA NOT NULL,
 	CONSTRAINT pk_plan_operations PRIMARY KEY (idempotency_key),
+	CONSTRAINT ck_plan_operations_idempotency_key_key CHECK ((get_byte(uuid_send(idempotency_key), 8) & 192 = 128 AND get_byte(uuid_send(idempotency_key), 6) >> 4 = 8 AND (get_byte(uuid_send(idempotency_key), 0) << 4) | (get_byte(uuid_send(idempotency_key), 1) >> 4) IN (578)) IS true),
+	CONSTRAINT ck_plan_operations_plan_id_key CHECK ((get_byte(uuid_send(plan_id), 8) & 192 = 128 AND get_byte(uuid_send(plan_id), 6) >> 4 = 8 AND (get_byte(uuid_send(plan_id), 0) << 4) | (get_byte(uuid_send(plan_id), 1) >> 4) IN (577)) IS true),
+	CONSTRAINT ck_plan_operations_binding_id_key CHECK ((get_byte(uuid_send(binding_id), 8) & 192 = 128 AND get_byte(uuid_send(binding_id), 6) >> 4 = 8 AND (get_byte(uuid_send(binding_id), 0) << 4) | (get_byte(uuid_send(binding_id), 1) >> 4) IN (576)) IS true),
 	CONSTRAINT ck_plan_operations_action_enum CHECK (action IN ('create', 'update')),
 	CONSTRAINT ck_plan_operations_owner_enum CHECK (owner IN ('kn', 'counterpart')),
-	CONSTRAINT ck_plan_operations_rights_enum CHECK (rights IN ('forbidden', 'restricted', 'permitted', 'owner_private', 'unknown'))
+	CONSTRAINT ck_plan_operations_rights_enum CHECK (rights IN ('forbidden', 'restricted', 'permitted', 'owner_private', 'unknown')),
+	CONSTRAINT ck_plan_operations_before_hash_key CHECK ((octet_length(before_hash) = 32) IS true),
+	CONSTRAINT ck_plan_operations_after_hash_key CHECK ((octet_length(after_hash) = 32) IS true)
 );
 
 CREATE TABLE interchange.plans (
-	plan_id TEXT NOT NULL,
-	idempotency_key TEXT NOT NULL,
+	plan_id UUID NOT NULL,
+	idempotency_key UUID NOT NULL,
 	counterpart_id TEXT NOT NULL,
 	plan_version TEXT NOT NULL,
 	status TEXT NOT NULL,
 	created_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	contract_version TEXT NOT NULL,
-	contract_digest TEXT NOT NULL,
+	contract_digest BYTEA NOT NULL,
 	rights TEXT NOT NULL,
-	claim_key TEXT NOT NULL,
+	claim_key UUID NOT NULL,
 	origin_uri TEXT NOT NULL,
 	fetched_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	licence TEXT NOT NULL,
 	record_version TEXT NOT NULL,
 	CONSTRAINT pk_plans PRIMARY KEY (plan_id),
+	CONSTRAINT ck_plans_plan_id_key CHECK ((get_byte(uuid_send(plan_id), 8) & 192 = 128 AND get_byte(uuid_send(plan_id), 6) >> 4 = 8 AND (get_byte(uuid_send(plan_id), 0) << 4) | (get_byte(uuid_send(plan_id), 1) >> 4) IN (577)) IS true),
+	CONSTRAINT ck_plans_idempotency_key_key CHECK ((get_byte(uuid_send(idempotency_key), 8) & 192 = 128 AND get_byte(uuid_send(idempotency_key), 6) >> 4 = 8 AND (get_byte(uuid_send(idempotency_key), 0) << 4) | (get_byte(uuid_send(idempotency_key), 1) >> 4) IN (577)) IS true),
 	CONSTRAINT ck_plans_status_enum CHECK (status IN ('drafted', 'approved', 'applied', 'refused', 'superseded')),
-	CONSTRAINT ck_plans_rights_enum CHECK (rights IN ('forbidden', 'restricted', 'permitted', 'owner_private', 'unknown'))
+	CONSTRAINT ck_plans_contract_digest_key CHECK ((octet_length(contract_digest) = 32) IS true),
+	CONSTRAINT ck_plans_rights_enum CHECK (rights IN ('forbidden', 'restricted', 'permitted', 'owner_private', 'unknown')),
+	CONSTRAINT ck_plans_claim_key_key CHECK ((get_byte(uuid_send(claim_key), 8) & 192 = 128 AND get_byte(uuid_send(claim_key), 6) >> 4 = 8 AND (get_byte(uuid_send(claim_key), 0) << 4) | (get_byte(uuid_send(claim_key), 1) >> 4) IN (513, 529, 577, 582)) IS true)
 );
 
 CREATE TABLE interchange.receipts (
-	receipt_id TEXT NOT NULL,
-	idempotency_key TEXT NOT NULL,
-	plan_id TEXT NOT NULL,
-	approval_id TEXT NOT NULL,
-	binding_id TEXT NOT NULL,
-	conflict_id TEXT,
-	kn_id TEXT NOT NULL,
+	receipt_id UUID NOT NULL,
+	idempotency_key UUID NOT NULL,
+	plan_id UUID NOT NULL,
+	approval_id UUID NOT NULL,
+	binding_id UUID NOT NULL,
+	conflict_id UUID,
+	kn_id UUID,
 	counterpart_id TEXT NOT NULL,
 	resource TEXT NOT NULL,
 	class_id TEXT NOT NULL,
@@ -159,39 +186,54 @@ CREATE TABLE interchange.receipts (
 	sync_state TEXT NOT NULL,
 	binding_version TEXT NOT NULL,
 	base_version TEXT NOT NULL,
-	base_hash TEXT NOT NULL,
+	base_hash BYTEA NOT NULL,
 	base_value TEXT NOT NULL,
 	kn_version TEXT NOT NULL,
-	kn_hash TEXT NOT NULL,
+	kn_hash BYTEA NOT NULL,
 	kn_value TEXT NOT NULL,
 	counterpart_version TEXT NOT NULL,
-	counterpart_hash TEXT NOT NULL,
+	counterpart_hash BYTEA NOT NULL,
 	counterpart_value TEXT NOT NULL,
 	written_version TEXT,
-	written_hash TEXT,
+	written_hash BYTEA,
 	written_value TEXT,
 	read_back_version TEXT,
-	read_back_hash TEXT,
+	read_back_hash BYTEA,
 	read_back_value TEXT,
 	recorded_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	rights TEXT NOT NULL,
 	contract_version TEXT NOT NULL,
-	contract_digest TEXT NOT NULL,
-	claim_key TEXT NOT NULL,
+	contract_digest BYTEA NOT NULL,
+	claim_key UUID NOT NULL,
 	origin_uri TEXT NOT NULL,
 	fetched_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	licence TEXT NOT NULL,
 	record_version TEXT NOT NULL,
-	verification_ref TEXT,
+	verification_ref BYTEA,
 	verification_purpose TEXT,
 	verification_attribution TEXT,
 	loss_kind TEXT,
 	CONSTRAINT pk_receipts PRIMARY KEY (receipt_id),
+	CONSTRAINT ck_receipts_receipt_id_key CHECK ((get_byte(uuid_send(receipt_id), 8) & 192 = 128 AND get_byte(uuid_send(receipt_id), 6) >> 4 = 8 AND (get_byte(uuid_send(receipt_id), 0) << 4) | (get_byte(uuid_send(receipt_id), 1) >> 4) IN (581)) IS true),
+	CONSTRAINT ck_receipts_idempotency_key_key CHECK ((get_byte(uuid_send(idempotency_key), 8) & 192 = 128 AND get_byte(uuid_send(idempotency_key), 6) >> 4 = 8 AND (get_byte(uuid_send(idempotency_key), 0) << 4) | (get_byte(uuid_send(idempotency_key), 1) >> 4) IN (578)) IS true),
+	CONSTRAINT ck_receipts_plan_id_key CHECK ((get_byte(uuid_send(plan_id), 8) & 192 = 128 AND get_byte(uuid_send(plan_id), 6) >> 4 = 8 AND (get_byte(uuid_send(plan_id), 0) << 4) | (get_byte(uuid_send(plan_id), 1) >> 4) IN (577)) IS true),
+	CONSTRAINT ck_receipts_approval_id_key CHECK ((get_byte(uuid_send(approval_id), 8) & 192 = 128 AND get_byte(uuid_send(approval_id), 6) >> 4 = 8 AND (get_byte(uuid_send(approval_id), 0) << 4) | (get_byte(uuid_send(approval_id), 1) >> 4) IN (579)) IS true),
+	CONSTRAINT ck_receipts_binding_id_key CHECK ((get_byte(uuid_send(binding_id), 8) & 192 = 128 AND get_byte(uuid_send(binding_id), 6) >> 4 = 8 AND (get_byte(uuid_send(binding_id), 0) << 4) | (get_byte(uuid_send(binding_id), 1) >> 4) IN (576)) IS true),
+	CONSTRAINT ck_receipts_conflict_id_key CHECK (conflict_id IS NULL OR (get_byte(uuid_send(conflict_id), 8) & 192 = 128 AND get_byte(uuid_send(conflict_id), 6) >> 4 = 8 AND (get_byte(uuid_send(conflict_id), 0) << 4) | (get_byte(uuid_send(conflict_id), 1) >> 4) IN (580)) IS true),
+	CONSTRAINT ck_receipts_kn_id_key CHECK (kn_id IS NULL OR (get_byte(uuid_send(kn_id), 8) & 192 = 128 AND get_byte(uuid_send(kn_id), 6) >> 4 = 7) IS true),
 	CONSTRAINT ck_receipts_owner_enum CHECK (owner IN ('kn', 'counterpart')),
 	CONSTRAINT ck_receipts_action_enum CHECK (action IN ('create', 'update')),
 	CONSTRAINT ck_receipts_outcome_enum CHECK (outcome IN ('read_back_equal', 'read_back_differs', 'echo', 'conflict', 'skipped')),
 	CONSTRAINT ck_receipts_sync_state_enum CHECK (sync_state IN ('in_sync', 'kn_changed', 'counterpart_changed', 'both_changed')),
+	CONSTRAINT ck_receipts_base_hash_key CHECK ((octet_length(base_hash) = 32) IS true),
+	CONSTRAINT ck_receipts_kn_hash_key CHECK ((octet_length(kn_hash) = 32) IS true),
+	CONSTRAINT ck_receipts_counterpart_hash_key CHECK ((octet_length(counterpart_hash) = 32) IS true),
+	CONSTRAINT ck_receipts_written_hash_key CHECK (written_hash IS NULL OR (octet_length(written_hash) = 32) IS true),
+	CONSTRAINT ck_receipts_read_back_hash_key CHECK (read_back_hash IS NULL OR (octet_length(read_back_hash) = 32) IS true),
 	CONSTRAINT ck_receipts_rights_enum CHECK (rights IN ('forbidden', 'restricted', 'permitted', 'owner_private', 'unknown')),
+	CONSTRAINT ck_receipts_contract_digest_key CHECK ((octet_length(contract_digest) = 32) IS true),
+	CONSTRAINT ck_receipts_claim_key_key CHECK ((get_byte(uuid_send(claim_key), 8) & 192 = 128 AND get_byte(uuid_send(claim_key), 6) >> 4 = 8 AND (get_byte(uuid_send(claim_key), 0) << 4) | (get_byte(uuid_send(claim_key), 1) >> 4) IN (513, 529, 577, 582)) IS true),
+	CONSTRAINT ck_receipts_verification_ref_key CHECK (verification_ref IS NULL OR (octet_length(verification_ref) = 32) IS true),
 	CONSTRAINT ck_receipts_verification_purpose_enum CHECK (verification_purpose IN ('factual', 'publication', 'terminology', 'integrity', 'workflow')),
 	CONSTRAINT ck_receipts_verification_attribution_enum CHECK (verification_attribution IN ('local', 'external')),
 	CONSTRAINT ck_receipts_loss_kind_enum CHECK (loss_kind IN ('rights_excluded', 'unrepresentable', 'verification_unsupported')),
@@ -234,7 +276,7 @@ COMMENT ON COLUMN interchange.approvals.record_version IS 'Record version of the
 
 CREATE UNIQUE INDEX bindings_active_object_idx ON interchange.bindings USING btree (counterpart_id, resource, counterpart_key) WHERE ended_at IS NULL;
 
-CREATE UNIQUE INDEX bindings_active_subject_idx ON interchange.bindings USING btree (kn_id, counterpart_id, resource, series) WHERE ended_at IS NULL;
+CREATE UNIQUE INDEX bindings_active_subject_idx ON interchange.bindings USING btree (kn_id, counterpart_id, resource, series) NULLS NOT DISTINCT WHERE ended_at IS NULL;
 
 COMMENT ON TABLE interchange.bindings IS 'Counterpart bindings. An active binding leaves ended_at null.';
 
@@ -248,7 +290,7 @@ COMMENT ON COLUMN interchange.bindings.class_id IS 'Interchange class id of the 
 
 COMMENT ON COLUMN interchange.bindings.counterpart_key IS 'Counterpart object key';
 
-COMMENT ON COLUMN interchange.bindings.kn_id IS 'Subject KN ID; empty when the binding is a parameter template';
+COMMENT ON COLUMN interchange.bindings.kn_id IS 'Subject KN ID; null when the binding is a parameter template';
 
 COMMENT ON COLUMN interchange.bindings.series IS 'Observation series or template field; empty for an object';
 
@@ -296,7 +338,7 @@ COMMENT ON COLUMN interchange.conflicts.other_binding_id IS 'Second binding of a
 
 COMMENT ON COLUMN interchange.conflicts.field_id IS 'Interchange field ID, or binding';
 
-COMMENT ON COLUMN interchange.conflicts.kn_id IS 'KN ID named by the conflict';
+COMMENT ON COLUMN interchange.conflicts.kn_id IS 'KN ID named by the conflict; null for a parameter template';
 
 COMMENT ON COLUMN interchange.conflicts.counterpart_id IS 'Counterpart instance id';
 
@@ -460,7 +502,7 @@ COMMENT ON COLUMN interchange.receipts.binding_id IS 'Binding the receipt addres
 
 COMMENT ON COLUMN interchange.receipts.conflict_id IS 'Conflict cited by a conflict outcome';
 
-COMMENT ON COLUMN interchange.receipts.kn_id IS 'Subject KN ID at receipt time; empty for a parameter template';
+COMMENT ON COLUMN interchange.receipts.kn_id IS 'Subject KN ID at receipt time; null for a parameter template';
 
 COMMENT ON COLUMN interchange.receipts.counterpart_id IS 'Counterpart instance id';
 

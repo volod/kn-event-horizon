@@ -1,6 +1,5 @@
 """Read and append checkpoint revisions inside the caller's load transaction."""
 
-import re
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
@@ -11,12 +10,12 @@ from sqlalchemy.engine import Connection, RowMapping
 
 from kn.engine.state import CHECKPOINTS, state_table
 from kn.instants import utc
+from kn.keys.registry import DIGEST_TEXT
 
 CursorStrategy = Literal["snapshot_hash", "updated_since", "id_range", "window"]
 INITIAL_REVISION = 0
 DEFAULT_SCOPE = "default"
 LIVE_NAMESPACE = "live"
-_SNAPSHOT_DIGEST = re.compile(r"[0-9a-f]{64}")
 
 
 class CheckpointConflict(RuntimeError):
@@ -122,7 +121,7 @@ def _position(
     if (
         strategy == "snapshot_hash"
         and isinstance(position, str)
-        and _SNAPSHOT_DIGEST.fullmatch(position)
+        and DIGEST_TEXT.fullmatch(position)
     ):
         return position, None
     if (

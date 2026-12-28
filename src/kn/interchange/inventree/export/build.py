@@ -2,16 +2,26 @@
 
 An object KN has not written is created. A field KN wrote is updated when KN is the side that
 changed. A counterpart edit of a KN-owned field is a conflict: apply records the claim and does
-not overwrite it. Nothing is deleted.
+not overwrite it. After a review, the plan leaves an accepted edit alone and offers the KN value
+in place of a rejected one. Nothing is deleted.
 """
 
-from collections import defaultdict
+from dataclasses import dataclass, field
+from itertools import chain
 
 from kn.evidence.ranking import Audience
 from kn.interchange.export.model import Snapshot
-from kn.interchange.inventree.export.bodies import parents, unavailable, wire
-from kn.interchange.inventree.export.choose import Candidate, attribute_map, collect, undecided
+from kn.interchange.inventree.export.bodies import incomplete, parents, unavailable, wire
+from kn.interchange.inventree.export.choose import (
+    Candidate,
+    attribute_map,
+    collect,
+    undecided,
+)
 from kn.interchange.inventree.export.model import (
+    METADATA,
+    NO_OBJECT,
+    NO_OWNER,
     NO_PART,
     NOT_OURS,
     ORDER,
@@ -24,8 +34,15 @@ from kn.interchange.inventree.export.model import (
     PlanConflict,
     estimate_for,
 )
+from kn.interchange.inventree.export.parameters import (
+    TEMPLATE,
+    check_units,
+    parameter_group,
+    templates,
+)
 from kn.interchange.inventree.export.profile import ExportProfile
-from kn.interchange.inventree.export.shapes import Group, Remote, rights
+from kn.interchange.inventree.export.review import FieldHistory
+from kn.interchange.inventree.export.shapes import Group, Link, Remote, holds, rights
 from kn.interchange.inventree.losses import NOT_REPRESENTABLE, loss_report
 from kn.interchange.inventree.mapping import ResourceMapping
 from kn.interchange.inventree.profiles import InventreeProfile
@@ -33,14 +50,12 @@ from kn.interchange.ledger.keys import value_text
 from kn.interchange.ledger.model import Binding, FieldOwner
 from kn.interchange.model import InterchangeContract
 from kn.interchange.sync.compare import decide
-from kn.interchange.sync.echo import echoes
 from kn.interchange.sync.model import ACTION_REVIEW, Decision, FieldView
 
 _CREATED = frozenset({"created_by_kn", "template_created_by_kn"})
 METADATA_CALLS = 2
 _KN_RANK = "first_party"
 _OWNER_RANK = "owner_entered"
-_TEMPLATE_RIGHTS = "owner_private"
 
 
 def build_plan(
@@ -56,27 +71,39 @@ def build_plan(
     remotes: tuple[Remote, ...],
     bindings: tuple[Binding, ...],
     last_writes: dict[tuple[str, str, str], object],
+    history: FieldHistory | None = None,
 ) -> ExportPlan:
     """One plan. The same inputs produce the same document and the same plan ID."""
     chosen, excluded = collect(snapshot, adapter, owners, audience)
-    groups = _groups(_with_templates(chosen, adapter))
     identities = _identities(snapshot)
     bound = _bindings(bindings)
+    compared = _Compared(
+        instance,
+        contract,
+        last_writes,
+        history or FieldHistory(),
+        {
+            Link(item.resource, item.counterpart_key): kn_id
+            for (_, kn_id, series), item in bound.items()
+            if not series
+        },
+    )
     remote_by_key = {(item.resource, item.key): item for item in remotes}
     objects: list[ObjectChange] = []
     conflicts: list[PlanConflict] = []
     blocked: list[Blocked] = []
+    groups = check_units(_groups(chosen), bound, remote_by_key, blocked)
     ready: set[tuple[str, str, str]] = set(bound)
-    for group in groups:
+    # Plan templates after their owners are known. Apply still creates them first.
+    for group in chain(groups, templates(groups, objects)):
         _place(
             group,
             export_profile,
             adapter,
-            contract,
+            compared,
             identities,
             bound,
             remote_by_key,
-            last_writes,
             ready,
             objects,
             conflicts,
@@ -109,15 +136,27 @@ def build_plan(
     )
 
 
+@dataclass(frozen=True, slots=True)
+class _Compared:
+    """What a field is compared with besides the counterpart value."""
+
+    instance: str
+    contract: InterchangeContract
+    last_writes: dict[tuple[str, str, str], object]
+    history: FieldHistory
+    bound: dict[Link, str]
+    # Objects found by their natural key. Apply binds one only when it has a change of its own.
+    matched: dict[Link, str] = field(default_factory=dict)
+
+
 def _place(
     group: Group,
     export_profile: ExportProfile,
     adapter: InventreeProfile,
-    contract: InterchangeContract,
+    compared: _Compared,
     identities: dict[tuple[str, str], dict[str, str]],
     bound: dict[tuple[str, str, str], Binding],
     remotes: dict[tuple[str, str], Remote],
-    last_writes: dict[tuple[str, str, str], object],
     ready: set[tuple[str, str, str]],
     objects: list[ObjectChange],
     conflicts: list[PlanConflict],
@@ -126,30 +165,84 @@ def _place(
     mapping = adapter.resource(group.resource)
     if mapping is None:
         return
-    if not parents(group, export_profile, adapter, identities, bound, ready, objects):
-        blocked.append(Blocked(group.resource, group.kn_id, group.series, NO_PART))
+    binding = bound.get((group.resource, group.kn_id, group.series))
+    remote = _remote(group, mapping, binding, remotes, identities)
+    if remote is not None and binding is None:
+        compared.matched[Link(remote.resource, remote.key)] = group.kn_id
+    # Checked before the parents, so that no supplier part is created only for this object.
+    lacking = incomplete(group, identities, ready) if remote is None else None
+    if lacking is not None:
+        ready.discard((group.resource, group.kn_id, group.series))
+        blocked.append(Blocked(group.resource, group.kn_id, group.series, lacking))
+        return
+    if (remote is None or group.resource != "parameter") and not parents(
+        group, export_profile, adapter, identities, ready, objects
+    ):
+        parent_reason = NO_OWNER if group.resource == "parameter" else NO_PART
+        blocked.append(Blocked(group.resource, group.kn_id, group.series, parent_reason))
         return
     reason = unavailable(group, export_profile, mapping, bound)
     if reason is not None:
         blocked.append(Blocked(group.resource, group.kn_id, group.series, reason))
         return
-    binding = bound.get((group.resource, group.kn_id, group.series))
-    remote = None if binding is None else remotes.get((group.resource, binding.counterpart_key))
-    if remote is None and mapping.capabilities.scope in _CREATED:
-        remote = None
-    elif remote is None:
-        remote = _by_identity(group, remotes, identities)
     if remote is None:
-        _create(group, mapping, identities, objects, ready)
+        _create(group, mapping, identities, objects, ready, adapter)
         return
     if mapping.capabilities.scope in _CREATED and binding is None:
         blocked.append(Blocked(group.resource, group.kn_id, group.series, NOT_OURS))
         return
-    fields, found = _differences(group, remote, binding, last_writes, contract)
+    _compare(group, mapping, remote, binding, compared, ready, objects, conflicts, blocked)
+
+
+def _compare(
+    group: Group,
+    mapping: ResourceMapping,
+    remote: Remote,
+    binding: Binding | None,
+    compared: _Compared,
+    ready: set[tuple[str, str, str]],
+    objects: list[ObjectChange],
+    conflicts: list[PlanConflict],
+    blocked: list[Blocked],
+) -> None:
+    """Plan the changes and the conflicts of an object that InvenTree already has."""
+    changes, found = _differences(group, remote, binding, compared)
     conflicts.extend(found)
+    absent = _unbound(mapping, changes, ready)
+    if absent:
+        reason = NO_OBJECT + ", ".join(sorted(absent))
+        blocked.append(Blocked(group.resource, group.kn_id, group.series, reason))
+    fields = tuple(item for item in changes if item.field_id not in absent)
     if fields:
         objects.append(_update(group, remote.key, fields))
         ready.add((group.resource, group.kn_id, group.series))
+
+
+def _unbound(
+    mapping: ResourceMapping, changes: tuple[FieldChange, ...], ready: set[tuple[str, str, str]]
+) -> set[str]:
+    """The changed references whose new object is neither bound nor in the plan."""
+    references = {item.field_id: item.reference for item in mapping.fields if item.reference}
+    return {
+        item.field_id
+        for item in changes
+        if item.field_id in references
+        and (references[item.field_id], str(item.after), "") not in ready
+    }
+
+
+def _remote(
+    group: Group,
+    mapping: ResourceMapping,
+    binding: Binding | None,
+    remotes: dict[tuple[str, str], Remote],
+    identities: dict[tuple[str, str], dict[str, str]],
+) -> Remote | None:
+    """The counterpart object of the binding, or one with the same natural key."""
+    remote = None if binding is None else remotes.get((group.resource, binding.counterpart_key))
+    if remote is None and mapping.capabilities.scope not in _CREATED:
+        return _by_identity(group, remotes, identities)
+    return remote
 
 
 def _create(
@@ -158,6 +251,7 @@ def _create(
     identities: dict[tuple[str, str], dict[str, str]],
     objects: list[ObjectChange],
     ready: set[tuple[str, str, str]],
+    adapter: InventreeProfile,
 ) -> None:
     if not mapping.capabilities.create and group.resource not in {"part", "part_category"}:
         return
@@ -171,7 +265,7 @@ def _create(
             "create",
             None,
             fields,
-            wire(group, identities),
+            wire(group, identities, adapter),
             rights(group),
         )
     )
@@ -196,25 +290,57 @@ def _differences(
     group: Group,
     remote: Remote,
     binding: Binding | None,
-    last_writes: dict[tuple[str, str, str], object],
-    contract: InterchangeContract,
+    compared: _Compared,
 ) -> tuple[tuple[FieldChange, ...], tuple[PlanConflict, ...]]:
-    fields: list[FieldChange] = []
-    conflicts: list[PlanConflict] = []
     key = "" if binding is None else binding.counterpart_key
-    for item in group.fields:
-        current = remote.values.get(item.field_id)
-        if _equal(item, current, contract):
-            continue
-        last = last_writes.get((group.resource, key, item.field_id))
-        decision = _decision(item, current, last, contract)
-        if decision.write:
-            fields.append(_change(item, current))
-            continue
-        if decision.claim is not None and key:
-            reason = TIED_RANK if decision.action == ACTION_REVIEW else OWNER_EDIT
-            conflicts.append(_conflict(group, key, item, current, reason))
-    return tuple(fields), tuple(conflicts)
+    found = [
+        _difference(group, key, item, _current(remote, item, compared), compared)
+        for item in group.fields
+        if not _unread(remote, key, item, compared)
+    ]
+    return (
+        tuple(item for item in found if isinstance(item, FieldChange)),
+        tuple(item for item in found if isinstance(item, PlanConflict)),
+    )
+
+
+def _current(remote: Remote, item: Candidate, compared: _Compared) -> object:
+    """What InvenTree holds. A reference is the KN ID of its object when that one is known."""
+    link = remote.links.get(item.field_id)
+    if link is None:
+        return remote.values.get(item.field_id)
+    if (kn_id := compared.bound.get(link)) is not None:
+        return kn_id
+    return item.value if compared.matched.get(link) == item.value else link.document()
+
+
+def _unread(remote: Remote, key: str, item: Candidate, compared: _Compared) -> bool:
+    """The metadata was not read, because KN's value is still the last one that it wrote."""
+    if item.carrier != METADATA or item.field_id in remote.values:
+        return False
+    last = compared.last_writes.get((remote.resource, key, item.field_id))
+    return last is not None and value_text(last) == value_text(item.value)
+
+
+def _difference(
+    group: Group, key: str, item: Candidate, current: object, compared: _Compared
+) -> FieldChange | PlanConflict | None:
+    """The write or the conflict of one field, or None when there is nothing to do."""
+    if holds(compared.contract, item.field_id, item.value, current, item.scale):
+        return None
+    target = (group.resource, key, item.field_id)
+    receipt = compared.history.receipts.get(target)
+    decision = _decision(item, current, compared.last_writes.get(target), compared.contract)
+    if decision.write:
+        return _change(item, current, receipt)
+    if decision.claim is None or not key:
+        return None
+    reason = TIED_RANK if decision.action == ACTION_REVIEW else OWNER_EDIT
+    conflict = _conflict(group, key, item, current, reason, receipt)
+    verdict = compared.history.verdict(conflict, compared.instance)
+    if verdict is None:
+        return conflict
+    return None if verdict.accepted else _change(item, current, receipt, verdict.decision_id)
 
 
 def _decision(
@@ -225,6 +351,9 @@ def _decision(
         base: object = current
     elif last is None:
         base = item.value
+    elif holds(contract, item.field_id, last, current, item.scale):
+        # The counterpart keeps KN's last write in its own form, so only KN can have changed.
+        base = current
     else:
         base = last
     return decide(
@@ -244,70 +373,15 @@ def _decision(
     )
 
 
-def _equal(item: Candidate, current: object, contract: InterchangeContract) -> bool:
-    if current is None:
-        return False
-    if value_text(current) == value_text(item.value):
-        return True
-    if isinstance(current, list):
-        # Several flags of one field are set; KN's value is one of the members.
-        return item.value in current
-    spec = contract.fields_by_id.get(item.field_id)
-    return echoes(
-        item.value,
-        current,
-        value_kind=None if spec is None else spec.value_kind,
-        unit=None if spec is None else spec.unit,
-        scale=item.scale,
-    )
-
-
-def _with_templates(
-    chosen: tuple[Candidate, ...], adapter: InventreeProfile
-) -> tuple[Candidate, ...]:
-    """A parameter needs the template whose name is its attribute field."""
-    mapping = adapter.resource("parameter_template")
-    if mapping is None or mapping.class_id is None:
-        return chosen
-    present = {(item.resource, item.series) for item in chosen}
-    parameters: dict[str, list[Candidate]] = defaultdict(list)
-    for item in chosen:
-        if item.resource == "parameter":
-            parameters[item.series].append(item)
-    added = [
-        Candidate(
-            "parameter_template",
-            mapping.class_id,
-            "",
-            series,
-            "parameter.native_name",
-            "name",
-            series,
-            None,
-            "native",
-            _shared_rights(items),
-            None,
-            items[0].subject_resource,
-            "",
-        )
-        for series, items in parameters.items()
-        if ("parameter_template", series) not in present
-    ]
-    return (*chosen, *added)
-
-
-def _shared_rights(items: list[Candidate]) -> str:
-    """A template serves every object that has the parameter, so no one of them gives its rights."""
-    found = {item.rights for item in items}
-    return found.pop() if len(found) == 1 else _TEMPLATE_RIGHTS
-
-
 def _groups(chosen: tuple[Candidate, ...]) -> tuple[Group, ...]:
     grouped: dict[tuple[str, str, str], list[Candidate]] = {}
     for item in chosen:
-        grouped.setdefault((item.resource, item.kn_id, item.series), []).append(item)
+        resource = "parameter" if item.resource == TEMPLATE else item.resource
+        grouped.setdefault((resource, item.kn_id, item.series), []).append(item)
     groups = [
-        Group(
+        parameter_group(items)
+        if resource == "parameter"
+        else Group(
             resource,
             items[0].class_id,
             kn_id,
@@ -322,14 +396,24 @@ def _groups(chosen: tuple[Candidate, ...]) -> tuple[Group, ...]:
     )
 
 
-def _change(item: Candidate, before: object) -> FieldChange:
+def _change(
+    item: Candidate, before: object, receipt: str | None = None, decision: str | None = None
+) -> FieldChange:
     return FieldChange(
-        item.field_id, item.native, "kn", before, item.value, item.scale, item.carrier
+        item.field_id,
+        item.native,
+        "kn",
+        before,
+        item.value,
+        item.scale,
+        item.carrier,
+        receipt,
+        decision,
     )
 
 
 def _conflict(
-    group: Group, key: str, item: Candidate, current: object, reason: str
+    group: Group, key: str, item: Candidate, current: object, reason: str, receipt: str | None
 ) -> PlanConflict:
     return PlanConflict(
         group.resource,
@@ -342,12 +426,13 @@ def _conflict(
         current,
         reason,
         item.scale,
+        receipt,
     )
 
 
 def _bindings(bindings: tuple[Binding, ...]) -> dict[tuple[str, str, str], Binding]:
     return {
-        (item.resource, item.kn_id, item.series): item
+        (item.resource, item.subject, item.series): item
         for item in bindings
         if item.ended_at is None and item.status == "active"
     }

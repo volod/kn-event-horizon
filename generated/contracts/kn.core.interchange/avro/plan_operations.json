@@ -2,11 +2,22 @@
   "fields": [
     {
       "kn.extensions": {
-        "fieldId": "interchange.plan_operations.idempotency_key"
+        "fieldId": "interchange.plan_operations.idempotency_key",
+        "key": {
+          "kinds": [
+            "xoperation"
+          ],
+          "role": "operation_key"
+        }
       },
       "kn.fieldId": "interchange.plan_operations.idempotency_key",
       "name": "idempotency_key",
-      "type": "string"
+      "type": {
+        "name": "xoperation",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -19,11 +30,22 @@
           "targetFields": [
             "plan_id"
           ]
+        },
+        "key": {
+          "kinds": [
+            "xplan"
+          ],
+          "role": "operation_key"
         }
       },
       "kn.fieldId": "interchange.plan_operations.plan_id",
       "name": "plan_id",
-      "type": "string"
+      "type": {
+        "name": "xplan",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -36,15 +58,29 @@
           "targetFields": [
             "binding_id"
           ]
+        },
+        "key": {
+          "kinds": [
+            "xbinding"
+          ],
+          "role": "content_key"
         }
       },
       "kn.fieldId": "interchange.plan_operations.binding_id",
       "name": "binding_id",
-      "type": "string"
+      "type": {
+        "name": "xbinding",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
-        "fieldId": "interchange.plan_operations.field_id"
+        "fieldId": "interchange.plan_operations.field_id",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "interchange.plan_operations.field_id",
       "name": "field_id",
@@ -107,11 +143,19 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "interchange.plan_operations.before_hash"
+        "fieldId": "interchange.plan_operations.before_hash",
+        "key": {
+          "role": "version_digest"
+        }
       },
       "kn.fieldId": "interchange.plan_operations.before_hash",
       "name": "before_hash",
-      "type": "string"
+      "type": {
+        "name": "sha256",
+        "namespace": "kn.key",
+        "size": 32,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -123,14 +167,17 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "interchange.plan_operations.after_hash"
+        "fieldId": "interchange.plan_operations.after_hash",
+        "key": {
+          "role": "version_digest"
+        }
       },
       "kn.fieldId": "interchange.plan_operations.after_hash",
       "name": "after_hash",
-      "type": "string"
+      "type": "kn.key.sha256"
     }
   ],
-  "kn.contractDigest": "b2ad0157e027e62b176978b95fdc158d0f037139b0467c155e779374e249a501",
+  "kn.contractDigest": "45894fa6885b90e5e2b889108ed6842a9d7bfc1b5763f4b2cc503401303f2495",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

@@ -3,15 +3,46 @@
   "additionalProperties": false,
   "properties": {
     "claim_key": {
-      "type": "string",
+      "anyOf": [
+        {
+          "pattern": "^(?:claim-211[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+          "type": "string"
+        },
+        {
+          "pattern": "^(?:srcrecord-201[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+          "type": "string"
+        },
+        {
+          "pattern": "^(?:xobject-246[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+          "type": "string"
+        },
+        {
+          "pattern": "^(?:xplan-241[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+          "type": "string"
+        }
+      ],
       "x-kn": {
-        "fieldId": "interchange.plans.claim_key"
+        "fieldId": "interchange.plans.claim_key",
+        "key": {
+          "kinds": [
+            "claim",
+            "srcrecord",
+            "xobject",
+            "xplan"
+          ],
+          "role": "content_key",
+          "unlinked": "other_producer"
+        }
       }
     },
     "contract_digest": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.plans.contract_digest"
+        "fieldId": "interchange.plans.contract_digest",
+        "key": {
+          "role": "integrity_digest"
+        }
       }
     },
     "contract_version": {
@@ -23,7 +54,10 @@
     "counterpart_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.plans.counterpart_id"
+        "fieldId": "interchange.plans.counterpart_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "created_at": {
@@ -43,9 +77,16 @@
       }
     },
     "idempotency_key": {
+      "pattern": "^(?:xplan-241[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.plans.idempotency_key"
+        "fieldId": "interchange.plans.idempotency_key",
+        "key": {
+          "kinds": [
+            "xplan"
+          ],
+          "role": "operation_key"
+        }
       }
     },
     "licence": {
@@ -61,9 +102,16 @@
       }
     },
     "plan_id": {
+      "pattern": "^(?:xplan-241[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.plans.plan_id"
+        "fieldId": "interchange.plans.plan_id",
+        "key": {
+          "kinds": [
+            "xplan"
+          ],
+          "role": "operation_key"
+        }
       }
     },
     "plan_version": {

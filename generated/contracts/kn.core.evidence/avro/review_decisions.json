@@ -2,11 +2,19 @@
   "fields": [
     {
       "kn.extensions": {
-        "fieldId": "evidence.review_decisions.decision_id"
+        "fieldId": "evidence.review_decisions.decision_id",
+        "key": {
+          "role": "event_identity"
+        }
       },
       "kn.fieldId": "evidence.review_decisions.decision_id",
       "name": "decision_id",
-      "type": "string"
+      "type": {
+        "name": "sha256",
+        "namespace": "kn.key",
+        "size": 32,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -19,11 +27,22 @@
           "targetFields": [
             "item_id"
           ]
+        },
+        "key": {
+          "kinds": [
+            "reviewitem"
+          ],
+          "role": "content_key"
         }
       },
       "kn.fieldId": "evidence.review_decisions.item_id",
       "name": "item_id",
-      "type": "string"
+      "type": {
+        "name": "reviewitem",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -52,13 +71,24 @@
           "targetFields": [
             "claim_key"
           ]
+        },
+        "key": {
+          "kinds": [
+            "claim"
+          ],
+          "role": "content_key"
         }
       },
       "kn.fieldId": "evidence.review_decisions.selected_claim_key",
       "name": "selected_claim_key",
       "type": [
         "null",
-        "string"
+        {
+          "name": "claim",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        }
       ]
     },
     {
@@ -73,18 +103,24 @@
           "targetFields": [
             "decision_id"
           ]
+        },
+        "key": {
+          "role": "hash_link"
         }
       },
       "kn.fieldId": "evidence.review_decisions.predecessor",
       "name": "predecessor",
       "type": [
         "null",
-        "string"
+        "kn.key.sha256"
       ]
     },
     {
       "kn.extensions": {
-        "fieldId": "evidence.review_decisions.reviewer"
+        "fieldId": "evidence.review_decisions.reviewer",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "evidence.review_decisions.reviewer",
       "name": "reviewer",
@@ -123,25 +159,57 @@
     {
       "default": null,
       "kn.extensions": {
-        "fieldId": "evidence.review_decisions.human_verification_decision_id"
+        "fieldId": "evidence.review_decisions.human_verification_decision_id",
+        "key": {
+          "role": "event_identity",
+          "unlinked": "other_contract"
+        }
       },
       "kn.fieldId": "evidence.review_decisions.human_verification_decision_id",
       "name": "human_verification_decision_id",
       "type": [
         "null",
-        "string"
+        "kn.key.sha256"
       ]
     },
     {
       "kn.extensions": {
-        "fieldId": "evidence.review_decisions.event_json"
+        "fieldId": "evidence.review_decisions.event_json",
+        "nestedKeys": [
+          {
+            "kinds": [
+              "reviewitem"
+            ],
+            "path": "/item_id",
+            "role": "content_key"
+          },
+          {
+            "kinds": [
+              "claim"
+            ],
+            "path": "/selected_claim_key",
+            "role": "content_key"
+          },
+          {
+            "path": "/predecessor",
+            "role": "hash_link"
+          },
+          {
+            "path": "/human_verification_decision_id",
+            "role": "event_identity"
+          },
+          {
+            "path": "/reviewer",
+            "role": "logical_id"
+          }
+        ]
       },
       "kn.fieldId": "evidence.review_decisions.event_json",
       "name": "event_json",
       "type": "string"
     }
   ],
-  "kn.contractDigest": "fea5bee227c1db2a3e931a1f7c503ba78b083316eab5d0db9009d65adf96a37d",
+  "kn.contractDigest": "98c9e7108a79cc5f95e0679b3e899db7e5656a641e12a796bbadf9babeae456d",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

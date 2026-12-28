@@ -104,11 +104,18 @@
             {
               "property": "kn.fieldId",
               "value": "space.organization.kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id"
+              }
             }
           ],
           "description": "KN ID of the object",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -224,6 +231,12 @@
             {
               "property": "kn.fieldId",
               "value": "space.organization.legal_id_value"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "native_id"
+              }
             }
           ],
           "description": "legal_id_value",
@@ -310,11 +323,18 @@
             {
               "property": "kn.fieldId",
               "value": "space.organization.fact_digest"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "version_digest"
+              }
             }
           ],
           "description": "SHA-256 of selected fact versions",
           "logicalType": "string",
           "name": "fact_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         }
@@ -365,11 +385,19 @@
             {
               "property": "kn.fieldId",
               "value": "space.organization_alias.kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "projection"
+              }
             }
           ],
           "description": "kn_id",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -395,6 +423,12 @@
             {
               "property": "kn.fieldId",
               "value": "space.organization_alias.alias"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "native_id"
+              }
             }
           ],
           "description": "alias",
@@ -421,11 +455,18 @@
             {
               "property": "kn.fieldId",
               "value": "space.organization_alias.fact_digest"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "version_digest"
+              }
             }
           ],
           "description": "SHA-256 of selected fact versions",
           "logicalType": "string",
           "name": "fact_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         }
@@ -476,11 +517,19 @@
             {
               "property": "kn.fieldId",
               "value": "space.organization_role.kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "projection"
+              }
             }
           ],
           "description": "kn_id",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -506,6 +555,12 @@
             {
               "property": "kn.fieldId",
               "value": "space.organization_role.role"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "role",
@@ -532,11 +587,18 @@
             {
               "property": "kn.fieldId",
               "value": "space.organization_role.fact_digest"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "version_digest"
+              }
             }
           ],
           "description": "SHA-256 of selected fact versions",
           "logicalType": "string",
           "name": "fact_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         }
@@ -636,11 +698,18 @@
             {
               "property": "kn.fieldId",
               "value": "space.launch_vehicle.kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id"
+              }
             }
           ],
           "description": "KN ID of the object",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -726,11 +795,19 @@
             {
               "property": "kn.fieldId",
               "value": "space.launch_vehicle.manufacturer_kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "projection"
+              }
             }
           ],
           "description": "manufacturer_kn_id",
           "logicalType": "string",
           "name": "manufacturer_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -756,11 +833,19 @@
             {
               "property": "kn.fieldId",
               "value": "space.launch_vehicle.provider_kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "projection"
+              }
             }
           ],
           "description": "provider_kn_id",
           "logicalType": "string",
           "name": "provider_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -1101,11 +1186,18 @@
             {
               "property": "kn.fieldId",
               "value": "space.launch_vehicle.fact_digest"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "version_digest"
+              }
             }
           ],
           "description": "SHA-256 of selected fact versions",
           "logicalType": "string",
           "name": "fact_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         }
@@ -1194,11 +1286,21 @@
             {
               "property": "kn.fieldId",
               "value": "space.launch_performance.observation_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "launchperf"
+                ],
+                "role": "content_key"
+              }
             }
           ],
           "description": "observation_id",
           "logicalType": "string",
           "name": "observation_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -1207,11 +1309,19 @@
             {
               "property": "kn.fieldId",
               "value": "space.launch_performance.vehicle_kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "projection"
+              }
             }
           ],
           "description": "vehicle_kn_id",
           "logicalType": "string",
           "name": "vehicle_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -1423,11 +1533,22 @@
             {
               "property": "kn.fieldId",
               "value": "space.launch_performance.claim_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "claim"
+                ],
+                "role": "content_key",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "Opening claim; engines check the KN claim key",
           "logicalType": "string",
           "name": "claim_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -1465,6 +1586,12 @@
             {
               "property": "kn.fieldId",
               "value": "space.launch_performance.source_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "source_id",
@@ -1478,11 +1605,19 @@
             {
               "property": "kn.fieldId",
               "value": "space.launch_performance.source_version_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "event_identity",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "source_version_id",
           "logicalType": "string",
           "name": "source_version_id",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -1491,11 +1626,22 @@
             {
               "property": "kn.fieldId",
               "value": "space.launch_performance.evidence_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "evidence"
+                ],
+                "role": "content_key",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "evidence_id",
           "logicalType": "string",
           "name": "evidence_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -1662,11 +1808,18 @@
             {
               "property": "kn.fieldId",
               "value": "space.launch_event.kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id"
+              }
             }
           ],
           "description": "KN ID of the object",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -1692,6 +1845,12 @@
             {
               "property": "kn.fieldId",
               "value": "space.launch_event.native_event_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "native_id"
+              }
             }
           ],
           "description": "native_event_id",
@@ -1722,11 +1881,19 @@
             {
               "property": "kn.fieldId",
               "value": "space.launch_event.vehicle_kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "projection"
+              }
             }
           ],
           "description": "vehicle_kn_id",
           "logicalType": "string",
           "name": "vehicle_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -1752,11 +1919,19 @@
             {
               "property": "kn.fieldId",
               "value": "space.launch_event.provider_kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "projection"
+              }
             }
           ],
           "description": "provider_kn_id",
           "logicalType": "string",
           "name": "provider_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -1782,11 +1957,19 @@
             {
               "property": "kn.fieldId",
               "value": "space.launch_event.site_kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "projection"
+              }
             }
           ],
           "description": "site_kn_id",
           "logicalType": "string",
           "name": "site_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -2027,11 +2210,18 @@
             {
               "property": "kn.fieldId",
               "value": "space.launch_event.fact_digest"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "version_digest"
+              }
             }
           ],
           "description": "SHA-256 of selected fact versions",
           "logicalType": "string",
           "name": "fact_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         }
@@ -2109,11 +2299,21 @@
             {
               "property": "kn.fieldId",
               "value": "space.launch_payload.payload_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "payload"
+                ],
+                "role": "content_key"
+              }
             }
           ],
           "description": "payload_id",
           "logicalType": "string",
           "name": "payload_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -2122,11 +2322,19 @@
             {
               "property": "kn.fieldId",
               "value": "space.launch_payload.event_kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "projection"
+              }
             }
           ],
           "description": "event_kn_id",
           "logicalType": "string",
           "name": "event_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -2135,11 +2343,19 @@
             {
               "property": "kn.fieldId",
               "value": "space.launch_payload.spacecraft_kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "projection"
+              }
             }
           ],
           "description": "spacecraft_kn_id",
           "logicalType": "string",
           "name": "spacecraft_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -2174,11 +2390,22 @@
             {
               "property": "kn.fieldId",
               "value": "space.launch_payload.claim_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "claim"
+                ],
+                "role": "content_key",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "Opening claim; engines check the KN claim key",
           "logicalType": "string",
           "name": "claim_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -2216,6 +2443,12 @@
             {
               "property": "kn.fieldId",
               "value": "space.launch_payload.source_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "source_id",
@@ -2229,11 +2462,19 @@
             {
               "property": "kn.fieldId",
               "value": "space.launch_payload.source_version_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "event_identity",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "source_version_id",
           "logicalType": "string",
           "name": "source_version_id",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -2242,11 +2483,22 @@
             {
               "property": "kn.fieldId",
               "value": "space.launch_payload.evidence_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "evidence"
+                ],
+                "role": "content_key",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "evidence_id",
           "logicalType": "string",
           "name": "evidence_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -2390,11 +2642,18 @@
             {
               "property": "kn.fieldId",
               "value": "space.constellation.kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id"
+              }
             }
           ],
           "description": "KN ID of the object",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -2420,6 +2679,12 @@
             {
               "property": "kn.fieldId",
               "value": "space.constellation.native_system_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "native_id"
+              }
             }
           ],
           "description": "native_system_id",
@@ -2570,11 +2835,19 @@
             {
               "property": "kn.fieldId",
               "value": "space.constellation.parent_program_kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "projection"
+              }
             }
           ],
           "description": "parent_program_kn_id",
           "logicalType": "string",
           "name": "parent_program_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -2686,11 +2959,18 @@
             {
               "property": "kn.fieldId",
               "value": "space.constellation.fact_digest"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "version_digest"
+              }
             }
           ],
           "description": "SHA-256 of selected fact versions",
           "logicalType": "string",
           "name": "fact_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         }
@@ -2760,11 +3040,21 @@
             {
               "property": "kn.fieldId",
               "value": "space.orbital_shell.shell_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "shell"
+                ],
+                "role": "content_key"
+              }
             }
           ],
           "description": "shell_id",
           "logicalType": "string",
           "name": "shell_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -2773,11 +3063,19 @@
             {
               "property": "kn.fieldId",
               "value": "space.orbital_shell.constellation_kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "projection"
+              }
             }
           ],
           "description": "constellation_kn_id",
           "logicalType": "string",
           "name": "constellation_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -2786,6 +3084,12 @@
             {
               "property": "kn.fieldId",
               "value": "space.orbital_shell.native_shell_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "native_id"
+              }
             }
           ],
           "description": "native_shell_id",
@@ -2916,11 +3220,22 @@
             {
               "property": "kn.fieldId",
               "value": "space.orbital_shell.claim_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "claim"
+                ],
+                "role": "content_key",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "Opening claim; engines check the KN claim key",
           "logicalType": "string",
           "name": "claim_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -2958,6 +3273,12 @@
             {
               "property": "kn.fieldId",
               "value": "space.orbital_shell.source_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "source_id",
@@ -2971,11 +3292,19 @@
             {
               "property": "kn.fieldId",
               "value": "space.orbital_shell.source_version_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "event_identity",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "source_version_id",
           "logicalType": "string",
           "name": "source_version_id",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -2984,11 +3313,22 @@
             {
               "property": "kn.fieldId",
               "value": "space.orbital_shell.evidence_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "evidence"
+                ],
+                "role": "content_key",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "evidence_id",
           "logicalType": "string",
           "name": "evidence_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -3134,11 +3474,18 @@
             {
               "property": "kn.fieldId",
               "value": "space.spacecraft_model.kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id"
+              }
             }
           ],
           "description": "KN ID of the object",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -3194,11 +3541,19 @@
             {
               "property": "kn.fieldId",
               "value": "space.spacecraft_model.manufacturer_kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "projection"
+              }
             }
           ],
           "description": "manufacturer_kn_id",
           "logicalType": "string",
           "name": "manufacturer_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -3517,11 +3872,18 @@
             {
               "property": "kn.fieldId",
               "value": "space.spacecraft_model.fact_digest"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "version_digest"
+              }
             }
           ],
           "description": "SHA-256 of selected fact versions",
           "logicalType": "string",
           "name": "fact_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         }
@@ -3617,11 +3979,18 @@
             {
               "property": "kn.fieldId",
               "value": "space.spacecraft.kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id"
+              }
             }
           ],
           "description": "KN ID of the object",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -3647,11 +4016,19 @@
             {
               "property": "kn.fieldId",
               "value": "space.spacecraft.model_kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "projection"
+              }
             }
           ],
           "description": "model_kn_id",
           "logicalType": "string",
           "name": "model_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -3677,6 +4054,12 @@
             {
               "property": "kn.fieldId",
               "value": "space.spacecraft.norad_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "native_id"
+              }
             }
           ],
           "description": "norad_id",
@@ -3707,6 +4090,12 @@
             {
               "property": "kn.fieldId",
               "value": "space.spacecraft.cospar_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "native_id"
+              }
             }
           ],
           "description": "cospar_id",
@@ -3737,11 +4126,19 @@
             {
               "property": "kn.fieldId",
               "value": "space.spacecraft.launch_event_kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "projection"
+              }
             }
           ],
           "description": "launch_event_kn_id",
           "logicalType": "string",
           "name": "launch_event_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -3937,11 +4334,18 @@
             {
               "property": "kn.fieldId",
               "value": "space.spacecraft.fact_digest"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "version_digest"
+              }
             }
           ],
           "description": "SHA-256 of selected fact versions",
           "logicalType": "string",
           "name": "fact_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         }
@@ -4007,11 +4411,19 @@
             {
               "property": "kn.fieldId",
               "value": "space.spacecraft_identifier.kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "projection"
+              }
             }
           ],
           "description": "kn_id",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -4075,6 +4487,12 @@
             {
               "property": "kn.fieldId",
               "value": "space.spacecraft_identifier.value"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "native_id"
+              }
             }
           ],
           "description": "value",
@@ -4101,11 +4519,18 @@
             {
               "property": "kn.fieldId",
               "value": "space.spacecraft_identifier.fact_digest"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "version_digest"
+              }
             }
           ],
           "description": "SHA-256 of selected fact versions",
           "logicalType": "string",
           "name": "fact_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         }
@@ -4194,11 +4619,21 @@
             {
               "property": "kn.fieldId",
               "value": "space.orbital_element_set.element_set_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "elementset"
+                ],
+                "role": "content_key"
+              }
             }
           ],
           "description": "element_set_id",
           "logicalType": "string",
           "name": "element_set_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -4207,6 +4642,12 @@
             {
               "property": "kn.fieldId",
               "value": "space.orbital_element_set.catalog_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "native_id"
+              }
             }
           ],
           "description": "catalog_id",
@@ -4220,11 +4661,19 @@
             {
               "property": "kn.fieldId",
               "value": "space.orbital_element_set.spacecraft_kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "projection"
+              }
             }
           ],
           "description": "spacecraft_kn_id",
           "logicalType": "string",
           "name": "spacecraft_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -4412,11 +4861,22 @@
             {
               "property": "kn.fieldId",
               "value": "space.orbital_element_set.claim_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "claim"
+                ],
+                "role": "content_key",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "Opening claim; engines check the KN claim key",
           "logicalType": "string",
           "name": "claim_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -4454,6 +4914,12 @@
             {
               "property": "kn.fieldId",
               "value": "space.orbital_element_set.source_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "source_id",
@@ -4467,11 +4933,19 @@
             {
               "property": "kn.fieldId",
               "value": "space.orbital_element_set.source_version_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "event_identity",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "source_version_id",
           "logicalType": "string",
           "name": "source_version_id",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -4480,11 +4954,22 @@
             {
               "property": "kn.fieldId",
               "value": "space.orbital_element_set.evidence_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "evidence"
+                ],
+                "role": "content_key",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "evidence_id",
           "logicalType": "string",
           "name": "evidence_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -4632,11 +5117,18 @@
             {
               "property": "kn.fieldId",
               "value": "space.facility.kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id"
+              }
             }
           ],
           "description": "KN ID of the object",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -4692,11 +5184,19 @@
             {
               "property": "kn.fieldId",
               "value": "space.facility.organization_kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "projection"
+              }
             }
           ],
           "description": "organization_kn_id",
           "logicalType": "string",
           "name": "organization_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -4844,11 +5344,18 @@
             {
               "property": "kn.fieldId",
               "value": "space.facility.fact_digest"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "version_digest"
+              }
             }
           ],
           "description": "SHA-256 of selected fact versions",
           "logicalType": "string",
           "name": "fact_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         }
@@ -4963,11 +5470,18 @@
             {
               "property": "kn.fieldId",
               "value": "space.terminal_model.kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id"
+              }
             }
           ],
           "description": "KN ID of the object",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -4993,6 +5507,12 @@
             {
               "property": "kn.fieldId",
               "value": "space.terminal_model.model_or_mpn"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "native_id"
+              }
             }
           ],
           "description": "model_or_mpn",
@@ -5023,11 +5543,19 @@
             {
               "property": "kn.fieldId",
               "value": "space.terminal_model.manufacturer_kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "projection"
+              }
             }
           ],
           "description": "manufacturer_kn_id",
           "logicalType": "string",
           "name": "manufacturer_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -5482,11 +6010,18 @@
             {
               "property": "kn.fieldId",
               "value": "space.terminal_model.fact_digest"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "version_digest"
+              }
             }
           ],
           "description": "SHA-256 of selected fact versions",
           "logicalType": "string",
           "name": "fact_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         }
@@ -5580,11 +6115,18 @@
             {
               "property": "kn.fieldId",
               "value": "space.service.kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id"
+              }
             }
           ],
           "description": "KN ID of the object",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -5610,11 +6152,19 @@
             {
               "property": "kn.fieldId",
               "value": "space.service.provider_kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "projection"
+              }
             }
           ],
           "description": "provider_kn_id",
           "logicalType": "string",
           "name": "provider_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -5816,11 +6366,18 @@
             {
               "property": "kn.fieldId",
               "value": "space.service.fact_digest"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "version_digest"
+              }
             }
           ],
           "description": "SHA-256 of selected fact versions",
           "logicalType": "string",
           "name": "fact_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         }
@@ -5909,11 +6466,18 @@
             {
               "property": "kn.fieldId",
               "value": "space.tariff_plan.kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id"
+              }
             }
           ],
           "description": "KN ID of the object",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -5939,11 +6503,19 @@
             {
               "property": "kn.fieldId",
               "value": "space.tariff_plan.service_kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "projection"
+              }
             }
           ],
           "description": "service_kn_id",
           "logicalType": "string",
           "name": "service_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -5995,11 +6567,18 @@
             {
               "property": "kn.fieldId",
               "value": "space.tariff_plan.fact_digest"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "version_digest"
+              }
             }
           ],
           "description": "SHA-256 of selected fact versions",
           "logicalType": "string",
           "name": "fact_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         }
@@ -6093,11 +6672,21 @@
             {
               "property": "kn.fieldId",
               "value": "space.tariff_observation.observation_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "tariff"
+                ],
+                "role": "content_key"
+              }
             }
           ],
           "description": "observation_id",
           "logicalType": "string",
           "name": "observation_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -6106,11 +6695,19 @@
             {
               "property": "kn.fieldId",
               "value": "space.tariff_observation.plan_kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "projection"
+              }
             }
           ],
           "description": "plan_kn_id",
           "logicalType": "string",
           "name": "plan_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -6119,11 +6716,19 @@
             {
               "property": "kn.fieldId",
               "value": "space.tariff_observation.service_kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "projection"
+              }
             }
           ],
           "description": "service_kn_id",
           "logicalType": "string",
           "name": "service_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -6376,11 +6981,22 @@
             {
               "property": "kn.fieldId",
               "value": "space.tariff_observation.claim_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "claim"
+                ],
+                "role": "content_key",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "Opening claim; engines check the KN claim key",
           "logicalType": "string",
           "name": "claim_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -6418,6 +7034,12 @@
             {
               "property": "kn.fieldId",
               "value": "space.tariff_observation.source_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "source_id",
@@ -6431,11 +7053,19 @@
             {
               "property": "kn.fieldId",
               "value": "space.tariff_observation.source_version_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "event_identity",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "source_version_id",
           "logicalType": "string",
           "name": "source_version_id",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -6444,11 +7074,22 @@
             {
               "property": "kn.fieldId",
               "value": "space.tariff_observation.evidence_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "evidence"
+                ],
+                "role": "content_key",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "evidence_id",
           "logicalType": "string",
           "name": "evidence_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -6568,11 +7209,21 @@
             {
               "property": "kn.fieldId",
               "value": "space.service_metric.metric_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "metric"
+                ],
+                "role": "content_key"
+              }
             }
           ],
           "description": "metric_id",
           "logicalType": "string",
           "name": "metric_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -6581,11 +7232,19 @@
             {
               "property": "kn.fieldId",
               "value": "space.service_metric.subject_kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "projection"
+              }
             }
           ],
           "description": "subject_kn_id",
           "logicalType": "string",
           "name": "subject_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -6739,11 +7398,22 @@
             {
               "property": "kn.fieldId",
               "value": "space.service_metric.claim_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "claim"
+                ],
+                "role": "content_key",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "Opening claim; engines check the KN claim key",
           "logicalType": "string",
           "name": "claim_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -6781,6 +7451,12 @@
             {
               "property": "kn.fieldId",
               "value": "space.service_metric.source_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "source_id",
@@ -6794,11 +7470,19 @@
             {
               "property": "kn.fieldId",
               "value": "space.service_metric.source_version_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "event_identity",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "source_version_id",
           "logicalType": "string",
           "name": "source_version_id",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -6807,11 +7491,22 @@
             {
               "property": "kn.fieldId",
               "value": "space.service_metric.evidence_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "evidence"
+                ],
+                "role": "content_key",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "evidence_id",
           "logicalType": "string",
           "name": "evidence_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -6929,11 +7624,21 @@
             {
               "property": "kn.fieldId",
               "value": "space.coverage_observation.observation_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "coverage"
+                ],
+                "role": "content_key"
+              }
             }
           ],
           "description": "observation_id",
           "logicalType": "string",
           "name": "observation_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -6942,11 +7647,19 @@
             {
               "property": "kn.fieldId",
               "value": "space.coverage_observation.subject_kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "projection"
+              }
             }
           ],
           "description": "subject_kn_id",
           "logicalType": "string",
           "name": "subject_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -7090,11 +7803,22 @@
             {
               "property": "kn.fieldId",
               "value": "space.coverage_observation.claim_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "claim"
+                ],
+                "role": "content_key",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "Opening claim; engines check the KN claim key",
           "logicalType": "string",
           "name": "claim_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -7132,6 +7856,12 @@
             {
               "property": "kn.fieldId",
               "value": "space.coverage_observation.source_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "source_id",
@@ -7145,11 +7875,19 @@
             {
               "property": "kn.fieldId",
               "value": "space.coverage_observation.source_version_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "event_identity",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "source_version_id",
           "logicalType": "string",
           "name": "source_version_id",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -7158,11 +7896,22 @@
             {
               "property": "kn.fieldId",
               "value": "space.coverage_observation.evidence_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "evidence"
+                ],
+                "role": "content_key",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "evidence_id",
           "logicalType": "string",
           "name": "evidence_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -7305,11 +8054,18 @@
             {
               "property": "kn.fieldId",
               "value": "space.regulatory_record.kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id"
+              }
             }
           ],
           "description": "KN ID of the object",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -7365,6 +8121,12 @@
             {
               "property": "kn.fieldId",
               "value": "space.regulatory_record.filing_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "native_id"
+              }
             }
           ],
           "description": "filing_id",
@@ -7395,11 +8157,19 @@
             {
               "property": "kn.fieldId",
               "value": "space.regulatory_record.holder_kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "projection"
+              }
             }
           ],
           "description": "holder_kn_id",
           "logicalType": "string",
           "name": "holder_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -7575,11 +8345,18 @@
             {
               "property": "kn.fieldId",
               "value": "space.regulatory_record.fact_digest"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "version_digest"
+              }
             }
           ],
           "description": "SHA-256 of selected fact versions",
           "logicalType": "string",
           "name": "fact_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         }
@@ -7669,11 +8446,18 @@
             {
               "property": "kn.fieldId",
               "value": "space.program.kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id"
+              }
             }
           ],
           "description": "KN ID of the object",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -7699,6 +8483,12 @@
             {
               "property": "kn.fieldId",
               "value": "space.program.native_program_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "native_id"
+              }
             }
           ],
           "description": "native_program_id",
@@ -7785,11 +8575,18 @@
             {
               "property": "kn.fieldId",
               "value": "space.program.fact_digest"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "version_digest"
+              }
             }
           ],
           "description": "SHA-256 of selected fact versions",
           "logicalType": "string",
           "name": "fact_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         }
@@ -7886,11 +8683,18 @@
             {
               "property": "kn.fieldId",
               "value": "space.contract_award.kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id"
+              }
             }
           ],
           "description": "KN ID of the object",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -7946,11 +8750,19 @@
             {
               "property": "kn.fieldId",
               "value": "space.contract_award.party_kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "projection"
+              }
             }
           ],
           "description": "party_kn_id",
           "logicalType": "string",
           "name": "party_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -7976,11 +8788,19 @@
             {
               "property": "kn.fieldId",
               "value": "space.contract_award.counterparty_kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "projection"
+              }
             }
           ],
           "description": "counterparty_kn_id",
           "logicalType": "string",
           "name": "counterparty_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -8235,11 +9055,18 @@
             {
               "property": "kn.fieldId",
               "value": "space.contract_award.fact_digest"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "version_digest"
+              }
             }
           ],
           "description": "SHA-256 of selected fact versions",
           "logicalType": "string",
           "name": "fact_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         }
@@ -8323,11 +9150,21 @@
             {
               "property": "kn.fieldId",
               "value": "space.delivery_path_segment.segment_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "pathsegment"
+                ],
+                "role": "content_key"
+              }
             }
           ],
           "description": "segment_id",
           "logicalType": "string",
           "name": "segment_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -8336,6 +9173,12 @@
             {
               "property": "kn.fieldId",
               "value": "space.delivery_path_segment.path_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "path_id",
@@ -8488,11 +9331,22 @@
             {
               "property": "kn.fieldId",
               "value": "space.delivery_path_segment.claim_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "claim"
+                ],
+                "role": "content_key",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "Opening claim; engines check the KN claim key",
           "logicalType": "string",
           "name": "claim_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -8530,6 +9384,12 @@
             {
               "property": "kn.fieldId",
               "value": "space.delivery_path_segment.source_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "source_id",
@@ -8543,11 +9403,19 @@
             {
               "property": "kn.fieldId",
               "value": "space.delivery_path_segment.source_version_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "event_identity",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "source_version_id",
           "logicalType": "string",
           "name": "source_version_id",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -8556,11 +9424,22 @@
             {
               "property": "kn.fieldId",
               "value": "space.delivery_path_segment.evidence_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "evidence"
+                ],
+                "role": "content_key",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "evidence_id",
           "logicalType": "string",
           "name": "evidence_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -8690,11 +9569,21 @@
             {
               "property": "kn.fieldId",
               "value": "space.maturity_assessment.assessment_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "maturity"
+                ],
+                "role": "content_key"
+              }
             }
           ],
           "description": "assessment_id",
           "logicalType": "string",
           "name": "assessment_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -8703,11 +9592,19 @@
             {
               "property": "kn.fieldId",
               "value": "space.maturity_assessment.subject_kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "projection"
+              }
             }
           ],
           "description": "subject_kn_id",
           "logicalType": "string",
           "name": "subject_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -8789,11 +9686,22 @@
             {
               "property": "kn.fieldId",
               "value": "space.maturity_assessment.claim_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "claim"
+                ],
+                "role": "content_key",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "Opening claim; engines check the KN claim key",
           "logicalType": "string",
           "name": "claim_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -8831,6 +9739,12 @@
             {
               "property": "kn.fieldId",
               "value": "space.maturity_assessment.source_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "source_id",
@@ -8844,11 +9758,19 @@
             {
               "property": "kn.fieldId",
               "value": "space.maturity_assessment.source_version_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "event_identity",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "source_version_id",
           "logicalType": "string",
           "name": "source_version_id",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -8857,11 +9779,22 @@
             {
               "property": "kn.fieldId",
               "value": "space.maturity_assessment.evidence_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "evidence"
+                ],
+                "role": "content_key",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "evidence_id",
           "logicalType": "string",
           "name": "evidence_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -9011,11 +9944,21 @@
             {
               "property": "kn.fieldId",
               "value": "space.visibility_statistic.statistic_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "visibility"
+                ],
+                "role": "content_key"
+              }
             }
           ],
           "description": "statistic_id",
           "logicalType": "string",
           "name": "statistic_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -9024,11 +9967,19 @@
             {
               "property": "kn.fieldId",
               "value": "space.visibility_statistic.system_kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "projection"
+              }
             }
           ],
           "description": "system_kn_id",
           "logicalType": "string",
           "name": "system_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -9250,11 +10201,22 @@
             {
               "property": "kn.fieldId",
               "value": "space.visibility_statistic.claim_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "claim"
+                ],
+                "role": "content_key",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "Opening claim; engines check the KN claim key",
           "logicalType": "string",
           "name": "claim_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -9292,6 +10254,12 @@
             {
               "property": "kn.fieldId",
               "value": "space.visibility_statistic.source_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "source_id",
@@ -9305,11 +10273,19 @@
             {
               "property": "kn.fieldId",
               "value": "space.visibility_statistic.source_version_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "event_identity",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "source_version_id",
           "logicalType": "string",
           "name": "source_version_id",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -9318,11 +10294,22 @@
             {
               "property": "kn.fieldId",
               "value": "space.visibility_statistic.evidence_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "evidence"
+                ],
+                "role": "content_key",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "evidence_id",
           "logicalType": "string",
           "name": "evidence_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -9455,11 +10442,21 @@
             {
               "property": "kn.fieldId",
               "value": "space.space_weather_observation.observation_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "weather"
+                ],
+                "role": "content_key"
+              }
             }
           ],
           "description": "observation_id",
           "logicalType": "string",
           "name": "observation_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -9566,11 +10563,22 @@
             {
               "property": "kn.fieldId",
               "value": "space.space_weather_observation.claim_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "claim"
+                ],
+                "role": "content_key",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "Opening claim; engines check the KN claim key",
           "logicalType": "string",
           "name": "claim_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -9608,6 +10616,12 @@
             {
               "property": "kn.fieldId",
               "value": "space.space_weather_observation.source_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "source_id",
@@ -9621,11 +10635,19 @@
             {
               "property": "kn.fieldId",
               "value": "space.space_weather_observation.source_version_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "event_identity",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "source_version_id",
           "logicalType": "string",
           "name": "source_version_id",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -9634,11 +10656,22 @@
             {
               "property": "kn.fieldId",
               "value": "space.space_weather_observation.evidence_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "evidence"
+                ],
+                "role": "content_key",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "evidence_id",
           "logicalType": "string",
           "name": "evidence_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -9769,11 +10802,21 @@
             {
               "property": "kn.fieldId",
               "value": "space.space_weather_alert.alert_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "alert"
+                ],
+                "role": "content_key"
+              }
             }
           ],
           "description": "alert_id",
           "logicalType": "string",
           "name": "alert_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -9795,6 +10838,12 @@
             {
               "property": "kn.fieldId",
               "value": "space.space_weather_alert.message_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "native_id"
+              }
             }
           ],
           "description": "message_id",
@@ -9895,11 +10944,22 @@
             {
               "property": "kn.fieldId",
               "value": "space.space_weather_alert.claim_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "claim"
+                ],
+                "role": "content_key",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "Opening claim; engines check the KN claim key",
           "logicalType": "string",
           "name": "claim_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -9937,6 +10997,12 @@
             {
               "property": "kn.fieldId",
               "value": "space.space_weather_alert.source_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "source_id",
@@ -9950,11 +11016,19 @@
             {
               "property": "kn.fieldId",
               "value": "space.space_weather_alert.source_version_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "event_identity",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "source_version_id",
           "logicalType": "string",
           "name": "source_version_id",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -9963,11 +11037,22 @@
             {
               "property": "kn.fieldId",
               "value": "space.space_weather_alert.evidence_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "evidence"
+                ],
+                "role": "content_key",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "evidence_id",
           "logicalType": "string",
           "name": "evidence_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -10111,11 +11196,21 @@
             {
               "property": "kn.fieldId",
               "value": "space.system_band_assignment.assignment_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "band"
+                ],
+                "role": "content_key"
+              }
             }
           ],
           "description": "assignment_id",
           "logicalType": "string",
           "name": "assignment_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -10124,11 +11219,19 @@
             {
               "property": "kn.fieldId",
               "value": "space.system_band_assignment.system_kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "projection"
+              }
             }
           ],
           "description": "system_kn_id",
           "logicalType": "string",
           "name": "system_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -10356,11 +11459,22 @@
             {
               "property": "kn.fieldId",
               "value": "space.system_band_assignment.claim_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "claim"
+                ],
+                "role": "content_key",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "Opening claim; engines check the KN claim key",
           "logicalType": "string",
           "name": "claim_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -10398,6 +11512,12 @@
             {
               "property": "kn.fieldId",
               "value": "space.system_band_assignment.source_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "source_id",
@@ -10411,11 +11531,19 @@
             {
               "property": "kn.fieldId",
               "value": "space.system_band_assignment.source_version_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "event_identity",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "source_version_id",
           "logicalType": "string",
           "name": "source_version_id",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -10424,11 +11552,22 @@
             {
               "property": "kn.fieldId",
               "value": "space.system_band_assignment.evidence_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "evidence"
+                ],
+                "role": "content_key",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "evidence_id",
           "logicalType": "string",
           "name": "evidence_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },

@@ -4,6 +4,8 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from kn.quality.markdown_fences import without_fences
+
 REGISTRY_HEADING = "## Capability Registry"
 PLAN_SECTION = "Implementation Tasks"
 AGENT_LANE = "AGENT"
@@ -85,7 +87,7 @@ def read_registry(spec: Path) -> list[Capability]:
     """Read capability rows in their declared implementation order."""
     capabilities: list[Capability] = []
     inside_registry = False
-    for line in spec.read_text(encoding="utf-8").splitlines():
+    for line in without_fences(spec.read_text(encoding="utf-8")).split("\n"):
         if line.startswith("## "):
             inside_registry = line.strip() == REGISTRY_HEADING
             continue
@@ -106,10 +108,11 @@ def read_registry(spec: Path) -> list[Capability]:
 
 
 def _plan_content(content: str) -> str:
+    """Join the wrapped prerequisite lists of the text outside fenced code."""
     return re.sub(
         r"(?m)^- (?:Requires|Human prerequisites):[^\n]*(?:\n  [^\n]+)+",
         lambda match: " ".join(line.strip() for line in match.group().splitlines()),
-        content,
+        without_fences(content),
     )
 
 
@@ -124,13 +127,7 @@ def parse_tasks(content: str) -> list[Task]:
     section = ""
     group = ""
     current: Task | None = None
-    fenced = False
-    for line in _plan_content(content).splitlines():
-        if line.lstrip().startswith("```"):
-            fenced = not fenced
-            continue
-        if fenced:
-            continue
+    for line in _plan_content(content).split("\n"):
         section_match = _SECTION.match(line)
         if section_match and not line.startswith("###"):
             section = section_match.group("title")

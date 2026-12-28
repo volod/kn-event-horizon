@@ -34,11 +34,11 @@ owner, in registry order, and records one row per contract in `system.installed_
 rebuild and an upgrade of an empty database therefore use one mechanism. Revision
 `0002_identity_checkpoint` installs the internal identity checkpoint and its invalidation trigger
 through typed DDL. The generated `postgresql/schema.sql` is a review artifact. Archived source
-`schema.sql` files are never used for deployment. The current set holds governance and source catalogue
-tables in `system`, 31 SATCOM tables and 29 canonical tables in `space`, 18 semantic tables in
-`semantic`, 12 tables in `evidence` including the human decision log, and ten
-[identity tables](../object-identity.md). Supply and interchange hold their own contracted
-datasets. The remaining schemas have no contracted datasets.
+`schema.sql` files are never used for deployment. The
+[registry](../../../../src/kn/contracts/resources/registry.json) covers governance, the catalogue,
+ingestion state and dataset imports in `system`, snapshot and canonical tables in `space`, and the
+semantic, identity, supply and interchange models. The `evidence` schema contains the human decision
+log and the 12 tables of the [evidence contract](../evidence-model.md#evidence-contracts).
 `rebuild()` and `upgrade()` accept another validated set, which the integration tests use for
 fixture contracts in `space` and `semantic`.
 
@@ -60,7 +60,7 @@ midway leaves the previous committed schemas in use: readers keep the old catalo
 dropped tables' locks, and the server rolls the transaction back when it notices the lost client.
 
 Without `KN_ENVIRONMENT=development`, the command reports
-`E_INPUT: rebuild requires KN_ENVIRONMENT=development; ...` in the selected locale.
+`E_INPUT: rebuild requires KN_ENVIRONMENT=development; ...` in English.
 
 ## Order of locks
 
@@ -80,10 +80,23 @@ lock, the review lock, and then `ACCESS EXCLUSIVE` on every KN table (`lock_tabl
 
 `kn db upgrade` takes only the platform lock: it locks no existing table after the grants.
 
-A session that only reads takes none of these locks. When it reads several tables in one
-transaction, as an interchange export does, it can deadlock with a rebuild, and PostgreSQL cancels
-one of the two. A cancelled rebuild restores the previous schemas; run the cancelled command again
-([`rebuild-reader-deadlock`](../../plan.md#rebuild-reader-deadlock)).
+### Readers
+
+A command that reads several KN tables in one transaction holds the platform lock in shared mode
+(`read_transaction` in `src/kn/db/connection.py`): interchange export, the KN snapshot of an InvenTree
+export plan, `kn lineage`, `kn review list` with and without `--target`, the item that
+`kn review decide` shows, `kn db verify` and `kn source status`. Without the lock, a rebuild that
+started between two reads could deadlock with the command.
+
+- A rebuild waits for running readers before it locks any table, and both finish. `kn db upgrade` takes
+  the same lock, so it also waits for them.
+- Readers share the lock with each other and with source runs, and a writer does not take it. A
+  command that starts while a rebuild or an upgrade runs, or waits for its turn, waits until that ends.
+- The session takes the lock before the transaction starts (`share_platform` in
+  `src/kn/db/platform.py`). A repeatable snapshot taken before the wait would show the export empty
+  tables. The lock is released before `kn review decide` asks the operator.
+- `kn source list` reads one table and needs no lock. SQL sessions outside KN take none of these locks
+  and can still deadlock with a rebuild; a cancelled rebuild restores the previous schemas.
 
 ## Reviewed seed hook
 
@@ -121,7 +134,8 @@ it plants seed exceptions and SQL errors, obsolete tables, external dependencies
 views. It also records every SQL string the rebuild sends and finds no `CREATE TABLE`.
 `tests/integration/test_rebuild_locks.py` starts `ANALYZE` between the grants and the replacement, for
 a full and a fast rebuild, and runs a rebuild against an identity writer, a review writer, a source
-run, a package import and a running `ANALYZE`; all of them finish.
+run, a package import, a running `ANALYZE` and each reader command; all of them finish. It also starts
+an export during a rebuild, and runs the readers beside each other and a source run under a lock timeout.
 `tests/integration/test_rebuild_interrupt.py` kills a rebuild process while it holds the dropped
 schemas and checks that the catalog, a sentinel row and verification are unchanged. Destructive
 probes roll back and leave the original database in place. Run `make test-integration` against local
@@ -131,8 +145,3 @@ table by row hash with and without the fetch ledger. The [combined fixture check
 rebuilds the complete registered set twice with
 the source catalogue, real SATCOM, semantic rows, identity history and human decision fixtures; its
 full-model checkpoint remains open.
-
-[Task record 0016](../../records/0016-data-contracts-development-rebuild-mode.md) preserves acceptance
-evidence and the plan transition, and the group audit in
-[record 0017](../../records/0017-data-contracts-data-contracts-implementation-audit.md) replaced the
-executed DDL string with the Alembic path.

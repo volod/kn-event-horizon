@@ -55,6 +55,7 @@ def intent_row(catalog: InterchangeContract, provenance: Provenance, write: Writ
 
 def _plan_version(write: Write) -> str:
     """One plan holds one change of one counterpart object. Its approval covers only that."""
+    since = {} if write.last_receipt is None else {"last_receipt": write.last_receipt}
     return digest(
         {
             "after": write.after.digest,
@@ -64,6 +65,7 @@ def _plan_version(write: Write) -> str:
             "key": write.binding.counterpart_key,
             "kind": "sync-plan",
             "resource": write.binding.resource,
+            **since,
         }
     )
 

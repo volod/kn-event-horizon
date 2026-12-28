@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from tests.garbage_guard import tmp_environment
+from tests.worker_sizing import GIB, INTEGRATION, Resources, size_workers
 
 ROOT = Path(__file__).resolve().parents[2]
 COMMON = ROOT / "scripts" / "shared" / "common.sh"
@@ -254,6 +255,7 @@ LIFECYCLE_STUBS = """
 kn_db_up() { echo up >>"$KN_TEST_CALLS"; return "${KN_TEST_UP_STATUS:-0}"; }
 kn_db_down() { echo down >>"$KN_TEST_CALLS"; }
 kn_db_running() { [ "${KN_TEST_RUNNING:-0}" = 1 ]; }
+kn_db_in_use() { [ "${KN_TEST_IN_USE:-0}" = 1 ]; }
 run_tests() { echo "tests $KN_TEST_DATABASE_URL" >>"$KN_TEST_CALLS"; return "${KN_TEST_STATUS:-0}"; }
 """
 WITH_DATABASE = f"{LIFECYCLE_STUBS}\nkn_with_test_database run_tests"
@@ -269,6 +271,14 @@ def test_a_stopped_database_is_started_for_the_run_and_stopped_after_it(
     assert result.returncode == int(status), result.stderr
     assert _calls(tmp_path) == ["up", TESTS_CALL, "down"]
     assert "Stopped the database that this run started." in result.stdout
+
+
+def test_a_started_database_stays_up_while_another_run_uses_it(tmp_path: Path) -> None:
+    result = _run(tmp_path, WITH_DATABASE, KN_TEST_IN_USE="1", KN_TEST_STATUS="1")
+
+    assert result.returncode == 1
+    assert _calls(tmp_path) == ["up", TESTS_CALL]
+    assert "make db-down" in result.stdout
 
 
 def test_a_running_database_is_used_and_left_running(tmp_path: Path) -> None:
@@ -298,3 +308,26 @@ def test_running_state_comes_from_the_compose_service(tmp_path: Path) -> None:
 
     assert result.returncode == 1
     assert _calls(tmp_path)[-1].endswith("ps --status running --quiet postgres")
+
+
+@pytest.mark.parametrize("cpus", [1, 12, 16, 32, 64, 128])
+def test_the_connection_limit_lets_every_cpu_run_a_database_worker(
+    tmp_path: Path, cpus: int
+) -> None:
+    result = _run(tmp_path, f"kn_db_max_connections {cpus}")
+
+    assert result.returncode == 0, result.stderr
+    # The run holds one connection itself while it asks for the free ones.
+    resources = Resources(cpus, 512 * GIB, free_connections=int(result.stdout) - 1)
+    assert size_workers(resources, INTEGRATION).workers == cpus
+
+
+def test_the_connection_limit_is_bounded_and_can_be_set(tmp_path: Path) -> None:
+    assert _run(tmp_path, "kn_db_max_connections 1").stdout == "100\n"
+    assert _run(tmp_path, "kn_db_max_connections 999").stdout == "800\n"
+    setting = {"KN_POSTGRES_MAX_CONNECTIONS": "250"}
+    assert _run(tmp_path, "kn_db_max_connections 16", **setting).stdout == "250\n"
+    refused = _run(tmp_path, "kn_compose ps", KN_POSTGRES_MAX_CONNECTIONS="many")
+    assert refused.returncode == 1
+    assert "KN_POSTGRES_MAX_CONNECTIONS must be a number" in refused.stderr
+    assert not _calls(tmp_path)

@@ -39,6 +39,7 @@ class LifecycleDeclaration(Declared):
 
     TABLE: ClassVar[str] = "lifecycle_declarations"
     KEY: ClassVar[str] = "declaration_id"
+    LABEL: ClassVar[str] = "lifecycle"
     DECLARED: ClassVar[frozenset[str]] = frozenset({"declared", "reported"})
     subject_kn_id: KnId
     status: LifecycleStatus
@@ -75,6 +76,7 @@ class ComplianceDeclaration(Declared):
 
     TABLE: ClassVar[str] = "compliance_declarations"
     KEY: ClassVar[str] = "declaration_id"
+    LABEL: ClassVar[str] = "compliance"
     DECLARED: ClassVar[frozenset[str]] = frozenset({"declared", "observed"})
     subject_kn_id: KnId
     jurisdiction: Country | None = None
@@ -114,6 +116,7 @@ class TradeDeclaration(Declared):
 
     TABLE: ClassVar[str] = "trade_declarations"
     KEY: ClassVar[str] = "declaration_id"
+    LABEL: ClassVar[str] = "trade"
     subject_kn_id: KnId
     jurisdiction: Country
     country_of_origin: Country | None = None
@@ -139,6 +142,7 @@ class OrganizationControl(Declared):
 
     TABLE: ClassVar[str] = "organization_control"
     KEY: ClassVar[str] = "control_id"
+    LABEL: ClassVar[str] = "orgcontrol"
     subject_kn_id: KnId
     parent_kn_id: KnId
     control_type: ControlType

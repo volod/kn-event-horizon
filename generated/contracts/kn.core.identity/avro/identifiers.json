@@ -11,11 +11,19 @@
           "targetFields": [
             "event_id"
           ]
+        },
+        "key": {
+          "role": "event_identity"
         }
       },
       "kn.fieldId": "identity.identifiers.identifier_id",
       "name": "identifier_id",
-      "type": "string"
+      "type": {
+        "name": "sha256",
+        "namespace": "kn.key",
+        "size": 32,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -28,15 +36,26 @@
           "targetFields": [
             "kn_id"
           ]
+        },
+        "key": {
+          "role": "opaque_id"
         }
       },
       "kn.fieldId": "identity.identifiers.kn_id",
       "name": "kn_id",
-      "type": "string"
+      "type": {
+        "name": "kn_id",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
-        "fieldId": "identity.identifiers.namespace"
+        "fieldId": "identity.identifiers.namespace",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "identity.identifiers.namespace",
       "name": "namespace",
@@ -44,7 +63,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "identity.identifiers.value"
+        "fieldId": "identity.identifiers.value",
+        "key": {
+          "role": "native_id"
+        }
       },
       "kn.fieldId": "identity.identifiers.value",
       "name": "value",
@@ -52,7 +74,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "identity.identifiers.issuer"
+        "fieldId": "identity.identifiers.issuer",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "identity.identifiers.issuer",
       "name": "issuer",
@@ -99,14 +124,17 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "identity.identifiers.evidence"
+        "fieldId": "identity.identifiers.evidence",
+        "key": {
+          "role": "native_id"
+        }
       },
       "kn.fieldId": "identity.identifiers.evidence",
       "name": "evidence",
       "type": "string"
     }
   ],
-  "kn.contractDigest": "30574ce33df4be587e272e68d4644daa102e5df21ccc80bfc399980f2b2144d8",
+  "kn.contractDigest": "62962b0b9108dfe587beb68aa1c495d50f36516a9aa9c81eb2f701e2fbe15ae5",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

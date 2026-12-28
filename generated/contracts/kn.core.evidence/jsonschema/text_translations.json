@@ -3,6 +3,7 @@
   "additionalProperties": false,
   "properties": {
     "claim_key": {
+      "pattern": "^(?:claim-211[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "evidence.text_translations.claim_key",
@@ -14,6 +15,12 @@
           "targetFields": [
             "claim_key"
           ]
+        },
+        "key": {
+          "kinds": [
+            "claim"
+          ],
+          "role": "content_key"
         }
       }
     },
@@ -60,9 +67,16 @@
       }
     },
     "translation_id": {
+      "pattern": "^(?:translation-214[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
-        "fieldId": "evidence.text_translations.translation_id"
+        "fieldId": "evidence.text_translations.translation_id",
+        "key": {
+          "kinds": [
+            "translation"
+          ],
+          "role": "content_key"
+        }
       }
     }
   },

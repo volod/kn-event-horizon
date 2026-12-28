@@ -7,7 +7,10 @@
         {
           "type": "string",
           "x-kn": {
-            "fieldId": "identity.links.decision_ref"
+            "fieldId": "identity.links.decision_ref",
+            "key": {
+              "role": "logical_id"
+            }
           }
         },
         {
@@ -18,6 +21,7 @@
     "ended_event": {
       "anyOf": [
         {
+          "pattern": "^[0-9a-f]{64}$",
           "type": "string",
           "x-kn": {
             "fieldId": "identity.links.ended_event",
@@ -29,6 +33,9 @@
               "targetFields": [
                 "event_id"
               ]
+            },
+            "key": {
+              "role": "event_identity"
             }
           }
         },
@@ -38,6 +45,7 @@
       ]
     },
     "kn_id": {
+      "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
       "type": "string",
       "x-kn": {
         "fieldId": "identity.links.kn_id",
@@ -49,10 +57,14 @@
           "targetFields": [
             "kn_id"
           ]
+        },
+        "key": {
+          "role": "opaque_id"
         }
       }
     },
     "link_id": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
         "fieldId": "identity.links.link_id",
@@ -64,12 +76,16 @@
           "targetFields": [
             "event_id"
           ]
+        },
+        "key": {
+          "role": "event_identity"
         }
       }
     },
     "match_id": {
       "anyOf": [
         {
+          "pattern": "^[0-9a-f]{64}$",
           "type": "string",
           "x-kn": {
             "fieldId": "identity.links.match_id",
@@ -81,6 +97,9 @@
               "targetFields": [
                 "match_id"
               ]
+            },
+            "key": {
+              "role": "event_identity"
             }
           }
         },
@@ -126,9 +145,13 @@
     "profile_digest": {
       "anyOf": [
         {
+          "pattern": "^[0-9a-f]{64}$",
           "type": "string",
           "x-kn": {
-            "fieldId": "identity.links.profile_digest"
+            "fieldId": "identity.links.profile_digest",
+            "key": {
+              "role": "integrity_digest"
+            }
           }
         },
         {
@@ -150,6 +173,7 @@
       ]
     },
     "record_id": {
+      "pattern": "^(?:srcrecord-201[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "identity.links.record_id",
@@ -161,6 +185,12 @@
           "targetFields": [
             "record_id"
           ]
+        },
+        "key": {
+          "kinds": [
+            "srcrecord"
+          ],
+          "role": "content_key"
         }
       }
     },

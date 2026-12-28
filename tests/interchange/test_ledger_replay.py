@@ -7,7 +7,7 @@ import pytest
 
 from kn.interchange.ledger import project
 from kn.interchange.ledger.errors import LedgerError
-from kn.interchange.ledger.keys import operation_key, plan_key
+from kn.interchange.ledger.keys import operation_key, plan_id
 from kn.interchange.ledger.model import (
     ACTIONS,
     APPROVAL_DECISIONS,
@@ -67,7 +67,7 @@ def test_projection_keeps_three_versions_and_idempotency_keys() -> None:
     assert stored == {operation_key(row) for row in rows.operations}
     assert len(stored) == len(rows.operations)
     assert {row["idempotency_key"] for row in projected["plans"]} == {
-        plan_key(row) for row in rows.plans
+        plan_id(row) for row in rows.plans
     }
     changed = replace(rows.operations[0], after_hash="ab" * 32)
     assert operation_key(changed) == operation_key(rows.operations[0])

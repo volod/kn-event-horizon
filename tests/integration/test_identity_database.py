@@ -8,6 +8,7 @@ import sqlalchemy as sa
 from sqlalchemy.exc import DBAPIError
 
 from kn import cli, operations
+from kn.contracts.sqlalchemy import metadata
 from kn.db.rebuild import rebuild
 from kn.identity import store
 from kn.identity.journal import Journal
@@ -17,6 +18,8 @@ from tests.integration.harness import IntegrationDatabase
 from tests.integration.identity_fixtures import seed_identity_fixture
 from tests.integration.test_model_baseline import _snapshot
 from tests.integration.worker_databases import scratch_database
+
+OBJECTS = metadata(store.contract()).tables["identity.objects"]
 
 
 @pytest.mark.heavy
@@ -94,7 +97,7 @@ def test_concurrent_sql_writers_mint_once_and_reject_unsupported_isolation(
         ids = list(pool.map(submit, range(6)))
     assert len(set(ids)) == len(journal.read()) == 1
     with engine.connect() as connection:
-        assert connection.scalar(sa.text("SELECT kn_id FROM identity.objects")) == ids[0]
+        assert connection.scalar(sa.select(OBJECTS.c.kn_id)) == ids[0]
     with (
         engine.connect().execution_options(isolation_level="REPEATABLE READ") as connection,
         connection.begin(),
@@ -130,5 +133,5 @@ def test_caught_sql_failure_restores_projection_and_pending_mint_replays(
     assert len(journal.read()) == 1
     monkeypatch.setattr(store, "_project", real_project)
     store.replay(connection, journal)
-    assert connection.scalar(sa.text("SELECT kn_id FROM identity.objects")) == A
+    assert connection.scalar(sa.select(OBJECTS.c.kn_id)) == A
     assert mint(journal) == A

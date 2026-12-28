@@ -189,13 +189,12 @@ def _apply(data_dir: Path, plan, usage: Usage | None = None) -> ApplyResult:
 
 def test_a_company_with_both_roles_holds_the_role_kn_wrote(tmp_path: Path, site: WriteSite) -> None:
     from kn.interchange.inventree.export.remote import counterpart_objects
-    from kn.interchange.load import load
 
     _apply(tmp_path, _company(name="KN Both", role="distributor"))
     key = site.created(COMPANIES)[0]["pk"]
     site.objects[COMPANIES][key]["is_manufacturer"] = True
     with Connection(instance(tmp_path)) as connection:
-        remotes = counterpart_objects(connection, _adapter(), load(ROOT))
+        remotes = counterpart_objects(connection, _adapter())
     binding = _session(tmp_path).rows().bindings[0]
     plan = _plan(
         Snapshot(

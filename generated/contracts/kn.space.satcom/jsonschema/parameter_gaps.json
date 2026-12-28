@@ -29,6 +29,9 @@
             "import_id",
             "entity_id"
           ]
+        },
+        "key": {
+          "role": "native_id"
         }
       }
     },
@@ -48,16 +51,23 @@
     "field_key": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.satcom.parameter_gaps.field_key"
+        "fieldId": "space.satcom.parameter_gaps.field_key",
+        "key": {
+          "role": "native_id"
+        }
       }
     },
     "gap_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.satcom.parameter_gaps.gap_id"
+        "fieldId": "space.satcom.parameter_gaps.gap_id",
+        "key": {
+          "role": "native_id"
+        }
       }
     },
     "import_id": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
         "fieldId": "space.satcom.parameter_gaps.import_id",
@@ -69,6 +79,9 @@
           "targetFields": [
             "import_id"
           ]
+        },
+        "key": {
+          "role": "integrity_digest"
         }
       }
     },

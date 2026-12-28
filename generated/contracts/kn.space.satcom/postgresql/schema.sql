@@ -1,5 +1,5 @@
 CREATE TABLE space.aliases_crosswalk (
-	import_id TEXT NOT NULL,
+	import_id BYTEA NOT NULL,
 	alias_id TEXT NOT NULL,
 	entity_id TEXT NOT NULL,
 	alias TEXT NOT NULL,
@@ -9,12 +9,13 @@ CREATE TABLE space.aliases_crosswalk (
 	source_id TEXT,
 	notes TEXT,
 	CONSTRAINT pk_aliases_crosswalk PRIMARY KEY (import_id, alias_id),
+	CONSTRAINT ck_aliases_crosswalk_import_id_key CHECK ((octet_length(import_id) = 32) IS true),
 	CONSTRAINT ck_aliases_crosswalk_valid_from_precision CHECK (valid_from ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
 	CONSTRAINT ck_aliases_crosswalk_valid_to_precision CHECK (valid_to ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$')
 );
 
 CREATE TABLE space.classifications (
-	import_id TEXT NOT NULL,
+	import_id BYTEA NOT NULL,
 	class_id TEXT NOT NULL,
 	scheme TEXT NOT NULL,
 	code TEXT NOT NULL,
@@ -23,22 +24,24 @@ CREATE TABLE space.classifications (
 	parent_class_id TEXT,
 	definition_uk TEXT,
 	origin TEXT,
-	CONSTRAINT pk_classifications PRIMARY KEY (import_id, class_id)
+	CONSTRAINT pk_classifications PRIMARY KEY (import_id, class_id),
+	CONSTRAINT ck_classifications_import_id_key CHECK ((octet_length(import_id) = 32) IS true)
 );
 
 CREATE TABLE space.compatibility (
-	import_id TEXT NOT NULL,
+	import_id BYTEA NOT NULL,
 	compatibility_id TEXT NOT NULL,
 	subject_id TEXT NOT NULL,
 	program_id TEXT NOT NULL,
 	compatibility_type TEXT NOT NULL,
 	status TEXT,
 	claim_id TEXT,
-	CONSTRAINT pk_compatibility PRIMARY KEY (import_id, compatibility_id)
+	CONSTRAINT pk_compatibility PRIMARY KEY (import_id, compatibility_id),
+	CONSTRAINT ck_compatibility_import_id_key CHECK ((octet_length(import_id) = 32) IS true)
 );
 
 CREATE TABLE space.constellations_programs (
-	import_id TEXT NOT NULL,
+	import_id BYTEA NOT NULL,
 	program_id TEXT NOT NULL,
 	name TEXT NOT NULL,
 	entity_kind TEXT NOT NULL,
@@ -61,6 +64,7 @@ CREATE TABLE space.constellations_programs (
 	website_url TEXT,
 	notes TEXT,
 	CONSTRAINT pk_constellations_programs PRIMARY KEY (import_id, program_id),
+	CONSTRAINT ck_constellations_programs_import_id_key CHECK ((octet_length(import_id) = 32) IS true),
 	CONSTRAINT ck_constellations_programs_entity_kind_enum CHECK (entity_kind IN ('constellation', 'fleet', 'program', 'service_brand', 'demonstrator', 'relay_system')),
 	CONSTRAINT ck_constellations_programs_orbit_class_enum CHECK (orbit_class IN ('LEO', 'MEO', 'GEO', 'HEO', 'LEO+MEO', 'LEO+GEO', 'MEO+GEO', 'LEO+MEO+GEO', 'GEO+HEO', 'multi', 'suborbital', 'n/a')),
 	CONSTRAINT ck_constellations_programs_primary_segment_enum CHECK (primary_segment IN ('broadband', 'telecom_fss', 'broadcast', 'mss', 'iot_m2m', 'd2d', 'govmil', 'data_relay', 'multi', 'adjacent_eo_isr')),
@@ -73,18 +77,19 @@ CREATE TABLE space.constellations_programs (
 );
 
 CREATE TABLE space.countries (
-	import_id TEXT NOT NULL,
+	import_id BYTEA NOT NULL,
 	country_iso2 TEXT NOT NULL,
 	name_uk TEXT NOT NULL,
 	name_en TEXT NOT NULL,
 	region TEXT NOT NULL,
 	is_ukraine_neighbor BOOLEAN,
 	CONSTRAINT pk_countries PRIMARY KEY (import_id, country_iso2),
+	CONSTRAINT ck_countries_import_id_key CHECK ((octet_length(import_id) = 32) IS true),
 	CONSTRAINT ck_countries_region_enum CHECK (region IN (U&'\0404\0432\0440\043e\043f\0430', U&'\041f\0456\0432\043d\0456\0447\043d\0430 \0410\043c\0435\0440\0438\043a\0430', U&'\041b\0430\0442\0438\043d\0441\044c\043a\0430 \0410\043c\0435\0440\0438\043a\0430', U&'\0411\043b\0438\0437\044c\043a\0438\0439 \0421\0445\0456\0434', U&'\0410\0444\0440\0438\043a\0430', U&'\0410\0437\0456\044f-\041f\0430\0446\0438\0444\0456\043a', U&'\0404\0432\0440\0430\0437\0456\044f / \0421\041d\0414', U&'\041c\0456\0436\043d\0430\0440\043e\0434\043d\0456'))
 );
 
 CREATE TABLE space.deployment_observations (
-	import_id TEXT NOT NULL,
+	import_id BYTEA NOT NULL,
 	observation_id TEXT NOT NULL,
 	program_id TEXT NOT NULL,
 	spacecraft_model_id TEXT,
@@ -95,13 +100,14 @@ CREATE TABLE space.deployment_observations (
 	information_character TEXT,
 	claim_id TEXT NOT NULL,
 	CONSTRAINT pk_deployment_observations PRIMARY KEY (import_id, observation_id),
+	CONSTRAINT ck_deployment_observations_import_id_key CHECK ((octet_length(import_id) = 32) IS true),
 	CONSTRAINT ck_deployment_observations_status_metric_enum CHECK (status_metric IN ('planned', 'authorized', 'ordered', 'launched', 'on_orbit', 'working', 'operational_orbit', 'operational', 'spare', 'retired', 'deorbited', 'failed', 'ascent_or_relocating')),
 	CONSTRAINT ck_deployment_observations_observation_date_precision CHECK (observation_date ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
 	CONSTRAINT ck_deployment_observations_information_character_enum CHECK (information_character IN ('independent_measurement', 'orbital_catalog', 'regulatory_filing', 'financial_report', 'manufacturer_operator_statement', 'dealer_reseller', 'secondary_source', 'plan_forecast', 'calculation', 'user_document', 'standard_specification'))
 );
 
 CREATE TABLE space.enabling_devices_technologies (
-	import_id TEXT NOT NULL,
+	import_id BYTEA NOT NULL,
 	tech_id TEXT NOT NULL,
 	name TEXT NOT NULL,
 	category TEXT NOT NULL,
@@ -117,28 +123,31 @@ CREATE TABLE space.enabling_devices_technologies (
 	customer_relevance_uk TEXT,
 	claim_id TEXT,
 	CONSTRAINT pk_enabling_devices_technologies PRIMARY KEY (import_id, tech_id),
+	CONSTRAINT ck_enabling_devices_technologies_import_id_key CHECK ((octet_length(import_id) = 32) IS true),
 	CONSTRAINT ck_enabling_devices_technologies_category_enum CHECK (category IN ('antenna', 'rf_component', 'modem_sdr', 'waveform_standard', 'optical_link', 'payload_processing', 'network_software', 'power_thermal_pointing', 'spectrum_security', 'test_emulation', 'ground_segment', 'launch_inspace')),
 	CONSTRAINT ck_enabling_devices_technologies_maturity_enum CHECK (maturity IN ('concept', 'lab_demo', 'flight_or_field_demo', 'early_commercial', 'serial_commercial', 'standardized'))
 );
 
 CREATE TABLE space.entity_classifications (
-	import_id TEXT NOT NULL,
+	import_id BYTEA NOT NULL,
 	entity_id TEXT NOT NULL,
 	class_id TEXT NOT NULL,
 	basis TEXT,
-	CONSTRAINT pk_entity_classifications PRIMARY KEY (import_id, entity_id, class_id)
+	CONSTRAINT pk_entity_classifications PRIMARY KEY (import_id, entity_id, class_id),
+	CONSTRAINT ck_entity_classifications_import_id_key CHECK ((octet_length(import_id) = 32) IS true)
 );
 
 CREATE TABLE space.entity_registry (
-	import_id TEXT NOT NULL,
+	import_id BYTEA NOT NULL,
 	entity_id TEXT NOT NULL,
 	entity_table TEXT NOT NULL,
 	display_name TEXT NOT NULL,
-	CONSTRAINT pk_entity_registry PRIMARY KEY (import_id, entity_id)
+	CONSTRAINT pk_entity_registry PRIMARY KEY (import_id, entity_id),
+	CONSTRAINT ck_entity_registry_import_id_key CHECK ((octet_length(import_id) = 32) IS true)
 );
 
 CREATE TABLE space.evidence_claims (
-	import_id TEXT NOT NULL,
+	import_id BYTEA NOT NULL,
 	claim_id TEXT NOT NULL,
 	entity_id TEXT NOT NULL,
 	field_key TEXT NOT NULL,
@@ -166,6 +175,7 @@ CREATE TABLE space.evidence_claims (
 	verification_status TEXT NOT NULL,
 	origin TEXT,
 	CONSTRAINT pk_evidence_claims PRIMARY KEY (import_id, claim_id),
+	CONSTRAINT ck_evidence_claims_import_id_key CHECK ((octet_length(import_id) = 32) IS true),
 	CONSTRAINT ck_evidence_claims_qualifier_enum CHECK (qualifier IN ('exact', 'approx', 'min', 'max', 'range', 'upper_bound', 'lower_bound', 'nominal', 'typical')),
 	CONSTRAINT ck_evidence_claims_fact_date_precision CHECK (fact_date ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
 	CONSTRAINT ck_evidence_claims_valid_from_precision CHECK (valid_from ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
@@ -174,18 +184,19 @@ CREATE TABLE space.evidence_claims (
 );
 
 CREATE TABLE space.field_dictionary (
-	import_id TEXT NOT NULL,
+	import_id BYTEA NOT NULL,
 	field_key TEXT NOT NULL,
 	entity_table TEXT,
 	field_group TEXT,
 	unit TEXT,
 	description_uk TEXT,
 	applies_to TEXT,
-	CONSTRAINT pk_field_dictionary PRIMARY KEY (import_id, field_key)
+	CONSTRAINT pk_field_dictionary PRIMARY KEY (import_id, field_key),
+	CONSTRAINT ck_field_dictionary_import_id_key CHECK ((octet_length(import_id) = 32) IS true)
 );
 
 CREATE TABLE space.financial_observations (
-	import_id TEXT NOT NULL,
+	import_id BYTEA NOT NULL,
 	fin_id TEXT NOT NULL,
 	entity_id TEXT NOT NULL,
 	basis TEXT NOT NULL,
@@ -203,6 +214,7 @@ CREATE TABLE space.financial_observations (
 	claim_id TEXT NOT NULL,
 	notes TEXT,
 	CONSTRAINT pk_financial_observations PRIMARY KEY (import_id, fin_id),
+	CONSTRAINT ck_financial_observations_import_id_key CHECK ((octet_length(import_id) = 32) IS true),
 	CONSTRAINT ck_financial_observations_basis_enum CHECK (basis IN ('capital_raised', 'committed_funding', 'program_budget', 'enterprise_spend', 'credit_facility', 'grant_subsidy', 'contract_value', 'equipment_price', 'service_price_recurring', 'service_price_one_time', 'launch_price', 'revenue', 'valuation', 'backlog', 'capex', 'opex')),
 	CONSTRAINT ck_financial_observations_fact_date_precision CHECK (fact_date ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
 	CONSTRAINT ck_financial_observations_period_start_precision CHECK (period_start ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
@@ -210,18 +222,19 @@ CREATE TABLE space.financial_observations (
 );
 
 CREATE TABLE space.fx_rates (
-	import_id TEXT NOT NULL,
+	import_id BYTEA NOT NULL,
 	fx_id TEXT NOT NULL,
 	currency TEXT NOT NULL,
 	usd_per_unit NUMERIC(38, 18) NOT NULL,
 	rate_date DATE NOT NULL,
 	source_id TEXT NOT NULL,
 	notes TEXT,
-	CONSTRAINT pk_fx_rates PRIMARY KEY (import_id, fx_id)
+	CONSTRAINT pk_fx_rates PRIMARY KEY (import_id, fx_id),
+	CONSTRAINT ck_fx_rates_import_id_key CHECK ((octet_length(import_id) = 32) IS true)
 );
 
 CREATE TABLE space.ground_infrastructure (
-	import_id TEXT NOT NULL,
+	import_id BYTEA NOT NULL,
 	ground_id TEXT NOT NULL,
 	name TEXT NOT NULL,
 	infra_type TEXT NOT NULL,
@@ -235,11 +248,12 @@ CREATE TABLE space.ground_infrastructure (
 	claim_id TEXT,
 	notes TEXT,
 	CONSTRAINT pk_ground_infrastructure PRIMARY KEY (import_id, ground_id),
+	CONSTRAINT ck_ground_infrastructure_import_id_key CHECK ((octet_length(import_id) = 32) IS true),
 	CONSTRAINT ck_ground_infrastructure_infra_type_enum CHECK (infra_type IN ('gateway', 'teleport', 'ttc_station', 'noc_soc', 'gsaas_network', 'satellite_network_portal', 'optical_ground_station', 'point_of_presence', 'manufacturing_site', 'control_center'))
 );
 
 CREATE TABLE space.launch_configurations (
-	import_id TEXT NOT NULL,
+	import_id BYTEA NOT NULL,
 	config_id TEXT NOT NULL,
 	lv_id TEXT NOT NULL,
 	config_name TEXT NOT NULL,
@@ -253,11 +267,12 @@ CREATE TABLE space.launch_configurations (
 	claim_id TEXT NOT NULL,
 	notes TEXT,
 	CONSTRAINT pk_launch_configurations PRIMARY KEY (import_id, config_id),
+	CONSTRAINT ck_launch_configurations_import_id_key CHECK ((octet_length(import_id) = 32) IS true),
 	CONSTRAINT ck_launch_configurations_qualifier_enum CHECK (qualifier IN ('exact', 'approx', 'min', 'max', 'range', 'upper_bound', 'lower_bound', 'nominal', 'typical'))
 );
 
 CREATE TABLE space.launch_events_contracts (
-	import_id TEXT NOT NULL,
+	import_id BYTEA NOT NULL,
 	event_id TEXT NOT NULL,
 	event_type TEXT NOT NULL,
 	program_id TEXT,
@@ -274,6 +289,7 @@ CREATE TABLE space.launch_events_contracts (
 	claim_id TEXT,
 	notes TEXT,
 	CONSTRAINT pk_launch_events_contracts PRIMARY KEY (import_id, event_id),
+	CONSTRAINT ck_launch_events_contracts_import_id_key CHECK ((octet_length(import_id) = 32) IS true),
 	CONSTRAINT ck_launch_events_contracts_event_type_enum CHECK (event_type IN ('contract', 'launch', 'option', 'rideshare_booking', 'milestone')),
 	CONSTRAINT ck_launch_events_contracts_announced_date_precision CHECK (announced_date ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
 	CONSTRAINT ck_launch_events_contracts_event_date_precision CHECK (event_date ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
@@ -282,7 +298,7 @@ CREATE TABLE space.launch_events_contracts (
 );
 
 CREATE TABLE space.launch_vehicles (
-	import_id TEXT NOT NULL,
+	import_id BYTEA NOT NULL,
 	lv_id TEXT NOT NULL,
 	name TEXT NOT NULL,
 	family TEXT,
@@ -303,19 +319,21 @@ CREATE TABLE space.launch_vehicles (
 	export_access_note TEXT,
 	notes TEXT,
 	CONSTRAINT pk_launch_vehicles PRIMARY KEY (import_id, lv_id),
+	CONSTRAINT ck_launch_vehicles_import_id_key CHECK ((octet_length(import_id) = 32) IS true),
 	CONSTRAINT ck_launch_vehicles_status_enum CHECK (status IN ('operational', 'development', 'retired', 'grounded', 'unknown')),
 	CONSTRAINT ck_launch_vehicles_first_flight_date_precision CHECK (first_flight_date ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$')
 );
 
 CREATE TABLE space.opportunity_evidence (
-	import_id TEXT NOT NULL,
+	import_id BYTEA NOT NULL,
 	opportunity_id TEXT NOT NULL,
 	claim_id TEXT NOT NULL,
-	CONSTRAINT pk_opportunity_evidence PRIMARY KEY (import_id, opportunity_id, claim_id)
+	CONSTRAINT pk_opportunity_evidence PRIMARY KEY (import_id, opportunity_id, claim_id),
+	CONSTRAINT ck_opportunity_evidence_import_id_key CHECK ((octet_length(import_id) = 32) IS true)
 );
 
 CREATE TABLE space.organization_relationships (
-	import_id TEXT NOT NULL,
+	import_id BYTEA NOT NULL,
 	relationship_id TEXT NOT NULL,
 	from_org_id TEXT NOT NULL,
 	to_org_id TEXT NOT NULL,
@@ -327,13 +345,14 @@ CREATE TABLE space.organization_relationships (
 	claim_id TEXT,
 	notes TEXT,
 	CONSTRAINT pk_organization_relationships PRIMARY KEY (import_id, relationship_id),
+	CONSTRAINT ck_organization_relationships_import_id_key CHECK ((octet_length(import_id) = 32) IS true),
 	CONSTRAINT ck_organization_relationships_relationship_type_enum CHECK (relationship_type IN ('subsidiary_of', 'acquired_by', 'merged_into', 'shareholder_of', 'joint_venture_with', 'manufacturer_for', 'launch_provider_for', 'distributor_reseller_of', 'gateway_partner_of', 'investor_in', 'customer_of', 'technology_partner_of', 'renamed_to', 'consortium_member_of')),
 	CONSTRAINT ck_organization_relationships_start_date_precision CHECK (start_date ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
 	CONSTRAINT ck_organization_relationships_end_date_precision CHECK (end_date ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$')
 );
 
 CREATE TABLE space.organizations (
-	import_id TEXT NOT NULL,
+	import_id BYTEA NOT NULL,
 	org_id TEXT NOT NULL,
 	name TEXT NOT NULL,
 	legal_name TEXT,
@@ -347,12 +366,13 @@ CREATE TABLE space.organizations (
 	competencies TEXT,
 	notes TEXT,
 	CONSTRAINT pk_organizations PRIMARY KEY (import_id, org_id),
+	CONSTRAINT ck_organizations_import_id_key CHECK ((octet_length(import_id) = 32) IS true),
 	CONSTRAINT ck_organizations_org_type_enum CHECK (org_type IN ('satellite_operator', 'service_provider', 'manufacturer_spacecraft', 'manufacturer_terminal', 'manufacturer_component', 'launch_provider', 'ground_segment_provider', 'integrator_reseller', 'government_agency', 'military', 'intergovernmental', 'research_institution', 'investor', 'regulator', 'consortium', 'software_network')),
 	CONSTRAINT ck_organizations_ownership_type_enum CHECK (ownership_type IN ('public_listed', 'private', 'state_owned', 'government', 'intergovernmental', 'consortium', 'subsidiary', 'unknown'))
 );
 
 CREATE TABLE space.parameter_gaps (
-	import_id TEXT NOT NULL,
+	import_id BYTEA NOT NULL,
 	gap_id TEXT NOT NULL,
 	entity_id TEXT NOT NULL,
 	field_key TEXT NOT NULL,
@@ -360,11 +380,12 @@ CREATE TABLE space.parameter_gaps (
 	null_reason TEXT NOT NULL,
 	decision_impact TEXT,
 	next_step_uk TEXT,
-	CONSTRAINT pk_parameter_gaps PRIMARY KEY (import_id, gap_id)
+	CONSTRAINT pk_parameter_gaps PRIMARY KEY (import_id, gap_id),
+	CONSTRAINT ck_parameter_gaps_import_id_key CHECK ((octet_length(import_id) = 32) IS true)
 );
 
 CREATE TABLE space.partnerships_opportunities (
-	import_id TEXT NOT NULL,
+	import_id BYTEA NOT NULL,
 	opportunity_id TEXT NOT NULL,
 	opportunity_type TEXT NOT NULL,
 	title_uk TEXT NOT NULL,
@@ -379,45 +400,52 @@ CREATE TABLE space.partnerships_opportunities (
 	ukraine_access_note TEXT,
 	basis_claim_id TEXT,
 	CONSTRAINT pk_partnerships_opportunities PRIMARY KEY (import_id, opportunity_id),
+	CONSTRAINT ck_partnerships_opportunities_import_id_key CHECK ((octet_length(import_id) = 32) IS true),
 	CONSTRAINT ck_partnerships_opportunities_opportunity_type_enum CHECK (opportunity_type IN ('service_procurement', 'equipment_procurement_integration', 'reseller_wholesale', 'gateway_teleport', 'joint_development', 'production_localization', 'hosted_payload', 'own_satellite_constellation', 'research_partnership'))
 );
 
 CREATE TABLE space.program_organizations (
-	import_id TEXT NOT NULL,
+	import_id BYTEA NOT NULL,
 	program_id TEXT NOT NULL,
 	org_id TEXT NOT NULL,
 	role TEXT NOT NULL,
 	claim_id TEXT,
 	CONSTRAINT pk_program_organizations PRIMARY KEY (import_id, program_id, org_id, role),
+	CONSTRAINT ck_program_organizations_import_id_key CHECK ((octet_length(import_id) = 32) IS true),
 	CONSTRAINT ck_program_organizations_role_enum CHECK (role IN ('operator', 'owner', 'prime_manufacturer', 'payload_supplier', 'bus_supplier', 'launch_provider', 'service_distributor', 'ground_segment', 'funding_agency', 'consortium_member', 'customer', 'terminal_supplier', 'investor'))
 );
 
 CREATE TABLE space.satcom_files (
-	import_id TEXT NOT NULL,
+	import_id BYTEA NOT NULL,
 	path TEXT NOT NULL,
-	sha256 TEXT NOT NULL,
+	sha256 BYTEA NOT NULL,
 	size_bytes BIGINT NOT NULL,
-	CONSTRAINT pk_satcom_files PRIMARY KEY (import_id, path)
+	CONSTRAINT pk_satcom_files PRIMARY KEY (import_id, path),
+	CONSTRAINT ck_satcom_files_import_id_key CHECK ((octet_length(import_id) = 32) IS true),
+	CONSTRAINT ck_satcom_files_sha256_key CHECK ((octet_length(sha256) = 32) IS true)
 );
 
 CREATE TABLE space.satcom_imports (
-	import_id TEXT NOT NULL,
+	import_id BYTEA NOT NULL,
 	contract_version TEXT NOT NULL,
-	contract_digest TEXT NOT NULL,
+	contract_digest BYTEA NOT NULL,
 	adapter_version TEXT NOT NULL,
-	CONSTRAINT pk_satcom_imports PRIMARY KEY (import_id)
+	CONSTRAINT pk_satcom_imports PRIMARY KEY (import_id),
+	CONSTRAINT ck_satcom_imports_import_id_key CHECK ((octet_length(import_id) = 32) IS true),
+	CONSTRAINT ck_satcom_imports_contract_digest_key CHECK ((octet_length(contract_digest) = 32) IS true)
 );
 
 CREATE TABLE space.satcom_rows (
-	import_id TEXT NOT NULL,
+	import_id BYTEA NOT NULL,
 	table_name TEXT NOT NULL,
 	row_number BIGINT NOT NULL,
 	cells_json TEXT NOT NULL,
-	CONSTRAINT pk_satcom_rows PRIMARY KEY (import_id, table_name, row_number)
+	CONSTRAINT pk_satcom_rows PRIMARY KEY (import_id, table_name, row_number),
+	CONSTRAINT ck_satcom_rows_import_id_key CHECK ((octet_length(import_id) = 32) IS true)
 );
 
 CREATE TABLE space.search_coverage (
-	import_id TEXT NOT NULL,
+	import_id BYTEA NOT NULL,
 	coverage_id TEXT NOT NULL,
 	category TEXT NOT NULL,
 	region TEXT NOT NULL,
@@ -426,11 +454,12 @@ CREATE TABLE space.search_coverage (
 	open_gaps_uk TEXT,
 	saturation TEXT,
 	check_date DATE,
-	CONSTRAINT pk_search_coverage PRIMARY KEY (import_id, coverage_id)
+	CONSTRAINT pk_search_coverage PRIMARY KEY (import_id, coverage_id),
+	CONSTRAINT ck_search_coverage_import_id_key CHECK ((octet_length(import_id) = 32) IS true)
 );
 
 CREATE TABLE space.services_offerings (
-	import_id TEXT NOT NULL,
+	import_id BYTEA NOT NULL,
 	service_id TEXT NOT NULL,
 	name TEXT NOT NULL,
 	provider_org_id TEXT,
@@ -447,12 +476,13 @@ CREATE TABLE space.services_offerings (
 	claim_id TEXT,
 	notes TEXT,
 	CONSTRAINT pk_services_offerings PRIMARY KEY (import_id, service_id),
+	CONSTRAINT ck_services_offerings_import_id_key CHECK ((octet_length(import_id) = 32) IS true),
 	CONSTRAINT ck_services_offerings_service_type_enum CHECK (service_type IN ('retail_broadband', 'enterprise_broadband', 'managed_service', 'backup_resilience', 'wholesale_capacity', 'mobility_maritime', 'mobility_aviation', 'mobility_land', 'cellular_backhaul', 'iot_m2m', 'd2d_messaging', 'd2d_voice_data', 'mss_voice_data', 'ground_segment_as_a_service', 'gateway_hosting', 'teleport_services', 'spectrum_lease', 'hosted_payload', 'rideshare_launch', 'dedicated_launch', 'orbital_transfer', 'data_relay', 'government_satcom')),
 	CONSTRAINT ck_services_offerings_ukraine_availability_enum CHECK (ukraine_availability IN ('available_documented', 'trial_or_limited', 'announced', 'not_available', 'unknown'))
 );
 
 CREATE TABLE space.sources (
-	import_id TEXT NOT NULL,
+	import_id BYTEA NOT NULL,
 	source_id TEXT NOT NULL,
 	url TEXT NOT NULL,
 	title TEXT,
@@ -464,18 +494,20 @@ CREATE TABLE space.sources (
 	access_date DATE,
 	http_status BIGINT,
 	content_kind TEXT,
-	content_sha256 TEXT,
+	content_sha256 BYTEA,
 	verification_status TEXT NOT NULL,
 	archive_url TEXT,
 	notes TEXT,
 	CONSTRAINT pk_sources PRIMARY KEY (import_id, source_id),
+	CONSTRAINT ck_sources_import_id_key CHECK ((octet_length(import_id) = 32) IS true),
 	CONSTRAINT ck_sources_document_date_precision CHECK (document_date ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
 	CONSTRAINT ck_sources_document_type_enum CHECK (document_type IN ('orbital_catalog', 'datasheet', 'user_guide', 'regulatory_filing', 'financial_report', 'press_release', 'official_web_page', 'news_media', 'standard', 'research_paper', 'dealer_page', 'secondary_reference', 'user_document', 'government_document', 'contract_award')),
+	CONSTRAINT ck_sources_content_sha256_key CHECK (content_sha256 IS NULL OR (octet_length(content_sha256) = 32) IS true),
 	CONSTRAINT ck_sources_verification_status_enum CHECK (verification_status IN ('quote_verified', 'value_found', 'partially_verified', 'fetch_blocked', 'unreachable', 'local_document', 'not_rechecked'))
 );
 
 CREATE TABLE space.spacecraft_models (
-	import_id TEXT NOT NULL,
+	import_id BYTEA NOT NULL,
 	spacecraft_model_id TEXT NOT NULL,
 	program_id TEXT,
 	name TEXT NOT NULL,
@@ -495,11 +527,12 @@ CREATE TABLE space.spacecraft_models (
 	orbital_position TEXT,
 	notes TEXT,
 	CONSTRAINT pk_spacecraft_models PRIMARY KEY (import_id, spacecraft_model_id),
+	CONSTRAINT ck_spacecraft_models_import_id_key CHECK ((octet_length(import_id) = 32) IS true),
 	CONSTRAINT ck_spacecraft_models_first_launch_date_precision CHECK (first_launch_date ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$')
 );
 
 CREATE TABLE space.terminal_models (
-	import_id TEXT NOT NULL,
+	import_id BYTEA NOT NULL,
 	terminal_id TEXT NOT NULL,
 	name TEXT NOT NULL,
 	family TEXT,
@@ -545,6 +578,7 @@ CREATE TABLE space.terminal_models (
 	availability_as_of DATE,
 	notes TEXT,
 	CONSTRAINT pk_terminal_models PRIMARY KEY (import_id, terminal_id),
+	CONSTRAINT ck_terminal_models_import_id_key CHECK ((octet_length(import_id) = 32) IS true),
 	CONSTRAINT ck_terminal_models_form_factor_enum CHECK (form_factor IN ('fixed', 'portable', 'vehicle', 'maritime', 'aero', 'handheld', 'iot_module', 'manpack', 'flyaway', 'multi_use', 'smartphone')),
 	CONSTRAINT ck_terminal_models_service_class_enum CHECK (service_class IN ('broadband_consumer', 'broadband_enterprise', 'broadband_mobility', 'mss_data', 'mss_voice', 'iot_m2m', 'd2d_smartphone', 'military_tactical')),
 	CONSTRAINT ck_terminal_models_availability_status_enum CHECK (availability_status IN ('serial_commercial', 'limited_market', 'announced', 'experimental_prototype', 'legacy_supported', 'discontinued', 'unknown'))

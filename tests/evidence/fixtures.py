@@ -13,12 +13,14 @@ from kn.evidence.relations import RelationAssertion, RelationSupport
 from kn.evidence.reviews import ReviewDecision, ReviewItem
 from kn.evidence.text import Translation
 from kn.evidence.values import ConceptValue, Missing, NumberValue, TextValue
+from kn.identity.model import SourceKey
 from kn.review.model import digest
+from tests.sample_keys import archive_id
 
 T0 = datetime(2026, 3, 1, 12, tzinfo=UTC)
 SPACECRAFT = "kn:0190a5f0-0000-7000-8000-000000000001"
 OPERATOR = "kn:0190a5f0-0000-7000-8000-000000000002"
-RECORD = digest(["space:fixture", "SAT-1"])
+RECORD = SourceKey(source="space:fixture", key="SAT-1").record_id
 VERSION_1 = digest(["version", 1])
 VERSION_2 = digest(["version", 2])
 MASS = "space.spacecraft.mass"
@@ -31,8 +33,8 @@ CONTRACT = digest("contract-v1")
 def evidence(**changes: Any) -> Evidence:
     data: dict[str, Any] = {
         "source_id": "space:fixture",
-        "fetch_id": "fetch-1",
-        "archive_record_id": "warc:1",
+        "fetch_id": archive_id("fetch-1"),
+        "archive_record_id": archive_id("warc:1"),
         "origin_uri": "https://example.org/sat-1.json",
         "fetched_at": T0,
         "locator_kind": "json_pointer",
@@ -75,7 +77,7 @@ def changed_mass(previous: Claim, number: str = "1300", **changes: Any) -> Claim
         source_version_id=VERSION_2,
         change_kind="changed",
         supersedes=previous.key,
-        evidence=evidence(fetch_id="fetch-2", fetched_at=later, recorded_at=later),
+        evidence=evidence(fetch_id=archive_id("fetch-2"), fetched_at=later, recorded_at=later),
         original_value=f"{number} kg",
         value=NumberValue(number=Decimal(number), normalized_unit="kg", conversion_rule="identity"),
         valid_from=Time(at=datetime(2026, 2, 1, tzinfo=UTC), precision="month"),
@@ -149,7 +151,7 @@ def one_of_each() -> list[Record]:
         Confirmation(
             claim_key=mass.key,
             source_version_id=VERSION_2,
-            evidence=evidence(fetch_id="fetch-3", fetched_at=later, recorded_at=later),
+            evidence=evidence(fetch_id=archive_id("fetch-3"), fetched_at=later, recorded_at=later),
             observed_at=later,
             recorded_at=later,
         ),

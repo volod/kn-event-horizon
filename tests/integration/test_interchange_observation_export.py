@@ -21,17 +21,20 @@ from kn.interchange.importer import import_package
 from kn.interchange.load import load
 from kn.interchange.model import CONTRACT_VERSION, InterchangeContract
 from kn.quality.project_root import discover_project_root
-from kn.review.model import digest
 from tests.integration.test_interchange_import import _ready, _settle, _stored
 from tests.interchange.builders import OFFER, ORG, OTHER_PART, PART, _object, attribute
 from tests.interchange.supply_package import FETCHED, PRODUCER
 from tests.interchange.test_package_export import _field
+from tests.sample_keys import sample_key
 
 _PRICE = "0.42"
 _LATER = "1.25"
+_THIRD_PART = "kn:019b76da-a800-7000-8000-0000000000a7"
+_FOURTH_PART = "kn:019b76da-a800-7000-8000-0000000000a8"
+_LATER_FETCH = "2026-02-15T12:00:00Z"
 
 
-def test_an_export_round_trips_each_observation_and_the_substitute(
+def test_an_export_round_trips_each_observation_and_substitute(
     rebuild_connection: Connection, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     data = _ready(rebuild_connection, monkeypatch, tmp_path)
@@ -64,6 +67,19 @@ def test_an_export_round_trips_each_observation_and_the_substitute(
     again = import_package(exported, fresh, connection=rebuild_connection, producer=PRODUCER)
     assert again["status"] == "imported"
     _rebuilt(rebuild_connection, contract, records)
+    returned = build_package(
+        read_snapshot(rebuild_connection, "internal"),
+        contract,
+        audience,
+        producer_instance_id=PRODUCER,
+        watermark=None,
+    )
+    assert _substitutes(returned) == _substitutes(first)
+    assert len(_substitutes(first)) == 3
+
+
+def _substitutes(payload: bytes) -> list[dict[str, Any]]:
+    return [item for item in _documents(payload) if item["class"] == "core.substitute_relation"]
 
 
 def _in_journal_order(connection: Connection, data: Path, contract: InterchangeContract) -> None:
@@ -107,13 +123,14 @@ def _rebuilt(
         owner = str(record.get("subject_kn_id") or record["source_kn_id"])
         for field in record["fields"]:
             conditions = field.get("conditions") or {}
-            found = indexed[(owner, str(field["field_id"]), canonical(conditions))]
+            provenance = field["provenance"]
+            cited = f"claim:other-instance/{provenance['claim_key']}/"
+            stated = indexed[(owner, str(field["field_id"]), canonical(conditions))]
+            found = [item for item in stated if item.evidence.locator.startswith(cited)]
             assert len(found) == 1
             claim = found[0]
-            provenance = field["provenance"]
             assert claim.evidence.origin_uri == provenance["origin_uri"]
             assert claim.evidence.rights == provenance["licence"]
-            assert claim.evidence.locator.startswith(f"claim:{provenance['claim_key']}/")
             spec = contract.fields_by_id[str(field["field_id"])]
             assert _stored(claim.value, field, spec)
 
@@ -123,13 +140,18 @@ def _records(contract: InterchangeContract) -> tuple[dict[str, Any], ...]:
         _organization(contract),
         _part(contract, PART, "LM358DR"),
         _part(contract, OTHER_PART, "LM358PWR"),
+        _part(contract, _THIRD_PART, "LM358BIDR"),
+        _part(contract, _FOURTH_PART, "LM2904DR"),
         _offer(contract),
         _price(1, _PRICE),
         _price(100, _LATER),
         _stock(),
         _lead(),
         _parameter(),
-        _substitute(),
+        # Two of one time and one of another: each is a relation of its own.
+        _substitute(OTHER_PART, "drop_in", "manufacturer"),
+        _substitute(_THIRD_PART, "upgrade", "distributor"),
+        _substitute(_FOURTH_PART, "cross_reference", "analyst", at=_LATER_FETCH),
     )
 
 
@@ -230,21 +252,22 @@ def _parameter() -> dict[str, Any]:
     )
 
 
-def _substitute() -> dict[str, Any]:
+def _substitute(target: str, kind: str, declarer: str, *, at: str = FETCHED) -> dict[str, Any]:
+    stated = [
+        ("substitute.kind", kind),
+        ("substitute.declared_by", declarer),
+        ("substitute.source_part", PART),
+        ("substitute.target_part", target),
+    ]
     return {
         "class": "core.substitute_relation",
         "contract_version": CONTRACT_VERSION,
-        "fields": [
-            _stated("substitute.kind", "drop_in"),
-            _stated("substitute.declared_by", "manufacturer"),
-            _stated("substitute.source_part", PART),
-            _stated("substitute.target_part", OTHER_PART),
-        ],
+        "fields": [_stated(field_id, value, at=at, claim=target) for field_id, value in stated],
         "relation_type": "core.substitute",
         "source_class": "core.manufacturer_part",
         "source_kn_id": PART,
         "target_class": "core.manufacturer_part",
-        "target_kn_id": OTHER_PART,
+        "target_kn_id": target,
     }
 
 
@@ -261,16 +284,23 @@ def _observation(
 
 
 def _stated(
-    field_id: str, value: object, *, conditions: dict[str, Any] | None = None
+    field_id: str,
+    value: object,
+    *,
+    conditions: dict[str, Any] | None = None,
+    at: str = FETCHED,
+    claim: str = "",
 ) -> dict[str, Any]:
+    """One field. `claim` tells apart the claims of records that state the same value."""
+    content = (sorted((conditions or {}).items()), field_id, value, claim)
     item: dict[str, Any] = {
         "change": "added",
         "field_id": field_id,
         "provenance": {
-            "claim_key": digest(
-                {"conditions": conditions or {}, "field": field_id, "value": value}
-            ),
-            "fetched_at": FETCHED,
+            # A claim of another instance than the package's: every step must keep its reference.
+            "producer_instance_id": "other-instance",
+            "claim_key": sample_key("claim", content),
+            "fetched_at": at,
             "licence": "CC0-1.0",
             "origin_uri": "https://example.invalid/supply/1",
             "record_version": "1",

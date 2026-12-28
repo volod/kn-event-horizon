@@ -19,6 +19,7 @@ With pytest-xdist the controller owns the session: workers inherit its ``TMPDIR`
 """
 
 import contextlib
+import fcntl
 import os
 import shutil
 import stat
@@ -32,6 +33,7 @@ GUARD_PREFIX = "kn-tests-"
 SESSION_PREFIX = "session-"
 TMP_NAME = "tmp"
 BASETEMP_NAME = "basetemp"
+_OWNER = "owner.lock"
 PRIVATE_MODE = 0o700
 # Session results after which the session directory is removed; others keep basetemp/.
 CLEAN_EXIT = (pytest.ExitCode.OK, pytest.ExitCode.NO_TESTS_COLLECTED)
@@ -60,7 +62,19 @@ def guard_root(system_tmp: Path) -> Path:
 
 
 def session_running(directory: Path) -> bool:
-    """Whether the process that owns a session directory (``session-<pid>-<suffix>``) still runs."""
+    """A controller can hold the directory open from another PID namespace."""
+    try:
+        with (directory / _OWNER).open("rb") as owner:
+            fcntl.flock(owner, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return False
+    except BlockingIOError:
+        return True
+    except FileNotFoundError:
+        # Sessions started by a checkout without the lock still use a PID.
+        return _pid_running(directory)
+
+
+def _pid_running(directory: Path) -> bool:
     try:
         pid = int(directory.name.removeprefix(SESSION_PREFIX).split("-", 1)[0])
     except ValueError:
@@ -118,7 +132,13 @@ def pytest_configure(config: pytest.Config) -> None:
         return
     root = guard_root(Path(tempfile.gettempdir()))
     remove_finished_sessions(root)
-    session = Path(tempfile.mkdtemp(prefix=f"{SESSION_PREFIX}{os.getpid()}-", dir=root))
+    # Publish the directory to other controllers only after taking its lifetime lock.
+    staging = Path(tempfile.mkdtemp(prefix="starting-", dir=root))
+    owner = (staging / _OWNER).open("xb")
+    config.add_cleanup(owner.close)
+    fcntl.flock(owner, fcntl.LOCK_EX)
+    suffix = staging.name.removeprefix("starting-")
+    session = staging.rename(root / f"{SESSION_PREFIX}{os.getpid()}-{suffix}")
     private_tmp = session / TMP_NAME
     private_tmp.mkdir(mode=PRIVATE_MODE)
     os.environ["TMPDIR"] = str(private_tmp)

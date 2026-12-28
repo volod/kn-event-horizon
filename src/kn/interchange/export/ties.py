@@ -13,7 +13,6 @@ from kn.interchange.export.model import Reading
 
 DISPUTED = "statements of one time disagree on this field"
 CONDITION_SETS = "a record holds one condition set of a field"
-UNADDRESSED = "only a value carries the conditions of an observation"
 _UNKNOWN = datetime.min.replace(tzinfo=UTC)
 _NOT_STATED, _EMPTIED, _MISSING, _VALUE = range(4)
 

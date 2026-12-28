@@ -20,6 +20,7 @@ from kn.interchange.ledger.model import (
     Verification,
 )
 from kn.interchange.model import InterchangeContract
+from tests.sample_keys import sample_key
 
 COUNTERPART = "fixture-counterpart"
 CLASS_ID = "core.manufacturer_part"
@@ -116,7 +117,7 @@ def kn(suffix: str) -> str:
 
 def claim(name: str) -> Provenance:
     return Provenance(
-        claim_key=digest({"fixture": name}),
+        claim_key=sample_key("claim", name),
         origin_uri=ORIGIN,
         fetched_at=BOUND,
         licence="owner",

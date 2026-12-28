@@ -67,9 +67,13 @@
   ],
   "properties": {
     "fact_digest": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
-        "fieldId": "supply.document_references.fact_digest"
+        "fieldId": "supply.document_references.fact_digest",
+        "key": {
+          "role": "version_digest"
+        }
       }
     },
     "kind": {
@@ -129,9 +133,13 @@
       }
     },
     "kn_id": {
+      "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
       "type": "string",
       "x-kn": {
-        "fieldId": "supply.document_references.kn_id"
+        "fieldId": "supply.document_references.kn_id",
+        "key": {
+          "role": "opaque_id"
+        }
       }
     },
     "notice_effective_on": {
@@ -169,6 +177,9 @@
           "type": "string",
           "x-kn": {
             "fieldId": "notice.id",
+            "key": {
+              "role": "native_id"
+            },
             "updatePolicy": {
               "emptyValueHandling": "review",
               "freshnessSeconds": 0,
@@ -262,6 +273,9 @@
           "type": "string",
           "x-kn": {
             "fieldId": "document.number",
+            "key": {
+              "role": "native_id"
+            },
             "updatePolicy": {
               "emptyValueHandling": "review",
               "freshnessSeconds": 0,
@@ -377,9 +391,13 @@
     "sha256": {
       "anyOf": [
         {
+          "pattern": "^[0-9a-f]{64}$",
           "type": "string",
           "x-kn": {
             "fieldId": "document.sha256",
+            "key": {
+              "role": "integrity_digest"
+            },
             "updatePolicy": {
               "emptyValueHandling": "review",
               "freshnessSeconds": 0,

@@ -65,6 +65,7 @@
               ],
               "method": "btree",
               "name": "bindings_active_subject_idx",
+              "nullsNotDistinct": true,
               "unique": true,
               "whereNull": "ended_at"
             }
@@ -81,11 +82,21 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.bindings.binding_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "xbinding"
+                ],
+                "role": "content_key"
+              }
             }
           ],
           "description": "Deterministic binding id",
           "logicalType": "string",
           "name": "binding_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -94,6 +105,12 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.bindings.counterpart_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "Synthetic counterpart instance id",
@@ -107,6 +124,12 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.bindings.resource"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "native_id"
+              }
             }
           ],
           "description": "Counterpart resource name",
@@ -120,6 +143,12 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.bindings.class_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "Interchange class id of the bound KN object",
@@ -133,6 +162,12 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.bindings.counterpart_key"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "native_id"
+              }
             }
           ],
           "description": "Counterpart object key",
@@ -146,13 +181,21 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.bindings.kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "other_contract"
+              }
             }
           ],
-          "description": "Subject KN ID; empty when the binding is a parameter template",
+          "description": "Subject KN ID; null when the binding is a parameter template",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
-          "required": true
+          "required": false
         },
         {
           "customProperties": [
@@ -240,11 +283,19 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.bindings.redirect_kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "KN ID the binding redirects to",
           "logicalType": "string",
           "name": "redirect_kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -289,11 +340,25 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.bindings.claim_key"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "claim",
+                  "srcrecord",
+                  "xobject",
+                  "xplan"
+                ],
+                "role": "content_key",
+                "unlinked": "other_producer"
+              }
             }
           ],
           "description": "SHA-256 claim key cited by this row",
           "logicalType": "string",
           "name": "claim_key",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -381,6 +446,12 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.field_owners.counterpart_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "Counterpart instance id",
@@ -394,6 +465,12 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.field_owners.resource"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "native_id"
+              }
             }
           ],
           "description": "Counterpart resource name",
@@ -407,6 +484,12 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.field_owners.class_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "Interchange class id of the field",
@@ -420,6 +503,12 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.field_owners.field_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "Interchange field ID",
@@ -512,6 +601,15 @@
               "value": "interchange.field_sync.binding_id"
             },
             {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "xbinding"
+                ],
+                "role": "content_key"
+              }
+            },
+            {
               "property": "kn.foreignKey",
               "value": {
                 "fields": [
@@ -527,6 +625,7 @@
           "description": "Binding that holds this field",
           "logicalType": "string",
           "name": "binding_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -535,6 +634,12 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.field_sync.field_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "Interchange field ID",
@@ -603,11 +708,18 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.field_sync.base_hash"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "version_digest"
+              }
             }
           ],
           "description": "SHA-256 of the base value",
           "logicalType": "string",
           "name": "base_hash",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -616,6 +728,15 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.field_sync.base_value"
+            },
+            {
+              "property": "kn.nestedKeys",
+              "value": [
+                {
+                  "path": "",
+                  "role": "opaque_id"
+                }
+              ]
             }
           ],
           "description": "Canonical JSON base value",
@@ -642,11 +763,18 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.field_sync.kn_hash"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "version_digest"
+              }
             }
           ],
           "description": "SHA-256 of the KN value",
           "logicalType": "string",
           "name": "kn_hash",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -655,6 +783,15 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.field_sync.kn_value"
+            },
+            {
+              "property": "kn.nestedKeys",
+              "value": [
+                {
+                  "path": "",
+                  "role": "opaque_id"
+                }
+              ]
             }
           ],
           "description": "Canonical JSON KN value",
@@ -681,11 +818,18 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.field_sync.counterpart_hash"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "version_digest"
+              }
             }
           ],
           "description": "SHA-256 of the counterpart value",
           "logicalType": "string",
           "name": "counterpart_hash",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -694,6 +838,15 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.field_sync.counterpart_value"
+            },
+            {
+              "property": "kn.nestedKeys",
+              "value": [
+                {
+                  "path": "",
+                  "role": "opaque_id"
+                }
+              ]
             }
           ],
           "description": "Canonical JSON counterpart value",
@@ -755,11 +908,21 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.plans.plan_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "xplan"
+                ],
+                "role": "operation_key"
+              }
             }
           ],
           "description": "Deterministic plan id",
           "logicalType": "string",
           "name": "plan_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -768,11 +931,21 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.plans.idempotency_key"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "xplan"
+                ],
+                "role": "operation_key"
+              }
             }
           ],
           "description": "Resumable plan key",
           "logicalType": "string",
           "name": "idempotency_key",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -781,6 +954,12 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.plans.counterpart_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "Counterpart instance id",
@@ -856,11 +1035,18 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.plans.contract_digest"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "integrity_digest"
+              }
             }
           ],
           "description": "Interchange contract digest",
           "logicalType": "string",
           "name": "contract_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -892,11 +1078,25 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.plans.claim_key"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "claim",
+                  "srcrecord",
+                  "xobject",
+                  "xplan"
+                ],
+                "role": "content_key",
+                "unlinked": "other_producer"
+              }
             }
           ],
           "description": "SHA-256 claim key cited by this row",
           "logicalType": "string",
           "name": "claim_key",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -1005,11 +1205,21 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.plan_operations.idempotency_key"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "xoperation"
+                ],
+                "role": "operation_key"
+              }
             }
           ],
           "description": "Resumable operation key",
           "logicalType": "string",
           "name": "idempotency_key",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -1018,6 +1228,15 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.plan_operations.plan_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "xplan"
+                ],
+                "role": "operation_key"
+              }
             },
             {
               "property": "kn.foreignKey",
@@ -1035,6 +1254,7 @@
           "description": "Plan that contains this action",
           "logicalType": "string",
           "name": "plan_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -1043,6 +1263,15 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.plan_operations.binding_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "xbinding"
+                ],
+                "role": "content_key"
+              }
             },
             {
               "property": "kn.foreignKey",
@@ -1060,6 +1289,7 @@
           "description": "Binding this action addresses",
           "logicalType": "string",
           "name": "binding_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -1068,6 +1298,12 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.plan_operations.field_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "Interchange field ID",
@@ -1170,11 +1406,18 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.plan_operations.before_hash"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "version_digest"
+              }
             }
           ],
           "description": "Hash before the action",
           "logicalType": "string",
           "name": "before_hash",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -1196,11 +1439,18 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.plan_operations.after_hash"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "version_digest"
+              }
             }
           ],
           "description": "Hash the action proposes",
           "logicalType": "string",
           "name": "after_hash",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         }
@@ -1256,11 +1506,21 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.approvals.approval_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "xapproval"
+                ],
+                "role": "content_key"
+              }
             }
           ],
           "description": "Deterministic approval id",
           "logicalType": "string",
           "name": "approval_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -1269,6 +1529,15 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.approvals.plan_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "xplan"
+                ],
+                "role": "operation_key"
+              }
             },
             {
               "property": "kn.foreignKey",
@@ -1286,6 +1555,7 @@
           "description": "Plan this decision covers",
           "logicalType": "string",
           "name": "plan_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -1314,6 +1584,12 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.approvals.approver"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "Synthetic approver id",
@@ -1363,11 +1639,18 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.approvals.target_digest"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "integrity_digest"
+              }
             }
           ],
           "description": "Digest of the exact plan content",
           "logicalType": "string",
           "name": "target_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -1399,11 +1682,25 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.approvals.claim_key"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "claim",
+                  "srcrecord",
+                  "xobject",
+                  "xplan"
+                ],
+                "role": "content_key",
+                "unlinked": "other_producer"
+              }
             }
           ],
           "description": "SHA-256 claim key cited by this row",
           "logicalType": "string",
           "name": "claim_key",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -1523,11 +1820,21 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.conflicts.conflict_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "xconflict"
+                ],
+                "role": "content_key"
+              }
             }
           ],
           "description": "Deterministic conflict id",
           "logicalType": "string",
           "name": "conflict_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -1561,6 +1868,15 @@
               "value": "interchange.conflicts.binding_id"
             },
             {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "xbinding"
+                ],
+                "role": "content_key"
+              }
+            },
+            {
               "property": "kn.foreignKey",
               "value": {
                 "fields": [
@@ -1576,6 +1892,7 @@
           "description": "Binding this conflict cites",
           "logicalType": "string",
           "name": "binding_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -1584,6 +1901,15 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.conflicts.other_binding_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "xbinding"
+                ],
+                "role": "content_key"
+              }
             },
             {
               "property": "kn.foreignKey",
@@ -1601,6 +1927,7 @@
           "description": "Second binding of a duplicate-binding conflict",
           "logicalType": "string",
           "name": "other_binding_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -1609,6 +1936,12 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.conflicts.field_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "Interchange field ID, or binding",
@@ -1622,19 +1955,33 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.conflicts.kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "other_contract"
+              }
             }
           ],
-          "description": "KN ID named by the conflict",
+          "description": "KN ID named by the conflict; null for a parameter template",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
-          "required": true
+          "required": false
         },
         {
           "customProperties": [
             {
               "property": "kn.fieldId",
               "value": "interchange.conflicts.counterpart_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "Counterpart instance id",
@@ -1648,6 +1995,12 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.conflicts.resource"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "native_id"
+              }
             }
           ],
           "description": "Counterpart resource name",
@@ -1661,6 +2014,12 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.conflicts.class_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "Interchange class id of the bound KN object",
@@ -1674,6 +2033,12 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.conflicts.counterpart_key"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "native_id"
+              }
             }
           ],
           "description": "Counterpart object key",
@@ -1715,6 +2080,15 @@
               "value": "interchange.conflicts.plan_id"
             },
             {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "xplan"
+                ],
+                "role": "operation_key"
+              }
+            },
+            {
               "property": "kn.foreignKey",
               "value": {
                 "fields": [
@@ -1730,6 +2104,7 @@
           "description": "Plan that recorded the conflict",
           "logicalType": "string",
           "name": "plan_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -1738,6 +2113,10 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.conflicts.detail_json"
+            },
+            {
+              "property": "kn.nestedKeys",
+              "value": []
             }
           ],
           "description": "Canonical JSON object with no credentials",
@@ -1774,11 +2153,25 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.conflicts.claim_key"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "claim",
+                  "srcrecord",
+                  "xobject",
+                  "xplan"
+                ],
+                "role": "content_key",
+                "unlinked": "other_producer"
+              }
             }
           ],
           "description": "SHA-256 claim key cited by this row",
           "logicalType": "string",
           "name": "claim_key",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -1950,11 +2343,21 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.receipts.receipt_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "xreceipt"
+                ],
+                "role": "content_key"
+              }
             }
           ],
           "description": "Deterministic receipt id",
           "logicalType": "string",
           "name": "receipt_id",
+          "physicalType": "uuid",
           "primaryKey": true,
           "required": true
         },
@@ -1963,6 +2366,15 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.receipts.idempotency_key"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "xoperation"
+                ],
+                "role": "operation_key"
+              }
             },
             {
               "property": "kn.foreignKey",
@@ -1980,6 +2392,7 @@
           "description": "Operation key this receipt closes",
           "logicalType": "string",
           "name": "idempotency_key",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -1988,6 +2401,15 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.receipts.plan_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "xplan"
+                ],
+                "role": "operation_key"
+              }
             },
             {
               "property": "kn.foreignKey",
@@ -2005,6 +2427,7 @@
           "description": "Plan the operation belongs to",
           "logicalType": "string",
           "name": "plan_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -2013,6 +2436,15 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.receipts.approval_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "xapproval"
+                ],
+                "role": "content_key"
+              }
             },
             {
               "property": "kn.foreignKey",
@@ -2030,6 +2462,7 @@
           "description": "Approval that authorized the plan",
           "logicalType": "string",
           "name": "approval_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -2038,6 +2471,15 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.receipts.binding_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "xbinding"
+                ],
+                "role": "content_key"
+              }
             },
             {
               "property": "kn.foreignKey",
@@ -2055,6 +2497,7 @@
           "description": "Binding the receipt addresses",
           "logicalType": "string",
           "name": "binding_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -2063,6 +2506,15 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.receipts.conflict_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "xconflict"
+                ],
+                "role": "content_key"
+              }
             },
             {
               "property": "kn.foreignKey",
@@ -2080,6 +2532,7 @@
           "description": "Conflict cited by a conflict outcome",
           "logicalType": "string",
           "name": "conflict_id",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": false
         },
@@ -2088,19 +2541,33 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.receipts.kn_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "opaque_id",
+                "unlinked": "other_contract"
+              }
             }
           ],
-          "description": "Subject KN ID at receipt time; empty for a parameter template",
+          "description": "Subject KN ID at receipt time; null for a parameter template",
           "logicalType": "string",
           "name": "kn_id",
+          "physicalType": "uuid",
           "primaryKey": false,
-          "required": true
+          "required": false
         },
         {
           "customProperties": [
             {
               "property": "kn.fieldId",
               "value": "interchange.receipts.counterpart_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "Counterpart instance id",
@@ -2114,6 +2581,12 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.receipts.resource"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "native_id"
+              }
             }
           ],
           "description": "Counterpart resource name",
@@ -2127,6 +2600,12 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.receipts.class_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "Interchange class id of the bound KN object",
@@ -2140,6 +2619,12 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.receipts.counterpart_key"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "native_id"
+              }
             }
           ],
           "description": "Counterpart object key",
@@ -2153,6 +2638,12 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.receipts.field_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
           "description": "Interchange field ID",
@@ -2277,11 +2768,18 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.receipts.base_hash"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "version_digest"
+              }
             }
           ],
           "description": "SHA-256 of the base value",
           "logicalType": "string",
           "name": "base_hash",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -2290,6 +2788,15 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.receipts.base_value"
+            },
+            {
+              "property": "kn.nestedKeys",
+              "value": [
+                {
+                  "path": "",
+                  "role": "opaque_id"
+                }
+              ]
             }
           ],
           "description": "Canonical JSON base value",
@@ -2316,11 +2823,18 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.receipts.kn_hash"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "version_digest"
+              }
             }
           ],
           "description": "SHA-256 of the KN value",
           "logicalType": "string",
           "name": "kn_hash",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -2329,6 +2843,15 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.receipts.kn_value"
+            },
+            {
+              "property": "kn.nestedKeys",
+              "value": [
+                {
+                  "path": "",
+                  "role": "opaque_id"
+                }
+              ]
             }
           ],
           "description": "Canonical JSON KN value",
@@ -2355,11 +2878,18 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.receipts.counterpart_hash"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "version_digest"
+              }
             }
           ],
           "description": "SHA-256 of the counterpart value",
           "logicalType": "string",
           "name": "counterpart_hash",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -2368,6 +2898,15 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.receipts.counterpart_value"
+            },
+            {
+              "property": "kn.nestedKeys",
+              "value": [
+                {
+                  "path": "",
+                  "role": "opaque_id"
+                }
+              ]
             }
           ],
           "description": "Canonical JSON counterpart value",
@@ -2394,11 +2933,18 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.receipts.written_hash"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "version_digest"
+              }
             }
           ],
           "description": "SHA-256 of the written value",
           "logicalType": "string",
           "name": "written_hash",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": false
         },
@@ -2407,6 +2953,15 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.receipts.written_value"
+            },
+            {
+              "property": "kn.nestedKeys",
+              "value": [
+                {
+                  "path": "",
+                  "role": "opaque_id"
+                }
+              ]
             }
           ],
           "description": "Canonical JSON written value",
@@ -2433,11 +2988,18 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.receipts.read_back_hash"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "version_digest"
+              }
             }
           ],
           "description": "SHA-256 of the read-back value",
           "logicalType": "string",
           "name": "read_back_hash",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": false
         },
@@ -2446,6 +3008,15 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.receipts.read_back_value"
+            },
+            {
+              "property": "kn.nestedKeys",
+              "value": [
+                {
+                  "path": "",
+                  "role": "opaque_id"
+                }
+              ]
             }
           ],
           "description": "Canonical JSON read-back value",
@@ -2508,11 +3079,18 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.receipts.contract_digest"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "integrity_digest"
+              }
             }
           ],
           "description": "Interchange contract digest",
           "logicalType": "string",
           "name": "contract_digest",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": true
         },
@@ -2521,11 +3099,25 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.receipts.claim_key"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "claim",
+                  "srcrecord",
+                  "xobject",
+                  "xplan"
+                ],
+                "role": "content_key",
+                "unlinked": "other_producer"
+              }
             }
           ],
           "description": "SHA-256 claim key cited by this row",
           "logicalType": "string",
           "name": "claim_key",
+          "physicalType": "uuid",
           "primaryKey": false,
           "required": true
         },
@@ -2586,11 +3178,19 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.receipts.verification_ref"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "event_identity",
+                "unlinked": "other_contract"
+              }
             }
           ],
           "description": "Digest of a referenced review",
           "logicalType": "string",
           "name": "verification_ref",
+          "physicalType": "bytea",
           "primaryKey": false,
           "required": false
         },

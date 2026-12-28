@@ -10,6 +10,8 @@ SEMANTIC_EXTENSIONS = {
     "entityClass",
     "relation",
     "identity",
+    "key",
+    "nestedKeys",
     "updatePolicy",
     "interchange",
     "units",
@@ -71,6 +73,7 @@ def model_field(node: dict[str, Any], catalog: dict[str, Any], path: Location) -
         meta.get("precision", DEFAULT_PRECISION),
         meta.get("scale", DEFAULT_SCALE),
         canonical(meta),
+        node.get("physicalType", ""),
     )
 
 

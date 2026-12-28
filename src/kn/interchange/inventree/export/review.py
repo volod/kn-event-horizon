@@ -1,56 +1,95 @@
-"""Exchange conflicts become review items the operator queue already lists."""
+"""Exchange conflicts become review items, and the next plan reads what a reviewer decided."""
 
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass, field
 from datetime import datetime
 
-from kn.evidence.facts import fact_key
-from kn.evidence.reviews import ReviewItem
-from kn.evidence.vocabulary import ReviewKind
 from kn.interchange.inventree.export.model import OWNER_EDIT, PlanConflict
-from kn.interchange.ledger.keys import digest
+from kn.interchange.ledger.keys import conflict_candidate, value_text
+from kn.interchange.ledger.model import LedgerRows
+from kn.interchange.sync.model import OpenedConflict
+from kn.interchange.sync.receipts import FieldTarget, latest_writes, receipt_reference
+from kn.keys.typed import EXCHANGE_CANDIDATE_FORM
+from kn.review.model import Decision
+from kn.review.selection import active
 
-_OPENED_BY = "kn.interchange.inventree.export"
-_AUDIENCE = "internal"
 _OWNER_REASON = "owner_value_differs_from_first_party"
 _TIE_REASON = "equal_rank_disagreement"
 
 
-def review_items(conflicts: tuple[PlanConflict, ...], at: datetime) -> tuple[ReviewItem, ...]:
-    """One item per conflict that names a KN object. A template has no KN ID to review."""
-    return tuple(item for item in (_item(conflict, at) for conflict in conflicts) if item)
+@dataclass(frozen=True, slots=True)
+class Verdict:
+    """A decision in force. An accepted one keeps the counterpart value, a rejected one KN's."""
+
+    decision_id: str
+    accepted: bool
 
 
-def _item(conflict: PlanConflict, at: datetime) -> ReviewItem | None:
-    if not conflict.kn_id:
-        return None
-    key = fact_key(conflict.kn_id, conflict.field_id, {}, _AUDIENCE)
-    candidate = digest(
-        {
-            "field": conflict.field_id,
-            "key": conflict.counterpart_key,
-            "resource": conflict.resource,
-            "series": conflict.series,
-        }
-    )
-    if conflict.reason == OWNER_EDIT:
-        return _review(conflict, at, "owner_override", _OWNER_REASON, key, candidate)
-    return _review(conflict, at, "fact_conflict", _TIE_REASON, key, candidate)
+@dataclass(frozen=True, slots=True)
+class FieldHistory:
+    """What the exchange journal and the review queue already say about the fields of a plan."""
+
+    receipts: Mapping[FieldTarget, str] = field(default_factory=dict)
+    verdicts: Mapping[str, Verdict] = field(default_factory=dict)
+
+    @classmethod
+    def of(cls, rows: LedgerRows, decisions: Iterable[Decision]) -> "FieldHistory":
+        receipts = {key: receipt_reference(item) for key, item in latest_writes(rows).items()}
+        return cls(receipts, verdicts(decisions))
+
+    def verdict(self, conflict: PlanConflict, counterpart: str) -> Verdict | None:
+        """The decision about exactly these two values since the last KN write, if one stands."""
+        return self.verdicts.get(_candidate(conflict, counterpart)) if self.verdicts else None
 
 
-def _review(
-    conflict: PlanConflict,
-    at: datetime,
-    kind: ReviewKind,
-    reason: str,
-    key: str,
-    candidate: str,
-) -> ReviewItem:
-    return ReviewItem(
-        kind=kind,
+def verdicts(decisions: Iterable[Decision]) -> dict[str, Verdict]:
+    """Decisions in force by exchange candidate. A revoked or a disputed one is not in force."""
+    found: dict[str, Verdict] = {}
+    for event in sorted(active(decisions), key=lambda item: (item.recorded_at, item.decision_id)):
+        choice = event.queue
+        if choice is None or not EXCHANGE_CANDIDATE_FORM.accepts(choice.selected or ""):
+            continue
+        assert choice.selected is not None
+        if event.outcome == "revoke":
+            found.pop(choice.selected, None)
+        else:
+            found[choice.selected] = Verdict(event.decision_id, event.outcome != "reject")
+    return found
+
+
+def opened_conflicts(
+    conflicts: tuple[PlanConflict, ...], counterpart: str, at: datetime
+) -> tuple[OpenedConflict, ...]:
+    """One entry per conflict that names a KN object. A template has no KN ID to review."""
+    return tuple(_opened(item, counterpart, at) for item in conflicts if item.kn_id)
+
+
+def _opened(conflict: PlanConflict, counterpart: str, at: datetime) -> OpenedConflict:
+    owner_edit = conflict.reason == OWNER_EDIT
+    return OpenedConflict(
+        kind="owner_override" if owner_edit else "fact_conflict",
+        reason_code=_OWNER_REASON if owner_edit else _TIE_REASON,
+        counterpart_id=counterpart,
+        resource=conflict.resource,
+        counterpart_key=conflict.counterpart_key,
+        series=conflict.series,
         kn_id=conflict.kn_id,
         field_id=conflict.field_id,
-        fact_key=key,
-        candidates=(candidate,),
-        reason_code=reason,
-        opened_by=_OPENED_BY,
+        kn_value=value_text(conflict.kn_value),
+        counterpart_value=value_text(conflict.counterpart_value),
+        last_receipt=conflict.last_receipt,
         opened_at=at,
+    )
+
+
+def _candidate(conflict: PlanConflict, counterpart: str) -> str:
+    return conflict_candidate(
+        counterpart=counterpart,
+        resource=conflict.resource,
+        key=conflict.counterpart_key,
+        series=conflict.series,
+        field_id=conflict.field_id,
+        kn_value=value_text(conflict.kn_value),
+        counterpart_value=value_text(conflict.counterpart_value),
+        last_receipt=conflict.last_receipt,
     )

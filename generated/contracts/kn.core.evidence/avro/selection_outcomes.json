@@ -2,19 +2,42 @@
   "fields": [
     {
       "kn.extensions": {
-        "fieldId": "evidence.selection_outcomes.outcome_id"
+        "fieldId": "evidence.selection_outcomes.outcome_id",
+        "key": {
+          "kinds": [
+            "outcome"
+          ],
+          "role": "content_key"
+        }
       },
       "kn.fieldId": "evidence.selection_outcomes.outcome_id",
       "name": "outcome_id",
-      "type": "string"
+      "type": {
+        "name": "outcome",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
-        "fieldId": "evidence.selection_outcomes.fact_key"
+        "fieldId": "evidence.selection_outcomes.fact_key",
+        "key": {
+          "kinds": [
+            "fact"
+          ],
+          "role": "content_key",
+          "unlinked": "versioned"
+        }
       },
       "kn.fieldId": "evidence.selection_outcomes.fact_key",
       "name": "fact_key",
-      "type": "string"
+      "type": {
+        "name": "fact",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -27,11 +50,22 @@
           "targetFields": [
             "claim_key"
           ]
+        },
+        "key": {
+          "kinds": [
+            "claim"
+          ],
+          "role": "content_key"
         }
       },
       "kn.fieldId": "evidence.selection_outcomes.claim_key",
       "name": "claim_key",
-      "type": "string"
+      "type": {
+        "name": "claim",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -44,11 +78,22 @@
           "targetFields": [
             "fact_version_id"
           ]
+        },
+        "key": {
+          "kinds": [
+            "factversion"
+          ],
+          "role": "content_key"
         }
       },
       "kn.fieldId": "evidence.selection_outcomes.fact_version_id",
       "name": "fact_version_id",
-      "type": "string"
+      "type": {
+        "name": "factversion",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -84,7 +129,8 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "evidence.selection_outcomes.criteria_json"
+        "fieldId": "evidence.selection_outcomes.criteria_json",
+        "nestedKeys": []
       },
       "kn.fieldId": "evidence.selection_outcomes.criteria_json",
       "name": "criteria_json",
@@ -102,7 +148,7 @@
       }
     }
   ],
-  "kn.contractDigest": "fea5bee227c1db2a3e931a1f7c503ba78b083316eab5d0db9009d65adf96a37d",
+  "kn.contractDigest": "98c9e7108a79cc5f95e0679b3e899db7e5656a641e12a796bbadf9babeae456d",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

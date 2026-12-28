@@ -8,8 +8,9 @@ import pydantic
 import pytest
 
 from kn.evidence.records import Time
-from kn.evidence.values import Missing, NumberValue
+from kn.evidence.values import Missing, NumberValue, TextValue
 from tests.evidence.fixtures import T0, VERSION_2, changed_mass, claim, evidence, fact
+from tests.sample_keys import sample_key
 
 
 def test_a_rerun_of_the_same_record_and_code_gives_the_same_keys() -> None:
@@ -76,10 +77,10 @@ def test_a_claim_without_a_value_or_missing_reason_is_rejected() -> None:
         ({"evidence": {"recorded_at": T0 - timedelta(seconds=1)}}, "before it was fetched"),
         ({"evidence": {"fetched_at": "2026-03-01"}}, "explicit UTC offset"),
         ({"evidence": {"fetched_at": "2026-03-01T12:00:00"}}, "explicit UTC offset"),
-        ({"change_kind": "emptied", "supersedes": "a" * 64}, "source_empty"),
+        ({"change_kind": "emptied", "supersedes": sample_key("claim")}, "source_empty"),
         ({"value": Missing(reason="source_empty")}, "source_empty"),
         ({"change_kind": "changed"}, "predecessor"),
-        ({"supersedes": "a" * 64}, "predecessor"),
+        ({"supersedes": sample_key("claim")}, "predecessor"),
         ({"change_kind": "decided"}, "review decision"),
         ({"source_id": "space:other"}, "one source"),
         ({"extraction_confidence": Decimal("1.5")}, "between 0 and 1"),
@@ -94,7 +95,7 @@ def test_a_claim_without_a_value_or_missing_reason_is_rejected() -> None:
         ({"value": {"kind": "text", "text": "x", "language": "english language"}}, "BCP-47"),
         ({"value": {"kind": "text", "text": "a\x00b", "language": "en"}}, "NUL"),
         ({"value": {"kind": "date", "date": "2026-1"}}, "pattern"),
-        ({"kn_id": "kn:not-a-uuid"}, "UUID"),
+        ({"kn_id": "kn:not-a-uuid"}, "text form of a KN ID"),
         ({"valid_to": Time(at=T0.replace(year=2024), precision="day")}, "half-open"),
     ],
 )
@@ -132,7 +133,7 @@ def test_a_fact_selects_a_claim_or_states_why_not() -> None:
     selected = claim()
     assert fact(selected).row()["claim_key"] == selected.key
     with pytest.raises(pydantic.ValidationError, match="states why"):
-        fact(selected, unresolved_reason="conflict", review_item_id="b" * 64)
+        fact(selected, unresolved_reason="conflict", review_item_id=sample_key("reviewitem"))
     with pytest.raises(pydantic.ValidationError, match="review item"):
         fact(selected, claim_key=None, unresolved_reason="conflict")
     with pytest.raises(pydantic.ValidationError, match="half-open"):
@@ -149,3 +150,14 @@ def test_a_fact_key_ignores_locale_and_version_while_the_version_id_does_not() -
     assert first.key != second.key
     closed = fact(selected, knowledge_to=second.knowledge_from)
     assert closed.key == first.key
+
+
+def test_a_text_longer_than_a_canonical_input_still_has_a_key() -> None:
+    """kn-ontology refuses an input over 65,536 bytes, so a long source text enters by its digest."""
+    text = "\u536b\u661f" * 40_000
+    stated = claim(
+        original_value=text, original_unit=None, value=TextValue(text=text, language="zh")
+    )
+    changed = stated.model_copy(update={"original_value": text + "."})
+    assert stated.row()["original_value"] == text
+    assert stated.key != type(stated).model_validate(changed.model_dump()).key

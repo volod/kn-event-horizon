@@ -2,11 +2,22 @@
   "fields": [
     {
       "kn.extensions": {
-        "fieldId": "interchange.conflicts.conflict_id"
+        "fieldId": "interchange.conflicts.conflict_id",
+        "key": {
+          "kinds": [
+            "xconflict"
+          ],
+          "role": "content_key"
+        }
       },
       "kn.fieldId": "interchange.conflicts.conflict_id",
       "name": "conflict_id",
-      "type": "string"
+      "type": {
+        "name": "xconflict",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -34,11 +45,22 @@
           "targetFields": [
             "binding_id"
           ]
+        },
+        "key": {
+          "kinds": [
+            "xbinding"
+          ],
+          "role": "content_key"
         }
       },
       "kn.fieldId": "interchange.conflicts.binding_id",
       "name": "binding_id",
-      "type": "string"
+      "type": {
+        "name": "xbinding",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "default": null,
@@ -52,34 +74,59 @@
           "targetFields": [
             "binding_id"
           ]
+        },
+        "key": {
+          "kinds": [
+            "xbinding"
+          ],
+          "role": "content_key"
         }
       },
       "kn.fieldId": "interchange.conflicts.other_binding_id",
       "name": "other_binding_id",
       "type": [
         "null",
-        "string"
+        "kn.key.xbinding"
       ]
     },
     {
       "kn.extensions": {
-        "fieldId": "interchange.conflicts.field_id"
+        "fieldId": "interchange.conflicts.field_id",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "interchange.conflicts.field_id",
       "name": "field_id",
       "type": "string"
     },
     {
+      "default": null,
       "kn.extensions": {
-        "fieldId": "interchange.conflicts.kn_id"
+        "fieldId": "interchange.conflicts.kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "other_contract"
+        }
       },
       "kn.fieldId": "interchange.conflicts.kn_id",
       "name": "kn_id",
-      "type": "string"
+      "type": [
+        "null",
+        {
+          "name": "kn_id",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        }
+      ]
     },
     {
       "kn.extensions": {
-        "fieldId": "interchange.conflicts.counterpart_id"
+        "fieldId": "interchange.conflicts.counterpart_id",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "interchange.conflicts.counterpart_id",
       "name": "counterpart_id",
@@ -87,7 +134,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "interchange.conflicts.resource"
+        "fieldId": "interchange.conflicts.resource",
+        "key": {
+          "role": "native_id"
+        }
       },
       "kn.fieldId": "interchange.conflicts.resource",
       "name": "resource",
@@ -95,7 +145,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "interchange.conflicts.class_id"
+        "fieldId": "interchange.conflicts.class_id",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "interchange.conflicts.class_id",
       "name": "class_id",
@@ -103,7 +156,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "interchange.conflicts.counterpart_key"
+        "fieldId": "interchange.conflicts.counterpart_key",
+        "key": {
+          "role": "native_id"
+        }
       },
       "kn.fieldId": "interchange.conflicts.counterpart_key",
       "name": "counterpart_key",
@@ -147,18 +203,30 @@
           "targetFields": [
             "plan_id"
           ]
+        },
+        "key": {
+          "kinds": [
+            "xplan"
+          ],
+          "role": "operation_key"
         }
       },
       "kn.fieldId": "interchange.conflicts.plan_id",
       "name": "plan_id",
       "type": [
         "null",
-        "string"
+        {
+          "name": "xplan",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        }
       ]
     },
     {
       "kn.extensions": {
-        "fieldId": "interchange.conflicts.detail_json"
+        "fieldId": "interchange.conflicts.detail_json",
+        "nestedKeys": []
       },
       "kn.fieldId": "interchange.conflicts.detail_json",
       "name": "detail_json",
@@ -181,11 +249,41 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "interchange.conflicts.claim_key"
+        "fieldId": "interchange.conflicts.claim_key",
+        "key": {
+          "kinds": [
+            "claim",
+            "srcrecord",
+            "xobject",
+            "xplan"
+          ],
+          "role": "content_key",
+          "unlinked": "other_producer"
+        }
       },
       "kn.fieldId": "interchange.conflicts.claim_key",
       "name": "claim_key",
-      "type": "string"
+      "type": [
+        {
+          "name": "claim",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        },
+        {
+          "name": "srcrecord",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        },
+        {
+          "name": "xobject",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        },
+        "kn.key.xplan"
+      ]
     },
     {
       "kn.extensions": {
@@ -223,7 +321,7 @@
       "type": "string"
     }
   ],
-  "kn.contractDigest": "b2ad0157e027e62b176978b95fdc158d0f037139b0467c155e779374e249a501",
+  "kn.contractDigest": "45894fa6885b90e5e2b889108ed6842a9d7bfc1b5763f4b2cc503401303f2495",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

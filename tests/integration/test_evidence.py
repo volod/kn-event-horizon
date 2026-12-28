@@ -27,6 +27,7 @@ from tests.evidence.fixtures import (
     undisclosed_claim,
 )
 from tests.integration.harness import IntegrationDatabase, ScratchSchemas
+from tests.sample_keys import sample_key
 
 Tables = dict[str, sa.Table]
 
@@ -145,7 +146,7 @@ def _history() -> list[Record]:
     second = changed_mass(first)
     other = claim(
         source_id="space:other",
-        record_id="e" * 64,
+        record_id=sample_key("srcrecord", "other"),
         evidence=evidence(source_id="space:other", origin_uri="https://example.net/s.csv"),
         valid_from=None,
     )

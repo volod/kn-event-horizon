@@ -6,6 +6,7 @@ from typing import Any
 from kn.contracts.exports import artifact_json
 from kn.contracts.model import canonical
 from kn.interchange.model import CONTRACT_VERSION, EXCLUSION_REASONS, InterchangeContract
+from tests.sample_keys import sample_key
 
 ORG = "kn:019b76da-a800-7000-8000-0000000000a1"
 FAMILY = "kn:019b76da-a800-7000-8000-0000000000a2"
@@ -21,6 +22,7 @@ OFFER = "kn:019b76da-a800-7000-8000-0000000000c2"
 VARIANT = "kn:019b76da-a800-7000-8000-0000000000d1"
 
 DIGEST = "a" * 64
+CLAIM = sample_key("claim", "fixture")
 FETCHED = "2026-01-15T12:00:00Z"
 _MISSING = object()
 
@@ -69,7 +71,8 @@ def attribute(
 
 def provenance() -> dict[str, str]:
     return {
-        "claim_key": DIGEST,
+        "claim_key": CLAIM,
+        "producer_instance_id": "other-instance",
         "fetched_at": FETCHED,
         "licence": "CC0-1.0",
         "origin_uri": "https://example.invalid/parts/lm358",

@@ -20,7 +20,10 @@
         {
           "type": "string",
           "x-kn": {
-            "fieldId": "space.satcom.spacecraft_models.cospar_id"
+            "fieldId": "space.satcom.spacecraft_models.cospar_id",
+            "key": {
+              "role": "native_id"
+            }
           }
         },
         {
@@ -105,6 +108,7 @@
       ]
     },
     "import_id": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
         "fieldId": "space.satcom.spacecraft_models.import_id",
@@ -116,6 +120,9 @@
           "targetFields": [
             "import_id"
           ]
+        },
+        "key": {
+          "role": "integrity_digest"
         }
       }
     },
@@ -164,6 +171,9 @@
                 "import_id",
                 "org_id"
               ]
+            },
+            "key": {
+              "role": "native_id"
             }
           }
         },
@@ -264,6 +274,9 @@
                 "import_id",
                 "program_id"
               ]
+            },
+            "key": {
+              "role": "native_id"
             }
           }
         },
@@ -275,7 +288,10 @@
     "spacecraft_model_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.satcom.spacecraft_models.spacecraft_model_id"
+        "fieldId": "space.satcom.spacecraft_models.spacecraft_model_id",
+        "key": {
+          "role": "native_id"
+        }
       }
     }
   },

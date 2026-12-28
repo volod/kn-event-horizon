@@ -8,10 +8,10 @@ import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 
 from kn.contracts import Contract
-from kn.db.governance import deployment, upgrade, verify
+from kn.db.governance import deployment, upgrade, verify, verify_key_registry
 from kn.db.platform import SCHEMAS, apply_platform, lock_platform, lock_tables
 from kn.db.seeds import load_reviewed_seeds
-from kn.db.verification import verify_compiled_catalog
+from kn.db.verification import register_geometry, verify_compiled_catalog
 from kn.engine.replay import replay_archive
 from kn.engine.retention import restore_claim_status
 from kn.engine.state import CONTRACT_ID as INGESTION_CONTRACT
@@ -70,6 +70,7 @@ def rebuild(
         # Every session takes its locks in this order: a source run holds the platform lock when it
         # takes the identity lock, and a writer holds the identity or review lock when it writes.
         lock_platform(connection)
+        verify_key_registry(connection)
         identity_lock(connection)
         review_lock(connection)
         lock_tables(connection)
@@ -86,7 +87,7 @@ def rebuild(
         if {INGESTION_CONTRACT, "kn.core.evidence"} <= contract_ids:
             replay_archive(connection, directory, deployed)
         if "kn.core.interchange" in contract_ids:
-            _replay_exchange(connection, directory)
+            _replay_exchange(connection, directory, reviews="kn.core.evidence" in contract_ids)
         report = _replay_reviews(connection, deployed, directory, restored_ids)
         _verify_schemas(connection, deployed)
         return report
@@ -127,15 +128,19 @@ def _replay_reviews(
     return (*direct, *queued)
 
 
-def _replay_exchange(connection: Connection, directory: Path) -> None:
+def _replay_exchange(connection: Connection, directory: Path, *, reviews: bool) -> None:
     from kn.interchange.load import load
     from kn.interchange.sync.replay import replay_exchange
+    from kn.interchange.sync.reviews import replay_conflicts
 
     replay_exchange(connection, directory, load(discover_project_root()))
+    if reviews:
+        replay_conflicts(connection, directory)
 
 
 def _drop_schemas(connection: Connection) -> None:
     """RESTRICT protects objects outside KN; unsupported non-table objects refuse safely."""
+    register_geometry(connection)
     old = sa.MetaData()
     for schema in SCHEMAS:
         old.reflect(connection, schema=schema, resolve_fks=False)

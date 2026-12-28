@@ -1,9 +1,11 @@
 """Turn upgraded records into engine deliveries. Omitted fields are not deliveries."""
 
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, replace
 from typing import Any
 
-from kn.engine.mapping.model import MappedRecord
+from kn.engine.mapping.model import MappedRecord, ObjectRef
+from kn.evidence.values import ObjectValue
 from kn.identity.matching.observe import Observation
 from kn.identity.model import SourceKey
 from kn.identity.profiles import Profile
@@ -13,9 +15,12 @@ from kn.identity.tracking.delivery import Delivery
 from kn.interchange.import_identity import (
     field_record,
     identity_observation,
+    object_fields,
+    object_source,
     owner_id,
     record_source,
     require_profile,
+    waiting_record,
 )
 from kn.interchange.import_known import Known
 from kn.interchange.import_model import PACKAGE_CODE, OpenedPackage
@@ -23,14 +28,18 @@ from kn.interchange.import_order import load_order
 from kn.interchange.import_values import applied_rights, fetched_at, field_statement, field_version
 from kn.interchange.model import ClassSpec, FieldSpec, InterchangeContract
 
+type Groups = tuple[tuple[Profile, tuple[MappedRecord, ...]], ...]
+
 
 @dataclass(frozen=True)
 class Planned:
     """Object deliveries first, then observations and relations linked to those objects."""
 
-    objects: tuple[tuple[Profile, tuple[MappedRecord, ...]], ...]
-    others: tuple[tuple[Profile, tuple[MappedRecord, ...]], ...]
+    objects: Groups
+    others: Groups
     links: tuple[tuple[SourceKey, str], ...]
+    # Package objects that a value, an identity or a link names, without a delivery of their own.
+    identities: tuple[tuple[Profile, Observation], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -52,14 +61,19 @@ def plan_import(
     fetch_id: str,
     inactive: frozenset[str],
     known: Known,
+    waits: Known,
     replay_state: State | None = None,
 ) -> Planned:
     """Map stated fields. An inactive object is skipped so a second import does not relink it.
 
     `known` tells whether a field's record already has a version. A field emptied on first sight
-    is an omission, so it is not delivered: its version would make an earlier package's value of
-    that field history when the packages arrive out of order.
+    is not delivered: its version would make an earlier package's value of that field history when
+    the packages arrive out of order. On an object that is an omission. On an observation or
+    relation, whose current claims are its readings, `waits` tells whether the statement is
+    journaled as waiting, so that an earlier value that arrives later is emptied (`import_waiting`).
     """
+    # The IDs of this instance's own package are local already.
+    names = frozenset() if same_producer else object_fields(contract)
     built = [
         item
         for record in opened.records
@@ -73,24 +87,82 @@ def plan_import(
                 record_id=record_id,
                 fetch_id=fetch_id,
                 inactive=inactive,
+                names=names,
                 replay_state=replay_state,
             )
         )
         is not None
     ]
     valued = any(_states_value(row) for item in built for row in item.rows)
-    built = [item for item in (_known_or_stated(each, known, valued) for each in built) if item]
+    built = [item for item in (_deliverable(each, known, waits, valued) for each in built) if item]
     objects = [item for item in built if item.kind == "object"]
     others = [item for item in built if item.kind != "object"]
     links = tuple(link for item in others for link in item.links)
-    return Planned(_groups(objects), _groups(others), links)
+    # The objects of this instance's own package are minted with their KN IDs.
+    subjects = () if same_producer else links
+    listed = _listed(opened, profiles, package_producer, inactive, names)
+    identities = tuple(_identities(built, subjects, listed, package_producer))
+    return Planned(_groups(objects), _groups(others), links, identities)
 
 
-def _known_or_stated(item: _Built, known: Known, valued: bool) -> _Built | None:
-    rows = tuple(row for row in item.rows if _states_value(row) or known(row.delivery, valued))
+def _listed(
+    opened: OpenedPackage,
+    profiles: dict[str, Profile],
+    producer: str,
+    inactive: frozenset[str],
+    names: frozenset[str],
+) -> dict[SourceKey, tuple[Profile, Observation]]:
+    """The identity of each active object that the package lists, in the order of its records."""
+    found: dict[SourceKey, tuple[Profile, Observation]] = {}
+    for record in opened.records:
+        if "lifecycle" in record and owner_id(record) not in inactive:
+            source = record_source(producer, record)
+            observation = identity_observation(record, source, producer, names)
+            found[source] = require_profile(profiles, str(record["class"])), observation
+    return found
+
+
+def _identities(
+    built: list[_Built],
+    links: tuple[tuple[SourceKey, str], ...],
+    listed: dict[SourceKey, tuple[Profile, Observation]],
+    producer: str,
+) -> Iterator[tuple[Profile, Observation]]:
+    """The listed objects that something names and that no delivery gives an identity.
+
+    One of these can name the next: an offer its variant, that its part, and that its manufacturer.
+    """
+    rows = [row for item in built for row in item.rows]
+    pending = [reference.record for row in rows for reference in row.objects]
+    pending += [object_source(producer, owner) for _, owner in links]
+    pending += [name for row in rows for name in _names(row.observation)]
+    delivered = {row.observation.record for row in rows}
+    named: set[SourceKey] = set()
+    while pending:
+        source = pending.pop()
+        if source in listed and source not in named and source not in delivered:
+            named.add(source)
+            pending.extend(_names(listed[source][1]))
+    yield from (item for source, item in listed.items() if source in named)
+
+
+def _names(observation: Observation) -> list[SourceKey]:
+    return [item.named for item in observation.attributes if item.named is not None]
+
+
+def _deliverable(item: _Built, known: Known, waits: Known, valued: bool) -> _Built | None:
+    rows: list[MappedRecord] = []
+    for row in item.rows:
+        if _states_value(row) or known(row.delivery, valued):
+            rows.append(row)
+        elif item.kind != "object":
+            record = waiting_record(row.delivery.record)
+            delivery = row.delivery.model_copy(update={"record": record})
+            if waits(delivery, valued):
+                rows.append(replace(row, delivery=delivery))
     if not rows:
         return None
-    return replace(item, rows=rows)
+    return replace(item, rows=tuple(rows))
 
 
 def _states_value(row: MappedRecord) -> bool:
@@ -107,6 +179,7 @@ def _record(
     record_id: str,
     fetch_id: str,
     inactive: frozenset[str],
+    names: frozenset[str],
     replay_state: State | None,
 ) -> _Built | None:
     spec = contract.classes_by_id[str(record["class"])]
@@ -115,7 +188,7 @@ def _record(
         return None
     source = record_source(package_producer, record)
     profile = require_profile(profiles, _profile_class(spec, record))
-    observation = identity_observation(record, source, package_producer)
+    observation = identity_observation(record, source, package_producer, names)
     rows = _rows(
         record,
         contract,
@@ -135,8 +208,20 @@ def _record(
         )
     if not rows:
         return None
+    if not same_producer:
+        rows = tuple(_naming(row, package_producer) for row in rows)
     links = () if spec.kind == "object" or owner in inactive else ((source, owner),)
     return _Built(spec.kind, profile, rows, links)
+
+
+def _naming(row: MappedRecord, producer: str) -> MappedRecord:
+    """The row with the source record of each object that its values name by the producer's ID."""
+    objects = tuple(
+        ObjectRef(item.field_id, object_source(producer, item.value.kn_id))
+        for item in row.delivery.statements
+        if isinstance(item.value, ObjectValue)
+    )
+    return replace(row, objects=objects)
 
 
 def _rows(
@@ -216,13 +301,13 @@ def _mapped(
     )
 
 
-def _groups(
-    items: list[_Built],
-) -> tuple[tuple[Profile, tuple[MappedRecord, ...]], ...]:
-    rows = sorted(
-        ((item.profile, row) for item in items for row in item.rows),
-        key=lambda pair: load_order(pair[1].delivery),
-    )
+def _groups(items: list[_Built]) -> Groups:
+    return in_load_order((item.profile, row) for item in items for row in item.rows)
+
+
+def in_load_order(items: Iterable[tuple[Profile, MappedRecord]]) -> Groups:
+    """Rows by the class that they resolve under, each class in the order of its statements."""
+    rows = sorted(items, key=lambda pair: load_order(pair[1].delivery))
     ordered: dict[str, tuple[Profile, list[MappedRecord]]] = {}
     for profile, row in rows:
         slot = ordered.get(profile.entity_class)

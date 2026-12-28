@@ -33,9 +33,9 @@ PGPASSWORD="$(cat "$(kn_db_password_file)")" \
 
 Without a host `psql`, run
 `source scripts/shared/common.sh; kn_load_env; kn_compose exec postgres psql -U postgres -d kn`.
-`kn_compose` passes the runtime user ID, the password file path, and the host port to
-`docker compose --file deploy/compose.yaml`. `kn_db_psql` runs a non-interactive `psql` as the
-superuser in `kn` inside the service.
+`kn_compose` passes the runtime user ID, the password file path, the host port and the connection
+limit to `docker compose --file deploy/compose.yaml`. `kn_db_psql` runs a non-interactive `psql` as
+the superuser in `kn` inside the service.
 
 The host port is `15432` by default, so a PostgreSQL that uses the standard port `5432` on the same
 host, such as a system server or another Compose stack, runs beside KN. Set `KN_POSTGRES_HOST_PORT`
@@ -185,8 +185,8 @@ image's default version and the manifest. The tests change nothing on a database
 | Task | `make ci-task` | Static checks and affected tests selected by changed inputs ([Task tests](#task-tests)) |
 | Merge and GitHub Actions | `make ci` or `make ci-github` | Static checks and all lightweight unit tests |
 | Optional development run | `make ci-dev` | `make ci` and ordinary integration tests |
-| Group or escalation | `make ci-local` | `make ci`, ordinary transaction checks, `make test-history` and Jena SKOS, with a [recorded pass](#full-suite) |
-| Release | `make ci-release` | Group checks followed by the remaining heavy tests and the seeded local InvenTree gate |
+| Group gate | `make ci-local` | `make ci`, ordinary transaction checks, `make test-history` and Jena SKOS, with a [recorded pass](#full-suite) |
+| Group audit and release | `make ci-release` | Group checks, or their [recorded pass](#full-suite) for the same content, then the remaining heavy tests and the seeded local InvenTree gate, [together](#shared-runs) when memory allows it |
 
 GitHub Actions runs only lightweight unit tests: no test there needs a service endpoint, large
 memory, or a long run time. Its workflow has the `quality` job alone, which runs `make ci-github`
@@ -279,6 +279,10 @@ schemas and run only against the KN database.
   development rebuild holds about 4,400 locks in one transaction, and the default of 64 per
   connection gives the whole server 6,400. `tests/deploy/test_compose.py` checks that the setting
   fits a rebuild for every worker that the connection limit allows.
+- The connection limit follows the computer: 6 for each CPU and 10 more, from 100 to 800
+  (`kn_db_max_connections` in `scripts/shared/common.sh`). So the CPUs or the memory limit a database
+  run, up to 131 workers. `KN_POSTGRES_MAX_CONNECTIONS` in `.env` replaces it. A database that already
+  runs gets a new limit at the next `make db-up`, which restarts it.
 
 ### Fast rebuilds
 
@@ -289,11 +293,13 @@ a transaction that rolls back. A test that commits or reconstructs state needs a
 but the contract marker and the migration version. Platform policy, seeds, journal and archive
 replay run as in production.
 
-- Intact means that a fingerprint of the catalog equals the one that this process took after a full,
-  verified rebuild. It covers owners, privileges, columns, defaults, constraints, indexes, triggers and
-  their state, functions, views, comments and the installed contracts.
-- The full rebuild runs for the first rebuild of each process, for changed or missing schemas, for other
-  contracts than the installed ones, and when a test replaced a step of the rebuild.
+- Intact means that a fingerprint of the catalog equals the one that the template database of the
+  test session carries, taken after its verified upgrade. It covers owners, privileges, columns,
+  defaults, constraints, indexes, triggers and their state, functions, views, comments and the
+  installed contracts.
+- The full rebuild runs for the first rebuild of a process outside a test session, for changed or
+  missing schemas, for other contracts than the installed ones, and when a test replaced a step of
+  the rebuild.
 - Tests marked `full_rebuild` never use the fast one. A rebuild that a test starts as a program is
   always full.
 - A fast rebuild takes its locks as a full one does, in the
@@ -309,14 +315,31 @@ The group gate keeps ordinary database tests alongside a separate clean recovery
 commit, reconstructs the load, checks retry, loads an out-of-order supplier correction and a field
 withdrawal, then applies a reviewed part merge and refreshes facts. It checks explicit claims,
 private prices, ownership, the public ZIP and decision IDs across two further full rebuilds. It also
-compares SQL projections and durable input bytes. See
-[record 0144](../records/0144-adhoc-test-boundaries.md).
+compares SQL projections and durable input bytes.
 
 `make ci-local` records the time and the tested content digest of its pass in
 `$DATA_DIR/cache/full-suite.json`. The file stays outside Git, so each computer has its own pass and
 a missing one only means another run. Input changes during the run prevent recording.
 `make plan-status` and `make plan-task` report whether the pass covers the current inputs. Group
-audits and changes to shared persistence require a pass. There is no periodic task counter.
+audits require `make ci-release`. A task needs a pass only when it names that gate. Both that gate
+and `make ci-task` call `tests/task_gate.py`, which reuses a pass that covers the content and then
+repeats only the static checks. The heavy and adapter tests of `make ci-release` always run. There
+is no periodic task counter.
+
+### Shared runs
+
+`tests/shared_runs.py` runs `release-heavy` and `test-inventree` at the same time when the computer
+has at least 24 GiB of memory in total and each run would have room for one heavy worker, its
+controller and the reserve. Otherwise it runs them in turn and stops at the first failure. Together,
+each run writes `$DATA_DIR/test-runs/shared/<target>.log`, every run finishes, and one failure fails
+the gate.
+
+`PYTEST_SHARE=<percent>` gives a run its part. `tests/worker_sizing.py` then takes that part of the
+CPUs, free memory, connections and lock table. The heavy tests get 75 and the InvenTree gate, which
+is one process, 25. On the 16-CPU, 30 GiB development host the stage took 4.5 minutes together and
+about 6.3 minutes in turn. Equal halves left the heavy tests 3 workers and saved nothing. A run with
+a share refuses `serial` tests, because the lock that keeps them alone belongs to one run. A run
+that started the database leaves it running while another client is connected, and says so.
 
 ### Weak computers
 
@@ -365,18 +388,6 @@ are created as each schema's owner in a savepoint that is always rolled back. It
 installed PostgreSQL structure with contract-generated metadata. The integration role tests retain
 actual allowed and refused operations. `governance.py` additionally checks safe role attributes,
 schema ownership, the Alembic head and installed contract digest.
-
-The acceptance run, its planted faults, and its evidence are in
-[record 0006](../records/0006-runtime-platform-compose-database-service.md). The loopback port and
-its parallel-run checks are in [record 0007](../records/0007-adhoc-database-loopback-port.md). The
-integration harness and its mutation checks are in
-[record 0008](../records/0008-runtime-platform-database-integration-harness.md). Parallel runs,
-their measurements, and the mutation check of the role policy are in
-[record 0099](../records/0099-parallel-db-tests-parallel-integration-tests.md). The split
-between the GitHub unit gate and the local-only tests is in
-[record 0009](../records/0009-adhoc-local-only-service-tests.md). The implementation audit, its
-findings, and its measurements are in
-[record 0010](../records/0010-runtime-platform-runtime-platform-implementation-audit.md).
 
 ## Image updates
 
@@ -472,7 +483,7 @@ the image reference in `deploy/compose.yaml` together; `make test` checks that t
 - The host reaches the container address on `loopback` directly, as on any non-internal bridge.
   That path needs the password like the published port. Containers on other Docker networks and
   other hosts on the LAN got no response.
-- Outbound traffic was measured on one host with a default route (record 0010): TCP to an outside
+- Outbound traffic was measured on one host with a default route. TCP to an outside
   address times out and external names do not resolve. Whether packets leave the host with their
   private source address was not measured, only that no reply returns. No firewall rule blocks
   egress, because Compose cannot set one; the
@@ -501,7 +512,7 @@ the image reference in `deploy/compose.yaml` together; `make test` checks that t
 - A `serial` test waits until the running tests finish, and the other workers wait while it runs.
   No test carries the marker: the scale tests count work instead of time.
 - The memory budget per worker was measured on the 20-CPU development host. The small computer
-  was simulated there (record 0100): `taskset -c 0-7 systemd-run --user --scope -p MemoryMax=15G
+  was simulated there using `taskset -c 0-7 systemd-run --user --scope -p MemoryMax=15G
   -p MemorySwapMax=0 make ci-local` chose 8 workers and peaked at 4.5 GB in the scope. The
   database container, whose memory grows by about 87 MB per worker, ran outside the scope, and the
   simulation shares the development host's disk and CPU speed. A run on the 15 GB computer itself
@@ -513,5 +524,4 @@ the image reference in `deploy/compose.yaml` together; `make test` checks that t
   runs. A test that grows well past the threshold is marked.
 
 The Python governance replacement, development baseline and initial space dataset are documented
-in [data contracts](data-contracts.md) and
-[record 0011](../records/0011-data-contracts-satcom-schema-governance.md).
+in [data contracts](data-contracts.md).

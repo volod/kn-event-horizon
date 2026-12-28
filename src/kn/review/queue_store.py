@@ -14,6 +14,7 @@ from kn.evidence.vocabulary import FACT_REVIEW_KINDS, ReviewOutcome
 from kn.identity import store as identity_store
 from kn.identity.journal import Journal as IdentityJournal
 from kn.identity.journal import LockedJournal
+from kn.keys.typed import CLAIM_FORM
 from kn.review import store
 from kn.review.identity import effects
 from kn.review.journal import JOURNAL_NAME, Journal
@@ -133,8 +134,10 @@ def apply_fact_event(
     choice = event.queue
     if choice is None or choice.kind not in FACT_REVIEW_KINDS:
         return
+    # An exchange candidate is a counterpart value, so accepting it selects no stored claim.
+    claim = choice.selected if CLAIM_FORM.accepts(choice.selected or "") else None
     outcome: ReviewOutcome = (
-        "select"
+        ("select" if claim else "accept")
         if event.outcome in {"accept", "supersede"}
         else "reject"
         if event.outcome == "reject"
@@ -143,7 +146,7 @@ def apply_fact_event(
     row = ReviewDecision(
         item_id=choice.item_id,
         outcome=outcome,
-        selected_claim_key=choice.selected if outcome == "select" else None,
+        selected_claim_key=claim if outcome == "select" else None,
         reviewer=event.reviewer,
         reason=event.reason,
         performed_at=event.performed_at,

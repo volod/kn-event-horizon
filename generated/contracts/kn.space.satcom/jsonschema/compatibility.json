@@ -18,6 +18,9 @@
                 "import_id",
                 "claim_id"
               ]
+            },
+            "key": {
+              "role": "native_id"
             }
           }
         },
@@ -29,7 +32,10 @@
     "compatibility_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.satcom.compatibility.compatibility_id"
+        "fieldId": "space.satcom.compatibility.compatibility_id",
+        "key": {
+          "role": "native_id"
+        }
       }
     },
     "compatibility_type": {
@@ -39,6 +45,7 @@
       }
     },
     "import_id": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
         "fieldId": "space.satcom.compatibility.import_id",
@@ -50,6 +57,9 @@
           "targetFields": [
             "import_id"
           ]
+        },
+        "key": {
+          "role": "integrity_digest"
         }
       }
     },
@@ -67,6 +77,9 @@
             "import_id",
             "program_id"
           ]
+        },
+        "key": {
+          "role": "native_id"
         }
       }
     },
@@ -97,6 +110,9 @@
             "import_id",
             "entity_id"
           ]
+        },
+        "key": {
+          "role": "native_id"
         }
       }
     }

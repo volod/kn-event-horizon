@@ -4,6 +4,8 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from kn.quality.markdown_fences import without_fences
+
 _HEADING = re.compile(r"^(#{1,6}) (.+)$")
 
 
@@ -32,15 +34,11 @@ def heading_anchor(title: str) -> str:
     return re.sub(r"\s", "-", re.sub(r"[^\w\s-]", "", text))
 
 
-def _headings(lines: list[str]) -> list[tuple[int, int, str]]:
+def _headings(text: str) -> list[tuple[int, int, str]]:
     """Return the line index, level, and title of each heading outside fenced code blocks."""
     found: list[tuple[int, int, str]] = []
-    fenced = False
-    for index, line in enumerate(lines):
-        if line.lstrip().startswith("```"):
-            fenced = not fenced
-            continue
-        matched = _HEADING.match(line) if not fenced else None
+    for index, line in enumerate(without_fences(text).split("\n")):
+        matched = _HEADING.match(line)
         if matched:
             found.append((index, len(matched.group(1)), matched.group(2).strip()))
     return found
@@ -59,8 +57,9 @@ def _unique_anchor(title: str, used: set[str]) -> str:
 
 def read_sections(path: Path) -> list[Section]:
     """Return every section in document order, numbering duplicate anchors as Git hosts do."""
-    lines = path.read_text(encoding="utf-8").splitlines()
-    headings = _headings(lines)
+    text = path.read_text(encoding="utf-8")
+    lines = text.split("\n")
+    headings = _headings(text)
     used: set[str] = set()
     sections: list[Section] = []
     for position, (index, level, title) in enumerate(headings):

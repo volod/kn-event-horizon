@@ -7,6 +7,7 @@ from typing import Any
 from kn.contracts.diagnostics import ContractError, Location
 from kn.contracts.document import read_document
 from kn.contracts.fields import extensions_of, model_field
+from kn.contracts.key_bindings import same_identity
 from kn.contracts.lint import lint_contract
 from kn.contracts.model import Contract, Field, Reference, Table, canonical
 from kn.contracts.names import IDENTIFIER, MAX_IDENTIFIER
@@ -38,6 +39,8 @@ def _reference(
         raise ContractError(
             path, "reference", "match reference column counts and include this field"
         )
+    if not same_identity(table, target, ref):
+        raise ContractError(path, "reference", "accept only the role, kinds and form of the target")
     source_types = {item.name: item.logical_type for item in table.fields}
     target_types = {item.name: item.logical_type for item in target.fields}
     for source, dest in zip(ref.fields, ref.target_fields, strict=True):
@@ -86,7 +89,7 @@ def load_contract(path: Path, *, references: Path | None = None) -> Contract:
         for number, node in enumerate(data["schema"])
     )
     _check_names(tables)
-    validate_physical(tables)
+    validate_physical(data["id"], tables)
     _check_references(tables)
     return Contract(
         data["id"],

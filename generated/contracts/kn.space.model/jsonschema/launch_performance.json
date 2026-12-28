@@ -63,9 +63,17 @@
     "claim_id": {
       "anyOf": [
         {
+          "pattern": "^(?:claim-211[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
           "type": "string",
           "x-kn": {
-            "fieldId": "space.launch_performance.claim_id"
+            "fieldId": "space.launch_performance.claim_id",
+            "key": {
+              "kinds": [
+                "claim"
+              ],
+              "role": "content_key",
+              "unlinked": "other_contract"
+            }
           }
         },
         {
@@ -114,9 +122,17 @@
       ]
     },
     "evidence_id": {
+      "pattern": "^(?:evidence-210[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
-        "fieldId": "space.launch_performance.evidence_id"
+        "fieldId": "space.launch_performance.evidence_id",
+        "key": {
+          "kinds": [
+            "evidence"
+          ],
+          "role": "content_key",
+          "unlinked": "other_contract"
+        }
       }
     },
     "inclination_deg": {
@@ -179,9 +195,16 @@
       ]
     },
     "observation_id": {
+      "pattern": "^(?:launchperf-260[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
-        "fieldId": "space.launch_performance.observation_id"
+        "fieldId": "space.launch_performance.observation_id",
+        "key": {
+          "kinds": [
+            "launchperf"
+          ],
+          "role": "content_key"
+        }
       }
     },
     "observed_at": {
@@ -293,13 +316,21 @@
     "source_id": {
       "type": "string",
       "x-kn": {
-        "fieldId": "space.launch_performance.source_id"
+        "fieldId": "space.launch_performance.source_id",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "source_version_id": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
-        "fieldId": "space.launch_performance.source_version_id"
+        "fieldId": "space.launch_performance.source_version_id",
+        "key": {
+          "role": "event_identity",
+          "unlinked": "other_contract"
+        }
       }
     },
     "target_orbit_class": {
@@ -309,9 +340,14 @@
       }
     },
     "vehicle_kn_id": {
+      "pattern": "^kn:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
       "type": "string",
       "x-kn": {
-        "fieldId": "space.launch_performance.vehicle_kn_id"
+        "fieldId": "space.launch_performance.vehicle_kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "projection"
+        }
       }
     }
   },

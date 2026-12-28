@@ -152,7 +152,7 @@ lint-md: format-md ## Format changed Markdown, lint all of it, and then validate
 		xargs -0 -n 8 -P 4 "$(PY)" -m pymarkdown scan
 	@$(MAKE) --no-print-directory lint-doc-links
 
-lint-doc-links: ## Check that relative Markdown links and anchors resolve
+lint-doc-links: ## Check that relative Markdown links and anchors resolve and code fences close
 	@"$(PY)" -m kn.quality.doc_links --root "$(PROJECT_ROOT)"
 
 lint-spec-plan: ## Check capability registry, plan tasks, closed-research register and records index
@@ -178,13 +178,19 @@ plan-diff: ## List plan tasks removed, added and changed since BASE (default: wh
 fixture-check: ## Check test fixture files for credentials and personal data
 	@"$(PY)" -m kn.quality.fixture_sanitization --root "$(PROJECT_ROOT)"
 
-ci-checks: catalog-check contract-check format-check lint typecheck complexity-gate shell-lint-gate fixture-check lint-md lint-spec-plan
+CI_CHECKS := catalog-check contract-check format-check lint typecheck complexity-gate shell-lint-gate \
+	fixture-check lint-md lint-spec-plan
+# The checks run at the same time. Markdown is formatted first, so that no check reads a file while it
+# changes. The output of each check stays together where make supports it.
+ci-checks: format-md ## Run every static check at the same time
+	@$(MAKE) --no-print-directory --jobs --keep-going \
+		$(if $(filter output-sync,$(.FEATURES)),--output-sync=target) $(CI_CHECKS)
 
 ci: ci-checks test ## Run the required gate: checks and lightweight unit tests
 
 ci-github: ci ## GitHub Actions entrypoint, the same gate as make ci
 
-ci-task: ## Check affected behavior and static rules, widening for shared inputs
+ci-task: ## Check affected behavior and static rules, with every unit test for shared inputs
 	@env -u KN_TEST_DATABASE_URL "$(PY)" -m tests.task_gate --checks --data-dir "$(DATA_ROOT)" --base "$(BASE)"
 
 ci-dev: ci ## Development gate: make ci and the integration tests that are not heavy (make db-up first)
@@ -207,8 +213,16 @@ ci-local: full-suite-start ci test-group ## Record the group gate including dura
 	@"$(PY)" -m kn.quality.full_suite record --root "$(PROJECT_ROOT)" --data-dir "$(DATA_ROOT)"
 
 .NOTPARALLEL: ci-release ci-local
-ci-release: ci-local release-heavy test-inventree ## Full suite, scale and the pinned disposable adapter
-.PHONY: release-heavy
+# The group gate reuses a pass that tested the same content, as ci-task does. The heavy tests and the
+# adapter run together when memory allows it, on one server that outlives both. The adapter is one
+# process, so it gets the smaller share.
+ci-release: group-gate ## Group gate or its recorded pass, scale and the pinned disposable adapter, for group audits and releases
+	@source "$(PROJECT_ROOT)/scripts/shared/common.sh"; kn_load_env; kn_with_test_database \
+		"$(PY)" -m tests.shared_runs --data-dir "$(DATA_ROOT)" release-heavy=75 test-inventree=25
+.PHONY: release-heavy group-gate
+group-gate:
+	@env -u KN_TEST_DATABASE_URL "$(PY)" -m tests.task_gate --group --data-dir "$(DATA_ROOT)"
+
 release-heavy:
 	@$(LOCAL_PYTEST) --require-runs=release -m "heavy and not inventree" --ignore=tests/integration/test_integrity_history.py
 
@@ -346,6 +360,7 @@ quality-report: ## Report Python/shell files over the 250-line soft limit
 contract-check: ## Validate open contracts and check committed generated/ output byte for byte
 	@cd "$(PROJECT_ROOT)" && "$(VENV)/bin/kn" contract lint
 	@cd "$(PROJECT_ROOT)" && "$(VENV)/bin/kn" contract compile --check
+	@"$(PY)" -m kn.quality.key_derivations --root "$(PROJECT_ROOT)"
 
 contract-compile: ## Refresh the committed generated/contracts/ output for review
 	@cd "$(PROJECT_ROOT)" && "$(VENV)/bin/kn" contract compile

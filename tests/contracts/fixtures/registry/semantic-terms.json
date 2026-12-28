@@ -42,6 +42,12 @@
             {
               "property": "kn.fieldId",
               "value": "fixture.terms.fixture_terms.term_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },

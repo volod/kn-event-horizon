@@ -5,7 +5,10 @@
     "actor": {
       "type": "string",
       "x-kn": {
-        "fieldId": "identity.lifecycle_events.actor"
+        "fieldId": "identity.lifecycle_events.actor",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "decision_ref": {
@@ -13,7 +16,10 @@
         {
           "type": "string",
           "x-kn": {
-            "fieldId": "identity.lifecycle_events.decision_ref"
+            "fieldId": "identity.lifecycle_events.decision_ref",
+            "key": {
+              "role": "logical_id"
+            }
           }
         },
         {
@@ -22,21 +28,263 @@
       ]
     },
     "event_id": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
-        "fieldId": "identity.lifecycle_events.event_id"
+        "fieldId": "identity.lifecycle_events.event_id",
+        "key": {
+          "role": "event_identity"
+        }
       }
     },
     "event_json": {
       "type": "string",
       "x-kn": {
-        "fieldId": "identity.lifecycle_events.event_json"
+        "fieldId": "identity.lifecycle_events.event_json",
+        "nestedKeys": [
+          {
+            "path": "/event_id",
+            "role": "event_identity"
+          },
+          {
+            "path": "/previous",
+            "role": "hash_link"
+          },
+          {
+            "path": "/payload/kn_id",
+            "role": "opaque_id"
+          },
+          {
+            "path": "/payload/survivor",
+            "role": "opaque_id"
+          },
+          {
+            "path": "/payload/authoritative/kn_id",
+            "role": "opaque_id"
+          },
+          {
+            "path": "/payload/successors/*",
+            "role": "opaque_id"
+          },
+          {
+            "path": "/payload/assignments/*/successor",
+            "role": "opaque_id"
+          },
+          {
+            "path": "/payload/successor/kn_id",
+            "role": "opaque_id"
+          },
+          {
+            "path": "/payload/profile_digest",
+            "role": "integrity_digest"
+          },
+          {
+            "path": "/payload/match_id",
+            "role": "event_identity"
+          },
+          {
+            "path": "/payload/assignments/*/item_id",
+            "role": "event_identity"
+          },
+          {
+            "path": "/payload/version_id",
+            "role": "event_identity"
+          },
+          {
+            "path": "/payload/parent_link_id",
+            "role": "event_identity"
+          },
+          {
+            "path": "/payload/content_digest",
+            "role": "version_digest"
+          },
+          {
+            "path": "/payload/code_digest",
+            "role": "integrity_digest"
+          },
+          {
+            "kinds": [
+              "stagedfetch"
+            ],
+            "path": "/payload/fetch_id",
+            "role": "archive_identity"
+          },
+          {
+            "path": "/payload/archive_record_id",
+            "role": "archive_identity"
+          },
+          {
+            "path": "/payload/field_hashes/*/digest",
+            "role": "version_digest"
+          },
+          {
+            "kinds": [
+              "setitem"
+            ],
+            "path": "/payload/field_hashes/*/items/*/item_key",
+            "role": "content_key"
+          },
+          {
+            "path": "/payload/field_hashes/*/items/*/digest",
+            "role": "version_digest"
+          },
+          {
+            "path": "/payload/candidates/*/kn_id",
+            "role": "opaque_id"
+          },
+          {
+            "path": "/payload/selected",
+            "role": "opaque_id"
+          },
+          {
+            "path": "/payload/trace/request_digest",
+            "role": "version_digest"
+          },
+          {
+            "path": "/payload/trace/minted_id",
+            "role": "opaque_id"
+          },
+          {
+            "kinds": [
+              "setitem"
+            ],
+            "path": "/payload/changes/*/item_key",
+            "role": "content_key"
+          },
+          {
+            "path": "/payload/changes/*/previous_hash",
+            "role": "version_digest"
+          },
+          {
+            "path": "/payload/changes/*/current_hash",
+            "role": "version_digest"
+          },
+          {
+            "path": "/evidence",
+            "role": "native_id"
+          },
+          {
+            "path": "/decision_ref",
+            "role": "logical_id"
+          },
+          {
+            "path": "/payload/version",
+            "role": "native_id"
+          },
+          {
+            "path": "/actor",
+            "role": "logical_id"
+          },
+          {
+            "path": "/payload/trace/source_version",
+            "role": "native_id"
+          },
+          {
+            "path": "/payload/entity_class",
+            "role": "logical_id"
+          },
+          {
+            "path": "/payload/successor/entity_class",
+            "role": "logical_id"
+          },
+          {
+            "path": "/payload/field_id",
+            "role": "logical_id"
+          },
+          {
+            "path": "/payload/field_hashes/*/field_id",
+            "role": "logical_id"
+          },
+          {
+            "path": "/payload/changes/*/field_id",
+            "role": "logical_id"
+          },
+          {
+            "path": "/payload/candidates/*/features/*/field_id",
+            "role": "logical_id"
+          },
+          {
+            "path": "/payload/namespace",
+            "role": "logical_id"
+          },
+          {
+            "path": "/payload/authoritative/namespace",
+            "role": "logical_id"
+          },
+          {
+            "path": "/payload/value",
+            "role": "native_id"
+          },
+          {
+            "path": "/payload/authoritative/value",
+            "role": "native_id"
+          },
+          {
+            "path": "/payload/record/source",
+            "role": "logical_id"
+          },
+          {
+            "path": "/payload/record/key",
+            "role": "native_id"
+          },
+          {
+            "path": "/payload/anchor/source",
+            "role": "logical_id"
+          },
+          {
+            "path": "/payload/anchor/key",
+            "role": "native_id"
+          },
+          {
+            "path": "/payload/successor/anchor/source",
+            "role": "logical_id"
+          },
+          {
+            "path": "/payload/successor/anchor/key",
+            "role": "native_id"
+          },
+          {
+            "path": "/payload/original",
+            "role": "opaque_id"
+          },
+          {
+            "path": "/payload/normalized",
+            "role": "opaque_id"
+          },
+          {
+            "path": "/payload/issuer",
+            "role": "opaque_id"
+          },
+          {
+            "path": "/payload/authoritative/issuer",
+            "role": "opaque_id"
+          },
+          {
+            "path": "/payload/issuer",
+            "role": "logical_id"
+          },
+          {
+            "path": "/payload/authoritative/issuer",
+            "role": "logical_id"
+          },
+          {
+            "path": "/payload/candidates/*/features/*/left",
+            "role": "opaque_id"
+          },
+          {
+            "path": "/payload/candidates/*/features/*/right",
+            "role": "opaque_id"
+          }
+        ]
       }
     },
     "evidence": {
       "type": "string",
       "x-kn": {
-        "fieldId": "identity.lifecycle_events.evidence"
+        "fieldId": "identity.lifecycle_events.evidence",
+        "key": {
+          "role": "native_id"
+        }
       }
     },
     "kind": {
@@ -88,6 +336,7 @@
     "previous": {
       "anyOf": [
         {
+          "pattern": "^[0-9a-f]{64}$",
           "type": "string",
           "x-kn": {
             "fieldId": "identity.lifecycle_events.previous",
@@ -99,6 +348,9 @@
               "targetFields": [
                 "event_id"
               ]
+            },
+            "key": {
+              "role": "hash_link"
             }
           }
         },

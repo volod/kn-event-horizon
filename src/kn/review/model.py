@@ -1,12 +1,13 @@
 """Versioned, immutable wire contracts; imported text never supplies trusted authority."""
 
-import hashlib
 import re
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Annotated, Literal, Self, get_args
 
+from kn_ontology.keys import version_digest
 from pydantic import (
+    AfterValidator,
     BaseModel,
     BeforeValidator,
     ConfigDict,
@@ -19,13 +20,14 @@ from pydantic import (
     model_validator,
 )
 
-from kn.contracts.model import LogicalType, canonical, decimal_text
+from kn.contracts.model import LogicalType, decimal_text
 from kn.contracts.sqlalchemy import INTEGER_MAX, INTEGER_MIN
 from kn.evidence.vocabulary import ReviewKind
 from kn.instants import utc
+from kn.keys.registry import Digest, fits_key
+from kn.keys.typed import CANDIDATE_FORM, QueueItemKey
 
 Text = Annotated[StrictStr, StringConstraints(min_length=1, pattern=r"\S")]
-Digest = Annotated[StrictStr, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
 Purpose = Literal["factual", "publication", "terminology", "integrity", "workflow"]
 Outcome = Literal["accept", "reject", "revoke", "supersede"]
 
@@ -106,8 +108,11 @@ class Target(Frozen):
 QUEUE_KINDS = frozenset(get_args(ReviewKind.__value__))
 
 
+_IDENTITY_KINDS = "identity_"
+
+
 class Choice(Frozen):
-    item_id: Digest
+    item_id: QueueItemKey
     kind: Text
     candidates: tuple[Text, ...] = Field(min_length=1)
     selected: Text | None = None
@@ -116,15 +121,25 @@ class Choice(Frozen):
     def registered(self) -> Self:
         if self.kind not in QUEUE_KINDS or len(set(self.candidates)) != len(self.candidates):
             raise ValueError("unknown review kind or duplicate candidates")
+        if not self.kind.startswith(_IDENTITY_KINDS):
+            # An identity item offers KN IDs or its own event; every other candidate is a key.
+            for candidate in self.candidates:
+                CANDIDATE_FORM.check(candidate)
         if self.selected is not None and self.selected not in self.candidates:
             raise ValueError("selection must name a reviewed candidate")
         object.__setattr__(self, "candidates", tuple(sorted(self.candidates)))
         return self
 
 
+def _request_id(value: str) -> str:
+    if not fits_key(value):
+        raise ValueError("the request ID is too long for a request key")
+    return value
+
+
 class Request(Frozen):
     queue: Choice | None = Field(default=None, exclude_if=lambda value: value is None)
-    request_id: Text
+    request_id: Annotated[Text, AfterValidator(_request_id)]
     target: Target
     outcome: Outcome
     performed_at: Instant
@@ -185,4 +200,4 @@ class Projection(Frozen):
 
 
 def digest(value: object) -> str:
-    return hashlib.sha256(canonical(value).encode("ascii")).hexdigest()
+    return version_digest(value)

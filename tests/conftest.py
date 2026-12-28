@@ -3,7 +3,7 @@
 Three tiers: GitHub Actions runs only the lightweight unit tests, UNIT_SELECTION, through make
 ci-github. Tests that need a service endpoint carry the integration marker; make ci-dev adds those
 that are not heavy, DEV_SELECTION, for regular development. Tests that need large memory or a long
-run time carry the heavy marker and run only before a release, make ci-release, HEAVY_SELECTION, after the others.
+run time carry the heavy marker and run only at group audits and releases, make ci-release, HEAVY_SELECTION, after the others.
 
 Tests under tests/integration/, and tests that use the integration_database fixture directly or
 through another fixture, are marked integration. They skip with a reason when no database is
@@ -62,7 +62,7 @@ def pytest_configure(config: pytest.Config) -> None:
     config.addinivalue_line(
         "markers",
         f"{HEAVY_MARKER}: needs large memory or a long run time (about 10 seconds or more); runs "
-        "only before a release (make test-heavy, make ci-release)",
+        "only at group audits and releases (make test-heavy, make ci-release)",
     )
     config.addinivalue_line(
         "markers",

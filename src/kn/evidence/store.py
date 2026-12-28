@@ -7,20 +7,13 @@ import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.engine import Connection
 
-from kn.contracts.loader import load_contract
-from kn.contracts.model import Contract
-from kn.contracts.schemas import RESOURCES
 from kn.contracts.sqlalchemy import metadata
 from kn.evidence.availability import ClaimEvidenceStatus
+from kn.evidence.contract import CONTRACT, evidence_contract
 from kn.evidence.model import Claim, Confirmation
 from kn.evidence.records import Record
 
-CONTRACT = RESOURCES / "evidence" / "claims" / "1.0.0.json"
-
-
-@cache
-def evidence_contract() -> Contract:
-    return load_contract(CONTRACT)
+__all__ = ["CONTRACT", "evidence_contract", "evidence_tables", "record", "write_row"]
 
 
 @cache

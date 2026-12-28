@@ -7,6 +7,7 @@ import pytest
 from kn.evidence.records import CLAIM_REFERENCE
 from kn.evidence.text import Translation, display, source_text
 from tests.evidence.fixtures import T0, fact, name_claim
+from tests.sample_keys import sample_key
 
 
 def translation(language: str, text: str, **changes: Any) -> dict[str, Any]:
@@ -67,7 +68,7 @@ def test_translations_never_multiply_facts() -> None:
     [
         ([translation("zh", "dup")], "duplicate language"),
         ([translation("en", "a"), translation("EN", "b")], "duplicate language"),
-        ([translation("en", "x", claim_key="c" * 64)], "exactly one text claim"),
+        ([translation("en", "x", claim_key=sample_key("claim"))], "exactly one text claim"),
     ],
 )
 def test_ambiguous_translations_are_refused(rows: list[dict], message: str) -> None:

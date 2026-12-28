@@ -5,13 +5,14 @@ import json
 from zipfile import ZipFile
 
 from kn.evidence.ranking import Audience
+from kn.identity.model import SourceKey
 from kn.interchange.export.model import ObservationSnapshot, Reading, RelationSnapshot, Snapshot
 from kn.interchange.export.observations import SERIES_CONDITION, Statement, collect_observations
 from kn.interchange.export.package import build_package
 from kn.interchange.import_identity import record_source
 from kn.interchange.load import load
+from kn.keys.registry import derive
 from kn.quality.project_root import discover_project_root
-from kn.review.model import digest
 from tests.interchange.builders import OFFER, OTHER_PART, PART
 from tests.interchange.test_package_export import (
     AS_OF,
@@ -21,6 +22,7 @@ from tests.interchange.test_package_export import (
     _field,
     _manifest,
 )
+from tests.sample_keys import sample_key
 
 _OPEN = Audience()
 _SHARED = Audience(name="shared", rights=frozenset({"CC0-1.0"}))
@@ -29,7 +31,8 @@ _PRICE = "0.42"
 _LATER_PRICE = "0.10"
 FETCHED = "2026-01-15T12:00:00Z"
 _PROVENANCE = {
-    "claim_key": "a" * 64,
+    "claim_key": sample_key("claim"),
+    "producer_instance_id": "other",
     "fetched_at": FETCHED,
     "licence": "CC0-1.0",
     "origin_uri": "https://example.invalid/offers/1",
@@ -144,8 +147,9 @@ def test_conditions_keep_two_observations_of_one_subject_apart() -> None:
     }
     one = _priced(1)
     other = _priced(100)
-    unchanged = digest({"class": bare["class"], "owner": OFFER, "target": None})
-    assert record_source("local", bare).key == f"local:{unchanged}"
+    fields = {"producer": "local", "record_class": bare["class"], "owner": OFFER}
+    assert record_source("local", bare).key == derive("pkgrecord", fields).text
+    assert record_source("local", bare) != record_source("other", bare)
     assert record_source("local", one) != record_source("local", other)
     assert record_source("local", one) == record_source("local", _priced(1))
 
@@ -300,7 +304,9 @@ def _stated(
         "stock": "core.stock_observation",
         "substitute": "core.substitute_relation",
     }[prefix]
-    return Statement(kn_id, class_id, field_id, conditions, _reading(field_id, value, changed_at))
+    record = SourceKey(source="fixture", key=kn_id)
+    reading = _reading(field_id, value, changed_at)
+    return Statement(kn_id, class_id, field_id, conditions, reading, record)
 
 
 def _subject(payload: bytes, class_id: str, kn_id: str) -> dict[str, object]:

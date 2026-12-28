@@ -1,6 +1,6 @@
 CREATE TABLE supply.compliance_declarations (
-	declaration_id TEXT NOT NULL,
-	subject_kn_id TEXT NOT NULL,
+	declaration_id UUID NOT NULL,
+	subject_kn_id UUID NOT NULL,
 	jurisdiction TEXT,
 	rohs_status TEXT,
 	rohs_directive TEXT,
@@ -11,99 +11,120 @@ CREATE TABLE supply.compliance_declarations (
 	material_declaration TEXT,
 	observed_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	source_id TEXT NOT NULL,
-	source_version_id TEXT NOT NULL,
-	evidence_id TEXT NOT NULL,
+	source_version_id BYTEA NOT NULL,
+	evidence_id UUID NOT NULL,
 	assertion_type TEXT NOT NULL,
 	recorded_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	CONSTRAINT pk_compliance_declarations PRIMARY KEY (declaration_id),
+	CONSTRAINT ck_compliance_declarations_declaration_id_key CHECK ((get_byte(uuid_send(declaration_id), 8) & 192 = 128 AND get_byte(uuid_send(declaration_id), 6) >> 4 = 8 AND (get_byte(uuid_send(declaration_id), 0) << 4) | (get_byte(uuid_send(declaration_id), 1) >> 4) IN (549)) IS true),
+	CONSTRAINT ck_compliance_declarations_subject_kn_id_key CHECK ((get_byte(uuid_send(subject_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(subject_kn_id), 6) >> 4 = 7) IS true),
 	CONSTRAINT ck_compliance_declarations_rohs_status_enum CHECK (rohs_status IN ('compliant', 'compliant_with_exemption', 'not_compliant', 'unknown')),
+	CONSTRAINT ck_compliance_declarations_source_version_id_key CHECK ((octet_length(source_version_id) = 32) IS true),
+	CONSTRAINT ck_compliance_declarations_evidence_id_key CHECK ((get_byte(uuid_send(evidence_id), 8) & 192 = 128 AND get_byte(uuid_send(evidence_id), 6) >> 4 = 8 AND (get_byte(uuid_send(evidence_id), 0) << 4) | (get_byte(uuid_send(evidence_id), 1) >> 4) IN (528)) IS true),
 	CONSTRAINT ck_compliance_declarations_assertion_type_enum CHECK (assertion_type IN ('declared', 'observed', 'derived', 'reported')),
 	CONSTRAINT ck_compliance_declarations_one_declaration_presence CHECK (num_nonnulls(rohs_status, reach_svhc, halogen_free, lead_free, conflict_minerals_report, material_declaration) = 1)
 );
 
 CREATE TABLE supply.document_links (
-	link_id TEXT NOT NULL,
-	subject_kn_id TEXT NOT NULL,
-	document_kn_id TEXT NOT NULL,
+	link_id UUID NOT NULL,
+	subject_kn_id UUID NOT NULL,
+	document_kn_id UUID NOT NULL,
 	observed_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	source_id TEXT NOT NULL,
-	source_version_id TEXT NOT NULL,
-	evidence_id TEXT NOT NULL,
+	source_version_id BYTEA NOT NULL,
+	evidence_id UUID NOT NULL,
 	assertion_type TEXT NOT NULL,
 	recorded_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	CONSTRAINT pk_document_links PRIMARY KEY (link_id),
+	CONSTRAINT ck_document_links_link_id_key CHECK ((get_byte(uuid_send(link_id), 8) & 192 = 128 AND get_byte(uuid_send(link_id), 6) >> 4 = 8 AND (get_byte(uuid_send(link_id), 0) << 4) | (get_byte(uuid_send(link_id), 1) >> 4) IN (552)) IS true),
+	CONSTRAINT ck_document_links_subject_kn_id_key CHECK ((get_byte(uuid_send(subject_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(subject_kn_id), 6) >> 4 = 7) IS true),
+	CONSTRAINT ck_document_links_document_kn_id_key CHECK ((get_byte(uuid_send(document_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(document_kn_id), 6) >> 4 = 7) IS true),
+	CONSTRAINT ck_document_links_source_version_id_key CHECK ((octet_length(source_version_id) = 32) IS true),
+	CONSTRAINT ck_document_links_evidence_id_key CHECK ((get_byte(uuid_send(evidence_id), 8) & 192 = 128 AND get_byte(uuid_send(evidence_id), 6) >> 4 = 8 AND (get_byte(uuid_send(evidence_id), 0) << 4) | (get_byte(uuid_send(evidence_id), 1) >> 4) IN (528)) IS true),
 	CONSTRAINT ck_document_links_assertion_type_enum CHECK (assertion_type IN ('declared', 'observed', 'derived', 'reported'))
 );
 
 CREATE TABLE supply.document_references (
-	kn_id TEXT NOT NULL,
+	kn_id UUID NOT NULL,
 	kind TEXT NOT NULL,
 	uri TEXT NOT NULL,
 	title TEXT,
 	number TEXT,
 	revision TEXT,
 	published_on TEXT,
-	sha256 TEXT,
+	sha256 BYTEA,
 	rights TEXT,
 	notice_id TEXT,
 	notice_kind TEXT,
 	notice_published_on TEXT,
 	notice_effective_on TEXT,
 	projected_at TIMESTAMP WITH TIME ZONE NOT NULL,
-	fact_digest TEXT NOT NULL,
+	fact_digest BYTEA NOT NULL,
 	CONSTRAINT pk_document_references PRIMARY KEY (kn_id),
+	CONSTRAINT ck_document_references_kn_id_key CHECK ((get_byte(uuid_send(kn_id), 8) & 192 = 128 AND get_byte(uuid_send(kn_id), 6) >> 4 = 7) IS true),
 	CONSTRAINT ck_document_references_kind_enum CHECK (kind IN ('datasheet', 'errata', 'application_note', 'reference_manual', 'user_manual', 'pcn', 'pdn', 'cad_symbol', 'footprint', 'model_3d', 'compliance_declaration', 'certificate', 'handling_instructions', 'product_page', 'flyer', 'other')),
 	CONSTRAINT ck_document_references_published_on_precision CHECK (published_on ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
+	CONSTRAINT ck_document_references_sha256_key CHECK (sha256 IS NULL OR (octet_length(sha256) = 32) IS true),
 	CONSTRAINT ck_document_references_notice_kind_enum CHECK (notice_kind IN ('pcn', 'pdn', 'eol')),
 	CONSTRAINT ck_document_references_notice_published_on_precision CHECK (notice_published_on ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
 	CONSTRAINT ck_document_references_notice_effective_on_precision CHECK (notice_effective_on ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
+	CONSTRAINT ck_document_references_fact_digest_key CHECK ((octet_length(fact_digest) = 32) IS true),
 	CONSTRAINT ck_document_references_notice_presence CHECK (num_nonnulls(notice_id, notice_kind) IN (0, 2))
 );
 
 CREATE TABLE supply.leadtime_observations (
-	leadtime_id TEXT NOT NULL,
-	offer_kn_id TEXT NOT NULL,
+	leadtime_id UUID NOT NULL,
+	offer_kn_id UUID NOT NULL,
 	factory_days BIGINT NOT NULL,
 	observed_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	source_id TEXT NOT NULL,
-	source_version_id TEXT NOT NULL,
-	evidence_id TEXT NOT NULL,
+	source_version_id BYTEA NOT NULL,
+	evidence_id UUID NOT NULL,
 	assertion_type TEXT NOT NULL,
 	recorded_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	CONSTRAINT pk_leadtime_observations PRIMARY KEY (leadtime_id),
+	CONSTRAINT ck_leadtime_observations_leadtime_id_key CHECK ((get_byte(uuid_send(leadtime_id), 8) & 192 = 128 AND get_byte(uuid_send(leadtime_id), 6) >> 4 = 8 AND (get_byte(uuid_send(leadtime_id), 0) << 4) | (get_byte(uuid_send(leadtime_id), 1) >> 4) IN (546)) IS true),
+	CONSTRAINT ck_leadtime_observations_offer_kn_id_key CHECK ((get_byte(uuid_send(offer_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(offer_kn_id), 6) >> 4 = 7) IS true),
+	CONSTRAINT ck_leadtime_observations_source_version_id_key CHECK ((octet_length(source_version_id) = 32) IS true),
+	CONSTRAINT ck_leadtime_observations_evidence_id_key CHECK ((get_byte(uuid_send(evidence_id), 8) & 192 = 128 AND get_byte(uuid_send(evidence_id), 6) >> 4 = 8 AND (get_byte(uuid_send(evidence_id), 0) << 4) | (get_byte(uuid_send(evidence_id), 1) >> 4) IN (528)) IS true),
 	CONSTRAINT ck_leadtime_observations_assertion_type_enum CHECK (assertion_type IN ('declared', 'observed', 'derived', 'reported'))
 );
 
 CREATE TABLE supply.lifecycle_declarations (
-	declaration_id TEXT NOT NULL,
-	subject_kn_id TEXT NOT NULL,
+	declaration_id UUID NOT NULL,
+	subject_kn_id UUID NOT NULL,
 	status TEXT NOT NULL,
 	effective_date TEXT,
 	last_time_buy_date TEXT,
 	last_ship_date TEXT,
 	longevity_end_date TEXT,
-	notice_kn_id TEXT,
+	notice_kn_id UUID,
 	observed_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	source_id TEXT NOT NULL,
-	source_version_id TEXT NOT NULL,
-	evidence_id TEXT NOT NULL,
+	source_version_id BYTEA NOT NULL,
+	evidence_id UUID NOT NULL,
 	assertion_type TEXT NOT NULL,
 	recorded_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	CONSTRAINT pk_lifecycle_declarations PRIMARY KEY (declaration_id),
+	CONSTRAINT ck_lifecycle_declarations_declaration_id_key CHECK ((get_byte(uuid_send(declaration_id), 8) & 192 = 128 AND get_byte(uuid_send(declaration_id), 6) >> 4 = 8 AND (get_byte(uuid_send(declaration_id), 0) << 4) | (get_byte(uuid_send(declaration_id), 1) >> 4) IN (548)) IS true),
+	CONSTRAINT ck_lifecycle_declarations_subject_kn_id_key CHECK ((get_byte(uuid_send(subject_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(subject_kn_id), 6) >> 4 = 7) IS true),
 	CONSTRAINT ck_lifecycle_declarations_status_enum CHECK (status IN ('research', 'announced', 'preview', 'sampling', 'active', 'nrnd', 'last_time_buy', 'end_of_life', 'obsolete')),
 	CONSTRAINT ck_lifecycle_declarations_effective_date_precision CHECK (effective_date ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
 	CONSTRAINT ck_lifecycle_declarations_last_time_buy_date_precision CHECK (last_time_buy_date ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
 	CONSTRAINT ck_lifecycle_declarations_last_ship_date_precision CHECK (last_ship_date ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
 	CONSTRAINT ck_lifecycle_declarations_longevity_end_date_precision CHECK (longevity_end_date ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
+	CONSTRAINT ck_lifecycle_declarations_notice_kn_id_key CHECK (notice_kn_id IS NULL OR (get_byte(uuid_send(notice_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(notice_kn_id), 6) >> 4 = 7) IS true),
+	CONSTRAINT ck_lifecycle_declarations_source_version_id_key CHECK ((octet_length(source_version_id) = 32) IS true),
+	CONSTRAINT ck_lifecycle_declarations_evidence_id_key CHECK ((get_byte(uuid_send(evidence_id), 8) & 192 = 128 AND get_byte(uuid_send(evidence_id), 6) >> 4 = 8 AND (get_byte(uuid_send(evidence_id), 0) << 4) | (get_byte(uuid_send(evidence_id), 1) >> 4) IN (528)) IS true),
 	CONSTRAINT ck_lifecycle_declarations_assertion_type_enum CHECK (assertion_type IN ('declared', 'observed', 'derived', 'reported'))
 );
 
 CREATE TABLE supply.manufacturer_parts (
-	kn_id TEXT NOT NULL,
-	manufacturer_kn_id TEXT NOT NULL,
+	kn_id UUID NOT NULL,
+	manufacturer_kn_id UUID NOT NULL,
 	mpn TEXT NOT NULL,
 	mpn_normalized TEXT NOT NULL,
-	model_kn_id TEXT,
+	model_kn_id UUID,
 	series TEXT,
 	revision TEXT,
 	package_code TEXT,
@@ -124,32 +145,41 @@ CREATE TABLE supply.manufacturer_parts (
 	peak_reflow_temp NUMERIC(38, 18),
 	peak_reflow_time NUMERIC(38, 18),
 	projected_at TIMESTAMP WITH TIME ZONE NOT NULL,
-	fact_digest TEXT NOT NULL,
+	fact_digest BYTEA NOT NULL,
 	CONSTRAINT pk_manufacturer_parts PRIMARY KEY (kn_id),
-	CONSTRAINT ck_manufacturer_parts_msl_enum CHECK (msl IN ('1', '2', '2a', '3', '4', '5', '5a', '6'))
+	CONSTRAINT ck_manufacturer_parts_kn_id_key CHECK ((get_byte(uuid_send(kn_id), 8) & 192 = 128 AND get_byte(uuid_send(kn_id), 6) >> 4 = 7) IS true),
+	CONSTRAINT ck_manufacturer_parts_manufacturer_kn_id_key CHECK ((get_byte(uuid_send(manufacturer_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(manufacturer_kn_id), 6) >> 4 = 7) IS true),
+	CONSTRAINT ck_manufacturer_parts_model_kn_id_key CHECK (model_kn_id IS NULL OR (get_byte(uuid_send(model_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(model_kn_id), 6) >> 4 = 7) IS true),
+	CONSTRAINT ck_manufacturer_parts_msl_enum CHECK (msl IN ('1', '2', '2a', '3', '4', '5', '5a', '6')),
+	CONSTRAINT ck_manufacturer_parts_fact_digest_key CHECK ((octet_length(fact_digest) = 32) IS true)
 );
 
 CREATE TABLE supply.media_references (
-	media_id TEXT NOT NULL,
-	subject_kn_id TEXT NOT NULL,
+	media_id UUID NOT NULL,
+	subject_kn_id UUID NOT NULL,
 	kind TEXT NOT NULL,
 	uri TEXT NOT NULL,
-	sha256 TEXT,
+	sha256 BYTEA,
 	credit TEXT,
 	observed_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	source_id TEXT NOT NULL,
-	source_version_id TEXT NOT NULL,
-	evidence_id TEXT NOT NULL,
+	source_version_id BYTEA NOT NULL,
+	evidence_id UUID NOT NULL,
 	assertion_type TEXT NOT NULL,
 	recorded_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	CONSTRAINT pk_media_references PRIMARY KEY (media_id),
+	CONSTRAINT ck_media_references_media_id_key CHECK ((get_byte(uuid_send(media_id), 8) & 192 = 128 AND get_byte(uuid_send(media_id), 6) >> 4 = 8 AND (get_byte(uuid_send(media_id), 0) << 4) | (get_byte(uuid_send(media_id), 1) >> 4) IN (553)) IS true),
+	CONSTRAINT ck_media_references_subject_kn_id_key CHECK ((get_byte(uuid_send(subject_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(subject_kn_id), 6) >> 4 = 7) IS true),
 	CONSTRAINT ck_media_references_kind_enum CHECK (kind IN ('image', 'diagram', 'video')),
+	CONSTRAINT ck_media_references_sha256_key CHECK (sha256 IS NULL OR (octet_length(sha256) = 32) IS true),
+	CONSTRAINT ck_media_references_source_version_id_key CHECK ((octet_length(source_version_id) = 32) IS true),
+	CONSTRAINT ck_media_references_evidence_id_key CHECK ((get_byte(uuid_send(evidence_id), 8) & 192 = 128 AND get_byte(uuid_send(evidence_id), 6) >> 4 = 8 AND (get_byte(uuid_send(evidence_id), 0) << 4) | (get_byte(uuid_send(evidence_id), 1) >> 4) IN (528)) IS true),
 	CONSTRAINT ck_media_references_assertion_type_enum CHECK (assertion_type IN ('declared', 'observed', 'derived', 'reported'))
 );
 
 CREATE TABLE supply.orderable_variants (
-	kn_id TEXT NOT NULL,
-	part_kn_id TEXT NOT NULL,
+	kn_id UUID NOT NULL,
+	part_kn_id UUID NOT NULL,
 	ordering_suffix TEXT,
 	manufacturer_code TEXT,
 	gtin TEXT,
@@ -158,77 +188,95 @@ CREATE TABLE supply.orderable_variants (
 	minimum_order_quantity BIGINT,
 	order_multiple BIGINT,
 	projected_at TIMESTAMP WITH TIME ZONE NOT NULL,
-	fact_digest TEXT NOT NULL,
-	CONSTRAINT pk_orderable_variants PRIMARY KEY (kn_id)
+	fact_digest BYTEA NOT NULL,
+	CONSTRAINT pk_orderable_variants PRIMARY KEY (kn_id),
+	CONSTRAINT ck_orderable_variants_kn_id_key CHECK ((get_byte(uuid_send(kn_id), 8) & 192 = 128 AND get_byte(uuid_send(kn_id), 6) >> 4 = 7) IS true),
+	CONSTRAINT ck_orderable_variants_part_kn_id_key CHECK ((get_byte(uuid_send(part_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(part_kn_id), 6) >> 4 = 7) IS true),
+	CONSTRAINT ck_orderable_variants_fact_digest_key CHECK ((octet_length(fact_digest) = 32) IS true)
 );
 
 CREATE TABLE supply.organization_aliases (
-	kn_id TEXT NOT NULL,
+	kn_id UUID NOT NULL,
 	alias TEXT NOT NULL,
 	projected_at TIMESTAMP WITH TIME ZONE NOT NULL,
-	fact_digest TEXT NOT NULL,
-	CONSTRAINT pk_organization_aliases PRIMARY KEY (kn_id, alias)
+	fact_digest BYTEA NOT NULL,
+	CONSTRAINT pk_organization_aliases PRIMARY KEY (kn_id, alias),
+	CONSTRAINT ck_organization_aliases_kn_id_key CHECK ((get_byte(uuid_send(kn_id), 8) & 192 = 128 AND get_byte(uuid_send(kn_id), 6) >> 4 = 7) IS true),
+	CONSTRAINT ck_organization_aliases_fact_digest_key CHECK ((octet_length(fact_digest) = 32) IS true)
 );
 
 CREATE TABLE supply.organization_brands (
-	kn_id TEXT NOT NULL,
+	kn_id UUID NOT NULL,
 	brand TEXT NOT NULL,
 	projected_at TIMESTAMP WITH TIME ZONE NOT NULL,
-	fact_digest TEXT NOT NULL,
-	CONSTRAINT pk_organization_brands PRIMARY KEY (kn_id, brand)
+	fact_digest BYTEA NOT NULL,
+	CONSTRAINT pk_organization_brands PRIMARY KEY (kn_id, brand),
+	CONSTRAINT ck_organization_brands_kn_id_key CHECK ((get_byte(uuid_send(kn_id), 8) & 192 = 128 AND get_byte(uuid_send(kn_id), 6) >> 4 = 7) IS true),
+	CONSTRAINT ck_organization_brands_fact_digest_key CHECK ((octet_length(fact_digest) = 32) IS true)
 );
 
 CREATE TABLE supply.organization_control (
-	control_id TEXT NOT NULL,
-	subject_kn_id TEXT NOT NULL,
-	parent_kn_id TEXT NOT NULL,
+	control_id UUID NOT NULL,
+	subject_kn_id UUID NOT NULL,
+	parent_kn_id UUID NOT NULL,
 	control_type TEXT NOT NULL,
 	as_of TEXT,
 	observed_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	source_id TEXT NOT NULL,
-	source_version_id TEXT NOT NULL,
-	evidence_id TEXT NOT NULL,
+	source_version_id BYTEA NOT NULL,
+	evidence_id UUID NOT NULL,
 	assertion_type TEXT NOT NULL,
 	recorded_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	CONSTRAINT pk_organization_control PRIMARY KEY (control_id),
+	CONSTRAINT ck_organization_control_control_id_key CHECK ((get_byte(uuid_send(control_id), 8) & 192 = 128 AND get_byte(uuid_send(control_id), 6) >> 4 = 8 AND (get_byte(uuid_send(control_id), 0) << 4) | (get_byte(uuid_send(control_id), 1) >> 4) IN (551)) IS true),
+	CONSTRAINT ck_organization_control_subject_kn_id_key CHECK ((get_byte(uuid_send(subject_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(subject_kn_id), 6) >> 4 = 7) IS true),
+	CONSTRAINT ck_organization_control_parent_kn_id_key CHECK ((get_byte(uuid_send(parent_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(parent_kn_id), 6) >> 4 = 7) IS true),
 	CONSTRAINT ck_organization_control_control_type_enum CHECK (control_type IN ('direct_parent', 'ultimate_parent', 'controlling_interest')),
 	CONSTRAINT ck_organization_control_as_of_precision CHECK (as_of ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
+	CONSTRAINT ck_organization_control_source_version_id_key CHECK ((octet_length(source_version_id) = 32) IS true),
+	CONSTRAINT ck_organization_control_evidence_id_key CHECK ((get_byte(uuid_send(evidence_id), 8) & 192 = 128 AND get_byte(uuid_send(evidence_id), 6) >> 4 = 8 AND (get_byte(uuid_send(evidence_id), 0) << 4) | (get_byte(uuid_send(evidence_id), 1) >> 4) IN (528)) IS true),
 	CONSTRAINT ck_organization_control_assertion_type_enum CHECK (assertion_type IN ('declared', 'observed', 'derived', 'reported'))
 );
 
 CREATE TABLE supply.organization_roles (
-	kn_id TEXT NOT NULL,
+	kn_id UUID NOT NULL,
 	role TEXT NOT NULL,
 	projected_at TIMESTAMP WITH TIME ZONE NOT NULL,
-	fact_digest TEXT NOT NULL,
+	fact_digest BYTEA NOT NULL,
 	CONSTRAINT pk_organization_roles PRIMARY KEY (kn_id, role),
-	CONSTRAINT ck_organization_roles_role_enum CHECK (role IN ('manufacturer', 'brand_owner', 'distributor', 'authorized_reseller', 'contract_manufacturer'))
+	CONSTRAINT ck_organization_roles_kn_id_key CHECK ((get_byte(uuid_send(kn_id), 8) & 192 = 128 AND get_byte(uuid_send(kn_id), 6) >> 4 = 7) IS true),
+	CONSTRAINT ck_organization_roles_role_enum CHECK (role IN ('manufacturer', 'brand_owner', 'distributor', 'authorized_reseller', 'contract_manufacturer')),
+	CONSTRAINT ck_organization_roles_fact_digest_key CHECK ((octet_length(fact_digest) = 32) IS true)
 );
 
 CREATE TABLE supply.organization_tax_ids (
-	kn_id TEXT NOT NULL,
+	kn_id UUID NOT NULL,
 	jurisdiction TEXT NOT NULL,
 	tax_id TEXT NOT NULL,
 	projected_at TIMESTAMP WITH TIME ZONE NOT NULL,
-	fact_digest TEXT NOT NULL,
-	CONSTRAINT pk_organization_tax_ids PRIMARY KEY (kn_id, jurisdiction, tax_id)
+	fact_digest BYTEA NOT NULL,
+	CONSTRAINT pk_organization_tax_ids PRIMARY KEY (kn_id, jurisdiction, tax_id),
+	CONSTRAINT ck_organization_tax_ids_kn_id_key CHECK ((get_byte(uuid_send(kn_id), 8) & 192 = 128 AND get_byte(uuid_send(kn_id), 6) >> 4 = 7) IS true),
+	CONSTRAINT ck_organization_tax_ids_fact_digest_key CHECK ((octet_length(fact_digest) = 32) IS true)
 );
 
 CREATE TABLE supply.organizations (
-	kn_id TEXT NOT NULL,
+	kn_id UUID NOT NULL,
 	name TEXT,
 	lei TEXT,
 	website TEXT,
 	domain TEXT,
 	country TEXT,
 	projected_at TIMESTAMP WITH TIME ZONE NOT NULL,
-	fact_digest TEXT NOT NULL,
-	CONSTRAINT pk_organizations PRIMARY KEY (kn_id)
+	fact_digest BYTEA NOT NULL,
+	CONSTRAINT pk_organizations PRIMARY KEY (kn_id),
+	CONSTRAINT ck_organizations_kn_id_key CHECK ((get_byte(uuid_send(kn_id), 8) & 192 = 128 AND get_byte(uuid_send(kn_id), 6) >> 4 = 7) IS true),
+	CONSTRAINT ck_organizations_fact_digest_key CHECK ((octet_length(fact_digest) = 32) IS true)
 );
 
 CREATE TABLE supply.parameter_observations (
-	observation_id TEXT NOT NULL,
-	subject_kn_id TEXT NOT NULL,
+	observation_id UUID NOT NULL,
+	subject_kn_id UUID NOT NULL,
 	field_id TEXT NOT NULL,
 	native_name TEXT,
 	native_code TEXT,
@@ -244,27 +292,33 @@ CREATE TABLE supply.parameter_observations (
 	conditions_json TEXT NOT NULL,
 	observed_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	source_id TEXT NOT NULL,
-	source_version_id TEXT NOT NULL,
-	evidence_id TEXT NOT NULL,
+	source_version_id BYTEA NOT NULL,
+	evidence_id UUID NOT NULL,
 	assertion_type TEXT NOT NULL,
 	recorded_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	CONSTRAINT pk_parameter_observations PRIMARY KEY (observation_id),
+	CONSTRAINT ck_parameter_observations_observation_id_key CHECK ((get_byte(uuid_send(observation_id), 8) & 192 = 128 AND get_byte(uuid_send(observation_id), 6) >> 4 = 8 AND (get_byte(uuid_send(observation_id), 0) << 4) | (get_byte(uuid_send(observation_id), 1) >> 4) IN (547)) IS true),
+	CONSTRAINT ck_parameter_observations_subject_kn_id_key CHECK ((get_byte(uuid_send(subject_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(subject_kn_id), 6) >> 4 = 7) IS true),
 	CONSTRAINT ck_parameter_observations_qualifier_enum CHECK (qualifier IN ('measured', 'declared', 'derived', 'absolute_maximum', 'recommended_operating')),
+	CONSTRAINT ck_parameter_observations_source_version_id_key CHECK ((octet_length(source_version_id) = 32) IS true),
+	CONSTRAINT ck_parameter_observations_evidence_id_key CHECK ((get_byte(uuid_send(evidence_id), 8) & 192 = 128 AND get_byte(uuid_send(evidence_id), 6) >> 4 = 8 AND (get_byte(uuid_send(evidence_id), 0) << 4) | (get_byte(uuid_send(evidence_id), 1) >> 4) IN (528)) IS true),
 	CONSTRAINT ck_parameter_observations_assertion_type_enum CHECK (assertion_type IN ('declared', 'observed', 'derived', 'reported')),
 	CONSTRAINT ck_parameter_observations_unit_conversion_presence CHECK (num_nonnulls(normalized_unit, conversion_rule) IN (0, 2))
 );
 
 CREATE TABLE supply.part_aliases (
-	kn_id TEXT NOT NULL,
+	kn_id UUID NOT NULL,
 	alias TEXT NOT NULL,
 	projected_at TIMESTAMP WITH TIME ZONE NOT NULL,
-	fact_digest TEXT NOT NULL,
-	CONSTRAINT pk_part_aliases PRIMARY KEY (kn_id, alias)
+	fact_digest BYTEA NOT NULL,
+	CONSTRAINT pk_part_aliases PRIMARY KEY (kn_id, alias),
+	CONSTRAINT ck_part_aliases_kn_id_key CHECK ((get_byte(uuid_send(kn_id), 8) & 192 = 128 AND get_byte(uuid_send(kn_id), 6) >> 4 = 7) IS true),
+	CONSTRAINT ck_part_aliases_fact_digest_key CHECK ((octet_length(fact_digest) = 32) IS true)
 );
 
 CREATE TABLE supply.price_observations (
-	price_id TEXT NOT NULL,
-	offer_kn_id TEXT NOT NULL,
+	price_id UUID NOT NULL,
+	offer_kn_id UUID NOT NULL,
 	quantity BIGINT NOT NULL,
 	unit_price NUMERIC(38, 18) NOT NULL,
 	currency TEXT NOT NULL,
@@ -272,75 +326,95 @@ CREATE TABLE supply.price_observations (
 	tax_basis TEXT,
 	observed_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	source_id TEXT NOT NULL,
-	source_version_id TEXT NOT NULL,
-	evidence_id TEXT NOT NULL,
+	source_version_id BYTEA NOT NULL,
+	evidence_id UUID NOT NULL,
 	assertion_type TEXT NOT NULL,
 	recorded_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	CONSTRAINT pk_price_observations PRIMARY KEY (price_id),
+	CONSTRAINT ck_price_observations_price_id_key CHECK ((get_byte(uuid_send(price_id), 8) & 192 = 128 AND get_byte(uuid_send(price_id), 6) >> 4 = 8 AND (get_byte(uuid_send(price_id), 0) << 4) | (get_byte(uuid_send(price_id), 1) >> 4) IN (544)) IS true),
+	CONSTRAINT ck_price_observations_offer_kn_id_key CHECK ((get_byte(uuid_send(offer_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(offer_kn_id), 6) >> 4 = 7) IS true),
 	CONSTRAINT ck_price_observations_customer_class_enum CHECK (customer_class IN ('list', 'account', 'contract')),
+	CONSTRAINT ck_price_observations_source_version_id_key CHECK ((octet_length(source_version_id) = 32) IS true),
+	CONSTRAINT ck_price_observations_evidence_id_key CHECK ((get_byte(uuid_send(evidence_id), 8) & 192 = 128 AND get_byte(uuid_send(evidence_id), 6) >> 4 = 8 AND (get_byte(uuid_send(evidence_id), 0) << 4) | (get_byte(uuid_send(evidence_id), 1) >> 4) IN (528)) IS true),
 	CONSTRAINT ck_price_observations_assertion_type_enum CHECK (assertion_type IN ('declared', 'observed', 'derived', 'reported'))
 );
 
 CREATE TABLE supply.product_families (
-	kn_id TEXT NOT NULL,
-	manufacturer_kn_id TEXT NOT NULL,
+	kn_id UUID NOT NULL,
+	manufacturer_kn_id UUID NOT NULL,
 	name TEXT NOT NULL,
 	projected_at TIMESTAMP WITH TIME ZONE NOT NULL,
-	fact_digest TEXT NOT NULL,
-	CONSTRAINT pk_product_families PRIMARY KEY (kn_id)
+	fact_digest BYTEA NOT NULL,
+	CONSTRAINT pk_product_families PRIMARY KEY (kn_id),
+	CONSTRAINT ck_product_families_kn_id_key CHECK ((get_byte(uuid_send(kn_id), 8) & 192 = 128 AND get_byte(uuid_send(kn_id), 6) >> 4 = 7) IS true),
+	CONSTRAINT ck_product_families_manufacturer_kn_id_key CHECK ((get_byte(uuid_send(manufacturer_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(manufacturer_kn_id), 6) >> 4 = 7) IS true),
+	CONSTRAINT ck_product_families_fact_digest_key CHECK ((octet_length(fact_digest) = 32) IS true)
 );
 
 CREATE TABLE supply.product_models (
-	kn_id TEXT NOT NULL,
-	manufacturer_kn_id TEXT NOT NULL,
-	family_kn_id TEXT,
+	kn_id UUID NOT NULL,
+	manufacturer_kn_id UUID NOT NULL,
+	family_kn_id UUID,
 	name TEXT NOT NULL,
 	projected_at TIMESTAMP WITH TIME ZONE NOT NULL,
-	fact_digest TEXT NOT NULL,
-	CONSTRAINT pk_product_models PRIMARY KEY (kn_id)
+	fact_digest BYTEA NOT NULL,
+	CONSTRAINT pk_product_models PRIMARY KEY (kn_id),
+	CONSTRAINT ck_product_models_kn_id_key CHECK ((get_byte(uuid_send(kn_id), 8) & 192 = 128 AND get_byte(uuid_send(kn_id), 6) >> 4 = 7) IS true),
+	CONSTRAINT ck_product_models_manufacturer_kn_id_key CHECK ((get_byte(uuid_send(manufacturer_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(manufacturer_kn_id), 6) >> 4 = 7) IS true),
+	CONSTRAINT ck_product_models_family_kn_id_key CHECK (family_kn_id IS NULL OR (get_byte(uuid_send(family_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(family_kn_id), 6) >> 4 = 7) IS true),
+	CONSTRAINT ck_product_models_fact_digest_key CHECK ((octet_length(fact_digest) = 32) IS true)
 );
 
 CREATE TABLE supply.stock_observations (
-	stock_id TEXT NOT NULL,
-	offer_kn_id TEXT NOT NULL,
+	stock_id UUID NOT NULL,
+	offer_kn_id UUID NOT NULL,
 	kind TEXT NOT NULL,
 	quantity BIGINT NOT NULL,
 	expected_on TEXT,
 	observed_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	source_id TEXT NOT NULL,
-	source_version_id TEXT NOT NULL,
-	evidence_id TEXT NOT NULL,
+	source_version_id BYTEA NOT NULL,
+	evidence_id UUID NOT NULL,
 	assertion_type TEXT NOT NULL,
 	recorded_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	CONSTRAINT pk_stock_observations PRIMARY KEY (stock_id),
+	CONSTRAINT ck_stock_observations_stock_id_key CHECK ((get_byte(uuid_send(stock_id), 8) & 192 = 128 AND get_byte(uuid_send(stock_id), 6) >> 4 = 8 AND (get_byte(uuid_send(stock_id), 0) << 4) | (get_byte(uuid_send(stock_id), 1) >> 4) IN (545)) IS true),
+	CONSTRAINT ck_stock_observations_offer_kn_id_key CHECK ((get_byte(uuid_send(offer_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(offer_kn_id), 6) >> 4 = 7) IS true),
 	CONSTRAINT ck_stock_observations_kind_enum CHECK (kind IN ('on_hand', 'factory', 'on_order')),
 	CONSTRAINT ck_stock_observations_expected_on_precision CHECK (expected_on ~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$'),
+	CONSTRAINT ck_stock_observations_source_version_id_key CHECK ((octet_length(source_version_id) = 32) IS true),
+	CONSTRAINT ck_stock_observations_evidence_id_key CHECK ((get_byte(uuid_send(evidence_id), 8) & 192 = 128 AND get_byte(uuid_send(evidence_id), 6) >> 4 = 8 AND (get_byte(uuid_send(evidence_id), 0) << 4) | (get_byte(uuid_send(evidence_id), 1) >> 4) IN (528)) IS true),
 	CONSTRAINT ck_stock_observations_assertion_type_enum CHECK (assertion_type IN ('declared', 'observed', 'derived', 'reported'))
 );
 
 CREATE TABLE supply.substitute_relations (
-	relation_id TEXT NOT NULL,
-	source_part_kn_id TEXT NOT NULL,
-	target_part_kn_id TEXT NOT NULL,
+	relation_id UUID NOT NULL,
+	source_part_kn_id UUID NOT NULL,
+	target_part_kn_id UUID NOT NULL,
 	declared_by TEXT NOT NULL,
 	kind TEXT NOT NULL,
 	observed_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	source_id TEXT NOT NULL,
-	source_version_id TEXT NOT NULL,
-	evidence_id TEXT NOT NULL,
+	source_version_id BYTEA NOT NULL,
+	evidence_id UUID NOT NULL,
 	assertion_type TEXT NOT NULL,
 	recorded_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	CONSTRAINT pk_substitute_relations PRIMARY KEY (relation_id),
+	CONSTRAINT ck_substitute_relations_relation_id_key CHECK ((get_byte(uuid_send(relation_id), 8) & 192 = 128 AND get_byte(uuid_send(relation_id), 6) >> 4 = 8 AND (get_byte(uuid_send(relation_id), 0) << 4) | (get_byte(uuid_send(relation_id), 1) >> 4) IN (555)) IS true),
+	CONSTRAINT ck_substitute_relations_source_part_kn_id_key CHECK ((get_byte(uuid_send(source_part_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(source_part_kn_id), 6) >> 4 = 7) IS true),
+	CONSTRAINT ck_substitute_relations_target_part_kn_id_key CHECK ((get_byte(uuid_send(target_part_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(target_part_kn_id), 6) >> 4 = 7) IS true),
 	CONSTRAINT ck_substitute_relations_declared_by_enum CHECK (declared_by IN ('manufacturer', 'distributor', 'aggregator', 'analyst')),
 	CONSTRAINT ck_substitute_relations_kind_enum CHECK (kind IN ('drop_in', 'functional_equivalent', 'upgrade', 'cross_reference')),
+	CONSTRAINT ck_substitute_relations_source_version_id_key CHECK ((octet_length(source_version_id) = 32) IS true),
+	CONSTRAINT ck_substitute_relations_evidence_id_key CHECK ((get_byte(uuid_send(evidence_id), 8) & 192 = 128 AND get_byte(uuid_send(evidence_id), 6) >> 4 = 8 AND (get_byte(uuid_send(evidence_id), 0) << 4) | (get_byte(uuid_send(evidence_id), 1) >> 4) IN (528)) IS true),
 	CONSTRAINT ck_substitute_relations_assertion_type_enum CHECK (assertion_type IN ('declared', 'observed', 'derived', 'reported'))
 );
 
 CREATE TABLE supply.supplier_offers (
-	kn_id TEXT NOT NULL,
-	supplier_kn_id TEXT NOT NULL,
+	kn_id UUID NOT NULL,
+	supplier_kn_id UUID NOT NULL,
 	sku TEXT NOT NULL,
-	variant_kn_id TEXT NOT NULL,
+	variant_kn_id UUID NOT NULL,
 	packaging TEXT,
 	pack_quantity BIGINT,
 	minimum_order_quantity BIGINT,
@@ -350,40 +424,52 @@ CREATE TABLE supply.supplier_offers (
 	authorized BOOLEAN,
 	product_uri TEXT,
 	projected_at TIMESTAMP WITH TIME ZONE NOT NULL,
-	fact_digest TEXT NOT NULL,
-	CONSTRAINT pk_supplier_offers PRIMARY KEY (kn_id)
+	fact_digest BYTEA NOT NULL,
+	CONSTRAINT pk_supplier_offers PRIMARY KEY (kn_id),
+	CONSTRAINT ck_supplier_offers_kn_id_key CHECK ((get_byte(uuid_send(kn_id), 8) & 192 = 128 AND get_byte(uuid_send(kn_id), 6) >> 4 = 7) IS true),
+	CONSTRAINT ck_supplier_offers_supplier_kn_id_key CHECK ((get_byte(uuid_send(supplier_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(supplier_kn_id), 6) >> 4 = 7) IS true),
+	CONSTRAINT ck_supplier_offers_variant_kn_id_key CHECK ((get_byte(uuid_send(variant_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(variant_kn_id), 6) >> 4 = 7) IS true),
+	CONSTRAINT ck_supplier_offers_fact_digest_key CHECK ((octet_length(fact_digest) = 32) IS true)
 );
 
 CREATE TABLE supply.trade_declarations (
-	declaration_id TEXT NOT NULL,
-	subject_kn_id TEXT NOT NULL,
+	declaration_id UUID NOT NULL,
+	subject_kn_id UUID NOT NULL,
 	jurisdiction TEXT NOT NULL,
 	country_of_origin TEXT,
 	export_classification TEXT,
 	tariff_code TEXT,
 	observed_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	source_id TEXT NOT NULL,
-	source_version_id TEXT NOT NULL,
-	evidence_id TEXT NOT NULL,
+	source_version_id BYTEA NOT NULL,
+	evidence_id UUID NOT NULL,
 	assertion_type TEXT NOT NULL,
 	recorded_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	CONSTRAINT pk_trade_declarations PRIMARY KEY (declaration_id),
+	CONSTRAINT ck_trade_declarations_declaration_id_key CHECK ((get_byte(uuid_send(declaration_id), 8) & 192 = 128 AND get_byte(uuid_send(declaration_id), 6) >> 4 = 8 AND (get_byte(uuid_send(declaration_id), 0) << 4) | (get_byte(uuid_send(declaration_id), 1) >> 4) IN (550)) IS true),
+	CONSTRAINT ck_trade_declarations_subject_kn_id_key CHECK ((get_byte(uuid_send(subject_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(subject_kn_id), 6) >> 4 = 7) IS true),
+	CONSTRAINT ck_trade_declarations_source_version_id_key CHECK ((octet_length(source_version_id) = 32) IS true),
+	CONSTRAINT ck_trade_declarations_evidence_id_key CHECK ((get_byte(uuid_send(evidence_id), 8) & 192 = 128 AND get_byte(uuid_send(evidence_id), 6) >> 4 = 8 AND (get_byte(uuid_send(evidence_id), 0) << 4) | (get_byte(uuid_send(evidence_id), 1) >> 4) IN (528)) IS true),
 	CONSTRAINT ck_trade_declarations_assertion_type_enum CHECK (assertion_type IN ('declared', 'observed', 'derived', 'reported')),
 	CONSTRAINT ck_trade_declarations_one_declaration_presence CHECK (num_nonnulls(country_of_origin, export_classification, tariff_code) = 1)
 );
 
 CREATE TABLE supply.vendor_categories (
-	category_id TEXT NOT NULL,
-	subject_kn_id TEXT NOT NULL,
+	category_id UUID NOT NULL,
+	subject_kn_id UUID NOT NULL,
 	label TEXT NOT NULL,
 	code TEXT,
 	observed_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	source_id TEXT NOT NULL,
-	source_version_id TEXT NOT NULL,
-	evidence_id TEXT NOT NULL,
+	source_version_id BYTEA NOT NULL,
+	evidence_id UUID NOT NULL,
 	assertion_type TEXT NOT NULL,
 	recorded_at TIMESTAMP WITH TIME ZONE NOT NULL,
 	CONSTRAINT pk_vendor_categories PRIMARY KEY (category_id),
+	CONSTRAINT ck_vendor_categories_category_id_key CHECK ((get_byte(uuid_send(category_id), 8) & 192 = 128 AND get_byte(uuid_send(category_id), 6) >> 4 = 8 AND (get_byte(uuid_send(category_id), 0) << 4) | (get_byte(uuid_send(category_id), 1) >> 4) IN (554)) IS true),
+	CONSTRAINT ck_vendor_categories_subject_kn_id_key CHECK ((get_byte(uuid_send(subject_kn_id), 8) & 192 = 128 AND get_byte(uuid_send(subject_kn_id), 6) >> 4 = 7) IS true),
+	CONSTRAINT ck_vendor_categories_source_version_id_key CHECK ((octet_length(source_version_id) = 32) IS true),
+	CONSTRAINT ck_vendor_categories_evidence_id_key CHECK ((get_byte(uuid_send(evidence_id), 8) & 192 = 128 AND get_byte(uuid_send(evidence_id), 6) >> 4 = 8 AND (get_byte(uuid_send(evidence_id), 0) << 4) | (get_byte(uuid_send(evidence_id), 1) >> 4) IN (528)) IS true),
 	CONSTRAINT ck_vendor_categories_assertion_type_enum CHECK (assertion_type IN ('declared', 'observed', 'derived', 'reported'))
 );
 

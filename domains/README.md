@@ -24,8 +24,7 @@ Conversion rules: cell text is verbatim, empty cells are `null`, numeric cells a
 and codes such as CAMEO `01` stay strings. Formulas were never evaluated. Formula cells keep their
 cached value, and the formula text is recorded under `formulas_not_evaluated`. Non-ASCII
 characters are escaped, so the files are ASCII. Every non-empty workbook cell was checked against
-the JSON. The conversion is recorded in
-[task record 0002](../docs/impl/records/0002-adhoc-knowledge-platform-specification.md).
+the JSON. The [seed reconciliation guide](../docs/impl/current/ontology-taxonomy/seeds.md) describes how KN accounts for the proposal rows.
 
 ## Authored proposals
 

@@ -2,7 +2,6 @@
 
 import json
 import logging
-import re
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from datetime import date, datetime
@@ -17,10 +16,10 @@ from kn.evidence.lineage import instant
 from kn.evidence.store import evidence_tables
 from kn.identity.events import Event
 from kn.identity.store import contract as identity_contract
+from kn.interchange.claim_reference import cited
 from kn.interchange.export.model import ObjectSnapshot, Reading, Snapshot
 
 _LOG = logging.getLogger(__name__)
-_CLAIM_LOCATOR = re.compile(r"^claim:([0-9a-f]{64})/([^/]+)")
 _CHANGES = {
     "added": "added",
     "changed": "changed",
@@ -225,18 +224,19 @@ def _claim_value(row: Mapping[str, Any]) -> tuple[bool, Any, str | None]:
 
 
 def _provenance(claim: Mapping[str, Any], evidence: Mapping[str, Any]) -> dict[str, str]:
-    claim_key = str(claim["claim_key"])
-    record_version = str(claim["source_version_id"])
-    cited = _CLAIM_LOCATOR.match(str(evidence.get("locator", "")))
-    if cited is not None:
-        claim_key = cited.group(1)
-        record_version = cited.group(2)
+    """The claim's own reference, or the one that its package stated.
+
+    A claim of this instance names no producer here; the package that carries it adds its own.
+    """
+    own = {
+        "claim_key": str(claim["claim_key"]),
+        "record_version": str(claim["source_version_id"]),
+    }
     return {
-        "claim_key": claim_key,
+        **(cited(str(evidence.get("locator", ""))) or own),
         "fetched_at": _text_time(evidence["fetched_at"]),
         "licence": str(evidence["rights"]),
         "origin_uri": str(evidence["origin_uri"]),
-        "record_version": record_version,
     }
 
 
@@ -245,7 +245,11 @@ def _validity(fact: Mapping[str, Any]) -> dict[str, Any]:
     end = fact.get("valid_to")
     if start is None and end is None:
         return {}
-    return {"has_validity": True, "valid_from": _text_time(start), "valid_to": _optional_time(end)}
+    return {
+        "has_validity": True,
+        "valid_from": _optional_time(start),
+        "valid_to": _optional_time(end),
+    }
 
 
 def _recorded(

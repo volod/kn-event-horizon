@@ -2,23 +2,46 @@
   "fields": [
     {
       "kn.extensions": {
-        "fieldId": "space.orbital_shell.shell_id"
+        "fieldId": "space.orbital_shell.shell_id",
+        "key": {
+          "kinds": [
+            "shell"
+          ],
+          "role": "content_key"
+        }
       },
       "kn.fieldId": "space.orbital_shell.shell_id",
       "name": "shell_id",
-      "type": "string"
+      "type": {
+        "name": "shell",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
-        "fieldId": "space.orbital_shell.constellation_kn_id"
+        "fieldId": "space.orbital_shell.constellation_kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "projection"
+        }
       },
       "kn.fieldId": "space.orbital_shell.constellation_kn_id",
       "name": "constellation_kn_id",
-      "type": "string"
+      "type": {
+        "name": "kn_id",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
-        "fieldId": "space.orbital_shell.native_shell_id"
+        "fieldId": "space.orbital_shell.native_shell_id",
+        "key": {
+          "role": "native_id"
+        }
       },
       "kn.fieldId": "space.orbital_shell.native_shell_id",
       "name": "native_shell_id",
@@ -140,13 +163,25 @@
     {
       "default": null,
       "kn.extensions": {
-        "fieldId": "space.orbital_shell.claim_id"
+        "fieldId": "space.orbital_shell.claim_id",
+        "key": {
+          "kinds": [
+            "claim"
+          ],
+          "role": "content_key",
+          "unlinked": "other_contract"
+        }
       },
       "kn.fieldId": "space.orbital_shell.claim_id",
       "name": "claim_id",
       "type": [
         "null",
-        "string"
+        {
+          "name": "claim",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        }
       ]
     },
     {
@@ -176,7 +211,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "space.orbital_shell.source_id"
+        "fieldId": "space.orbital_shell.source_id",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "space.orbital_shell.source_id",
       "name": "source_id",
@@ -184,19 +222,40 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "space.orbital_shell.source_version_id"
+        "fieldId": "space.orbital_shell.source_version_id",
+        "key": {
+          "role": "event_identity",
+          "unlinked": "other_contract"
+        }
       },
       "kn.fieldId": "space.orbital_shell.source_version_id",
       "name": "source_version_id",
-      "type": "string"
+      "type": {
+        "name": "sha256",
+        "namespace": "kn.key",
+        "size": 32,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
-        "fieldId": "space.orbital_shell.evidence_id"
+        "fieldId": "space.orbital_shell.evidence_id",
+        "key": {
+          "kinds": [
+            "evidence"
+          ],
+          "role": "content_key",
+          "unlinked": "other_contract"
+        }
       },
       "kn.fieldId": "space.orbital_shell.evidence_id",
       "name": "evidence_id",
-      "type": "string"
+      "type": {
+        "name": "evidence",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
@@ -235,7 +294,7 @@
       }
     }
   ],
-  "kn.contractDigest": "985487dad7a3ad5d4b9b5443f5341aeb4e4f6b9f0353f24f63adfc32d493a8e4",
+  "kn.contractDigest": "8c778eafc06143af4158c78604bb47fc261c18c80bb31182eb490da84d479f3f",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "evidence": {

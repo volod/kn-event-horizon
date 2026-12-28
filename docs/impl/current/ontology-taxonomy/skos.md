@@ -120,9 +120,7 @@ this export.
   check. `make skos-reference-tools` or `make bootstrap` installs both under `$DATA_DIR/tools/`, so
   the host needs no system Java. The exports and `summary.json`, which names both tool versions,
   are kept under `$DATA_DIR/skos-reference/<run-id>/`. `make ci-local` runs it.
-  [Record 0043](../../records/0043-adhoc-skos-reference-tools.md) explains the pinned runtime.
 - `make ci`: formatting, lint, typing, complexity, contracts, documentation, catalogs, and unit tests.
 
-[Task record 0024](../../records/0024-ontology-taxonomy-skos-export.md) records the retained command
-runs for the original export. [Task record 0041](../../records/0041-ontology-taxonomy-decide-vocabulary-uri-namespace.md)
+[Task record 0041](../../records/0041-ontology-taxonomy-decide-vocabulary-uri-namespace.md)
 records the URI namespace decision and verification.

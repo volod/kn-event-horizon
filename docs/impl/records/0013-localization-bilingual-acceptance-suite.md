@@ -32,9 +32,9 @@ source originals and provenance must survive when English and Ukrainian translat
 
 ## Scope update
 
-On 2026-11-26 the owner limited bilingual interface requirements to dashboards and maps.
-The [CLI scope change record](0050-adhoc-cli-localization-scope.md) records the English CLI checks
-and updated prerequisites. The original task and evidence below describe the prior scope.
+On 2026-11-26 the owner limited bilingual interface requirements to dashboards and maps. The
+[current acceptance coverage](../current/localization.md#bilingual-acceptance) describes the English
+CLI checks. The original task and evidence below describe the prior scope.
 
 ## Implementation and decisions
 

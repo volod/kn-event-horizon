@@ -3,9 +3,16 @@
   "additionalProperties": false,
   "properties": {
     "approval_id": {
+      "pattern": "^(?:xapproval-243[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.approvals.approval_id"
+        "fieldId": "interchange.approvals.approval_id",
+        "key": {
+          "kinds": [
+            "xapproval"
+          ],
+          "role": "content_key"
+        }
       }
     },
     "approved_at": {
@@ -19,13 +26,43 @@
     "approver": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.approvals.approver"
+        "fieldId": "interchange.approvals.approver",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "claim_key": {
-      "type": "string",
+      "anyOf": [
+        {
+          "pattern": "^(?:claim-211[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+          "type": "string"
+        },
+        {
+          "pattern": "^(?:srcrecord-201[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+          "type": "string"
+        },
+        {
+          "pattern": "^(?:xobject-246[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+          "type": "string"
+        },
+        {
+          "pattern": "^(?:xplan-241[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+          "type": "string"
+        }
+      ],
       "x-kn": {
-        "fieldId": "interchange.approvals.claim_key"
+        "fieldId": "interchange.approvals.claim_key",
+        "key": {
+          "kinds": [
+            "claim",
+            "srcrecord",
+            "xobject",
+            "xplan"
+          ],
+          "role": "content_key",
+          "unlinked": "other_producer"
+        }
       }
     },
     "decision": {
@@ -63,6 +100,7 @@
       }
     },
     "plan_id": {
+      "pattern": "^(?:xplan-241[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "type": "string",
       "x-kn": {
         "fieldId": "interchange.approvals.plan_id",
@@ -74,6 +112,12 @@
           "targetFields": [
             "plan_id"
           ]
+        },
+        "key": {
+          "kinds": [
+            "xplan"
+          ],
+          "role": "operation_key"
         }
       }
     },
@@ -124,9 +168,13 @@
       }
     },
     "target_digest": {
+      "pattern": "^[0-9a-f]{64}$",
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.approvals.target_digest"
+        "fieldId": "interchange.approvals.target_digest",
+        "key": {
+          "role": "integrity_digest"
+        }
       }
     }
   },

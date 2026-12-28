@@ -176,3 +176,56 @@ def test_blocking_requires_a_composite_key_within_one_origin(tmp_path: Path) -> 
         assert [item.kn_id for item in resolve(locked.state, config, incoming).candidates] == [
             first.kn_id
         ]
+
+
+def _part(source: str, minutes: int, manufacturer: str, **fields: str) -> Observation:
+    values = {"manufacturer": manufacturer, "mpn": "LM358DR", **fields}
+    return Observation(
+        record=SourceKey(source=source, key="00042"),
+        version=str(minutes),
+        observed_at=NOW + timedelta(minutes=minutes),
+        attributes=tuple(
+            Reading(field_id=f"part.{key}", value=value) for key, value in values.items()
+        ),
+    )
+
+
+def test_a_merged_manufacturer_and_its_survivor_are_one_name(tmp_path: Path) -> None:
+    journal = Journal(tmp_path)
+    makers = [
+        _ingest(journal, profile(), _org(f"src:{name}", 0, name=name, domain=f"{name}.com")).kn_id
+        for name in ("alpha", "beta", "gamma")
+    ]
+    merged, survivor, other = (str(item) for item in makers)
+    config = calibrated(profile("core.manufacturer_part"))
+    part = _ingest(journal, config, _part("src:part", 0, merged))
+    assert _ingest(journal, config, _part("src:other", 0, survivor)).match.decision == "mint"
+    _reviewed(journal, Merge(kn_id=merged, survivor=survivor))
+    state = journal.state()
+    # The earlier record of the part names the survivor now, and that is no change of its maker.
+    for maker in (merged, survivor):
+        again = resolve(state, config, _part("src:part", 1, maker, package_code="SOIC-8"))
+        assert (again.decision, again.selected) == ("link", part.kn_id)
+    assert resolve(state, config, _part("src:part", 1, other)).decision == "review"
+    # Both parts have the same maker since the merge, whichever of its IDs a new record states.
+    for maker in (merged, survivor):
+        match = resolve(state, config, _part("src:new", 1, maker))
+        assert match.decision == "review"
+        assert len(match.candidates) == 2
+        verify_match(config, match)
+    assert resolve(state, config, _part("src:new", 1, other)).decision == "mint"
+
+
+def test_a_split_manufacturer_is_not_one_of_its_successors(tmp_path: Path) -> None:
+    journal = Journal(tmp_path)
+    makers = [
+        _ingest(journal, profile(), _org(f"src:{name}", 0, name=name, domain=f"{name}.com")).kn_id
+        for name in ("alpha", "beta", "gamma")
+    ]
+    whole, left, right = (str(item) for item in makers)
+    config = calibrated(profile("core.manufacturer_part"))
+    _ingest(journal, config, _part("src:part", 0, whole))
+    held = journal.state().owned(whole)
+    parts = tuple(Assignment(item_id=key, successor=left) for key in held)
+    _reviewed(journal, Split(kn_id=whole, successors=(left, right), assignments=parts))
+    assert resolve(journal.state(), config, _part("src:new", 1, left)).decision == "mint"

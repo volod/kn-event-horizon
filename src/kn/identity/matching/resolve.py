@@ -14,6 +14,7 @@ from kn.identity.matching.registry import (
     current_attributes,
     is_active,
     source_links,
+    surviving,
 )
 from kn.identity.matching.scoring import Value, blocks, prepare, score, shortcut
 from kn.identity.model import (
@@ -143,7 +144,9 @@ def _aliases(state: State, incoming: Observation, entity_class: str) -> set[str]
 
 
 def _scored(state: State, profile: Profile, incoming: Observation) -> Decision:
-    left = prepare(profile, {item.field_id: item.value for item in incoming.attributes})
+    left = prepare(
+        profile, {item.field_id: surviving(state, item.value) for item in incoming.attributes}
+    )
     aliases = _aliases(state, incoming, profile.entity_class)
     possible = blocked_owners(state, profile, left) | aliases
     right = {

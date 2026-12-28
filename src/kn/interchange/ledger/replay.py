@@ -10,7 +10,6 @@ from kn.interchange.ledger.keys import (
     conflict_id,
     operation_key,
     plan_id,
-    plan_key,
     receipt_id,
 )
 from kn.interchange.ledger.model import (
@@ -167,7 +166,7 @@ def _plans(rows: tuple[Plan, ...]) -> list[Row]:
     return [
         {
             "plan_id": plan_id(row),
-            "idempotency_key": plan_key(row),
+            "idempotency_key": plan_id(row),
             "counterpart_id": row.counterpart_id,
             "plan_version": row.plan_version,
             "status": row.status,

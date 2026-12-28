@@ -28,6 +28,12 @@
             {
               "property": "kn.fieldId",
               "value": "system.governance.installed_contracts.contract_id"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -47,6 +53,7 @@
         {
           "name": "digest",
           "logicalType": "string",
+          "physicalType": "bytea",
           "required": true,
           "primaryKey": false,
           "description": "Canonical SHA-256 digest of the contract and its reference catalog",
@@ -54,6 +61,32 @@
             {
               "property": "kn.fieldId",
               "value": "system.governance.installed_contracts.digest"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "integrity_digest"
+              }
+            }
+          ]
+        },
+        {
+          "name": "key_registry_digest",
+          "logicalType": "string",
+          "physicalType": "bytea",
+          "required": true,
+          "primaryKey": false,
+          "description": "Digest of the key registry snapshot that derived the stored keys",
+          "customProperties": [
+            {
+              "property": "kn.fieldId",
+              "value": "system.governance.installed_contracts.key_registry_digest"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "integrity_digest"
+              }
             }
           ]
         },
@@ -67,6 +100,12 @@
             {
               "property": "kn.fieldId",
               "value": "system.governance.installed_contracts.storage_schema"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ]
         },
@@ -80,6 +119,10 @@
             {
               "property": "kn.fieldId",
               "value": "system.governance.installed_contracts.managed_tables_json"
+            },
+            {
+              "property": "kn.nestedKeys",
+              "value": []
             }
           ]
         }
@@ -94,6 +137,7 @@
               "system.governance.installed_contracts.contract_id",
               "system.governance.installed_contracts.version",
               "system.governance.installed_contracts.digest",
+              "system.governance.installed_contracts.key_registry_digest",
               "system.governance.installed_contracts.storage_schema",
               "system.governance.installed_contracts.managed_tables_json"
             ],

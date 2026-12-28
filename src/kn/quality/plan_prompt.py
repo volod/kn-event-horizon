@@ -7,20 +7,28 @@ adds one template.
 
 from kn.quality.plan_model import AGENT_LANE, HUMAN_LANE
 
+FINDING_RULE = (
+    "Record every bug, issue or corner case under Discovered work with evidence as you find it. "
+    "Before closing, fix it in scope and verify the fix, or create or update a plan task with "
+    "an acceptance check. Report each fix or linked task ID."
+)
+
 AGENT_PROMPT = (
     "Implement plan task `{task}`. Run `make plan-task TASK={task}` and treat its output as the "
-    'contract. Follow AGENTS.md "Start work" and "Finish work", including the independent task '
-    "review. Record findings outside the task scope as Discovered work in the task record and "
-    "turn them into plan tasks at the end. Stop and report if a dependency is unmet. Report gate "
-    "results, the review verdict, skipped gates, task counts before and after, and new tasks. "
-    "Do not commit."
+    'contract. Follow AGENTS.md "Start work" and "Finish work". '
+    "Stop and report if a dependency is unmet. "
+    "Start an independent review only when the task is a group audit. "
+    f"{FINDING_RULE} "
+    "Report gate results, skipped gates, the review verdict of an audit and task counts before "
+    "and after. Do not commit."
 )
 
 HUMAN_PROMPT = (
     "Help me complete human task `{task}`. Run `make plan-task TASK={task}`, prepare everything "
     "an agent can (drafts, commands, checklists), and ask me for each decision or input the task "
     "needs. Take no external or irreversible action until I confirm it. Record my decision and "
-    "the evidence in the task record, then update the plan."
+    "the evidence in the task record, then update the plan. "
+    f"{FINDING_RULE}"
 )
 
 PROMPT_TEMPLATES = {AGENT_LANE: AGENT_PROMPT, HUMAN_LANE: HUMAN_PROMPT}

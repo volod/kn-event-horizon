@@ -2,23 +2,46 @@
   "fields": [
     {
       "kn.extensions": {
-        "fieldId": "evidence.claims.claim_key"
+        "fieldId": "evidence.claims.claim_key",
+        "key": {
+          "kinds": [
+            "claim"
+          ],
+          "role": "content_key"
+        }
       },
       "kn.fieldId": "evidence.claims.claim_key",
       "name": "claim_key",
-      "type": "string"
+      "type": {
+        "name": "claim",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
-        "fieldId": "evidence.claims.kn_id"
+        "fieldId": "evidence.claims.kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "other_contract"
+        }
       },
       "kn.fieldId": "evidence.claims.kn_id",
       "name": "kn_id",
-      "type": "string"
+      "type": {
+        "name": "kn_id",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
-        "fieldId": "evidence.claims.field_id"
+        "fieldId": "evidence.claims.field_id",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "evidence.claims.field_id",
       "name": "field_id",
@@ -27,18 +50,31 @@
     {
       "default": null,
       "kn.extensions": {
-        "fieldId": "evidence.claims.source_item_key"
+        "fieldId": "evidence.claims.source_item_key",
+        "key": {
+          "kinds": [
+            "setitem"
+          ],
+          "role": "content_key",
+          "unlinked": "unstored"
+        }
       },
       "kn.fieldId": "evidence.claims.source_item_key",
       "name": "source_item_key",
       "type": [
         "null",
-        "string"
+        {
+          "name": "setitem",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        }
       ]
     },
     {
       "kn.extensions": {
-        "fieldId": "evidence.claims.conditions_json"
+        "fieldId": "evidence.claims.conditions_json",
+        "nestedKeys": []
       },
       "kn.fieldId": "evidence.claims.conditions_json",
       "name": "conditions_json",
@@ -46,7 +82,10 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "evidence.claims.source_id"
+        "fieldId": "evidence.claims.source_id",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "evidence.claims.source_id",
       "name": "source_id",
@@ -54,30 +93,55 @@
     },
     {
       "kn.extensions": {
-        "fieldId": "evidence.claims.record_id"
+        "fieldId": "evidence.claims.record_id",
+        "key": {
+          "kinds": [
+            "srcrecord"
+          ],
+          "role": "content_key",
+          "unlinked": "other_contract"
+        }
       },
       "kn.fieldId": "evidence.claims.record_id",
       "name": "record_id",
-      "type": "string"
+      "type": {
+        "name": "srcrecord",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
-        "fieldId": "evidence.claims.source_version_id"
+        "fieldId": "evidence.claims.source_version_id",
+        "key": {
+          "role": "event_identity",
+          "unlinked": "other_contract"
+        }
       },
       "kn.fieldId": "evidence.claims.source_version_id",
       "name": "source_version_id",
-      "type": "string"
+      "type": {
+        "name": "sha256",
+        "namespace": "kn.key",
+        "size": 32,
+        "type": "fixed"
+      }
     },
     {
       "default": null,
       "kn.extensions": {
-        "fieldId": "evidence.claims.change_set_id"
+        "fieldId": "evidence.claims.change_set_id",
+        "key": {
+          "role": "event_identity",
+          "unlinked": "other_contract"
+        }
       },
       "kn.fieldId": "evidence.claims.change_set_id",
       "name": "change_set_id",
       "type": [
         "null",
-        "string"
+        "kn.key.sha256"
       ]
     },
     {
@@ -106,13 +170,19 @@
           "targetFields": [
             "claim_key"
           ]
+        },
+        "key": {
+          "kinds": [
+            "claim"
+          ],
+          "role": "content_key"
         }
       },
       "kn.fieldId": "evidence.claims.supersedes",
       "name": "supersedes",
       "type": [
         "null",
-        "string"
+        "kn.key.claim"
       ]
     },
     {
@@ -134,7 +204,10 @@
     {
       "default": null,
       "kn.extensions": {
-        "fieldId": "evidence.claims.decision_ref"
+        "fieldId": "evidence.claims.decision_ref",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "evidence.claims.decision_ref",
       "name": "decision_ref",
@@ -154,19 +227,50 @@
           "targetFields": [
             "evidence_id"
           ]
+        },
+        "key": {
+          "kinds": [
+            "evidence"
+          ],
+          "role": "content_key"
         }
       },
       "kn.fieldId": "evidence.claims.evidence_id",
       "name": "evidence_id",
-      "type": "string"
+      "type": {
+        "name": "evidence",
+        "namespace": "kn.key",
+        "size": 16,
+        "type": "fixed"
+      }
     },
     {
       "kn.extensions": {
-        "fieldId": "evidence.claims.fetch_id"
+        "fieldId": "evidence.claims.fetch_id",
+        "key": {
+          "kinds": [
+            "stagedfetch"
+          ],
+          "role": "archive_identity",
+          "unlinked": "raw_archive"
+        }
       },
       "kn.fieldId": "evidence.claims.fetch_id",
       "name": "fetch_id",
-      "type": "string"
+      "type": [
+        {
+          "name": "archive_id",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        },
+        {
+          "name": "stagedfetch",
+          "namespace": "kn.key",
+          "size": 16,
+          "type": "fixed"
+        }
+      ]
     },
     {
       "kn.extensions": {
@@ -280,7 +384,10 @@
     {
       "default": null,
       "kn.extensions": {
-        "fieldId": "evidence.claims.value_concept"
+        "fieldId": "evidence.claims.value_concept",
+        "key": {
+          "role": "logical_id"
+        }
       },
       "kn.fieldId": "evidence.claims.value_concept",
       "name": "value_concept",
@@ -292,13 +399,17 @@
     {
       "default": null,
       "kn.extensions": {
-        "fieldId": "evidence.claims.value_kn_id"
+        "fieldId": "evidence.claims.value_kn_id",
+        "key": {
+          "role": "opaque_id",
+          "unlinked": "other_contract"
+        }
       },
       "kn.fieldId": "evidence.claims.value_kn_id",
       "name": "value_kn_id",
       "type": [
         "null",
-        "string"
+        "kn.key.kn_id"
       ]
     },
     {
@@ -571,7 +682,7 @@
       }
     }
   ],
-  "kn.contractDigest": "fea5bee227c1db2a3e931a1f7c503ba78b083316eab5d0db9009d65adf96a37d",
+  "kn.contractDigest": "98c9e7108a79cc5f95e0679b3e899db7e5656a641e12a796bbadf9babeae456d",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "evidence": {

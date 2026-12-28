@@ -1,7 +1,8 @@
-"""Deterministic ledger ids. The same natural key always yields the same digest."""
+"""Deterministic ledger ids. The same natural key always yields the same id."""
 
-import hashlib
 from collections.abc import Sequence
+
+from kn_ontology.keys import text_digest, version_digest
 
 from kn.contracts.model import canonical
 from kn.interchange.ledger.model import (
@@ -12,11 +13,12 @@ from kn.interchange.ledger.model import (
     Plan,
     Receipt,
 )
+from kn.keys.registry import derive
 
 
 def digest(payload: object) -> str:
     """SHA-256 of canonical JSON."""
-    return hashlib.sha256(canonical(payload).encode("ascii")).hexdigest()
+    return version_digest(payload)
 
 
 def value_text(value: object) -> str:
@@ -26,94 +28,121 @@ def value_text(value: object) -> str:
 
 def value_hash(text: str) -> str:
     """SHA-256 of the stored canonical JSON bytes."""
-    return hashlib.sha256(text.encode("ascii")).hexdigest()
+    return text_digest(text)
+
+
+def _binding_key(counterpart: str, resource: str, key: str, version: str) -> str:
+    fields = {"counterpart": counterpart, "resource": resource, "counterpart_key": key}
+    return derive("xbinding", {**fields, "version": version}).text
+
+
+def _plan_key(counterpart: str, version: str) -> str:
+    return derive("xplan", {"counterpart": counterpart, "version": version}).text
 
 
 def binding_id(binding: Binding) -> str:
-    return digest(
-        {
-            "binding_version": binding.binding_version,
-            "counterpart_id": binding.counterpart_id,
-            "counterpart_key": binding.counterpart_key,
-            "kind": "binding",
-            "resource": binding.resource,
-        }
+    return _binding_key(
+        binding.counterpart_id, binding.resource, binding.counterpart_key, binding.binding_version
     )
 
 
 def plan_id(plan: Plan) -> str:
-    return digest(
-        {
-            "counterpart_id": plan.counterpart_id,
-            "kind": "plan",
-            "plan_version": plan.plan_version,
-        }
-    )
+    """The plan version. A retry of the plan resumes under this same key."""
+    return _plan_key(plan.counterpart_id, plan.plan_version)
 
 
-def plan_key(plan: Plan) -> str:
-    """Resumable key for a plan retry. It identifies the plan version."""
-    return digest(
-        {
-            "counterpart_id": plan.counterpart_id,
-            "kind": "plan-key",
-            "plan_version": plan.plan_version,
-        }
-    )
-
-
-def operation_key(operation: Operation) -> str:
+def operation_key(operation: Operation | Receipt) -> str:
     """Resumable key for one field action. A changed payload keeps this key."""
-    return digest(
+    return derive(
+        "xoperation",
         {
+            "plan": _plan_key(operation.counterpart_id, operation.plan_version),
+            "binding": _binding_key(
+                operation.counterpart_id,
+                operation.resource,
+                operation.counterpart_key,
+                operation.binding_version,
+            ),
+            "field": operation.field_id,
             "action": operation.action,
-            "binding_version": operation.binding_version,
-            "counterpart_id": operation.counterpart_id,
-            "counterpart_key": operation.counterpart_key,
-            "field_id": operation.field_id,
-            "kind": "operation",
-            "plan_version": operation.plan_version,
-            "resource": operation.resource,
-        }
-    )
+        },
+    ).text
 
 
 def approval_id(approval: Approval) -> str:
-    return digest(
+    return derive(
+        "xapproval",
         {
-            "approved_at": approval.approved_at.isoformat(),
-            "approver": approval.approver,
-            "counterpart_id": approval.counterpart_id,
+            "plan": _plan_key(approval.counterpart_id, approval.plan_version),
             "decision": approval.decision,
-            "kind": "approval",
-            "plan_version": approval.plan_version,
-            "target_digest": approval.target_digest,
-        }
-    )
+            "approver": approval.approver,
+            "approved_at": approval.approved_at.isoformat(),
+            "target_sha256": approval.target_digest,
+        },
+    ).text
 
 
 def conflict_id(conflict: Conflict) -> str:
-    return digest(
+    return derive(
+        "xconflict",
         {
-            "counterpart_id": conflict.counterpart_id,
-            "counterpart_key": conflict.counterpart_key,
-            "field_id": conflict.field_id,
-            "kind": conflict.kind,
-            "opened_at": conflict.opened_at.isoformat(),
+            "conflict_kind": conflict.kind,
+            "counterpart": conflict.counterpart_id,
             "resource": conflict.resource,
-        }
-    )
+            "counterpart_key": conflict.counterpart_key,
+            "field": conflict.field_id,
+            "opened_at": conflict.opened_at.isoformat(),
+        },
+    ).text
+
+
+def conflict_candidate(
+    *,
+    counterpart: str,
+    resource: str,
+    key: str,
+    series: str,
+    field_id: str,
+    kn_value: str,
+    counterpart_value: str,
+    last_receipt: str | None,
+) -> str:
+    """What a reviewer decides about: two canonical values since the last write of KN."""
+    return derive(
+        "xcandidate",
+        {
+            "counterpart": counterpart,
+            "resource": resource,
+            "counterpart_key": key,
+            "series": series,
+            "field": field_id,
+            "kn_value_sha256": value_hash(kn_value),
+            "counterpart_value_sha256": value_hash(counterpart_value),
+            "last_receipt": last_receipt,
+        },
+    ).text
 
 
 def receipt_id(receipt: Receipt, operation: str) -> str:
-    return digest(
+    return derive(
+        "xreceipt",
         {
-            "idempotency_key": operation,
-            "kind": "receipt",
+            "operation": operation,
             "outcome": receipt.outcome,
             "recorded_at": receipt.recorded_at.isoformat(),
-        }
-    )
+        },
+    ).text
+
+
+def object_reference(counterpart: str, resource: str, key: str, series: str) -> str:
+    """What a row cites for a counterpart object or observation that has no claim."""
+    fields = {"counterpart": counterpart, "resource": resource, "counterpart_key": key}
+    return derive("xobject", {**fields, "series": series}).text
+
+
+def plan_reference(counterpart: str, version: str) -> str:
+    """What a row cites for a value that a plan of KN wrote."""
+    return _plan_key(counterpart, version)
 
 
 def plan_target(plan: Plan, operations: Sequence[Operation]) -> str:

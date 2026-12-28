@@ -59,7 +59,7 @@ def _binding(
     resource: str,
     class_id: str,
     key: str,
-    subject: str,
+    subject: str | None,
     series: str,
     *,
     name: str = "a1",
@@ -95,7 +95,7 @@ def _reading(key: str, field_id: str) -> Binding:
 
 
 def _template(key: str, field_id: str) -> Binding:
-    return _binding(TEMPLATES, PARAMETER, key, "", field_id, name="template")
+    return _binding(TEMPLATES, PARAMETER, key, None, field_id, name="template")
 
 
 class Store:
@@ -146,6 +146,9 @@ def test_two_breaks_and_two_parameters_bind_and_replay(tmp_path: Path) -> None:
     with pytest.raises(LedgerError) as same_field:
         session.bind(_template("9", FIELD))
     assert same_field.value.rule == "duplicate_binding"
+    with pytest.raises(LedgerError) as empty:
+        session.bind(replace(_template("9", "param.other"), kn_id=""))
+    assert empty.value.location == ("kn_id",)
     assert session.rows().bindings == bindings
     first = project(session.rows(), load(ROOT))
     assert project(_session(tmp_path).rows(), load(ROOT)) == first
@@ -158,7 +161,7 @@ def test_two_breaks_and_two_parameters_bind_and_replay(tmp_path: Path) -> None:
         FIELD,
         OTHER_FIELD,
     }
-    assert {row["kn_id"] for row in first["bindings"] if row["resource"] == TEMPLATES} == {""}
+    assert {row["kn_id"] for row in first["bindings"] if row["resource"] == TEMPLATES} == {None}
 
 
 def test_an_object_still_binds_once_and_needs_an_empty_series(tmp_path: Path) -> None:

@@ -11,6 +11,7 @@ from typing import BinaryIO
 from kn.interchange.ledger.checks import counterpart
 from kn.interchange.sync.codec import decode, encode
 from kn.interchange.sync.model import JOURNAL_NAME
+from kn.keys.forms import KeyFormError
 from kn.review.journal import _sync_directory
 
 logger = logging.getLogger(__name__)
@@ -86,13 +87,16 @@ class LockedJournal:
         fresh = [record for record in records if encode(*record) not in self._lines]
         if not fresh:
             return 0
-        encoded = "".join(encode(kind, body) + "\n" for kind, body in fresh).encode("ascii")
+        lines = [encode(kind, body) for kind, body in fresh]
+        for line in lines:
+            decode(line)  # A line that no reader accepts would make the whole ledger unreadable.
+        encoded = "".join(line + "\n" for line in lines).encode("ascii")
         self.stream.seek(0, os.SEEK_END)
         self.stream.write(encoded)
         self.stream.flush()
         os.fsync(self.stream.fileno())
         self.events = (*self.events, *fresh)
-        self._lines.update(encode(kind, body) for kind, body in fresh)
+        self._lines.update(lines)
         return len(fresh)
 
 
@@ -139,5 +143,7 @@ def _events(content: bytes) -> tuple[Event, ...]:
         raise ValueError(_INVALID)
     try:
         return tuple(decode(line) for line in lines)
+    except KeyFormError:
+        raise
     except (KeyError, TypeError, ValueError):
         raise ValueError(_INVALID) from None
