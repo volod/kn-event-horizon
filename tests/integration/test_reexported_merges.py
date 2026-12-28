@@ -156,7 +156,7 @@ def test_the_next_instance_makes_the_same_merge(
             expected[third] = third
         assert (third in keys) or delta
     before = _objects(receiver[0])
-    # The facts of an imported merge follow it only in a rebuild (task `merged-object-facts`).
+    # The facts of an imported merge follow it only in a rebuild (task `identity-change-effects`).
     _rebuild(receiver)
     _load(receiver, payload, PRODUCER)
     assert _objects(receiver[0]) == before

@@ -39,6 +39,13 @@ def test_every_prompt_requires_a_verified_fix_or_plan_task() -> None:
         assert "verify the fix" in prompt
         assert "create or update a plan task with an acceptance check" in prompt
         assert "Report each fix or linked task ID" in prompt
+        assert "Keep the planned work to the scope boundary" in prompt
+        assert "when it is in scope or small" in prompt
+        assert "by root cause in one bugfix task of at most medium size" in prompt
+        assert "Remove or refuse behavior that nothing uses" in prompt
+        assert "Leave no finding only documented" in prompt
+        assert "ask me at once with the options, your recommendation" in prompt
+        assert "the option to create a human task" in prompt
         assert "drop" not in prompt
         assert "threshold" not in prompt
 

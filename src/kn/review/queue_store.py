@@ -21,6 +21,7 @@ from kn.review.journal import JOURNAL_NAME, Journal
 from kn.review.model import Decision, Request, Target
 from kn.review.protocol import Reviewer, decide, project
 from kn.review.queue import Item, items, validate_item
+from kn.review.reversal import check_reversal
 from kn.review.targets import ContractResolver
 
 
@@ -125,6 +126,8 @@ def _proposal(
         current = project([e for e in events if e.target == item.target], item.target)
         if current.heads != request.predecessors:
             raise ValueError("identity review must explicitly supersede its current heads")
+    if existing is None:
+        check_reversal(events, request)
     return existing or decide(request, reviewer, clock())
 
 

@@ -45,7 +45,7 @@ Measured from the revisions of `docs/impl/plan.md`, up to and including record 0
 | `open-comment-check` | Dropped: no current document has a comment block |
 | `source-readme-checks` | Dropped: no link in those pages is broken |
 | `unused-serial-test-lock` | Dropped: the unused lock causes no failure |
-| `row-timestamp-precision` | Dropped and listed as a [known limitation](../current/data-contracts.md#observed-package-and-limitations): no package dataset has a timestamp column |
+| `row-timestamp-precision` | Dropped and listed as a [known limitation](../current/data-contracts.md#known-limitations): no package dataset has a timestamp column |
 | `batch-reference-check-cost`, `lifecycle-replay-scale` | Moved to `operations-hardening`, before its performance gate |
 | `rebuild-reader-deadlock`, `utc-database-sessions` | Kept in `compact-keys`, now after `compact-key-adoption` |
 | `substitute-relation-grouping`, `emptied-observation-conditions`, `interchange-import-validity`, `price-break-without-price` | Kept in place, after `compact-key-adoption` |

@@ -8,7 +8,8 @@ Paste the original plan task in a fenced block, or state the scope of the direct
 
 For a planned task that changes code, fill in the
 [failure cases](../../guide/planning-workflow.md#failure-cases) before coding. Name the case, the
-promised result and its test, or say why the area does not apply. Otherwise remove this section.
+promised result and its test, or say why the area does not apply. Keep to the scope boundary of the
+task. Otherwise remove this section.
 
 - Order and time:
 - Recovery:
@@ -22,10 +23,13 @@ Summarize the change and any material tradeoffs or authorized scope changes.
 ## Discovered work
 
 Capture each [finding](../../guide/planning-workflow.md#discovered-work) as you find it. Before
-closing, supply a verified fix or a linked new or updated plan task with an acceptance check for
-each issue. Write `None.` when nothing was found.
+closing, [fix it or plan it](../../guide/planning-workflow.md#fix-it-now-or-plan-it), and start the
+last cell with `Fixed`, `False alarm` or the ID of the open task. `make lint-spec-plan` refuses an
+accepted record without such an outcome. Name the
+[root cause](../../guide/planning-workflow.md#find-the-root-cause) and the other findings that share
+it. Write `None.` when nothing was found.
 
-| ID and affected path | Trigger, evidence, expected and observed behavior, impact | Verified fix and check result or linked task ID and acceptance check |
+| ID and affected path | Trigger, evidence, expected and observed behavior, impact, root cause | Verified fix and check result or linked task ID and acceptance check |
 | --- | --- | --- |
 
 ## Acceptance evidence

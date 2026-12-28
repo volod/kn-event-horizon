@@ -2,7 +2,7 @@
   "sources": [
     {
       "meta": {
-        "contract_digest": "8a79e1283e9c3d6457b265f55527d03ff961417578a660954de5d8bab249766f",
+        "contract_digest": "b29952cdf342a9bc0d9b76efbcaba1c16a266ea9195c6932316d7464f4f40056",
         "contract_id": "kn.core.human_verification"
       },
       "name": "evidence",
@@ -130,6 +130,10 @@
                   {
                     "path": "/decision_id",
                     "role": "event_identity"
+                  },
+                  {
+                    "path": "/override",
+                    "role": "hash_link"
                   },
                   {
                     "path": "/predecessors/*",

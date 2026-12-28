@@ -74,12 +74,6 @@ kn_inventree_stack_env() {
   root="$(kn_inventree_stack_root "$1")" || return 1
   host="$(kn_inventree_stack_host "$(kn_inventree_named "$1")")" || return 1
   read -r https _ _ < <(kn_inventree_ports "$1") && [ -n "$https" ] || return 1
-  if [ "$(kn_inventree_setting "$root/vl-itree" INVENTREE_SITE_URL)" = \
-    "https://$KN_INVENTREE_OLD_STACK_HOST:$https" ]; then
-    echo "ERROR: $root/vl-itree/.env still has the site host $KN_INVENTREE_OLD_STACK_HOST; run make" \
-      "inventree-${root##*-}-prepare and start the stack again" >&2
-    return 1
-  fi
   export KN_INVENTREE_URL="https://$host:$https"
   export KN_INVENTREE_CA_FILE="$root/secrets/root-ca.crt"
   export KN_INVENTREE_TOKEN_FILE="$root/secrets/token"

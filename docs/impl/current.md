@@ -23,11 +23,10 @@ explains when to revisit earlier decisions.
 ## Delivery boundaries
 
 - SATCOM imports preserve the source snapshot. The canonical space and supply tables have fixture
-  writers. Production source mapping into those tables remains open.
-- [Package exchange](current/data-interchange.md#known-limits) supports objects, observations and
-  relations. Cross-instance imports still have subject and identity limitations.
-  [InvenTree apply](current/inventree-exchange.md#known-limits) can overwrite an owner edit made
-  after planning.
+  writers. The planned tasks `supply-row-writer` and `space-source-celestrak-gp` map the first sources
+  into them.
+- [Packages](current/data-interchange.md#known-limits) export objects, observations and relations.
+  Exchange between KN instances is out of scope, and the package import that remains is due for removal.
 - [Bilingual acceptance](current/localization.md#bilingual-acceptance) still needs browser evidence
   for dashboards and maps. The [integrated baseline](plan.md#development-model-baseline) and release
   migration are open.

@@ -136,14 +136,22 @@ verification states and publication boundaries.
 
 ## Known limitations
 
+Each entry names the open task that owns it.
+
 - Ukrainian vocabulary translations remain absent pending `review-ukrainian-terminology`.
   [Display and export](ontology-taxonomy/text.md#skos-and-interfaces) select English source text
   with its actual language and explicit fallback. Concept definitions remain absent until genuine
   prose is supplied; proposal columns remain in provenance.
+- Nothing re-checks the pinned publications for changed bytes; `official-publication-drift-check`
+  in the plan adds that.
+
+## Boundaries
+
+KN intends these. It refuses or reports the case, or the entry states a cost or a fact of the
+environment.
+
 - Each concept has one primary parent. A scheme with several broader concepts per concept needs a
   secondary hierarchy table, which is additive; reopen when a reviewed scheme needs one.
 - Mappings are not restricted to concepts of different schemes. SKOS links schemes with mapping
   properties by convention, not by an integrity condition, and no reviewed mapping joins one
   scheme. Reopen when reviewed content does.
-- Nothing re-checks the pinned publications for changed bytes; `official-publication-drift-check`
-  in the plan adds that.

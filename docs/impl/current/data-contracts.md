@@ -304,7 +304,7 @@ the previous stage available and stops the paired Make invocation before import.
 
 Repacking a ZIP with the same unpacked files preserves its snapshot identity.
 
-## Observed package and limitations
+## Observed package
 
 The supplied package has 12,755 rows, 5,392 claims, 1,590 gaps, 807 source entity IDs, and 618 source
 records across 28 tables. The workbook has 36 sheets, 28 reference tables, 18,230 formulas and seven
@@ -329,11 +329,19 @@ content and runtime semantic policies remain separately planned. Interchange ver
 compiles through `kn.interchange` to JSON Schema only, as described in
 [Data interchange](data-interchange.md).
 
-Known limitations, with what would reopen them:
+## Known limitations
+
+Each entry names the open task that owns it.
 
 - A timestamp cell of a source package and a generated row model drop digits below a microsecond, while
   the JSON Schema of the field refuses them. No registered package dataset has a timestamp column.
-  Reopen it before the first one is registered.
+  The planned task `stored-value-guards` owns this.
+
+## Boundaries
+
+KN intends these. It refuses or reports the case, or the entry states a cost or a fact of the
+environment.
+
 - Registered contracts are package resources under `src/kn/contracts/resources/`, so source
   installations and wheels deploy the same bytes. Reviewed space copies under
   `domains/space/contracts/` stay identical to those packaged bytes. The registry still loads

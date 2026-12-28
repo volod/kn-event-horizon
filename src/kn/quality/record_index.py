@@ -53,7 +53,8 @@ def next_sequence(project_root: Path) -> str:
     return f"{max(map(int, used), default=0) + 1:04d}"
 
 
-def _cells(line: str) -> list[str]:
+def table_cells(line: str) -> list[str]:
+    """Return the cells of a table row, or nothing for another line."""
     return [cell.strip() for cell in _CELL_BORDER.split(line.strip())[1:-1]]
 
 
@@ -66,8 +67,8 @@ def _visible_lines(text: str) -> list[str]:
 def _table_start(lines: list[str]) -> int | None:
     """Return the position of the first row below the header and delimiter of the index table."""
     for position, (header, delimiter) in enumerate(pairwise(lines)):
-        borders = _cells(delimiter)
-        if tuple(_cells(header)) == COLUMNS and len(borders) == len(COLUMNS):
+        borders = table_cells(delimiter)
+        if tuple(table_cells(header)) == COLUMNS and len(borders) == len(COLUMNS):
             return position + 2 if all(map(_DELIMITER.fullmatch, borders)) else None
     return None
 
@@ -76,7 +77,7 @@ def _rows(lines: list[str]) -> Iterator[_Row]:
     """Yield every line with cells, in the index table or outside it."""
     known = definitions("\n".join(lines))
     for number, line in enumerate(lines, 1):
-        cells = _cells(line)
+        cells = table_cells(line)
         if not cells:
             continue
         link = cells[2] if len(cells) == len(COLUMNS) else ""

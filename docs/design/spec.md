@@ -879,16 +879,19 @@ compares every field with the record's previous version:
 Each record has a `last_seen` time. A record that stops appearing keeps its claims. Those claims
 stop being confirmed and age against each field's freshness threshold, and the object is never
 deleted. An older version that arrives after a newer one is stored as history and does not become
-current. A fragment that carries only a weak key, such as a price break with a SKU, resolves
-through its record's existing link or its parent record. Weak keys alone never drive scored
-matching. Each change set records its record version, fetch ID, archive record ID, and code
-digest. The change set decides which claims exist. The [update policy](#update-policy) decides the
-object's current value for each field.
+current. It gives a claim only for a field that no newer version of the record states or empties, so
+the values of an object do not depend on the arrival order. A fragment that carries only a weak key,
+such as a price break with a SKU, resolves through its record's existing link or its parent record.
+Weak keys alone never drive scored matching. Each change set records its record version, fetch ID,
+archive record ID, and code digest. The change set decides which claims exist. The
+[update policy](#update-policy) decides the object's current value for each field.
 
 **Lineage.** `kn lineage <kn-id|qualified-identifier> [--field <field-id>]` returns the identity
-history, the identifiers, every link with its match record, the record versions and change sets,
-the claims, the selected canonical fact, and any outbound exchange receipts. It is the identity
-half of "Why this fact?". An identity command that changes state writes a review decision and
+history, the identifiers, every link with its match record, the record versions and change sets, the
+claims, the selected canonical fact, and any outbound exchange receipts. It is the identity half of
+"Why this fact?". An audience without the rights to a record sees no claim, attribute or feature
+value of it, and withheld rows are counted. The key of the record and its archive ID stay visible to
+every audience as references. An identity command that changes state writes a review decision and
 the identity event that cites it.
 
 Boundary: no merges across entity classes and no matching of people. No golden record overwrites
@@ -1115,7 +1118,10 @@ and changed content never silently inherits an old timestamp.
 
 The [human verification design](human-verification.md) defines coverage of current and future
 data, typed targets, append-only history, reviewer authority, time and null semantics, stale and
-revoked decisions, replay, projections and exchange. Original archives and CSV payloads stay
+revoked decisions, replay, projections and exchange. When a person decides the opposite of an
+earlier decision about the same claim in another review item, KN first shows the earlier decision
+and the effect. The decision is recorded when it names the one that it reverses, and then the latest
+decision wins. Original archives and CSV payloads stay
 unchanged; no existing row is automatically marked human-verified. Legacy verification statuses
 without an attributable exact human review time keep a null timestamp. Initial implementation is
 the metadata and replay foundation; queues and other human workflows build on it later.
@@ -1126,8 +1132,9 @@ Sources declare nothing about their deliveries. KN therefore decides, field by f
 claim changes an object. Each contract field declares an update policy through `kn.updatePolicy`.
 The canonical value is computed over all eligible claims with a total order, so the result never
 depends on arrival order and a rebuild reproduces it. Claims whose values agree within the field's
-tolerance support one candidate value. Candidates are ranked, and repetition never adds rank. Each
-change is explained by one of these outcomes:
+tolerance support one candidate value. Two texts agree when Unicode defines them as canonically
+equivalent and their language tags differ at most in letter case. Candidates are ranked, and
+repetition never adds rank. Each change is explained by one of these outcomes:
 
 | Outcome | When |
 | --- | --- |
@@ -1625,13 +1632,15 @@ loss, governed by the [human verification design](human-verification.md#rebuild-
 class in deterministic order. The manifest holds the contract version, producer instance ID, as-of
 snapshot, watermark, scope and filters, counts and excluded counts, per-file SHA-256, rights
 profile, and generator digest. The scope names every class the export covered, including a class
-with no records. A package is full or a delta since a watermark, is written atomically and
-verified, and is never partial. Validation and import read the same frame: a package whose
-members, hashes, or record counts disagree with its manifest, or that lists an object twice, is
-refused by both. `kn interchange validate` checks a package against its declared version. `kn
-interchange import` treats a package as a source through the
-[ingestion engine](#ingestion-engine) under the same update policies. A package never clears or
-deletes anything by omission.
+with no records. A package is a full export of its scope, is written atomically and verified, and is
+never partial. `kn interchange validate` checks a package against its declared version. It refuses a
+package whose members, hashes, or record counts disagree with its manifest, or that lists an object
+twice.
+
+**Boundary: no exchange between KN instances.** No second instance exists before the first release, so
+KN does not import packages and writes no deltas, and it keeps no code that reads an earlier
+development version. An exchange needs settled rules for identities, issuers, corrections and
+the order of packages before any code. The first release does not include it.
 
 **Contract versioning.** `kn interchange diff` compares compiled contract versions field by field:
 
@@ -1641,10 +1650,9 @@ deletes anything by omission.
 | Additive | New optional field or class; new value in an open enum; rename that keeps the field ID and an alias; deprecation | Minor |
 | Breaking | Removal; type, unit, or meaning change; optional to required; closed enum narrowed | Major (minor while `0.x`) |
 
-CI fails when a version bump is smaller than its classification. A reader accepts its own version
-and a newer minor. It reports the fields and classes that the newer minor added and keeps them in the
-archived package without a claim, so a later reader version can replay them. An older version and a
-newer major are refused with a diagnostic, and the producer exports the package again. KN has no
+CI fails when a version bump is smaller than its classification. Validation accepts its own version
+and a newer minor, and reports the fields and classes that the newer minor added. An older version and
+a newer major are refused with a diagnostic, and the producer exports the package again. KN has no
 upgrade steps and writes only the current version.
 
 **External schema evolution.** Counterpart API schemas are captured and normalized into schema
@@ -1697,14 +1705,11 @@ Evaluation:
 
 - Contract versions compile deterministically. Diff fixtures cover each change class, and CI fails
   on an undersized bump.
-- Two exports of one snapshot are byte-identical. Exporting and then importing into an empty
-  rebuild reproduces objects, KN IDs, values, missing reasons, and provenance references.
-- A full package and its delta give the same current facts whichever is imported first, and a
-  repeated import adds nothing. A package that states different values of one field of a record at
-  one fetch time, or different missing reasons without a value, is refused. A package with a member,
-  hash, or count that disagrees with its manifest is refused by validation and import.
-- Unknown fields and classes of a newer minor are reported and stay in the archived package. An older
-  version and a newer major are refused.
+- Two exports of one snapshot are byte-identical. The records of a package equal the objects, KN IDs,
+  values, missing reasons, and provenance references of the instance, also after a rebuild.
+- A package with a member, hash, or count that disagrees with its manifest is refused by validation.
+- Unknown fields and classes of a newer minor are reported. An older version and a newer major are
+  refused.
 - Restricted-rights fields are absent and counted as excluded in the manifest.
 - Snapshot diff fixtures classify each external change type correctly.
 - Three-way fixtures cover every sync state, and the ledger replays to identical bindings. An
@@ -2451,7 +2456,7 @@ ready required tasks in written order before optional work.
 | 10 | `part-supply-model` | shipped | Every vendor coverage group maps or records an exclusion; part, variant, offer, price, and substitute fixtures pass | [Coverage matrix, supply contract and attribute dictionary](../impl/current/part-supply-model.md) |
 | 11 | `source-management` | shipped | Catalogue import, lifecycle decisions, bounded sampling, enablement validation, error mapping and onboarding fixture checks pass; run status matches fixtures | [Catalogue, crawler validation, onboarding and status](../impl/current/source-management.md) |
 | 12 | `ingestion-engine` | planned | Failure-mode fixtures yield declared statuses without cursor jumps; two rebuilds produce identical canonical tables; a prefetched package gives one snapshot from every location; auth profiles, keyed request templates and HTML pages report each failed key with its code and replay from WARC | [HTTP and curated snapshots, replay and checkpoints](../impl/current/ingestion-engine.md) |
-| 13 | `data-interchange` | shipped | Contract diffs enforce version bumps; packages reproduce and round-trip; three-way sync fixtures pass | [Data interchange](../impl/current/data-interchange.md) |
+| 13 | `data-interchange` | shipped | Contract diffs enforce version bumps; packages reproduce and equal the instance; three-way sync fixtures pass | [Data interchange](../impl/current/data-interchange.md) |
 | 14 | `inventree-exchange` | shipped | The target release imports deterministically; approved plans apply idempotently with read-back; schema drift blocks writes; the upgrade check classifies candidate releases; `vl-itree` passes read and write exchange | [Schema registry, adapter profile, read import, write export and upgrade check](../impl/current/inventree-exchange.md) |
 | 15 | `obsidian-export` | planned | Fixture vault verifies hashes and links, excludes restricted rights and secrets, and reproduces identically | - |
 | 16 | `space-elt` | planned | Permitted live samples load; launch, catalog, count, and tariff semantics are never conflated; visibility geometry never becomes coverage; space weather forecasts keep their issue time; rebuild reproduces the domain | [Space domain model](../impl/current/space-domain.md) |

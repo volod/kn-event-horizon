@@ -210,22 +210,23 @@ from a source the audience `released`, whatever its `rights` say. Book classes a
 so a book's [current export audience](book-sources.md#export-exclusion) decides whether its evidence
 can support a fact.
 
-Claims whose values agree within `valueTolerance` (numbers in one normalized unit, other values
-when equal) support one candidate. Agreement within a tolerance is not transitive, so a claim joins
-a candidate only when it agrees with every claim already in it: two equal-rank claims that differ
-by more than the tolerance always conflict, whichever values and dates lie between them. Numbers in
+Claims whose values agree within `valueTolerance` (numbers in one normalized unit, other values when
+equal) support one candidate. Agreement within a tolerance is not transitive, so a claim joins a
+candidate only when it agrees with every claim already in it: two equal-rank claims that differ by
+more than the tolerance always conflict, whichever values and dates lie between them. Numbers in
 different normalized units, or without one, never agree; at equal rank they conflict, and on a
-`fixed` field they open review. Text agrees only when it is identical, including its language tag.
-Agreement compares the exact difference through `kn.contracts.model.within_tolerance`, which
-rounds each difference toward +infinity in a context that holds the tolerance exactly, so the
-answer is the same at every ambient decimal context and a value exactly at the tolerance agrees.
-A tolerance that no context holds exactly, non-finite or below `1E-999999999999999999`, is refused
-with `ValueError`. Sync echoes use the same comparison for the declared-scale rule: the counterpart
-must have no nonzero digit past the scale, read from its digits, and differ from KN's last write by
-at most half a unit. A half unit outside the decimal exponent range is no echo.
-A candidate ranks by its best claim, so repetition and confirmations add no rank. At equal
-strength a reviewed claim represents its candidate. Object values follow merge redirects before
-they are compared.
+`fixed` field they open review. Two texts agree when they are canonically equivalent in Unicode and
+their language tags differ at most in letter case. Letter case, spaces and compatibility forms of
+the text keep them apart. Agreement compares the exact difference through
+`kn.contracts.model.within_tolerance`, which rounds each difference toward +infinity in a context
+that holds the tolerance exactly, so the answer is the same at every ambient decimal context and a
+value exactly at the tolerance agrees. A tolerance that no context holds exactly, non-finite or
+below `1E-999999999999999999`, is refused with `ValueError`. Sync echoes use the same comparison for
+the declared-scale rule: the counterpart must have no nonzero digit past the scale, read from its
+digits, and differ from KN's last write by at most half a unit. A half unit outside the decimal
+exponent range is no echo. A candidate ranks by its best claim, so repetition and confirmations add
+no rank. At equal strength a reviewed claim represents its candidate. Object values follow merge
+redirects before they are compared.
 
 No selection compares keys. Claims that rank, review and data time leave equal follow the declared
 tie-break of `kn.evidence.ties`: the lowest value (a number within its unit, otherwise the text),
@@ -482,7 +483,7 @@ identity items include scored features and profile versions. Historical settled 
 visible. `--overrides` limits queue items to owner overrides and also returns every current
 canonical fact flagged `owner_override`, including one whose item is already settled. Source dispute
 rates count distinct reviewed claims per source: an explicitly rejected candidate or a nonselected
-candidate in an accepted choice is disputed. Revoked and conflicted heads contribute no current
+candidate in an accepted choice is disputed. Reversed, revoked and conflicted heads contribute no current
 assessment; duplicate events never inflate counts. Rates support manual rank-table review and do
 not change ranks themselves.
 
@@ -497,7 +498,11 @@ side effects through this registered seam.
 `decide` takes an exact item or a verification target, an outcome (`accept`, `reject`, `revoke`, or
 `supersede`), reason, evidence reference, exact performed time and request ID. A fact decision also
 requires `--select`, including when rejecting a candidate. `--predecessor DECISION_ID` is repeatable;
-use it to replace or revoke a decision, or consume all conflicting heads with `supersede`. Subsequent
+use it to replace or revoke a decision, or consume all conflicting heads with `supersede`. A decision
+that reverses an earlier one about the same claim in another item is refused with
+`E_REVIEW_OPPOSED`. The answer shows the earlier decision, its reviewer, time and reason, and the
+effect. Repeat the command with `--override DECISION_ID` to record the reversal; the latest decision
+about the claim then holds (`kn.review.reversal`). Subsequent
 decisions on a target stay in its original domain log. Same-reviewer/request-ID retries preserve
 the original event; cross-domain request-ID reuse fails.
 
@@ -580,46 +585,42 @@ isolation, actual CLI approval and override listing. Run these against `make db-
 
 ## Known limitations
 
+Each entry names the open task that owns it.
+
+- Queue listing scans all stored items, matches and decisions, without pages. The planned task
+  `performance-gate` measures it against a budget.
+- The loader role can still update claim rows. The writer never does, and a repeated insert detects
+  changed content under a stored key. The planned task `database-role-separation` owns this.
+- Fact history uses the current identity resolution for every version. The
+  [lineage lookup](object-identity.md#lineage-lookup) reports stored facts under superseded KN IDs
+  as `fact_subject_superseded`. Until `identity-change-effects`, use
+  `refresh(..., replace_history=True)` to replace those histories from the stored claims after a
+  merge or split.
+- Fact refresh supplies no origin-group decisions, so two outlets with different source IDs
+  corroborate each other although one copied the other. Selection applies `Context.origins` when a
+  caller provides reviewed assignments. The planned task `investigation-evidence-review` stores
+  those decisions.
+- `kn review decide` and `kn review replay` refresh every subject whose field declares a policy. A
+  subject replays only at its own claim and decision times, about 2 ms per subject with 1,000
+  unrelated decisions. The planned task `performance-gate` measures it against a budget.
+
+## Boundaries
+
+KN intends these. It refuses or reports the case, or the entry states a cost or a fact of the
+environment.
+
 - Cross-contract references are checked by the owning engines, not SQL foreign keys.
-- Legacy identity review events without the original observation/profile cannot register complete
-  identity evidence. Resolve a fresh observation before accepting them. Reopen migration support
-  if an operational legacy backlog needs it.
-- Queue listing scans stored items, matches and decisions. Pagination and service authentication
-  remain future operator-service work; revisit this when measured queue size makes the local
-  workflow slow.
-- The loader role can still update claim rows; the writer never does, and a re-insert detects
-  changed content under a stored key.
 - Condition and qualifier objects are canonical JSON; approved condition field IDs arrive with
   domain contracts.
 - The [space](space-domain.md#storage-contract) and
   [supply](part-supply-model.md#selection-policies) contracts declare `kn.updatePolicy` for selected
   fields. A review decision alone cannot supply a missing policy. The CLI refreshes canonical
   histories for fields with a registered policy.
-- Fact history uses current identity resolution for every version. The
-  [lineage lookup](object-identity.md#lineage-lookup) reports stored facts under superseded KN IDs
-  as `fact_subject_superseded`. Use `refresh(..., replace_history=True)` to replace those histories
-  from the stored claims after a merge or split.
-- Fact refresh currently supplies no origin-group decisions. Selection applies `Context.origins`
-  when a caller provides reviewed assignments. Persistence of those decisions in a domain journal
-  belongs to investigation evidence review. Until then, two outlets with different source IDs
-  corroborate unless a caller groups them.
-- A permutation check across 5,040 arrival orders produced the same canonical content but different
-  explanations in `priority` and `latest_observed`. A fact version's outcome, deciding criterion and
-  runner-up describe it when it opened, so they can differ between arrival orders that end in the
-  same canonical value, items and members. A later claim that changes nothing else adds an outcome
-  row instead of a new version, so every current claim has a row on the current version. Read
-  competing values from those rows, without claims superseded by the as-of time. Reopen this if an
-  analyst view needs the strongest competitor stored on the fact itself.
-- Text agreement is exact. The same text in another Unicode normalization form, or with a
-  differently cased language tag, opens a conflict instead of corroborating. Reopen this when a
-  source fixture shows such conflicts in review.
-- A rejection of a claim in one review item outlasts a later acceptance of the same claim in
-  another item until the rejection is revoked or superseded. This keeps a rejected claim out of
-  selection; reopen it if operators report accepted choices that have no effect.
-- `kn review decide` and `kn review replay` refresh every subject whose field declares a policy.
-  A subject replays only at its own claim and decision times, about 2 ms per subject with 1,000
-  unrelated decisions in the audit probe. Reopen this when refresh time is measurable against the
-  operator workflow at the declared volume.
+- The canonical content never depends on the arrival order, but its explanation can. A fact
+  version's outcome, deciding criterion and runner-up describe it when it opened (5,040 orders
+  checked in `priority` and `latest_observed`). A later claim that changes nothing else adds an
+  outcome row instead of a new version, so every current claim has a row on the current version.
+  Read competing values from those rows, without claims superseded by the as-of time.
 
 ## Verification
 

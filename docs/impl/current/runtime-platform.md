@@ -480,33 +480,39 @@ the image reference in `deploy/compose.yaml` together; `make test` checks that t
 
 ## Known limitations
 
+Each entry names the open task that owns it.
+
+- Outbound traffic was measured on one host with a default route. TCP to an outside address times
+  out and external names do not resolve. Whether packets leave the host with their private source
+  address was not measured, only that no reply returns. No firewall rule blocks egress, because
+  Compose cannot set one. The planned task `security-test-suite` owns this.
+- Only the superuser logs in, so every `kn` command, the host tools and the integration tests
+  connect as `postgres`. The role tests act as the KN group roles through `SET ROLE` and as a
+  temporary login, inside rolled-back transactions. The planned task `database-role-separation` owns
+  this.
+- A new PostgreSQL major has no upgrade path that keeps data: the entrypoint refuses the old
+  cluster, and the development phase runs `make db-reset` and a rebuild from the durable inputs.
+  This is on purpose while the database is a reproducible projection of those inputs.
+  `release-migration-mode` owns the upgrade after a release: `pg_upgrade --link`, which the single
+  mount at `/var/lib/postgresql` allows, or a dump and restore.
+- The bootstrap converges what it declares: it re-grants privileges and restores role attributes,
+  schema owners, and schema grants. It does not revoke extra table grants or role memberships added
+  by hand. `make db-verify` reports privilege violations visible to its probes; it does not audit
+  the complete role membership graph. The planned task `database-role-separation` owns this.
+
+## Boundaries
+
+KN intends these. It refuses or reports the case, or the entry states a cost or a fact of the
+environment.
+
 - The host reaches the container address on `loopback` directly, as on any non-internal bridge.
   That path needs the password like the published port. Containers on other Docker networks and
   other hosts on the LAN got no response.
-- Outbound traffic was measured on one host with a default route. TCP to an outside
-  address times out and external names do not resolve. Whether packets leave the host with their
-  private source address was not measured, only that no reply returns. No firewall rule blocks
-  egress, because Compose cannot set one; the
-  [operations hardening](../../design/spec.md#operations-hardening) audit owns outbound network
-  limits.
-- Only the superuser logs in, so host tools and the integration tests connect as `postgres` until
-  the tasks that first connect add login roles. The role tests act as the KN group roles through
-  `SET ROLE` and as a temporary login, inside rolled-back transactions.
-- A new PostgreSQL major has no upgrade path that keeps data: the entrypoint refuses the old
-  cluster, and the development phase runs `make db-reset` and a rebuild from the durable inputs.
-  Kept on purpose, because the database is a reproducible projection of those inputs before
-  [release migration mode](../../design/spec.md#development-and-release-phases). It reopens when a
-  release is approved: then a major upgrade needs `pg_upgrade --link`, which the single mount at
-  `/var/lib/postgresql` allows, or a dump and restore, with its own task.
 - GitHub Actions runs no database test, so a change that breaks the database or the harness passes
   there. Only `make ci-local` or `make test-integration` on a development host catches it, and the
   local-only tests run on one Python version, the one of `.venv`.
 - The image is published for `linux/amd64` only. Another architecture needs a different image,
   recorded in the manifest as a fallback.
-- The bootstrap converges what it declares: it re-grants privileges and restores role
-  attributes, schema owners, and schema grants. It does not revoke extra table grants or role
-  memberships added by hand. `make db-verify` reports privilege violations visible to its probes;
-  it does not audit the complete role membership graph.
 - Adding a schema to the bootstrap reaches an existing volume on the next `make db-up`. Removing
   one needs `make db-reset`.
 - A `serial` test waits until the running tests finish, and the other workers wait while it runs.

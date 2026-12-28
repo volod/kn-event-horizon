@@ -146,6 +146,8 @@ class Request(Frozen):
     reason: Text
     evidence: Text
     predecessors: tuple[Digest, ...] = ()
+    # The opposite decision about the same claim in another item that the reviewer reverses.
+    override: Digest | None = Field(default=None, exclude_if=lambda value: value is None)
 
     @field_validator("predecessors")
     @classmethod

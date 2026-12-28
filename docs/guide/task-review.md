@@ -83,6 +83,8 @@ name the checks and commands that support it.
 - Fix and verify a `minor` finding or link its owning plan task. Apply the
   [discovered work rules](planning-workflow.md#discovered-work) to findings outside the contract as
   well.
+- Sort the findings by [root cause](planning-workflow.md#find-the-root-cause) before fixing or planning
+  them. Several findings with one cause need one settled rule.
 - Investigate each `unverified` report. Record evidence for a false alarm or link the plan task for
   further investigation. A failed reproduction alone is insufficient to reject a report.
 - Run `make ci-task` and the affected acceptance checks again. Send the fixes of `blocker` and `major`

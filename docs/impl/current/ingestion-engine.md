@@ -538,14 +538,31 @@ framework only if a reviewed source needs broader discovery than KN can handle w
 
 ## Known limitations
 
-- The HTTP runner sends one reviewed `GET` endpoint with an optional Bearer token, and it
-  disables cookies. These are planned:
-  - API key and OAuth 2.0 client-credential profiles;
-  - automated login with the owner's account (`form_login` and `session_import`);
-  - per-key request templates;
-  - permitted HTML pages parsed with `parsel`.
-- The HTTP entry point loads one snapshot, paged or not. `updated_since`, `id_range` and `window`
-  cursors and query watches belong to the source-specific tasks that need them.
+Each entry names the open task that owns it.
+
+- The HTTP runner sends one reviewed `GET` endpoint with an optional Bearer token, and it disables
+  cookies. API keys and OAuth 2.0 client credentials (`source-auth-profiles`), login with the
+  owner's account (`source-login-profiles`), requests per key (`keyed-request-templates`) and
+  permitted HTML pages (`html-page-acquisition`) are planned.
+- A record that the matcher sends to identity review blocks the whole batch, and the run offers no
+  review item. The planned task `engine-identity-decisions` owns this.
+- A record whose object was retired blocks its whole batch in the same way, also after the object is
+  restored. A replay of the same archived observation stops with an unhandled `UnlinkedRecord`. The
+  planned task `retired-record-loads` owns this.
+- Refreshing touched facts reads every stored claim when a touched field declares an update policy.
+  The planned task `performance-gate` measures it against a budget.
+- Mapped codes produce concept-valued claims, and the engine trusts the concept ID in the reviewed
+  mapping. A source that needs reviewable entity tags has to resolve the target vocabulary and keep
+  the source locator. The planned task `microelectronics-source-cordis` carries that fixture and its
+  rebuild gate.
+
+## Boundaries
+
+KN intends these. It refuses or reports the case, or the entry states a cost or a fact of the
+environment.
+
+- The HTTP entry point loads one snapshot, paged or not. The source tasks that need `updated_since`,
+  `id_range` or `window` cursors or query watches add them.
 - A claim does not store the SKOS mapping type of the code that produced its concept. The
   reviewed configuration binds it through the capture's configuration digest, and each run
   counts the types it used. Reopen when a consumer needs the type per claim.
@@ -554,13 +571,5 @@ framework only if a reviewed source needs broader discovery than KN can handle w
   unstated and the run ends `partial`. Reopen when a consumer reads relation assertions.
 - Identifiers below `authoritative` are refused, because the identity registry matches only
   authoritative keys. Map them as `identity_attributes`.
-- A record that the matcher sends to identity review blocks the whole batch, and the run offers no
-  review item. The planned task `engine-identity-decisions` owns this.
-- Refreshing touched facts reads every stored claim when a touched field declares an update
-  policy. Reopen when a load of a policy field exceeds its run budget.
 - A duplicate record key across pages stops the batch, even when offset pagination shifted under
   concurrent source changes.
-- Mapped codes produce concept-valued claims. The engine trusts the concept ID in the reviewed
-  mapping. A source that needs reviewable entity tags must resolve the target vocabulary and
-  preserve the source locator. The [CORDIS source task](../plan.md#microelectronics-source-cordis)
-  carries that fixture and rebuild gate.

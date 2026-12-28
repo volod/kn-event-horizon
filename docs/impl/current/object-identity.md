@@ -566,49 +566,59 @@ planted phase fails, and that a fixed amount of extra work per event passes. See
 
 ## Known limitations
 
+Each entry names the open task that owns it.
+
+- A new `Journal` instance or a write by another instance requires full file validation. It takes
+  about 1.4 s at 5,000 objects and 13 s at 50,000, once in each command that writes identity. The
+  first scored request for each field and normalizer builds its blocking index, and broad blocking
+  keys and long attribute histories can still produce expensive candidate sets. The planned task
+  `performance-gate` measures this against a budget.
+- An object minted without a source link, such as a reclassification successor, sends its
+  re-delivered anchor record to review after a merge instead of following the redirect. The planned
+  task `retired-record-loads` owns this.
+- Legal-name normalization removes only common trailing legal forms such as `Ltd`, `Inc` and `GmbH`.
+  A leading form, such as the Ukrainian abbreviation for a limited liability company, stays in the
+  name. Names never discriminate, so this affects only review recall. The planned task
+  `manufacturer-name-resolution` owns this.
+- A late version stays history even for fields that newer partial versions never stated, so those
+  values never reach the object. Its hashes and raw record remain. The planned task
+  `late-version-claims` owns this.
+- Lineage shows only current fact versions, and it finds matches by a scan of the whole journal. The
+  planned task `performance-gate` measures the lookup against a budget.
+- A reviewed merge, split, reclassification, retirement or restoration does not refresh the canonical
+  facts. Run a rebuild after it. The planned task `identity-change-effects` owns this.
+- Resolution is sequential. Of two similar records without a shared key, the first mints and the
+  second opens review, so arrival order decides which one waits. A record in review registers no
+  identifiers or attributes, and a later record with the same unregistered key can mint a duplicate.
+  The planned task `engine-identity-decisions` owns this. Accepted matches register them through the
+  [review queue](evidence-model.md#operator-review-queue).
+- An alias that names a retired object is ignored, and the record resolves as if it carried no
+  alias. The planned task `retired-record-loads` owns this.
+- A fragment version without `parent_link_id` supplies no durable parent relationship. After a split
+  with several successors, fact refresh leaves its claims unattributed. Lineage reports
+  `claim_successor_missing` to an unrestricted audience when no direct link places the claim or when
+  a recorded parent link and any replacement link fail to identify a successor. The planned task
+  `identity-change-effects` owns this.
+
+## Boundaries
+
+KN intends these. It refuses or reports the case, or the entry states a cost or a fact of the
+environment.
+
 - The test proxy for a large mapping compares entries in its own insertion order. A plain dictionary
   on the left may use another order and stop earlier. The warm submit uses keyed lookups. Revisit
   this limitation if a write compares whole mappings or the counter flags a mapping comparison.
-- A new `Journal` instance or a write by another instance requires full file validation. It takes
-  about 1.4 s at 5,000 objects and 13 s at 50,000, once in each command that writes identity.
-  Reopen this when an operator command or a scheduled import at registry scale is too slow. The
-  first scored request for each field and normalizer builds its blocking index. Broad blocking
-  keys and long attribute histories can still produce expensive candidate sets. Reviewed history
-  still validates and checks its decision projection when a write runs.
-- An object minted without a source link, such as a reclassification successor, sends its
-  re-delivered anchor record to review after a merge instead of following the redirect. Reopen
-  this when an adapter mints objects without links.
-- Legal-name normalization removes only common trailing legal forms such as `Ltd`, `Inc` and
-  `GmbH`. A leading form, such as the Ukrainian abbreviation for a limited liability company,
-  stays in the name. Names never discriminate, so this affects only review recall. Reopen this
-  when an organization calibration report shows missed held-out pairs that differ only by legal
-  form.
 - [Development rebuild](ingestion-engine.md#rebuild-from-raw) reconstructs claims and confirmations
   from archived deliveries and journaled change sets. A repeated capture uses the link owner at
   its original journal position, even after a merge or relink. Keep withdrawal receipts with the
   journal so retained deliveries can still refer to claims whose payloads were removed.
-- A late version stays history even for fields that newer partial versions never stated. Its
-  hashes and raw record remain, and replay in version order would claim them.
 - Ordering by source version requires numeric versions. A source with an opaque version string
   orders by its updated time or by fetch time.
-- Lineage shows only current fact versions, and matches are found by a scan of the whole journal.
-  Reopen this when an analyst view needs fact history or lookups slow at registry scale.
-- Identity rows, record versions and archive record IDs carry no rights statement; a restricted
-  lineage audience still sees record keys and archive IDs, but no attribute or feature values.
+- Record keys and archive record IDs are references that every lineage audience sees, as the
+  [specification](../../design/spec.md#object-identity) states. A restricted audience sees no
+  attribute, claim or feature value.
 - The matcher never merges by itself. A shared authoritative identifier on two records goes to
-  review. A trusted adapter or review workflow appends the merge.
-- Resolution is sequential. Of two similar records without a shared key, the first mints and the
-  second opens review, so arrival order decides which one waits. A record in review registers no
-  identifiers or attributes, and a later record with the same unregistered key can mint. Accepted
-  matches register them through the [review queue](evidence-model.md#operator-review-queue).
-  Reopen this if reviewed duplicates grow
-  with source count.
-- An alias that names a retired object is ignored, and the record resolves as if it carried no
-  alias. Reopen this when a counterpart import returns retired KN IDs.
-- A fragment version without `parent_link_id` supplies no durable parent relationship.
-  After a split with several successors, fact refresh leaves its claims unattributed. Lineage
-  reports `claim_successor_missing` to an unrestricted audience when no direct link places the
-  claim or when a recorded parent link and any replacement link fail to identify a successor.
+  review, and a person's decision or a trusted adapter appends the merge.
 - No class profile is calibrated. The authorized archives currently hold no identifier-bearing
   records, so scored matches stay in review. Reopen calibration when an enabled source supplies
   at least 200 held-out positive pairs for a class whose records keep scorable attributes after

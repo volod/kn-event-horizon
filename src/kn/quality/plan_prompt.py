@@ -8,9 +8,14 @@ adds one template.
 from kn.quality.plan_model import AGENT_LANE, HUMAN_LANE
 
 FINDING_RULE = (
+    "Keep the planned work to the scope boundary of the task. "
     "Record every bug, issue or corner case under Discovered work with evidence as you find it. "
-    "Before closing, fix it in scope and verify the fix, or create or update a plan task with "
-    "an acceptance check. Report each fix or linked task ID."
+    "Before closing, fix it and verify the fix when it is in scope or small, or create or update a "
+    "plan task with an acceptance check. Collect related findings by root cause in one bugfix task of "
+    "at most medium size. Remove or refuse behavior that nothing uses. Leave no finding only "
+    "documented or for a person to remember. "
+    "When a decision is mine to make, ask me at once with the options, your recommendation and the "
+    "option to create a human task. Report each fix or linked task ID."
 )
 
 AGENT_PROMPT = (

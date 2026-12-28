@@ -26,6 +26,7 @@ from kn.books.verification import (
     reviewed_vocabulary,
     verify_book,
 )
+from kn.engine.packages.files import PackageError
 from kn.evidence.model import Evidence
 from kn.keys.recipe import STAGED_FETCH
 from kn.keys.registry import derive
@@ -92,7 +93,22 @@ def evidence_rows(evidence: tuple[Evidence, ...]) -> list[dict[str, Any]]:
 
 def _unchanged(destination: Path, package: BookPackage) -> dict[str, Any]:
     _LOG.info("book package %s is unchanged", package.identity)
-    return {**json.loads((destination / IMPORT_FILE).read_bytes()), "status": "not_modified"}
+    return {
+        **_stored(destination / IMPORT_FILE, destination.name, package),
+        "status": "not_modified",
+    }
+
+
+def _stored(path: Path, key: str, package: BookPackage) -> dict[str, Any]:
+    """The result that KN stored for this import. A changed file is refused, never reported."""
+    try:
+        stored = json.loads(path.read_bytes())
+    except ValueError:
+        stored = None
+    expected = {"import_key": key, "snapshot_identity": package.identity}
+    if not isinstance(stored, dict) or not expected.items() <= stored.items():
+        raise PackageError("stored_result", str(path))
+    return stored
 
 
 def _without_evidence(book: VerifiedBook) -> list[str]:

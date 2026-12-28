@@ -282,45 +282,56 @@ than vocabulary concepts. The 59 domain rows become contracts in `microelectroni
 
 ## Known limitations
 
+Each entry names the open task that owns it.
+
 - Supply rows name no predecessor. A curated correction with the same observed time as the row it
-  corrects is therefore a `conflict` until a later reading. No producer writes supply rows yet.
-- The STMicroelectronics and Infineon channels are blocked. `www.st.com` does not answer the
-  agent's fetcher, although it opens in the owner's browser. The Infineon part page renders its
-  product body by script, and its terms URLs return HTTP 404. NXP's ordering and parametric
-  tables are also script-rendered. The
-  [supply crawler tasks](../plan.md#provide-supply-source-access) plan an owner-assisted capture
-  for these pages. Until a crawler is accepted, their parts enter through curated datasheet
-  observations.
+  corrects is therefore a `conflict` until a later reading. The planned task `supply-row-writer`
+  owns this.
+- The STMicroelectronics and Infineon channels are blocked. `www.st.com` does not answer the agent's
+  fetcher, although it opens in the owner's browser. The Infineon part page renders its product body
+  by script, and its terms URLs return HTTP 404. NXP's ordering and parametric tables are also
+  script-rendered. `provide-supply-source-access`, `supply-crawler-st`, `supply-crawler-infineon`
+  and `supply-crawler-nxp` plan an owner-assisted capture for these pages. Until then, their parts
+  enter through curated datasheet observations.
 - The Nexar type list is published only through GraphQL introspection on the data endpoint. The
   matrix covers the fields shown in Nexar's documentation examples. Document, image, CAD, and full
-  description types are unclassified until the schema is read during onboarding.
+  description types stay unclassified until `supply-crawler-nexar` reads the schema.
 - The Mouser field list comes from the V2 swagger. Several fields (`RTM`, `IPCCode`,
-  `AttributeCost`, `ActualMfrName`) are undocumented and stay raw-only until a sample shows their
-  meaning.
-- No loader writes supply rows yet, and no engine projects canonical facts into the object
-  tables. The typed rows, writer and fixtures define their shape for the first writers.
-- Parameter units resolve in the KN unit registry but are not checked against InvenTree's pint
-  registry; the InvenTree adapter profile maps them.
+  `AttributeCost`, `ActualMfrName`) are undocumented and stay raw-only until the sample of
+  `supply-crawler-mouser` shows their meaning.
+- No loader writes supply rows yet, and no engine projects canonical facts into the object tables.
+  The typed rows, writer and fixtures define their shape for the first writers. The planned task
+  `supply-row-writer` owns this.
 - Condition values are tokens or quantities with a registry unit. Condition names are closed per
-  parameter, but no catalogue types each condition name's value kind across parameters.
-- Logarithmic levels, noise densities and counts compare only within their own symbol; the
-  registry has no exact factor between them.
-- The partial-date check in PostgreSQL validates the shape only; the typed rows accept the same
-  shape.
-- MPN punctuation and inner spaces are significant, and no normalizer strips a vendor's ordering
-  suffix. A channel that rewrites `LM358-DR` as `LM358DR`, or reports only the full orderable MPN,
-  mints a separate part until a reviewer merges it or the source mapping states the base MPN and
-  the suffix. Folding punctuation could merge distinct parts. A channel sample that rewrites MPN
-  punctuation reopens this.
+  parameter, but no catalogue types each condition name's value kind across parameters. The planned
+  task `supply-row-writer` owns this.
+- The partial-date check in PostgreSQL validates the shape only. The typed rows and claims also
+  refuse a date that the calendar does not have, such as `2026-02-31`. The planned task
+  `stored-value-guards` owns this.
 - The `legal-name-v1` normalizer keeps `n v` and `nv` as different tokens. With
   `STMicroelectronics N.V.` already registered, `STMICROELECTRONICS NV` mints a second organization.
   Aliases and brands are also absent from the blocking keys. Each duplicate manufacturer can
   duplicate all its parts. [`manufacturer-name-resolution`](../plan.md#manufacturer-name-resolution)
   fixes this before the first supply crawler.
-- Only the typed rows restrict the assertion types of declarations. PostgreSQL accepts any
-  assertion type in `trade_declarations`, `compliance_declarations`, `lifecycle_declarations` and
-  `organization_control`, because `kn.supply.store.write` is the only writer. A second writer
-  reopens this.
+- Only the typed rows restrict the assertion types of declarations. PostgreSQL accepts any assertion
+  type in `trade_declarations`, `compliance_declarations`, `lifecycle_declarations` and
+  `organization_control`. `kn.supply.store.write` is the only writer. The planned task
+  `stored-value-guards` owns this.
+
+## Boundaries
+
+KN intends these. It refuses or reports the case, or the entry states a cost or a fact of the
+environment.
+
+- Parameter units resolve in the KN unit registry but are not checked against InvenTree's pint
+  registry; the InvenTree adapter profile maps them.
+- Logarithmic levels, noise densities and counts compare only within their own symbol; the
+  registry has no exact factor between them.
+- MPN punctuation and inner spaces are significant, and no normalizer strips a vendor's ordering
+  suffix. A channel that rewrites `LM358-DR` as `LM358DR`, or reports only the full orderable MPN,
+  mints a separate part until a reviewer merges it or the source mapping states the base MPN and
+  the suffix. Folding punctuation could merge distinct parts. A channel sample that rewrites MPN
+  punctuation reopens this.
 
 ## Verification
 

@@ -11,9 +11,11 @@ The [exchange ledger](#exchange-ledger) keys bindings by counterpart and resourc
 one subject and parameter templates can have separate bindings. Write intents retain the counterpart
 scale.
 
-Check the [import limits](#known-limits) before moving data between instances. A part of another
-producer that matches a local one needs a [decision](#decide-a-refused-match) before its package
-imports. A refused import leaves the archive unchanged, and adds only its questions to the journal.
+Exchange between KN instances is out of scope before the first release, and the package import
+leaves KN with the planned task `instance-exchange-removal`. Its [limits](#known-limits) can damage
+identities. A part of another producer that matches a local one needs a
+[decision](#decide-a-refused-match) before its package imports. A refused import leaves the archive
+unchanged, and adds only its questions to the journal.
 
 `kn contract compile` and the storage registry do not include this contract. The storage profile
 requires `physicalType: table`, so `kn.contracts.loader.load_contract` refuses the interchange
@@ -449,7 +451,7 @@ kn interchange import package.zip
   a wrong rejection, and `kn identity split` after a wrong acceptance.
 - An import without a database refuses the package and offers nothing.
 - A match with an object that only the package would create is not offered. The hint then ends at
-  `needs review` (`package-new-object-decisions`).
+  `needs review`. See the [known limits](#known-limits).
 
 `tests/integration/test_package_reviews.py` covers these rules and the commands.
 
@@ -903,6 +905,50 @@ uv run pytest tests/integration/test_exchange_sync.py
 
 ## Known limits
 
+Each entry names the open task that owns it.
+
+- KN reads and writes version `0.1.0`, and the package import also accepts newer minors. It leaves
+  with `instance-exchange-removal`. An older package has no upgrade path, and its producer exports
+  it again.
+- The package import creates no claim for an emptied observation whose value the instance never had,
+  so its next export does not state the emptied reading. The import leaves with
+  `instance-exchange-removal`.
+- Records that state one substitute are one relation, and each field keeps its latest statement. A
+  relation can therefore show the kind of one source beside the declarer of another. The planned
+  task `natural-key-export` owns this.
+- A delta that names an object which neither it nor this instance has is refused. Import the full
+  package first. Deltas leave with `instance-exchange-removal`.
+- The facts of a merged object stay with it until a rebuild, and before that the next load that states
+  a field of both objects fails. The planned task `identity-change-effects` owns this.
+- Public identifiers compare as exact text. An LEI in lower case, or under the namespace
+  `organization.lei`, is another identifier. The planned task `public-identifier-spellings` owns this.
+- `kn interchange export` fails after an InvenTree import, because the natural keys use namespaces that
+  the contract refuses. The planned task `natural-key-export` owns this.
+- The package import and `export --since` are outside the
+  [specification](../../design/spec.md#data-interchange) and leave KN with the planned task
+  `instance-exchange-removal`. Do not use them for data that matters:
+  - An instance refuses its own export after a reviewed merge without a shared identifier, after a
+    split, and when the merged objects differ in a discriminating attribute.
+  - A rebuild loads a record that the import left out because its object was retired, when the object
+    was restored since then. A live import of such a record is refused without a review item.
+  - An import under a wrong local producer cannot be corrected.
+  - A match with an object that only the package has cannot be decided, and the package is refused.
+  - A private identifier gets the exporting instance as its issuer. An object that arrives through two
+    instances can become two, and one private value of two issuers can join an object into a merge.
+  - A delta leaves out an object, a merge or a value that arrived after the last export with an
+    earlier time.
+- A field stated only by an earlier package that arrives after a later one stays engine history,
+  like every [late version](object-identity.md#known-limitations). The planned task
+  `late-version-claims` owns this.
+- Evidence of a package import is secondary. A field that requires primary evidence stays a claim,
+  and a high-impact field, other than an accumulate field, stays unresolved with reason
+  `review_pending`. The import leaves with `instance-exchange-removal`.
+
+## Boundaries
+
+KN intends these. It refuses or reports the case, or the entry states a cost or a fact of the
+environment.
+
 - The catalog exposes every matrix field at the same ID, with `compatibility` `stable` and no
   aliases. `storage_field_id` equals `field_id` so a later rename can keep the interchange ID.
   A new matrix field is not on the wire until the snapshot records it. A storage type, enum,
@@ -911,8 +957,6 @@ uv run pytest tests/integration/test_exchange_sync.py
   references. Both limits are the version `0.1.0` subject rules.
 - Foreign verification does not create local acceptance.
 - The contract is not a message bus, and no deletion is propagated.
-- KN reads and writes version `0.1.0` only, apart from the newer minors that import accepts. An older
-  package has no upgrade path, and its producer exports it again.
 - Two observations that share a subject, a class and a condition set are one record. A second
   statement of the same field keeps the later fetch, and two values of one fetch time are a
   conflict. Readings that must stay apart need different
@@ -920,56 +964,13 @@ uv run pytest tests/integration/test_exchange_sync.py
   set, and the original keys are not on the wire (finding DIA-14, resolved by reading claims).
   Identity attributes stay on an object when field values are withheld, because the object record
   requires its blocking key.
-- An emptied observation has nothing to clear in an instance without its value. The import creates no
-  claim, so the next export of that instance does not state the emptied reading. The engine records
-  `source_empty` only after a value.
-- Records that state one substitute are one relation, and each field keeps its latest statement.
-  When one source changes the kind after another declared the same target, the relation can show the
-  kind of the first beside the declarer of the second. The contract identifies a relation by its
-  source, target and conditions. Reopen when a current source states substitutes.
-- A delta whose field or identity attribute names an object that neither it nor this instance has is
-  refused. Import the full package first.
-- The facts of a merged object stay with it until a rebuild, and before that the next package that states
-  a field of both objects fails. The planned task `merged-object-facts` owns this.
-- A delta selects by the times that the sources state. It leaves out an object, a merge or a value that
-  arrived after the last export with an earlier time. Use a full export then. The planned task
-  `delta-late-changes` owns this.
-- An instance refuses its own export after a reviewed merge without a shared identifier, after a split,
-  and when the merged objects differ in a discriminating attribute. The planned task
-  `own-export-after-review` owns this.
-- A rebuild loads a package record that its import left out because the object was retired, when the
-  object was restored since then. A live import of such a record is refused without a review item. The
-  planned task `restored-object-replay` owns this.
-- An import under a wrong local producer cannot be corrected: a repeated import of the file and every
-  rebuild repeat the first reading. The planned task `import-producer-correction` owns this.
-- A match with an object that only the package has cannot be decided: two parts of one package that
-  match each other, a known part with a manufacturer that is new in the package, or a new own object
-  with an identifier that another object holds. The package is refused. The planned task
-  `package-new-object-decisions` owns this.
-- A private identifier gets the exporting instance as its issuer. An object that arrives once from
-  its producer and once through another instance can therefore become two objects. One private value
-  of two issuers cannot prove two merges, and a delta that arrives before an older export can join
-  an object of another issuer into a merge. The planned task `identifier-issuer-exchange` owns this.
-- Public identifiers compare as exact text. An LEI in lower case, or under the namespace
-  `organization.lei`, is another identifier. The planned task `public-identifier-spellings` owns this.
-- An instance with an InvenTree import cannot export its objects, because their natural keys use
-  namespaces that the contract refuses. The planned task `natural-key-export` owns this.
 - Schema diffs read fixture snapshots. The registered ledger stores authored sync state. Version
   agreement is a replay rule, and PostgreSQL keeps the authored columns.
-- A field stated by an earlier package that arrives after a later one stays engine history, as the
-  [object identity](object-identity.md#known-limitations) limit for late versions describes. The
-  current facts agree with an in-order import, and a rebuild replays packages in import order.
-  Reopen when the engine claims late versions (finding DIA-08).
 - `kn interchange diff` classifies a field newly allowed on another class as breaking, because a
   reader at the older version refuses that field on that class. Reopen when readers keep a known
   field on a new class as extension data (finding DIA-15).
-- Import evidence is secondary. A field that requires primary evidence stays a claim and is not
-  a canonical fact. A high-impact field, other than an accumulate field, stays unresolved with
-  reason `review_pending` until primary evidence or a review decision.
-- A counterpart claim from `Session.observe` is a journal event. Package import and the
-  [InvenTree read import](inventree-exchange.md#read-import) write `evidence.claims`; the import
-  appends bindings, owners and conflicts to the journal and reads its receipts to find echoes.
-- The session calls a `Counterpart` with `write` and `read`. A writing counterpart adapter
-  remains later work.
+- A counterpart claim from `Session.observe` is a journal event. The
+  [InvenTree read import](inventree-exchange.md#read-import) writes `evidence.claims`. It appends
+  bindings, owners and conflicts to the journal and reads its receipts to find echoes.
 - The SQL `interchange` tables are a projection that a rebuild writes. An import or a write
   between rebuilds is in the journal only.

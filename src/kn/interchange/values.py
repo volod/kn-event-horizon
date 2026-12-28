@@ -1,14 +1,14 @@
 """Typed field values, provenance instants and verification stamps."""
 
 import re
-from datetime import date, datetime
+from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from kn.contracts.diagnostics import ContractError, Location
 from kn.contracts.field_exports import DATE_PATTERN, TIMESTAMP_PATTERN
 from kn.contracts.model import canonical
-from kn.contracts.sqlalchemy import INTEGER_MAX, INTEGER_MIN, PARTIAL_DATE
+from kn.contracts.sqlalchemy import INTEGER_MAX, INTEGER_MIN
 from kn.evidence.model import _redacted
 from kn.evidence.records import NUMBER_INTEGER_DIGITS, NUMBER_SCALE, exact
 from kn.identity.model import uuid7
@@ -18,8 +18,8 @@ from kn.interchange.model import FieldSpec
 from kn.keys.forms import KN_ID_PATTERN, KeyFormError
 from kn.keys.registry import DIGEST_TEXT, in_key_range
 from kn.keys.typed import CLAIM_FORM
+from kn.partial_dates import is_partial_date
 
-_PARTIAL = re.compile(PARTIAL_DATE)
 _COMPLETE = re.compile(DATE_PATTERN)
 _INSTANT = re.compile(TIMESTAMP_PATTERN)
 _KN_ID = re.compile(KN_ID_PATTERN)
@@ -181,8 +181,8 @@ def _boolean(value: object, spec: FieldSpec, path: Location) -> list[ContractErr
 
 
 def _date(value: object, spec: FieldSpec, path: Location) -> list[ContractError]:
-    pattern = _PARTIAL if spec.partial_date else _COMPLETE
-    if isinstance(value, str) and pattern.fullmatch(value) and _calendar(value, spec.partial_date):
+    complete = spec.partial_date or (isinstance(value, str) and _COMPLETE.fullmatch(value))
+    if isinstance(value, str) and complete and is_partial_date(value):
         return []
     return [problem(path, "value", "use a partial ISO date")]
 
@@ -220,23 +220,6 @@ def _condition(key: object, value: object) -> bool:
     if type(value) is float:
         return value == value and value not in {float("inf"), float("-inf")}
     return type(value) is bool or value is None
-
-
-def _calendar(value: str, partial: bool) -> bool:
-    del partial
-    parts = [int(part) for part in value.split("-")]
-    year = parts[0]
-    month = parts[1] if len(parts) > 1 else 1
-    day = parts[2] if len(parts) > 2 else 1
-    if year < 1 or not 1 <= month <= 12:
-        return False
-    if len(parts) < 3:
-        return True
-    try:
-        date(year, month, day)
-    except ValueError:
-        return False
-    return True
 
 
 _CHECKERS = {

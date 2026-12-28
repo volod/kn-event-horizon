@@ -251,6 +251,10 @@
                   "role": "event_identity"
                 },
                 {
+                  "path": "/override",
+                  "role": "hash_link"
+                },
+                {
                   "path": "/predecessors/*",
                   "role": "hash_link"
                 },

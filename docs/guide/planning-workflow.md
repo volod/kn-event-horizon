@@ -17,6 +17,10 @@ The documentation lifecycle keeps product intent, future work, and available beh
   capability and plan its work before editing production code. Amend the owning section when
   changing an existing product promise.
 
+Change the workflow rules, session prompts and plan tools only in a change of their own. Its record
+states the reason, the evidence and how to check the effect. A product task does not change them,
+and a finding about them becomes a task or a question to the owner.
+
 Follow [Discovered work](#discovered-work) for findings during planned work, direct requests and reviews.
 
 ## Task lanes
@@ -86,6 +90,7 @@ Describe the unresolved operator problem in present or future tense.
 - Serves: `capability-id` -- [Specification section](../design/spec.md#section)
 - Agent status: CLEAR
 - Execution stage: DELIVERY
+- Discovered in: [Record 0001](records/0001-example.md), D-1
 - Dependencies: none.
 - User-visible outcome: State what becomes possible or trustworthy.
 - Scope boundary: State what is in scope and explicitly out of scope.
@@ -95,7 +100,8 @@ Describe the unresolved operator problem in present or future tense.
 - Documentation target: [Current-state area](../impl/current.md#areas).
 ```
 
-The plan integrity gate requires the fields above. `Lane` and the prerequisite fields apply as
+The plan integrity gate requires the fields above except `Discovered in`, which only a task from
+[discovered work](#discovered-work) has. `Lane` and the prerequisite fields apply as
 described in [Prerequisites and scheduling](#prerequisites-and-scheduling). Human tasks use a
 human-lane status. Optional agent work follows all required agent work. Optional human work
 follows required human work for the same capability.
@@ -167,9 +173,9 @@ uncertainties, supported limits and conditions for re-evaluation.
 
 Apply the [discovered work rules](#discovered-work) during implementation and audit. Give each
 finding a severity, affected consumer and owner. Insert prerequisite fixes before the audit and add
-their IDs to its `Requires`. A blocker keeps the audit open. For nonblocking follow-ups, gate
-affected consumers where necessary and document the residual risk. A clean audit records commands,
-results and the boundaries actually checked.
+their IDs to its `Requires`. A blocker keeps the audit open. Fix or plan nonblocking findings under
+the same rules, and gate affected consumers where necessary. A clean audit records commands, results
+and the boundaries actually checked.
 
 The audit requires `make ci-release` on the audited inputs. It reuses a recorded group pass for
 identical inputs. Task checks are focused, so a failure can come from any change since the last
@@ -243,6 +249,11 @@ coding, and ask the owner when it changes a product promise. Write these tests f
 each one fails for the expected reason. A case that the current code already handles keeps its test.
 Add cases found during implementation to the list.
 
+List cases of the behavior that this task promises, on the paths that it changes. A case outside the
+scope boundary is a [finding](#discovered-work) to fix when small or to plan, not a reason to widen the
+task. Before the
+first release a file, journal or package in an earlier development format is no failure case.
+
 No reviewer repeats this work for a single task. The [group review](task-review.md) checks the same areas
 for the whole group.
 
@@ -251,21 +262,89 @@ for the whole group.
 Record each bug, issue or problematic corner case under **Discovered work** in the task record as
 soon as you find it. Give it a stable ID. Capture the affected capability and code path, the input
 or steps that trigger it, expected and observed behavior, evidence and impact. For direct work
-without a record, put this context in the owning plan task or the report of the verified fix. Stay
-within the requested scope.
+without a record, put this context in the owning plan task or the report of the verified fix. Do not
+search outside the requested scope for more, but resolve everything that you meet.
 
 Before closing, give every finding one of two outcomes.
 
-- **Fixed and verified.** Fix in-scope issues in the current task. For a bug, start with a failing
-  regression test. Record the change and the check that now passes.
+- **Fixed and verified.** Fix in-scope issues and small ones outside the scope in the current task. For
+  a bug, start with a failing regression test. Record the change and the check that now passes.
 - **Tracked in the forward plan.** For every unresolved finding, create a task in the
-  [forward plan](../impl/plan.md) or update the open task that already owns it. Preserve the
+  [forward plan](../impl/plan.md) or update the open task that already owns it. First
+  [find the root cause](#find-the-root-cause). Preserve the
   evidence and add a concrete acceptance check for each finding. Split independent fixes when they
-  need different owners or gates. Link the task ID from the finding and cite the record and finding
-  ID in the task's `Dependencies` when available.
+  need different owners or gates. Link the task ID from the finding. Cite the record and the
+  finding IDs in the `Discovered in` field of a new task, which `make plan-status` counts.
 
 Report each finding with its verification result or the new or updated task ID. A follow-up cannot
 satisfy a failing acceptance gate. Keep the affected task open until its gates pass.
+
+### Fix it now or plan it
+
+Documentation alone never resolves a finding, because nobody is expected to read it and act. Every
+finding ends in a fix or in an open task that an agent can take:
+
+- **Small: fix it in the current task, also outside its scope boundary.** The cause is known, the
+  fix and its regression test stay in one place, and it changes no product promise, contract, stored
+  format or migration. Record it like any other finding. If the fix grows beyond that, take it back
+  and plan it.
+- **Larger: put it into a bugfix task of at most medium size.** One session can finish a medium task
+  and one review can cover it. Collect related findings of one capability or one cause in one task,
+  and add to the open bugfix task of that capability while it stays medium. Start another one, or
+  [split the task](#split-wide-tasks), when it does not. Do not open a task for each small finding.
+- **Needs a person: [ask at once](#ask-for-a-decision).** A remark in a report, a record or a page is
+  not a question.
+
+A [current-state page](../impl/current.md) lists a defect under `Known limitations`, with the ID of
+its open task. Everything else goes under `Boundaries`: a case that the specification excludes and
+the product refuses or reports, or a cost or a fact of the environment that a reader has to know. A
+result that is wrong, lost or silent is never a boundary. `make lint-spec-plan` refuses a limitation
+without an open task.
+
+### Ask for a decision
+
+When work needs a decision that only a person can make, ask the operator as soon as it comes up, while
+the context is fresh. Do not collect decisions for the final report. First settle what the request, the
+specification, the code or a sensible default already answers.
+
+- Ask with the question tool of the agent, or in a message that ends with the question. State the
+  finding, its effect and the exact choice in a few sentences that stand on their own.
+- Offer the possible answers with their consequences, the recommended one first. Always add the option
+  **Create a human task**, so that the operator can decide later.
+- After an answer, continue with it in the current task, and record the decision and its reason.
+- An answer can rest on a mistake or on missing context. When significant evidence speaks against it
+  and its reason does not cover that evidence, ask once more: give the details and explain how the
+  decision affects the product. The answer to that question is final. The latest decision wins, also
+  over the specification, which changes with it.
+- When the operator chooses the human task, gives no answer or is not there, as in a run without a
+  terminal, plan a `Lane: HUMAN` task. It holds the question, the evidence, the options, the
+  recommendation and what follows from each answer. Link it from the finding, name it under the
+  prerequisites of the work that waits for it, and continue with everything that does not.
+
+Approval of an external or irreversible action always needs an answer. No default and no human task
+replaces it.
+
+### Find the root cause
+
+A finding shows a symptom. Before you plan a task for it, answer these questions in order:
+
+1. **Does anything use the behavior?** Read the specification section, and find the callers and the
+   work that needs the result before the first release. If nothing does, plan one task that removes
+   the behavior or refuses its input with a clear error, and lists every finding that this resolves.
+   Do not add a case for each unusual input. Removing a promise changes the product, so
+   [ask first](#ask-for-a-decision) unless the owner already decided it, and amend the specification.
+2. **Does an open task or an earlier finding have the same cause?** Then one task settles the rule for
+   all of them. Update the open task. Do not add a second one for another symptom.
+3. **Does the finding come from a fix of an earlier finding, or does `make plan-status` name the
+   capability for a design review?** Then the design is not settled, and one more fix will find one
+   more case. Plan a task that lists every state and event of the rule with the promised result,
+   writes the list into the specification and tests all of it. If the open tasks turn out to have
+   separate causes, say so in the record and continue with them.
+
+A task that covers several findings keeps the evidence and an acceptance check for each. This rule
+decides what the task is. It never decides that a defect stays: every finding is still fixed or
+planned. A promised case gives the right result, and an input outside the promise is refused with a
+clear error and changes nothing.
 
 ### Task threshold
 
@@ -281,22 +360,25 @@ correct.
 If a well-supported negative result is acceptable, use `Research: yes` and follow
 [Closed research](#closed-research). For a new product promise, follow
 [Choose the work contract](#choose-the-work-contract). A feature idea alone is not a defect. If an
-issue needs a human decision, track that decision in the plan and keep the issue linked until
+issue needs a human decision, [ask for it](#ask-for-a-decision) and keep the issue linked until
 resolved.
 
 ### Place a new task
 
 The audit of a group waits for every task in it, and later groups wait for the audit. Therefore:
 
-- Use the open group whose outcome the defect breaks. Without one, use the next open group that
-  depends on the affected behavior or measures it.
+- Use the open group whose own outcome the defect breaks, not the group of the task that found it.
+  Without one, add a group for the affected outcome, or use the next open group that depends on the
+  affected behavior or measures it.
+- Name the task in the `Requires` of a consumer only when that consumer uses the result.
 - Place the task after the planned work of that group and before its audit, unless a planned task
   depends on the fix.
 - Place it first in the plan only when the defect makes a required check unreliable, or damages data
   on a path in use.
 
-If several tasks close without reducing the count, report the cause. Always track unresolved
-findings regardless of task counts.
+The number of tasks is no goal. If several tasks close without reducing it, report the cause and apply
+[Find the root cause](#find-the-root-cause). Always track unresolved findings regardless of task
+counts.
 
 ## Completion transition
 

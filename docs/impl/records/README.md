@@ -114,5 +114,7 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0172 | `shared-identifier-issuers` | [Shared identifier issuers](0172-data-interchange-shared-identifier-issuers.md) |
 | 0173 | `package-identity-decisions` | [Package identity decisions](0173-data-interchange-package-identity-decisions.md) |
 | 0174 | `reexport-merge-proof` | [Reexport merge proof](0174-data-interchange-reexport-merge-proof.md) |
+| 0175 | Direct request | [Scope control and exchange scope](0175-adhoc-scope-control-and-exchange-scope.md) |
+| 0176 | `documented-limits-sweep` | [Documented limits sweep](0176-evidence-model-documented-limits-sweep.md) |
 
-Next unused sequence is `0175`.
+Next unused sequence is `0177`.

@@ -684,10 +684,27 @@ make test-inventree
 
 ## Known limits
 
+Each entry names the open task that owns it.
+
 - An object whose match was rejected stays out of every import, with what belongs to it. The planned
   task `inventree-rejected-matches` owns this.
-- An owner edit of a field in the metadata of an object is seen only when KN's own value changes. A list
-  does not return metadata, and one request for each object would exceed the request budget.
+- An owner edit of a field in the metadata of an object is seen only when KN's own value changes. A
+  list does not return metadata, and one request for each object would exceed the request budget.
+  The planned task `inventree-read-corrections` owns this.
+- InvenTree states `updated` to the minute in its server time zone, and the import reads it as UTC,
+  the InvenTree default. An instance in another zone gets wrong event times. A change in the hour
+  that a clock change repeats can be missed, unless `overlap_seconds` covers that hour. The planned
+  task `inventree-read-corrections` owns this.
+- An object waits for review after a change of a discriminating attribute (MPN, SKU, domain) and
+  after a scored name match, because the match profiles are uncalibrated. Until then each run is
+  `partial` and loads everything again, which adds sightings and match records to the identity
+  journal. The planned task `inventree-read-corrections` owns this.
+
+## Boundaries
+
+KN intends these. It refuses or reports the case, or the entry states a cost or a fact of the
+environment.
+
 - A schema diff sees only what the OpenAPI schema declares. On 1.7.6 a supplier part list also
   returns `available`, `availability_updated`, and `on_order`, which the schema declares only for an
   update. `make test-inventree` checks that this list has not changed. On a schema that is only
@@ -696,17 +713,12 @@ make test-inventree
   `exchange.write_approval_reference`. The owner's `vl-itree` profile is write-approved.
   `make inventree-write-access INSTANCE=vl-itree` grants the approved roles on the local
   instance and stores a new token.
-- The test and candidate stacks use the site hosts `inventree-test.localhost` and
-  `inventree-candidate.localhost`. A stack prepared before that keeps the old `localhost` line;
-  `make inventree-test-prepare` changes it, and the stack must start again.
 - The import binds objects only. Price breaks, parameters and templates stay records whose
   claims age when they disappear, and no `counterpart_missing` marks them. The
   [exchange ledger](data-interchange.md#exchange-ledger) can bind each of them. The
   [write export](#write-export) writes those bindings for the objects in an approved plan.
 - The import writes claims, not rows of `supply.*`. Package export reads price, stock, lead
   time, parameters and substitutes from those claims.
-- InvenTree states `updated` to the minute in its server time zone, which the import reads as
-  UTC, the InvenTree default. An instance in another zone needs a larger `overlap_seconds`.
 - List answers embed the user name of whoever uploaded an attachment or changed a parameter, and
   a company's phone, e-mail and contact. They stay in the raw archive, which is private to the
   owner, and are never mapped, reported or exported. InvenTree 1.7.6 declares no list option that
@@ -724,9 +736,6 @@ make test-inventree
 - InvenTree 1.7.7 is stable and passed the upgrade check, while the joint target stays 1.7.6 until
   the owner tags a vl-itree release that pins it; `approve-release` runs the check on the newest
   stable release.
-- An object waits for review after a change of a discriminating attribute (MPN, SKU, domain) and
-  after a scored name match, because the match profiles are uncalibrated. Each run of a `partial`
-  import loads everything again, which adds sightings and match records to the identity journal.
 - Templates are matched to dictionary and interchange fields by their exact name. Whatever KN
   creates in InvenTree must use those names.
 - Categories and tags are imported as native concepts and entity tags. A KN classification

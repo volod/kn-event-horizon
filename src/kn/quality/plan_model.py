@@ -69,6 +69,11 @@ class Task:
         return self.identifier == f"{self.group}-implementation-audit"
 
     @property
+    def is_discovered(self) -> bool:
+        """Report whether the task resolves findings of earlier work."""
+        return "discovered in" in self.fields
+
+    @property
     def needs_strong_host(self) -> bool:
         return self.fields.get("host") == STRONG_HOST
 

@@ -235,3 +235,19 @@ def test_a_parser_that_is_not_the_package_adapter_is_refused(
     with pytest.raises(CrawlerConfigError) as error:
         import_book_package(fixture_zip, source, tmp_path / "data")
     assert error.value.diagnostic()["rule"] == "parserUnavailable"
+
+
+@pytest.mark.parametrize("content", ['{"snapshot_identity": "short"}', "[]", "{", ""])
+def test_a_changed_stored_result_is_refused_with_its_file(
+    fixture_zip: Path, source: Path, tmp_path: Path, content: str
+) -> None:
+    data = tmp_path / "data"
+    import_book_package(fixture_zip, source, data)
+    (stored,) = data.rglob("import.json")
+    stored.write_text(content, encoding="ascii")
+
+    with pytest.raises(PackageError) as error:
+        import_book_package(fixture_zip, source, data)
+
+    assert error.value.code == "stored_result"
+    assert stored.read_text(encoding="ascii") == content

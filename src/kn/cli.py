@@ -58,6 +58,7 @@ from kn.quality.project_root import discover_project_root
 from kn.review import operator as review_operator
 from kn.review.model import Target
 from kn.review.queue_model import domain_name
+from kn.review.reversal import OpposedDecision
 from kn.semantic.seeds import import_proposals
 from kn.semantic.skos import export_scheme
 from kn.sources.config import source_validate_operation
@@ -282,6 +283,7 @@ def _review_arguments(
             for option in ("request-id", "performed-at", "reason", "evidence"):
                 command.add_argument("--" + option, required=True)
             command.add_argument("--predecessor", action="append", default=[])
+            command.add_argument("--override", help=tr.text("cli.review_override_help"))
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -340,6 +342,11 @@ def _execute(args: argparse.Namespace, translator: Translator, json_output: bool
             else translator.text("cli.identity_auth_error")
         )
         _report_error(message, code, json_output)
+        return 1
+    except OpposedDecision as error:
+        diagnostic = error.diagnostic()
+        message = translator.text("cli.review_opposed", **diagnostic)
+        _report_error(message, "E_REVIEW_OPPOSED", json_output, diagnostic)
         return 1
     except CrawlerConfigError as error:
         diagnostic = error.diagnostic()
@@ -498,6 +505,7 @@ def _review(args: argparse.Namespace, translator: Translator) -> dict[str, objec
                 "reason": args.reason,
                 "evidence": args.evidence,
                 "predecessors": args.predecessor,
+                "override": args.override,
             },
         )
     return review_operator.operation(translator, directory, args.domain, args.action, **options)

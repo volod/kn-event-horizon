@@ -92,6 +92,12 @@ and when, rather than rewriting prior decisions.
 Conflicting concurrent outcomes are surfaced as a conflict with no active acceptance until an
 explicit superseding human decision resolves it; wall-clock order alone does not hide the conflict.
 
+One claim can be a candidate of several review items, and an earlier decision can be a mistake. A
+decision that accepts a claim which another item rejected, or the reverse, is refused with the earlier
+decision, its reviewer, time and reason, and with the effect on the value. The reviewer repeats it with
+the ID of the decision that it reverses. From then on the latest decision about the claim holds in all
+its items. When the later decision is revoked, the earlier one holds again.
+
 Times require explicit offsets, normalize to UTC and retain the actual instant. Naive, invalid or
 future performed times relative to the recorded event are refused using a controlled clock.
 Imported historical decisions need an attributable exact time; a date is never expanded to an

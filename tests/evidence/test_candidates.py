@@ -1,8 +1,12 @@
 """Candidate values: agreement within tolerance, pairwise agreement and reviewed representatives."""
 
+import unicodedata
 from datetime import timedelta
+from decimal import Decimal
 from itertools import permutations
 
+from kn.evidence.candidates import agree
+from kn.evidence.values import TextValue
 from tests.evidence.selection_fixtures import (
     MAKER,
     MAKER_THREE,
@@ -54,3 +58,20 @@ def test_a_reviewed_claim_represents_the_value_it_verifies() -> None:
     other = choose([owner, secondary], rule, context)
     assert other is not None and other.fact.claim_key == owner.key
     assert other.fact.verification_state == "corroborated"
+
+
+def test_spellings_of_one_text_agree_and_different_texts_do_not() -> None:
+    composed = TextValue(text=unicodedata.normalize("NFC", "Kyi\u0308v"), language="uk-UA")
+    decomposed = TextValue(text=unicodedata.normalize("NFD", composed.text), language="uk-ua")
+    assert composed != decomposed
+
+    assert agree(composed, decomposed, Decimal(0))
+    for text, language in (
+        ("kyi\u0308v", "uk-UA"),
+        (composed.text, "en"),
+        (composed.text + " ", "uk-UA"),
+    ):
+        assert not agree(composed, TextValue(text=text, language=language), Decimal(0))
+    # A compatibility form can carry another meaning, such as an exponent.
+    squared = TextValue(text="10 m\u00b2", language="en")
+    assert not agree(squared, TextValue(text="10 m2", language="en"), Decimal(0))
