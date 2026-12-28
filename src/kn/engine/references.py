@@ -12,6 +12,10 @@ class UnknownObject(ValueError):
     """A stated object value names a record without an object in this instance."""
 
 
+class MissingRecordedObject(UnknownObject):
+    """An object of a delivery already in the journal cannot be resolved again."""
+
+
 def with_objects(state: State, item: MappedRecord) -> Delivery:
     """The delivery with the object of this instance beside each object value of another one."""
     if not item.objects:
@@ -23,7 +27,8 @@ def with_objects(state: State, item: MappedRecord) -> Delivery:
         if (record := records.get(statement.field_id)) is not None:
             kn_id = stated_object(state, record, before)
             if kn_id is None:
-                raise UnknownObject(f"{statement.field_id} names an unknown object")
+                error = UnknownObject if before is None else MissingRecordedObject
+                raise error(f"{statement.field_id} names an unknown object")
             statement = statement.model_copy(update={"resolved": ObjectValue(kn_id=kn_id)})
         statements.append(statement)
     return item.delivery.model_copy(update={"statements": tuple(statements)})

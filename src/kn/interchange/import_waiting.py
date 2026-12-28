@@ -20,7 +20,7 @@ from kn.identity.tracking.changes import current
 from kn.interchange.import_identity import awaited_record, inactive_ids, waiting_record
 from kn.interchange.import_known import at_import
 from kn.interchange.import_load import Groups, Planned, in_load_order, plan_import
-from kn.interchange.import_model import reads_validity
+from kn.interchange.import_model import OpenedPackage, reads_validity
 from kn.interchange.import_read import open_package
 from kn.interchange.model import InterchangeContract
 
@@ -37,23 +37,17 @@ def due(
     *,
     package_producer: str,
     same: bool,
+    incoming_id: str,
+    incoming: OpenedPackage,
 ) -> Groups:
     """The waiting fields that are later than the values just loaded, in the order of their times."""
-    captures: dict[tuple[str, str], set[SourceKey]] = {}
-    for _, rows in loaded.others:
-        for row in rows:
-            # A replay can record a waiting statement after the value that it is later than.
-            record = awaited_record(row.delivery.record)
-            for version in _later(state, record):
-                key = (version.archive_record_id, version.fetch_id)
-                captures.setdefault(key, set()).add(record)
     found: list[tuple[Profile, MappedRecord]] = []
-    for (record_id, fetch_id), wanted in captures.items():
-        captured = _captured(record_id)
-        if captured is None:
+    for (record_id, fetch_id), wanted in _captures(state, loaded).items():
+        # The same package can bring a value and its later empty statement. During
+        # preview its capture does not exist yet.
+        opened = incoming if record_id == incoming_id else _opened(record_id, contract)
+        if opened is None:
             continue
-        payload, code = captured
-        opened = open_package(payload, contract, validity=reads_validity(code))
         planned = plan_import(
             opened,
             contract,
@@ -75,6 +69,19 @@ def due(
     return in_load_order(found)
 
 
+def _captures(state: State, loaded: Planned) -> dict[tuple[str, str], set[SourceKey]]:
+    """The fields to fetch from each package after this load."""
+    captures: dict[tuple[str, str], set[SourceKey]] = {}
+    for _, rows in loaded.others:
+        for row in rows:
+            # A replay can record a waiting statement after the value that it is later than.
+            record = awaited_record(row.delivery.record)
+            for version in _later(state, record):
+                key = (version.archive_record_id, version.fetch_id)
+                captures.setdefault(key, set()).add(record)
+    return captures
+
+
 def _later(state: State, record: SourceKey) -> Iterator[Version]:
     """Waiting versions of a field that are later than its current version."""
     waiting = state.record_versions.get(waiting_record(record).record_id, ())
@@ -86,8 +93,8 @@ def _later(state: State, record: SourceKey) -> Iterator[Version]:
             yield state.versions[key]
 
 
-def _captured(record_id: str) -> tuple[bytes, str] | None:
-    """The bytes of an archived package and the import rule that its capture names."""
+def _opened(record_id: str, contract: InterchangeContract) -> OpenedPackage | None:
+    """Read an earlier package under the import rule that its capture names."""
     buffer = io.BytesIO()
     try:
         metadata = Archive.configured().replay(record_id, buffer)
@@ -96,4 +103,4 @@ def _captured(record_id: str) -> tuple[bytes, str] | None:
             raise
         _LOG.warning("a withdrawn package no longer empties fields: %s", record_id)
         return None
-    return buffer.getvalue(), metadata.code_sha256
+    return open_package(buffer.getvalue(), contract, validity=reads_validity(metadata.code_sha256))

@@ -11,9 +11,9 @@ The [exchange ledger](#exchange-ledger) keys bindings by counterpart and resourc
 one subject and parameter templates can have separate bindings. Write intents retain the counterpart
 scale.
 
-Check the [import limits](#known-limits) before moving data between instances. A package that is
-refused for its identities or its lifecycle stays in the archive and blocks rebuild. A part of another
+Check the [import limits](#known-limits) before moving data between instances. A part of another
 producer that matches a local one needs a review, and a package has no way to record that decision.
+A refused import leaves the archive and journal unchanged.
 
 `kn contract compile` and the storage registry do not include this contract. The storage profile
 requires `physicalType: table`, so `kn.contracts.loader.load_contract` refuses the interchange
@@ -323,14 +323,25 @@ The command reads a package file and refuses a symlink. A manifest rights profil
 or a field licence `forbidden`, is refused before the archive commit and before any claim. The
 rule is `rights` and the hint is `refuse a forbidden licence`.
 
+Before committing the ZIP, import tries the load on a private copy of the identity journal state.
+Each identity sees earlier decisions in the package. The check includes the links of observations,
+tracked fields, waiting statements and the final retirements and merges. A match that needs review,
+even between two new parts in one package, refuses the whole import. A restored object whose old
+link has ended can also need review before a new delivery. The match rules stay the same.
+
+The identity writer lock covers this check, archive commit and load. If the database is unavailable,
+import still checks the journal and archives an acceptable package for retry. After an interruption,
+repeat the import to complete the load.
+
 The blob is the original ZIP. The batch id is `interchange`, the MIME type is `application/zip`, the
 source id is `interchange:package`, and the capture key is `package`. The origin is
 `urn:sha256:<zip-sha256>`. The run id is that digest. Retention access is the manifest rights
 profile, and the deletion scope is `interchange.package`. `config_sha256` is the loaded contract
 digest. `code_sha256` names the import rule: it is the SHA-256 of the bytes
-`kn.interchange.import 0.1.0 waiting validity` followed by a newline. Captures from before the
-validity intervals name `kn.interchange.import 0.1.0 waiting`, and those from before the waiting
-statements `kn.interchange.import 0.1.0`, as the evidence of an import still does. The
+`kn.interchange.import 0.1.0 waiting validity checked` followed by a newline. The previous rule,
+`kn.interchange.import 0.1.0 waiting validity`, archived the ZIP before checking the load. Captures
+from before the validity intervals name `kn.interchange.import 0.1.0 waiting`, and those from before
+the waiting statements `kn.interchange.import 0.1.0`, as the evidence of an import still does. The
 stored blob is the original bytes. Committing those same bytes again returns the existing capture.
 
 Rebuild replays a capture with that batch id and MIME type through the same load and does not write
@@ -343,6 +354,15 @@ sight, as its import did. When an interrupted import was repeated after another 
 records supersede that package. Replay leaves them out and repeats the package after the others. A
 record whose predecessor no retained package restores refuses the rebuild with `replay_predecessor`;
 a live import without the predecessor is refused.
+
+An earlier importer could archive a package before refusing its load. Rebuild checks it again. If
+the load is still refused, rebuild skips the package and continues with the others. It keeps the ZIP
+and any journal entries already written. `kn db rebuild` lists each skipped capture ID. With
+`--json` these IDs appear in `refused_packages` when there are any. With `LOG_LEVEL=WARNING` the
+diagnostic also gives the reason. Archive integrity failures, database errors and missing
+predecessors still stop rebuild. So does a failure to resolve an object value already recorded in
+the journal, or a refusal of a package checked before archiving. In particular, a change of instance
+ID can still stop replay of an accepted local reference. Rebuild rolls back in that case.
 
 Packages can state different values of one source capture. The value that was imported last is
 current, and a rebuild gives the same facts (`tests/integration/test_package_corrections.py`). A
@@ -430,8 +450,7 @@ Observations and relations are imported and exported. Their subject or source mu
 in the same package or already known locally. A field value can also name an object, such as
 `part.manufacturer` or `substitute.target_part`, under the same condition. Any other object is
 refused before the archive and the journal are written, for every producer, with rule `reference` and
-hint `name an object of this package or of an earlier import` (`kn.interchange.import_references`). An
-archived package replays in each rebuild, so one that cannot be loaded would stop them all.
+hint `name an object of this package or of an earlier import` (`kn.interchange.import_references`).
 
 The subject of an observation and the source of a relation follow these rules
 (`tests/integration/test_package_subjects.py`):
@@ -444,9 +463,8 @@ The subject of an observation and the source of a relation follow these rules
   package's record of that object to it.
 - A new record about an object that was retired here is left out. An observation that is linked stays
   with its object, also after a reviewed split or reclassification of the subject.
-- A package that an earlier version refused for its subject is still in the archive, and rebuilds stop
-  at it. Import the subject. The next rebuild then completes that package, and so does a repeated
-  import.
+- Rebuild reports and skips an older package with a missing subject. Import the subject. The next
+  rebuild then completes that package, and so does a repeated import.
 
 In a package of another producer such a value is the KN ID of that producer. The claim names the
 object that the package object belongs to here (`kn.engine.references`):
@@ -476,24 +494,28 @@ package whose identity needs review fails with rule `identity` and hint
 `the package identity needs review`.
 
 ```bash
+source scripts/shared/common.sh && kn_load_env
 uv run pytest tests/interchange/test_package_import.py tests/interchange/test_emptied_conditions.py \
   tests/interchange/test_foreign_references.py tests/engine/test_object_references.py \
-  tests/engine/test_identity_names.py
+  tests/engine/test_identity_names.py tests/interchange/test_disconnected_import.py
 source scripts/shared/common.sh && kn_load_env && kn_db_test_env
 uv run pytest tests/integration/test_interchange_import.py \
   tests/integration/test_emptied_observations.py \
   tests/integration/test_foreign_references.py \
   tests/integration/test_foreign_identities.py \
+  tests/integration/test_refused_load.py \
   tests/integration/test_package_subjects.py \
   tests/integration/test_interchange_reorder.py
 ```
 
-`make ci` runs the unit file. The SQL round trip is integration and runs separately.
-`test_interchange_reorder.py` imports a full package and its delta in order, reordered, and
-repeated. The current facts agree. The reordered import lacks only the delta's `source_empty`
-claim of an object field, which a second import of the delta adds.
-`test_emptied_observations.py` empties one of two conditioned stock readings and price breaks in each
-order, and compares the claims, facts and next export, also after a rebuild.
+`make ci` runs the unit tests. The SQL round trip runs separately. `test_refused_load.py` compares
+archive and journal bytes after each refusal, checks recovery with older captures and partial
+journals, and verifies both forms of the rebuild command output. `test_interchange_reorder.py`
+imports a full package and its delta in order, reordered, and repeated. The current facts agree. The
+reordered import lacks only the delta's `source_empty` claim of an object field, which a second
+import of the delta adds. `test_emptied_observations.py` empties one of two conditioned stock
+readings and price breaks in each order, and compares the claims, facts and next export, also after
+a rebuild.
 
 ## Schema evolution
 
@@ -778,9 +800,6 @@ uv run pytest tests/integration/test_exchange_sync.py
   source, target and conditions. Reopen when a current source states substitutes.
 - A delta whose field or identity attribute names an object that neither it nor this instance has is
   refused. Import the full package first.
-- A package whose identities need review, whose KN ID has another class here, or whose merge has no
-  shared identifier is refused only after it is archived, and each later rebuild stops at it. The
-  planned task `refused-load-rebuild` owns this.
 - A package that merges two objects which are distinct here is always refused, because one identifier
   cannot belong to both. The planned task `imported-object-merges` owns this.
 - An instance cannot import its own package with the fields of an object that another source brought:

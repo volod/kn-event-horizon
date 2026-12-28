@@ -4,33 +4,24 @@ import hashlib
 import io
 import logging
 import os
-from collections.abc import Callable, Sequence
+from contextlib import ExitStack
 from pathlib import Path
 
 import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 
 from kn.archive import Archive
-from kn.archive.model import BatchKey, Capture, Limits, Metadata, Retention
+from kn.archive.catalog import batch_directory
+from kn.archive.model import BatchKey, Capture, Limits, Metadata, Retention, stable_id
 from kn.db.connection import engine_from_env
-from kn.engine.identities import Request
-from kn.engine.loader import load_records
-from kn.engine.outcomes import RunFailure
-from kn.engine.profile import deployed_contracts
-from kn.engine.references import UnknownObject
 from kn.evidence.store import evidence_tables
 from kn.identity import store
-from kn.identity.journal import Journal
+from kn.identity.journal import Journal, JournalDraft
 from kn.interchange.errors import InterchangeError, problem
-from kn.interchange.import_identity import (
-    finish_lifecycle,
-    inactive_ids,
-    link_records,
-    load_profiles,
-    mint_same,
-)
+from kn.interchange.import_execution import PackageLoad, Preview, RecordedReferenceError, Writer
+from kn.interchange.import_identity import inactive_ids, load_profiles
 from kn.interchange.import_known import at_import, at_replay
-from kn.interchange.import_load import Groups, plan_import
+from kn.interchange.import_load import plan_import
 from kn.interchange.import_model import (
     CAPTURE_CODE,
     DELETION_SCOPE,
@@ -39,13 +30,13 @@ from kn.interchange.import_model import (
     PACKAGE_KEY,
     PACKAGE_MIME,
     PACKAGE_SOURCE_ID,
+    UNCHECKED_CODES,
     OpenedPackage,
     reads_validity,
 )
 from kn.interchange.import_read import open_package
-from kn.interchange.import_references import refuse_unknown, unknown_object
+from kn.interchange.import_references import refuse_unknown
 from kn.interchange.import_values import fetched_at
-from kn.interchange.import_waiting import due
 from kn.interchange.load import load
 from kn.interchange.model import InterchangeContract
 from kn.quality.project_root import discover_project_root
@@ -92,28 +83,31 @@ def import_bytes(
     opened = open_package(payload, contract, validity=reads_validity(code_sha256))
     local = producer or os.environ.get("KN_INSTANCE_ID", "local")
     package_producer = str(opened.manifest.get("producer_instance_id"))
-    if commit:
-        same = package_producer == local
-        refuse_unknown(opened.records, contract, Journal(data_dir), package_producer, same=same)
-        record_id, fetch_id, code_sha256 = _commit(payload, opened, contract.digest)
-        if not reads_validity(code_sha256):
-            # An earlier import of these bytes. A rebuild repeats that rule, so this import does too.
-            opened = open_package(payload, contract, validity=False)
-    if record_id is None or fetch_id is None:
-        raise InterchangeError([problem((), "package", "name the archived package capture")])
-    claims = _load(
-        opened,
-        data_dir,
-        connection,
-        contract,
-        local=local,
-        package_producer=package_producer,
-        record_id=record_id,
-        fetch_id=fetch_id,
-        deferred=deferred,
-        code_sha256=code_sha256,
-    )
     run_id = hashlib.sha256(payload).hexdigest()
+    if not commit and (record_id is None or fetch_id is None):
+        raise InterchangeError([problem((), "package", "name the archived package capture")])
+    journal = Journal(data_dir)
+    with ExitStack() as stack:
+        try:
+            bound = _locked(stack, connection)
+        except (sa.exc.SQLAlchemyError, OSError, ValueError):
+            # Even an unavailable database must retain a valid capture for retry.
+            if commit:
+                _accept(payload, opened, contract, journal, local, run_id)
+            raise
+        package: PackageLoad | None
+        if commit:
+            package = _accept(payload, opened, contract, journal, local, run_id)
+        else:
+            assert record_id is not None and fetch_id is not None
+            package = _preview_replay(
+                opened, contract, journal, local, record_id, fetch_id, code_sha256
+            )
+            if package is None:
+                return {"status": "refused", "path": record_id}
+        before = _claim_count(bound)
+        package.run(Writer(bound, journal, deferred))
+        claims = _claim_count(bound) - before
     _LOG.info(
         "imported interchange package %s records=%s claims=%s",
         run_id,
@@ -124,7 +118,7 @@ def import_bytes(
         "claims": claims,
         "extensions": len(opened.extensions),
         "kind": opened.manifest.get("kind"),
-        "path": record_id,
+        "path": package.record_id,
         "producer": package_producer,
         "records": len(opened.records),
         "run_id": run_id,
@@ -138,16 +132,16 @@ def replay_interchange(
     data_dir: Path,
     archive: Archive,
     capture: Metadata,
-) -> int:
+) -> int | None:
     """Reload one committed package after the identity journal has been replayed.
 
     Returns the number of records left out because they supersede a value of a package that is not
-    replayed yet; replay the package again after the others.
+    replayed yet. None identifies a capture refused before any write.
     """
     deferred: list[int] = []
     buffer = io.BytesIO()
     archive.replay(capture.record_id, buffer)
-    import_bytes(
+    result = import_bytes(
         buffer.getvalue(),
         data_dir,
         connection=connection,
@@ -157,145 +151,101 @@ def replay_interchange(
         deferred=deferred,
         code_sha256=capture.code_sha256,
     )
-    return sum(deferred)
+    return None if result["status"] == "refused" else sum(deferred)
 
 
-def _load(
-    opened: OpenedPackage,
-    data_dir: Path,
-    connection: Connection | None,
-    contract: InterchangeContract,
-    *,
-    local: str,
-    package_producer: str,
-    record_id: str,
-    fetch_id: str,
-    deferred: list[int] | None,
-    code_sha256: str,
-) -> int:
-    journal = Journal(data_dir)
-    same = package_producer == local
-
-    def apply(bound: Connection) -> int:
-        return _apply(
-            bound,
-            journal,
-            opened,
-            contract,
-            package_producer=package_producer,
-            same=same,
-            record_id=record_id,
-            fetch_id=fetch_id,
-            deferred=deferred,
-            code_sha256=code_sha256,
-        )
-
-    if connection is not None:
-        return _transaction(connection, apply)
-    engine = engine_from_env()
-    try:
-        with engine.begin() as bound:
-            return apply(bound)
-    finally:
-        engine.dispose()
-
-
-def _apply(
-    connection: Connection,
-    journal: Journal,
-    opened: OpenedPackage,
-    contract: InterchangeContract,
-    *,
-    package_producer: str,
-    same: bool,
-    record_id: str,
-    fetch_id: str,
-    deferred: list[int] | None,
-    code_sha256: str,
-) -> int:
-    # Taken before the first read: a rebuild holds this lock while it waits for the tables, so an
-    # import that had read a table and then asked for the lock would deadlock with it.
+def _locked(stack: ExitStack, connection: Connection | None) -> Connection:
+    """Serialize preview, archive commit and load with other writers and rebuilds."""
+    if connection is None:
+        engine = engine_from_env()
+        stack.callback(engine.dispose)
+        connection = stack.enter_context(engine.begin())
+    elif not connection.in_transaction():
+        stack.enter_context(connection.begin())
+    # A rebuild takes this lock before waiting for the tables. Take it before the first read.
     store.lock(connection)
-    before = _claim_count(connection)
-    at = fetched_at(str(opened.manifest["as_of"]))
+    return connection
+
+
+def _accept(
+    payload: bytes,
+    opened: OpenedPackage,
+    contract: InterchangeContract,
+    journal: Journal,
+    local: str,
+    run_id: str,
+) -> PackageLoad:
+    """Repeat the capture's original rule even if these bytes were imported long ago."""
+    batch = _batch(run_id)
+    record_id = stable_id(batch, PACKAGE_KEY, "record")
+    fetch_id = stable_id(batch, PACKAGE_KEY, "fetch")
+    archive = Archive.configured()
+    if batch_directory(archive.root, batch).exists():
+        known = archive.batch_metadata(batch)
+        code = next((item.code_sha256 for item in known if item.key == PACKAGE_KEY), CAPTURE_CODE)
+    else:
+        code = CAPTURE_CODE
+    if not reads_validity(code):
+        opened = open_package(payload, contract, validity=False)
+    package = _preview(opened, contract, journal, local, record_id, fetch_id, None)
+    _commit(payload, opened, contract.digest)
+    return package
+
+
+def _preview_replay(
+    opened: OpenedPackage,
+    contract: InterchangeContract,
+    journal: Journal,
+    local: str,
+    record_id: str,
+    fetch_id: str,
+    code: str,
+) -> PackageLoad | None:
+    """Only earlier writers could archive a refused load. Preserve any recorded reference."""
+    try:
+        return _preview(opened, contract, journal, local, record_id, fetch_id, code)
+    except InterchangeError as error:
+        if code not in UNCHECKED_CODES or isinstance(error, RecordedReferenceError):
+            raise
+        _LOG.warning("skipping refused interchange package %s: %s", record_id, error.hint)
+        return None
+
+
+def _preview(
+    opened: OpenedPackage,
+    contract: InterchangeContract,
+    journal: Journal,
+    local: str,
+    record_id: str,
+    fetch_id: str,
+    replay_code: str | None,
+) -> PackageLoad:
     state = journal.state()
-    inactive = inactive_ids(state, opened.records, package_producer, same=same)
+    producer = str(opened.manifest["producer_instance_id"])
+    same = producer == local
+    if replay_code is None:
+        refuse_unknown(opened.records, contract, state, producer, same=same)
+        sight = at_import(state)
+    else:
+        sight = at_replay(state, record_id, fetch_id, replay_code)
+    inactive = inactive_ids(state, opened.records, producer, same=same)
     profiles = load_profiles()
-    sight = (
-        at_import(state) if deferred is None else at_replay(state, record_id, fetch_id, code_sha256)
-    )
     planned = plan_import(
         opened,
         contract,
         profiles,
-        package_producer=package_producer,
+        package_producer=producer,
         same_producer=same,
         record_id=record_id,
         fetch_id=fetch_id,
         inactive=inactive,
-        replay_state=state if deferred is not None else None,
+        replay_state=state if replay_code is not None else None,
         known=sight.known,
         waits=sight.waits,
     )
-    try:
-        if same:
-            store.apply(
-                connection,
-                journal,
-                lambda locked: mint_same(
-                    locked, opened.records, package_producer, record_id, inactive
-                ),
-            )
-        identities = [(*item, record_id) for item in planned.identities]
-        _load_groups(connection, journal, planned.objects, deferred, identities)
-        if planned.links:
-            store.apply(
-                connection,
-                journal,
-                lambda locked: link_records(
-                    locked, planned.links, package_producer, at, record_id, same=same
-                ),
-            )
-        _load_groups(connection, journal, planned.others, deferred)
-        waiting = due(
-            journal.state(),
-            planned,
-            contract,
-            profiles,
-            package_producer=package_producer,
-            same=same,
-        )
-        _load_groups(connection, journal, waiting, deferred)
-        store.apply(
-            connection,
-            journal,
-            lambda locked: finish_lifecycle(
-                locked, opened.records, package_producer, at, record_id, same=same
-            ),
-        )
-    except RunFailure:
-        raise InterchangeError(
-            [problem((), "identity", "the package identity needs review")]
-        ) from None
-    except UnknownObject:
-        raise InterchangeError([unknown_object()]) from None
-    return _claim_count(connection) - before
-
-
-def _load_groups(
-    connection: Connection,
-    journal: Journal,
-    groups: Groups,
-    deferred: list[int] | None,
-    identities: Sequence[Request] = (),
-) -> None:
-    if groups or identities:
-        defer = deferred is not None
-        loaded = load_records(
-            connection, journal, groups, deployed_contracts(), identities=identities, defer=defer
-        )
-        if deferred is not None:
-            deferred.append(loaded.deferred)
+    package = PackageLoad(opened, contract, profiles, planned, producer, same, record_id, inactive)
+    package.run(Preview(JournalDraft(state)))
+    return package
 
 
 def _claim_count(connection: Connection) -> int:
@@ -304,11 +254,13 @@ def _claim_count(connection: Connection) -> int:
     return int(counted or 0)
 
 
-def _transaction(connection: Connection, apply: Callable[[Connection], int]) -> int:
-    if connection.in_transaction():
-        return apply(connection)
-    with connection.begin():
-        return apply(connection)
+def _batch(digest: str) -> BatchKey:
+    return BatchKey(
+        domain=PACKAGE_DOMAIN,
+        source_id=PACKAGE_SOURCE_ID,
+        run_id=digest,
+        batch_id=PACKAGE_BATCH,
+    )
 
 
 def _commit(payload: bytes, opened: OpenedPackage, contract_digest: str) -> tuple[str, str, str]:
@@ -318,12 +270,7 @@ def _commit(payload: bytes, opened: OpenedPackage, contract_digest: str) -> tupl
     profile = "unknown"
     if isinstance(rights, dict) and isinstance(rights.get("profile"), str):
         profile = str(rights["profile"])
-    batch = BatchKey(
-        domain=PACKAGE_DOMAIN,
-        source_id=PACKAGE_SOURCE_ID,
-        run_id=digest,
-        batch_id=PACKAGE_BATCH,
-    )
+    batch = _batch(digest)
     capture = Capture(
         key=PACKAGE_KEY,
         origin_uri=f"urn:sha256:{digest}",

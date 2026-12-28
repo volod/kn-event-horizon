@@ -15,13 +15,13 @@ from kn.evidence.model import Claim
 from kn.evidence.values import ObjectValue
 from kn.identity import store
 from kn.identity.events import Event
-from kn.identity.journal import Journal, LockedJournal
-from kn.identity.matching.ingest import record
+from kn.identity.journal import Journal, JournalDraft
+from kn.identity.matching.ingest import Receipt, record
 from kn.identity.matching.resolve import resolve
 from kn.identity.model import Match, SourceKey
 from kn.identity.profiles import Profile
 from kn.identity.state import RecordKey, State, record_key
-from kn.identity.tracking.changes import delivery_position
+from kn.identity.tracking.changes import delivery_position, prepare
 from kn.identity.tracking.claims import MissingPredecessor
 from kn.identity.tracking.delivery import Delivery, SetItem, SetStatement
 from kn.identity.tracking.writer import track
@@ -56,11 +56,7 @@ def load_records(
     `defer` for sources whose replay order can differ from their journal order: a delivery whose
     predecessor is not stored is counted and not loaded, and the caller loads the batch again.
     """
-    mapped = [(profile, item) for profile, items in groups for item in items]
-    requests: list[Request] = [
-        (profile, item.observation, item.delivery.archive_record_id) for profile, item in mapped
-    ]
-    requests = in_identity_order([*requests, *identities])
+    mapped, requests = _ordered(groups, identities)
     store.apply(connection, journal, lambda locked: _prepare(locked, requests))
     for request in requests:
         _identify(connection, journal, request)
@@ -68,7 +64,7 @@ def load_records(
     unresolved = deferred = 0
     arrived: set[str] = set()
     touched: set[tuple[str, str]] = set()
-    for _, item in mapped:
+    for item in mapped:
         delivery, missing = _with_relations(state, item)
         unresolved += missing
         try:
@@ -88,6 +84,35 @@ def load_records(
     return Loaded(len(arrived), unresolved, deferred)
 
 
+def _ordered(
+    groups: Sequence[tuple[Profile, Sequence[MappedRecord]]], identities: Sequence[Request]
+) -> tuple[list[MappedRecord], list[Request]]:
+    mapped = [item for _, items in groups for item in items]
+    requests: list[Request] = [
+        (profile, item.observation, item.delivery.archive_record_id)
+        for profile, items in groups
+        for item in items
+    ]
+    return mapped, in_identity_order([*requests, *identities])
+
+
+def preview_records(
+    draft: JournalDraft,
+    groups: Sequence[tuple[Profile, Sequence[MappedRecord]]],
+    identities: Sequence[Request] = (),
+) -> None:
+    """Apply the journal part of a load to private state, including matches within the batch."""
+    mapped, requests = _ordered(groups, identities)
+    _prepare(draft, requests)
+    for request in requests:
+        if _record(draft, request).match.decision == "review":
+            raise RunFailure("integrity_lost", "blocked")
+    for item in mapped:
+        delivery, _ = _with_relations(draft.state, item)
+        _, events = prepare(draft, delivery, actor=ACTOR)
+        draft.append_batch(events)
+
+
 def _at(instant: datetime) -> Callable[[], datetime]:
     """Claims record at their archived fetch time, so a replay reproduces them."""
     return lambda: instant
@@ -97,13 +122,13 @@ def _identify(connection: Connection, journal: Journal, request: Request) -> Non
     store.apply(connection, journal, lambda locked: _record(locked, request))
 
 
-def _record(locked: LockedJournal, request: Request) -> None:
+def _record(locked: JournalDraft, request: Request) -> Receipt:
     profile, incoming, evidence = request
     named = with_named(locked.state, profile, incoming)
-    record(locked, profile, named, actor=ACTOR, evidence=evidence)
+    return record(locked, profile, named, actor=ACTOR, evidence=evidence)
 
 
-def _prepare(locked: LockedJournal, requests: Sequence[Request]) -> None:
+def _prepare(locked: JournalDraft, requests: Sequence[Request]) -> None:
     """Refuse a load with an identity that needs a review, before any of them is journaled."""
     state = locked.state
     by_request = {
@@ -130,7 +155,7 @@ def _prepare(locked: LockedJournal, requests: Sequence[Request]) -> None:
 
 
 def _finish_pending(
-    locked: LockedJournal, pending: Event, by_request: Mapping[str, Request]
+    locked: JournalDraft, pending: Event, by_request: Mapping[str, Request]
 ) -> None:
     match = pending.payload
     assert isinstance(match, Match) and match.trace is not None

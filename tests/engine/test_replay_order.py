@@ -93,10 +93,10 @@ def test_batches_of_one_source_keep_their_capture_order() -> None:
 
 @pytest.mark.parametrize(
     ("rounds", "refused"),
-    [([], False), ([(2, 1), (1, 0), (0,)], False), ([(2, 1), (2, 1)], True)],
+    [([], False), ([(2, 1), (1, 0), (0,)], False), ([(2, 1), (2, 1)], True), ([(None,)], True)],
 )
 def test_waiting_packages_replay_until_a_round_restores_none(
-    monkeypatch: pytest.MonkeyPatch, rounds: list[tuple[int, ...]], refused: bool
+    monkeypatch: pytest.MonkeyPatch, rounds: list[tuple[int | None, ...]], refused: bool
 ) -> None:
     left = iter([count for counts in rounds for count in counts])
     monkeypatch.setattr(importer, "replay_interchange", lambda *_: next(left))

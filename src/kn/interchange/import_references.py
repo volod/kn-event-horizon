@@ -11,7 +11,6 @@ from typing import Any
 from kn.contracts.diagnostics import ContractError
 from kn.engine.identities import named_first
 from kn.engine.references import stated_object
-from kn.identity.journal import Journal
 from kn.identity.state import State
 from kn.interchange.errors import InterchangeError, problem
 from kn.interchange.import_identity import (
@@ -36,12 +35,12 @@ def unknown_object() -> ContractError:
 def refuse_unknown(
     records: tuple[dict[str, Any], ...],
     contract: InterchangeContract,
-    journal: Journal,
+    state: State,
     producer: str,
     *,
     same: bool,
 ) -> None:
-    """The objects that the package lists need no journal, which can be long."""
+    """Check outside references against the same snapshot used to preview the load."""
     listed = {str(item["kn_id"]): str(item["class"]) for item in records if "lifecycle" in item}
     # The IDs of this instance's own package are local already, so no identity waits for another.
     names = frozenset() if same else object_fields(contract)
@@ -53,7 +52,6 @@ def refuse_unknown(
         if not listed.keys() >= {*_named(record, contract), *named_ids(record, names)}
     ]
     if outside:
-        state = journal.state()
         # An import leaves out the records of an object that is retired or merged here.
         inactive = inactive_ids(state, tuple(outside), producer, same=same)
         loaded = [record for record in outside if owner_id(record) not in inactive]

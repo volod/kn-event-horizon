@@ -15,9 +15,12 @@ PACKAGE_CODE = hashlib.sha256(b"kn.interchange.import 0.1.0\n").hexdigest()
 # keeps PACKAGE_CODE, because its key must not change with the rule.
 # - PACKAGE_CODE: left out an empty observation field, and the validity of every field.
 # - WAITING_CODE: journals an empty observation field as waiting, and left out the validity.
-# - CAPTURE_CODE: the present rule, which also reads the validity.
+# - VALIDITY_CODE: also reads the validity, but still archived before checking the load.
+# - CAPTURE_CODE: checks the whole load before archiving.
 WAITING_CODE = hashlib.sha256(b"kn.interchange.import 0.1.0 waiting\n").hexdigest()
-CAPTURE_CODE = hashlib.sha256(b"kn.interchange.import 0.1.0 waiting validity\n").hexdigest()
+VALIDITY_CODE = hashlib.sha256(b"kn.interchange.import 0.1.0 waiting validity\n").hexdigest()
+CAPTURE_CODE = hashlib.sha256(b"kn.interchange.import 0.1.0 waiting validity checked\n").hexdigest()
+UNCHECKED_CODES = frozenset({PACKAGE_CODE, WAITING_CODE, VALIDITY_CODE})
 DELETION_SCOPE = "interchange.package"
 FORBIDDEN = "forbidden"
 OWNER_PRIVATE = "owner_private"

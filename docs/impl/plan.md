@@ -36,36 +36,6 @@ archive.
 
 ### Compact keys and digest display -- `compact-keys`
 
-#### refused-load-rebuild
-
-A package that is refused while it loads stays in the archive and stops every later rebuild.
-
-- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
-- Agent status: CLEAR
-- Dependencies: [Record 0166](records/0166-data-interchange-unknown-package-subject.md), discovered
-  work D-6. Observed: an import whose object needs an identity review, one whose KN ID has another
-  class here, and one whose merge has no shared identifier are refused with an `InterchangeError`
-  after the archive holds the package. Each rebuild then stops with the same error.
-  [Record 0167](records/0167-data-interchange-foreign-identity-attributes.md), discovered work D-3.
-  Observed: a package with two parts of one manufacturer and one part number stops with
-  `ValueError: link the record or its parent record before tracking its changes`. The archive holds the
-  package, and the journal holds a review that nothing can decide.
-- User-visible outcome: Every refused package leaves nothing behind, whatever the reason.
-- Scope boundary: Refusals of `kn interchange import` that follow from the package and the journal.
-  A failure of the database or an interruption keeps the package, because a repeated import
-  completes it. The match rules do not change.
-- Data and artifact paths: `src/kn/interchange/`, `src/kn/identity/matching/`, `tests/interchange/`,
-  `tests/integration/test_package_subjects.py`.
-- Execution path: Add a failing import and rebuild for each reason. Then resolve the identities and
-  the lifecycle of the package against the journal before the archive is written, and define what a
-  rebuild does with a package that an earlier version left.
-- Acceptance gates: For each reason the archive and the journal stay as they were, and a rebuild
-  after the refusal succeeds. Two objects of one package that match each other are refused with an
-  `InterchangeError` in the same way. A rebuild with a package that an earlier version left
-  completes and reports the package. An accepted package gives the same journal as before. `make ci`
-  passes.
-- Documentation target: [Data interchange](current/data-interchange.md).
-
 #### imported-object-merges
 
 A package that merges two objects which are distinct in the receiving instance can never be imported.
@@ -126,11 +96,12 @@ A rebuild changes the rights and the keys of claims that were imported with `--p
   work D-9. Observed: `kn interchange import --producer other-host` of a package of `other-host`
   keeps the licence `CC0-1.0`. A rebuild with `KN_INSTANCE_ID=local` reads the package as one of
   another producer: the four claims get the rights `owner_private` and other keys, and the facts
-  change with them.
-  [Record 0167](records/0167-data-interchange-foreign-identity-attributes.md), discovered work D-4.
-  Observed: an own package whose field names an object of this instance that it does not list imports.
-  After a change of `KN_INSTANCE_ID` the rebuild stops with
+  change with them. [Record 0167](records/0167-data-interchange-foreign-identity-attributes.md),
+  discovered work D-4. Observed: an own package whose field names an object of this instance that it
+  does not list imports. After a change of `KN_INSTANCE_ID` the rebuild stops with
   `name an object of this package or of an earlier import`.
+  [Record 0168](records/0168-data-interchange-refused-load-rebuild.md), D-14. Treating this failure
+  as an earlier refusal rebuilt one claim out of three.
 - User-visible outcome: A rebuild gives the claims of each import, whatever instance ID the
   environment has.
 - Scope boundary: The local producer of an import and of its replay. The command line and the
@@ -139,9 +110,11 @@ A rebuild changes the rights and the keys of claims that were imported with `--p
 - Execution path: Add a failing rebuild after an import with the flag, and one after a change of
   `KN_INSTANCE_ID`. Then keep with the import whether its producer was the local one, and read that
   in the replay. Define the result for earlier imports, which did not keep it.
-- Acceptance gates: The claims, facts and journal are the same after a rebuild in both cases, also for
-  an own package whose field names an object that it does not list. An
-  earlier import rebuilds as before. `make ci` passes.
+- Acceptance gates: The claims, facts and journal are the same after a rebuild in both cases, also
+  for an own package whose field names an object that it does not list. After renaming the instance,
+  restore all three claims for the part and its unlisted manufacturer in D-14 with no refused
+  packages. Check both new and earlier captures. An earlier import otherwise rebuilds as before.
+  `make ci` passes.
 - Documentation target: [Data interchange](current/data-interchange.md).
 
 #### shared-identifier-issuers
@@ -177,7 +150,6 @@ match.
 
 - Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
 - Agent status: CLEAR
-- Requires: `refused-load-rebuild`
 - Dependencies: [Record 0167](records/0167-data-interchange-foreign-identity-attributes.md), discovered
   work D-1. Observed: a local part exists, and a package of another producer brings the same part. The
   supplied profiles are uncalibrated, so the match needs a review and the import is refused with
@@ -203,7 +175,7 @@ leaves.
 
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
-- Requires: `refused-load-rebuild`, `imported-object-merges`, `own-package-known-objects`,
+- Requires: `imported-object-merges`, `own-package-known-objects`,
   `import-producer-in-rebuild`, `shared-identifier-issuers`, `package-identity-decisions`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.

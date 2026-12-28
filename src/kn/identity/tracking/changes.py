@@ -10,7 +10,7 @@ from datetime import datetime
 from typing import Literal
 
 from kn.identity.events import Event, event
-from kn.identity.journal import LockedJournal
+from kn.identity.journal import JournalDraft
 from kn.identity.model import ChangeSet, FieldChange, Payload, Seen, SourceKey, Version
 from kn.identity.state import PENDING_MATCH, State
 from kn.identity.tracking.delivery import Delivery, Ordering
@@ -19,6 +19,10 @@ from kn.identity.tracking.fields import Fields, baseline, classify
 type Outcome = Literal["current", "history", "seen"]
 REASON = "Partial-update tracking"
 _NUMERIC = re.compile(r"[0-9]+")
+
+
+class UnlinkedRecord(ValueError):
+    """A new delivery has no active link to give its claims an owner."""
 
 
 @dataclass(frozen=True)
@@ -46,7 +50,7 @@ def _owner(state: State, delivery: Delivery, before: int | None) -> tuple[str, s
         if holding is not None:
             kn_id = holding.kn_id if before is None else holding.owner_before(before)
             return kn_id, holding.event.event_id
-    raise ValueError("link the record or its parent record before tracking its changes")
+    raise UnlinkedRecord("link the record or its parent record before tracking its changes")
 
 
 def order(version: Version, ordering: Ordering) -> tuple[int | datetime, datetime, str]:
@@ -87,7 +91,7 @@ def current(
 
 
 def prepare(
-    locked: LockedJournal, delivery: Delivery, *, actor: str
+    locked: JournalDraft, delivery: Delivery, *, actor: str
 ) -> tuple[Tracked, tuple[Event, ...]]:
     """The outcome and the events still to append; a retried delivery appends nothing new."""
     state = locked.state
@@ -147,7 +151,7 @@ def _sighted(state: State, delivery: Delivery) -> str | None:
 
 
 class _Planner:
-    def __init__(self, locked: LockedJournal, delivery: Delivery, kn_id: str, actor: str) -> None:
+    def __init__(self, locked: JournalDraft, delivery: Delivery, kn_id: str, actor: str) -> None:
         self.state = locked.state
         self.last = locked.head
         self.delivery = delivery

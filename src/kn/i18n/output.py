@@ -43,8 +43,16 @@ def render_result(translator: Translator, command: str, result: dict[str, object
     if command == "book":
         return translator.text("cli.book_ok", **with_display_digest(result, "snapshot_identity"))
     if command == "db":
-        return translator.text("cli.db_ok")
+        return _database_result(translator, result)
     return _artifact_result(translator, result)
+
+
+def _database_result(translator: Translator, result: dict[str, object]) -> str:
+    refused = result.get("refused_packages", [])
+    assert isinstance(refused, list)
+    lines = [translator.text("cli.db_ok")]
+    lines.extend(translator.text("cli.db_skipped_package", capture=item) for item in refused)
+    return "\n".join(lines)
 
 
 def _interchange_result(translator: Translator, result: dict[str, object]) -> str:

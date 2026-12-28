@@ -15,7 +15,8 @@ from kn.identity.model import Assignment, Link, Retire, SourceKey, Split
 from kn.interchange import importer
 from kn.interchange.errors import InterchangeError
 from kn.interchange.import_identity import object_source
-from kn.interchange.import_read import seal_package
+from kn.interchange.import_model import VALIDITY_CODE
+from kn.interchange.import_read import open_package, seal_package
 from kn.interchange.importer import import_package
 from tests.integration.test_foreign_references import CONTRACT, HOST, LATER
 from tests.integration.test_identity_lifecycle import _submit
@@ -179,14 +180,17 @@ def test_an_own_package_observes_an_object_that_another_source_brought(
 
 @pytest.mark.parametrize("repeat", [False, True])
 def test_the_subject_completes_a_package_that_an_earlier_version_archived(
-    receiver: Receiver, monkeypatch: pytest.MonkeyPatch, repeat: bool
+    receiver: Receiver,
+    caplog: pytest.LogCaptureFixture,
+    repeat: bool,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    payload = seal_package((_stock(),), CONTRACT, producer=HOST, as_of=FETCHED)
     with monkeypatch.context() as patched:
-        patched.setattr(importer, "refuse_unknown", lambda *_, **__: None)
-        with pytest.raises(InterchangeError):
-            _import(receiver, _stock())
-    with pytest.raises(InterchangeError):
-        _rebuild(receiver)
+        patched.setattr(importer, "CAPTURE_CODE", VALIDITY_CODE)
+        capture, _, _ = importer._commit(payload, open_package(payload, CONTRACT), CONTRACT.digest)
+    _rebuild(receiver)
+    assert any(capture in line for line in caplog.messages)
     _import(receiver, _offer(CONTRACT), _supplier())
     if repeat:
         assert _import(receiver, _stock()) == len(STOCK)

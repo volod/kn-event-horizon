@@ -7,6 +7,10 @@ Tool-specific files contain only integration-specific routing.
 
 - **Git:** Do not commit, push, rewrite history, or revert user changes unless explicitly asked.
 - **Scope:** Preserve unrelated work. Diagnose without changing code when the request is diagnostic.
+- **Local development data:** Before release you may drop and recreate local development databases
+  and datasets. Name the target and what will be lost, ask the owner for confirmation and wait for a
+  yes before acting. Use the normal reset or rebuild workflow once confirmed. This permission
+  excludes shared and released environments.
 - **Python:** Support Python 3.12 or newer. Use `uv`, `uv.lock`, and `pyproject.toml` for dependency
   management. Use Make targets for standard workflows. Before a direct `uv` command, source
   `scripts/shared/common.sh` and run `kn_load_env`.

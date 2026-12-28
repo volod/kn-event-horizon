@@ -72,6 +72,7 @@
   "cli.database_error": "E_DATABASE: database operation failed; check connectivity, permissions, and schema revision.",
   "cli.db_help": "apply or verify governed schema revisions",
   "cli.db_ok": "Database schemas and roles verified.",
+  "cli.db_skipped_package": "Skipped refused interchange package {capture}.",
   "cli.help": "show this help message and exit",
   "cli.imported": "SATCOM {import_id}: imported; archive {archive}",
   "cli.info": "Project: {distribution} {version} ({package})",

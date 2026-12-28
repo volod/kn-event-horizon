@@ -6,7 +6,7 @@ from typing import Any
 from kn.contracts.model import canonical
 from kn.engine.references import stated_object
 from kn.identity.events import event
-from kn.identity.journal import LockedJournal
+from kn.identity.journal import JournalDraft
 from kn.identity.matching.observe import Key, Observation, Reading
 from kn.identity.matching.registry import anchor
 from kn.identity.model import Identifier, Link, Merge, Mint, Retire, SourceKey
@@ -212,7 +212,7 @@ def inactive_ids(
 
 
 def mint_same(
-    locked: LockedJournal,
+    locked: JournalDraft,
     records: tuple[dict[str, Any], ...],
     producer: str,
     evidence: str,
@@ -229,7 +229,7 @@ def mint_same(
 
 
 def link_records(
-    locked: LockedJournal,
+    locked: JournalDraft,
     links: tuple[tuple[SourceKey, str], ...],
     producer: str,
     at: datetime,
@@ -255,7 +255,7 @@ def link_records(
 
 
 def finish_lifecycle(
-    locked: LockedJournal,
+    locked: JournalDraft,
     records: tuple[dict[str, Any], ...],
     producer: str,
     at: datetime,
@@ -272,7 +272,7 @@ def finish_lifecycle(
 
 
 def _mint_one(
-    locked: LockedJournal, kn_id: str, class_id: str, source: SourceKey, evidence: str
+    locked: JournalDraft, kn_id: str, class_id: str, source: SourceKey, evidence: str
 ) -> None:
     state = locked.state
     existing = state.objects.get(kn_id)
@@ -294,9 +294,7 @@ def _mint_one(
     )
 
 
-def _link(
-    locked: LockedJournal, source: SourceKey, kn_id: str, at: datetime, evidence: str
-) -> None:
+def _link(locked: JournalDraft, source: SourceKey, kn_id: str, at: datetime, evidence: str) -> None:
     _append(
         locked,
         Link(record=source, kn_id=kn_id, method="existing_link"),
@@ -307,7 +305,7 @@ def _link(
 
 
 def _finish_one(
-    locked: LockedJournal,
+    locked: JournalDraft,
     record: dict[str, Any],
     producer: str,
     at: datetime,
@@ -333,7 +331,7 @@ def _finish_one(
 
 
 def _merge(
-    locked: LockedJournal,
+    locked: JournalDraft,
     lifecycle: dict[str, object],
     owner: str,
     producer: str,
@@ -403,7 +401,7 @@ def _current(identifier: Identifier, at: datetime) -> bool:
 
 
 def _append(
-    locked: LockedJournal,
+    locked: JournalDraft,
     payload: Mint | Link | Retire | Merge,
     at: datetime,
     evidence: str,

@@ -525,3 +525,18 @@ def _track(connection: Connection, data: Path, at: str, **stated: Any) -> None:
         **stated,
     )
     track(connection, Journal(data), delivery, actor="fixture", clock=lambda: fetched_at(at))
+
+
+def test_one_package_brings_a_value_and_its_later_empty_statement(
+    instance: Fixture, caplog: pytest.LogCaptureFixture
+) -> None:
+    connection, data, folder = instance
+    rows = [
+        *_objects(),
+        _reading("stock.quantity", None, A, SECOND),
+        _reading("stock.quantity", 40, A, FIRST),
+    ]
+    path = _sealed(folder, "both", rows, SECOND)
+    assert _import(instance, path) == _import_objects_only(path) + 2
+    assert "withdrawn package" not in caplog.text
+    _rebuilds_give(connection, data, _rows(connection))

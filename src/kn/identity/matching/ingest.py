@@ -8,7 +8,7 @@ from sqlalchemy.engine import Connection
 from kn.contracts.model import canonical
 from kn.identity import store
 from kn.identity.events import Event, event
-from kn.identity.journal import Journal, LockedJournal, new_id
+from kn.identity.journal import Journal, JournalDraft, new_id
 from kn.identity.matching.observe import Observation
 from kn.identity.matching.registry import identifiers, source_links
 from kn.identity.matching.resolve import resolve
@@ -54,7 +54,7 @@ def submit(
 
 
 def record(
-    locked: LockedJournal,
+    locked: JournalDraft,
     profile: Profile,
     incoming: Observation,
     *,
@@ -97,7 +97,7 @@ def record(
 
 
 def _resume(
-    locked: LockedJournal, entry: Event, match: Match, profile: Profile, incoming: Observation
+    locked: JournalDraft, entry: Event, match: Match, profile: Profile, incoming: Observation
 ) -> Receipt:
     trace = match.trace
     target = match.selected or trace.minted_id
