@@ -1,14 +1,12 @@
 """Select observation and relation records under the object export rules."""
 
 from collections import Counter
-from collections.abc import Sequence
-from datetime import datetime
 from typing import Any
 
 from kn.evidence.ranking import Audience
-from kn.interchange.export.model import ObservationSnapshot, Reading, RelationSnapshot, Snapshot
+from kn.interchange.export.model import ObservationSnapshot, RelationSnapshot, Snapshot
 from kn.interchange.export.render import observation_document, relation_document
-from kn.interchange.export.select import _after, _fields, _lose
+from kn.interchange.export.select import _fields, _lose
 from kn.interchange.model import InterchangeContract
 
 
@@ -16,25 +14,20 @@ def add_linked(
     snapshot: Snapshot,
     contract: InterchangeContract,
     audience: Audience,
-    since: datetime | None,
     classes: frozenset[str] | None,
     losses: Counter[tuple[str, str, str | None, str | None, str | None]],
     written: Counter[str],
     excluded: Counter[str],
 ) -> list[tuple[str, dict[str, Any]]]:
-    """Observation and relation documents, with the same rights and delta rules as objects."""
+    """Observation and relation documents, with the same rights rules as objects."""
     _omissions(snapshot, classes, losses)
     documents: list[tuple[str, dict[str, Any]]] = []
     for observation in snapshot.observations:
-        document = _observation(
-            observation, contract, audience, since, classes, losses, written, excluded
-        )
+        document = _observation(observation, contract, audience, classes, losses, written, excluded)
         if document is not None:
             documents.append((observation.class_id, document))
     for relation in snapshot.relations:
-        document = _relation(
-            relation, contract, audience, since, classes, losses, written, excluded
-        )
+        document = _relation(relation, contract, audience, classes, losses, written, excluded)
         if document is not None:
             documents.append((relation.class_id, document))
     return documents
@@ -62,21 +55,19 @@ def _observation(
     item: ObservationSnapshot,
     contract: InterchangeContract,
     audience: Audience,
-    since: datetime | None,
     classes: frozenset[str] | None,
     losses: Counter[tuple[str, str, str | None, str | None, str | None]],
     written: Counter[str],
     excluded: Counter[str],
 ) -> dict[str, Any] | None:
-    if not _covered(item.class_id, classes) or _before(item.revised_at, since):
+    if not _covered(item.class_id, classes):
         return None
-    fields = _record_fields(
+    fields = _fields(
         item.class_id,
         item.subject_kn_id,
         item.readings,
         contract,
         audience,
-        since,
         losses,
         written,
         excluded,
@@ -90,21 +81,19 @@ def _relation(
     item: RelationSnapshot,
     contract: InterchangeContract,
     audience: Audience,
-    since: datetime | None,
     classes: frozenset[str] | None,
     losses: Counter[tuple[str, str, str | None, str | None, str | None]],
     written: Counter[str],
     excluded: Counter[str],
 ) -> dict[str, Any] | None:
-    if not _covered(item.class_id, classes) or _before(item.revised_at, since):
+    if not _covered(item.class_id, classes):
         return None
-    fields = _record_fields(
+    fields = _fields(
         item.class_id,
         item.source_kn_id,
         item.readings,
         contract,
         audience,
-        since,
         losses,
         written,
         excluded,
@@ -114,35 +103,5 @@ def _relation(
     return relation_document(item, fields, contract)
 
 
-def _record_fields(
-    class_id: str,
-    kn_id: str,
-    readings: Sequence[Reading],
-    contract: InterchangeContract,
-    audience: Audience,
-    since: datetime | None,
-    losses: Counter[tuple[str, str, str | None, str | None, str | None]],
-    written: Counter[str],
-    excluded: Counter[str],
-) -> list[dict[str, Any]]:
-    """Every field of one record, also those that a delta did not change."""
-    return _fields(
-        class_id,
-        kn_id,
-        readings,
-        contract,
-        audience,
-        since,
-        losses,
-        written,
-        excluded,
-        complete=True,
-    )
-
-
 def _covered(class_id: str, classes: frozenset[str] | None) -> bool:
     return classes is None or class_id in classes
-
-
-def _before(revised_at: str | None, since: datetime | None) -> bool:
-    return since is not None and not _after(revised_at, since)

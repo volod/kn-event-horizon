@@ -10,7 +10,7 @@ from kn.interchange.export.model import ObservationSnapshot, Reading, RelationSn
 from kn.interchange.export.observations import SERIES_CONDITION, Statement, collect_observations
 from kn.interchange.export.package import build_package
 from kn.interchange.load import load
-from kn.interchange.package_records import record_source
+from kn.interchange.package_records import record_key
 from kn.keys.registry import derive
 from kn.quality.project_root import discover_project_root
 from tests.interchange.builders import OFFER, OTHER_PART, PART
@@ -18,7 +18,6 @@ from tests.interchange.test_package_export import (
     AS_OF,
     EARLY_CHANGE,
     LATE_CHANGE,
-    WATERMARK,
     _field,
     _manifest,
 )
@@ -43,10 +42,8 @@ _PROVENANCE = {
 def test_two_exports_of_one_snapshot_match_and_carry_each_class() -> None:
     contract = load(discover_project_root())
     snapshot = _snapshot()
-    first = build_package(snapshot, contract, _OPEN, producer_instance_id="fixture", watermark=None)
-    second = build_package(
-        snapshot, contract, _OPEN, producer_instance_id="fixture", watermark=None
-    )
+    first = build_package(snapshot, contract, _OPEN, producer_instance_id="fixture")
+    second = build_package(snapshot, contract, _OPEN, producer_instance_id="fixture")
     assert first == second
     price = _subject(first, "core.price_observation", OFFER)
     stock = _subject(first, "core.stock_observation", OFFER)
@@ -67,23 +64,9 @@ def test_two_exports_of_one_snapshot_match_and_carry_each_class() -> None:
     assert "core.organization" not in _classes(first)
 
 
-def test_a_delta_keeps_only_later_observations() -> None:
-    contract = load(discover_project_root())
-    payload = build_package(
-        _snapshot(), contract, _OPEN, producer_instance_id="fixture", watermark=WATERMARK
-    )
-    manifest = _manifest(payload)
-    assert manifest["kind"] == "delta"
-    assert manifest["watermark"] == WATERMARK
-    assert _classes(payload) == {"core.stock_observation"}
-    assert _PRICE.encode() not in payload
-
-
 def test_a_restricted_price_is_absent_and_counted() -> None:
     contract = load(discover_project_root())
-    payload = build_package(
-        _restricted(), contract, _SHARED, producer_instance_id="fixture", watermark=None
-    )
+    payload = build_package(_restricted(), contract, _SHARED, producer_instance_id="fixture")
     assert _SECRET.encode() not in payload
     assert "core.price_observation" not in _classes(payload)
     assert "core.stock_observation" in _classes(payload)
@@ -114,7 +97,6 @@ def test_dotted_conditions_keep_two_price_breaks_apart() -> None:
         contract,
         _OPEN,
         producer_instance_id="fixture",
-        watermark=None,
     )
     prices = _lines(payload, "core.price_observation")
     assert {_field(item, "price.unit_price")["value"] for item in prices} == {_PRICE, _LATER_PRICE}
@@ -133,7 +115,6 @@ def test_a_later_statement_of_one_break_replaces_the_earlier() -> None:
     )
     assert omissions == ()
     assert len(observations) == 1
-    assert observations[0].revised_at == LATE_CHANGE
     values = {item.field_id: item.value for item in observations[0].readings}
     assert values == {"price.quantity": 1, "price.unit_price": _LATER_PRICE}
     assert observations[0].readings[0].conditions == conditions
@@ -148,10 +129,10 @@ def test_conditions_keep_two_observations_of_one_subject_apart() -> None:
     one = _priced(1)
     other = _priced(100)
     fields = {"producer": "local", "record_class": bare["class"], "owner": OFFER}
-    assert record_source("local", bare).key == derive("pkgrecord", fields).text
-    assert record_source("local", bare) != record_source("other", bare)
-    assert record_source("local", one) != record_source("local", other)
-    assert record_source("local", one) == record_source("local", _priced(1))
+    assert record_key("local", bare) == derive("pkgrecord", fields).text
+    assert record_key("local", bare) != record_key("other", bare)
+    assert record_key("local", one) != record_key("local", other)
+    assert record_key("local", one) == record_key("local", _priced(1))
 
 
 def _priced(quantity: int) -> dict[str, object]:
@@ -190,28 +171,24 @@ def _snapshot() -> Snapshot:
                     _reading("price.unit_price", _PRICE, early),
                     _reading("price.quantity", 10, early),
                 ),
-                early,
             ),
             _observed(
                 "core.stock_observation",
                 OFFER,
                 "core.supplier_offer",
                 (_reading("stock.kind", "on_hand", late), _reading("stock.quantity", 40, late)),
-                late,
             ),
             _observed(
                 "core.leadtime_observation",
                 OFFER,
                 "core.supplier_offer",
                 (_reading("leadtime.factory_days", 12, early),),
-                early,
             ),
             _observed(
                 "core.parameter_observation",
                 PART,
                 "core.manufacturer_part",
                 (_reading("parameter.field_id", "voltage", early),),
-                early,
             ),
         ),
         relations=(
@@ -222,7 +199,6 @@ def _snapshot() -> Snapshot:
                 OTHER_PART,
                 "core.manufacturer_part",
                 (_reading("substitute.kind", "drop_in", early),),
-                early,
             ),
         ),
     )
@@ -242,23 +218,21 @@ def _restricted() -> Snapshot:
                     _reading("price.unit_price", _SECRET, early, rights=secret),
                     _reading("price.quantity", 1, early, rights=secret),
                 ),
-                early,
             ),
             _observed(
                 "core.stock_observation",
                 OFFER,
                 "core.supplier_offer",
                 (_reading("stock.quantity", 40, early),),
-                early,
             ),
         ),
     )
 
 
 def _observed(
-    class_id: str, kn_id: str, subject_class: str, readings: tuple[Reading, ...], revised_at: str
+    class_id: str, kn_id: str, subject_class: str, readings: tuple[Reading, ...]
 ) -> ObservationSnapshot:
-    return ObservationSnapshot(class_id, kn_id, subject_class, readings, revised_at)
+    return ObservationSnapshot(class_id, kn_id, subject_class, readings)
 
 
 def _reading(field_id: str, value: object, changed_at: str, *, rights: str = "CC0-1.0") -> Reading:

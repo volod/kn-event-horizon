@@ -41,13 +41,11 @@ BOUNDARIES = {
     "books/": ("tests/books/test_archive_load.py::test_scan_condition_survives_archive_replay",),
     "interchange/ledger/": ("tests/integration/test_exchange_ledger.py",),
     "interchange/sync/": ("tests/integration/test_exchange_sync.py",),
-    "interchange/export/": ("tests/integration/test_interchange_observation_export.py",),
+    "interchange/export/": ("tests/integration/test_stated_export.py",),
     "interchange/inventree/": (
         "tests/integration/test_inventree_import.py::test_the_catalogue_becomes_objects_and_private_claims",
     ),
-    "interchange/": (
-        "tests/integration/test_package_corrections.py::test_a_rebuild_restores_an_import_repeated_after_another_package",
-    ),
+    "interchange/": ("tests/integration/test_stated_corrections.py",),
     "supply/": (
         "tests/integration/test_supply.py::test_rows_are_idempotent_and_projections_refresh",
     ),

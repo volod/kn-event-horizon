@@ -1,14 +1,12 @@
-"""Full and delta selection, rights filtering, and loss counts."""
+"""Selection of the records of a package, rights filtering, and loss counts."""
 
 from collections import Counter
 from collections.abc import Sequence
-from datetime import datetime
 from typing import Any
 
 from kn.evidence.ranking import Audience
-from kn.instants import utc
 from kn.interchange.errors import InterchangeError, problem
-from kn.interchange.export.model import ObjectSnapshot, Reading, Selection, Snapshot
+from kn.interchange.export.model import Reading, Selection, Snapshot
 from kn.interchange.export.render import (
     RIGHTS_REASON,
     UNKNOWN_CLASS,
@@ -38,11 +36,9 @@ def select(
     contract: InterchangeContract,
     audience: Audience,
     *,
-    watermark: str | None,
     classes: frozenset[str] | None = None,
 ) -> Selection:
     """Choose the records one package carries. Restricted values stay out of the result."""
-    since = None if watermark is None else _watermark(watermark)
     losses: Counter[tuple[str, str, str | None, str | None, str | None]] = Counter()
     written: Counter[str] = Counter()
     excluded: Counter[str] = Counter()
@@ -53,15 +49,12 @@ def select(
         if item.class_id not in contract.classes_by_id:
             _lose(losses, "unrepresentable", UNKNOWN_CLASS, kn_id=item.kn_id)
             continue
-        if since is not None and not _in_delta(item, since):
-            continue
         fields = _fields(
             item.class_id,
             item.kn_id,
             item.readings,
             contract,
             audience,
-            since,
             losses,
             written,
             excluded,
@@ -79,9 +72,7 @@ def select(
     # choose imports these selectors, so the import stays inside the call.
     from kn.interchange.export.choose import add_linked
 
-    documents.extend(
-        add_linked(snapshot, contract, audience, since, classes, losses, written, excluded)
-    )
+    documents.extend(add_linked(snapshot, contract, audience, classes, losses, written, excluded))
     return Selection(
         tuple(documents),
         tuple(_items(losses)),
@@ -97,20 +88,15 @@ def _fields(
     readings: Sequence[Reading],
     contract: InterchangeContract,
     audience: Audience,
-    since: datetime | None,
     losses: Counter[tuple[str, str, str | None, str | None, str | None]],
     written: Counter[str],
     excluded: Counter[str],
-    *,
-    complete: bool = False,
 ) -> list[dict[str, Any]]:
     fields = []
     kept, left = one_per_field(readings)
-    if complete:
-        since = None
-    for reading in _since(left, since):
+    for reading in left:
         _leave(class_id, kn_id, reading.field_id, contract, losses)
-    for reading in _since(sorted(kept, key=lambda entry: entry.field_id), since):
+    for reading in sorted(kept, key=lambda entry: entry.field_id):
         if not _permitted(reading, audience):
             _lose(
                 losses,
@@ -130,13 +116,6 @@ def _fields(
         if reading.source_id is not None:
             written[reading.source_id] += 1
     return fields
-
-
-def _since(readings: Sequence[Reading], since: datetime | None) -> Sequence[Reading]:
-    """Readings that changed after the watermark, or all of them without one."""
-    if since is None:
-        return readings
-    return [reading for reading in readings if _after(reading.changed_at, since)]
 
 
 def _leave(
@@ -197,31 +176,6 @@ def _permitted(reading: Reading, audience: Audience) -> bool:
     if reading.rights is None:
         return audience.rights is None
     return audience.permits(reading.rights, reading.source_id)
-
-
-def _in_delta(item: ObjectSnapshot, since: datetime) -> bool:
-    if _after(item.revised_at, since):
-        return True
-    return any(_after(reading.changed_at, since) for reading in item.readings)
-
-
-def _after(value: str | None, since: datetime) -> bool:
-    if value is None:
-        return False
-    try:
-        instant = utc(datetime.fromisoformat(value))
-    except ValueError:
-        return False
-    return instant > since
-
-
-def _watermark(value: str) -> datetime:
-    try:
-        return utc(datetime.fromisoformat(value))
-    except ValueError:
-        raise InterchangeError(
-            [problem(("watermark",), "manifest", "use a UTC timestamp with an explicit offset")]
-        ) from None
 
 
 def _lose(

@@ -39,7 +39,7 @@ from kn.identity.model import Assignment, Merge, Restore, Retire, SourceKey, Spl
 from kn.identity.queries import inspect
 from kn.interchange.evolution.command import add_parser as add_interchange_parser
 from kn.interchange.evolution.command import operation as interchange_diff
-from kn.interchange.export.command import export_operation, import_operation, validate_operation
+from kn.interchange.export.command import export_operation, validate_operation
 from kn.interchange.inventree.command import InventreeError, inventree_operation
 from kn.interchange.inventree.command import add_parser as add_inventree_parser
 from kn.keys.forms import key_form_error
@@ -405,6 +405,9 @@ def _report_archive_error(translator: Translator, error: ArchiveError, json_outp
     if error.code in roots:
         details["variable"] = roots[error.code]
         message = translator.text("cli.raw_root_required", variable=details["variable"])
+    elif error.capture is not None:
+        details["capture"] = error.capture
+        message = translator.text("cli.raw_package_error", capture=error.capture)
     else:
         message = translator.text("cli.raw_error", reason=error.code)
     _report_error(message, "E_RAW_ARCHIVE", json_output, details)
@@ -447,8 +450,6 @@ def _run(args: argparse.Namespace, translator: Translator) -> dict[str, object]:
 def _interchange(args: argparse.Namespace) -> dict[str, object]:
     if args.action == "export":
         return export_operation(args)
-    if args.action == "import":
-        return import_operation(args)
     if args.action == "validate":
         return validate_operation(args.package)
     return interchange_diff(

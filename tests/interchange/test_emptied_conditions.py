@@ -16,7 +16,7 @@ from kn.interchange.export.model import ObjectSnapshot, Reading, Snapshot
 from kn.interchange.export.observations import Statement, collect_observations
 from kn.interchange.export.package import build_package
 from kn.interchange.field_values import field_statement
-from kn.interchange.package_records import record_source
+from kn.interchange.package_records import record_key
 from kn.interchange.package_ties import refuse_ties
 from kn.interchange.schema import compile_schemas
 from kn.interchange.validate import validate
@@ -107,9 +107,7 @@ def _statement(
 
 def _exported(snapshot: Snapshot) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """The fields of a package that verification accepts, and the losses."""
-    payload = build_package(
-        snapshot, CONTRACT, Audience(), producer_instance_id="fixture", watermark=None
-    )
+    payload = build_package(snapshot, CONTRACT, Audience(), producer_instance_id="fixture")
     fields = [field for record in read_records(payload, CONTRACT) for field in record["fields"]]
     with ZipFile(io.BytesIO(payload)) as archive:
         return fields, json.loads(archive.read("loss-report.json"))["items"]
@@ -183,11 +181,11 @@ def test_a_set_that_lost_one_member_is_not_an_emptied_reading() -> None:
 
 
 def test_an_emptied_reading_names_the_record_of_its_value() -> None:
-    value = record_source("p", _observation(stated(STOCK, "added", value=40, conditions=A)))
-    empty = record_source("p", _observation(_field("emptied", conditions=A)))
-    missing = record_source("p", _observation(_field("missing", conditions=A)))
-    other = record_source("p", _observation(_field("emptied", conditions=B)))
-    general = record_source("p", _observation(_field("emptied")))
+    value = record_key("p", _observation(stated(STOCK, "added", value=40, conditions=A)))
+    empty = record_key("p", _observation(_field("emptied", conditions=A)))
+    missing = record_key("p", _observation(_field("missing", conditions=A)))
+    other = record_key("p", _observation(_field("emptied", conditions=B)))
+    general = record_key("p", _observation(_field("emptied")))
     assert value == empty == missing
     assert len({value, other, general}) == 3
     statement = field_statement(_field("emptied", conditions=A), CONTRACT.fields_by_id[STOCK])

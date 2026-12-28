@@ -27,8 +27,6 @@ def seal_package(
     producer: str,
     as_of: str,
     rights: str = "permitted",
-    kind: str = "full",
-    watermark: str | None = None,
 ) -> bytes:
     """ZIP bytes for records already at the loaded contract version."""
     grouped: dict[str, list[Mapping[str, Any]]] = {}
@@ -43,8 +41,6 @@ def seal_package(
         producer=producer,
         as_of=as_of,
         rights=rights,
-        kind=kind,
-        watermark=watermark,
     )
     validate(manifest, "package_manifest", contract)
     validate(parse_object(loss), "loss_report", contract)
@@ -75,8 +71,6 @@ def _seal_manifest(
     producer: str,
     as_of: str,
     rights: str,
-    kind: str,
-    watermark: str | None,
 ) -> dict[str, Any]:
     entries: list[dict[str, Any]] = []
     total = 0
@@ -100,10 +94,10 @@ def _seal_manifest(
         "excluded_counts": [{"count": 0, "reason": reason} for reason in EXCLUSION_REASONS],
         "files": entries,
         "generator_digest": _GENERATOR,
-        "kind": kind,
+        "kind": "full",
         "loss_report_sha256": hashlib.sha256(loss).hexdigest(),
         "producer_instance_id": producer,
         "rights": {"basis": "snapshot", "holder": "owner", "profile": rights},
         "scope": {"classes": [str(entry["class"]) for entry in entries], "filters": []},
-        "watermark": watermark,
+        "watermark": None,
     }

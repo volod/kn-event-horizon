@@ -67,15 +67,25 @@ def test_export_publishes_from_a_snapshot(
     assert published.read_bytes() == _payload()
 
 
+@pytest.mark.parametrize(
+    "arguments", [["import", "package.zip"], ["export", "--since", "2026-03-01T00:00:00Z"]]
+)
+def test_kn_has_no_package_import_and_no_delta(
+    arguments: list[str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    with pytest.raises(SystemExit) as refused:
+        main(["interchange", *arguments])
+    assert refused.value.code == 2
+    assert capsys.readouterr().err.startswith("E_ARGUMENTS: invalid arguments for kn")
+
+
 def _same_snapshot(_connection: object, _audience: Audience) -> Snapshot:
     return _snapshot()
 
 
 def _payload() -> bytes:
     contract = load(_ROOT)
-    return build_package(
-        _snapshot(), contract, _AUDIENCE, producer_instance_id="fixture", watermark=None
-    )
+    return build_package(_snapshot(), contract, _AUDIENCE, producer_instance_id="fixture")
 
 
 def _engine() -> object:

@@ -21,7 +21,7 @@ def manifest_problems(
     found.extend(_watermark(document))
     found.extend(_scope(document, contract))
     found.extend(_files(document, contract))
-    found.extend(_counts(document))
+    found.extend(count_problems(document))
     found.extend(_excluded(document))
     found.extend(instant_problems(document.get("as_of"), ("as_of",)))
     return found
@@ -117,7 +117,7 @@ def _safe_path(path: str) -> bool:
     return bool(parts) and ".." not in parts and not path.startswith("/") and "//" not in path
 
 
-def _counts(document: dict[str, Any]) -> list[ContractError]:
+def count_problems(document: dict[str, Any]) -> list[ContractError]:
     counts = document.get("counts")
     files = document.get("files")
     if not isinstance(counts, dict) or not isinstance(files, list):

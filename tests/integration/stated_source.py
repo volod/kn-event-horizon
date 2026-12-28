@@ -82,10 +82,9 @@ class StatedSource:
         """Every rebuild delivers the records after the archived ones and before the reviews."""
         replay_archive = module.replay_archive
 
-        def replay(connection: Connection, *given: Any) -> list[str]:
-            refused = replay_archive(connection, *given)
+        def replay(connection: Connection, *given: Any) -> None:
+            replay_archive(connection, *given)
             self._track(self.deliveries, connection)
-            return refused
 
         with pytest.MonkeyPatch.context() as patched:
             patched.setattr(module, "replay_archive", replay)
@@ -191,7 +190,6 @@ def exported(connection: Connection, audience: Audience | None = None) -> bytes:
         CONTRACT,
         audience or Audience(),
         producer_instance_id=PRODUCER,
-        watermark=None,
     )
 
 

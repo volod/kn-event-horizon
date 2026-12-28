@@ -51,8 +51,7 @@ def assemble(
 ) -> Snapshot:
     """Objects keep the attributes recorded for that KN ID, including after a merge."""
     parsed = [_event(item) for item in events]
-    times = {event_id: occurred for event_id, occurred, _payload in parsed}
-    places = {event_id: place for place, event_id in enumerate(times)}
+    places = {event_id: place for place, (event_id, _payload) in enumerate(parsed)}
     recorded_attributes = _recorded(parsed, "attribute_recorded", _attribute)
     table_attributes = _table_attributes(_journaled(attributes, "attribute_id", places))
     by_object: dict[str, list[Reading]] = defaultdict(list)
@@ -62,10 +61,8 @@ def assemble(
     for row in redirects:
         successors[str(row["kn_id"])].append(str(row["successor"]))
     stated = stated_identifiers(
-        (payload for _event_id, _occurred, payload in parsed),
+        (payload for _event_id, payload in parsed),
         _journaled(identifiers, "identifier_id", places),
-        successors,
-        as_of=as_of,
     )
     items = [
         _object(
@@ -74,7 +71,6 @@ def assemble(
             recorded_attributes,
             table_attributes,
             stated,
-            times,
             by_object,
         )
         for row in objects
@@ -118,7 +114,6 @@ def _object(
     recorded_attributes: Mapping[str, dict[str, dict[str, str]]],
     table_attributes: Mapping[str, dict[str, dict[str, str]]],
     stated: Mapping[str, Stated],
-    times: Mapping[str, str],
     readings: Mapping[str, list[Reading]],
 ) -> ObjectSnapshot:
     kn_id = str(row["kn_id"])
@@ -132,7 +127,6 @@ def _object(
         identifiers=tuple(identifiers[key] for key in sorted(identifiers)),
         attributes=tuple(attributes[key] for key in sorted(attributes)),
         readings=tuple(sorted(readings.get(kn_id, ()), key=lambda item: item.field_id)),
-        revised_at=times.get(str(row["revision_event"])),
     )
 
 
@@ -256,12 +250,12 @@ def _validity(fact: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def _recorded(
-    events: Sequence[tuple[str, str, dict[str, Any]]],
+    events: Sequence[tuple[str, dict[str, Any]]],
     kind: str,
     convert: Any,
 ) -> dict[str, dict[Any, dict[str, Any]]]:
     found: dict[str, dict[Any, dict[str, Any]]] = defaultdict(dict)
-    for _event_id, _occurred, payload in events:
+    for _event_id, payload in events:
         if payload.get("kind") != kind:
             continue
         kn_id = str(payload["kn_id"])
@@ -289,21 +283,20 @@ def _journaled(
 
 def _table_attributes(rows: Sequence[Mapping[str, Any]]) -> dict[str, dict[str, dict[str, str]]]:
     return _recorded(
-        [("", "", {**dict(row), "kind": "attribute_recorded"}) for row in rows],
+        [("", {**dict(row), "kind": "attribute_recorded"}) for row in rows],
         "attribute_recorded",
         _attribute,
     )
 
 
-def _event(item: Mapping[str, Any] | Event) -> tuple[str, str, dict[str, Any]]:
+def _event(item: Mapping[str, Any] | Event) -> tuple[str, dict[str, Any]]:
     if isinstance(item, Event):
-        occurred = item.occurred_at
-        return item.event_id, _text_time(occurred), item.payload.model_dump(mode="json")
+        return item.event_id, item.payload.model_dump(mode="json")
     document = json.loads(str(item["event_json"]))
     payload = document["payload"]
     if not isinstance(payload, dict):
         raise ValueError("identity event payload must be an object")
-    return str(item["event_id"]), _text_time(item["occurred_at"]), payload
+    return str(item["event_id"]), payload
 
 
 def _rows(connection: Connection, table: sa.Table) -> list[dict[str, Any]]:

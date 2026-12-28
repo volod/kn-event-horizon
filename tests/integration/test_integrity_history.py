@@ -137,9 +137,7 @@ def _public(connection: sa.Connection) -> None:
     snapshot = replace(found, objects=bare)
 
     def content(audience: Audience) -> bytes:
-        payload = build_package(
-            snapshot, CONTRACT, audience, producer_instance_id=PRODUCER, watermark=None
-        )
+        payload = build_package(snapshot, CONTRACT, audience, producer_instance_id=PRODUCER)
         with zipfile.ZipFile(io.BytesIO(payload)) as package:
             return b"\n".join(package.read(name) for name in package.namelist())
 

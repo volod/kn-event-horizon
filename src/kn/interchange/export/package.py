@@ -19,6 +19,7 @@ from kn.interchange.model import (
     InterchangeContract,
     document_name,
 )
+from kn.interchange.newer_minor import is_newer_minor, present_form
 from kn.interchange.package_files import (
     LOSS_NAME,
     MANIFEST_NAME,
@@ -46,14 +47,13 @@ def build_package(
     audience: Audience,
     *,
     producer_instance_id: str,
-    watermark: str | None,
     rights_profile: str = "permitted",
     classes: frozenset[str] | None = None,
 ) -> bytes:
     """ZIP bytes for one snapshot. The same snapshot and options produce the same bytes."""
     _producer(producer_instance_id)
     stated = attributed(snapshot, producer_instance_id)
-    chosen = select(stated, contract, audience, watermark=watermark, classes=classes)
+    chosen = select(stated, contract, audience, classes=classes)
     members = _class_files(chosen.documents)
     loss = {"contract_version": CONTRACT_VERSION, "items": list(chosen.losses)}
     loss_bytes = artifact_json(loss).encode("ascii")
@@ -63,7 +63,6 @@ def build_package(
         members,
         loss_bytes,
         producer_instance_id=producer_instance_id,
-        watermark=watermark,
         rights_profile=rights_profile,
         excluded=chosen.excluded,
         scope=_scope(contract, classes),
@@ -77,12 +76,12 @@ def build_package(
     return payload
 
 
-def verify_bytes(payload: bytes, contract: InterchangeContract) -> dict[str, int | str]:
-    """Check a package against the contract version it declares."""
+def verify_bytes(payload: bytes, contract: InterchangeContract) -> dict[str, object]:
+    """Check a package of this version or a newer minor, and name what the newer minor added."""
     return _verify_members(read_frame(payload), contract)
 
 
-def verify_package(path: Path, contract: InterchangeContract) -> dict[str, int | str]:
+def verify_package(path: Path, contract: InterchangeContract) -> dict[str, object]:
     """Check a package file. A link or a partial archive is refused."""
     return verify_bytes(read_file(path), contract)
 
@@ -116,7 +115,7 @@ def source_counts(
     snapshot: Snapshot, contract: InterchangeContract, audience: Audience
 ) -> tuple[dict[str, int], dict[str, int]]:
     """Written and rights-excluded field counts by source, for one audience."""
-    chosen = select(snapshot, contract, audience, watermark=None)
+    chosen = select(snapshot, contract, audience)
     return chosen.written_sources, chosen.excluded_sources
 
 
@@ -140,7 +139,6 @@ def _manifest(
     loss: bytes,
     *,
     producer_instance_id: str,
-    watermark: str | None,
     rights_profile: str,
     excluded: dict[str, int],
     scope: list[str],
@@ -169,12 +167,12 @@ def _manifest(
         ],
         "files": entries,
         "generator_digest": _GENERATOR,
-        "kind": "full" if watermark is None else "delta",
+        "kind": "full",
         "loss_report_sha256": hashlib.sha256(loss).hexdigest(),
         "producer_instance_id": producer_instance_id,
         "rights": {"basis": _BASIS, "holder": _HOLDER, "profile": rights_profile},
         "scope": {"classes": scope, "filters": []},
-        "watermark": watermark,
+        "watermark": None,
     }
 
 
@@ -194,26 +192,29 @@ def _scope(contract: InterchangeContract, classes: frozenset[str] | None) -> lis
     return sorted(covered if classes is None else covered & classes)
 
 
-def _verify_members(frame: PackageFrame, contract: InterchangeContract) -> dict[str, int | str]:
-    manifest = frame.manifest
-    if manifest.get("contract_version") != contract.version:
-        raise InterchangeError(
-            [problem(("contract_version",), "version", "use interchange contract 0.1.0")]
-        )
-    if manifest.get("contract_digest") != contract.digest:
+def _verify_members(frame: PackageFrame, contract: InterchangeContract) -> dict[str, object]:
+    manifest, loss = frame.manifest, frame.loss_report
+    extensions: tuple[str, ...] = ()
+    records = tuple(parse_object(line) for line in frame.lines())
+    unique_objects(records)
+    version = manifest.get("contract_version")
+    if is_newer_minor(version, contract):
+        present = present_form(manifest, loss, records, contract)
+        manifest, loss, records = present.manifest, present.loss_report, present.records
+        extensions = present.extensions
+    elif manifest.get("contract_digest") != contract.digest:
         raise InterchangeError(
             [problem(("contract_digest",), "version", "use the digest of this contract")]
         )
     validate(manifest, "package_manifest", contract)
-    validate(frame.loss_report, "loss_report", contract)
-    records = [parse_object(line) for line in frame.lines()]
+    validate(loss, "loss_report", contract)
     for record in records:
         name = document_name(contract, str(record.get("class")))
         validate(record, name or "object_record", contract)
-    unique_objects(records)
     refuse_ties(records, contract)
     return {
-        "contract_version": contract.version,
+        "contract_version": version,
+        "extensions": list(extensions),
         "files": len(frame.files),
         "records": len(frame.lines()),
     }

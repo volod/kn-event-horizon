@@ -53,7 +53,6 @@ def rebuild(
     contracts: Sequence[Contract] | None = None,
     *,
     data_dir: Path | None = None,
-    refused_packages: list[str] | None = None,
 ) -> ReplayReport:
     """The caller commits; a failure restores the previous schemas even when caught.
 
@@ -86,9 +85,7 @@ def rebuild(
         if "kn.core.evidence" in contract_ids:
             restore_claim_status(connection)
         if {INGESTION_CONTRACT, "kn.core.evidence"} <= contract_ids:
-            refused = replay_archive(connection, directory, deployed)
-            if refused_packages is not None:
-                refused_packages.extend(refused)
+            replay_archive(connection, directory, deployed)
         if "kn.core.interchange" in contract_ids:
             _replay_exchange(connection, directory, reviews="kn.core.evidence" in contract_ids)
         report = _replay_reviews(connection, deployed, directory, restored_ids)

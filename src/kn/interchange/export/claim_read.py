@@ -25,7 +25,6 @@ from kn.interchange.export.observations import (
 )
 from kn.interchange.export.query import _CHANGES, _claim_value, _provenance, _validity
 from kn.interchange.model import FieldSpec, InterchangeContract
-from kn.interchange.package_records import stating_record
 
 _LOG = logging.getLogger(__name__)
 
@@ -45,7 +44,7 @@ def read_linked(
     conditions = _stated_conditions(connection, found)
     for item in found:
         spec = contract.fields_by_id[item.field_id]
-        record = stating_record(records[item.record_id], item.field_id)
+        record = records[item.record_id]
         held = conditions.get(item.key, item.conditions)
         if held is None:
             loss = ExportLoss(WITHDRAWN_CONDITIONS, owned[item.field_id], item.kn_id, item.field_id)
@@ -120,9 +119,9 @@ def _stated_conditions(
 ) -> dict[str, dict[str, Any] | None]:
     """The conditions of emptied claims that name none, by claim key.
 
-    A set that loses a member, and a package that states an emptied field without conditions, leave
-    them out. Such a claim empties the reading of the claim it supersedes, as in fact selection.
-    None means that this claim was withdrawn, so nothing tells which reading is empty.
+    A set that loses a member leaves them out. Such a claim empties the reading of the claim it
+    supersedes, as in fact selection. None means that this claim was withdrawn, so nothing
+    tells which reading is empty.
     """
     table = evidence_tables()["claims"]
     waiting: dict[str, list[str]] = defaultdict(list)

@@ -4,8 +4,7 @@ Claims that share a subject, a class and a condition set are one record. A field
 more than once keeps the later statement, so the snapshot has one current reading. A record
 whose latest statements disagree on a field is left out and reported. A condition set whose keys
 the interchange conditions cannot carry is written as `series`,
-the digest of that set, on every field. Import stores it, and the next export groups the
-same way.
+the digest of that set, on every field.
 
 The claims of a relation are also grouped by the target that their source record states, so each
 substitute of a part is a record of its own.
@@ -25,7 +24,7 @@ from kn.interchange.export.model import (
     Reading,
     RelationSnapshot,
 )
-from kn.interchange.export.ties import DISPUTED, changed, latest
+from kn.interchange.export.ties import DISPUTED, latest
 from kn.interchange.model import ClassSpec, InterchangeContract
 from kn.review.model import digest
 
@@ -46,7 +45,7 @@ class Statement:
     field_id: str
     conditions: dict[str, Any]
     reading: Reading
-    # The record that states it; for a package, the relation or observation and not its one field.
+    # The source record that states it.
     record: SourceKey
 
 
@@ -102,7 +101,7 @@ def wire_conditions(conditions: Mapping[str, Any]) -> dict[str, Any] | None:
 
 
 def _grouped(statements: Sequence[Statement]) -> dict[tuple[str, str, str], list[Statement]]:
-    """Statements by the record they become. An imported set has only its wire form."""
+    """Statements by the record they become. Sets with one wire form are one record."""
     found: dict[tuple[str, str, str], list[Statement]] = defaultdict(list)
     for item in statements:
         found[(item.kn_id, item.class_id, canonical(wire_conditions(item.conditions)))].append(item)
@@ -172,8 +171,7 @@ def _observation(
     if not isinstance(subject, str) or subject not in spec.subject_classes:
         omissions.append(ExportLoss(SUBJECT_REASON, spec.id, kn_id))
         return
-    readings = _wired(items)
-    observations.append(ObservationSnapshot(spec.id, kn_id, subject, readings, _revised(readings)))
+    observations.append(ObservationSnapshot(spec.id, kn_id, subject, _wired(items)))
 
 
 def _relation(
@@ -195,10 +193,7 @@ def _relation(
         omissions.append(ExportLoss(TARGET_REASON, spec.id, kn_id))
         return
     assert source is not None and target is not None and target_class is not None
-    readings = _wired(items)
-    relations.append(
-        RelationSnapshot(spec.id, kn_id, source, target, target_class, readings, _revised(readings))
-    )
+    relations.append(RelationSnapshot(spec.id, kn_id, source, target, target_class, _wired(items)))
 
 
 def _target(items: Sequence[Statement]) -> str | None:
@@ -214,10 +209,6 @@ def _stated_target(item: Statement) -> str | None:
 def _wired(items: Sequence[Statement]) -> tuple[Reading, ...]:
     wire = wire_conditions(items[0].conditions)
     return tuple(replace(item.reading, conditions=wire) for item in items)
-
-
-def _revised(readings: Sequence[Reading]) -> str | None:
-    return max(readings, key=changed).changed_at if readings else None
 
 
 def _key(key: object) -> bool:

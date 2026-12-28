@@ -11,7 +11,6 @@ from kn.identity.matching.observe import Key
 from kn.identity.matching.resolve import resolve
 from kn.identity.model import Identifier, Merge, SourceKey
 from kn.identity.state import State, replay
-from kn.interchange.export.identifiers import shared_private_values
 from tests.identity.test_matching import NOW, A, B, append, observation, profile, registry
 
 PUBLIC, PRIVATE = "lei", "vendor_account"
@@ -87,19 +86,3 @@ def test_calibration_pairs_follow_the_same_rule(namespace: str, groups: int) -> 
         for issuer in ("one", "two")
     )
     assert len(set(components(samples).values())) == groups
-
-
-def test_only_a_private_value_of_two_issuers_and_objects_is_ambiguous() -> None:
-    def shared(*rows: tuple[str, str, str]) -> bool:
-        names = ("namespace", "issuer", "kn_id")
-        found = shared_private_values(
-            {"value": "42", **dict(zip(names, row, strict=True))} for row in rows
-        )
-        assert found <= {(rows[0][0], "42")}
-        return bool(found)
-
-    assert shared((PRIVATE, "one", A), (PRIVATE, "two", B))
-    # The objects were merged, or one issuer gave the value to another object later.
-    assert not shared((PRIVATE, "one", A), (PRIVATE, "two", A))
-    assert not shared((PRIVATE, "one", A), (PRIVATE, "one", B))
-    assert not shared((PUBLIC, "one", A), (PUBLIC, "two", B))

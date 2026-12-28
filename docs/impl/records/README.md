@@ -118,5 +118,6 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0176 | `documented-limits-sweep` | [Documented limits sweep](0176-evidence-model-documented-limits-sweep.md) |
 | 0177 | Direct request | [Space portfolio and programs](0177-adhoc-space-portfolio-programs.md) |
 | 0178 | `exchange-free-coverage` | [Exchange-free coverage](0178-data-interchange-exchange-free-coverage.md) |
+| 0179 | `instance-exchange-removal` | [Instance exchange removal](0179-data-interchange-instance-exchange-removal.md) |
 
-Next unused sequence is `0179`.
+Next unused sequence is `0180`.

@@ -233,8 +233,7 @@ tie-break of `kn.evidence.ties`: the lowest value (a number within its unit, oth
 then the source ID, the newest observed time, the rest of the statement, such as its original value,
 stated times and origin URI, then the journal position of the claim's record version, and the
 locator within one version. Claim keys, KN IDs, version IDs, record keys, digests, archive IDs and
-recording times take no part: a package import builds record keys, version names and locators from
-the producer's keys, so none of them orders claims of different versions. The tie-break decides
+recording times take no part, so none of them orders claims of different versions. The tie-break decides
 which agreeing claim a fact cites, how a tolerance chain is grouped and the order in which tied
 candidates are shown, and it never settles a conflict: at tolerance 1, equal-rank values `0`, `1`
 and `2` give the groups `0, 1` and `2`, which conflict under `priority` and are two members under
@@ -530,9 +529,7 @@ Decisions are fsynced before identity effects and SQL projections, and retries r
 batches. An unapplied choice for a source record with a newer match observation is stale and
 requires review of that newer observation. Identity effects retain their decision reference and
 are validated on identity replay.
-A rejected match of an interchange package gives its record an object of its own
-([decide a refused match](data-interchange.md#decide-a-refused-match)). Any other identity rejection
-changes no identity.
+An identity rejection changes no identity.
 Rejecting or revoking the workflow acceptance clears its stamp; an already recorded identity link
 remains a historical operation. Correct ownership through a new reviewed choice or the explicit
 identity lifecycle commands, rather than deleting history.
@@ -652,12 +649,11 @@ environment.
   `tests/integration/test_evidence_selection.py` writes histories to PostgreSQL, checks as-of views
   and closed versions, idempotent rewrites and drift refusal.
   `tests/integration/test_late_claims.py` compares claims that arrive late, at the same and at an
-  earlier instant, with an ordered load, and `test_package_corrections.py` and
-  `tests/engine/test_simultaneous_captures.py` do so for packages and captures of one instant with
-  two rebuilds. `tests/integration/test_stated_corrections.py` checks a decision against a
-  correction that is dated before the reviewed values. `tests/integration/test_review_refresh.py`
-  checks that applied decisions reproduce every projected fact, outcome, item and decision row after
-  two rebuilds.
+  earlier instant, with an ordered load, and `tests/engine/test_simultaneous_captures.py` does so
+  for captures of one instant with two rebuilds. `tests/integration/test_stated_corrections.py`
+  checks a decision against a correction that is dated before the reviewed values.
+  `tests/integration/test_review_refresh.py` checks that applied decisions reproduce every projected
+  fact, outcome, item and decision row after two rebuilds.
 - `tests/engine/test_unit_conversion.py` checks at decimal context precisions 1, 6, 28 and 60
   that the identity, offset and scaling rules give exact, distinct claim numbers, supply values,
   dimension and curve texts, condition comparisons, observation keys, InvenTree wire values and

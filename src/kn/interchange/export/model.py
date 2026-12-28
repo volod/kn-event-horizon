@@ -40,7 +40,6 @@ class ObjectSnapshot:
     attributes: tuple[dict[str, str], ...] = ()
     readings: tuple[Reading, ...] = ()
     verification: dict[str, Any] | None = None
-    revised_at: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,7 +50,6 @@ class ObservationSnapshot:
     subject_kn_id: str
     subject_class: str
     readings: tuple[Reading, ...] = ()
-    revised_at: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -64,7 +62,6 @@ class RelationSnapshot:
     target_kn_id: str
     target_class: str
     readings: tuple[Reading, ...] = ()
-    revised_at: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

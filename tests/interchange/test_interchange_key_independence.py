@@ -274,9 +274,7 @@ def test_a_field_with_several_condition_sets_exports_its_general_reading(
 ) -> None:
     with keys_from(scheme):
         snapshot = _part(readings)
-        payload = build_package(
-            snapshot, CONTRACT, Audience(), producer_instance_id="fixture", watermark=None
-        )
+        payload = build_package(snapshot, CONTRACT, Audience(), producer_instance_id="fixture")
         binding = _binding("manufacturer_part", "core.manufacturer_part", PART, "1")
         plan = _plan(snapshot, bindings=(binding,))
         save_plan(tmp_path, plan)
@@ -368,11 +366,9 @@ def test_original_and_imported_conditions_name_one_exported_record(scheme: str) 
         assert package("4.21", "4.35") == ([], [DISPUTED])
 
 
-def _exported(snapshot: Snapshot, watermark: str | None = None) -> tuple[list[str], list[str]]:
+def _exported(snapshot: Snapshot) -> tuple[list[str], list[str]]:
     """The values or missing reasons of a package that verification accepts, and its losses."""
-    payload = build_package(
-        snapshot, CONTRACT, Audience(), producer_instance_id="fixture", watermark=watermark
-    )
+    payload = build_package(snapshot, CONTRACT, Audience(), producer_instance_id="fixture")
     fields = [field for record in read_records(payload, CONTRACT) for field in record["fields"]]
     with ZipFile(io.BytesIO(payload)) as archive:
         losses = json.loads(archive.read("loss-report.json"))["items"]
@@ -398,7 +394,7 @@ def test_missing_reasons_of_two_condition_sets_are_two_records() -> None:
     assert omissions == ()
     snapshot = Snapshot(AS_OF, observations=observations)
     values, lost = _exported(snapshot)
-    assert select(snapshot, CONTRACT, Audience(), watermark=None).written_sources == {"fixture": 4}
+    assert select(snapshot, CONTRACT, Audience()).written_sources == {"fixture": 4}
     assert sorted(values) == ["40", "not_applicable", "not_found", "source_empty"]
     assert lost == []
 
@@ -416,15 +412,6 @@ def test_equal_statements_cite_the_first_by_origin_and_differ_by_validity() -> N
     assert latest([limited, replace(limited, valid_from=LATE)], lambda item: item) is None
 
 
-def test_an_observation_is_revised_at_its_latest_instant() -> None:
-    whole, fraction = "2026-06-01T00:00:00Z", "2026-06-01T00:00:00.500000Z"
-    stated: list[Stated] = [("a", PRICE, "4.21", fraction), ("b", "price.quantity", 1, whole)]
-    observations, _, _ = collect_observations(
-        _statements(OFFER, "core.price_observation", stated), _CLASSES, CONTRACT
-    )
-    assert [item.revised_at for item in observations] == [fraction]
-
-
 def test_a_fact_without_a_statement_keeps_its_conditions() -> None:
     fact = {
         "claim_key": None,
@@ -437,19 +424,16 @@ def test_a_fact_without_a_statement_keeps_its_conditions() -> None:
     assert (found.change, found.conditions) == ("not_stated", {"tray": 1})
 
 
-def test_a_delta_reports_the_readings_left_out_since_its_watermark() -> None:
+def test_every_reading_left_out_is_reported() -> None:
     def part(field_id: str, *times: str) -> Snapshot:
         held = [
             _reading(str(tray), field_id, "0.1", at, conditions={"tray": tray}, unit="kg")
             for tray, at in enumerate(times)
         ]
         found = _part({}).objects[0]
-        return Snapshot(AS_OF, (replace(found, readings=tuple(held), revised_at=LATE),))
+        return Snapshot(AS_OF, (replace(found, readings=tuple(held)),))
 
-    watermark = "2026-03-01T00:00:00Z"
-    weight = part("physical.weight", EARLY, LATE)
-    assert _exported(weight)[1] == [CONDITION_SETS] * 2
-    assert _exported(weight, watermark)[1] == [CONDITION_SETS]
+    assert _exported(part("physical.weight", EARLY, LATE))[1] == [CONDITION_SETS] * 2
     assert _exported(part("fixture.unknown", LATE, LATE))[1] == [UNKNOWN_FIELD] * 2
     # The plan names mapped fields only.
     assert _plan(part("fixture.unknown", LATE, LATE)).undecided == ()

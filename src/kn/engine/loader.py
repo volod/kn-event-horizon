@@ -22,8 +22,7 @@ from kn.identity.matching.resolve import resolve
 from kn.identity.model import Match, SourceKey
 from kn.identity.profiles import Profile
 from kn.identity.state import RecordKey, State, is_review, record_key
-from kn.identity.tracking.changes import delivery_position, prepare
-from kn.identity.tracking.claims import MissingPredecessor
+from kn.identity.tracking.changes import delivery_position
 from kn.identity.tracking.delivery import Delivery, SetItem, SetStatement
 from kn.identity.tracking.writer import track
 from kn.review.facts import refresh
@@ -36,8 +35,6 @@ class Loaded:
     claims: int
     # Relations left unstated because a target record has no single current object.
     unresolved_relations: int
-    # Deliveries left for a later replay, because their predecessor is not restored yet.
-    deferred: int = 0
 
 
 def load_records(
@@ -45,48 +42,34 @@ def load_records(
     journal: Journal,
     groups: Sequence[tuple[Profile, Sequence[MappedRecord]]],
     contracts: Sequence[Contract],
-    *,
-    identities: Sequence[Request] = (),
-    defer: bool = False,
 ) -> Loaded:
     """Resolve every record's identity, then track its claims and project touched facts.
 
     Identities resolve first, so a relation can target a record of the same batch, and of these an
-    object before the ones whose attributes name it. `identities` are those of further records, which
-    a value or an attribute names and which state nothing themselves. A rebuild sets
-    `defer` for sources whose replay order can differ from their journal order: a delivery whose
-    predecessor is not stored is counted and not loaded, and the caller loads the batch again.
+    object before the ones whose attributes name it.
     """
-    mapped, requests = _ordered(groups, identities)
+    mapped, requests = _ordered(groups)
     store.apply(connection, journal, lambda locked: _prepare(locked, requests))
     for request in requests:
         _identify(connection, journal, request)
     state = journal.state()
-    unresolved = deferred = 0
+    unresolved = 0
     arrived: set[str] = set()
     touched: set[tuple[str, str]] = set()
     for item in mapped:
         delivery, missing = _with_relations(state, item)
         unresolved += missing
-        try:
-            receipt = track(
-                connection, journal, delivery, actor=ACTOR, clock=_at(delivery.fetched_at)
-            )
-        except MissingPredecessor:
-            if not defer:
-                raise
-            deferred += 1
-            continue
+        receipt = track(connection, journal, delivery, actor=ACTOR, clock=_at(delivery.fetched_at))
         for row in receipt.rows:
             if isinstance(row, Claim):
                 arrived.add(row.key)
                 touched.add((row.kn_id, row.field_id))
     refresh(connection, journal, contracts, touched=touched, arrived=arrived)
-    return Loaded(len(arrived), unresolved, deferred)
+    return Loaded(len(arrived), unresolved)
 
 
 def _ordered(
-    groups: Sequence[tuple[Profile, Sequence[MappedRecord]]], identities: Sequence[Request]
+    groups: Sequence[tuple[Profile, Sequence[MappedRecord]]],
 ) -> tuple[list[MappedRecord], list[Request]]:
     mapped = [item for _, items in groups for item in items]
     requests: list[Request] = [
@@ -94,24 +77,7 @@ def _ordered(
         for profile, items in groups
         for item in items
     ]
-    return mapped, in_identity_order([*requests, *identities])
-
-
-def preview_records(
-    draft: JournalDraft,
-    groups: Sequence[tuple[Profile, Sequence[MappedRecord]]],
-    identities: Sequence[Request] = (),
-) -> None:
-    """Apply the journal part of a load to private state, including matches within the batch."""
-    mapped, requests = _ordered(groups, identities)
-    _prepare(draft, requests)
-    for request in requests:
-        if not _record(draft, request):
-            raise RunFailure("integrity_lost", "blocked")
-    for item in mapped:
-        delivery, _ = _with_relations(draft.state, item)
-        _, events = prepare(draft, delivery, actor=ACTOR)
-        draft.append_batch(events)
+    return mapped, in_identity_order(requests)
 
 
 def _at(instant: datetime) -> Callable[[], datetime]:

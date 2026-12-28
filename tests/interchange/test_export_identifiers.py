@@ -1,9 +1,7 @@
-"""The identifiers of an export: each object keeps its own, and a merge adds only its proof."""
+"""The identifiers of an export: each object states those that were recorded for its KN ID."""
 
 from datetime import UTC, datetime
 from typing import Any
-
-import pytest
 
 from kn.identity.events import Event, event
 from kn.identity.model import Attribute, Identifier, Merge, Mint, Payload, SourceKey
@@ -84,83 +82,32 @@ def _stated(snapshot: Snapshot, kn_id: str) -> dict[str, tuple[str, str, str | N
 
 
 OWN = ("authoritative", "2026-01-01T00:00:00Z", None)
-OBSERVED = ("authoritative", "2026-03-01T00:00:00Z", None)
 
 
-@pytest.mark.parametrize("survivor_holds", [False, True])
-def test_a_merge_states_its_proof_on_both_objects(survivor_holds: bool) -> None:
-    value, other = ("1", ORG) if not survivor_holds else ("2", PART)
-    snapshot = _snapshot(
-        _key(PART, "1"),
-        _key(ORG, "2"),
-        _key(OTHER_PART, "3"),
-        _merge(PART, ORG, _key(other, value, MERGED)),
-    )
-    # The observation keeps the interval that the merge event gives it.
-    assert _stated(snapshot, PART) == {"1": OWN} | ({"2": OBSERVED} if survivor_holds else {})
-    assert _stated(snapshot, ORG) == {"2": OWN} | ({} if survivor_holds else {"1": OBSERVED})
-    assert _stated(snapshot, OTHER_PART) == {"3": OWN}
+def test_each_object_keeps_what_was_recorded_for_it_after_a_merge() -> None:
+    """The proof of a merge belongs to its event. It adds no identifier to either object."""
+    proven = _snapshot(_key(PART, "1"), _key(ORG, "2"), _merge(PART, ORG, _key(ORG, "1", MERGED)))
+    decided = _snapshot(_key(PART, "1"), _key(ORG, "2"), _merge(PART, ORG))
+    for snapshot in (proven, decided):
+        assert (_stated(snapshot, PART), _stated(snapshot, ORG)) == ({"1": OWN}, {"2": OWN})
 
 
-def test_a_survivor_states_the_proofs_of_the_objects_merged_before_it() -> None:
-    snapshot = _snapshot(
-        _key(PART, "1"),
-        _key(ORG, "2"),
-        _key(OTHER_PART, "3"),
-        _merge(PART, ORG, _key(ORG, "1", MERGED)),
-        _merge(ORG, OTHER_PART, _key(OTHER_PART, "2", MERGED)),
-    )
-    assert _stated(snapshot, PART) == {"1": OWN}
-    assert _stated(snapshot, ORG) == {"1": OBSERVED, "2": OWN}
-    assert _stated(snapshot, OTHER_PART) == {"1": OWN, "2": OBSERVED, "3": OWN}
-
-
-def test_an_object_without_an_identifier_of_its_own_keeps_what_it_holds() -> None:
+def test_an_object_without_an_identifier_of_its_own_states_what_it_holds() -> None:
     snapshot = _snapshot(
         _key(PART, "1"), _key(PART, "4"), _merge(PART, ORG, _key(ORG, "1", MERGED))
     )
     assert _stated(snapshot, ORG) == {"1": OWN, "4": OWN}
+    assert _stated(snapshot, OTHER_PART) == {}
 
 
-def test_a_merge_without_a_proof_states_nothing_new() -> None:
-    snapshot = _snapshot(_key(PART, "1"), _key(ORG, "2"), _merge(PART, ORG))
-    assert (_stated(snapshot, PART), _stated(snapshot, ORG)) == ({"1": OWN}, {"2": OWN})
+def test_the_last_record_of_an_identifier_is_current() -> None:
+    snapshot = _snapshot(_key(PART, "1", valid_to=ENDED), _key(PART, "1", ENDED))
+    assert _stated(snapshot, PART) == {"1": ("authoritative", "2026-05-01T00:00:00Z", None)}
 
 
-@pytest.mark.parametrize("renewed", [False, True])
-def test_an_expired_proof_counts_only_after_a_renewal(renewed: bool) -> None:
-    events = [
-        _key(PART, "1", valid_to=ENDED),
-        _key(ORG, "2"),
-        _merge(PART, ORG, _key(ORG, "1", MERGED)),
-    ]
-    if renewed:
-        events.append(_key(ORG, "1", ENDED))
-    snapshot = _snapshot(*events)
-    ended = (*OWN[:2], "2026-05-01T00:00:00Z")
-    current = ("authoritative", "2026-05-01T00:00:00Z", None)
-    assert _stated(snapshot, PART) == {"1": current if renewed else ended}
-
-
-def test_a_private_proof_stays_beside_the_value_of_another_issuer() -> None:
-    private = {"namespace": PRIVATE}
+def test_a_private_value_of_two_issuers_keeps_its_recorded_authority() -> None:
     snapshot = _snapshot(
-        _key(OTHER_PART, "42", **private | {"issuer": "other"}),
-        _key(PART, "42", **private),
-        _key(ORG, "2"),
-        _merge(PART, ORG, _key(ORG, "42", MERGED, **private)),
+        _key(PART, "42", namespace=PRIVATE),
+        _key(ORG, "42", namespace=PRIVATE, issuer="other"),
     )
-    assert _stated(snapshot, OTHER_PART)["42"][0] == "source_qualified"
-    assert {_stated(snapshot, kn_id)["42"][0] for kn_id in (PART, ORG)} == {"authoritative"}
-
-
-def test_a_private_value_that_proves_two_merges_proves_neither() -> None:
-    first, second = {"namespace": PRIVATE}, {"namespace": PRIVATE, "issuer": "other"}
-    snapshot = _snapshot(
-        _key(PART, "42", **first),
-        _key(FAMILY, "42", **second),
-        _merge(PART, ORG, _key(ORG, "42", MERGED, **first)),
-        _merge(FAMILY, SUCCESSOR, _key(SUCCESSOR, "42", MERGED, **second)),
-    )
-    for kn_id in (PART, ORG, FAMILY, SUCCESSOR):
-        assert _stated(snapshot, kn_id)["42"][0] == "source_qualified"
+    assert _stated(snapshot, PART) == _stated(snapshot, ORG) == {"42": OWN}

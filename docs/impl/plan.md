@@ -38,43 +38,6 @@ archive.
 
 ### Identity changes and exchange scope -- `identity-effects`
 
-#### instance-exchange-removal
-
-KN can import a package of a KN instance, but no other instance exists before the first release, and
-the open cases of that import can join, split or lose objects.
-
-- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
-- Agent status: CLEAR
-- Discovered in: Records [0170](records/0170-data-interchange-own-package-known-objects.md),
-  [0171](records/0171-data-interchange-import-producer-in-rebuild.md),
-  [0172](records/0172-data-interchange-shared-identifier-issuers.md),
-  [0173](records/0173-data-interchange-package-identity-decisions.md) and
-  [0174](records/0174-data-interchange-reexport-merge-proof.md)
-- Dependencies: The owner decided that instance exchange and compatibility with earlier formats are
-  outside the scope until after the first release. `instance-exchange-design` keeps the evidence of
-  the open findings.
-- User-visible outcome: KN offers no import that can damage its identities, and its documentation
-  promises none.
-- Scope boundary: Remove `kn interchange import`, its replay in a rebuild, the import rules of
-  earlier versions, the defaults for older journal lines in `sync/codec.py`, `export --since`, and
-  the merge proofs and issuer rules that an export states only for a reading instance. Keep the
-  contract, the full export, `validate`, `diff`, the exchange ledger, the InvenTree adapter and
-  `kn.engine.identity_reviews`, which `engine-identity-decisions` uses.
-- Data and artifact paths: `src/kn/interchange/`, `src/kn/engine/replay.py`,
-  `src/kn/engine/replay_order.py`, `src/kn/i18n/`, `contracts/interchange/`, `tests/`.
-- Execution path: Add failing checks that the command and `--since` are unknown and that a rebuild
-  names an archived package capture and stops with a clear error. Then remove the code with the tests
-  that `IMPORT_ONLY` in `tests/interchange/test_import_boundary.py` lists
-  ([record 0178](records/0178-data-interchange-exchange-free-coverage.md)), the rule for a rejected
-  package match in `src/kn/review/identity.py`, the rank of the package source, and the deferral of
-  `load_records`. Decide whether the manifest keeps its watermark field. Look for package captures
-  in the local archive first, and ask the owner before any of that data is removed.
-- Acceptance gates: No code reads a package into KN, and no code of the exchange names an earlier rule.
-  A full export validates, and two exports of one snapshot are identical bytes. The InvenTree import,
-  plan and apply tests pass unchanged. The known limits of the import leave the current-state page.
-  `make ci-local`, `make test-history` and `make test-inventree` pass.
-- Documentation target: [Data interchange](current/data-interchange.md).
-
 #### identity-change-effects
 
 After a reviewed merge the facts stay wrong until a rebuild, and nothing states what each identity
@@ -205,8 +168,7 @@ damages data in all of them.
 
 - Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
 - Agent status: CLEAR
-- Requires: `instance-exchange-removal`, `identity-change-effects`,
-  `retired-record-loads`, `public-identifier-spellings`, `natural-key-export`
+- Requires: `identity-change-effects`, `retired-record-loads`, `public-identifier-spellings`, `natural-key-export`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Identity changes are safe on every path in use, and every finding has a
@@ -5008,8 +4970,10 @@ issuers and corrections travel between them.
 
 - Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
 - Agent status: CLEAR
-- Dependencies: A second released instance, and a request by the owner. Earlier attempts met these
-  cases one at a time, and each fix showed the next one:
+- Dependencies: A second released instance. The owner wants instances to exchange data after the first
+  release, and kept the contract unchanged for that, with the package kind `delta` and the watermark
+  ([record 0179](records/0179-data-interchange-instance-exchange-removal.md)). KN has no import now.
+  Earlier attempts met these cases one at a time, and each fix showed the next one:
   - An instance refuses its own export after a reviewed merge or split
     ([record 0170](records/0170-data-interchange-own-package-known-objects.md), D-4 and D-5).
   - A rebuild adds claims that the import left out for an object that was retired then and restored
@@ -5023,6 +4987,10 @@ issuers and corrections travel between them.
     [record 0174](records/0174-data-interchange-reexport-merge-proof.md), D-4 and D-5).
   - A match with an object that only the package has cannot be decided (record 0173, D-1).
   - A delta leaves out what arrives after the last export with an earlier time (record 0174, D-6).
+  - Code that only an import used stays for this design (record 0179, D-3): the resolution of objects
+    that another instance names (`src/kn/engine/references.py`, `MappedRecord.objects`,
+    `Reading.named` and `Statement.resolved`), and the claim reference of another producer in
+    `src/kn/interchange/claim_reference.py`.
 - User-visible outcome: The specification promises an exchange whose every case is settled, or states
   that instances do not exchange packages.
 - Scope boundary: The design and its reference model. The import and its commands become plan tasks
@@ -5032,7 +5000,8 @@ issuers and corrections travel between them.
   of full packages and deltas, and who may change what. Write a small model that generates histories
   of three instances, and check that all of them reach the same objects and facts.
 - Acceptance gates: Each case above has a promised result, and the model holds it over the generated
-  histories. The owner approves the specification, or records that the exchange is not needed.
+  histories. Each part of the code that waits for the design has a use in it, or is removed with its
+  tests. The owner approves the specification, or records that the exchange is not needed.
   `make ci` passes.
 - Documentation target: [Data interchange](../design/spec.md#data-interchange).
 

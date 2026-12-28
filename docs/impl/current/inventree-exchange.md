@@ -731,7 +731,9 @@ environment.
   read by the next run (`test_a_delete_and_a_create_between_pages_never_lose_a_bound_object`).
   Reopen when a list offers a stable snapshot or a change feed.
 - The live write tests leave companies named `KN export <hex>` in the test stack, because KN never
-  deletes. They have no role, so the import treats them as customers and reads no metadata of them.
+  deletes. Each live run first takes the role from those of earlier runs
+  (`tests/interchange/inventree/conftest.py`), so the import treats them as customers and reads no
+  metadata of them.
   `make inventree-test-reset` removes them.
 - InvenTree 1.7.7 is stable and passed the upgrade check, while the joint target stays 1.7.6 until
   the owner tags a vl-itree release that pins it; `approve-release` runs the check on the newest

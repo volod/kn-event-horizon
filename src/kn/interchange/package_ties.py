@@ -17,7 +17,7 @@ from kn.identity.tracking.delivery import Statement
 from kn.interchange.errors import InterchangeError, problem
 from kn.interchange.field_values import fetched_at, field_statement
 from kn.interchange.model import FieldSpec, InterchangeContract
-from kn.interchange.package_records import record_source
+from kn.interchange.package_records import record_key
 
 _EMPTIED, _MISSING, _VALUE = range(3)
 
@@ -28,22 +28,22 @@ def refuse_ties(records: Iterable[dict[str, Any]], contract: InterchangeContract
     for record in records:
         if "lifecycle" in record:
             continue  # An object is listed once, and states each field once.
-        source = record_source("", record).key
+        key = record_key("", record)
         for field in record["fields"]:
             if field["change"] != "not_stated":
                 at = fetched_at(str(field["provenance"]["fetched_at"]))
-                stated[source, str(field["field_id"]), at].append(field)
+                stated[key, str(field["field_id"]), at].append(field)
     for (_, field_id, _), fields in stated.items():
         if len(fields) > 1 and _disagree(fields, contract.fields_by_id[field_id]):
             hint = "state one value or missing reason of a field at one fetch time"
             raise InterchangeError([problem(("fields",), "conflict", hint)])
 
 
-def interval(statement: Statement) -> tuple[Time | None, Time | None]:
+def _interval(statement: Statement) -> tuple[Time | None, Time | None]:
     return statement.valid_from, statement.valid_to
 
 
-def strength(value: Value | None) -> int:
+def _strength(value: Value | None) -> int:
     if value is None:
         return _EMPTIED
     return _MISSING if isinstance(value, Missing) else _VALUE
@@ -51,10 +51,10 @@ def strength(value: Value | None) -> int:
 
 def _disagree(fields: list[dict[str, Any]], spec: FieldSpec) -> bool:
     statements = [item for field in fields if (item := field_statement(field, spec)) is not None]
-    strongest = max(strength(item.value) for item in statements)
+    strongest = max(_strength(item.value) for item in statements)
     held = [
-        (item.value, item.conditions, interval(item))
+        (item.value, item.conditions, _interval(item))
         for item in statements
-        if strength(item.value) == strongest and strongest != _EMPTIED
+        if _strength(item.value) == strongest and strongest != _EMPTIED
     ]
     return any(item != held[0] for item in held)

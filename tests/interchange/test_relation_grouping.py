@@ -8,7 +8,7 @@ from kn.identity.model import SourceKey
 from kn.interchange.export.model import ExportLoss, RelationSnapshot
 from kn.interchange.export.observations import TARGET_REASON, Statement, collect_observations
 from kn.interchange.export.ties import DISPUTED
-from kn.interchange.package_records import field_record, record_source, stating_record
+from kn.interchange.package_records import record_key
 from tests.interchange.builders import OTHER_PART, PART, SUCCESSOR
 from tests.interchange.test_interchange_key_independence import (
     _CLASSES,
@@ -63,7 +63,11 @@ def _collected(statements: Sequence[Statement]) -> tuple[list[Relation], list[Ex
 def _shown(item: RelationSnapshot) -> Relation:
     values = {reading.field_id: reading.value for reading in item.readings}
     assert values.pop(TARGET) == item.target_kn_id
-    return {"target": item.target_kn_id, "revised": item.revised_at, **values}
+    return {
+        "target": item.target_kn_id,
+        "revised": max(str(reading.changed_at) for reading in item.readings),
+        **values,
+    }
 
 
 def _relation(target: str, kind: str, declarer: str, at: str) -> Relation:
@@ -157,17 +161,9 @@ def test_two_records_without_a_target_are_two_losses() -> None:
     assert found == ([], [ExportLoss(TARGET_REASON, RELATION, PART)] * 2)
 
 
-def test_the_fields_of_one_package_record_name_that_record() -> None:
-    def relation(target: str) -> SourceKey:
+def test_each_target_of_a_part_is_a_package_record_of_its_own() -> None:
+    def key(target: str) -> str:
         document = {"class": RELATION, "source_kn_id": PART, "target_kn_id": target, "fields": []}
-        return record_source("other", document)
+        return record_key("other", document)
 
-    first, second = relation(OTHER_PART), relation(SUCCESSOR)
-    assert first != second
-    for field_id in (TARGET, KIND):
-        assert stating_record(field_record(first, field_id), field_id) == first
-        assert stating_record(field_record(second, field_id), field_id) == second
-    # A record of another source is one record, whatever its key looks like.
-    native = SourceKey(source="supplier:api", key=f"LM358#{KIND}")
-    assert stating_record(native, KIND) == native
-    assert stating_record(first, KIND) == first
+    assert key(OTHER_PART) == key(OTHER_PART) != key(SUCCESSOR)

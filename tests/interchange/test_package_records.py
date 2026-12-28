@@ -13,7 +13,6 @@ from kn.interchange.export.package import verify_bytes
 from kn.interchange.export.query import _provenance
 from kn.interchange.load import load
 from kn.interchange.model import CONTRACT_VERSION, InterchangeContract
-from kn.interchange.package_records import PACKAGE_SOURCE_ID
 from kn.quality.project_root import discover_project_root
 from kn.supply.contract import supply_contract
 from tests.interchange.builders import (
@@ -124,7 +123,7 @@ def test_the_longest_accepted_provenance_has_an_evidence_key(letter: str) -> Non
     )
     stated = record["fields"][0]["provenance"]
     longest = Evidence(
-        source_id=PACKAGE_SOURCE_ID,
+        source_id="fixture:package",
         fetch_id=archive_id("fetch"),
         archive_record_id=archive_id("record"),
         origin_uri=stated["origin_uri"],

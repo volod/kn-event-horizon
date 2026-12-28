@@ -100,8 +100,8 @@ def _positive_pairs(rows: list[Sample], labels: Mapping[str, str]) -> list[tuple
 def group_statements(rows: Iterable[Sample], labels: Mapping[str, str]) -> dict[str, str]:
     """What the records of each proven group state together, by record ID.
 
-    Sampling reads these statements, because a record ID can hold a key, such as the KN ID or the
-    digest in the record key of a package import. A KN ID that a record states is left out too.
+    Sampling reads these statements, because a record ID can hold a key, such as a KN ID or a digest.
+    A KN ID that a record states is left out too.
     """
     groups: dict[str, list[str]] = defaultdict(list)
     held = [(item.record_id, labels.get(item.record_id, item.record_id), item) for item in rows]

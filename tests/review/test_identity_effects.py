@@ -5,13 +5,12 @@ from types import SimpleNamespace
 import pytest
 
 from kn.contracts.model import canonical
-from kn.identity.events import Event, event
+from kn.identity.events import QUEUE_REF, Event, event
 from kn.identity.journal import JournalDraft
 from kn.identity.matching.ingest import record, review_event
 from kn.identity.matching.resolve import resolve
-from kn.identity.model import Link, Match, Mint, SourceKey
+from kn.identity.model import Link, Match, SourceKey
 from kn.identity.state import State
-from kn.interchange.package_records import PACKAGE_SOURCE_ID
 from kn.review.identity import effects, validate_reference
 from kn.review.model import Request
 from kn.review.protocol import Reviewer, decide
@@ -173,36 +172,27 @@ def _rejection(entry: Event):
     )
 
 
-def test_only_a_rejected_match_of_a_package_gives_its_record_an_object():
-    state, entry = _asked("inventree:shop")
-    assert effects(SimpleNamespace(state=state), _rejection(entry)) == ()
-    state, entry = _asked(PACKAGE_SOURCE_ID)
+@pytest.mark.parametrize("source", ["inventree:shop", "interchange:package"])
+def test_a_rejected_match_of_any_source_changes_no_identity(source: str) -> None:
+    state, entry = _asked(source)
     rejection = _rejection(entry)
-    planned = effects(SimpleNamespace(state=state), rejection)
-    minted, link = planned[0].payload, planned[1].payload
-    assert isinstance(minted, Mint) and isinstance(link, Link)
-    assert minted.kn_id == link.kn_id != A
-    for value in planned:
-        validate_reference(value, rejection)
-    # An interrupted write continues with the KN ID that it made public, and then adds nothing.
-    state.apply(planned[0])
-    assert effects(SimpleNamespace(state=state), rejection) == planned[1:]
-    assert entry.event_id not in state.answered
-    for value in planned[1:]:
-        state.apply(value)
     assert effects(SimpleNamespace(state=state), rejection) == ()
-    assert entry.event_id in state.answered
-    accepted = event(
-        Link(record=link.record, kn_id=A, method="review_decision"),
+    assert entry.event_id not in state.answered
+    linked = event(
+        Link(
+            record=SourceKey(source=source, key="other-host:part"),
+            kn_id=A,
+            method="review_decision",
+        ),
         previous=None,
         occurred_at=NOW,
         actor=rejection.reviewer,
         reason=rejection.reason,
         evidence=rejection.evidence,
-        decision_ref=planned[0].decision_ref,
+        decision_ref=QUEUE_REF + rejection.decision_id,
     )
     with pytest.raises(ValueError, match="differs"):
-        validate_reference(accepted, rejection)
+        validate_reference(linked, rejection)
 
 
 def test_a_review_is_resolved_again_only_on_request():

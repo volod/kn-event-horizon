@@ -11,11 +11,8 @@ from typing import Any
 import pytest
 
 from kn.contracts.field_exports import TIMESTAMP_PATTERN
-from kn.evidence.ranking import Audience
 from kn.interchange import InterchangeError, load, validate
-from kn.interchange.export.model import Snapshot
 from kn.interchange.export.package import verify_bytes
-from kn.interchange.export.select import select
 from kn.interchange.inventree.imports.pages import updated_at
 from kn.interchange.ledger.validate import problems
 from kn.interchange.values import instant_problems, validity_problems
@@ -80,16 +77,6 @@ def test_the_end_of_a_validity_interval_is_checked(value: str) -> None:
 @pytest.mark.parametrize("value", LIMITS)
 def test_the_first_and_last_instants_have_no_problem(value: str) -> None:
     assert instant_problems(value, ("fetched_at",)) == []
-    assert select(Snapshot(as_of=FETCHED), CONTRACT, Audience(), watermark=value).documents == ()
-
-
-@pytest.mark.parametrize("value", OUTSIDE)
-def test_an_export_watermark_outside_the_calendar_is_refused(value: str) -> None:
-    with pytest.raises(InterchangeError) as caught:
-        select(Snapshot(as_of=FETCHED), CONTRACT, Audience(), watermark=value)
-    assert [(item.location, item.rule) for item in caught.value.diagnostics] == [
-        (("watermark",), "manifest")
-    ]
 
 
 def _sealed(record: dict[str, Any]) -> bytes:

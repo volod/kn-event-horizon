@@ -89,8 +89,7 @@ def provenance_problems(value: dict[str, Any], path: Location) -> list[ContractE
 def key_problems(value: dict[str, Any], path: Location) -> list[ContractError]:
     """Refuse a provenance whose evidence would have no key.
 
-    The import derives that key after it has archived the package, and a rebuild derives it again,
-    so such a package would stop every later rebuild.
+    A reader that stores the provenance as evidence could not derive the key of that evidence.
     """
     fetched = datetime.fromisoformat(value["fetched_at"])
     if not in_key_range(fetched):

@@ -26,7 +26,7 @@ explains when to revisit earlier decisions.
   writers. The planned tasks `supply-row-writer` and `space-source-celestrak-gp` map the first sources
   into them.
 - [Packages](current/data-interchange.md#known-limits) export objects, observations and relations.
-  Exchange between KN instances is out of scope, and the package import that remains is due for removal.
+  KN does not import them, and exchange between KN instances is out of scope before the first release.
 - [Bilingual acceptance](current/localization.md#bilingual-acceptance) still needs browser evidence
   for dashboards and maps. The [integrated baseline](plan.md#development-model-baseline) and release
   migration are open.
@@ -60,5 +60,5 @@ documentation checks that came with the template are described in the
 | [Ingestion engine](current/ingestion-engine.md) | HTTP and package runs, mapping, quality checks, budgets, checkpoints and replay |
 | [Raw archive](current/raw-archive.md) | WARC, blobs, Parquet ledger, verification, retention and recovery |
 | [Book sources](current/book-sources.md) | book-ocr packages, span evidence, proposal review, replay and export rights |
-| [Data interchange](current/data-interchange.md) | Package validation, import and export, exchange ledger, journal and receipts |
+| [Data interchange](current/data-interchange.md) | Package export and validation, exchange ledger, journal and receipts |
 | [InvenTree exchange](current/inventree-exchange.md) | API profiles, read import, write plans, conflicts, instance access and upgrades |

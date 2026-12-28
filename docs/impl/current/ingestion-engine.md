@@ -56,13 +56,13 @@ rebuild](data-contracts/rebuild.md) describes its transaction and deployment gua
 After replaying identity history, loading reviewed seeds and restoring withdrawal receipts, the
 engine replays retained batches in the order in which they were loaded: by the first position at
 which the identity journal cites a capture of the batch (`kn.engine.replay_order`). Capture times do
-not give that order, because a package carries its producer's date, a curated page copy the time of
-the copy, and an archived batch can be loaded late. The journal order decides which version is
-current and which review items were opened. The batches of one source also keep their capture order,
-because a replay skips a batch older than the checkpoint. A batch that the journal does not name,
-such as an unchanged page, follows the batch captured before it from the same source. If the clock
-was set back between two runs of a source, their capture order wins; the claims and facts are the
-same, but a review item that existed only between the two loads is not opened again.
+not give that order, because a curated page copy carries the time of the copy, and an archived batch
+can be loaded late. The journal order decides which version is current and which review items were
+opened. The batches of one source also keep their capture order, because a replay skips a batch
+older than the checkpoint. A batch that the journal does not name, such as an unchanged page,
+follows the batch captured before it from the same source. If the clock was set back between two
+runs of a source, their capture order wins; the claims and facts are the same, but a review item
+that existed only between the two loads is not opened again.
 
 A batch that was archived, but whose load stopped before the journal, is also unnamed. The first
 rebuild loads it in its capture place and records its versions, and later rebuilds replay it last.
@@ -76,6 +76,12 @@ or subset of a paginated response with missing pages can load as partial without
 checkpoint. Withdrawn captures stay suppressed, and capture-only sampling runs produce no claims.
 Existing identity links and relation targets resolve at the original journal position for repeated
 deliveries.
+
+KN does not import interchange packages. If the archive holds one from an earlier development version,
+rebuild stops before it replays any batch and leaves the database as it was. The error
+`E_RAW_ARCHIVE` has the reason `interchange_package` and names the capture
+(`tests/engine/test_archived_package.py`). Point `KN_RAW_ARCHIVE_DIR` to an archive without that
+capture.
 
 Rebuild applies the installed integrity checks to historical inputs. If an older run advanced
 past a malformed cursor container, the rebuilt run keeps the preceding checkpoint. If an older

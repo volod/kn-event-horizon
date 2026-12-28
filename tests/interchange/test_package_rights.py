@@ -19,9 +19,7 @@ def test_the_package_holds_every_book_rule(book_rights_cases: tuple[BookCase, ..
 def _export(audience: Audience, cases: tuple[BookCase, ...] | list[BookCase]) -> Exported:
     snapshot = _books(cases)
     contract = load(discover_project_root())
-    payload = build_package(
-        snapshot, contract, audience, producer_instance_id="books", watermark=None
-    )
+    payload = build_package(snapshot, contract, audience, producer_instance_id="books")
     written, excluded = source_counts(snapshot, contract, audience)
     for case in cases:
         present = case.source_id.encode("ascii") in payload

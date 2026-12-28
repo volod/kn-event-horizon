@@ -74,22 +74,17 @@ def database_operation(action: str, engine: Engine | None = None) -> dict[str, o
     directory = rebuild_data_dir() if action == "rebuild" else None
     engine = engine or engine_from_env()
     report: ReplayReport = ()
-    refused: list[str] = []
     try:
         # `upgrade` and `rebuild` take the platform lock themselves, before their first read.
         with read_transaction(engine) if action == "verify" else engine.begin() as connection:
             if action == "upgrade":
                 upgrade(connection, contracts)
             elif directory is not None:
-                report = rebuild(
-                    connection, contracts, data_dir=directory, refused_packages=refused
-                )
+                report = rebuild(connection, contracts, data_dir=directory)
             verify(connection, contracts)
             if action == "upgrade":
                 apply_source_catalogue(connection)
         result: dict[str, object] = {"status": "verified"}
-        if refused:
-            result["refused_packages"] = refused
         if directory is not None and report:
             result["verification_replay"] = str(write_report(directory, report))
         return result

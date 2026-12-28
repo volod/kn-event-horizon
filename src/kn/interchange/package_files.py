@@ -1,7 +1,6 @@
 """Read a package ZIP and check its frame: members, hashes and record counts.
 
-Import and validation share this reader, so a package that one of them refuses is refused by
-the other. The frame is the same for every supported contract version: a manifest, a loss
+The frame is the same for every supported contract version: a manifest, a loss
 report, and one JSON Lines file per listed class. The ZIP reader is the hardened prefetched
 package reader, with limits sized for an interchange package.
 """
@@ -25,7 +24,7 @@ MANIFEST_NAME = "manifest.json"
 LOSS_NAME = "loss-report.json"
 # One file per class plus the manifest and the loss report. Contract 0.1.0 has 11 classes.
 MAX_PACKAGE_FILES = 256
-# The importer holds every member in memory, so the declared unpacked size is bounded.
+# Validation holds every member in memory, so the declared unpacked size is bounded.
 MAX_UNPACKED_BYTES = 1 << 30
 _ZIP_DATE = (1980, 1, 1, 0, 0, 0)
 _FILE_MODE = 0o644 << 16

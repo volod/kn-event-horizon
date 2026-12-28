@@ -75,8 +75,7 @@ lock, the review lock, and then `ACCESS EXCLUSIVE` on every KN table (`lock_tabl
 - A source run holds the platform lock in shared mode while it takes the identity lock. A writer holds
   the identity or review lock while it writes. The rebuild waits for both without holding what they
   need next.
-- A session that writes under one of these locks takes it before it reads a KN table. Package import
-  takes the identity lock before it counts the stored claims.
+- A session that writes under one of these locks takes it before it reads a KN table.
 
 `kn db upgrade` takes only the platform lock: it locks no existing table after the grants.
 
@@ -135,7 +134,7 @@ views. It also records every SQL string the rebuild sends and finds no `CREATE T
 `tests/integration/test_rebuild_locks.py` starts `ANALYZE` between the grants and the replacement,
 for a full and a fast rebuild, and runs a rebuild against an identity writer, a review writer, a
 source run, a load of an ordinary source, a running `ANALYZE` and each reader command; all of them
-finish. `test_import_locks.py` does the same for a package import. It also starts an export during a
+finish. It also starts an export during a
 rebuild, and runs the readers beside each other and a source run under a lock timeout.
 `tests/integration/test_rebuild_interrupt.py` kills a rebuild process while it holds the dropped
 schemas and checks that the catalog, a sentinel row and verification are unchanged. Destructive

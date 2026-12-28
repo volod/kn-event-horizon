@@ -1644,10 +1644,12 @@ never partial. `kn interchange validate` checks a package against its declared v
 package whose members, hashes, or record counts disagree with its manifest, or that lists an object
 twice.
 
-**Boundary: no exchange between KN instances.** No second instance exists before the first release, so
-KN does not import packages and writes no deltas, and it keeps no code that reads an earlier
-development version. An exchange needs settled rules for identities, issuers, corrections and
-the order of packages before any code. The first release does not include it.
+**Boundary: no exchange between KN instances.** No second instance exists before the first release,
+so KN does not import packages and writes no deltas, and it keeps no code that reads an earlier
+development version. The contract keeps the package kind `delta` and the watermark, which is null in
+a full package, for an exchange after the release. An exchange needs settled rules for identities,
+issuers, corrections and the order of packages before any code. The first release does not include
+it.
 
 **Contract versioning.** `kn interchange diff` compares compiled contract versions field by field:
 
