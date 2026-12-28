@@ -133,6 +133,7 @@ def _apply_live(data_dir: Path, plan, token_name: str, writer: type[HttpWriter] 
             at=AT,
             origin=ORIGIN,
             record_reviews=lambda items: None,
+            require_current=lambda: None,
         )
 
 

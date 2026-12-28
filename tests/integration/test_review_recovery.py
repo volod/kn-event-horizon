@@ -9,7 +9,7 @@ from kn.evidence.selection import Subject
 from kn.evidence.store import record
 from kn.identity.journal import Journal as IdentityJournal
 from kn.review import store
-from kn.review.facts import applied
+from kn.review.fact_scope import applied
 from kn.review.journal import Journal
 from kn.review.model import Request
 from kn.review.queue import items

@@ -1,5 +1,5 @@
 {
-  "contract_digest": "98c9e7108a79cc5f95e0679b3e899db7e5656a641e12a796bbadf9babeae456d",
+  "contract_digest": "cc15f712836ec631f512b936f7650daa4e1375002d0e246550f36a9001416b15",
   "contract_version": "1.0.0",
   "schema": "evidence",
   "tables": {
@@ -339,6 +339,22 @@
           "name": "facts_current_idx",
           "unique": true,
           "where": "evidence.canonical_facts.knowledge_to IS NULL"
+        },
+        {
+          "columns": [
+            "fact_key"
+          ],
+          "method": "btree",
+          "name": "facts_key_idx",
+          "unique": false
+        },
+        {
+          "columns": [
+            "review_item_id"
+          ],
+          "method": "btree",
+          "name": "facts_review_idx",
+          "unique": false
         },
         {
           "columns": [
@@ -972,11 +988,27 @@
         },
         {
           "columns": [
+            "value_kn_id"
+          ],
+          "method": "btree",
+          "name": "claims_object_idx",
+          "unique": false
+        },
+        {
+          "columns": [
             "kn_id",
             "field_id"
           ],
           "method": "btree",
           "name": "claims_subject_idx",
+          "unique": false
+        },
+        {
+          "columns": [
+            "supersedes"
+          ],
+          "method": "btree",
+          "name": "claims_supersedes_idx",
           "unique": false
         },
         {
@@ -1746,6 +1778,14 @@
           ],
           "method": "btree",
           "name": "outcomes_fact_idx",
+          "unique": false
+        },
+        {
+          "columns": [
+            "fact_version_id"
+          ],
+          "method": "btree",
+          "name": "outcomes_version_idx",
           "unique": false
         }
       ],

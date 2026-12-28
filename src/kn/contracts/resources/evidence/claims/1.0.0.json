@@ -1572,6 +1572,22 @@
               "unique": false
             },
             {
+              "name": "claims_supersedes_idx",
+              "fields": [
+                "supersedes"
+              ],
+              "method": "btree",
+              "unique": false
+            },
+            {
+              "name": "claims_object_idx",
+              "fields": [
+                "value_kn_id"
+              ],
+              "method": "btree",
+              "unique": false
+            },
+            {
               "name": "claims_evidence_idx",
               "fields": [
                 "evidence_id"
@@ -3257,10 +3273,26 @@
               "whereNull": "knowledge_to"
             },
             {
+              "name": "facts_key_idx",
+              "fields": [
+                "fact_key"
+              ],
+              "method": "btree",
+              "unique": false
+            },
+            {
               "name": "facts_subject_idx",
               "fields": [
                 "kn_id",
                 "field_id"
+              ],
+              "method": "btree",
+              "unique": false
+            },
+            {
+              "name": "facts_review_idx",
+              "fields": [
+                "review_item_id"
               ],
               "method": "btree",
               "unique": false
@@ -3498,6 +3530,14 @@
               "name": "outcomes_fact_idx",
               "fields": [
                 "fact_key"
+              ],
+              "method": "btree",
+              "unique": false
+            },
+            {
+              "name": "outcomes_version_idx",
+              "fields": [
+                "fact_version_id"
               ],
               "method": "btree",
               "unique": false

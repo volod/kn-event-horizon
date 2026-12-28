@@ -184,6 +184,7 @@ def _apply(data_dir: Path, plan, usage: Usage | None = None) -> ApplyResult:
             at=AT,
             origin=ORIGIN,
             record_reviews=lambda items: None,
+            require_current=lambda: None,
         )
 
 

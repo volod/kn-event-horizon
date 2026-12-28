@@ -314,10 +314,11 @@ class Matcher:
         return found
 
     def _copied(self, item: Item, class_id: str) -> bool:
-        """An unbound object whose metadata names a KN ID: a copy, left out and reported."""
+        """An object whose metadata names a KN ID that no binding of it proves: a copy, left out."""
         key = (item.resource, item.key)
         claimed = stated_kn_id(self.collected.metadata.get(key, {}))
-        if claimed is None or key in self.resolver.ledger.active or self.settled:
+        ledger = self.resolver.ledger
+        if claimed is None or key in ledger.active or key in ledger.waiting or self.settled:
             return False
         self._skip(item, METADATA_CONFLICT)
         record = source_key(self.source_id, *key)

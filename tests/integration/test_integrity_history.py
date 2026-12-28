@@ -9,7 +9,6 @@ from typing import Any
 import pytest
 import sqlalchemy as sa
 
-from kn.contracts.registry import registered_contracts
 from kn.engine import loader
 from kn.evidence import ranking
 from kn.evidence.ranking import Audience
@@ -18,7 +17,6 @@ from kn.identity.journal import Journal
 from kn.identity.model import Merge
 from kn.interchange.export.package import build_package
 from kn.interchange.export.query import read_snapshot
-from kn.review.facts import refresh
 from tests.integration.stated_records import organization, part
 from tests.integration.stated_source import CONTRACT, RANKS, StatedSource, evidence_rows
 from tests.integration.test_identity_lifecycle import _decision_ids, _submit
@@ -195,8 +193,6 @@ def test_durable_history(
     assert _current(engine, owner, NAME) == (NAMES[1], None)
     with engine.begin() as connection:
         _submit(connection, Journal(data), Merge(kn_id=duplicate, survivor=owner), "duplicate")
-        # Recompute facts for the survivor before comparing them with a clean projection.
-        refresh(connection, Journal(data), registered_contracts(), replace_history=True)
     twin["name"] = TWIN_NAMES[1]
     assert run(instance_profile, caplog)["claim_count"] == 1
     _expected(engine, data, owner, duplicate)

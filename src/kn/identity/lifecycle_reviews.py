@@ -92,8 +92,10 @@ def check_history(
     return tuple(key for _, key in reviewed)
 
 
-def restore(connection: Connection, locked: LockedJournal) -> None:
-    reviewed = references(locked.state.reviewed)
+def restore(connection: Connection, locked: LockedJournal, count: int = 0) -> None:
+    """Project the decisions of the events after the first `count`, which the tables already hold."""
+    pending = locked.state.events[count:]
+    reviewed = references(pending)
     if reviewed:
         store.replay_selected(
             connection,
@@ -102,4 +104,4 @@ def restore(connection: Connection, locked: LockedJournal) -> None:
         )
     from kn.review.queue_replay import restore_identity_reviews
 
-    restore_identity_reviews(connection, locked)
+    restore_identity_reviews(connection, locked, pending)

@@ -19,6 +19,7 @@ from kn.identity.journal import Journal
 from kn.interchange.export import command as export_command
 from kn.interchange.export.model import Snapshot
 from kn.interchange.inventree.export import prepare
+from kn.interchange.inventree.export.current import read_known
 from kn.review import operator as review_operator
 from kn.review.authorization import AuthorizationError
 from kn.review.targets import ContractResolver
@@ -82,9 +83,9 @@ def export(_engine: Engine, data: Path) -> None:
     assert modes == [("repeatable read", "on")]
 
 
-def inventree_plan(_engine: Engine, _data: Path) -> None:
-    """The database part of `kn inventree export plan`; the rest reads the instance."""
-    prepare._snapshot("internal")
+def inventree_plan(engine: Engine, data: Path) -> None:
+    """The database part of `kn inventree plan`; the rest reads the instance."""
+    read_known(engine, data, "fixture", "internal")
 
 
 def lineage(_engine: Engine, data: Path) -> None:

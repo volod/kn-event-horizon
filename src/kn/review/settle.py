@@ -1,0 +1,61 @@
+"""Bring what depends on changed objects to the state that a rebuild gives, with the change itself."""
+
+from collections.abc import Iterable
+from pathlib import Path
+
+import sqlalchemy as sa
+from sqlalchemy.engine import Connection, RowMapping
+
+from kn.contracts.registry import registered_contracts
+from kn.evidence.read import lookup
+from kn.evidence.store import evidence_tables
+from kn.identity.events import Event
+from kn.identity.model import Merge, Reclassify, Split
+from kn.identity.state import State
+from kn.review.fact_scope import family
+from kn.review.facts import refresh_from
+
+
+def moved(events: Iterable[Event]) -> frozenset[str]:
+    """The objects whose claims these events give to other objects."""
+    return frozenset(
+        payload.kn_id
+        for event in events
+        if isinstance(payload := event.payload, Merge | Split | Reclassify)
+    )
+
+
+def settle_facts(connection: Connection, state: State, events: Iterable[Event]) -> None:
+    """Select again every fact of the moved objects, and every fact that names one as its value.
+
+    Retirement and restoration move no claim, so they change no fact.
+    """
+    objects = moved(events)
+    if not objects:
+        return
+    tables = evidence_tables()
+    touched = _subjects(connection, tables["claims"], family(state, objects))
+    if touched:
+        refresh_from(
+            connection, state, registered_contracts(), touched=touched, replace_history=True
+        )
+
+
+def settle(connection: Connection, data_dir: Path, state: State, events: Iterable[Event]) -> None:
+    """Settle the facts and the exchange bindings that the projected events moved."""
+    found = tuple(events)
+    if not moved(found):
+        return
+    from kn.interchange.inventree.moves import settle_bindings
+
+    settle_facts(connection, state, found)
+    settle_bindings(data_dir, state)
+
+
+def _subjects(
+    connection: Connection, claims: sa.Table, related: frozenset[str]
+) -> set[tuple[str, str]]:
+    rows: list[RowMapping] = []
+    for column in (claims.c.kn_id, claims.c.value_kn_id):
+        rows.extend(lookup(connection, claims, column, related))
+    return {(row["kn_id"], row["field_id"]) for row in rows}

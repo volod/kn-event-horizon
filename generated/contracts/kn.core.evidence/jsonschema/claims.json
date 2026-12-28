@@ -1271,6 +1271,22 @@
       },
       {
         "fields": [
+          "supersedes"
+        ],
+        "method": "btree",
+        "name": "claims_supersedes_idx",
+        "unique": false
+      },
+      {
+        "fields": [
+          "value_kn_id"
+        ],
+        "method": "btree",
+        "name": "claims_object_idx",
+        "unique": false
+      },
+      {
+        "fields": [
           "evidence_id"
         ],
         "method": "btree",

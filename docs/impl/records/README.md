@@ -119,5 +119,6 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0177 | Direct request | [Space portfolio and programs](0177-adhoc-space-portfolio-programs.md) |
 | 0178 | `exchange-free-coverage` | [Exchange-free coverage](0178-data-interchange-exchange-free-coverage.md) |
 | 0179 | `instance-exchange-removal` | [Instance exchange removal](0179-data-interchange-instance-exchange-removal.md) |
+| 0180 | `identity-change-effects` | [Identity change effects](0180-object-identity-identity-change-effects.md) |
 
-Next unused sequence is `0180`.
+Next unused sequence is `0181`.

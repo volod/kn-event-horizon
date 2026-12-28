@@ -28,6 +28,7 @@ CREATE_OFF = "the adapter profile does not create this resource"
 MISSING = "missing "
 # Followed by the reference fields whose new object is neither bound nor planned.
 NO_OBJECT = "missing object of "
+WAITING = "an identity change waits for the owner or the next import"
 PROBE_REQUESTS = 2
 METADATA = "metadata"
 

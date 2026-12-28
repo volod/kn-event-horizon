@@ -14,10 +14,11 @@ from kn.i18n import Translator
 from kn.identity.journal import Journal as IdentityJournal
 from kn.keys.typed import CANDIDATE_FORM, REVIEW_FORM
 from kn.review.authorization import TTY, authorize
-from kn.review.facts import applied, refresh
+from kn.review.fact_scope import applied
+from kn.review.facts import refresh
 from kn.review.journal import Journal
 from kn.review.model import Request, Target
-from kn.review.queue import Item, items
+from kn.review.queue import Item, documents, items
 from kn.review.queue_replay import reattach
 from kn.review.queue_store import history, submit
 from kn.review.reversal import check_reversal
@@ -30,11 +31,10 @@ def listing(
 ) -> dict[str, object]:
     available = items(connection, resolver, IdentityJournal(data_dir))
     events = applied(connection)
-    visible = [
-        item.document(events)
-        for item in available.values()
-        if not overrides or item.kind == "owner_override"
-    ]
+    visible = documents(
+        (item for item in available.values() if not overrides or item.kind == "owner_override"),
+        events,
+    )
     table = evidence_tables()["claims"]
     sources: dict[str, str] = dict(
         connection.execute(sa.select(table.c.claim_key, table.c.source_id)).all()

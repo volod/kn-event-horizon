@@ -6,12 +6,15 @@ stored version of the fact.
 """
 
 from collections.abc import Callable, Collection, Iterable, Mapping
+from typing import Any
 
 import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 
 from kn.evidence.facts import SelectionOutcome
 from kn.evidence.projection import Version
+from kn.evidence.reviews import ReviewItem
+from kn.evidence.selection import SELECTOR
 from kn.evidence.store import evidence_tables, record
 
 # The history that the stored rows had before the claims of a load arrived.
@@ -57,11 +60,10 @@ def _replace(
     versions: list[Version],
     earlier: Earlier | None,
 ) -> None:
-    """Delete stored versions and outcomes that only the earlier history contains.
-
-    Review items stay, as they do when a later version replaces a conflict: a decision can cite them.
-    """
-    facts, outcomes = tables["canonical_facts"], tables["selection_outcomes"]
+    """Delete stored versions, outcomes and unanswered items that only the earlier history contains."""
+    facts, outcomes, items = (
+        tables[name] for name in ("canonical_facts", "selection_outcomes", "review_items")
+    )
     stored = _keys(connection, facts.c.fact_version_id, facts.c.fact_key, fact_keys)
     unknown = stored - _versions(versions)
     extra: set[str] = set()
@@ -76,8 +78,34 @@ def _replace(
         raise ValueError(f"stored fact versions differ from the projection: {refused[0]}")
     extra &= _outcomes(explained)
     connection.execute(outcomes.delete().where(outcomes.c.outcome_id.in_(extra)))
-    connection.execute(outcomes.delete().where(outcomes.c.fact_version_id.in_(unknown)))
-    connection.execute(facts.delete().where(facts.c.fact_version_id.in_(unknown)))
+    delete_versions(connection, tables, unknown)
+    delete_unanswered(
+        connection,
+        tables,
+        items.c.fact_key.in_(fact_keys),
+        items.c.item_id.not_in(_items(versions)),
+    )
+
+
+def delete_versions(
+    connection: Connection, tables: Mapping[str, sa.Table], keys: Collection[str] | sa.Select[Any]
+) -> None:
+    facts, outcomes = tables["canonical_facts"], tables["selection_outcomes"]
+    connection.execute(outcomes.delete().where(outcomes.c.fact_version_id.in_(keys)))
+    connection.execute(facts.delete().where(facts.c.fact_version_id.in_(keys)))
+
+
+def delete_unanswered(
+    connection: Connection, tables: Mapping[str, sa.Table], *limits: sa.ColumnElement[bool]
+) -> None:
+    """Delete the review items that a selection opened and that no person has answered.
+
+    The history that replaces a deleted one opens its own items again. An answered item stays,
+    because its decision cites it.
+    """
+    items, decisions = tables["review_items"], tables["review_decisions"]
+    answered = sa.exists().where(decisions.c.item_id == items.c.item_id)
+    connection.execute(items.delete().where(items.c.opened_by == SELECTOR, ~answered, *limits))
 
 
 def _keys(
@@ -91,6 +119,12 @@ def _keys(
 
 def _versions(versions: Iterable[Version]) -> set[str]:
     return {version.fact.key for version in versions}
+
+
+def _items(versions: Iterable[Version]) -> set[str]:
+    return {
+        row.key for version in versions for row in version.records if isinstance(row, ReviewItem)
+    }
 
 
 def _outcomes(versions: Iterable[Version]) -> set[str]:

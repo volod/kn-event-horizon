@@ -10,7 +10,7 @@ from kn.evidence.model import Claim
 from kn.evidence.ranking import Context
 from kn.evidence.read import claim as read_claim
 from kn.review.journal import Journal
-from kn.review.model import Choice, Request, digest
+from kn.review.model import Choice, ItemRecord, Request, digest
 from kn.review.protocol import decide
 from kn.review.queue_model import domain_name
 from kn.review.reversal import OpposedDecision, check_reversal
@@ -28,9 +28,17 @@ from tests.evidence.selection_fixtures import (
     stated,
 )
 from tests.review.test_protocol import NOW, reviewer, target
-from tests.sample_keys import sample_key
+from tests.sample_keys import KN_ID, sample_key
 
 ITEM, CLAIM = sample_key("reviewitem"), sample_key("claim")
+RECORD = ItemRecord(
+    kn_id=KN_ID,
+    field_id="part.supply_voltage_max",
+    fact_key=sample_key("fact"),
+    reason_code="fixture",
+    opened_by="fixture",
+    opened_at=NOW,
+)
 
 
 OTHER_ITEM = sample_key("reviewitem", "second")
@@ -52,6 +60,7 @@ def decision(outcome="accept", parents=(), at=NOW, **choice):
                 kind="fact_conflict",
                 candidates=(CLAIM, sample_key("claim", "other")),
                 selected=choice.get("selected", CLAIM),
+                record=RECORD,
             ),
         ),
         reviewer(),
@@ -81,7 +90,11 @@ def _kept(item: str, candidates: tuple[str, ...], selected: str, at):
             reason="Checked fixture",
             evidence="review:fixture",
             queue=Choice(
-                item_id=item, kind="fixed_value_change", candidates=candidates, selected=selected
+                item_id=item,
+                kind="fixed_value_change",
+                candidates=candidates,
+                selected=selected,
+                record=RECORD,
             ),
         ),
         reviewer(),

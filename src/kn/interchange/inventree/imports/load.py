@@ -21,7 +21,7 @@ from kn.interchange.inventree.imports.identify import Resolver
 from kn.interchange.inventree.imports.matched import Matched
 from kn.interchange.inventree.imports.objects import Matcher
 from kn.interchange.inventree.imports.report import ImportReport, report_path, write_report
-from kn.interchange.inventree.imports.scope import ATTACHMENT
+from kn.interchange.inventree.imports.scope import SHARED
 from kn.interchange.inventree.imports.source import InstanceSource
 from kn.interchange.inventree.imports.statements import StatementBuilder
 from kn.interchange.inventree.mapping import FieldMapping
@@ -29,9 +29,6 @@ from kn.interchange.model import InterchangeContract
 from kn.review.model import digest
 from kn.supply.contract import policies, supply_contract
 from kn.supply.dictionary import load_dictionary
-
-# Two attachments can link one document, so only the first one is its binding.
-SHARED = frozenset({ATTACHMENT})
 
 
 @dataclass(frozen=True, slots=True)

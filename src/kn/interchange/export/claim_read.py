@@ -16,8 +16,15 @@ from kn.evidence.read import claim
 from kn.evidence.store import evidence_tables
 from kn.identity.model import SourceKey
 from kn.identity.store import contract as identity_contract
-from kn.interchange.export.model import ExportLoss, ObservationSnapshot, Reading, RelationSnapshot
+from kn.interchange.export.model import (
+    ClaimOwner,
+    ExportLoss,
+    ObservationSnapshot,
+    Reading,
+    RelationSnapshot,
+)
 from kn.interchange.export.observations import (
+    SPLIT_SUBJECT,
     WITHDRAWN_CONDITIONS,
     Statement,
     collect_observations,
@@ -30,7 +37,10 @@ _LOG = logging.getLogger(__name__)
 
 
 def read_linked(
-    connection: Connection, contract: InterchangeContract, classes: Mapping[str, str]
+    connection: Connection,
+    contract: InterchangeContract,
+    classes: Mapping[str, str],
+    owner: ClaimOwner | None = None,
 ) -> tuple[tuple[ObservationSnapshot, ...], tuple[RelationSnapshot, ...], tuple[ExportLoss, ...]]:
     """Current claims of known objects, grouped into observation and relation records."""
     owned = linked_fields(contract)
@@ -45,12 +55,18 @@ def read_linked(
     for item in found:
         spec = contract.fields_by_id[item.field_id]
         record = records[item.record_id]
+        subject = item.kn_id if owner is None else owner(item)
+        if subject is None:
+            unknown.append(
+                ExportLoss(SPLIT_SUBJECT, owned[item.field_id], item.kn_id, item.field_id)
+            )
+            continue
         held = conditions.get(item.key, item.conditions)
         if held is None:
             loss = ExportLoss(WITHDRAWN_CONDITIONS, owned[item.field_id], item.kn_id, item.field_id)
             unknown.append(loss)
             continue
-        stated = _statement(item, owned[item.field_id], spec, record, held)
+        stated = _statement(item, subject, owned[item.field_id], spec, record, held)
         if stated is None:
             skipped += 1
             continue
@@ -151,6 +167,7 @@ def _stated_conditions(
 
 def _statement(
     item: Claim,
+    subject: str,
     class_id: str,
     spec: FieldSpec,
     record: SourceKey,
@@ -165,7 +182,7 @@ def _statement(
     validity = _validity({"valid_from": row.get("valid_from"), "valid_to": row.get("valid_to")})
     reading = _reading(item, row, change, changed_at, validity, spec)
     return Statement(
-        item.kn_id,
+        subject,
         class_id,
         item.field_id,
         dict(conditions),

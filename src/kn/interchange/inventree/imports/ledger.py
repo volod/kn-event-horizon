@@ -10,6 +10,7 @@ from kn.contracts.model import canonical
 from kn.identity.model import SourceKey
 from kn.interchange.inventree.capture import RIGHTS
 from kn.interchange.inventree.imports.acquire import ObjectKey
+from kn.interchange.inventree.moves import moved, open_moves, returned
 from kn.interchange.ledger.errors import LedgerError
 from kn.interchange.ledger.model import (
     OBJECT_FIELD,
@@ -20,6 +21,7 @@ from kn.interchange.ledger.model import (
     Provenance,
     Receipt,
 )
+from kn.interchange.ledger.refs import next_version
 from kn.interchange.ledger.validate import problems
 from kn.interchange.model import InterchangeContract
 from kn.interchange.sync.errors import refuse
@@ -30,6 +32,7 @@ ACTIVE = "active"
 CLOSED = "closed"
 MISSING = "counterpart_missing"
 DUPLICATE = "duplicate_binding"
+REVIEW = "review"
 SAME_OBJECT = "same_object"
 COPIED_METADATA = "metadata_without_binding"
 
@@ -59,10 +62,16 @@ class LedgerView:
         self.by_object = {
             (row.resource, row.subject): row for row in self.active.values() if row.series == ""
         }
+        # Objects that lost their binding to an identity change, and wait for this import.
+        moves = open_moves(rows)
+        self.waiting = {(row.resource, row.counterpart_key) for row in moves}
+        # An object that no binding holds is loaded again, although nothing in InvenTree changed.
+        self.unplaced = any(row.kind == REVIEW for row in moves)
 
     def bound_keys(self) -> dict[str, frozenset[str]]:
+        """The objects whose absence matters: the bound ones and those that wait for an import."""
         found: dict[str, set[str]] = {}
-        for resource, key in self.active:
+        for resource, key in (*self.active, *self.waiting):
             found.setdefault(resource, set()).add(key)
         return {resource: frozenset(keys) for resource, keys in found.items()}
 
@@ -141,8 +150,7 @@ class _Writer:
         self.instance_id = instance_id
         self.active = dict(current.active)
         self.by_object = dict(current.by_object)
-        self.bindings = list(current.rows.bindings)
-        self.conflicts = list(current.rows.conflicts)
+        self.rows = current.rows
         self.shared = shared
         self.at = at
         self.changes = Changes()
@@ -151,6 +159,7 @@ class _Writer:
         """A bound object is gone. KN keeps its own object and reports the binding."""
         binding = self.active.pop(key, None)
         if binding is None:
+            yield from self._settle(key)
             return
         if binding.series == "":
             self.by_object.pop((binding.resource, binding.subject), None)
@@ -170,9 +179,20 @@ class _Writer:
         self.active[key] = self.by_object[item.resource, item.kn_id] = binding
         self.changes.bound.append(item)
         yield "binding", binding
-        # An object that came back, or a second object whose first one is gone.
-        for row in (*self._open(MISSING, key), *self._open(DUPLICATE, key)):
-            yield "conflict", replace(row, resolved_at=self.at)
+        # The parameters and prices of a merged object whose survivor lost its own counterpart.
+        for move in open_moves(self.rows):
+            if (move.resource, move.counterpart_key) == key:
+                for ended in returned(self.rows, self.active.values(), move, item.kn_id):
+                    again = moved(self.rows, ended, item.kn_id, self.at)
+                    self.active[again.resource, again.counterpart_key] = again
+                    yield "binding", again
+        yield from self._settle(key)
+
+    def _settle(self, key: ObjectKey) -> Iterator[Event]:
+        """An object is bound again or gone, so nothing about its binding is open."""
+        for kind in (MISSING, DUPLICATE, REVIEW):
+            for row in self._open(kind, key):
+                yield "conflict", replace(row, resolved_at=self.at)
 
     def duplicate(self, item: Bound, reason: str) -> Iterator[Event]:
         """A second object for a KN ID that is bound: a closed row, and one open conflict."""
@@ -190,23 +210,20 @@ class _Writer:
     def _open(self, kind: str, key: ObjectKey) -> list[Conflict]:
         return [
             row
-            for row in self.conflicts
+            for row in self.rows.conflicts
             if (row.kind, row.resource, row.counterpart_key) == (kind, *key)
+            and row.field_id == OBJECT_FIELD
             and row.resolved_at is None
         ]
 
     def _binding(self, item: Bound, status: str) -> Binding:
-        earlier = sum(
-            (row.resource, row.counterpart_key) == (item.resource, item.key)
-            for row in self.bindings
-        )
         return Binding(
             counterpart_id=self.instance_id,
             resource=item.resource,
             class_id=item.class_id,
             counterpart_key=item.key,
             kn_id=item.kn_id,
-            binding_version=str(earlier + 1),
+            binding_version=next_version(self.rows.bindings, item.resource, item.key),
             bound_at=self.at,
             status=status,
             redirect_state="none",

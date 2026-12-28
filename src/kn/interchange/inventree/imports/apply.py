@@ -59,7 +59,7 @@ class ImportRun:
         token = content_token(
             collected, current, load_crosswalks(self.root, self.source.instance_id)
         )
-        skip = self._skip_status(collected, token)
+        skip = self._skip_status(collected, token, current.unplaced)
         if skip is not None:
             return self._finish(skip, self.revision)
         quality = QualityReport(records=sum(map(len, collected.items.values())))
@@ -97,14 +97,15 @@ class ImportRun:
     ) -> dict[str, object]:
         return finish(self.connection, self.attempt, self.metrics, status, revision, error)
 
-    def _skip_status(self, collected: Collected, token: str) -> Status | None:
+    def _skip_status(self, collected: Collected, token: str, unplaced: bool) -> Status | None:
         key = collected.key
         if batch_applied(self.connection, self.attempt.stream, key):
             return "skipped"
         if self.checkpoint is None:
             return None
         previous = checkpoint_batch(self.connection, self.attempt, self.checkpoint)
-        if self.checkpoint["cursor_token"] == token and self._loaded_all(previous):
+        same = self.checkpoint["cursor_token"] == token and not unplaced
+        if same and self._loaded_all(previous):
             return "not_modified"
         if self.attempt.mode == "replay" and collected.fetched_at < archive_time(
             self.archive, key, previous

@@ -24,7 +24,8 @@ from kn.engine.state import ATTEMPTS, state_table
 from kn.evidence.ranking import RankTable
 from kn.evidence.store import evidence_tables
 from kn.identity.journal import Journal as IdentityJournal
-from kn.review.facts import applied, refresh
+from kn.review.fact_scope import applied
+from kn.review.facts import refresh
 from kn.review.journal import Journal
 from kn.review.model import Decision
 from kn.review.queue import items

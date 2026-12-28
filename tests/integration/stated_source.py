@@ -65,7 +65,7 @@ class StatedSource:
         store.apply(self.connection, Journal(self.data), lambda locked: _identify(locked, records))
         number = len(self.deliveries)
         fetch = capture or archive_id(f"stated-{number}")
-        found = [_delivery(record, key, fetch) for record in records if record["fields"]]
+        found = [delivery(record, key, fetch) for record in records if record["fields"]]
         return self.deliver(*found)
 
     def deliver(self, *deliveries: Delivery) -> int:
@@ -152,7 +152,7 @@ def _identify(locked: LockedJournal, records: tuple[Record, ...]) -> None:
             append(Attribute(kn_id=kn_id, profile_digest="b" * 64, record=source, **item))
 
 
-def _delivery(record: Record, key: str, fetch: str) -> Delivery:
+def delivery(record: Record, key: str, fetch: str) -> Delivery:
     """One source record per object, or per observation of one subject, target and condition set."""
     fields = record["fields"]
     stated = [field_statement(field, CONTRACT.fields_by_id[field["field_id"]]) for field in fields]

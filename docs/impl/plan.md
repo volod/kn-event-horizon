@@ -38,49 +38,12 @@ archive.
 
 ### Identity changes and exchange scope -- `identity-effects`
 
-#### identity-change-effects
-
-After a reviewed merge the facts stay wrong until a rebuild, and nothing states what each identity
-change does to everything that depends on the object.
-
-- Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
-- Agent status: CLEAR
-- Discovered in: [Record 0174](records/0174-data-interchange-reexport-merge-proof.md), D-1, and
-  [record 0175](records/0175-adhoc-scope-control-and-exchange-scope.md), D-2
-- Dependencies: Observed: two organizations each have a name, and a review merges them. The canonical
-  facts stay one per object, a rebuild gives one unresolved fact on the survivor, and before it the
-  next load of a name stops with `ValueError: stored fact versions differ from the projection`.
-  An `empty_claim` review item that was open before a merge stays, and a rebuild does not open it when
-  the merged object has a value of that field
-  ([record 0178](records/0178-data-interchange-exchange-free-coverage.md), D-2).
-  `kn.identity.lifecycle.submit` changes the owner of the claims and does not refresh the facts. The
-  specification gives the states, but not the effect of a change on facts, later records of the
-  source, InvenTree bindings and plans, open reviews and exports.
-- User-visible outcome: Every identity change leaves all current data as a rebuild would give it.
-- Scope boundary: Merge, split, reclassification, retirement and restoration by a review, and their
-  effect on facts, record links, bindings, open plans, review items and the export. Later records of
-  an ordinary source belong to `retired-record-loads`. Selection and match rules do not change.
-- Data and artifact paths: `docs/design/spec.md`, `src/kn/identity/lifecycle.py`,
-  `src/kn/identity/operator.py`, `src/kn/review/facts.py`, `src/kn/interchange/inventree/`,
-  `tests/integration/test_identity_lifecycle.py`.
-- Execution path: Write the table of each change and each dependent with its promised result into
-  the specification, also for a fragment whose parent was split and whose version names no parent
-  link ([record 0176](records/0176-evidence-model-documented-limits-sweep.md), L-94). Turn it into
-  one parametrized test that compares the stored data with a rebuild. Then fix each cell that fails,
-  in the transaction of the change.
-- Acceptance gates: Every cell has a passing test or a stated reason why it cannot occur. After each
-  change the stored facts equal those of a rebuild, and the next load that states a field of both
-  objects succeeds. The work depends on the touched objects, not on the whole history. An
-  interrupted change leaves either the old or the new data. `make ci` passes.
-- Documentation target: [Object identity](current/object-identity.md).
-
 #### retired-record-loads
 
 One retired object stops every later load of its source, also after it is restored.
 
 - Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
 - Agent status: CLEAR
-- Requires: `identity-change-effects`
 - Discovered in: [Record 0175](records/0175-adhoc-scope-control-and-exchange-scope.md), D-1
 - Dependencies: Observed with `load_records` and an organization that has only a name. After the
   object is retired, the next fetch of its record refuses the whole batch with `integrity_lost`, and
@@ -91,7 +54,9 @@ One retired object stops every later load of its source, also after it is restor
   that anchors a reclassified successor goes to review after a merge instead of following the
   redirect, and an alias that names a retired object is ignored, so the record can mint a second
   object. The InvenTree import handles the first two: it leaves out the record of a retired object
-  as `binding_conflict`, and links it again after the restoration.
+  as `binding_conflict`, and links it again after the restoration. After a reclassification of a
+  bound part, its record opens an `identity_drift` item without a candidate, so no decision can settle
+  it ([record 0180](records/0180-object-identity-identity-change-effects.md), D-13).
 - User-visible outcome: A retired object keeps out only its own records, and a restored one receives
   them again without a question.
 - Scope boundary: Records of ordinary sources whose last object was retired, restored or
@@ -100,11 +65,13 @@ One retired object stops every later load of its source, also after it is restor
   `tests/engine/`, `tests/integration/test_identity_lifecycle.py`.
 - Execution path: Add the failing loads after each change, for a changed and an unchanged record. Then
   leave out and count the record of a retired object, and link the record of a restored object to it.
-- Acceptance gates: The other records of the batch load, and the run reports the record that was left
-  out. After the restoration the next fetch and a replay of the archived batch give the object its
-  claims once. An anchor record follows a merge of its successor, and an alias of a retired object
-  never mints. No case raises an error without a declared code. A rebuild before and after gives the
-  same objects, claims, facts and journal. `make ci` passes.
+- Acceptance gates: The other records of the batch load, and the run reports the record that was
+  left out. After the restoration the next fetch and a replay of the archived batch give the object
+  its claims once. An anchor record follows a merge of its successor, and an alias of a retired
+  object never mints. A person can settle the InvenTree record of a reclassified part from the
+  review queue, or the item names the change in InvenTree that settles it. No case raises an error
+  without a declared code. A rebuild before and after gives the same objects, claims, facts and
+  journal. `make ci` passes.
 - Documentation target: [Ingestion engine](current/ingestion-engine.md).
 
 #### public-identifier-spellings
@@ -168,7 +135,7 @@ damages data in all of them.
 
 - Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
 - Agent status: CLEAR
-- Requires: `identity-change-effects`, `retired-record-loads`, `public-identifier-spellings`, `natural-key-export`
+- Requires: `retired-record-loads`, `public-identifier-spellings`, `natural-key-export`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Identity changes are safe on every path in use, and every finding has a

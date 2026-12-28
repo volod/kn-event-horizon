@@ -230,6 +230,25 @@
                   "role": "event_identity"
                 },
                 {
+                  "path": "/queue/record/kn_id",
+                  "role": "opaque_id"
+                },
+                {
+                  "path": "/queue/record/field_id",
+                  "role": "logical_id"
+                },
+                {
+                  "path": "/queue/record/fact_key",
+                  "role": "content_key",
+                  "kinds": [
+                    "fact"
+                  ]
+                },
+                {
+                  "path": "/queue/record/opened_by",
+                  "role": "logical_id"
+                },
+                {
                   "path": "/queue/selected",
                   "role": "content_key",
                   "kinds": [

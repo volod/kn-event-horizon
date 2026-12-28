@@ -682,7 +682,7 @@
       }
     }
   ],
-  "kn.contractDigest": "98c9e7108a79cc5f95e0679b3e899db7e5656a641e12a796bbadf9babeae456d",
+  "kn.contractDigest": "cc15f712836ec631f512b936f7650daa4e1375002d0e246550f36a9001416b15",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "evidence": {
@@ -764,6 +764,22 @@
         ],
         "method": "btree",
         "name": "claims_version_idx",
+        "unique": false
+      },
+      {
+        "fields": [
+          "supersedes"
+        ],
+        "method": "btree",
+        "name": "claims_supersedes_idx",
+        "unique": false
+      },
+      {
+        "fields": [
+          "value_kn_id"
+        ],
+        "method": "btree",
+        "name": "claims_object_idx",
         "unique": false
       },
       {

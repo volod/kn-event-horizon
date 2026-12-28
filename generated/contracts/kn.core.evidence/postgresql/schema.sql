@@ -331,6 +331,10 @@ ALTER TABLE evidence.canonical_facts ADD CONSTRAINT fk_canonical_facts_review_it
 
 CREATE UNIQUE INDEX facts_current_idx ON evidence.canonical_facts USING btree (fact_key) WHERE knowledge_to IS NULL;
 
+CREATE INDEX facts_key_idx ON evidence.canonical_facts USING btree (fact_key);
+
+CREATE INDEX facts_review_idx ON evidence.canonical_facts USING btree (review_item_id);
+
 CREATE INDEX facts_subject_idx ON evidence.canonical_facts USING btree (kn_id, field_id);
 
 COMMENT ON TABLE evidence.canonical_facts IS 'Bitemporal projection of selected claims and unresolved fields.';
@@ -429,7 +433,11 @@ ALTER TABLE evidence.claims ADD CONSTRAINT fk_claims_supersedes FOREIGN KEY(supe
 
 CREATE INDEX claims_evidence_idx ON evidence.claims USING btree (evidence_id);
 
+CREATE INDEX claims_object_idx ON evidence.claims USING btree (value_kn_id);
+
 CREATE INDEX claims_subject_idx ON evidence.claims USING btree (kn_id, field_id);
+
+CREATE INDEX claims_supersedes_idx ON evidence.claims USING btree (supersedes);
 
 CREATE INDEX claims_version_idx ON evidence.claims USING btree (source_version_id, field_id, source_item_key);
 
@@ -668,6 +676,8 @@ ALTER TABLE evidence.selection_outcomes ADD CONSTRAINT fk_selection_outcomes_cla
 ALTER TABLE evidence.selection_outcomes ADD CONSTRAINT fk_selection_outcomes_fact_version_id FOREIGN KEY(fact_version_id) REFERENCES evidence.canonical_facts (fact_version_id) DEFERRABLE INITIALLY DEFERRED;
 
 CREATE INDEX outcomes_fact_idx ON evidence.selection_outcomes USING btree (fact_key);
+
+CREATE INDEX outcomes_version_idx ON evidence.selection_outcomes USING btree (fact_version_id);
 
 COMMENT ON TABLE evidence.selection_outcomes IS 'Explained outcome of each claim evaluated by selection.';
 

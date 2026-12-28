@@ -547,12 +547,10 @@ only when the operation has none, so a second reader returns the first receipt. 
 write. A plan version covers one change of one counterpart object, so the same change on two
 objects or two resources is two plans, each with its own approval.
 
-`merge` takes two active bindings of one resource and class, and replaces the one that did not
-survive. Objects that are both bound to several resources need one merge for each. The replacement
-keeps the same binding version, sets status `redirected`, redirect state `redirect`, and `ended_at`.
-One `duplicate_binding` conflict cites the survivor and the other key. The append is that binding
-and the conflict. `bind` refuses a second active counterpart object, or a second active subject
-with the same KN ID, counterpart, resource and series. An identical re-bind appends nothing.
+A reviewed merge, split or reclassification moves the bindings of the object with the change itself;
+see [identity changes](inventree-exchange.md#identity-changes). `bind` refuses a second active
+counterpart object, or a second active subject with the same KN ID, counterpart, resource and
+series. An identical re-bind appends nothing.
 
 `kn lineage` lists outbound receipts for the resolved object and the objects that redirect to
 its terminals. The heading is `Outbound receipts: {count}`, including zero. A receipt outside
@@ -579,8 +577,6 @@ Each entry names the open task that owns it.
 - Records that state one substitute are one relation, and each field keeps its latest statement. A
   relation can therefore show the kind of one source beside the declarer of another. The planned
   task `natural-key-export` owns this.
-- The facts of a merged object stay with it until a rebuild, and before that the next load that states
-  a field of both objects fails. The planned task `identity-change-effects` owns this.
 - Public identifiers compare as exact text. An LEI in lower case, or under the namespace
   `organization.lei`, is another identifier. The planned task `public-identifier-spellings` owns this.
 - `kn interchange export` fails after an InvenTree import, because the natural keys use namespaces that

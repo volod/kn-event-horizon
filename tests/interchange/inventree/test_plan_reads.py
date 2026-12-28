@@ -1,6 +1,7 @@
 """A plan compares references and metadata with what InvenTree holds, and apply checks both."""
 
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 
@@ -9,10 +10,13 @@ from kn.i18n import Translator
 from kn.i18n.inventree_output import inventree_result
 from kn.interchange.export.model import Snapshot
 from kn.interchange.inventree.export import prepare
+from kn.interchange.inventree.export.current import Known
 from kn.interchange.inventree.export.http import HttpWriter
 from kn.interchange.inventree.export.model import ExportPlan
 from kn.interchange.inventree.export.pacing import Pacing
 from kn.interchange.inventree.snapshots import sealed
+from kn.interchange.sync.fold import fold
+from kn.interchange.sync.journal import Journal
 from tests.interchange.inventree.snapshot_edits import ROOT, edited
 from tests.interchange.inventree.test_stale_edits import (
     COMPANIES,
@@ -137,10 +141,23 @@ def test_plan_and_apply_from_the_entry_point_keep_and_report_an_edit(
         def snapshot(self) -> object:
             return live
 
+    def known(_engine: object, data_dir: Path, instance_id: str, _audience: str) -> Known:
+        rows = fold(Journal(data_dir, instance_id).read())
+        return Known(held[-1], (), rows, frozenset())
+
+    class Unchanged:
+        def __init__(self, *_args: object) -> None: ...
+
+        def settle(self, _engine: object) -> None: ...
+
+        def __call__(self) -> None: ...
+
     monkeypatch.setattr(prepare, "resolve_instance", lambda *_args: instance(owner.data))
     monkeypatch.setattr(prepare, "probe", lambda *_args, **_options: Probed())
     monkeypatch.setattr(prepare, "pacing", lambda _config: Pacing(500, 1000, 1.0))
-    monkeypatch.setattr(prepare, "_snapshot", lambda _audience: (held[-1], ()))
+    monkeypatch.setattr(prepare, "engine_from_env", lambda: None)
+    monkeypatch.setattr(prepare, "read_known", known)
+    monkeypatch.setattr(prepare, "CurrentPlan", Unchanged)
     monkeypatch.setattr(prepare, "_record", owner.opened.extend)
 
     def planned(snapshot: Snapshot) -> dict[str, object]:

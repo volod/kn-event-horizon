@@ -49,6 +49,20 @@ Merge, split and reclassification preserve the original link ID and source recor
 changing link ownership. Later claim lineage can follow that source record through the move.
 The original link and every move remain in history.
 
+A change also settles what depends on the objects, in its own transaction, as the
+[effects table](../../design/spec.md#object-identity) promises. No rebuild or refresh is needed.
+`kn.identity.store.apply` hands every projected event to `kn.review.settle`. It selects the facts of
+the moved objects again, with the facts of other objects that name them, and moves their
+[InvenTree bindings](inventree-exchange.md#identity-changes). An interrupted change leaves the old
+data. The next identity write projects the pending event with all its effects. An identity write
+projects only the review decisions of its pending events, not those of the whole history.
+
+`tests/integration/test_identity_effects.py` compares each cell of the table with a rebuild, before
+and after the next fetch states a name of both objects. It covers late claims, earlier decisions,
+values that name a merged object, interruptions and a repeated request, and it checks that a merge
+reads no more rows beside 60 unrelated objects than beside 10.
+`tests/integration/test_identity_bindings.py` does the same for bindings and InvenTree imports.
+
 ## Lineage lookup
 
 `kn lineage REFERENCE [--field FIELD_ID] [--audience NAME] [--permit RIGHTS ...]` traces an object
@@ -103,7 +117,8 @@ visible claim the identity journal cannot place, `evidence_missing`, `fact_claim
 For an audience that permits every rights statement, `claim_successor_missing` names a claim about a
 split object whose record or recorded parent link cannot place it under a successor. A fragment
 version's `parent_link_id` in the JSON view identifies the link that supplied its object. The
-claim follows that link's split assignment, even if the parent later relinks. A complete chain runs
+claim follows that link's split assignment, even if the parent later relinks. A record with a link
+of its own follows the link that it had when the version was read. A complete chain runs
 from the fact through its claim and change set to the version's fetch and archive record ID.
 `receipts` lists outbound exchange receipts from
 `$DATA_DIR/exchange/<counterpart>/ledger-v1.jsonl` for the covered KN IDs. A receipt outside the
@@ -585,8 +600,6 @@ Each entry names the open task that owns it.
   `late-version-claims` owns this.
 - Lineage shows only current fact versions, and it finds matches by a scan of the whole journal. The
   planned task `performance-gate` measures the lookup against a budget.
-- A reviewed merge, split, reclassification, retirement or restoration does not refresh the canonical
-  facts. Run a rebuild after it. The planned task `identity-change-effects` owns this.
 - Resolution is sequential. Of two similar records without a shared key, the first mints and the
   second opens review, so arrival order decides which one waits. A record in review registers no
   identifiers or attributes, and a later record with the same unregistered key can mint a duplicate.
@@ -594,11 +607,6 @@ Each entry names the open task that owns it.
   [review queue](evidence-model.md#operator-review-queue).
 - An alias that names a retired object is ignored, and the record resolves as if it carried no
   alias. The planned task `retired-record-loads` owns this.
-- A fragment version without `parent_link_id` supplies no durable parent relationship. After a split
-  with several successors, fact refresh leaves its claims unattributed. Lineage reports
-  `claim_successor_missing` to an unrestricted audience when no direct link places the claim or when
-  a recorded parent link and any replacement link fail to identify a successor. The planned task
-  `identity-change-effects` owns this.
 
 ## Boundaries
 
@@ -617,6 +625,12 @@ environment.
 - Record keys and archive record IDs are references that every lineage audience sees, as the
   [specification](../../design/spec.md#object-identity) states. A restricted audience sees no
   attribute, claim or feature value.
+- A version that names no parent link, of a record without a link of its own, gives no durable
+  relationship. After a split its claims belong to no successor, and lineage reports
+  `claim_successor_missing` to an unrestricted audience. Tracking always records the parent link, so
+  only a journal written by hand has such a version.
+- A lifecycle command reads the review journal and, when an object has moved, the journal of each
+  exchange counterpart once in full. The database work depends only on the changed objects.
 - The matcher never merges by itself. A shared authoritative identifier on two records goes to
   review, and a person's decision or a trusted adapter appends the merge.
 - No class profile is calibrated. The authorized archives currently hold no identifier-bearing

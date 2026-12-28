@@ -17,7 +17,7 @@ from kn.identity.journal import Journal as IdentityJournal
 from kn.identity.matching.ingest import submit as ingest
 from kn.identity.model import Attribute, Identifier, Link
 from kn.keys.forms import KeyFormError
-from kn.review.facts import applied
+from kn.review.fact_scope import applied
 from kn.review.journal import Journal
 from kn.review.model import Decision, Request
 from kn.review.protocol import Reviewer

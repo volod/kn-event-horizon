@@ -83,6 +83,7 @@ class Owner:
                 at=self.at,
                 origin=ORIGIN,
                 record_reviews=self.opened.extend,
+                require_current=lambda: None,
             )
 
     def row(self, endpoint: str = COMPANIES) -> dict[str, Any]:

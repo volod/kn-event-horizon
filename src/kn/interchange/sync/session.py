@@ -1,6 +1,5 @@
-"""Record bindings, ownership, comparisons and merges in one counterpart journal."""
+"""Record bindings, ownership and comparisons in one counterpart journal."""
 
-from datetime import datetime
 from pathlib import Path
 
 from kn.contracts.diagnostics import ContractError
@@ -27,7 +26,6 @@ from kn.interchange.sync.compare import decide, versions
 from kn.interchange.sync.errors import refuse
 from kn.interchange.sync.fold import fold
 from kn.interchange.sync.journal import Journal
-from kn.interchange.sync.merge import merged
 from kn.interchange.sync.model import (
     ACTION_REVIEW,
     Claim,
@@ -148,15 +146,6 @@ class Session:
     def recover(self, counterpart: Counterpart) -> tuple[Receipt, ...]:
         """Read counterpart state for every intent that has no receipt."""
         return recover_writes(self.journal, self.catalog, counterpart)
-
-    def merge(self, left: Binding, right: Binding, survivor: str, at: datetime) -> Conflict:
-        """Redirect the binding that did not survive, and record one duplicate-binding conflict."""
-        current = self.rows().bindings
-        if left not in current or right not in current:
-            raise refuse("reference", "cite a binding in this batch")
-        redirected, conflict = merged(left, right, survivor, at, self.provenance)
-        self.journal.append((("binding", redirected), ("conflict", conflict)))
-        return conflict
 
     def _require_active(self, binding: Binding) -> None:
         self._same_counterpart(binding.counterpart_id)

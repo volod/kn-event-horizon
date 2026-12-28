@@ -1,15 +1,18 @@
 """Reconstruct immutable claim models from registered storage rows."""
 
 import json
-from collections.abc import Mapping
+from collections.abc import Collection, Iterable, Iterator, Mapping
+from itertools import batched
 from typing import Any
 
 import sqlalchemy as sa
-from sqlalchemy.engine import Connection
+from sqlalchemy.engine import Connection, RowMapping
 
 from kn.evidence.model import Claim, Evidence
 from kn.evidence.records import Time
 
+# Bound parameters of one lookup.
+LOOKUP_BATCH = 500
 VALUE_FIELDS = (
     ("text", "value_text", "text"),
     ("number", "value_number", "number"),
@@ -45,13 +48,60 @@ def claim(row: Mapping[str, Any], evidence: Evidence) -> Claim:
 
 
 def claims(connection: Connection, tables: Mapping[str, sa.Table]) -> list[Claim]:
+    evidence = connection.execute(sa.select(tables["evidence_records"])).mappings()
+    return _models(connection.execute(sa.select(tables["claims"])).mappings(), evidence)
+
+
+def related_claims(
+    connection: Connection,
+    tables: Mapping[str, sa.Table],
+    kn_ids: Collection[str],
+    fields: Collection[str],
+) -> list[Claim]:
+    """Every claim that can shape the facts of these objects and fields, and few others.
+
+    These are the claims about the objects, each claim that supersedes one of them, and the
+    predecessor whose subject an emptied claim joins.
+    """
+    table = tables["claims"]
+    limit = table.c.field_id.in_(sorted(fields))
+    found: dict[str, RowMapping] = {}
+    arrived = list(lookup(connection, table, table.c.kn_id, kn_ids, limit))
+    while arrived:
+        found.update((row["claim_key"], row) for row in arrived)
+        keys = {row["claim_key"] for row in arrived}
+        earlier = {row["supersedes"] for row in arrived if row["change_kind"] == "emptied"}
+        arrived = [
+            row
+            for row in (
+                *lookup(connection, table, table.c.supersedes, keys),
+                *lookup(connection, table, table.c.claim_key, earlier - {None} - found.keys()),
+            )
+            if row["claim_key"] not in found
+        ]
+    records = tables["evidence_records"]
+    cited = {row["evidence_id"] for row in found.values()}
+    return _models(found.values(), lookup(connection, records, records.c.evidence_id, cited))
+
+
+def lookup(
+    connection: Connection,
+    table: sa.Table,
+    column: sa.Column[Any],
+    values: Collection[str],
+    *limits: sa.ColumnElement[bool],
+) -> Iterator[RowMapping]:
+    """The rows whose column has one of the values, read in bounded statements."""
+    for batch in batched(sorted(values), LOOKUP_BATCH):
+        query = sa.select(table).where(column.in_(batch), *limits)
+        yield from connection.execute(query).mappings()
+
+
+def _models(rows: Iterable[RowMapping], evidence: Iterable[RowMapping]) -> list[Claim]:
     records = {
         row["evidence_id"]: Evidence.model_validate(
             {name: row[name] for name in Evidence.model_fields}
         )
-        for row in connection.execute(sa.select(tables["evidence_records"])).mappings()
+        for row in evidence
     }
-    return [
-        claim(dict(row), records[row["evidence_id"]])
-        for row in connection.execute(sa.select(tables["claims"])).mappings()
-    ]
+    return [claim(dict(row), records[row["evidence_id"]]) for row in rows]

@@ -518,6 +518,33 @@ uv run pytest tests/interchange/inventree/test_write_export.py
 make test-inventree
 ```
 
+### Identity changes
+
+A reviewed merge, split or reclassification moves the bindings of the object in the same transaction
+(`src/kn/interchange/inventree/moves.py`). A retirement or restoration keeps them.
+
+| Case | Ledger | Until it is resolved |
+| --- | --- | --- |
+| The survivor of a merge has no binding of that resource | The binding ends as `redirected`, and the survivor gets the next version of it | Nothing waits |
+| Both merged objects are bound | The binding of the merged object ends as `redirected`, with one `duplicate_binding` conflict that names both counterpart objects. Its price breaks and parameters end with it. Two attachments of one document are normal and give no conflict | A plan blocks the survivor and every new reference to it |
+| A successor of a split holds the imported record | The successor gets the next version of the binding | Nothing waits |
+| No successor holds the record, or the class changed | The binding closes, with one `review` conflict | A plan blocks every successor |
+
+The next import resolves the conflict. Delete one of two merged objects in InvenTree: the import then
+keeps the other one, and gives the survivor its binding when the deleted object had it. An object of
+a split is bound again when its record is linked, by a match or by a
+[review decision](evidence-model.md#operator-review-queue). An import with such an object runs also
+when nothing in InvenTree changed.
+
+A plan reads only active objects, and reads a value that names a merged object as its survivor. It
+lists an object that waits under `blocked`, with the reason that an identity change waits for the owner
+or the next import. Apply first checks that
+the plan names only active objects without an open conflict, and checks again before each object when
+the identity journal has grown. It stops with the error `reference` and a request for a new plan;
+what it already wrote has its receipts and bindings. `test_binding_moves.py` covers the moves and the
+refusals, and `tests/integration/test_identity_bindings.py` compares each case with a rebuild and
+with the next import.
+
 ### Conflict decisions
 
 The listed item has an `exchange` entry with the instance, the object, `kn_value`,

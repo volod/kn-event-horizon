@@ -31,6 +31,7 @@ from kn.review.model import digest
 SERIES_CONDITION = "series"
 TARGET_FIELD = "substitute.target_part"
 SUBJECT_REASON = "subject is not a class of this observation"
+SPLIT_SUBJECT = "a split gave the record of this observation to no successor"
 WITHDRAWN_CONDITIONS = "conditions of an emptied field were withdrawn with its value"
 TARGET_REASON = "relation target is not an object in this snapshot"
 _CONDITION = re.compile(r"^[a-z][a-z0-9_]*$")

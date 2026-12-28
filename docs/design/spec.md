@@ -837,6 +837,30 @@ successor of the new class, linked by lineage. Merges, splits, and restorations 
 decisions, except a merge forced by two objects sharing one authoritative identifier. Redirect
 chains resolve in one step. KN IDs are never reused or derived from labels.
 
+**Effects of a change.** A reviewed change settles everything that depends on the object in its own
+transaction, so the stored data equals that of a rebuild. An interrupted change leaves the old data,
+and the next identity write finishes it. The work covers the changed objects, the objects that
+redirect to the same successors, and the objects that name one of them.
+
+| Dependent | Merge | Split | Reclassification | Retirement and restoration |
+| --- | --- | --- | --- | --- |
+| Claims | Keep their recorded KN ID and count for the survivor | Count for the successor that got the link of their record, or the parent link that their version names | Count for the successor | Unchanged |
+| Facts and selection outcomes | Selected again for the survivor from the claims of both | Selected again for each successor | Selected again for the successor | Unchanged. The facts of a retired object stay readable |
+| Values that name the object | Read as the survivor, and the facts that hold them are selected again | Name the split object, because nothing says which successor is meant | Read as the successor | Unchanged |
+| Record links, identifiers and attributes | Move to the survivor | Each moves to its assigned successor | Move to the successor | Retirement closes the links. A restoration does not open them again |
+| Unanswered review items of a selection | Replaced by those of the survivor | Replaced by those of the successors | Replaced by those of the successor | Unchanged |
+| Decisions between claims | Stay in force, because they name claims and those do not change. The item that a decision answered stays with it. A name that nobody compared opens a new item | As for a merge | As for a merge. The queue does not ask again about the same claims | Unchanged |
+| InvenTree bindings | An unbound survivor takes them over. When both objects are bound, the binding of the merged object is `redirected` and one `duplicate_binding` conflict names both counterpart objects | Move to the successor that holds the imported record. Without one, the binding closes with a `review` conflict | Close with a `review` conflict, because the counterpart object has the old class | Unchanged, so a restored object keeps its counterpart |
+| Open conflicts of an exchange | Keep their item. A decision still applies to the counterpart value | As for a merge | As for a merge | Unchanged |
+| Export plans | A plan made before the change is refused. A new plan writes nothing about an object with an open conflict of its binding | As for a merge | As for a merge | A new plan leaves out a retired object, and a stored plan that names it is refused |
+| Package export | Each object keeps the claims that were recorded about it. The merged object states its state and the survivor | As for a merge, with every successor | As for a merge, with the successor | States the current state |
+
+A version of a fragment records the link of its parent, so a claim always has a link that a split
+assigns. When a version names neither its own link nor a parent link, its claims belong to no
+successor: lineage reports `claim_successor_missing`, and no fact uses them. No tracked delivery
+writes such a version. Aliases, relation assertions and the `supply` tables have no production
+writer, so an identity change has no effect on them.
+
 **Matching.** Each entity class has a reviewed match profile in
 `contracts/core/identity/match-profiles/`. A profile declares blocking keys and identity
 attributes. Each attribute has a normalizer and a comparator (exact, normalized exact, graded

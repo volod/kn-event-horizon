@@ -14,6 +14,8 @@ ATTACHMENT = "attachment"
 PART = "part"
 CATEGORY = "part_category"
 TAG = "tag"
+# Two attachments can link one document, so only the first one is its binding.
+SHARED = frozenset({ATTACHMENT})
 _EXCHANGED_ROLES = ("is_manufacturer", "is_supplier")
 _COMPANY_REFERENCES = ((MANUFACTURER_PART, "manufacturer"), (SUPPLIER_PART, "supplier"))
 

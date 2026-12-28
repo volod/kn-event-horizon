@@ -22,10 +22,10 @@ from pydantic import (
 
 from kn.contracts.model import LogicalType, decimal_text
 from kn.contracts.sqlalchemy import INTEGER_MAX, INTEGER_MIN
-from kn.evidence.vocabulary import ReviewKind
+from kn.evidence.vocabulary import FACT_REVIEW_KINDS, ReviewKind
 from kn.instants import utc
 from kn.keys.registry import Digest, fits_key
-from kn.keys.typed import CANDIDATE_FORM, QueueItemKey
+from kn.keys.typed import CANDIDATE_FORM, KN_ID_FORM, FactKey, QueueItemKey
 
 Text = Annotated[StrictStr, StringConstraints(min_length=1, pattern=r"\S")]
 Purpose = Literal["factual", "publication", "terminology", "integrity", "workflow"]
@@ -111,16 +111,33 @@ QUEUE_KINDS = frozenset(get_args(ReviewKind.__value__))
 _IDENTITY_KINDS = "identity_"
 
 
+class ItemRecord(Frozen):
+    """What a fact review item states besides its candidates.
+
+    A decision keeps it, so a rebuild can restore an item that the current claims no longer open.
+    """
+
+    kn_id: Annotated[StrictStr, KN_ID_FORM]
+    field_id: Text
+    fact_key: FactKey
+    reason_code: Text
+    opened_by: Text
+    opened_at: Instant
+
+
 class Choice(Frozen):
     item_id: QueueItemKey
     kind: Text
     candidates: tuple[Text, ...] = Field(min_length=1)
     selected: Text | None = None
+    record: ItemRecord | None = Field(default=None, exclude_if=lambda value: value is None)
 
     @model_validator(mode="after")
     def registered(self) -> Self:
         if self.kind not in QUEUE_KINDS or len(set(self.candidates)) != len(self.candidates):
             raise ValueError("unknown review kind or duplicate candidates")
+        if (self.kind in FACT_REVIEW_KINDS) != (self.record is not None):
+            raise ValueError("a fact choice, and only it, keeps the content of its review item")
         if not self.kind.startswith(_IDENTITY_KINDS):
             # An identity item offers KN IDs or its own event; every other candidate is a key.
             for candidate in self.candidates:

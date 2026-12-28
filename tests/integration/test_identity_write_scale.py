@@ -213,9 +213,9 @@ def test_work_that_grows_with_the_registry_is_found(
             for position, (name, (plant, _)) in enumerate(plants.items()):
 
                 def planted(
-                    connection: Connection, locked: LockedJournal, plant: Plant = plant
+                    connection: Connection, locked: LockedJournal, count: int, plant: Plant = plant
                 ) -> None:
-                    restore(connection, locked)
+                    restore(connection, locked, count)
                     plant(connection, locked)
 
                 with monkeypatch.context() as patched:
@@ -245,12 +245,12 @@ def test_work_that_grows_with_the_registry_is_found(
     assert "  files: " in report(*costs["journal file"])
 
 
-def _other_session(connection: Connection, locked: LockedJournal) -> object:
+def _other_session(connection: Connection, locked: LockedJournal, _count: int) -> object:
     with connection.engine.connect() as other:
         return _scan(other, locked)
 
 
-def _serialize(_: Connection, locked: LockedJournal) -> object:
+def _serialize(_: Connection, locked: LockedJournal, _count: int) -> object:
     return TypeAdapter(list[Event]).dump_json(
         locked.state.events, include={"__all__": {"event_id"}}
     )

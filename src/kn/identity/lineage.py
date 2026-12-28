@@ -13,7 +13,7 @@ from typing import Any
 
 from kn.evidence.lineage import EvidenceRows, Row, View, evidence_view, gap
 from kn.evidence.ranking import Audience
-from kn.identity.claim_placement import fragment_parent, parent_successor
+from kn.identity.claim_placement import claim_successor
 from kn.identity.events import Event
 from kn.identity.lineage_records import records
 from kn.identity.model import Attribute, Identifier, Link, Match, uuid7
@@ -89,7 +89,7 @@ def lineage(
         if isinstance(payload := holding.event.payload, Link)
     }
 
-    belongs, unplaced = _placement(state, terminals, linked)
+    belongs, unplaced = _placement(state, terminals)
     found = evidence_view(
         rows, scope, terminals, field_id=field_id, audience=audience, belongs=belongs
     )
@@ -119,9 +119,7 @@ def lineage(
     }
 
 
-def _placement(
-    state: State, terminals: tuple[str, ...], linked: set[str]
-) -> tuple[Callable[[Row], bool], list[str]]:
+def _placement(state: State, terminals: tuple[str, ...]) -> tuple[Callable[[Row], bool], list[str]]:
     """Which claims the view holds, and the claims no split successor holds, as they are read."""
     unplaced: list[str] = []
 
@@ -129,16 +127,8 @@ def _placement(
         targets = state.resolve(row["kn_id"])
         if len(targets) == 1:
             return True
-        record_id = row["record_id"]
-        parent = fragment_parent(state, record_id, row["source_version_id"])
-        if parent is not None:
-            owner = parent_successor(state, parent, targets)
-        elif record_id in linked:
-            return True
-        else:
-            record = state.records.get(record_id)
-            owner = None if record is None else state.link_owner(record)
-        if owner not in targets:
+        owner = claim_successor(state, row["record_id"], row["source_version_id"], targets)
+        if owner is None:
             unplaced.append(row["claim_key"])
             return False
         return owner in terminals

@@ -284,9 +284,11 @@ member fills and a departed one replaces.
 
 `kn.evidence.projection.subjects(claims, resolve, split_owner=...)` groups claims by subject under
 their terminal survivor, using `State.resolve` from the identity registry. Fact refresh passes the
-identity placement function to assign a fragment claim through its version's recorded parent link
-when the object has split. An emptied claim joins its predecessor's subject. Claims whose split
-object resolves to several successors without fragment placement are returned as unattributed.
+identity placement function to assign the claims of a split object: a fragment claim through the
+parent link that its version records, and any other claim through the link of its record. An emptied
+claim joins its predecessor's subject. Claims that no link places are returned as unattributed. A
+refresh of given facts reads only the claims, decisions and withdrawals of their objects and of the
+objects that redirect to the same successors.
 `successors(claims)` gives, for each superseded claim, when its first successor was recorded,
 whatever that successor's subject.
 `history(subject, claims, policy, context, superseded, withdrawn=...)` replays selection at every claim
@@ -311,12 +313,12 @@ A claim keeps its fetch time as its recording time, so it can arrive after claim
 later instant were projected. The history then changes versions that are already stored. One instant
 has one version, which states the selection over every claim recorded by then. A load passes the
 claims that it added to `refresh(..., arrived=...)`, and `earlier` replays the history without them.
-When that history explains every stored version of the fact, `write` deletes the versions and outcomes
-that are no longer in the history, so the stored rows equal those of a load in time order and of a
-rebuild. Otherwise the write is refused. Knowledge history therefore follows the capture times, not
-the times at which a late claim was loaded. A deleted version's review items stay in the queue, as the
-items of a replaced version do. A decision that targets a deleted version by its content reports as an
-orphan.
+When that history explains every stored version of the fact, `write` deletes the versions and
+outcomes that are no longer in the history, so the stored rows equal those of a load in time order
+and of a rebuild. Otherwise the write is refused. Knowledge history therefore follows the capture
+times, not the times at which a late claim was loaded. The unanswered review items of a deleted
+version go with it, and the new history opens its own. An answered item stays, because its decision
+cites it. A decision that targets a deleted version by its content reports as an orphan.
 
 ## Human verification of claims and facts
 
@@ -562,6 +564,11 @@ does not approve the row or sibling fields.
 
 ### Reattachment and verification
 
+Each decision about a fact stores the item that it answered: its object, field, fact key, reason and
+opening. A rebuild opens that item again when all its claims exist, also when a merge, a split or a
+later claim means that no current fact opens it, so the decision stays in force. `list` leaves out an
+open item whose candidates are those of an answered one, such as the item of a reclassified object.
+
 After restoring claims and their review items, run `kn review replay`. It reads root and domain
 journals, reapplies exact matches idempotently and reports each decision as `applied`, `orphan`,
 `stale`, or `incompatible`. A missing claim candidate is an orphan even if its queue row survives.
@@ -588,11 +595,6 @@ Each entry names the open task that owns it.
   `performance-gate` measures it against a budget.
 - The loader role can still update claim rows. The writer never does, and a repeated insert detects
   changed content under a stored key. The planned task `database-role-separation` owns this.
-- Fact history uses the current identity resolution for every version. The
-  [lineage lookup](object-identity.md#lineage-lookup) reports stored facts under superseded KN IDs
-  as `fact_subject_superseded`. Until `identity-change-effects`, use
-  `refresh(..., replace_history=True)` to replace those histories from the stored claims after a
-  merge or split.
 - Fact refresh supplies no origin-group decisions, so two outlets with different source IDs
   corroborate each other although one copied the other. Selection applies `Context.origins` when a
   caller provides reviewed assignments. The planned task `investigation-evidence-review` stores
@@ -603,6 +605,8 @@ Each entry names the open task that owns it.
 
 ## Boundaries
 
+- Fact history uses the current identity resolution for every version, so a merge or a split also
+  changes the past versions of a fact.
 KN intends these. It refuses or reports the case, or the entry states a cost or a fact of the
 environment.
 

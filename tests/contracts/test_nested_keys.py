@@ -30,7 +30,11 @@ MODELS: dict[str, Any] = {
 # Text that names no record, by its full path: reasons, and the names of rules and their versions.
 # The review observation and profile are whole JSON documents, which no path can reach into.
 PROSE = {
-    "evidence.human_verification_decisions.event_json": {"/queue/kind", "/reason"},
+    "evidence.human_verification_decisions.event_json": {
+        "/queue/kind",
+        "/queue/record/reason_code",
+        "/reason",
+    },
     "evidence.review_decisions.event_json": {"/reason"},
     "identity.lifecycle_events.event_json": {
         "/payload/candidates/*/features/*/comparator",

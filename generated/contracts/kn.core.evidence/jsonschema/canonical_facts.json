@@ -589,11 +589,27 @@
       },
       {
         "fields": [
+          "fact_key"
+        ],
+        "method": "btree",
+        "name": "facts_key_idx",
+        "unique": false
+      },
+      {
+        "fields": [
           "kn_id",
           "field_id"
         ],
         "method": "btree",
         "name": "facts_subject_idx",
+        "unique": false
+      },
+      {
+        "fields": [
+          "review_item_id"
+        ],
+        "method": "btree",
+        "name": "facts_review_idx",
         "unique": false
       }
     ],

@@ -80,12 +80,13 @@ def apply[T](connection: Connection, journal: Journal, write: Callable[[LockedJo
         count = prefix(connection, events, locked.state.events)
         result = write(locked)
         _project(connection, locked, count)
+        _settle(connection, locked, count)
         return result
 
 
 def _project(connection: Connection, locked: LockedJournal, count: int) -> None:
     # Review writers take the review lock before resolving any target rows.
-    restore(connection, locked)
+    restore(connection, locked, count)
     if count == len(locked.state.events):
         return
     state = locked.state
@@ -106,6 +107,15 @@ def _project(connection: Connection, locked: LockedJournal, count: int) -> None:
         if content:
             _write_rows(connection, table, content)
     _finish(connection, model, locked)
+
+
+def _settle(connection: Connection, locked: LockedJournal, count: int) -> None:
+    """Settle what depends on the projected events, also on those that an interrupted write left."""
+    if count == len(locked.state.events):
+        return
+    from kn.review.settle import settle
+
+    settle(connection, locked.data_dir, locked.state, locked.state.events[count:])
 
 
 def _write_rows(connection: Connection, table: sa.Table, content: list[dict[str, Value]]) -> None:

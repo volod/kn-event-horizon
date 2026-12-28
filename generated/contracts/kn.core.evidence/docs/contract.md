@@ -2,7 +2,7 @@
 
 Version: 1.0.0
 
-Digest: `98c9e7108a79cc5f95e0679b3e899db7e5656a641e12a796bbadf9babeae456d`
+Digest: `cc15f712836ec631f512b936f7650daa4e1375002d0e246550f36a9001416b15`
 
 Storage schema: `evidence`
 

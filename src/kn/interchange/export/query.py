@@ -18,7 +18,7 @@ from kn.identity.events import Event
 from kn.identity.store import contract as identity_contract
 from kn.interchange.claim_reference import cited
 from kn.interchange.export.identifiers import Stated, stated_identifiers
-from kn.interchange.export.model import ObjectSnapshot, Reading, Snapshot
+from kn.interchange.export.model import ClaimOwner, ObjectSnapshot, Reading, Snapshot
 
 _LOG = logging.getLogger(__name__)
 _CHANGES = {
@@ -78,8 +78,13 @@ def assemble(
     return Snapshot(as_of, tuple(sorted(items, key=lambda item: (item.class_id, item.kn_id))))
 
 
-def read_snapshot(connection: Connection, audience: str) -> Snapshot:
-    """Read identity, current facts, and observation claims inside the caller's transaction."""
+def read_snapshot(
+    connection: Connection, audience: str, owner: ClaimOwner | None = None
+) -> Snapshot:
+    """Read identity, current facts, and observation claims inside the caller's transaction.
+
+    An observation keeps the subject that its claims recorded, unless `owner` names another one.
+    """
     from kn.interchange.export.claim_read import read_linked
     from kn.interchange.export.observations import linked_fields
     from kn.interchange.load import load
@@ -104,7 +109,7 @@ def read_snapshot(connection: Connection, audience: str) -> Snapshot:
         as_of=as_of,
     )
     class_of = {str(row["kn_id"]): str(row["entity_class"]) for row in objects}
-    observations, relations, omissions = read_linked(connection, contract, class_of)
+    observations, relations, omissions = read_linked(connection, contract, class_of, owner)
     return Snapshot(built.as_of, built.objects, observations, relations, omissions)
 
 
