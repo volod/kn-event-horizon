@@ -2,14 +2,26 @@
 
 import hashlib
 from collections.abc import Mapping, Sequence
+from datetime import datetime
 from typing import Any
 
 from kn.contracts.exports import artifact_json
 from kn.contracts.model import canonical
+from kn.engine.identities import named_first
 from kn.interchange.errors import InterchangeError, problem
 from kn.interchange.evolution.model import parse_version
-from kn.interchange.import_model import FORBIDDEN, PACKAGE_CODE, OpenedPackage
+from kn.interchange.import_model import (
+    CHECKED_CODE,
+    FORBIDDEN,
+    PACKAGE_CODE,
+    UNCHECKED_CODES,
+    IdentifierKey,
+    OpenedPackage,
+    PackageMerge,
+    reads_validity,
+)
 from kn.interchange.import_order import refuse_ties
+from kn.interchange.import_values import fetched_at
 from kn.interchange.model import (
     CONTRACT_VERSION,
     EXCLUSION_REASONS,
@@ -27,8 +39,18 @@ from kn.interchange.package_files import (
 from kn.interchange.validate import validate
 
 
+def open_capture(payload: bytes, contract: InterchangeContract, code: str) -> OpenedPackage:
+    """Reopen an archived ZIP with the validation rules that admitted it."""
+    return open_package(
+        payload,
+        contract,
+        validity=reads_validity(code),
+        earlier=code == CHECKED_CODE or code in UNCHECKED_CODES,
+    )
+
+
 def open_package(
-    payload: bytes, contract: InterchangeContract, *, validity: bool = True
+    payload: bytes, contract: InterchangeContract, *, validity: bool = True, earlier: bool = False
 ) -> OpenedPackage:
     """Validate a package of the current version or a newer minor. A forbidden licence is refused.
 
@@ -55,8 +77,8 @@ def open_package(
     unique_objects(prepared)
     refuse_ties(prepared, contract)
     _rights(manifest, prepared)
-    _lifecycle(prepared)
-    return OpenedPackage(manifest, prepared, extensions)
+    merges = _lifecycle(prepared, fetched_at(str(manifest["as_of"])), earlier=earlier)
+    return OpenedPackage(manifest, prepared, extensions, merges)
 
 
 def seal_package(
@@ -179,53 +201,69 @@ def _forbidden_field(record: dict[str, Any]) -> bool:
     return False
 
 
-def _lifecycle(records: tuple[dict[str, Any], ...]) -> None:
-    objects = {
-        str(record["kn_id"]): record
-        for record in records
-        if isinstance(record.get("kn_id"), str) and "lifecycle" in record
+def _lifecycle(
+    records: tuple[dict[str, Any], ...], at: datetime, *, earlier: bool
+) -> dict[str, PackageMerge]:
+    objects = {item["kn_id"]: item for item in records if "lifecycle" in item}
+    if any(item["lifecycle"]["state"] == "split" for item in objects.values()):
+        raise InterchangeError(
+            [problem(("lifecycle",), "lifecycle", "split import is not supported")]
+        )
+    redirects = {
+        key: item["lifecycle"]["redirects"][0]
+        for key, item in objects.items()
+        if item["lifecycle"]["state"] == "merged"
     }
-    for record in objects.values():
-        lifecycle = record.get("lifecycle")
-        if not isinstance(lifecycle, dict):
-            continue
-        state = lifecycle.get("state")
-        if state == "split":
-            raise InterchangeError(
-                [problem(("lifecycle",), "lifecycle", "split import is not supported")]
-            )
-        if state == "merged" and not _shared(record, objects):
-            raise InterchangeError(
-                [
-                    problem(
-                        ("lifecycle",),
-                        "lifecycle",
-                        "a merge needs a shared authoritative identifier",
-                    )
-                ]
-            )
+    if not redirects:
+        return {}
+    try:
+        return _merges(objects, redirects, at)
+    except InterchangeError:
+        if not earlier:
+            raise
+        # The previous reader could link both records to one owner, but could never merge
+        # distinct objects. Restore its claims without using stale evidence for a new merge.
+        keys = {key: _authoritative(item, None) for key, item in objects.items()}
+        for source, target in redirects.items():
+            _shared(keys, source, target)
+        return {}
 
 
-def _shared(record: dict[str, Any], objects: dict[str, dict[str, Any]]) -> bool:
-    lifecycle = record["lifecycle"]
-    redirects = lifecycle.get("redirects") if isinstance(lifecycle, dict) else None
-    if not isinstance(redirects, list) or len(redirects) != 1 or not isinstance(redirects[0], str):
-        return False
-    survivor = objects.get(redirects[0])
-    if survivor is None:
-        return False
-    return bool(_authoritative(record) & _authoritative(survivor))
+def _merges(
+    objects: dict[str, dict[str, Any]], redirects: dict[str, str], at: datetime
+) -> dict[str, PackageMerge]:
+    order, cyclic = named_first({key: [target] for key, target in redirects.items()})
+    if cyclic:
+        hint = "name a survivor without a redirect cycle"
+        raise InterchangeError([problem(("lifecycle",), "lifecycle", hint)])
+    keys = {key: _authoritative(item, at) for key, item in objects.items()}
+    merges = {}
+    for source in order:
+        target = redirects[source]
+        shared = _shared(keys, source, target)
+        if objects[source]["class"] != objects[target]["class"]:
+            hint = "name a survivor of the same class"
+            raise InterchangeError([problem(("lifecycle",), "lifecycle", hint)])
+        merges[source] = PackageMerge(target, tuple(sorted(shared)))
+    return merges
 
 
-def _authoritative(record: dict[str, Any]) -> set[tuple[str, str]]:
-    found: set[tuple[str, str]] = set()
-    for item in record.get("identifiers", []):
-        if not isinstance(item, dict) or item.get("authority") != "authoritative":
-            continue
-        namespace, native = item.get("namespace"), item.get("native_id")
-        if isinstance(namespace, str) and isinstance(native, str):
-            found.add((namespace, native))
-    return found
+def _shared(keys: dict[str, set[IdentifierKey]], source: str, target: str) -> set[IdentifierKey]:
+    shared = keys[source].intersection(keys.get(target, set()))
+    if not shared:
+        hint = "a merge needs a shared authoritative identifier"
+        raise InterchangeError([problem(("lifecycle",), "lifecycle", hint)])
+    return shared
+
+
+def _authoritative(record: dict[str, Any], at: datetime | None) -> set[IdentifierKey]:
+    return {
+        (item["namespace"], item["native_id"])
+        for item in record["identifiers"]
+        if item["authority"] == "authoritative"
+        and (at is None or not item.get("valid_from") or fetched_at(item["valid_from"]) <= at)
+        and (at is None or not item.get("valid_to") or at < fetched_at(item["valid_to"]))
+    }
 
 
 def _jsonl(records: Sequence[Mapping[str, Any]]) -> bytes:

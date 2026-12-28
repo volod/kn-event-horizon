@@ -22,6 +22,7 @@ from kn.interchange.import_execution import PackageLoad, Preview, RecordedRefere
 from kn.interchange.import_identity import inactive_ids, load_profiles
 from kn.interchange.import_known import at_import, at_replay
 from kn.interchange.import_load import plan_import
+from kn.interchange.import_merges import for_matching
 from kn.interchange.import_model import (
     CAPTURE_CODE,
     DELETION_SCOPE,
@@ -34,7 +35,7 @@ from kn.interchange.import_model import (
     OpenedPackage,
     reads_validity,
 )
-from kn.interchange.import_read import open_package
+from kn.interchange.import_read import open_capture, open_package
 from kn.interchange.import_references import refuse_unknown
 from kn.interchange.import_values import fetched_at
 from kn.interchange.load import load
@@ -80,7 +81,9 @@ def import_bytes(
     of records whose predecessor is missing.
     """
     contract = load(discover_project_root())
-    opened = open_package(payload, contract, validity=reads_validity(code_sha256))
+    opened = (
+        open_package(payload, contract) if commit else open_capture(payload, contract, code_sha256)
+    )
     local = producer or os.environ.get("KN_INSTANCE_ID", "local")
     package_producer = str(opened.manifest.get("producer_instance_id"))
     run_id = hashlib.sha256(payload).hexdigest()
@@ -231,7 +234,7 @@ def _preview(
     inactive = inactive_ids(state, opened.records, producer, same=same)
     profiles = load_profiles()
     planned = plan_import(
-        opened,
+        for_matching(opened, state, producer, same=same),
         contract,
         profiles,
         package_producer=producer,

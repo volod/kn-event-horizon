@@ -16,8 +16,9 @@ from kn.identity.profiles import Profile
 from kn.identity.state import State
 from kn.identity.tracking.changes import UnlinkedRecord
 from kn.interchange.errors import InterchangeError, problem
-from kn.interchange.import_identity import finish_lifecycle, link_records, mint_same
+from kn.interchange.import_identity import link_records, mint_same
 from kn.interchange.import_load import Groups, Planned
+from kn.interchange.import_merges import finish_lifecycle
 from kn.interchange.import_model import OpenedPackage
 from kn.interchange.import_references import unknown_object
 from kn.interchange.import_values import fetched_at
@@ -124,5 +125,7 @@ class PackageLoad:
         )
         target.load(waiting)
         target.write(
-            lambda journal: finish_lifecycle(journal, records, producer, at, evidence, same=same)
+            lambda journal: finish_lifecycle(
+                journal, self.opened, producer, at, evidence, same=same
+            )
         )

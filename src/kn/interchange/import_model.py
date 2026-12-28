@@ -16,10 +16,14 @@ PACKAGE_CODE = hashlib.sha256(b"kn.interchange.import 0.1.0\n").hexdigest()
 # - PACKAGE_CODE: left out an empty observation field, and the validity of every field.
 # - WAITING_CODE: journals an empty observation field as waiting, and left out the validity.
 # - VALIDITY_CODE: also reads the validity, but still archived before checking the load.
-# - CAPTURE_CODE: checks the whole load before archiving.
+# - CHECKED_CODE: checks the whole load before archiving.
+# - CAPTURE_CODE: also checks redirect cycles, classes and identifier intervals.
 WAITING_CODE = hashlib.sha256(b"kn.interchange.import 0.1.0 waiting\n").hexdigest()
 VALIDITY_CODE = hashlib.sha256(b"kn.interchange.import 0.1.0 waiting validity\n").hexdigest()
-CAPTURE_CODE = hashlib.sha256(b"kn.interchange.import 0.1.0 waiting validity checked\n").hexdigest()
+CHECKED_CODE = hashlib.sha256(b"kn.interchange.import 0.1.0 waiting validity checked\n").hexdigest()
+CAPTURE_CODE = hashlib.sha256(
+    b"kn.interchange.import 0.1.0 waiting validity checked merges\n"
+).hexdigest()
 UNCHECKED_CODES = frozenset({PACKAGE_CODE, WAITING_CODE, VALIDITY_CODE})
 DELETION_SCOPE = "interchange.package"
 FORBIDDEN = "forbidden"
@@ -34,6 +38,15 @@ def reads_validity(code_sha256: str) -> bool:
     return code_sha256 not in {PACKAGE_CODE, WAITING_CODE}
 
 
+type IdentifierKey = tuple[str, str]
+
+
+@dataclass(frozen=True)
+class PackageMerge:
+    survivor: str
+    shared: tuple[IdentifierKey, ...]
+
+
 @dataclass(frozen=True)
 class OpenedPackage:
     """A package upgraded to the loaded contract, with extension field ids removed."""
@@ -41,3 +54,4 @@ class OpenedPackage:
     manifest: dict[str, Any]
     records: tuple[dict[str, Any], ...]
     extensions: tuple[str, ...]
+    merges: dict[str, PackageMerge]

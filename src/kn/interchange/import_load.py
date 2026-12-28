@@ -101,7 +101,7 @@ def plan_import(
     # The objects of this instance's own package are minted with their KN IDs.
     subjects = () if same_producer else links
     listed = _listed(opened, profiles, package_producer, inactive, names)
-    identities = tuple(_identities(built, subjects, listed, package_producer))
+    identities = tuple(_identities(built, subjects, listed, package_producer, opened))
     return Planned(_groups(objects), _groups(others), links, identities)
 
 
@@ -127,6 +127,7 @@ def _identities(
     links: tuple[tuple[SourceKey, str], ...],
     listed: dict[SourceKey, tuple[Profile, Observation]],
     producer: str,
+    opened: OpenedPackage,
 ) -> Iterator[tuple[Profile, Observation]]:
     """The listed objects that something names and that no delivery gives an identity.
 
@@ -135,6 +136,8 @@ def _identities(
     rows = [row for item in built for row in item.rows]
     pending = [reference.record for row in rows for reference in row.objects]
     pending += [object_source(producer, owner) for _, owner in links]
+    for key, merge in opened.merges.items():
+        pending.extend((object_source(producer, key), object_source(producer, merge.survivor)))
     pending += [name for row in rows for name in _names(row.observation)]
     delivered = {row.observation.record for row in rows}
     named: set[SourceKey] = set()

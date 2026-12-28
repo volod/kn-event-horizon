@@ -36,34 +36,6 @@ archive.
 
 ### Compact keys and digest display -- `compact-keys`
 
-#### imported-object-merges
-
-A package that merges two objects which are distinct in the receiving instance can never be imported.
-
-- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
-- Agent status: CLEAR
-- Dependencies: [Record 0166](records/0166-data-interchange-unknown-package-subject.md), discovered
-  work D-7. Observed: the import needs an authoritative identifier that both objects hold, but the
-  registry refuses one identifier for two objects. A producer that merged two organizations exports
-  both with the shared identifier. The import into an instance with both stops with
-  `the package identity needs review`, and without stated fields with
-  `a merge needs a shared authoritative identifier`. A package of the same producer into an empty
-  instance fails too.
-- User-visible outcome: An instance that receives a merge of a producer has one object with the
-  claims of both.
-- Scope boundary: The lifecycle state `merged` in package import, for every producer. Split import
-  stays refused. A merge without a shared identifier in the package stays refused.
-- Data and artifact paths: `src/kn/interchange/import_identity.py`,
-  `src/kn/interchange/import_load.py`, `src/kn/identity/transitions.py`, `tests/interchange/`,
-  `tests/integration/`.
-- Execution path: Add failing imports of an exported merge into an empty instance and into one with
-  both objects, for both kinds of producer. Then take the proof from the package, and load the
-  shared identifier once.
-- Acceptance gates: Each import gives one active object with the claims of both, and the KN IDs of
-  the same producer stay. A repeated import adds nothing, and a rebuild gives the same objects and
-  claims. A survivor that the same package retires is merged first. `make ci` passes.
-- Documentation target: [Data interchange](current/data-interchange.md).
-
 #### own-package-known-objects
 
 An instance cannot import its own package when another source brought the objects in it.
@@ -168,6 +140,30 @@ match.
   objects and claims. Before the decision a rebuild succeeds. `make ci` passes.
 - Documentation target: [Data interchange](current/data-interchange.md).
 
+#### reexport-merge-proof
+
+An instance that passes on an imported merge can lose the proof for its next reader.
+
+- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
+- Agent status: CLEAR
+- Dependencies: [Record 0169](records/0169-data-interchange-imported-object-merges.md), D-7.
+  Observed: import an own package with two organizations, each with its own LEI and the merged one
+  also naming the survivor's LEI. A snapshot of the receiver exports one different LEI on each
+  record. The next import stops with `a merge needs a shared authoritative identifier`.
+- User-visible outcome: An instance can pass on a merge supported by the original authoritative evidence.
+- Scope boundary: Identifier evidence on exported merges. A reviewed merge without shared
+  authoritative evidence gains no invented identifier.
+- Data and artifact paths: `src/kn/interchange/export/query.py`,
+  `tests/interchange/test_package_export.py`, `tests/integration/test_package_merges.py`.
+- Execution path: Reproduce the failure through `read_snapshot` and `build_package`. Include the
+  observation carried by the merge event alongside the identifier recorded on the opposite
+  participant. Check validity and redirected ownership.
+- Acceptance gates: A full export and a delta after a merge share the proven identifier on both
+  records. A fresh receiver imports that export and resolves both IDs to the survivor, including
+  after rebuild. Check each side as original holder and keep unrelated keys intact. `make ci`
+  passes.
+- Documentation target: [Data interchange](current/data-interchange.md).
+
 #### compact-keys-implementation-audit
 
 Later contracts and domain pipelines will copy whichever key and digest conventions this group
@@ -175,8 +171,8 @@ leaves.
 
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
-- Requires: `imported-object-merges`, `own-package-known-objects`,
-  `import-producer-in-rebuild`, `shared-identifier-issuers`, `package-identity-decisions`
+- Requires: `own-package-known-objects`, `import-producer-in-rebuild`, `shared-identifier-issuers`,
+  `package-identity-decisions`, `reexport-merge-proof`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Key and digest roles are verified end to end, and every finding has a

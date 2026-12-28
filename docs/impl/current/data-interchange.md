@@ -338,8 +338,9 @@ source id is `interchange:package`, and the capture key is `package`. The origin
 `urn:sha256:<zip-sha256>`. The run id is that digest. Retention access is the manifest rights
 profile, and the deletion scope is `interchange.package`. `config_sha256` is the loaded contract
 digest. `code_sha256` names the import rule: it is the SHA-256 of the bytes
-`kn.interchange.import 0.1.0 waiting validity checked` followed by a newline. The previous rule,
-`kn.interchange.import 0.1.0 waiting validity`, archived the ZIP before checking the load. Captures
+`kn.interchange.import 0.1.0 waiting validity checked merges` followed by a newline. The previous rule
+ended at `checked` and did not check identifier intervals on redirects. The earlier rule
+`kn.interchange.import 0.1.0 waiting validity` archived the ZIP before checking the load. Captures
 from before the validity intervals name `kn.interchange.import 0.1.0 waiting`, and those from before
 the waiting statements `kn.interchange.import 0.1.0`, as the evidence of an import still does. The
 stored blob is the original bytes. Committing those same bytes again returns the existing capture.
@@ -440,11 +441,23 @@ Evidence class is `secondary` and assertion type is `declared`. `interchange:pac
 the claim and does not become a canonical fact. A high-impact field, other than an accumulate
 field, stays unresolved with reason `review_pending`.
 
-A stamp on a record is not local human acceptance. A split lifecycle is refused before any
-write, with hint `split import is not supported`. Retire ends the object's links. Merge requires
-one redirect whose survivor shares an authoritative identifier, and the hint otherwise is
-`a merge needs a shared authoritative identifier`. A package that omits an object does not
-retire it.
+A stamp on a record is not local human acceptance. A split lifecycle is refused before any write,
+with hint `split import is not supported`. Retirement ends the object's links. Omission leaves the
+object alone.
+
+A merge names one survivor of the same class in the package. Both records must state the same
+authoritative namespace and native ID, valid at the package snapshot. Otherwise the import reports
+`a merge needs a shared authoritative identifier`. Redirect cycles are refused. The importer
+resolves both identities even without fields, loads the claims, applies redirects, then retires any
+survivors that the package retires.
+
+The registry holds the shared key once. For two distinct objects the import keeps it with its
+holder, or registers a new key on the survivor. The merge event carries the other observation.
+Claims keep their original KN IDs and resolve to the survivor. A package of this instance preserves
+both KN IDs. Other producers can already match a single object here. No merge is needed in that
+case. Rebuild can restore earlier captures that passed the old equality check alone, without using
+invalid proof for a new merge. See `tests/integration/test_package_merges.py` and
+`tests/interchange/test_package_merges.py`.
 
 Observations and relations are imported and exported. Their subject or source must be an object
 in the same package or already known locally. A field value can also name an object, such as
@@ -800,8 +813,8 @@ uv run pytest tests/integration/test_exchange_sync.py
   source, target and conditions. Reopen when a current source states substitutes.
 - A delta whose field or identity attribute names an object that neither it nor this instance has is
   refused. Import the full package first.
-- A package that merges two objects which are distinct here is always refused, because one identifier
-  cannot belong to both. The planned task `imported-object-merges` owns this.
+- Export can omit the shared identifier observed in the merge event. In that case another receiver
+  refuses the exported merge. The planned task `reexport-merge-proof` owns this.
 - An instance cannot import its own package with the fields of an object that another source brought:
   the identity needs review. The planned task `own-package-known-objects` owns this.
 - A rebuild takes the instance ID from `KN_INSTANCE_ID`. After an import with another `--producer`, the

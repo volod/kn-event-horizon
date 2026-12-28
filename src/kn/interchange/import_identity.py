@@ -1,4 +1,4 @@
-"""Preserve same-producer KN IDs and apply retire or an authoritative merge."""
+"""Map package records to identity observations and preserve same-producer KN IDs."""
 
 from datetime import datetime
 from typing import Any
@@ -9,7 +9,7 @@ from kn.identity.events import event
 from kn.identity.journal import JournalDraft
 from kn.identity.matching.observe import Key, Observation, Reading
 from kn.identity.matching.registry import anchor
-from kn.identity.model import Identifier, Link, Merge, Mint, Retire, SourceKey
+from kn.identity.model import Link, Merge, Mint, Retire, SourceKey
 from kn.identity.profiles import Profile
 from kn.identity.state import State
 from kn.interchange.errors import InterchangeError, problem
@@ -254,23 +254,6 @@ def link_records(
         _link(locked, source, owner, at, evidence)
 
 
-def finish_lifecycle(
-    locked: JournalDraft,
-    records: tuple[dict[str, Any], ...],
-    producer: str,
-    at: datetime,
-    evidence: str,
-    *,
-    same: bool,
-) -> None:
-    """Retire or merge after claims. A package that omits an object does not retire it."""
-    when = at if at >= IDENTITY_AT else IDENTITY_AT
-    for record in records:
-        if "lifecycle" not in record or not isinstance(record.get("kn_id"), str):
-            continue
-        _finish_one(locked, record, producer, when, evidence, same=same)
-
-
 def _mint_one(
     locked: JournalDraft, kn_id: str, class_id: str, source: SourceKey, evidence: str
 ) -> None:
@@ -285,7 +268,7 @@ def _mint_one(
     anchored = anchor(state, source)
     if anchored is not None:
         return
-    _append(
+    append_identity(
         locked,
         Mint(kn_id=kn_id, entity_class=class_id, anchor=source),
         IDENTITY_AT,
@@ -295,7 +278,7 @@ def _mint_one(
 
 
 def _link(locked: JournalDraft, source: SourceKey, kn_id: str, at: datetime, evidence: str) -> None:
-    _append(
+    append_identity(
         locked,
         Link(record=source, kn_id=kn_id, method="existing_link"),
         at,
@@ -304,105 +287,9 @@ def _link(locked: JournalDraft, source: SourceKey, kn_id: str, at: datetime, evi
     )
 
 
-def _finish_one(
+def append_identity(
     locked: JournalDraft,
-    record: dict[str, Any],
-    producer: str,
-    at: datetime,
-    evidence: str,
-    *,
-    same: bool,
-) -> None:
-    lifecycle = record.get("lifecycle")
-    if not isinstance(lifecycle, dict):
-        return
-    package_id = str(record["kn_id"])
-    owner = package_id if same else local_owner(locked.state, producer, package_id)
-    if owner is None:
-        return
-    item = locked.state.objects.get(owner)
-    if item is None or item.state != "active":
-        return
-    state = lifecycle.get("state")
-    if state == "retired":
-        _append(locked, Retire(kn_id=owner), at, evidence, "Interchange import retired the object")
-    elif state == "merged":
-        _merge(locked, lifecycle, owner, producer, at, evidence, same=same)
-
-
-def _merge(
-    locked: JournalDraft,
-    lifecycle: dict[str, object],
-    owner: str,
-    producer: str,
-    at: datetime,
-    evidence: str,
-    *,
-    same: bool,
-) -> None:
-    redirects = lifecycle.get("redirects")
-    if not isinstance(redirects, list) or not redirects or not isinstance(redirects[0], str):
-        return
-    survivor = redirects[0] if same else local_owner(locked.state, producer, redirects[0])
-    # Both can be one object here, because they share an authoritative identifier.
-    if survivor is None or survivor == owner:
-        return
-    known = locked.state.objects.get(survivor)
-    if known is not None and known.state == "retired":
-        # The survivor was retired here, so it takes no other object.
-        return
-    proof = _proof(locked.state, owner, survivor, at)
-    if proof is None:
-        raise InterchangeError(
-            [
-                problem(
-                    ("lifecycle",), "lifecycle", "a merge needs a shared authoritative identifier"
-                )
-            ]
-        )
-    _append(
-        locked,
-        Merge(kn_id=owner, survivor=survivor, authoritative=proof),
-        at,
-        evidence,
-        "Interchange import merged the object",
-    )
-
-
-def _proof(state: State, left: str, right: str, at: datetime) -> Identifier | None:
-    for holding in state.owned(left).values():
-        payload = holding.event.payload
-        if not isinstance(payload, Identifier) or not _current(payload, at):
-            continue
-        if _held(state, right, payload, at):
-            return payload
-    return None
-
-
-def _held(state: State, kn_id: str, proof: Identifier, at: datetime) -> bool:
-    for holding in state.owned(kn_id).values():
-        known = holding.event.payload
-        if (
-            isinstance(known, Identifier)
-            and (known.namespace, known.value, known.issuer)
-            == (proof.namespace, proof.value, proof.issuer)
-            and _current(known, at)
-        ):
-            return True
-    return False
-
-
-def _current(identifier: Identifier, at: datetime) -> bool:
-    return (
-        identifier.authority == "authoritative"
-        and identifier.valid_from <= at
-        and (identifier.valid_to is None or at < identifier.valid_to)
-    )
-
-
-def _append(
-    locked: JournalDraft,
-    payload: Mint | Link | Retire | Merge,
+    payload: Mint | Link | Merge | Retire,
     at: datetime,
     evidence: str,
     reason: str,

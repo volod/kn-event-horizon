@@ -1,0 +1,163 @@
+"""A package supplies both observations of a merge key. The registry holds just one."""
+
+from collections import defaultdict, deque
+from dataclasses import dataclass, replace
+from datetime import datetime
+from typing import Any
+
+from kn.identity.journal import JournalDraft
+from kn.identity.model import Identifier, Merge, Retire
+from kn.identity.state import State
+from kn.identity.transitions import authoritative_holder
+from kn.interchange.errors import InterchangeError, problem
+from kn.interchange.import_identity import append_identity, local_owner, object_source
+from kn.interchange.import_model import IDENTITY_AT, IdentifierKey, OpenedPackage, PackageMerge
+from kn.interchange.import_values import fetched_at
+
+
+def for_matching(
+    opened: OpenedPackage, state: State, producer: str, *, same: bool
+) -> OpenedPackage:
+    """Keep shared keys on their registered side, defaulting to the survivor for a new key.
+
+    Two foreign records that do not yet have distinct owners can still match one object by
+    the key. Use original link and identifier owners so that replay after transfer makes the
+    same identity requests.
+    """
+    if not opened.merges:
+        return opened
+    at = max(IDENTITY_AT, fetched_at(str(opened.manifest["as_of"])))
+    omit: dict[str, set[IdentifierKey]] = defaultdict(set)
+    for source, merge in opened.merges.items():
+        left = _original(state, producer, source, same=same)
+        right = _original(state, producer, merge.survivor, same=same)
+        if left is None or right is None or left == right:
+            continue
+        for key in merge.shared:
+            held = authoritative_holder(state, *key, producer, at)
+            registered = held.event.payload if held else None
+            on_left = isinstance(registered, Identifier) and registered.kn_id == left
+            omit[merge.survivor if on_left else source].add(key)
+    records = tuple(_filtered(item, omit) for item in opened.records)
+    return replace(opened, records=records)
+
+
+def _original(state: State, producer: str, key: str, *, same: bool) -> str | None:
+    if same:
+        return key
+    links = state.links(object_source(producer, key))
+    return links[0].owner_before(0) if links else None
+
+
+def _filtered(record: dict[str, Any], omit: dict[str, set[IdentifierKey]]) -> dict[str, Any]:
+    skipped = omit.get(str(record.get("kn_id")))
+    if not skipped:
+        return record
+    return record | {
+        "identifiers": [
+            item
+            for item in record["identifiers"]
+            if (item["namespace"], item["native_id"]) not in skipped
+        ]
+    }
+
+
+def finish_lifecycle(
+    locked: JournalDraft,
+    opened: OpenedPackage,
+    producer: str,
+    at: datetime,
+    evidence: str,
+    *,
+    same: bool,
+) -> None:
+    """Apply redirects after the claims and before any survivor is retired."""
+    batch = _Lifecycle(locked, producer, max(at, IDENTITY_AT), evidence, same)
+    batch.redirect(opened.merges)
+    for record in opened.records:
+        if record.get("lifecycle", {}).get("state") == "retired":
+            batch.retire(record["kn_id"])
+
+
+@dataclass(frozen=True)
+class _Lifecycle:
+    locked: JournalDraft
+    producer: str
+    when: datetime
+    evidence: str
+    same: bool
+
+    def active(self, key: str, *, follow: bool = False) -> str | None:
+        state = self.locked.state
+        owner = key if self.same else local_owner(state, self.producer, key)
+        item = state.objects.get(owner) if owner else None
+        if follow and item and item.state == "merged":
+            targets = state.resolve(item.kn_id)
+            owner = targets[0] if len(targets) == 1 else None
+            item = state.objects.get(owner) if owner else None
+        return owner if item and item.state == "active" else None
+
+    def retire(self, key: str) -> None:
+        if owner := self.active(key):
+            append_identity(
+                self.locked,
+                Retire(kn_id=owner),
+                self.when,
+                self.evidence,
+                "Interchange import retired the object",
+            )
+
+    def redirect(self, merges: dict[str, PackageMerge]) -> None:
+        pending = deque(merges)
+        waiting: dict[str, list[str]] = defaultdict(list)
+        while pending:
+            source = pending.popleft()
+            merge = merges[source]
+            owner = self.active(source)
+            survivor = self.active(merge.survivor, follow=True)
+            if not owner or not survivor or owner == survivor:
+                continue
+            proof = _proof(self.locked.state, merge, self.producer, owner, survivor, self.when)
+            if isinstance(proof, str):
+                # Another redirect must transfer the key before it can prove this one.
+                waiting[proof].append(source)
+                continue
+            payload = Merge(kn_id=owner, survivor=survivor, authoritative=proof)
+            append_identity(
+                self.locked,
+                payload,
+                self.when,
+                self.evidence,
+                "Interchange import merged the object",
+            )
+            pending.extend(waiting.pop(owner, ()))
+        if waiting:
+            raise _missing_proof()
+
+
+def _proof(
+    state: State, merge: PackageMerge, producer: str, owner: str, survivor: str, at: datetime
+) -> Identifier | str:
+    """The opposite observation, or the current holder that must merge first."""
+    other = None
+    for namespace, value in merge.shared:
+        held = authoritative_holder(state, namespace, value, producer, at)
+        if held is not None and held.kn_id in (owner, survivor):
+            return Identifier(
+                kn_id=owner if held.kn_id == survivor else survivor,
+                namespace=namespace,
+                value=value,
+                issuer=producer,
+                authority="authoritative",
+                valid_from=at,
+            )
+        if held is not None:
+            other = held.kn_id
+    if other is not None:
+        return other
+    raise _missing_proof()
+
+
+def _missing_proof() -> InterchangeError:
+    hint = "a merge needs a shared authoritative identifier"
+    return InterchangeError([problem(("lifecycle",), "lifecycle", hint)])

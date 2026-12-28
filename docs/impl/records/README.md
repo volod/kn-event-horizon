@@ -108,5 +108,6 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0166 | `unknown-package-subject` | [Unknown package subject](0166-data-interchange-unknown-package-subject.md) |
 | 0167 | `foreign-identity-attributes` | [Foreign identity attributes](0167-data-interchange-foreign-identity-attributes.md) |
 | 0168 | `refused-load-rebuild` | [Refused load rebuild](0168-data-interchange-refused-load-rebuild.md) |
+| 0169 | `imported-object-merges` | [Imported object merges](0169-data-interchange-imported-object-merges.md) |
 
-Next unused sequence is `0169`.
+Next unused sequence is `0170`.

@@ -38,7 +38,7 @@ REVIEW = "the package identity needs review"
 CASES = [
     ("review", REVIEW),
     ("class", "keep the class of this kn identifier"),
-    ("merge", "a merge needs a shared authoritative identifier"),
+    ("merge", REVIEW),
     ("siblings", REVIEW),
     ("restored", REVIEW),
 ]
@@ -69,7 +69,8 @@ def _refusal(receiver: Receiver, reason: str) -> tuple[str, list[dict[str, Any]]
         _import(receiver, maker, producer=PRODUCER)
         return PRODUCER, [_part(CONTRACT, ORG, "LM358DR")]
     if reason == "merge":
-        # The package states a shared identifier. The local registry has no such pair.
+        # A third local object already holds the shared key.
+        _import(receiver, _organization(OTHER_PART, "Third Holder"), producer=PRODUCER)
         maker["lifecycle"] = {"state": "merged", "redirects": [_OTHER]}
         return PRODUCER, [_listed(maker), _organization(_OTHER, "Other Instruments")]
     assert reason == "siblings"

@@ -20,8 +20,8 @@ from kn.identity.tracking.changes import current
 from kn.interchange.import_identity import awaited_record, inactive_ids, waiting_record
 from kn.interchange.import_known import at_import
 from kn.interchange.import_load import Groups, Planned, in_load_order, plan_import
-from kn.interchange.import_model import OpenedPackage, reads_validity
-from kn.interchange.import_read import open_package
+from kn.interchange.import_model import OpenedPackage
+from kn.interchange.import_read import open_capture
 from kn.interchange.model import InterchangeContract
 
 _LOG = logging.getLogger(__name__)
@@ -103,4 +103,4 @@ def _opened(record_id: str, contract: InterchangeContract) -> OpenedPackage | No
             raise
         _LOG.warning("a withdrawn package no longer empties fields: %s", record_id)
         return None
-    return open_package(buffer.getvalue(), contract, validity=reads_validity(metadata.code_sha256))
+    return open_capture(buffer.getvalue(), contract, metadata.code_sha256)
