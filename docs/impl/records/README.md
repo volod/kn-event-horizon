@@ -116,5 +116,6 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0174 | `reexport-merge-proof` | [Reexport merge proof](0174-data-interchange-reexport-merge-proof.md) |
 | 0175 | Direct request | [Scope control and exchange scope](0175-adhoc-scope-control-and-exchange-scope.md) |
 | 0176 | `documented-limits-sweep` | [Documented limits sweep](0176-evidence-model-documented-limits-sweep.md) |
+| 0177 | Direct request | [Space portfolio and programs](0177-adhoc-space-portfolio-programs.md) |
 
-Next unused sequence is `0177`.
+Next unused sequence is `0178`.

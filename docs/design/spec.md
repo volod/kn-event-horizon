@@ -19,7 +19,7 @@ real-time tracking or operations system, or an inventory, purchasing, or ERP sys
 
 | Domain ID | Scope | Order |
 | --- | --- | --- |
-| `space` | Launchers, spacecraft, constellations, ground systems, terminals, satellite services, tariffs, coverage, geometric visibility over markets, space weather, and the industrial ecosystem. Pilot: global SATCOM awareness. | First: ELT, then dashboards |
+| `space` | Launchers, spacecraft, constellations, ground systems, terminals, satellite services, tariffs, coverage, geometric visibility over markets, space weather, product portfolios, programs with a common end result, technology requests, and the industrial ecosystem. Pilot: global SATCOM awareness. | First: ELT, then dashboards |
 | `gdelt` | Selective GDELT media signals for cross-domain discovery. A signal, never a factual authority. | Second |
 | `microelectronics` | Low-power sensing, MCU/SoC, FPGA, edge AI, optics, RF, and power electronics. Prospective technology first, product baselines in parallel. | Third |
 | `roboai` | AI and robotics: AI model releases and their lineage, benchmark results under matched settings, robot platforms and components, software and datasets, standards, regulatory categories, and the industrial ecosystem. Availability is kept apart from research and demonstrations. | Fourth |
@@ -777,7 +777,7 @@ Validation) are enforced in code, not by SKOS.
 
 Evaluation:
 
-- Importing all nine proposal sets, five converted and four authored, classifies every row, and a
+- Importing all ten proposal sets, five converted and five authored, classifies every row, and a
   changed proposal reports its added, changed, and removed term IDs.
 - Identifiers are identical across runs.
 - A deprecated or replaced concept in use is reported with each use and its successor.
@@ -1505,6 +1505,13 @@ capture of the cited page is stored where that is permitted. The rows go through
 and validation. This method is required where no permitted machine-readable source exists, such as
 tariffs, coverage statements, and operator disclosures.
 
+A curated row can cite an owner-supplied document, such as a PDF without a public address, in place
+of a URI. The source configuration registers each document by title, SHA-256 and the name of the
+environment variable that holds its location. The run archives the exact bytes once, and each row
+names its page and section. The origin URI is `urn:kn:document:<sha256>`. A missing file or a
+different digest fails before any row loads. Rights default to `owner_private` until the owner
+records another export policy.
+
 **Prefetched datasets.** An owner-supplied dataset arrives as a package of files prepared outside
 KN, as the SATCOM package did. It is a `bulk_file` source whose configuration declares a package
 profile (expected files and headers, CSV dialect, and dataset contract), limits, and the name of the
@@ -1929,6 +1936,67 @@ Evaluation:
 Negative result: an inaccessible source gets a documented blocker and either an approved substitute
 or an explicit deferral. Data is never invented to pass a test.
 
+### Space programs and product portfolio
+
+Analysts need to see which products an open space ecosystem needs, which programs combine them into
+one end result, and which requests, partners and funding move them forward. This capability extends
+the space domain. All existing space classes, axes, tables and sources stay as they are, and any of
+their objects can take part in a portfolio or a program. The
+[design](domains/space.md#product-portfolio-and-programs) gives the meaning, sources and first
+content, the HSN open ecosystem summary supplied by the owner. The
+[data structures](domains/space-portfolio.md) define the records.
+
+- **Product portfolio.** A portfolio groups product categories by domain in a reviewed concept
+  scheme. An entry links a category to any product, launcher, spacecraft, terminal, facility,
+  software or service, with its offering organization. A category without an entry shows as an open
+  need. One item can belong to several categories and portfolios. Each product keeps its manufacturer,
+  version and specifications with unit, conditions and source. Specifications use the shared attribute
+  dictionary and parameter observations, extended with space attributes.
+- **Open product list.** The list of products is never closed. Any new product that relates to a
+  portfolio domain joins it as data, from a known source, a new source or a curated row. A product
+  that fits no category yet is listed directly under its domain, and a category can follow later.
+- **Programs with a common end result.** A program states its end result, components, participants
+  with roles, budget, dependencies and measurable outcomes. A component names a product category and,
+  once known, the product that fills it. Outcomes keep the target apart from the achieved result.
+- **Interfaces and interoperability.** Interface specifications have editions. A test result names
+  the implementations, the interface edition, the conditions and the outcome.
+- **Technology requests.** A request runs from user need and gap to the required product and
+  interfaces, measurable outcome and TRL, partner contribution, experiment, budget and timeframe, and
+  data, IP and security conditions. An answered request links to its joint work package.
+- **Funding opportunities.** Calls, challenges and competitions keep their publisher, native ID,
+  dates, budget and conditions, and link to the requests and programs that they can support.
+
+Categories, roles and statuses are reviewed vocabulary. A new one is a seed row, not a contract
+change. The owner's document supplies the portfolio and program structure. Product data comes from
+[sources that describe specific products](domains/space.md#product-data-sources), each through normal
+onboarding. Program and funding pages that the document cites stay reference links, not data sources.
+
+Boundary: KN records and explains programs. It does not run them: no task assignment, approval flow,
+budget control or submission of proposals. A plan, target or potential partner is shown as such and
+never as an achieved result or a confirmed commitment.
+
+Evaluation:
+
+- The HSN document loads all six portfolio domains, all five programs with every named component, and
+  the three coordination routes. Every row resolves to its page and section.
+- A fixture program from another publisher and a second portfolio load with seed rows and data only,
+  with no code or contract change.
+- A target without an achieved result shows as not demonstrated. A potential partner never appears as
+  confirmed. A measure without a stated value keeps its missing reason.
+- A program dossier shows components, open needs, participants, outcomes, dependencies, requests and
+  funding in the CLI and both dashboard locales.
+- A specification keeps its original and normalized unit, conditions and version. An expected
+  attribute without a value shows its missing reason.
+- A proposed entry never shows as confirmed, and a rejected one does not return after a rebuild.
+- Every portfolio category lists named products with manufacturer, cited specifications and source, or
+  shows as an open need with the sources that were searched. One product from two sources is one object.
+- A product that appears in a later source edition, and one that fits a domain but none of its
+  categories, join the portfolio with no code, contract or vocabulary change. Neither is dropped.
+- Existing space vocabulary IDs, tables and fixtures are unchanged, and two rebuilds are identical.
+
+Negative result: a product source whose terms forbid collection gets a documented blocker and the
+curated method where permitted. A category that no permitted source covers stays an open need.
+
 ### Orchestration
 
 Kestra OSS runs standalone with a PostgreSQL backend in its own `kestra` database. It uses the
@@ -1971,10 +2039,12 @@ The dashboards are:
 - Service and Tariff Comparison;
 - Market Coverage and Availability (map);
 - Launchers, Launches and Satellite Models;
+- Portfolio and Programs (product categories, open needs, end results, requests and funding);
 - Acquisition and Operations (source status, freshness, run quality, review queue).
 
 [Object dossiers](#object-dossiers) add one System Dossier page per watched satellite system,
-following the [space system profile](domains/space.md#system-dossier).
+following the [space system profile](domains/space.md#system-dossier), and one Program Dossier page
+per watched [program](#space-programs-and-product-portfolio).
 
 [GDELT dashboards](#gdelt-dashboards) later adds the technology watch section. Every business
 dashboard shows freshness and staleness. Maps use validated PostGIS GeoJSON and work without a paid
@@ -2479,6 +2549,7 @@ ready required tasks in written order before optional work.
 | 33 | `topic-investigations` | planned | Replay two SATCOM topic investigations with cited decisions, matched comparisons, no unsupported promotions and equal bilingual drill-down | - |
 | 34 | `constraint-discovery` | planned | Constraint gaps recompute and explain from fixtures, frozen forecasts are scored with a proper scoring rule, and a reconstructed-corpus backtest reports yield against a keyword watch or closes negative | - |
 | 35 | `object-dossiers` | planned | Watch lists and dossier profiles render every watched object of a class from one engine in the CLI and both dashboard locales, with cited values, missing reasons and no class-specific code | - |
+| 36 | `space-programs` | planned | The HSN document loads every portfolio domain, program, component and coordination route with page evidence; a second portfolio and program need data only; every category lists cited products or an open need; targets and potential partners never appear as achieved or confirmed | - |
 
 ## Extending This Specification
 

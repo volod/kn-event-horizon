@@ -113,6 +113,67 @@ Identity rules:
   duplicated entries.
 - Orbit elements are neither an ephemeris nor coverage.
 
+## Product portfolio and programs
+
+This part extends the domain model for the
+[space programs capability](../spec.md#space-programs-and-product-portfolio). The tables, axes and
+classes above stay unchanged. Portfolio categories are one more independent axis beside them, and
+every existing object class can fill a category or a program component.
+
+### Portfolio and program records
+
+The [data structures](space-portfolio.md) page defines every column, key, rule and read.
+
+| Question | Records |
+| --- | --- |
+| Which products exist? | `product` for items without a space table of their own, beside launchers, spacecraft, terminals, facilities and services |
+| What are their specifications? | The shared `parameter_observations` with space attributes, and the columns of the existing tables |
+| Where do they belong? | `portfolio_entry`, proposed by rule or confirmed by review; open needs and unassigned products are derived |
+| Do they work together? | `interface_specification`, `interoperability_result` |
+| What do programs combine them into? | `program` with its end result, `program_participant`, `program_component`, `program_outcome`, `program_dependency` |
+| What moves them forward? | `technology_request`, `funding_opportunity`, and relations to programs and awards |
+| How mature are they? | `maturity_assessment` with an optional stated TRL |
+
+Category, role, status, kind and metric are concepts of reviewed schemes, so new content extends them
+without a contract change. A target and an achieved result are separate rows, and an achieved row needs
+its own evidence.
+
+### HSN open ecosystem
+
+The owner-supplied `HSN_Open_Ecosystem_Summary_EN.pdf` (SHA-256
+`6349961ac772b130f944e5198bed4b47f60500c60e0154afb8bee75461975887`) is the first source. Its
+location comes from the environment, and its rows cite the document by page and section. The owner
+permits its content in dashboards and exports. It gives this content:
+
+| Portfolio domain | Categories |
+| --- | --- |
+| Space constellation of satellites | Light-class launch vehicles (up to 500 kg to low Earth orbit), launch complexes, orbital boosters, unified payload adapters, satellites |
+| Space network | Orbital gateways between communication technologies, radio inter-satellite links, optical inter-satellite links, relay payloads, onboard computing, modular platforms |
+| Terrestrial access | Modular antennas, modems, multi-constellation terminals, hubs and gateways, mobile and fixed satellite IoT nodes, integration with terrestrial networks |
+| Positioning and time | PNT receivers, PNT software modules, fusion of GNSS, LEO signals and inertial data, accuracy and integrity assessment, network synchronization |
+| Monitoring and data | Optical, radar and other sensor payloads, Earth observation and IoT data acquisition, onboard and ground processing, geospatial products and APIs |
+| Management and compatibility | Multi-operator orchestration, routing, quality monitoring, cyber protection, service catalogue, reference implementations, automated compliance tests |
+
+| Program | Components | Common end result |
+| --- | --- | --- |
+| Hybrid LEO network | Orbital gateway, inter-satellite relays, ground points, control | End-to-end data transfer with measured delay, speed, handover and failure recovery. Demonstrator: a real orbital route over several inter-satellite links |
+| Access to multiple constellations | Terminal, hub, modems and antennas, operator adapters, testing | Providers can be changed with confirmed quality of service. Compatibility is agreed with operators |
+| Joint PNT tool | Receiver, algorithms, time and orbit data sources, test stand | One positioning service for different platforms. LEO signal suitability and access rights are verified by experiment |
+| Monitoring via HSN | Sensor sources, hybrid transport, processing, API | Proven delivery of an information product to users for infrastructure, environment and security |
+| Light-class launch (up to 500 kg) | Light-class launch vehicle, unified payload adapter, launch complex, ground and flight tests | Satellites delivered to target low Earth orbits with specified accuracy and a predicted preparation cycle. Separation and telemetry interfaces are standardized. Demonstrator: a qualifying orbital launch |
+
+The coordination routes load as technology requests, participants and funding opportunities: Canada
+through IDEaS, DND and DRDC with potential partners Kepler, MDA Space, Telesat and universities; the
+EU through industrial partners and Horizon Europe calls; and JATEC and ACT through a joint HSN group
+and an Innovation Challenge. The joint PMO, program board, standards committee and joint laboratory
+load as participant roles. The program and call pages that the document cites describe these ideas and
+name no specific products, so they stay reference links on the rows and are not data sources.
+
+Curation keeps the printed text of each row. The labels in these tables are readable English labels:
+the document prints the sixth domain with the number 5, and the fifth program as "Operational
+removal of light class". The owner confirmed "Light-class launch" as the display name of that
+program.
+
 ## Coverage, geography, and pricing rules
 
 - `coverage_kind` is mandatory: `provider_declared_geometric`, `provider_declared_commercial`,
@@ -157,14 +218,68 @@ schedules below are proposals to verify, not permissions.
 | ESA DISCOS | Launcher and object metadata cross-check | Weekly | Optional; account and terms |
 | UNOOSA register | State registration evidence (not ownership) | Monthly | Optional; document extraction |
 | ITU Space Explorer | Network filing and status evidence (not deployment) | Weekly or manual export | Optional |
+| HSN open ecosystem summary | Portfolio categories, programs, components, outcomes, technology requests and coordination routes | Manual, on a new edition | Owner-supplied document; export policy `permitted` by the [owner's decision](../../impl/records/0177-adhoc-space-portfolio-programs.md) |
 
-Wider catalogue sources (CEOS, Copernicus STAC, NASA CMR, TechPort, CORDIS, TED, USAspending,
+Wider catalogue sources (Copernicus STAC, NASA CMR, TechPort, CORDIS, TED, USAspending,
 SAM.gov, EPO OPS, SatNOGS) remain candidates. Commercial databases (Space Insider, Novaspace,
 Seradata) and web-only references (Gunter's Space Page, Orbital Radar) stay catalogue entries
 unless the owner provides a licence or approves an analyst workflow.
 
 Live acceptance needs actual permitted samples for launches, catalog snapshots, and at least two
 provider disclosure scopes. Synthetic records alone never pass it.
+
+### Open product list
+
+The categories, sources and leads on this page are the starting content, not a limit. A portfolio
+domain accepts every present and future product that relates to it:
+
+- A domain is the top concept of its categories, so a `portfolio_entry` can name a category or the
+  domain itself. A product without a fitting category goes under the domain.
+- Each refresh of a source adds the products that it did not have before. A product that a source
+  stops listing stays in the portfolio with its last confirmed date.
+- The product kind of the source proposes the domain and category. The entry shows as proposed until
+  a review confirms it. A product whose domain is unclear waits in a visible list of unassigned
+  products and is never dropped.
+- A new category is a reviewed seed row below its domain. Existing entries keep their place until a
+  review moves them. A new source follows the normal onboarding.
+- A new attribute is a row of the space
+  [attribute dictionary](space-portfolio.md#product-specifications). Until it exists, the original text
+  stays in the evidence and the field map reports it.
+
+### Product data sources
+
+These sources fill the [portfolio categories](#hsn-open-ecosystem) with specific products. Each page
+was opened on 2026-12-28 and names products with their manufacturer or provider, except where the notes
+say otherwise. Terms and access limits still need review before any collection.
+
+| Source | Products and fields | Portfolio domains | Access and notes |
+| --- | --- | --- | --- |
+| [Launch Library 2 configurations][ll2] | 534 launcher configurations with manufacturer, dimensions, mass, low Earth orbit capacity, cost and first flight | Space constellation of satellites | JSON API. Already onboarded by `space-source-launch-library`; light class is a filter on capacity |
+| [NASA small spacecraft state of the art][soa], 2026 chapters | Platforms, [avionics][soa-av], [radios and antennas][soa-com], [separation systems and orbital transfer vehicles][soa-int], [ground systems][soa-gds], with manufacturer and typed fields such as mass, power, data rate, payload and heritage | Space constellation of satellites, space network, terrestrial access, monitoring and data | Free HTML tables and PDF, yearly. NASA does not verify the values, so a datasheet of the manufacturer ranks above them |
+| [SatBase][satbase], the successor of SatCatalog | Satellite components with specifications and datasheets | Space constellation of satellites, space network, monitoring and data | Free search without an account; the API is in development |
+| [CEOS instrument table][ceos] | Earth observation instruments with agency, waveband, resolution, swath, accuracy, missions and data access | Monitoring and data | HTML table, CC BY 4.0 with attribution |
+| [Galileo receiver lists][gsc] of the European GNSS Service Centre | GNSS receivers and modules with manufacturer, model, segment and service channel | Positioning and time | HTML tables without numeric specifications; datasheets add them. Manufacturer data is not verified by EUSPA |
+| [Telekom IoT hardware catalogue][dt] | Satellite IoT modules with chipset, certifications, transmit power, temperature range and form factor | Terrestrial access | HTML catalogue with datasheet links |
+| [OGC certified products][ogc] | Geospatial software with provider, standard, version and certification date | Monitoring and data, management and compatibility | HTML list; also evidence for compliance tests |
+| [ESA operations software][essr] | Mission control, simulation, link and navigation software | Management and compatibility | HTML list without specification fields; page last updated in 2023 |
+| Manufacturer datasheets and product pages | Specific products that no list covers, starting with the leads below | All | Curated method, one cited page per product |
+
+Leads for manufacturer datasheets, to verify during curation: VIAVI [STL-1400][stl] and other receivers
+of low Earth orbit timing signals; Hughes, Kymeta and Intellian multi-orbit and low Earth orbit
+terminals; Tesat, Mynaric and CACI optical inter-satellite terminals; and Kratos ground software and
+modems. No open list was found for hubs, orbital gateways, launch complex equipment, multi-operator
+orchestration, routing or cyber protection. These categories depend on datasheets and stay open needs
+until one is curated.
+
+Not used as sources for now:
+
+| Candidate | Reason |
+| --- | --- |
+| satsearch | Product search needs a login |
+| Eutelsat authorised antennas, GPS World receiver survey, FCC equipment authorization | The pages refused an automated request. Use needs a manual capture or an approved access path. The newest receiver survey found was from 2018 |
+| WMO OSCAR/Space instruments | The rows are not in the page, and the interface documentation was empty |
+| DIFI Consortium | A standard and its members, no product list |
+| Small launcher survey 2025 (newspace.im) | The document text could not be read, so its content is unconfirmed |
 
 ## Analytical marts
 
@@ -178,6 +293,10 @@ provider disclosure scopes. Synthetic records alone never pass it.
 | `satcom_market_geo` (service x market or geometry x as-of x coverage kind) | Validated GeoJSON with source, validity, semantic category |
 | `satcom_visibility_market` (system x market x date x mask) | Geometric visibility statistics with inputs and method version, labeled geometry |
 | `space_weather_daily` (product x scale or index x date x observed or forecast) | Current and forecast levels, alerts and freshness |
+| `space_portfolio_coverage` (portfolio x category x as-of) | Items and organizations per category, open needs, unassigned products, programs that use the category |
+| `space_product_specification` (item x attribute x conditions x as-of) | Stated values with unit, conditions, version and source; expected attributes that are unknown |
+| `space_program_status` (program x component or outcome x as-of) | Filled and open components, participants by status, targets and achieved results, budget |
+| `space_program_pipeline` (technology request or funding opportunity x as-of) | Status, target TRL, deadlines, linked programs and work packages |
 | `public_facilities_geo` (facility x observed time) | Optional map points with public precision |
 | `data_freshness`, `run_quality`, `fact_evidence_lookup` | Last success, staleness, coverage, conflicts, evidence drill-down |
 
@@ -198,6 +317,9 @@ Dashboards:
    queue. GDELT trends are added later.
 6. **System Dossier.** One page per watched satellite system from the generic
    [object dossier](../object-dossiers.md) template, described in [system dossier](#system-dossier).
+7. **Portfolio and Programs.** Portfolio categories by domain with items and open needs, programs with
+   their end results, components and outcomes, and requests and funding by deadline. It links to one
+   Program Dossier per watched program.
 
 The map tile provider is chosen at deployment with lawful terms and attribution, and no secret
 reaches the browser. A no-basemap fallback still shows polygons. Fixture acceptance never requires
@@ -284,7 +406,7 @@ does not forecast.
 
 ## SATCOM investigations
 
-Link the six dashboards to [topic investigations](../topic-investigations.md) by reviewed subject
+Link the seven dashboards to [topic investigations](../topic-investigations.md) by reviewed subject
 ID. An investigation can span terminals, services, materials and research without duplicating the
 catalog. The following profiles are planned. External links are leads for review only.
 
@@ -396,6 +518,19 @@ Use synthetic fixtures with pinned dates. These values are examples, never produ
 | Sensor uplink claim with no sourced NB-NTN comparator values | Comparator threshold unresolved; no ranking against the standards-based path |
 | A practitioner write-up says a direct IPv6 peer path halved game latency on terminal model X | Know-how recorded for model X with its firmware, application and evidence class `practitioner_report`; effect reported, not measured; linked to relay avoidance |
 
+[ll2]: https://ll.thespacedevs.com/2.3.0/launcher_configurations/
+[soa]: https://www.nasa.gov/smallsat-institute/sst-soa
+[soa-av]: https://www.nasa.gov/smallsat-institute/sst-soa/small-spacecraft-avionics
+[soa-com]: https://www.nasa.gov/smallsat-institute/sst-soa/communications
+[soa-int]: https://www.nasa.gov/smallsat-institute/sst-soa/integration-launch-and-deployment
+[soa-gds]: https://www.nasa.gov/smallsat-institute/sst-soa/ground-data-systems-and-mission-operations
+[satbase]: https://satbase.com/
+[ceos]: https://database.eohandbook.com/database/instrumenttable.aspx
+[gsc]: https://www.gsc-europa.eu/support-to-developers/galileo-compatible-devices
+[dt]: https://hardware.iot.telekom.com/en/device/module/?skylo=true
+[ogc]: https://portal.ogc.org/public_ogc/compliance/compliant.php
+[essr]: https://essr.esa.int/project/esa-operations-software-products
+[stl]: https://www.viavisolutions.com/en-us/node/123587
 [ip]: https://starlink.com/sk/support/article/1192f3ef-2a17-31d9-261a-a59d215629f4
 [optical]: https://astrolight.com/astrolights-suitcase-sized-alternative-to-large-optical-ground-stations-connects-to-a-satellite-2000-km-away/
 [sensor]: https://www.prweb.com/releases/hubble-network-achieves-first-ever-bluetooth-connection-to-space-302134952.html
