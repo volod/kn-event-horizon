@@ -5,15 +5,14 @@ from collections.abc import Iterable, Mapping
 
 from kn.contracts.model import canonical
 from kn.identity.calibration.model import Pair, PairSets, Sample
-from kn.identity.issuers import identity_parts
+from kn.identity.issuers import PUBLIC, identity_parts
 from kn.identity.matching.scoring import Value, blocks, prepare
 from kn.identity.model import without_kn_ids
 from kn.identity.profiles import Profile
 
 # Authoritative namespaces and the identity attributes that carry the same proof.
 NAMESPACE_FIELDS: dict[str, tuple[str, ...]] = {
-    "lei": ("organization.lei",),
-    "organization.lei": ("organization.lei",),
+    **{name: registry.fields for name, registry in PUBLIC.items()},
     "organization.tax_id": ("organization.tax_id",),
     "tax_id": ("organization.tax_id",),
     "part.mpn": ("part.manufacturer", "part.mpn"),

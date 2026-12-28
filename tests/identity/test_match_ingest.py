@@ -17,7 +17,7 @@ from kn.identity.matching.scoring import verify_match
 from kn.identity.model import Attribute, Link, Match, Mint, Retire, SourceKey, Unlink
 from kn.identity.profiles import Profile
 from kn.identity.queries import inspect
-from tests.identity.fixtures import NOW, A, history
+from tests.identity.fixtures import LEI, NOW, A, history
 from tests.identity.test_matching import IDS, observation, profile, registry
 from tests.identity.test_state import append
 
@@ -32,15 +32,13 @@ def test_mint_registers_keys_and_later_source_links_without_rewriting_history(
 ) -> None:
     journal = Journal(tmp_path)
     config = profile()
-    first = observation({"organization.name": "Old Fixture Ltd"}, lei="00000000000000000042")
+    first = observation({"organization.name": "Old Fixture Ltd"}, lei=LEI)
     minted = apply(journal, config, first)
     assert minted.match.decision == "mint"
     assert minted.kn_id is not None
     assert minted.kn_id == minted.match.trace.minted_id
 
-    other = observation(
-        {"organization.name": "Renamed Fixture Ltd"}, lei="00000000000000000042", source="other"
-    )
+    other = observation({"organization.name": "Renamed Fixture Ltd"}, lei=LEI, source="other")
     linked = apply(journal, config, other)
     assert linked.kn_id == minted.kn_id
     assert linked.match.trace.route == "authoritative_key"
@@ -180,8 +178,8 @@ def test_observations_refuse_duplicates_and_retry_across_utc_offsets(tmp_path: P
         {"attributes": (Reading(field_id="x", value="1"), Reading(field_id="x", value="2"))},
         {
             "authoritative": (
-                Key(namespace="lei", issuer="fixture:a", value="1"),
-                Key(namespace="lei", issuer="fixture:b", value="1"),
+                Key(namespace="lei", issuer="fixture:a", value=LEI),
+                Key(namespace="lei", issuer="fixture:b", value=LEI),
             )
         },
     ):
@@ -200,7 +198,7 @@ def test_observations_refuse_duplicates_and_retry_across_utc_offsets(tmp_path: P
 def test_match_retry_uses_the_link_and_identifiers_before_its_decision(tmp_path: Path) -> None:
     journal = Journal(tmp_path)
     config = profile()
-    first = observation({}, lei="00000000000000000042")
+    first = observation({}, lei=LEI)
     minted = apply(journal, config, first)
     later = observation({"organization.name": "Fixture"}, version="2")
     linked = apply(journal, config, later)

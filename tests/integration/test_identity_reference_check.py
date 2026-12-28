@@ -17,7 +17,7 @@ from kn.identity.matching.ingest import submit
 from kn.identity.matching.observe import Key, Observation, Reading
 from kn.identity.model import SourceKey
 from kn.identity.projection import Value
-from tests.identity.fixtures import NOW
+from tests.identity.fixtures import NOW, fixture_lei
 from tests.identity.test_matching import profile
 from tests.identity.test_replay_scale import _next, _payloads
 
@@ -64,7 +64,7 @@ def _prepare_submit(connection: Connection, journal: Journal, number: int) -> Ca
         record=SourceKey(source="fixture:submit", key=str(number)),
         version="1",
         observed_at=NOW,
-        authoritative=(Key(namespace="lei", issuer="fixture:lei", value=f"{number:020d}"),),
+        authoritative=(Key(namespace="lei", issuer="fixture:lei", value=fixture_lei(number)),),
         attributes=(Reading(field_id="organization.name", value=f"Fixture {number}"),),
     )
 

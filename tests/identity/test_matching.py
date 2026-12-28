@@ -13,7 +13,7 @@ from kn.identity.matching.scoring import verify_candidate
 from kn.identity.model import Attribute, Identifier, Mint, SourceKey
 from kn.identity.profiles import Profile
 from kn.identity.state import replay
-from tests.identity.fixtures import NOW, A, B
+from tests.identity.fixtures import LEI, NOW, A, B
 from tests.identity.test_state import append
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -192,16 +192,14 @@ def test_authority_conflict_preserves_existing_source_ownership() -> None:
     from kn.identity.model import Link
 
     config = profile()
-    state = registry(
-        config, [{"attributes": {}}, {"attributes": {}, "lei": "00000000000000000042"}]
-    )
+    state = registry(config, [{"attributes": {}}, {"attributes": {}, "lei": LEI}])
     existing = observation({})
     state = replay(
         append(tuple(state.events), Link(record=existing.record, kn_id=A, method="minted"))
     )
     assert resolve(state, config, existing).selected == A
     assert resolve(state, config, existing).trace.route == "existing_link"
-    conflicting = observation({}, lei="00000000000000000042")
+    conflicting = observation({}, lei=LEI)
     result = resolve(state, config, conflicting)
     assert result.trace.route == "conflict"
     assert result.decision == "review"
@@ -213,7 +211,7 @@ def test_authoritative_identifier_validity_and_issuer() -> None:
 
     config = profile()
     state = registry(config, [{"attributes": {}}, {"attributes": {}}])
-    key = observation({}, lei="00000000000000000042")
+    key = observation({}, lei=LEI)
     base = Identifier(
         kn_id=A,
         namespace="lei",

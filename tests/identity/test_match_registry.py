@@ -15,11 +15,9 @@ from kn.identity.matching.scoring import verify_match
 from kn.identity.model import Assignment, Attribute, Link, Merge, SourceKey, Split
 from kn.identity.profiles import Profile
 from kn.identity.state import replay
-from tests.identity.fixtures import NOW, A, B
+from tests.identity.fixtures import LEI, NOW, A, B
 from tests.identity.test_matching import ROOT, calibrated, observation, profile, registry
 from tests.identity.test_state import append
-
-LEI = "00000000000000000042"
 
 
 def _org(

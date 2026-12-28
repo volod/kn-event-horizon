@@ -15,6 +15,7 @@ from kn.evidence.lineage import EvidenceRows, Row, View, evidence_view, gap
 from kn.evidence.ranking import Audience
 from kn.identity.claim_placement import claim_successor
 from kn.identity.events import Event
+from kn.identity.issuers import identifier_key
 from kn.identity.lineage_records import records
 from kn.identity.model import Attribute, Identifier, Link, Match, uuid7
 from kn.identity.queries import participants
@@ -39,7 +40,8 @@ def target(state: State, reference: str) -> str:
         holding.kn_id
         for index, character in enumerate(reference)
         if character == QUALIFIER
-        for holding in state.identifiers(reference[:index], reference[index + 1 :])
+        if (key := identifier_key(reference[:index], reference[index + 1 :])) is not None
+        for holding in state.identifiers(*key)
     }
     if len(owners) != 1:
         problem = "names several objects; use a KN ID" if owners else "is unknown"

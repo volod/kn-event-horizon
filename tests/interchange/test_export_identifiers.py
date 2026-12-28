@@ -17,6 +17,9 @@ ENDED = datetime(2026, 5, 1, tzinfo=UTC)
 AS_OF = "2026-06-15T00:00:00Z"
 ISSUER = "fixture"
 PRIVATE = "vendor_account"
+GTIN = "04006381333931"
+OTHER_GTIN = "05901234123457"
+ADDITIONAL_GTIN = "00036000291452"
 
 
 def _key(kn_id: str, value: str, start: datetime = START, **changes: Any) -> Identifier:
@@ -86,23 +89,27 @@ OWN = ("authoritative", "2026-01-01T00:00:00Z", None)
 
 def test_each_object_keeps_what_was_recorded_for_it_after_a_merge() -> None:
     """The proof of a merge belongs to its event. It adds no identifier to either object."""
-    proven = _snapshot(_key(PART, "1"), _key(ORG, "2"), _merge(PART, ORG, _key(ORG, "1", MERGED)))
-    decided = _snapshot(_key(PART, "1"), _key(ORG, "2"), _merge(PART, ORG))
+    proven = _snapshot(
+        _key(PART, GTIN), _key(ORG, OTHER_GTIN), _merge(PART, ORG, _key(ORG, GTIN[1:], MERGED))
+    )
+    decided = _snapshot(_key(PART, GTIN), _key(ORG, OTHER_GTIN), _merge(PART, ORG))
     for snapshot in (proven, decided):
-        assert (_stated(snapshot, PART), _stated(snapshot, ORG)) == ({"1": OWN}, {"2": OWN})
+        assert (_stated(snapshot, PART), _stated(snapshot, ORG)) == ({GTIN: OWN}, {OTHER_GTIN: OWN})
 
 
 def test_an_object_without_an_identifier_of_its_own_states_what_it_holds() -> None:
     snapshot = _snapshot(
-        _key(PART, "1"), _key(PART, "4"), _merge(PART, ORG, _key(ORG, "1", MERGED))
+        _key(PART, GTIN),
+        _key(PART, ADDITIONAL_GTIN),
+        _merge(PART, ORG, _key(ORG, GTIN[1:], MERGED)),
     )
-    assert _stated(snapshot, ORG) == {"1": OWN, "4": OWN}
+    assert _stated(snapshot, ORG) == {GTIN: OWN, ADDITIONAL_GTIN: OWN}
     assert _stated(snapshot, OTHER_PART) == {}
 
 
 def test_the_last_record_of_an_identifier_is_current() -> None:
-    snapshot = _snapshot(_key(PART, "1", valid_to=ENDED), _key(PART, "1", ENDED))
-    assert _stated(snapshot, PART) == {"1": ("authoritative", "2026-05-01T00:00:00Z", None)}
+    snapshot = _snapshot(_key(PART, GTIN, valid_to=ENDED), _key(PART, GTIN, ENDED))
+    assert _stated(snapshot, PART) == {GTIN: ("authoritative", "2026-05-01T00:00:00Z", None)}
 
 
 def test_a_private_value_of_two_issuers_keeps_its_recorded_authority() -> None:

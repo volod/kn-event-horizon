@@ -195,11 +195,41 @@ plus revision. Use resolved KN IDs for manufacturer, parent part, supplier and o
 references. Domains use the pinned local Public Suffix List, including private suffixes, and IDNA
 normalization without network access. [Match profile files](../../../contracts/core/identity/README.md).
 
+### Public identifiers
+
+An authoritative key and a recorded identifier use the same name and value in the index, the
+journal, merge proofs and qualified lineage lookups. The short name and the listed field names are
+interchangeable, ignoring case and outer whitespace. The issuer stays as stated but does not
+distinguish public keys. Other namespaces keep their exact name, issuer and value, including the
+scoped natural keys of the pinned InvenTree import.
+
+| Stored name | Other names | Accepted value and stored spelling |
+| --- | --- | --- |
+| `lei` | `organization.lei` | 18 uppercase letters or digits and two MOD 97-10 check digits. Lowercase letters become uppercase. |
+| `gtin` | `part.gtin`, `variant.gtin` | 8, 12, 13 or 14 digits with a valid check digit. Left-pad with zeros to 14 digits. |
+| `cospar` | `space.spacecraft.cospar_id` | Four digits, a hyphen, three digits and one to three letters, stored in uppercase. |
+| `norad` | `space.spacecraft.norad_id` | One to nine digits representing a positive catalog number. Drop leading zeros. |
+
+These are local format checks. KN does not query registries. `kn.identity.issuers` uses the match
+profile normalizers `gtin-v1` and `upper-identifier-v1`, which trim outer whitespace. An attribute
+alone keeps its profile authority. Calibration groups by the same keys and masks the profile fields
+that supplied the proof.
+
+The source mapper treats empty fields as absent from identity matching. A malformed public key or a
+repeated key in one observation reports `value_invalid` for the row before any lookup, even when
+another key is valid. Other rows follow the source's quality policy. The archived input and original
+field readings retain their spellings. Recreate earlier development journals from their sources.
+
+`tests/identity/test_issuers.py` checks both arrival orders, late observations, retries, merge
+proof, lineage and calibration. `tests/engine/test_public_identifiers.py` checks row rejection and
+compares objects and claims through a repeat load and archive rebuilds.
+
+### Resolution order
+
 The resolver checks exact current authoritative identifiers first, then the record's existing
 ownership. An identifier interval starts at its first observation, so an observation earlier than
 every recorded interval of the identifier belongs to the earliest holder; one that falls between two
-holders goes to review. In a public namespace, such as `lei`, the stated issuer takes no part. In
-every other namespace a value of another issuer is another identifier (`kn.identity.issuers`).
+holders goes to review.
 Contradictory authoritative targets, an occupied identifier with a mismatched class, and a conflict
 with current ownership go to review. A new binding or mint stores the match reference in
 `identity.links`. Existing links retain their original IDs. Successful decisions record declared

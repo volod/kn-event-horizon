@@ -86,13 +86,16 @@ def map_record(
     except ValidationError:
         return InvalidRecord(record, (Problem("value_invalid", rules.source.get("version_field")),))
     attributes, keys = observation_inputs
-    observation = Observation(
-        record=record,
-        version=delivery.version_text,
-        observed_at=capture.fetched_at,
-        attributes=attributes,
-        authoritative=keys,
-    )
+    try:
+        observation = Observation(
+            record=record,
+            version=delivery.version_text,
+            observed_at=capture.fetched_at,
+            attributes=attributes,
+            authoritative=keys,
+        )
+    except ValidationError:
+        return InvalidRecord(record, (Problem("value_invalid"),))
     return MappedRecord(row.locator, entity_class, observation, delivery, relations)
 
 

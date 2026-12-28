@@ -29,7 +29,7 @@ from kn.identity.model import (
     SourceKey,
     Version,
 )
-from tests.identity.fixtures import DIGEST, NOW
+from tests.identity.fixtures import DIGEST, NOW, fixture_lei
 from tests.identity.work_counter import CountedList, Work, unobserved
 from tests.sample_keys import archive_id
 
@@ -89,7 +89,7 @@ def _payloads(number: int) -> list[Payload]:
         Identifier(
             kn_id=kn_id,
             namespace="lei",
-            value=f"{number:020d}",
+            value=fixture_lei(number),
             issuer="fixture:lei",
             authority="authoritative",
             valid_from=NOW,

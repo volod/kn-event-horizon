@@ -5,6 +5,7 @@ from typing import Annotated, Literal, Self
 
 from pydantic import AfterValidator, Field, model_validator
 
+from kn.identity.issuers import canonicalize
 from kn.keys.registry import Digest, derive
 from kn.keys.typed import KN_ID_FORM, ArchiveId, FetchRef, SetItemKey
 from kn.review.model import Frozen, Instant, Text, digest
@@ -123,7 +124,8 @@ class Identifier(Frozen):
     valid_to: Instant | None = None
 
     @model_validator(mode="after")
-    def interval(self) -> Self:
+    def valid_identifier(self) -> Self:
+        canonicalize(self)
         if self.valid_to is not None and self.valid_to <= self.valid_from:
             raise ValueError("identifier validity must be a nonempty half-open interval")
         return self

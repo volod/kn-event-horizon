@@ -577,8 +577,6 @@ Each entry names the open task that owns it.
 - Records that state one substitute are one relation, and each field keeps its latest statement. A
   relation can therefore show the kind of one source beside the declarer of another. The planned
   task `natural-key-export` owns this.
-- Public identifiers compare as exact text. An LEI in lower case, or under the namespace
-  `organization.lei`, is another identifier. The planned task `public-identifier-spellings` owns this.
 - `kn interchange export` fails after an InvenTree import, because the natural keys use namespaces that
   the contract refuses. The planned task `natural-key-export` owns this.
 

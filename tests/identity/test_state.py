@@ -28,7 +28,7 @@ from kn.identity.projection import rows
 from kn.identity.state import replay
 from kn.identity.store import contract
 from kn.review.targets import declared_coverage
-from tests.identity.fixtures import KEY, NOW, A, B, C, D, E, F, history
+from tests.identity.fixtures import KEY, LEI, NOW, A, B, C, D, E, F, history
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -170,7 +170,7 @@ def test_events_that_cite_a_decision_are_indexed_in_journal_order() -> None:
     identifier = Identifier(
         kn_id=A,
         namespace="lei",
-        value="fixture-lei",
+        value=LEI,
         issuer="lei:fixture",
         authority="authoritative",
         valid_from=NOW,

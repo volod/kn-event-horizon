@@ -4,6 +4,7 @@ from typing import Self
 
 from pydantic import Field, model_validator
 
+from kn.identity.issuers import canonicalize
 from kn.identity.model import KnId, SourceKey
 from kn.review.model import Frozen, Instant, Text, digest
 
@@ -12,6 +13,11 @@ class Key(Frozen):
     namespace: Text
     issuer: Text
     value: Text
+
+    @model_validator(mode="after")
+    def valid_identifier(self) -> Self:
+        canonicalize(self)
+        return self
 
     @property
     def parts(self) -> tuple[str, str, str]:

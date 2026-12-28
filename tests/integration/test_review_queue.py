@@ -36,6 +36,7 @@ from tests.evidence.selection_fixtures import (
     policy,
     stated,
 )
+from tests.identity.fixtures import LEI
 from tests.identity.test_matching import observation, profile
 from tests.sample_keys import sample_key
 
@@ -213,9 +214,7 @@ def test_accepted_identity_match_records_link_keys_attributes_and_replays(
         actor="engine",
         evidence="archive:fixture",
     )
-    incoming = observation(
-        {"organization.name": "Fixture Company"}, source="fixture:new", lei="00000000000000000042"
-    )
+    incoming = observation({"organization.name": "Fixture Company"}, source="fixture:new", lei=LEI)
     pending = ingest(
         connection, identity, config, incoming, actor="engine", evidence="archive:fixture"
     )

@@ -38,31 +38,6 @@ archive.
 
 ### Identity changes and exchange scope -- `identity-effects`
 
-#### public-identifier-spellings
-
-Two spellings of one public identifier give two objects without a review.
-
-- Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
-- Agent status: CLEAR
-- Discovered in: [Record 0172](records/0172-data-interchange-shared-identifier-issuers.md), D-2
-- Dependencies: Observed: one source states an LEI, and another states it in lower case with another
-  name. KN then holds two organizations, because values compare as exact text. The same holds for
-  `organization.lei` beside `lei`, and for one GTIN with 13 and with 14 digits.
-- User-visible outcome: One LEI or GTIN gives one object, however a source writes it.
-- Scope boundary: The public namespaces of `src/kn/identity/issuers.py` and their names, in ordinary
-  sources and the InvenTree import. Private namespaces keep exact values. The match profiles do not
-  change.
-- Data and artifact paths: `src/kn/identity/issuers.py`, `src/kn/identity/matching/`,
-  `src/kn/identity/calibration/pairs.py`, `tests/identity/test_issuers.py`,
-  `tests/integration/test_identity_resolution.py`.
-- Execution path: Add the failing loads. Then give each public namespace one name and one normal form,
-  reuse the normalizers of the match profiles, and define the result for a malformed value. Earlier
-  local journals are rebuilt from the sources, not converted.
-- Acceptance gates: Each pair of spellings gives one KN ID in each order of arrival. A malformed value
-  links nothing and is reported. A repeated load adds nothing, and a rebuild gives the same objects
-  and claims. `make ci` passes.
-- Documentation target: [Object identity](current/object-identity.md).
-
 #### natural-key-export
 
 `kn interchange export` fails after an InvenTree read import.
@@ -134,7 +109,7 @@ damages data in all of them.
 
 - Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
 - Agent status: CLEAR
-- Requires: `public-identifier-spellings`, `natural-key-export`, `object-entity-classes`
+- Requires: `natural-key-export`, `object-entity-classes`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Identity changes are safe on every path in use, and every finding has a

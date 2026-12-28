@@ -15,7 +15,7 @@ from kn.review.identity import effects, validate_reference
 from kn.review.model import Request
 from kn.review.protocol import Reviewer, decide
 from kn.review.queue import identity_item
-from tests.identity.fixtures import NOW, A, B
+from tests.identity.fixtures import LEI, NOW, A, B
 from tests.identity.test_matching import observation, profile, registry
 
 
@@ -25,10 +25,10 @@ def test_accepting_a_candidate_cannot_ignore_an_authoritative_key_owned_elsewher
         config,
         [
             {"attributes": {"organization.name": "First"}},
-            {"attributes": {"organization.name": "Second"}, "lei": "00000000000000000042"},
+            {"attributes": {"organization.name": "Second"}, "lei": LEI},
         ],
     )
-    incoming = observation({}, lei="00000000000000000042", aliases=(A,))
+    incoming = observation({}, lei=LEI, aliases=(A,))
     resolved = resolve(state, config, incoming)
     match = Match(
         record=incoming.record,

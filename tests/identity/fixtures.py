@@ -28,11 +28,17 @@ from kn.identity.model import (
 from kn.identity.state import replay
 from tests.sample_keys import archive_id
 
+LEI = "5299000J2N45DDNE4Y28"
 NOW = datetime(2026, 1, 1, tzinfo=UTC)
 A, B, C, D, E, F = (f"kn:019b76da-a800-7000-8000-{number:012d}" for number in range(1, 7))
 KEY = SourceKey(source="fixture:manufacturer", key="00042")
 OTHER = SourceKey(source="fixture:distributor", key="00042")
 DIGEST = "a" * 64
+
+
+def fixture_lei(number: int) -> str:
+    """An all-numeric test LEI with its two MOD 97-10 check digits."""
+    return f"{number:018d}{98 - number * 100 % 97:02d}"
 
 
 def history() -> tuple[Event, ...]:
@@ -64,7 +70,7 @@ def history() -> tuple[Event, ...]:
         Identifier(
             kn_id=A,
             namespace="lei",
-            value="fixture-lei",
+            value=LEI,
             issuer="lei:fixture",
             authority="authoritative",
             valid_from=NOW,
