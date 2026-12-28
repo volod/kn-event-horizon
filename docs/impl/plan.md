@@ -36,28 +36,6 @@ archive.
 
 ### Compact keys and digest display -- `compact-keys`
 
-#### own-package-known-objects
-
-An instance cannot import its own package when another source brought the objects in it.
-
-- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
-- Agent status: CLEAR
-- Dependencies: [Record 0166](records/0166-data-interchange-unknown-package-subject.md), discovered
-  work D-8. Observed: an offer arrives from another producer and gets a local KN ID. A package of
-  this instance that lists the offer under that ID with a stated field is refused with
-  `the package identity needs review`. The same package without a field is imported.
-- User-visible outcome: An instance imports its own export, and every object keeps its KN ID.
-- Scope boundary: Listed objects of the same producer that this instance knows from another source.
-  Objects of other producers and the match rules do not change.
-- Data and artifact paths: `src/kn/interchange/import_identity.py`, `tests/integration/test_package_subjects.py`.
-- Execution path: Add failing imports of an own export with and without authoritative identifiers.
-  Then link the record of the package object to the object with its KN ID before the identities
-  resolve, and settle the issuer of an identifier that another source registered.
-- Acceptance gates: A full export of an instance with objects of two sources imports into the same
-  instance without a new object. A repeated import adds nothing, and a rebuild gives the same
-  objects and claims. A KN ID of another class is still refused. `make ci` passes.
-- Documentation target: [Data interchange](current/data-interchange.md).
-
 #### import-producer-in-rebuild
 
 A rebuild changes the rights and the keys of claims that were imported with `--producer`.
@@ -74,6 +52,10 @@ A rebuild changes the rights and the keys of claims that were imported with `--p
   `name an object of this package or of an earlier import`.
   [Record 0168](records/0168-data-interchange-refused-load-rebuild.md), D-14. Treating this failure
   as an earlier refusal rebuilt one claim out of three.
+  [Record 0170](records/0170-data-interchange-own-package-known-objects.md), D-3. Observed: another
+  producer brought an organization with an LEI, and an own package states it. After a change of
+  `KN_INSTANCE_ID` the rebuild stops with `the package identity needs review`, because the replay takes
+  the package producer as the issuer of the LEI.
 - User-visible outcome: A rebuild gives the claims of each import, whatever instance ID the
   environment has.
 - Scope boundary: The local producer of an import and of its replay. The command line and the
@@ -85,7 +67,8 @@ A rebuild changes the rights and the keys of claims that were imported with `--p
 - Acceptance gates: The claims, facts and journal are the same after a rebuild in both cases, also
   for an own package whose field names an object that it does not list. After renaming the instance,
   restore all three claims for the part and its unlisted manufacturer in D-14 with no refused
-  packages. Check both new and earlier captures. An earlier import otherwise rebuilds as before.
+  packages. The own package of record 0170 D-3 gives the same claims and journal after the renaming.
+  Check both new and earlier captures. An earlier import otherwise rebuilds as before.
   `make ci` passes.
 - Documentation target: [Data interchange](current/data-interchange.md).
 
@@ -164,6 +147,58 @@ An instance that passes on an imported merge can lose the proof for its next rea
   passes.
 - Documentation target: [Data interchange](current/data-interchange.md).
 
+#### own-export-after-review
+
+An instance refuses its own full export after a person merged or split objects in it.
+
+- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
+- Agent status: CLEAR
+- Dependencies: [Record 0170](records/0170-data-interchange-own-package-known-objects.md), discovered
+  work D-4 and D-5. Observed: after a reviewed merge of two organizations with different LEIs, the
+  export of the instance is refused with `a merge needs a shared authoritative identifier`. After a
+  split it is refused with `split import is not supported`. After a reviewed merge of two parts with
+  different MPNs, a package that lists the survivor with a new identifier is refused with
+  `the package identity needs review`, because the attributes of the merged part disagree.
+- User-visible outcome: An instance imports its own export after any reviewed decision, and its objects
+  and redirects stay.
+- Scope boundary: Packages of this instance whose lifecycle states this instance already has. A new
+  merge without proof and a new split stay refused, for every producer. The match rules for other
+  sources do not change.
+- Data and artifact paths: `src/kn/interchange/import_read.py`, `src/kn/interchange/import_merges.py`,
+  `src/kn/identity/matching/drift.py`, `tests/integration/test_own_packages.py`.
+- Execution path: Add failing imports of a full export after each decision. Then accept a redirect that
+  this instance already has without proof, and define how a survivor's own attributes compare with
+  those of the objects merged into it.
+- Acceptance gates: A full export after a reviewed merge, after a split, and after a merge of parts with
+  different MPNs imports into the same instance with the same objects and redirects. A repeated import
+  adds nothing, and a rebuild gives the same objects, claims and journal. The same packages stay
+  refused in an instance without the decision. `make ci` passes.
+- Documentation target: [Data interchange](current/data-interchange.md).
+
+#### restored-object-replay
+
+A rebuild adds claims that the import left out when a retired object was restored after it.
+
+- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
+- Agent status: CLEAR
+- Dependencies: [Record 0170](records/0170-data-interchange-own-package-known-objects.md), discovered
+  work D-6. Observed: an organization is retired, a package that states a new name for it imports 0
+  claims, and the organization is then restored. The next rebuild loads the name: the claims grow from
+  one to two and the journal from 9 to 14 events. The same happens for an object that another producer
+  brought.
+- User-visible outcome: A rebuild gives the claims of each import, also after a later restoration.
+- Scope boundary: Records that a package import left out for an inactive object. The lifecycle events
+  and the package format do not change.
+- Data and artifact paths: `src/kn/interchange/import_identity.py`, `src/kn/interchange/importer.py`,
+  `tests/integration/test_own_packages.py`.
+- Execution path: Add the failing rebuild for both origins of the object. Then decide in the replay from
+  the state of the object at the import, and define the result for an import that was interrupted
+  before its first event.
+- Acceptance gates: Claims, facts and journal are the same after a rebuild for both origins. A repeated
+  live import after the restoration loads the record once, and a rebuild after it gives the same. An
+  interrupted import is still completed. `make ci` passes.
+- Documentation target: [Data interchange](current/data-interchange.md).
+
 #### compact-keys-implementation-audit
 
 Later contracts and domain pipelines will copy whichever key and digest conventions this group
@@ -171,8 +206,8 @@ leaves.
 
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
-- Requires: `own-package-known-objects`, `import-producer-in-rebuild`, `shared-identifier-issuers`,
-  `package-identity-decisions`, `reexport-merge-proof`
+- Requires: `import-producer-in-rebuild`, `shared-identifier-issuers`, `package-identity-decisions`,
+  `reexport-merge-proof`, `own-export-after-review`, `restored-object-replay`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Key and digest roles are verified end to end, and every finding has a

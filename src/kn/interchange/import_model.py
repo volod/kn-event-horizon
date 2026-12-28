@@ -1,8 +1,10 @@
 """Constants for loading an interchange package as evidence."""
 
 import hashlib
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from types import MappingProxyType
 from typing import Any
 
 PACKAGE_SOURCE_ID = "interchange:package"
@@ -39,6 +41,8 @@ def reads_validity(code_sha256: str) -> bool:
 
 
 type IdentifierKey = tuple[str, str]
+# The producer of a package issued every identifier in it.
+NO_ISSUERS: Mapping[IdentifierKey, str] = MappingProxyType({})
 
 
 @dataclass(frozen=True)

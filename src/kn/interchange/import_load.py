@@ -1,6 +1,6 @@
 """Turn upgraded records into engine deliveries. Omitted fields are not deliveries."""
 
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass, replace
 from typing import Any
 
@@ -23,7 +23,7 @@ from kn.interchange.import_identity import (
     waiting_record,
 )
 from kn.interchange.import_known import Known
-from kn.interchange.import_model import PACKAGE_CODE, OpenedPackage
+from kn.interchange.import_model import NO_ISSUERS, PACKAGE_CODE, IdentifierKey, OpenedPackage
 from kn.interchange.import_order import load_order
 from kn.interchange.import_values import applied_rights, fetched_at, field_statement, field_version
 from kn.interchange.model import ClassSpec, FieldSpec, InterchangeContract
@@ -62,6 +62,7 @@ def plan_import(
     inactive: frozenset[str],
     known: Known,
     waits: Known,
+    issuers: Mapping[IdentifierKey, str] = NO_ISSUERS,
     replay_state: State | None = None,
 ) -> Planned:
     """Map stated fields. An inactive object is skipped so a second import does not relink it.
@@ -88,6 +89,7 @@ def plan_import(
                 fetch_id=fetch_id,
                 inactive=inactive,
                 names=names,
+                issuers=issuers,
                 replay_state=replay_state,
             )
         )
@@ -100,7 +102,7 @@ def plan_import(
     links = tuple(link for item in others for link in item.links)
     # The objects of this instance's own package are minted with their KN IDs.
     subjects = () if same_producer else links
-    listed = _listed(opened, profiles, package_producer, inactive, names)
+    listed = _listed(opened, profiles, package_producer, inactive, names, issuers)
     identities = tuple(_identities(built, subjects, listed, package_producer, opened))
     return Planned(_groups(objects), _groups(others), links, identities)
 
@@ -111,13 +113,14 @@ def _listed(
     producer: str,
     inactive: frozenset[str],
     names: frozenset[str],
+    issuers: Mapping[IdentifierKey, str],
 ) -> dict[SourceKey, tuple[Profile, Observation]]:
     """The identity of each active object that the package lists, in the order of its records."""
     found: dict[SourceKey, tuple[Profile, Observation]] = {}
     for record in opened.records:
         if "lifecycle" in record and owner_id(record) not in inactive:
             source = record_source(producer, record)
-            observation = identity_observation(record, source, producer, names)
+            observation = identity_observation(record, source, producer, names, issuers)
             found[source] = require_profile(profiles, str(record["class"])), observation
     return found
 
@@ -183,6 +186,7 @@ def _record(
     fetch_id: str,
     inactive: frozenset[str],
     names: frozenset[str],
+    issuers: Mapping[IdentifierKey, str],
     replay_state: State | None,
 ) -> _Built | None:
     spec = contract.classes_by_id[str(record["class"])]
@@ -191,7 +195,7 @@ def _record(
         return None
     source = record_source(package_producer, record)
     profile = require_profile(profiles, _profile_class(spec, record))
-    observation = identity_observation(record, source, package_producer, names)
+    observation = identity_observation(record, source, package_producer, names, issuers)
     rows = _rows(
         record,
         contract,

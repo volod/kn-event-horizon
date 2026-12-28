@@ -1,6 +1,7 @@
 """A package supplies both observations of a merge key. The registry holds just one."""
 
 from collections import defaultdict, deque
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Any
@@ -16,7 +17,12 @@ from kn.interchange.import_values import fetched_at
 
 
 def for_matching(
-    opened: OpenedPackage, state: State, producer: str, *, same: bool
+    opened: OpenedPackage,
+    state: State,
+    producer: str,
+    issuers: Mapping[IdentifierKey, str],
+    *,
+    same: bool,
 ) -> OpenedPackage:
     """Keep shared keys on their registered side, defaulting to the survivor for a new key.
 
@@ -34,7 +40,7 @@ def for_matching(
         if left is None or right is None or left == right:
             continue
         for key in merge.shared:
-            held = authoritative_holder(state, *key, producer, at)
+            held = authoritative_holder(state, *key, issuers.get(key, producer), at)
             registered = held.event.payload if held else None
             on_left = isinstance(registered, Identifier) and registered.kn_id == left
             omit[merge.survivor if on_left else source].add(key)
@@ -68,11 +74,12 @@ def finish_lifecycle(
     producer: str,
     at: datetime,
     evidence: str,
+    issuers: Mapping[IdentifierKey, str],
     *,
     same: bool,
 ) -> None:
     """Apply redirects after the claims and before any survivor is retired."""
-    batch = _Lifecycle(locked, producer, max(at, IDENTITY_AT), evidence, same)
+    batch = _Lifecycle(locked, producer, max(at, IDENTITY_AT), evidence, same, issuers)
     batch.redirect(opened.merges)
     for record in opened.records:
         if record.get("lifecycle", {}).get("state") == "retired":
@@ -86,6 +93,7 @@ class _Lifecycle:
     when: datetime
     evidence: str
     same: bool
+    issuers: Mapping[IdentifierKey, str]
 
     def active(self, key: str, *, follow: bool = False) -> str | None:
         state = self.locked.state
@@ -117,7 +125,7 @@ class _Lifecycle:
             survivor = self.active(merge.survivor, follow=True)
             if not owner or not survivor or owner == survivor:
                 continue
-            proof = _proof(self.locked.state, merge, self.producer, owner, survivor, self.when)
+            proof = self.proof(merge, owner, survivor)
             if isinstance(proof, str):
                 # Another redirect must transfer the key before it can prove this one.
                 waiting[proof].append(source)
@@ -134,28 +142,26 @@ class _Lifecycle:
         if waiting:
             raise _missing_proof()
 
-
-def _proof(
-    state: State, merge: PackageMerge, producer: str, owner: str, survivor: str, at: datetime
-) -> Identifier | str:
-    """The opposite observation, or the current holder that must merge first."""
-    other = None
-    for namespace, value in merge.shared:
-        held = authoritative_holder(state, namespace, value, producer, at)
-        if held is not None and held.kn_id in (owner, survivor):
-            return Identifier(
-                kn_id=owner if held.kn_id == survivor else survivor,
-                namespace=namespace,
-                value=value,
-                issuer=producer,
-                authority="authoritative",
-                valid_from=at,
-            )
-        if held is not None:
-            other = held.kn_id
-    if other is not None:
-        return other
-    raise _missing_proof()
+    def proof(self, merge: PackageMerge, owner: str, survivor: str) -> Identifier | str:
+        """The opposite observation, or the current holder that must merge first."""
+        other = None
+        for key in merge.shared:
+            issuer = self.issuers.get(key, self.producer)
+            held = authoritative_holder(self.locked.state, *key, issuer, self.when)
+            if held is not None and held.kn_id in (owner, survivor):
+                return Identifier(
+                    kn_id=owner if held.kn_id == survivor else survivor,
+                    namespace=key[0],
+                    value=key[1],
+                    issuer=issuer,
+                    authority="authoritative",
+                    valid_from=self.when,
+                )
+            if held is not None:
+                other = held.kn_id
+        if other is not None:
+            return other
+        raise _missing_proof()
 
 
 def _missing_proof() -> InterchangeError:

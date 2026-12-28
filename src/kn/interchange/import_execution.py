@@ -1,6 +1,6 @@
 """Run the same package steps on a private journal and on the durable ingestion writer."""
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 
 from sqlalchemy.engine import Connection
@@ -19,7 +19,7 @@ from kn.interchange.errors import InterchangeError, problem
 from kn.interchange.import_identity import link_records, mint_same
 from kn.interchange.import_load import Groups, Planned
 from kn.interchange.import_merges import finish_lifecycle
-from kn.interchange.import_model import OpenedPackage
+from kn.interchange.import_model import IdentifierKey, OpenedPackage
 from kn.interchange.import_references import unknown_object
 from kn.interchange.import_values import fetched_at
 from kn.interchange.import_waiting import due
@@ -82,6 +82,7 @@ class PackageLoad:
     same: bool
     record_id: str
     inactive: frozenset[str]
+    issuers: Mapping[IdentifierKey, str]
 
     def run(self, target: Preview | Writer) -> None:
         """Preserve event order, including links before observations and lifecycle after claims."""
@@ -102,7 +103,7 @@ class PackageLoad:
         producer, same, evidence = self.producer, self.same, self.record_id
         if same:
             target.write(
-                lambda journal: mint_same(journal, records, producer, evidence, self.inactive)
+                lambda journal: mint_same(journal, records, producer, at, evidence, self.inactive)
             )
         identities = [(*item, evidence) for item in self.planned.identities]
         target.load(self.planned.objects, identities)
@@ -126,6 +127,6 @@ class PackageLoad:
         target.load(waiting)
         target.write(
             lambda journal: finish_lifecycle(
-                journal, self.opened, producer, at, evidence, same=same
+                journal, self.opened, producer, at, evidence, self.issuers, same=same
             )
         )

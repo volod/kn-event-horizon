@@ -374,7 +374,17 @@ The local producer is `--producer`, else `KN_INSTANCE_ID`, else `local`. When th
 equals that id, an object keeps its KN ID. Import appends a mint for that id before the engine load,
 so resolution does not assign a new id. A second import of the same object appends no second mint. A
 class that does not match the stored class is refused with hint
-`keep the class of this kn identifier`. Live imports skip inactive package IDs. During rebuild,
+`keep the class of this kn identifier`.
+
+An own package can list an object that another source brought. Import links the package's record to the
+object with that KN ID before identities resolve, so the object stays the same with and without an
+authoritative identifier. The export does not carry the issuer of an identifier. Import takes the issuer
+under which this instance registered it first, also for the proof of a merge. An identifier that
+another object holds, or another discriminating attribute, still needs review. A full export of
+objects from two sources therefore returns to its instance without a new object
+(`tests/integration/test_own_packages.py`).
+
+Live imports skip inactive package IDs. During rebuild,
 fields already journaled for a later merged or retired ID replay at their original positions. This
 restores historical claims without creating links or admitting new deliveries for that ID. The
 [group history](runtime-platform.md#full-suite) covers the merge and an attempted late delivery.
@@ -518,6 +528,7 @@ uv run pytest tests/integration/test_interchange_import.py \
   tests/integration/test_foreign_identities.py \
   tests/integration/test_refused_load.py \
   tests/integration/test_package_subjects.py \
+  tests/integration/test_own_packages.py \
   tests/integration/test_interchange_reorder.py
 ```
 
@@ -815,10 +826,14 @@ uv run pytest tests/integration/test_exchange_sync.py
   refused. Import the full package first.
 - Export can omit the shared identifier observed in the merge event. In that case another receiver
   refuses the exported merge. The planned task `reexport-merge-proof` owns this.
-- An instance cannot import its own package with the fields of an object that another source brought:
-  the identity needs review. The planned task `own-package-known-objects` owns this.
+- An instance refuses its own export after a reviewed merge without a shared identifier, after a split,
+  and when the merged objects differ in a discriminating attribute. The planned task
+  `own-export-after-review` owns this.
+- A rebuild loads a package record that its import left out because the object was retired, when the
+  object was restored since then. The planned task `restored-object-replay` owns this.
 - A rebuild takes the instance ID from `KN_INSTANCE_ID`. After an import with another `--producer`, the
-  rights and the keys of its claims change. The planned task `import-producer-in-rebuild` owns this.
+  rights and the keys of its claims change. When the own package states an identifier that another source
+  registered, the rebuild stops. The planned task `import-producer-in-rebuild` owns this.
 - The supplied match profiles are uncalibrated, so a part that matches a local one is refused with
   `the package identity needs review`, and no command records the decision. The planned task
   `package-identity-decisions` owns this.

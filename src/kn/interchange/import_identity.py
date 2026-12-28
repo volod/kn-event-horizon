@@ -1,5 +1,6 @@
 """Map package records to identity observations and preserve same-producer KN IDs."""
 
+from collections.abc import Mapping
 from datetime import datetime
 from typing import Any
 
@@ -9,11 +10,11 @@ from kn.identity.events import event
 from kn.identity.journal import JournalDraft
 from kn.identity.matching.observe import Key, Observation, Reading
 from kn.identity.matching.registry import anchor
-from kn.identity.model import Link, Merge, Mint, Retire, SourceKey
+from kn.identity.model import Identifier, Link, Merge, Mint, Retire, SourceKey
 from kn.identity.profiles import Profile
 from kn.identity.state import State
 from kn.interchange.errors import InterchangeError, problem
-from kn.interchange.import_model import ACTOR, IDENTITY_AT, PACKAGE_SOURCE_ID
+from kn.interchange.import_model import ACTOR, IDENTITY_AT, PACKAGE_SOURCE_ID, IdentifierKey
 from kn.interchange.model import InterchangeContract
 from kn.keys.registry import derive
 from kn.quality.project_root import discover_project_root
@@ -157,12 +158,37 @@ def named_ids(record: dict[str, Any], names: frozenset[str]) -> list[str]:
     return [str(item["normalized"]) for item in attributes if item["field_id"] in names]
 
 
+def registered_issuers(
+    state: State, records: tuple[dict[str, Any], ...], *, same: bool
+) -> dict[IdentifierKey, str]:
+    """The issuer of each identifier that this instance registered before its own package states it.
+
+    An export does not carry the issuer, which is another one when another source brought the
+    identifier. The first registration decides, so a replay repeats the request of the import.
+    """
+    found: dict[IdentifierKey, str] = {}
+    if not same:
+        return found
+    for record in records:
+        for item in _dicts(record.get("identifiers")):
+            key = str(item["namespace"]), str(item["native_id"])
+            for holding in state.identifiers(*key)[:1]:
+                if isinstance(payload := holding.event.payload, Identifier):
+                    found[key] = payload.issuer
+    return found
+
+
 def identity_observation(
-    record: dict[str, Any], source: SourceKey, producer: str, names: frozenset[str]
+    record: dict[str, Any],
+    source: SourceKey,
+    producer: str,
+    names: frozenset[str],
+    issuers: Mapping[IdentifierKey, str],
 ) -> Observation:
     """Attributes and authoritative identifiers. The clock stays fixed so a repeat resumes.
 
     `names` are the attributes that hold a KN ID of another producer. The version keeps that ID.
+    The producer issued each identifier that `issuers` does not hold.
     """
     attributes = tuple(
         Reading(
@@ -175,9 +201,10 @@ def identity_observation(
         for item in _dicts(record.get("identity_attributes"))
     )
     authoritative = tuple(
-        Key(namespace=str(item["namespace"]), issuer=producer, value=str(item["native_id"]))
+        Key(namespace=key[0], issuer=issuers.get(key, producer), value=key[1])
         for item in _dicts(record.get("identifiers"))
         if item.get("authority") == "authoritative"
+        for key in [(str(item["namespace"]), str(item["native_id"]))]
     )
     version = digest(
         {
@@ -215,17 +242,26 @@ def mint_same(
     locked: JournalDraft,
     records: tuple[dict[str, Any], ...],
     producer: str,
+    at: datetime,
     evidence: str,
     inactive: frozenset[str],
 ) -> None:
-    """Append the package KN ID. A second import finds the object and does not mint again."""
+    """Append the package KN ID. A second import finds the object and does not mint again.
+
+    An object that another source brought has its KN ID already. The package's record is linked to it,
+    so that its identity resolves to that object.
+    """
     for record in records:
         if "lifecycle" not in record or not isinstance(record.get("kn_id"), str):
             continue
         kn_id = str(record["kn_id"])
         if kn_id in inactive:
             continue
-        _mint_one(locked, kn_id, str(record.get("class")), object_source(producer, kn_id), evidence)
+        source = object_source(producer, kn_id)
+        _mint_one(locked, kn_id, str(record.get("class")), source, evidence)
+        # A record that was linked before stays as a person or a later event left it.
+        if anchor(locked.state, source) is None and not locked.state.links(source):
+            _link(locked, source, kn_id, at, evidence)
 
 
 def link_records(

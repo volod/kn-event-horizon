@@ -19,7 +19,7 @@ from kn.identity import store
 from kn.identity.journal import Journal, JournalDraft
 from kn.interchange.errors import InterchangeError, problem
 from kn.interchange.import_execution import PackageLoad, Preview, RecordedReferenceError, Writer
-from kn.interchange.import_identity import inactive_ids, load_profiles
+from kn.interchange.import_identity import inactive_ids, load_profiles, registered_issuers
 from kn.interchange.import_known import at_import, at_replay
 from kn.interchange.import_load import plan_import
 from kn.interchange.import_merges import for_matching
@@ -232,9 +232,10 @@ def _preview(
     else:
         sight = at_replay(state, record_id, fetch_id, replay_code)
     inactive = inactive_ids(state, opened.records, producer, same=same)
+    issuers = registered_issuers(state, opened.records, same=same)
     profiles = load_profiles()
     planned = plan_import(
-        for_matching(opened, state, producer, same=same),
+        for_matching(opened, state, producer, issuers, same=same),
         contract,
         profiles,
         package_producer=producer,
@@ -245,8 +246,11 @@ def _preview(
         replay_state=state if replay_code is not None else None,
         known=sight.known,
         waits=sight.waits,
+        issuers=issuers,
     )
-    package = PackageLoad(opened, contract, profiles, planned, producer, same, record_id, inactive)
+    package = PackageLoad(
+        opened, contract, profiles, planned, producer, same, record_id, inactive, issuers
+    )
     package.run(Preview(JournalDraft(state)))
     return package
 
