@@ -338,8 +338,10 @@ source id is `interchange:package`, and the capture key is `package`. The origin
 `urn:sha256:<zip-sha256>`. The run id is that digest. Retention access is the manifest rights
 profile, and the deletion scope is `interchange.package`. `config_sha256` is the loaded contract
 digest. `code_sha256` names the import rule: it is the SHA-256 of the bytes
-`kn.interchange.import 0.1.0 waiting validity checked merges` followed by a newline. The previous rule
-ended at `checked` and did not check identifier intervals on redirects. The earlier rule
+`kn.interchange.import 0.1.0 waiting validity checked merges own` followed by a newline, or of the same
+text with `foreign` for a package of another producer. The rule before it ended at `merges` and did not
+tell the two apart. The one before that ended at `checked` and did not check identifier intervals on
+redirects. The earlier rule
 `kn.interchange.import 0.1.0 waiting validity` archived the ZIP before checking the load. Captures
 from before the validity intervals name `kn.interchange.import 0.1.0 waiting`, and those from before
 the waiting statements `kn.interchange.import 0.1.0`, as the evidence of an import still does. The
@@ -362,8 +364,7 @@ and any journal entries already written. `kn db rebuild` lists each skipped capt
 `--json` these IDs appear in `refused_packages` when there are any. With `LOG_LEVEL=WARNING` the
 diagnostic also gives the reason. Archive integrity failures, database errors and missing
 predecessors still stop rebuild. So does a failure to resolve an object value already recorded in
-the journal, or a refusal of a package checked before archiving. In particular, a change of instance
-ID can still stop replay of an accepted local reference. Rebuild rolls back in that case.
+the journal, or a refusal of a package checked before archiving. Rebuild rolls back in that case.
 
 Packages can state different values of one source capture. The value that was imported last is
 current, and a rebuild gives the same facts (`tests/integration/test_package_corrections.py`). A
@@ -375,6 +376,26 @@ equals that id, an object keeps its KN ID. Import appends a mint for that id bef
 so resolution does not assign a new id. A second import of the same object appends no second mint. A
 class that does not match the stored class is refused with hint
 `keep the class of this kn identifier`.
+
+The first import of a file decides whether the package is one of this instance, and its capture
+keeps the answer in the import rule (`kn.interchange.import_producer`). A rebuild and a repeated
+import read it there, so the rights, keys and facts do not change with `KN_INSTANCE_ID` or
+`--producer`. A repeated import that names another local producer adds nothing, and logs a warning.
+`same_producer` in the result is the kept answer. A
+waiting statement keeps the answer of its own package when another one brings its value.
+
+A capture of an earlier rule does not hold the answer, so it follows from the identity journal, in this
+order:
+
+1. The package minted or linked an object under its own KN ID: it was an own package. It minted an object
+   under a new ID for one that this instance does not have: it was not.
+2. An earlier package of the same producer did the first of these for an object that the package names:
+   it was an own package.
+3. Otherwise the present instance ID decides, as it did before.
+
+The second step can misread an earlier package that was imported without the flag after one with it,
+when it brought no new object. The journal is the same in both cases
+(`tests/integration/test_import_producer.py`).
 
 An own package can list an object that another source brought. Import links the package's record to the
 object with that KN ID before identities resolve, so the object stays the same with and without an
@@ -831,9 +852,8 @@ uv run pytest tests/integration/test_exchange_sync.py
   `own-export-after-review` owns this.
 - A rebuild loads a package record that its import left out because the object was retired, when the
   object was restored since then. The planned task `restored-object-replay` owns this.
-- A rebuild takes the instance ID from `KN_INSTANCE_ID`. After an import with another `--producer`, the
-  rights and the keys of its claims change. When the own package states an identifier that another source
-  registered, the rebuild stops. The planned task `import-producer-in-rebuild` owns this.
+- An import under a wrong local producer cannot be corrected: a repeated import of the file and every
+  rebuild repeat the first reading. The planned task `import-producer-correction` owns this.
 - The supplied match profiles are uncalibrated, so a part that matches a local one is refused with
   `the package identity needs review`, and no command records the decision. The planned task
   `package-identity-decisions` owns this.

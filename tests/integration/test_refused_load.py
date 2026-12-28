@@ -15,7 +15,7 @@ from kn.identity.model import Restore, Retire
 from kn.interchange import importer
 from kn.interchange.errors import InterchangeError
 from kn.interchange.import_execution import PackageLoad, Preview, Writer
-from kn.interchange.import_model import VALIDITY_CODE
+from kn.interchange.import_model import OWN_CODE, VALIDITY_CODE
 from kn.interchange.import_read import open_package, seal_package
 from tests.integration.test_foreign_references import CONTRACT, HOST, LATER, _made
 from tests.integration.test_identity_lifecycle import _submit
@@ -120,7 +120,7 @@ def test_rebuild_reports_an_old_refusal_and_keeps_other_packages(
             run(package, target)
 
     with monkeypatch.context() as patched:
-        patched.setattr(importer, "CAPTURE_CODE", VALIDITY_CODE)
+        patched.setattr(importer, "capture_code", lambda _: VALIDITY_CODE)
         patched.setattr(PackageLoad, "run", without_preview)
         with pytest.raises(InterchangeError):
             _import(receiver, *records, producer=producer)
@@ -179,17 +179,17 @@ def test_the_rebuild_command_names_the_skipped_package_with_diagnostics_off(
     assert main(["--json", "interchange", "import", str(path)]) == 1
     assert json.loads(caplog.messages[-1])["error"]["hint"] == REVIEW
     assert not data.exists() and not Archive.configured().root.exists()
-    with monkeypatch.context() as patched:
-        patched.setattr(importer, "CAPTURE_CODE", VALIDITY_CODE)
-        capture, _, _ = importer._commit(payload, open_package(payload, CONTRACT), CONTRACT.digest)
+    capture, _, _ = importer._commit(
+        payload, open_package(payload, CONTRACT), CONTRACT.digest, VALIDITY_CODE
+    )
     assert main(["--json", "db", "rebuild"]) == 0
     assert json.loads(caplog.messages[-1])["refused_packages"] == [capture]
     assert main(["db", "rebuild"]) == 0
     assert capture in caplog.messages[-1]
 
 
-@pytest.mark.parametrize("code", [VALIDITY_CODE, importer.CAPTURE_CODE])
-def test_rebuild_cannot_discard_an_accepted_reference_after_a_rename(
+@pytest.mark.parametrize("code", [VALIDITY_CODE, OWN_CODE])
+def test_rebuild_cannot_discard_an_accepted_reference_that_it_cannot_resolve(
     receiver: Receiver, monkeypatch: pytest.MonkeyPatch, code: str
 ) -> None:
     connection, _, _ = receiver
@@ -200,11 +200,12 @@ def test_rebuild_cannot_discard_an_accepted_reference_after_a_rename(
         if attribute["field_id"] == "part.manufacturer":
             attribute["original"] = attribute["normalized"] = local
     with monkeypatch.context() as patched:
-        patched.setattr(importer, "CAPTURE_CODE", code)
+        patched.setattr(importer, "capture_code", lambda _: code)
         _import(receiver, part, producer=PRODUCER)
     stored = _rows(connection)
     assert len(stored["claims"]) == 3
-    monkeypatch.setenv("KN_INSTANCE_ID", "renamed")
+    # Read as a package of another producer, its value names a record that has no object here.
+    monkeypatch.setattr(importer, "own_import", lambda *_: False)
     with pytest.raises(InterchangeError, match="name an object"):
         _rebuild(receiver)
     assert _rows(connection) == stored

@@ -375,7 +375,7 @@ def test_a_rebuild_repeats_an_import_that_recorded_no_waiting_statement(
     connection, data, folder = instance
     paths = _packages(folder)
     with monkeypatch.context() as patched:
-        patched.setattr(importer, "CAPTURE_CODE", PACKAGE_CODE)
+        patched.setattr(importer, "capture_code", lambda _: PACKAGE_CODE)
         patched.setattr(
             importer, "at_import", lambda state: replace(at_import(state), waits=lambda *_: False)
         )

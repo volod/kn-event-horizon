@@ -36,42 +36,6 @@ archive.
 
 ### Compact keys and digest display -- `compact-keys`
 
-#### import-producer-in-rebuild
-
-A rebuild changes the rights and the keys of claims that were imported with `--producer`.
-
-- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
-- Agent status: CLEAR
-- Dependencies: [Record 0166](records/0166-data-interchange-unknown-package-subject.md), discovered
-  work D-9. Observed: `kn interchange import --producer other-host` of a package of `other-host`
-  keeps the licence `CC0-1.0`. A rebuild with `KN_INSTANCE_ID=local` reads the package as one of
-  another producer: the four claims get the rights `owner_private` and other keys, and the facts
-  change with them. [Record 0167](records/0167-data-interchange-foreign-identity-attributes.md),
-  discovered work D-4. Observed: an own package whose field names an object of this instance that it
-  does not list imports. After a change of `KN_INSTANCE_ID` the rebuild stops with
-  `name an object of this package or of an earlier import`.
-  [Record 0168](records/0168-data-interchange-refused-load-rebuild.md), D-14. Treating this failure
-  as an earlier refusal rebuilt one claim out of three.
-  [Record 0170](records/0170-data-interchange-own-package-known-objects.md), D-3. Observed: another
-  producer brought an organization with an LEI, and an own package states it. After a change of
-  `KN_INSTANCE_ID` the rebuild stops with `the package identity needs review`, because the replay takes
-  the package producer as the issuer of the LEI.
-- User-visible outcome: A rebuild gives the claims of each import, whatever instance ID the
-  environment has.
-- Scope boundary: The local producer of an import and of its replay. The command line and the
-  package format do not change.
-- Data and artifact paths: `src/kn/interchange/importer.py`, `src/kn/interchange/import_model.py`, `tests/integration/test_package_subjects.py`.
-- Execution path: Add a failing rebuild after an import with the flag, and one after a change of
-  `KN_INSTANCE_ID`. Then keep with the import whether its producer was the local one, and read that
-  in the replay. Define the result for earlier imports, which did not keep it.
-- Acceptance gates: The claims, facts and journal are the same after a rebuild in both cases, also
-  for an own package whose field names an object that it does not list. After renaming the instance,
-  restore all three claims for the part and its unlisted manufacturer in D-14 with no refused
-  packages. The own package of record 0170 D-3 gives the same claims and journal after the renaming.
-  Check both new and earlier captures. An earlier import otherwise rebuilds as before.
-  `make ci` passes.
-- Documentation target: [Data interchange](current/data-interchange.md).
-
 #### shared-identifier-issuers
 
 An instance cannot import an organization of another producer when it knows the same LEI from a
@@ -199,6 +163,31 @@ A rebuild adds claims that the import left out when a retired object was restore
   interrupted import is still completed. `make ci` passes.
 - Documentation target: [Data interchange](current/data-interchange.md).
 
+#### import-producer-correction
+
+An import under a wrong instance ID keeps its rights and KN IDs forever.
+
+- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
+- Agent status: CLEAR
+- Dependencies: [Record 0171](records/0171-data-interchange-import-producer-in-rebuild.md), discovered
+  work D-3. Observed: a package of `other-host` is imported into `other-host` without the flag, with
+  `KN_INSTANCE_ID` unset. Its objects get new KN IDs and its claims `owner_private`. The same file with
+  `--producer other-host` adds 0 claims and logs a warning. A rebuild with the right instance ID keeps
+  the first reading, which the capture names.
+- User-visible outcome: A person can correct the producer of an import, or learns before the import that
+  it would be read as foreign.
+- Scope boundary: Packages that this instance imported under a wrong local producer. A rebuild never
+  changes the reading by itself. The package format does not change.
+- Data and artifact paths: `src/kn/interchange/importer.py`, `src/kn/interchange/import_producer.py`,
+  `tests/integration/test_import_producer.py`.
+- Execution path: Add a failing correction of an import without the flag. Then choose between a recorded
+  correction and a withdrawal followed by a new import, and define what becomes of the KN IDs that the
+  wrong import minted.
+- Acceptance gates: After the correction the package has the KN IDs and rights of an own import, and
+  two rebuilds under different instance IDs give the same claims, facts and journal. The KN IDs of
+  the wrong import are not reused. Without a correction nothing changes. `make ci` passes.
+- Documentation target: [Data interchange](current/data-interchange.md).
+
 #### compact-keys-implementation-audit
 
 Later contracts and domain pipelines will copy whichever key and digest conventions this group
@@ -206,8 +195,8 @@ leaves.
 
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
-- Requires: `import-producer-in-rebuild`, `shared-identifier-issuers`, `package-identity-decisions`,
-  `reexport-merge-proof`, `own-export-after-review`, `restored-object-replay`
+- Requires: `shared-identifier-issuers`, `package-identity-decisions`, `reexport-merge-proof`,
+  `own-export-after-review`, `restored-object-replay`, `import-producer-correction`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Key and digest roles are verified end to end, and every finding has a

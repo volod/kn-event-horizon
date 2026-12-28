@@ -215,7 +215,7 @@ def test_earlier_single_owner_capture_keeps_its_claims(
     path = _export(receiver, HOST, _snapshot(target, "active"), _snapshot(source, "merged"))
     # The earlier reader checked equality alone. Matching linked both to one object.
     with monkeypatch.context() as patched:
-        patched.setattr(importer, "CAPTURE_CODE", VALIDITY_CODE)
+        patched.setattr(importer, "capture_code", lambda _: VALIDITY_CODE)
         patched.setattr(
             importer,
             "open_package",
@@ -239,9 +239,7 @@ def test_valid_merge_archived_before_the_load_completes(
     source["identifiers"] += target["identifiers"]
     path = _export(receiver, PRODUCER, _snapshot(target, "active"), _snapshot(source, "merged"))
     payload = path.read_bytes()
-    with monkeypatch.context() as patched:
-        patched.setattr(importer, "CAPTURE_CODE", VALIDITY_CODE)
-        importer._commit(payload, open_package(payload, CONTRACT), CONTRACT.digest)
+    importer._commit(payload, open_package(payload, CONTRACT), CONTRACT.digest, VALIDITY_CODE)
     _rebuild(receiver)
     assert len(_rows(receiver[0])["claims"]) == 2
     _check(receiver, path, {ORG: "active", _OTHER: "merged"})

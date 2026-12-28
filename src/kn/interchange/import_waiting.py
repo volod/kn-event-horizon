@@ -21,6 +21,7 @@ from kn.interchange.import_identity import awaited_record, inactive_ids, waiting
 from kn.interchange.import_known import at_import
 from kn.interchange.import_load import Groups, Planned, in_load_order, plan_import
 from kn.interchange.import_model import OpenedPackage
+from kn.interchange.import_producer import own_import
 from kn.interchange.import_read import open_capture
 from kn.interchange.model import InterchangeContract
 
@@ -45,7 +46,13 @@ def due(
     for (record_id, fetch_id), wanted in _captures(state, loaded).items():
         # The same package can bring a value and its later empty statement. During
         # preview its capture does not exist yet.
-        opened = incoming if record_id == incoming_id else _opened(record_id, contract)
+        own = same
+        opened: OpenedPackage | None = incoming
+        if record_id != incoming_id:
+            opened, code = _opened(record_id, contract)
+            if opened is not None:
+                # Each statement keeps the rights of its own import.
+                own = own_import(code, state, opened, record_id, same)
         if opened is None:
             continue
         planned = plan_import(
@@ -53,10 +60,10 @@ def due(
             contract,
             profiles,
             package_producer=package_producer,
-            same_producer=same,
+            same_producer=own,
             record_id=record_id,
             fetch_id=fetch_id,
-            inactive=inactive_ids(state, opened.records, package_producer, same=same),
+            inactive=inactive_ids(state, opened.records, package_producer, same=own),
             known=at_import(state).known,
             waits=lambda *_: False,
         )
@@ -93,8 +100,8 @@ def _later(state: State, record: SourceKey) -> Iterator[Version]:
             yield state.versions[key]
 
 
-def _opened(record_id: str, contract: InterchangeContract) -> OpenedPackage | None:
-    """Read an earlier package under the import rule that its capture names."""
+def _opened(record_id: str, contract: InterchangeContract) -> tuple[OpenedPackage | None, str]:
+    """Read an earlier package under the import rule that its capture names, and give that rule."""
     buffer = io.BytesIO()
     try:
         metadata = Archive.configured().replay(record_id, buffer)
@@ -102,5 +109,5 @@ def _opened(record_id: str, contract: InterchangeContract) -> OpenedPackage | No
         if error.code not in _WITHDRAWN:
             raise
         _LOG.warning("a withdrawn package no longer empties fields: %s", record_id)
-        return None
-    return open_capture(buffer.getvalue(), contract, metadata.code_sha256)
+        return None, ""
+    return open_capture(buffer.getvalue(), contract, metadata.code_sha256), metadata.code_sha256

@@ -110,5 +110,6 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0168 | `refused-load-rebuild` | [Refused load rebuild](0168-data-interchange-refused-load-rebuild.md) |
 | 0169 | `imported-object-merges` | [Imported object merges](0169-data-interchange-imported-object-merges.md) |
 | 0170 | `own-package-known-objects` | [Own package known objects](0170-data-interchange-own-package-known-objects.md) |
+| 0171 | `import-producer-in-rebuild` | [Import producer in rebuild](0171-data-interchange-import-producer-in-rebuild.md) |
 
-Next unused sequence is `0171`.
+Next unused sequence is `0172`.

@@ -186,9 +186,9 @@ def test_the_subject_completes_a_package_that_an_earlier_version_archived(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     payload = seal_package((_stock(),), CONTRACT, producer=HOST, as_of=FETCHED)
-    with monkeypatch.context() as patched:
-        patched.setattr(importer, "CAPTURE_CODE", VALIDITY_CODE)
-        capture, _, _ = importer._commit(payload, open_package(payload, CONTRACT), CONTRACT.digest)
+    capture, _, _ = importer._commit(
+        payload, open_package(payload, CONTRACT), CONTRACT.digest, VALIDITY_CODE
+    )
     _rebuild(receiver)
     assert any(capture in line for line in caplog.messages)
     _import(receiver, _offer(CONTRACT), _supplier())

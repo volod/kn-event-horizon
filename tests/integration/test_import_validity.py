@@ -139,7 +139,7 @@ def test_a_package_of_an_earlier_import_rule_replays_without_its_intervals(
     connection, data, folder = receiver
     old = _sealed(folder, "old", _records(), FIRST)
     with monkeypatch.context() as patched:
-        patched.setattr(importer, "CAPTURE_CODE", code)
+        patched.setattr(importer, "capture_code", lambda _: code)
         _import(receiver, old)
     assert set(_exported(connection).values()) == {None}
     _rebuilds_give(connection, data, _rows(connection))
@@ -160,7 +160,7 @@ def test_a_waiting_empty_statement_follows_the_rule_of_its_own_package(
     delta = _sealed(folder, "delta", [*_objects(), empty], SECOND)
     with monkeypatch.context() as patched:
         if earlier:
-            patched.setattr(importer, "CAPTURE_CODE", WAITING_CODE)
+            patched.setattr(importer, "capture_code", lambda _: WAITING_CODE)
         _import(receiver, delta)
     _import(receiver, _sealed(folder, "full", _records(), FIRST))
     expected = None if earlier else (SECOND, None)

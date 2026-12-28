@@ -24,7 +24,6 @@ from kn.interchange.import_known import at_import, at_replay
 from kn.interchange.import_load import plan_import
 from kn.interchange.import_merges import for_matching
 from kn.interchange.import_model import (
-    CAPTURE_CODE,
     DELETION_SCOPE,
     PACKAGE_BATCH,
     PACKAGE_DOMAIN,
@@ -33,8 +32,10 @@ from kn.interchange.import_model import (
     PACKAGE_SOURCE_ID,
     UNCHECKED_CODES,
     OpenedPackage,
+    capture_code,
     reads_validity,
 )
+from kn.interchange.import_producer import own_import
 from kn.interchange.import_read import open_capture, open_package
 from kn.interchange.import_references import refuse_unknown
 from kn.interchange.import_values import fetched_at
@@ -73,22 +74,24 @@ def import_bytes(
     record_id: str | None = None,
     fetch_id: str | None = None,
     deferred: list[int] | None = None,
-    code_sha256: str = CAPTURE_CODE,
+    code_sha256: str | None = None,
 ) -> dict[str, object]:
     """Load package bytes. Replay passes the capture ids and does not write the blob again.
 
     Replay also passes the import rule that the capture names, and `deferred`, which receives counts
-    of records whose predecessor is missing.
+    of records whose predecessor is missing. The first import decides whether the package is one of
+    this instance, and `producer` or the environment only when its capture does not tell.
     """
     contract = load(discover_project_root())
-    opened = (
-        open_package(payload, contract) if commit else open_capture(payload, contract, code_sha256)
-    )
+    if commit:
+        opened = open_package(payload, contract)
+    elif record_id is None or fetch_id is None or code_sha256 is None:
+        raise InterchangeError([problem((), "package", "name the archived package capture")])
+    else:
+        opened = open_capture(payload, contract, code_sha256)
     local = producer or os.environ.get("KN_INSTANCE_ID", "local")
     package_producer = str(opened.manifest.get("producer_instance_id"))
     run_id = hashlib.sha256(payload).hexdigest()
-    if not commit and (record_id is None or fetch_id is None):
-        raise InterchangeError([problem((), "package", "name the archived package capture")])
     journal = Journal(data_dir)
     with ExitStack() as stack:
         try:
@@ -102,7 +105,7 @@ def import_bytes(
         if commit:
             package = _accept(payload, opened, contract, journal, local, run_id)
         else:
-            assert record_id is not None and fetch_id is not None
+            assert record_id is not None and fetch_id is not None and code_sha256 is not None
             package = _preview_replay(
                 opened, contract, journal, local, record_id, fetch_id, code_sha256
             )
@@ -125,7 +128,7 @@ def import_bytes(
         "producer": package_producer,
         "records": len(opened.records),
         "run_id": run_id,
-        "same_producer": package_producer == local,
+        "same_producer": package.same,
         "status": "imported",
     }
 
@@ -183,15 +186,21 @@ def _accept(
     record_id = stable_id(batch, PACKAGE_KEY, "record")
     fetch_id = stable_id(batch, PACKAGE_KEY, "fetch")
     archive = Archive.configured()
+    asked = opened.manifest["producer_instance_id"] == local
+    code = capture_code(asked)
     if batch_directory(archive.root, batch).exists():
         known = archive.batch_metadata(batch)
-        code = next((item.code_sha256 for item in known if item.key == PACKAGE_KEY), CAPTURE_CODE)
-    else:
-        code = CAPTURE_CODE
+        code = next((item.code_sha256 for item in known if item.key == PACKAGE_KEY), code)
     if not reads_validity(code):
         opened = open_package(payload, contract, validity=False)
-    package = _preview(opened, contract, journal, local, record_id, fetch_id, None)
-    _commit(payload, opened, contract.digest)
+    package = _preview(opened, contract, journal, local, record_id, fetch_id, code, replaying=False)
+    if package.same != asked:
+        _LOG.warning(
+            "the first import of interchange package %s decides whether this instance produced it: %s",
+            run_id,
+            package.same,
+        )
+    _commit(payload, opened, contract.digest, code)
     return package
 
 
@@ -206,7 +215,7 @@ def _preview_replay(
 ) -> PackageLoad | None:
     """Only earlier writers could archive a refused load. Preserve any recorded reference."""
     try:
-        return _preview(opened, contract, journal, local, record_id, fetch_id, code)
+        return _preview(opened, contract, journal, local, record_id, fetch_id, code, replaying=True)
     except InterchangeError as error:
         if code not in UNCHECKED_CODES or isinstance(error, RecordedReferenceError):
             raise
@@ -221,16 +230,18 @@ def _preview(
     local: str,
     record_id: str,
     fetch_id: str,
-    replay_code: str | None,
+    code: str,
+    *,
+    replaying: bool,
 ) -> PackageLoad:
     state = journal.state()
     producer = str(opened.manifest["producer_instance_id"])
-    same = producer == local
-    if replay_code is None:
+    same = own_import(code, state, opened, record_id, producer == local)
+    if replaying:
+        sight = at_replay(state, record_id, fetch_id, code)
+    else:
         refuse_unknown(opened.records, contract, state, producer, same=same)
         sight = at_import(state)
-    else:
-        sight = at_replay(state, record_id, fetch_id, replay_code)
     inactive = inactive_ids(state, opened.records, producer, same=same)
     issuers = registered_issuers(state, opened.records, same=same)
     profiles = load_profiles()
@@ -243,7 +254,7 @@ def _preview(
         record_id=record_id,
         fetch_id=fetch_id,
         inactive=inactive,
-        replay_state=state if replay_code is not None else None,
+        replay_state=state if replaying else None,
         known=sight.known,
         waits=sight.waits,
         issuers=issuers,
@@ -270,7 +281,9 @@ def _batch(digest: str) -> BatchKey:
     )
 
 
-def _commit(payload: bytes, opened: OpenedPackage, contract_digest: str) -> tuple[str, str, str]:
+def _commit(
+    payload: bytes, opened: OpenedPackage, contract_digest: str, code: str
+) -> tuple[str, str, str]:
     """The capture of the package and the import rule that it names, new or committed before."""
     digest = hashlib.sha256(payload).hexdigest()
     rights = opened.manifest.get("rights")
@@ -284,7 +297,7 @@ def _commit(payload: bytes, opened: OpenedPackage, contract_digest: str) -> tupl
         fetched_at=fetched_at(str(opened.manifest["as_of"])),
         body=io.BytesIO(payload),
         config_sha256=contract_digest,
-        code_sha256=CAPTURE_CODE,
+        code_sha256=code,
         retention=Retention(access=profile, deletion_scope=DELETION_SCOPE),
         backend="blob",
         mime_type=PACKAGE_MIME,
@@ -294,5 +307,5 @@ def _commit(payload: bytes, opened: OpenedPackage, contract_digest: str) -> tupl
     manifest = archive.commit(batch, (capture,), limits=Limits(len(payload), len(payload)))
     entry = next(item for item in manifest.captures if item.key == PACKAGE_KEY)
     known = archive.batch_metadata(batch)
-    code = next((item.code_sha256 for item in known if item.key == PACKAGE_KEY), CAPTURE_CODE)
+    code = next((item.code_sha256 for item in known if item.key == PACKAGE_KEY), code)
     return entry.record_id, entry.fetch_id, code
