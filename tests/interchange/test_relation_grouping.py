@@ -108,17 +108,44 @@ def test_records_that_state_one_target_are_one_relation(scheme: str) -> None:
     assert disputed == ([kept], [ExportLoss(DISPUTED, RELATION, PART, KIND)])
 
 
+@pytest.mark.parametrize("scheme", SCHEMES)
+def test_a_revised_kind_keeps_its_own_declarer(scheme: str) -> None:
+    with keys_from(scheme):
+        other = [
+            ("b", TARGET, OTHER_PART, EARLY),
+            ("b", KIND, "upgrade", LATER),
+            ("b", DECLARER, "distributor", EARLY),
+        ]
+        found = _collected(_statements(*FIRST, *other))
+        partial = _collected(_statements(*FIRST, *other[:2]))
+    assert found == ([_relation(OTHER_PART, "upgrade", "distributor", LATER)], [])
+    assert partial == ([{"target": OTHER_PART, "revised": LATER, KIND: "upgrade"}], [])
+
+
+def test_a_value_still_outranks_an_equal_time_missing_reason() -> None:
+    earlier = _statements(
+        ("b", TARGET, OTHER_PART, LATE),
+        ("b", KIND, NOT_FOUND, LATE),
+        ("b", DECLARER, "manufacturer", LATE),
+    )
+    assert _collected([*earlier, *_statements(*FIRST)]) == ([FIRST_RELATION], [])
+
+
 def test_equal_statements_of_two_records_cite_the_first_journaled() -> None:
     """The records interleave, so the order of the records is not the order of the statements."""
     kinds = [item for name in ("b", "a") for item in _statements((name, KIND, "drop_in", LATE))]
     targets = [
         item for name in ("a", "b") for item in _statements((name, TARGET, OTHER_PART, LATE))
     ]
-    _, (relation,), _ = collect_observations([*targets, *kinds], _CLASSES, CONTRACT)
+    declarers = [
+        item for name in ("a", "b") for item in _statements((name, DECLARER, "analyst", LATE))
+    ]
+    _, (relation,), _ = collect_observations([*targets, *kinds, *declarers], _CLASSES, CONTRACT)
     cited = {item.field_id: item.provenance for item in relation.readings}
     assert cited == {
         TARGET: targets[0].reading.provenance,
-        KIND: kinds[0].reading.provenance,
+        KIND: kinds[1].reading.provenance,
+        DECLARER: declarers[0].reading.provenance,
     }
 
 

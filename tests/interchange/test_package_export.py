@@ -2,6 +2,7 @@
 
 import io
 import json
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from zipfile import ZipFile
@@ -69,6 +70,38 @@ def test_two_exports_of_one_snapshot_match_and_verify() -> None:
     assert _loss(first, "rights_excluded")
     assert _loss(first, "unrepresentable")["field_id"] == "organization.name"
     assert _loss(first, "verification_unsupported")
+
+
+@pytest.mark.parametrize(
+    ("namespace", "native"),
+    [
+        ("part.mpn", "local-key-1"),
+        ("private", "two words"),
+        ("private", f"maker/{ORG}/part"),
+        ("private", f"maker/{ORG.upper()}/part"),
+    ],
+)
+def test_export_counts_only_unusable_identifiers(namespace: str, native: str) -> None:
+    contract = load(discover_project_root())
+    kept = {
+        "namespace": "supplier",
+        "native_id": "kn:catalogue-1",
+        "authority": "source_qualified",
+        "valid_from": EARLY_CHANGE,
+        "valid_to": LATE_CHANGE,
+    }
+    rejected = {"namespace": namespace, "native_id": native, "authority": "weak"}
+    original = next(item for item in _snapshot().objects if item.kn_id == PART)
+    part = replace(original, readings=(), identifiers=(kept, rejected))
+    snapshot = Snapshot(AS_OF, (part,))
+    payload = build_package(snapshot, contract, _AUDIENCE, producer_instance_id="fixture")
+    assert _record(payload, part.class_id, PART)["identifiers"] == [kept]
+    assert native.encode() not in payload
+    loss = _loss(payload, "unrepresentable")
+    assert (loss["kn_id"], loss["count"]) == (PART, 1)
+    assert "identifier" in loss["reason"]
+    assert {"reason": "unrepresentable", "count": 1} in _manifest(payload)["excluded_counts"]
+    assert part.identifiers == (kept, rejected)
 
 
 def test_a_class_filter_keeps_only_the_named_classes() -> None:

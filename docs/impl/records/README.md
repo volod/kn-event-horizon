@@ -123,5 +123,6 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0181 | `retired-record-loads` | [Retired record loads](0181-ingestion-engine-retired-record-loads.md) |
 | 0182 | Direct request | [Object classes and classifications](0182-adhoc-object-classes-and-classifications.md) |
 | 0183 | `public-identifier-spellings` | [Public identifier spellings](0183-object-identity-public-identifier-spellings.md) |
+| 0184 | `natural-key-export` | [Natural key export](0184-data-interchange-natural-key-export.md) |
 
-Next unused sequence is `0184`.
+Next unused sequence is `0185`.

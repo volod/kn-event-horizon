@@ -38,35 +38,6 @@ archive.
 
 ### Identity changes and exchange scope -- `identity-effects`
 
-#### natural-key-export
-
-`kn interchange export` fails after an InvenTree read import.
-
-- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
-- Agent status: CLEAR
-- Discovered in: [Record 0172](records/0172-data-interchange-shared-identifier-issuers.md), D-1
-- Dependencies: Observed with the scripted instance: the export stops with `E_CONTRACT`,
-  `$/identifiers/0/namespace: schema: use the required pattern`. The import registers natural keys
-  under namespaces such as `part.mpn`, with a KN ID in the value, and the contract allows no dot in
-  a namespace. The snapshot that the InvenTree plan reads is not affected. The export also merges
-  the records that state one substitute field by field, so a relation can show the kind of one
-  source beside the declarer of another
-  ([record 0176](records/0176-evidence-model-documented-limits-sweep.md), L-19).
-- User-visible outcome: KN exports the objects that an InvenTree import identified.
-- Scope boundary: Identifiers that the contract cannot carry or that hold a KN ID. The natural keys and
-  the matching of the InvenTree import do not change.
-- Data and artifact paths: `src/kn/interchange/export/identifiers.py`,
-  `src/kn/interchange/export/query.py`, `tests/interchange/test_package_export.py`,
-  `tests/integration/test_inventree_matching.py`.
-- Execution path: Add the failing export after a scripted read import. Then leave out and count such
-  a key, or give it a form that the contract carries.
-- Acceptance gates: The kind and the declarer of a relation come from one source record. The export
-  succeeds and validates, and holds each object with its fields. No identifier in it contains a KN
-  ID. The manifest or the log tells what was left out. `tests/integration/test_integrity_history.py`
-  exports its whole snapshot, with the identifiers that it removes now. `make ci` and
-  `make test-history` pass.
-- Documentation target: [Data interchange](current/data-interchange.md).
-
 #### object-entity-classes
 
 An object can have only one entity class, so a record that states another one gives a second object,
@@ -109,7 +80,7 @@ damages data in all of them.
 
 - Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
 - Agent status: CLEAR
-- Requires: `natural-key-export`, `object-entity-classes`
+- Requires: `object-entity-classes`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Identity changes are safe on every path in use, and every finding has a

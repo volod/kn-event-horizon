@@ -2,10 +2,12 @@
 
 from collections import Counter
 from collections.abc import Sequence
+from dataclasses import replace
 from typing import Any
 
 from kn.evidence.ranking import Audience
 from kn.interchange.errors import InterchangeError, problem
+from kn.interchange.export.identifiers import exclusion
 from kn.interchange.export.model import Reading, Selection, Snapshot
 from kn.interchange.export.render import (
     RIGHTS_REASON,
@@ -68,7 +70,15 @@ def select(
                 class_id=item.class_id,
                 kn_id=item.kn_id,
             )
-        documents.append((item.class_id, object_document(item, fields, verification, contract)))
+        identifiers = []
+        for identifier in item.identifiers:
+            reason = exclusion(identifier, contract)
+            if reason is None:
+                identifiers.append(identifier)
+            else:
+                _lose(losses, "unrepresentable", reason, class_id=item.class_id, kn_id=item.kn_id)
+        selected = replace(item, identifiers=tuple(identifiers))
+        documents.append((item.class_id, object_document(selected, fields, verification, contract)))
     # choose imports these selectors, so the import stays inside the call.
     from kn.interchange.export.choose import add_linked
 

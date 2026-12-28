@@ -109,7 +109,7 @@ pass, with one minor finding. No code changed after the review, so no recheck wa
 
 | ID | Severity | Finding and reproduction | Disposition |
 | --- | --- | --- | --- |
-| F-1 | minor | Two records with one target can export a kind and a declarer that no single record states: `a` changes its kind after `b` declared the same target. Revision `222e8ee` gives the same output | Accepted: the scope keeps the rules of `ties.py`, which choose for each field. It is a known limit of [data interchange](../current/data-interchange.md#known-limits), with what reopens it |
+| F-1 | minor | Two records with one target can export a kind and a declarer that no single record states: `a` changes its kind after `b` declared the same target. Revision `222e8ee` gives the same output | Accepted: the scope keeps the rules of `ties.py`, which choose for each field. It is a known limit of [data interchange](../current/data-interchange.md#package-export), with what reopens it |
 
 ## Handoff
 

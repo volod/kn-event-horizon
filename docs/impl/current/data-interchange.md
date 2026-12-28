@@ -217,6 +217,13 @@ record of its own states those that it holds now (`kn.interchange.export.identif
 a merge stays in the identity journal. Each field names the claim that it cites by producer
 instance, claim key and record version.
 
+Package selection omits an identifier if the contract cannot carry it or its native value contains a
+KN ID, including an upper-case or embedded ID. Each omission adds one to the manifest's
+`unrepresentable` count. The loss report names the object and the reason,
+`identifier does not match the contract` or `identifier contains a KN ID`, without the value. For
+example, the InvenTree natural key `part.mpn` stays available for matching. The package keeps the
+part, its identity attributes, fields and other usable identifiers.
+
 The reader writes object records from canonical facts, and observation and relation records from
 current claims. A fact whose field belongs to an observation or relation class is not written on
 the object, so it is not a loss for belonging to the wrong class. A high-impact field that stays
@@ -232,9 +239,14 @@ left out, and each disputed field is `unrepresentable` with reason
 (`kn.interchange.export.ties`). A claim that another claim supersedes is not current.
 
 A relation is also told apart by its target, so each substitute of a part is a record with its own
-kind and declarer. The target is the one that the source record of the claim states. Records that
-state one target are one relation, and the rules above choose between their statements. A record
-that states several targets has no single relation for its other fields: it is left out, and
+kind and declarer. The target is the one that the source record of the claim states. When several
+records name the same target, the export takes all fields from the record with the latest fetch of
+any field. It leaves absent fields absent. For records tied at that time, the disagreement rule
+above still applies. Otherwise the export compares their statements from newest to oldest,
+preferring a value over a missing or empty statement at the same time. Citation and journal order
+settle a remaining tie.
+
+A record that states several targets has no single relation for its other fields: it is left out, and
 `substitute.target_part` is `unrepresentable` with reason
 `statements of one time disagree on this field`. The members of a set count as stated together, even
 when the source added them at different times. A record without a target is a loss of its own and
@@ -281,6 +293,11 @@ The integration tests load their records through an ordinary source
 (`tests/integration/stated_source.py`), not through a package. They cover each observation and
 relation with its provenance, emptied readings and their conditions, a withdrawn value, validity
 intervals and a decision that a late correction leaves in place, each also after a rebuild.
+
+Run
+`make test-integration TESTS=tests/integration/test_inventree_matching.py::test_export_after_a_scripted_import`
+to check export and validation against a scripted catalogue. Run `make test-history` for both
+audiences after recovery and rebuild.
 
 The shared [book-rights fixture](book-sources.md#export-exclusion) passes in
 `tests/interchange/test_package_rights.py`.
@@ -569,16 +586,6 @@ uv run pytest tests/interchange/test_sync_compare.py \
   tests/identity/test_lineage_receipts.py
 uv run pytest tests/integration/test_exchange_sync.py
 ```
-
-## Known limits
-
-Each entry names the open task that owns it.
-
-- Records that state one substitute are one relation, and each field keeps its latest statement. A
-  relation can therefore show the kind of one source beside the declarer of another. The planned
-  task `natural-key-export` owns this.
-- `kn interchange export` fails after an InvenTree import, because the natural keys use namespaces that
-  the contract refuses. The planned task `natural-key-export` owns this.
 
 ## Boundaries
 

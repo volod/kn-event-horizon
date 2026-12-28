@@ -64,7 +64,7 @@ def _object(
     document: dict[str, Any], spec: ClassSpec, contract: InterchangeContract
 ) -> list[ContractError]:
     found = _lifecycle(document)
-    found.extend(_identifiers(document.get("identifiers", ())))
+    found.extend(identifier_problems(document.get("identifiers", ())))
     found.extend(_attributes(document.get("identity_attributes", ()), spec, contract))
     return found
 
@@ -122,7 +122,7 @@ def _lifecycle(document: dict[str, Any]) -> list[ContractError]:
     return [problem(path, "lifecycle", hint)]
 
 
-def _identifiers(items: object) -> list[ContractError]:
+def identifier_problems(items: object) -> list[ContractError]:
     if not isinstance(items, list):
         return [problem(("identifiers",), "reference", "list identifiers")]
     found: list[ContractError] = []

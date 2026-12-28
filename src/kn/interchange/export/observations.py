@@ -7,7 +7,7 @@ the interchange conditions cannot carry is written as `series`,
 the digest of that set, on every field.
 
 The claims of a relation are also grouped by the target that their source record states, so each
-substitute of a part is a record of its own.
+substitute of a part is a record of its own. One source record supplies all its fields.
 """
 
 import re
@@ -24,7 +24,7 @@ from kn.interchange.export.model import (
     Reading,
     RelationSnapshot,
 )
-from kn.interchange.export.ties import DISPUTED, latest
+from kn.interchange.export.ties import DISPUTED, changed, citation, declaration_rank, latest
 from kn.interchange.model import ClassSpec, InterchangeContract
 from kn.review.model import digest
 
@@ -183,7 +183,7 @@ def _relation(
     relations: list[RelationSnapshot],
     omissions: list[ExportLoss],
 ) -> None:
-    items = _current(kn_id, spec.id, stated, omissions)
+    items = _relation_record(kn_id, spec.id, stated, omissions)
     if not items:
         return
     source = classes.get(kn_id)
@@ -195,6 +195,43 @@ def _relation(
         return
     assert source is not None and target is not None and target_class is not None
     relations.append(RelationSnapshot(spec.id, kn_id, source, target, target_class, _wired(items)))
+
+
+def _relation_record(
+    kn_id: str, class_id: str, stated: Sequence[Statement], omissions: list[ExportLoss]
+) -> tuple[Statement, ...]:
+    """Use the record with the latest revision, including its own unchanged fields.
+
+    Check ties for disputed fields before choosing a record by citation and journal order.
+    Never fill gaps from a competing declaration of the same substitute.
+    """
+    newest = max(changed(item.reading) for item in stated)
+    revised = [item for item in stated if changed(item.reading) == newest]
+    records = {item.record for item in revised}
+    candidates = [item for item in stated if item.record in records]
+    if len(records) == 1:
+        return _current(kn_id, class_id, candidates, omissions)
+    if not _current(kn_id, class_id, candidates, omissions):
+        return ()
+    chosen = _preferred_record(candidates, revised)
+    return _current(kn_id, class_id, chosen, omissions)
+
+
+def _preferred_record(
+    candidates: Sequence[Statement], revised: Sequence[Statement]
+) -> list[Statement]:
+    """Break a tie between records revised at the same time without comparing their keys."""
+    by_record: dict[SourceKey, list[Statement]] = defaultdict(list)
+    for item in candidates:
+        by_record[item.record].append(item)
+    ranks = {
+        record: declaration_rank(item.reading for item in items)
+        for record, items in by_record.items()
+    }
+    best = max(ranks.values())
+    tied = (item for item in revised if ranks[item.record] == best)
+    chosen = min(tied, key=lambda item: citation(item.reading)).record
+    return by_record[chosen]
 
 
 def _target(items: Sequence[Statement]) -> str | None:
