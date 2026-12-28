@@ -38,42 +38,6 @@ archive.
 
 ### Identity changes and exchange scope -- `identity-effects`
 
-#### retired-record-loads
-
-One retired object stops every later load of its source, also after it is restored.
-
-- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
-- Agent status: CLEAR
-- Discovered in: [Record 0175](records/0175-adhoc-scope-control-and-exchange-scope.md), D-1
-- Dependencies: Observed with `load_records` and an organization that has only a name. After the
-  object is retired, the next fetch of its record refuses the whole batch with `integrity_lost`, and
-  no review item exists. A restoration does not help, because it does not reopen the link that the
-  retirement closed. The same observation loaded again stops with an unhandled `UnlinkedRecord`. Two
-  more records of the same rule come from
-  [record 0176](records/0176-evidence-model-documented-limits-sweep.md) (L-83, L-93): the record
-  that anchors a reclassified successor goes to review after a merge instead of following the
-  redirect, and an alias that names a retired object is ignored, so the record can mint a second
-  object. The InvenTree import handles the first two: it leaves out the record of a retired object
-  as `binding_conflict`, and links it again after the restoration. After a reclassification of a
-  bound part, its record opens an `identity_drift` item without a candidate, so no decision can settle
-  it ([record 0180](records/0180-object-identity-identity-change-effects.md), D-13).
-- User-visible outcome: A retired object keeps out only its own records, and a restored one receives
-  them again without a question.
-- Scope boundary: Records of ordinary sources whose last object was retired, restored or
-  reclassified. New records and match rules do not change.
-- Data and artifact paths: `src/kn/engine/loader.py`, `src/kn/identity/matching/`,
-  `tests/engine/`, `tests/integration/test_identity_lifecycle.py`.
-- Execution path: Add the failing loads after each change, for a changed and an unchanged record. Then
-  leave out and count the record of a retired object, and link the record of a restored object to it.
-- Acceptance gates: The other records of the batch load, and the run reports the record that was
-  left out. After the restoration the next fetch and a replay of the archived batch give the object
-  its claims once. An anchor record follows a merge of its successor, and an alias of a retired
-  object never mints. A person can settle the InvenTree record of a reclassified part from the
-  review queue, or the item names the change in InvenTree that settles it. No case raises an error
-  without a declared code. A rebuild before and after gives the same objects, claims, facts and
-  journal. `make ci` passes.
-- Documentation target: [Ingestion engine](current/ingestion-engine.md).
-
 #### public-identifier-spellings
 
 Two spellings of one public identifier give two objects without a review.
@@ -128,6 +92,41 @@ Two spellings of one public identifier give two objects without a review.
   `make test-history` pass.
 - Documentation target: [Data interchange](current/data-interchange.md).
 
+#### object-entity-classes
+
+An object can have only one entity class, so a record that states another one gives a second object,
+a review or a record that stays out.
+
+- Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
+- Agent status: CLEAR
+- Dependencies: The owner decided it in
+  [record 0182](records/0182-adhoc-object-classes-and-classifications.md). Observed: `identity.objects`
+  holds one `entity_class`, and a reclassification retires the object and mints a successor. A record
+  of a mismatched class goes to review, or stays out as `object_reclassified` with an `identity_drift`
+  item.
+- User-visible outcome: One object has every class that its sources state, under one KN ID, and a later
+  record of a reclassified object loads.
+- Scope boundary: The entity class, routing and reclassification rules of the
+  [specification](../design/spec.md#object-identity): the one-to-many relation, the rules for merge,
+  split and bindings, and disjoint classes. Remove the successor of a reclassification, the
+  `reclassified` route, `object_reclassified` and the queue item of `kn.review.left_out`. Records of
+  retired objects still stay out. Classifications belong to `object-classifications`.
+- Data and artifact paths: `src/kn/contracts/resources/identity/`, `src/kn/identity/`,
+  `src/kn/engine/`, `src/kn/review/`, `src/kn/semantic/`, `src/kn/interchange/`,
+  `contracts/interchange/`, `tests/identity/`, `tests/engine/`, `tests/integration/`.
+- Execution path: Add the failing cases first: a record of a second class with a shared identifier, and
+  one after a reclassification. Then change the event and the table, the matcher, the effects of a
+  change, and the readers of the one class. Rebuild the local data after the owner confirms it.
+- Acceptance gates: One object gets three classes from three sources in every order of arrival, with
+  equal results. A record that states an ended class loads without a review, for an ordinary source
+  and for InvenTree. A scored match never links across classes. A record of a disjoint class goes to
+  review, and a merge of disjoint classes is refused. A merge keeps the classes of both objects, and
+  a split gives each successor those of its links. Each class has its own binding, and closes only
+  that one when it ends. The effects table has a passing cell for each entry. A class from a new
+  ontology row loads without a code change. A rebuild gives the same objects, classes, claims, facts
+  and journal. `make ci`, `make ci-local` and `make test-inventree` pass.
+- Documentation target: [Object identity](current/object-identity.md).
+
 #### identity-effects-implementation-audit
 
 Every domain pipeline writes facts through these identity rules, so an effect that is missing here
@@ -135,7 +134,7 @@ damages data in all of them.
 
 - Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
 - Agent status: CLEAR
-- Requires: `retired-record-loads`, `public-identifier-spellings`, `natural-key-export`
+- Requires: `public-identifier-spellings`, `natural-key-export`, `object-entity-classes`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Identity changes are safe on every path in use, and every finding has a
@@ -146,7 +145,10 @@ damages data in all of them.
   `src/kn/interchange/`, `tests/`, `docs/impl/plan.md` and the task record.
 - Execution path: Rerun the group's acceptance commands. Compare the table of effects in the
   specification with the code, and plant a missing effect in one cell of each row. Search for
-  code that nothing reaches since the removal. Then complete the six checks.
+  code that nothing reaches since the removal, and start with the inputs that only tests give:
+  `Observation.aliases`, `Reading.named` and `ObjectRef`
+  ([record 0181](records/0181-ingestion-engine-retired-record-loads.md), D-11). Remove each one, or
+  name the open task that gives it a producer. Then complete the six checks.
 - Acceptance gates: Every group gate reproduces, and each planted defect fails a test. Every finding
   has a severity, evidence, a root cause and a disposition, no `blocker` is accepted, and every fix
   starts from a failing regression test. `make ci` and `make ci-release` pass.
@@ -880,6 +882,39 @@ An InvenTree object stays out of every import after a person rejects its match.
   `make ci` passes.
 - Documentation target: [InvenTree exchange](current/inventree-exchange.md).
 
+#### object-classifications
+
+An organization can hold only five supply roles, so KN cannot say that one legal entity is also a
+publisher or a finance company.
+
+- Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
+- Agent status: CLEAR
+- Discovered in: [Record 0181](records/0181-ingestion-engine-retired-record-loads.md), D-1
+- Dependencies: The owner asked for it. Observed: `organization.role` already holds several
+  values for one object, but `kn.supply.objects.Role` and the interchange contract fix them to
+  `manufacturer`, `brand_owner`, `distributor`, `authorized_reseller` and `contract_manufacturer`.
+  `space.organization_role` has a list of its own. No production writer fills either table. Entity
+  tags already give any object several concepts with evidence and validity.
+- User-visible outcome: One object shows all that it is from every point of view, each with its source
+  and validity, and a new kind of classification needs only vocabulary rows.
+- Scope boundary: The [classification rule](../design/spec.md#object-identity): entity tags are the one
+  relation from an object to any number of classifications, for all domains. One open role scheme
+  replaces both fixed lists, and the two role tables are removed. Sources, curated files and the
+  InvenTree import write the tags. The entity classes belong to `object-entity-classes`.
+- Data and artifact paths: `src/kn/supply/objects.py`, `src/kn/semantic/`, `src/kn/engine/`,
+  `src/kn/domains/space/`, `src/kn/contracts/resources/`, `contracts/interchange/`,
+  `interchange/inventree/profiles/`, `tests/supply/`, `tests/integration/`.
+- Execution path: Add the failing load of one organization that three sources describe as a manufacturer,
+  a publisher and a finance company. Then write the tags, replace the fixed lists by the scheme, and
+  rebuild the local data after the owner confirms it.
+- Acceptance gates: The organization keeps one KN ID and shows the three roles, each with its evidence.
+  A source that stops or withdraws one role changes only that role. An unknown role is reported and
+  creates no term. A new role and a second scheme load from fixture rows without a code or contract
+  change. A merge keeps the roles of both objects once. InvenTree still maps the two company
+  flags and reports the roles that it cannot hold. A rebuild gives the same rows. `make ci` and
+  `make ci-local` pass.
+- Documentation target: [Object identity](current/object-identity.md).
+
 #### supply-row-writer
 
 The `supply` tables have typed rows and fixtures, but no production writer fills them, and no task did.
@@ -888,6 +923,7 @@ The `supply` tables have typed rows and fixtures, but no production writer fills
 - Agent status: CLEAR
 - Discovered in: [Record 0176](records/0176-evidence-model-documented-limits-sweep.md), L-101, L-105
   and L-107
+- Requires: `object-classifications`
 - Dependencies: The typed rows and `kn.supply.store.write`. Observed: the engine and the InvenTree
   import store claims only. A supply row names no predecessor, so a curated correction with the time
   of the row that it corrects stays a `conflict`. No rule says which kind of value a condition name
@@ -917,7 +953,8 @@ unbounded request would repeat in each of them.
 - Agent status: CLEAR
 - Requires: `source-auth-profiles`, `source-login-profiles`, `keyed-request-templates`,
   `html-page-acquisition`, `supply-crawler-review-kit`, `manufacturer-name-resolution`,
-  `engine-identity-decisions`, `inventree-rejected-matches`, `supply-row-writer`
+  `engine-identity-decisions`, `inventree-rejected-matches`, `object-classifications`,
+  `supply-row-writer`
 - Dependencies: The accepted task records of the group and the
   [implementation audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Crawlers extend verified acquisition controls. The audit record gives every

@@ -241,6 +241,22 @@ Pointer, archive record ID and findings by rule and native field. It contains no
 so a reviewer opens the evidence in the raw archive. The summary also counts unit conversions
 and concept mapping types, and the engine logs them.
 
+A record can also stay out because of an identity change of its object. The other records load, the
+run is `partial`, and the report lists the record like a quarantined one. It does not count for
+`quarantine_limit`, which is checked before the load.
+
+| Rule | The record | It loads again when |
+| --- | --- | --- |
+| `object_retired` | belongs to a retired object | the object is restored |
+| `object_reclassified` | states a class that its object had before a reclassification | the source mapping states the new class, or the object is reclassified back |
+
+The identity journal records each left-out observation as a match with the decision `left_out`, so a
+rebuild leaves out the same records at the same place. When the object takes the record again, the
+next fetch loads it although the page did not change, and sends no conditional headers. A replay of
+the last loaded batch loads it too, and a replay of an earlier batch stays `skipped`. The code is
+`kn.engine.decisions`, `kn.identity.matching.former` and `_completes` in `kn.engine.snapshot`. The
+checks are `tests/engine/test_retired_records.py` and `tests/identity/test_former_objects.py`.
+
 After a load, the engine refreshes the canonical fact history of each touched subject whose field
 declares a `kn.updatePolicy` in the registered contracts, using the
 [fact projection](evidence-model.md#fact-projection) and applied review decisions.
@@ -365,7 +381,7 @@ The session lock covers registration, acquisition, and the load commit for one s
 An HTTP run keeps one batch named `snapshot` under
 `$KN_RAW_ARCHIVE_DIR/captures/<domain>/<source-id>/<run-id>/`. A fresh run retains a new response
 even when its bytes match the checkpoint. Unchanged bytes under the same profile and code produce
-no new identity events, claims, or revision.
+no new identity events, claims, or revision, unless a record that the last load left out can load now.
 
 After interruption, rerun the same command with the same profile and adapter version. The next
 attempt resumes the logical run from the committed checkpoint. A finalized WARC batch supplies
@@ -552,9 +568,6 @@ Each entry names the open task that owns it.
   permitted HTML pages (`html-page-acquisition`) are planned.
 - A record that the matcher sends to identity review blocks the whole batch, and the run offers no
   review item. The planned task `engine-identity-decisions` owns this.
-- A record whose object was retired blocks its whole batch in the same way, also after the object is
-  restored. A replay of the same archived observation stops with an unhandled `UnlinkedRecord`. The
-  planned task `retired-record-loads` owns this.
 - Refreshing touched facts reads every stored claim when a touched field declares an update policy.
   The planned task `performance-gate` measures it against a budget.
 - Mapped codes produce concept-valued claims, and the engine trusts the concept ID in the reviewed

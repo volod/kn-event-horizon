@@ -22,7 +22,7 @@ projection.
 | `identity merge KN_ID SURVIVOR` | Move current holdings to a distinct active object of the same class. |
 | `identity split KN_ID SUCCESSOR SUCCESSOR ... --assign ITEM=KN_ID` | Assign every current link, identifier and attribute once. Repeat `--assign` with the holding's `event_id` from `show`. Use existing same-class active successors. |
 | `identity retire KN_ID` | Retire the object and close its current links. |
-| `identity restore KN_ID` | Return a retired object without a successor to the active state. Closed links remain historical. |
+| `identity restore KN_ID` | Return a retired object without a successor to the active state. Closed links remain historical, and the next load links its records again. |
 | `identity reclassify KN_ID ENTITY_CLASS --anchor-source SOURCE --anchor-key KEY` | Retire the old ID and mint a new-class successor in one event. Use an anchoring source key that has never minted an object. Current holdings move to the successor. |
 | `identity calibrate [--samples PATH] [--run-id ID]` | Measure each class profile on held-out authorized samples and write `$DATA_DIR/identity-eval/<run-id>/`. |
 
@@ -223,10 +223,19 @@ ascending KN ID. A scored link requires a calibrated profile, the link threshold
 discriminating attribute with no discriminating attribute disagreeing, and a unique lead that meets
 the margin in posterior probability. Candidates reaching the review threshold go to review when
 these gates fail. Alias-only candidates can prompt review. An alias KN ID follows merge and split
-redirects to its active successors of the profile's class; unknown alias IDs are ignored. In the
+redirects to its active successors of the profile's class; unknown alias IDs are ignored. A record
+that would mint although an alias names a retired object is left out instead. In the
 absence of a qualifying candidate the resolver mints a new UUIDv7. All seven supplied profiles are
 uncalibrated. Name and description fields cannot discriminate, and profile validation rejects a link
 threshold reachable by nondiscriminating evidence alone.
+
+A record keeps its object when its link has closed. The last link that a retirement closed, or the
+anchor of an object without links, names the object, and redirects lead to its present successors
+(`kn.identity.matching.former`). An active object of the stated class takes the record without a
+question. A retired object, and one that a reclassification gave another class, leave it out with the
+decision `left_out` and the route `retired` or `reclassified`. After a split without a link the
+successors are the candidates of a review. A record that states a class that its object never had
+stays a conflict.
 
 A receipt returns the match digest, stored match and bound KN ID, with an empty KN ID for review. An
 engine load resolves an observation that waits for a review again, because the candidates can have
@@ -436,8 +445,8 @@ The pure replay validator in `state.py` and `transitions.py` enforces:
 - A split names at least two distinct active objects of the same class and assigns every current
   link, identifier and attribute to exactly one successor. Reclassification retires the old object
   and mints a new-class successor in one event, retaining ownership lineage.
-- Retirement closes active links. Restore permits a retired object without a successor. Links can
-  then be added explicitly. Operator events cite the accepted review. Trusted ingestion can instead
+- Retirement closes active links. Restore permits a retired object without a successor. The next load
+  links its records again. Operator events cite the accepted review. Trusted ingestion can instead
   append a `Merge` with an `authoritative` observation, using the opposing object's recorded
   identifier with the same namespace, exact value and, in a private namespace, issuer. Both
   identifiers must be authoritative and valid at the event instant. The merge carries the new
@@ -583,14 +592,16 @@ planted phase fails, and that a fixed amount of extra work per event passes. See
 
 Each entry names the open task that owns it.
 
+- An object has one entity class. A reclassification retires it and mints a successor, and a later
+  record that states the old class stays out. The specification gives an object any number of classes.
+  The planned task `object-entity-classes` owns this.
+- The roles of an organization come from two fixed lists instead of an open vocabulary. The planned
+  task `object-classifications` owns this.
 - A new `Journal` instance or a write by another instance requires full file validation. It takes
   about 1.4 s at 5,000 objects and 13 s at 50,000, once in each command that writes identity. The
   first scored request for each field and normalizer builds its blocking index, and broad blocking
   keys and long attribute histories can still produce expensive candidate sets. The planned task
   `performance-gate` measures this against a budget.
-- An object minted without a source link, such as a reclassification successor, sends its
-  re-delivered anchor record to review after a merge instead of following the redirect. The planned
-  task `retired-record-loads` owns this.
 - Legal-name normalization removes only common trailing legal forms such as `Ltd`, `Inc` and `GmbH`.
   A leading form, such as the Ukrainian abbreviation for a limited liability company, stays in the
   name. Names never discriminate, so this affects only review recall. The planned task
@@ -605,8 +616,6 @@ Each entry names the open task that owns it.
   identifiers or attributes, and a later record with the same unregistered key can mint a duplicate.
   The planned task `engine-identity-decisions` owns this. Accepted matches register them through the
   [review queue](evidence-model.md#operator-review-queue).
-- An alias that names a retired object is ignored, and the record resolves as if it carried no
-  alias. The planned task `retired-record-loads` owns this.
 
 ## Boundaries
 

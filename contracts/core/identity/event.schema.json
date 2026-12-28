@@ -575,7 +575,8 @@
           "enum": [
             "link",
             "review",
-            "mint"
+            "mint",
+            "left_out"
           ],
           "title": "Decision",
           "type": "string"
@@ -593,6 +594,20 @@
           ],
           "default": null,
           "title": "Selected"
+        },
+        "stated_class": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stated Class"
         },
         "trace": {
           "$ref": "#/$defs/MatchTrace"
@@ -630,7 +645,9 @@
             "scored_match",
             "alias",
             "conflict",
-            "no_match"
+            "no_match",
+            "retired",
+            "reclassified"
           ],
           "title": "Route",
           "type": "string"

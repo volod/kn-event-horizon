@@ -2,7 +2,8 @@
 
 from kn.engine.mapping.model import MappedRecord
 from kn.evidence.values import ObjectValue
-from kn.identity.model import Retire, SourceKey
+from kn.identity.matching.former import closed_by_retirement
+from kn.identity.model import SourceKey
 from kn.identity.state import State
 from kn.identity.tracking.changes import delivery_position
 from kn.identity.tracking.delivery import Delivery
@@ -48,6 +49,5 @@ def stated_object(state: State, record: SourceKey, before: int | None) -> str | 
     last = earlier[-1]
     ended = last.ended_sequence
     if ended is not None and (before is None or ended < before):
-        by_retiring = isinstance(state.events[ended - 1].payload, Retire)
-        return last.kn_id if by_retiring else None
+        return last.kn_id if closed_by_retirement(state, last) else None
     return last.kn_id if before is None else last.owner_before(before)

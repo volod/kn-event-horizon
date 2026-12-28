@@ -250,6 +250,7 @@ def _record(
         bound,
         copies,
         {("part", key): _capture() for key in missing},
+        (),
         frozenset({"attachment"}),
         AT + timedelta(days=day),
     )

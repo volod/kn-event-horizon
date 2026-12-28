@@ -15,7 +15,7 @@ from kn.identity.matching.resolve import resolve
 from kn.identity.matching.scoring import prepare
 from kn.identity.model import MATCH_LINK_METHODS, Attribute, Identifier, Link, Match, Mint, Payload
 from kn.identity.profiles import Profile
-from kn.identity.state import PENDING_MATCH, State, is_review
+from kn.identity.state import PENDING_MATCH, State
 
 
 @dataclass(frozen=True)
@@ -44,12 +44,15 @@ def submit(
     *,
     actor: str,
     evidence: str,
+    reconsider: bool = False,
 ) -> Receipt:
     """Resolve and project one source observation in a caller-owned transaction."""
     return store.apply(
         connection,
         journal,
-        lambda locked: record(locked, profile, incoming, actor=actor, evidence=evidence),
+        lambda locked: record(
+            locked, profile, incoming, actor=actor, evidence=evidence, reconsider=reconsider
+        ),
     )
 
 
@@ -64,13 +67,11 @@ def record(
 ) -> Receipt:
     """Record a decision and any binding under the existing identity writer lock.
 
-    A repeated observation returns its recorded match. With `reconsider` one that waits for a review
-    is resolved again, because the registry can have changed since.
+    A repeated observation returns its recorded match. With `reconsider` it is resolved again, because
+    the registry can have changed since.
     """
     entry = locked.state.requests.get(incoming.fingerprint(profile.digest))
-    if entry is not None and reconsider and is_review(entry):
-        entry = None
-    if entry is not None and isinstance(saved := entry.payload, Match):
+    if entry is not None and not reconsider and isinstance(saved := entry.payload, Match):
         return _resume(locked, entry, saved, profile, incoming)
     if locked.state.pending_match() is not None:
         raise ValueError(PENDING_MATCH)
@@ -80,6 +81,12 @@ def record(
         locked.append_batch((asked,))
         assert isinstance(asked.payload, Match)
         return Receipt(asked.event_id, asked.payload, None)
+    if match.decision == "left_out":
+        if entry is not None and entry.payload == match:
+            return Receipt(entry.event_id, match, None)
+        entry = _match_event(locked.head, incoming, match, actor=actor, evidence=evidence)
+        locked.append_batch((entry,))
+        return Receipt(entry.event_id, match, None)
     trace = match.trace
     minted = new_id(incoming.observed_at) if match.decision == "mint" else None
     target = match.selected or minted

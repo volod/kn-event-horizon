@@ -11,7 +11,7 @@ from kn.identity.events import Event
 from kn.identity.matching.observe import Observation
 from kn.identity.model import Attribute, Match
 from kn.identity.profiles import Profile
-from kn.identity.state import RecordKey, State, is_review, record_key
+from kn.identity.state import RecordKey, State, is_left_out, is_review, record_key
 
 # An observation to resolve, and the archived record that is its evidence.
 type Request = tuple[Profile, Observation, str]
@@ -95,7 +95,7 @@ def with_named(
 
 def _decided(state: State, request: str) -> Event | None:
     entry = state.requests.get(request)
-    return None if entry is None or is_review(entry) else entry
+    return None if entry is None or is_review(entry) or is_left_out(entry) else entry
 
 
 def _recorded_as_stated(state: State, entry: Event | None) -> set[tuple[str, str]]:

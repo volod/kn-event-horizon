@@ -15,12 +15,13 @@ from kn.engine.outcomes import ErrorCode, Metrics, RunFailure, Status
 from kn.engine.quality.report import QualityReport
 from kn.engine.snapshot_state import archive_time, batch_applied, checkpoint_batch, register_batch
 from kn.engine.state import ATTEMPTS, state_table
+from kn.identity.journal import Journal
 from kn.identity.store import lock as identity_lock
 from kn.interchange.inventree.crosswalks import load_crosswalks
 from kn.interchange.inventree.imports import ledger
 from kn.interchange.inventree.imports.batch import Collected
 from kn.interchange.inventree.imports.fingerprint import content_token
-from kn.interchange.inventree.imports.load import Outcome, load_import
+from kn.interchange.inventree.imports.load import Outcome, load_import, loaded_until
 from kn.interchange.inventree.imports.report import report_path
 from kn.interchange.inventree.imports.source import InstanceSource
 from kn.interchange.load import load
@@ -105,13 +106,21 @@ class ImportRun:
             return None
         previous = checkpoint_batch(self.connection, self.attempt, self.checkpoint)
         same = self.checkpoint["cursor_token"] == token and not unplaced
-        if same and self._loaded_all(previous):
+        if same and self._loaded_all(previous) and not self._journaled(collected):
             return "not_modified"
         if self.attempt.mode == "replay" and collected.fetched_at < archive_time(
             self.archive, key, previous
         ):
             return "skipped"
         return None
+
+    def _journaled(self, collected: Collected) -> bool:
+        """Whether this import was loaded before, or stopped while it loaded.
+
+        A binding that waited for it can have been the only reason, and the present ledger no longer
+        shows that. A rebuild repeats the import, because the identity journal names its captures.
+        """
+        return loaded_until(Journal(self.data_dir).state(), collected) is not None
 
     def _loaded_all(self, previous: RowMapping) -> bool:
         """An import that left objects out is loaded again, because a review can settle them."""

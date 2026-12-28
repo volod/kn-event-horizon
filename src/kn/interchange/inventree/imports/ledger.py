@@ -116,13 +116,16 @@ def record(
     bound: Iterable[Bound],
     copies: Iterable[Bound],
     missing: dict[ObjectKey, Metadata],
+    outside: Iterable[ObjectKey],
     shared: frozenset[str],
     at: datetime,
 ) -> Changes:
     """Append the import to the ledger in one batch, after the whole ledger validates with it.
 
     `copies` are objects whose metadata names a KN ID that their own binding does not prove.
-    Several objects of a resource in `shared` can stand for one KN object without a conflict.
+    `outside` are listed objects that stand for no KN object, such as an internal part without a
+    manufacturer part. Several objects of a resource in `shared` can stand for one KN object without
+    a conflict.
     """
     with Journal(data_dir, instance_id).locked() as locked:
         current = LedgerView(fold(locked.events))
@@ -137,6 +140,8 @@ def record(
             events.extend(writer.bind(item))
         for item in copies:
             events.extend(writer.duplicate(item, COPIED_METADATA))
+        for key in sorted(outside):
+            events.extend(writer.settle(key, (REVIEW,)))
         if found := problems(fold([*locked.events, *events]), contract):
             raise LedgerError(tuple(found))
         locked.append(events)
@@ -159,7 +164,7 @@ class _Writer:
         """A bound object is gone. KN keeps its own object and reports the binding."""
         binding = self.active.pop(key, None)
         if binding is None:
-            yield from self._settle(key)
+            yield from self.settle(key)
             return
         if binding.series == "":
             self.by_object.pop((binding.resource, binding.subject), None)
@@ -186,11 +191,13 @@ class _Writer:
                     again = moved(self.rows, ended, item.kn_id, self.at)
                     self.active[again.resource, again.counterpart_key] = again
                     yield "binding", again
-        yield from self._settle(key)
+        yield from self.settle(key)
 
-    def _settle(self, key: ObjectKey) -> Iterator[Event]:
-        """An object is bound again or gone, so nothing about its binding is open."""
-        for kind in (MISSING, DUPLICATE, REVIEW):
+    def settle(
+        self, key: ObjectKey, kinds: tuple[str, ...] = (MISSING, DUPLICATE, REVIEW)
+    ) -> Iterator[Event]:
+        """An object is bound again, gone or outside KN, so nothing about its binding is open."""
+        for kind in kinds:
             for row in self._open(kind, key):
                 yield "conflict", replace(row, resolved_at=self.at)
 

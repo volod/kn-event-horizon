@@ -30,14 +30,16 @@
       "enum": [
         "link",
         "review",
-        "mint"
+        "mint",
+        "left_out"
       ],
       "type": "string",
       "x-kn": {
         "enum": [
           "link",
           "review",
-          "mint"
+          "mint",
+          "left_out"
         ],
         "fieldId": "identity.matches.decision"
       }

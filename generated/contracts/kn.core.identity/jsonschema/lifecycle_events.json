@@ -184,6 +184,10 @@
             "role": "logical_id"
           },
           {
+            "path": "/payload/stated_class",
+            "role": "logical_id"
+          },
+          {
             "path": "/payload/successor/entity_class",
             "role": "logical_id"
           },

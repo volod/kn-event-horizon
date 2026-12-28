@@ -43,6 +43,14 @@ def checkpoint_batch(
     )
 
 
+def left_records_out(connection: Connection, attempt: Attempt, checkpoint: RowMapping) -> bool:
+    """Whether the last loaded batch was partial. Only then can a record of it wait for its object."""
+    previous = checkpoint_batch(connection, attempt, checkpoint)
+    table = state_table(ATTEMPTS)
+    key = {name: previous[name] for name in (*attempt.stream.columns(), "run_id", "attempt")}
+    return connection.scalar(sa.select(table.c.status).filter_by(**key)) == "partial"
+
+
 def batch_key(source: str, row: RowMapping) -> BatchKey:
     return BatchKey(
         domain=source.partition(":")[0],

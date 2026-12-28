@@ -20,7 +20,12 @@ from kn.interchange.inventree.imports.echo import Echoes
 from kn.interchange.inventree.imports.identify import Resolver
 from kn.interchange.inventree.imports.matched import Matched
 from kn.interchange.inventree.imports.objects import Matcher
-from kn.interchange.inventree.imports.report import ImportReport, report_path, write_report
+from kn.interchange.inventree.imports.report import (
+    INFORMATIONAL,
+    ImportReport,
+    report_path,
+    write_report,
+)
 from kn.interchange.inventree.imports.scope import SHARED
 from kn.interchange.inventree.imports.source import InstanceSource
 from kn.interchange.inventree.imports.statements import StatementBuilder
@@ -50,7 +55,7 @@ def load_import(
     """Match, claim and bind. A repeated load of the same archived import changes nothing."""
     journal = Journal(data_dir)
     with journal.locked() as locked:
-        before = _loaded_until(locked.state, collected)
+        before = loaded_until(locked.state, collected)
     path = report_path(data_dir, source.instance_id, collected.key.run_id)
     settled = before is not None and path.is_file()
     current = ledger.view(data_dir, source.instance_id)
@@ -89,6 +94,7 @@ def load_import(
         _bound(matched, collected),
         matched.copies,
         collected.missing,
+        [key for key, reason in matched.reasons.items() if reason in INFORMATIONAL],
         SHARED,
         collected.fetched_at,
     )
@@ -96,7 +102,7 @@ def load_import(
     return Outcome(loaded, report, changes)
 
 
-def _loaded_until(state: State, collected: Collected) -> int | None:
+def loaded_until(state: State, collected: Collected) -> int | None:
     """The journal position after the last delivery of this import, when it was loaded before.
 
     An import holds the identity lock while it loads, so its events are one block.

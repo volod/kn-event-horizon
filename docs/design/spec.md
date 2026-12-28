@@ -703,7 +703,8 @@ meta-model (see [Data contracts](#data-contracts)), and reviewed seed files supp
 Meta-model datasets:
 
 - namespace;
-- entity class: domain-qualified, with parent, definition, and per-locale labels;
+- entity class: domain-qualified, with parent, definition, per-locale labels, and the classes that it
+  is disjoint with;
 - relation type: allowed source and target classes, cardinality, minimum evidence, inverse label,
   and the common errors it guards against;
 - concept scheme: origin (`official`, `kb_normalized`, `kb_extension`, `service_extension`, or
@@ -712,7 +713,8 @@ Meta-model datasets:
   `deprecated`, or `replaced`, with a replacement);
 - concept mapping: `exactMatch`, `closeMatch`, `broadMatch`, `narrowMatch`, `relatedMatch`, or
   analyst crosswalk, with method and evidence;
-- entity tag: entity, concept, method, evidence, status, and validity;
+- entity tag: entity, concept, method, evidence, status, and validity. It is the one relation for
+  every [classification](#object-identity) of an object, and an object has any number of them;
 - attribute definitions, observation condition sets, comparison profiles, and analyst rubrics
   (used by microelectronics).
 
@@ -797,8 +799,10 @@ every partial update of its data are tracked from the first load.
 
 The `identity` schema holds:
 
-- **object**: KN ID (a UUIDv7 minted on first sight, displayed as `kn:<uuid>`), entity class,
-  identity lifecycle state, mint event, and current redirect;
+- **object**: KN ID (a UUIDv7 minted on first sight, displayed as `kn:<uuid>`), identity lifecycle
+  state, mint event, and current redirect;
+- **object class**: one row for each entity class of an object and each source record that states it,
+  with evidence and validity;
 - **identifier**: namespace and native ID, issuing authority, authority level, validity interval,
   and evidence. The authority levels are `authoritative`, `source_qualified`, and `weak`.
   Examples: an LEI, a NORAD ID, or a legal manufacturer plus exact MPN (authoritative);
@@ -828,14 +832,47 @@ are claims with evidence, not identity states. The identity states are:
 | State | Entered by | Rules |
 | --- | --- | --- |
 | `active` | `minted`, `restored` | Accepts links, claims, and bindings |
-| `merged` | `merged` into an active object of the same class | Terminal; redirects to the survivor; its links and claims move with lineage |
-| `split` | `split` into two or more active objects of the same class | Terminal; each link and claim moves to exactly one successor; a lookup by the old ID returns the successors for review |
+| `merged` | `merged` into an active object without a disjoint class | Terminal; redirects to the survivor; its links and claims move with lineage |
+| `split` | `split` into two or more active objects | Terminal; each link and claim moves to exactly one successor; a lookup by the old ID returns the successors for review |
 | `retired` | `retired` (created in error, or the source asserts non-existence) | Still resolvable; no new links without `restored` |
 
-A class change never mutates an object. A `reclassified` event retires the object and mints a
-successor of the new class, linked by lineage. Merges, splits, and restorations are review
-decisions, except a merge forced by two objects sharing one authoritative identifier. Redirect
-chains resolve in one step. KN IDs are never reused or derived from labels.
+Merges, splits, and restorations are review decisions, except a merge forced by two objects sharing
+one authoritative identifier. Redirect chains resolve in one step. KN IDs are never reused or derived
+from labels.
+
+**Entity classes.** An object has one or more entity classes, without a limit on their number. They
+are a one-to-many relation of the object: each row holds the class, the source record that states it,
+its evidence and its validity. The first record gives the object its first class, and every class has
+the same rank. A new class is a reviewed ontology row and needs no code change. A class that is added
+or ended never changes the KN ID, and it never removes another class.
+
+**Classifications.** An object has any number of classifications, also as a one-to-many relation. A
+classification says what the object is from one point of view, so one legal entity can be a
+manufacturer, a publisher and a finance company at the same time. Each is an entity tag: the object,
+a concept of a reviewed scheme, the source, the evidence and the validity. All domains use this one
+relation, and no contract holds a fixed list of roles. A new kind of classification is a scheme, and
+a new value is a concept: both are vocabulary rows. A source that stops or withdraws one
+classification changes only that one.
+
+**Routing by class.** The mapping of a source states the entity class of each record. That class, and
+not the object, routes the record:
+
+| Step | The class of the record selects |
+| --- | --- |
+| Matching | The match profile, and the objects that a score can compare: those that have the class |
+| Loading | The contract fields that the record can state. Each field belongs to a class, so the facts of several classes stand side by side on one object |
+| Exchange | The counterpart resource. An object has at most one binding for each resource of a counterpart |
+| Reading | The dossier, dashboard or export profile. An object appears under each of its classes with one KN ID |
+
+A record finds its object by an authoritative identifier or by its existing link, whatever classes the
+object has. When the object lacks the class of the record, KN adds the class with the evidence of the
+record and loads it. This needs no review and creates no second object. The ontology can declare two
+classes as disjoint, such as an organization and a manufacturer part. A record that would give one
+object two disjoint classes goes to review, and a merge that would do so is refused.
+
+**Reclassification.** A `reclassified` event adds a class to an object, ends one, or does both. The KN
+ID, the links and the claims stay. A later record that still states the ended class loads, and the
+object then has that class again beside the others. It is neither left out nor a conflict.
 
 **Effects of a change.** A reviewed change settles everything that depends on the object in its own
 transaction, so the stored data equals that of a rebuild. An interrupted change leaves the old data,
@@ -844,16 +881,18 @@ redirect to the same successors, and the objects that name one of them.
 
 | Dependent | Merge | Split | Reclassification | Retirement and restoration |
 | --- | --- | --- | --- | --- |
-| Claims | Keep their recorded KN ID and count for the survivor | Count for the successor that got the link of their record, or the parent link that their version names | Count for the successor | Unchanged |
-| Facts and selection outcomes | Selected again for the survivor from the claims of both | Selected again for each successor | Selected again for the successor | Unchanged. The facts of a retired object stay readable |
-| Values that name the object | Read as the survivor, and the facts that hold them are selected again | Name the split object, because nothing says which successor is meant | Read as the successor | Unchanged |
-| Record links, identifiers and attributes | Move to the survivor | Each moves to its assigned successor | Move to the successor | Retirement closes the links. A restoration does not open them again |
-| Unanswered review items of a selection | Replaced by those of the survivor | Replaced by those of the successors | Replaced by those of the successor | Unchanged |
-| Decisions between claims | Stay in force, because they name claims and those do not change. The item that a decision answered stays with it. A name that nobody compared opens a new item | As for a merge | As for a merge. The queue does not ask again about the same claims | Unchanged |
-| InvenTree bindings | An unbound survivor takes them over. When both objects are bound, the binding of the merged object is `redirected` and one `duplicate_binding` conflict names both counterpart objects | Move to the successor that holds the imported record. Without one, the binding closes with a `review` conflict | Close with a `review` conflict, because the counterpart object has the old class | Unchanged, so a restored object keeps its counterpart |
-| Open conflicts of an exchange | Keep their item. A decision still applies to the counterpart value | As for a merge | As for a merge | Unchanged |
-| Export plans | A plan made before the change is refused. A new plan writes nothing about an object with an open conflict of its binding | As for a merge | As for a merge | A new plan leaves out a retired object, and a stored plan that names it is refused |
-| Package export | Each object keeps the claims that were recorded about it. The merged object states its state and the survivor | As for a merge, with every successor | As for a merge, with the successor | States the current state |
+| Entity classes and classifications | The survivor has those of both, each once | Each successor gets those that its links state | The class is added or ended. Classifications are unchanged | Unchanged |
+| Claims | Keep their recorded KN ID and count for the survivor | Count for the successor that got the link of their record, or the parent link that their version names | Unchanged | Unchanged |
+| Facts and selection outcomes | Selected again for the survivor from the claims of both | Selected again for each successor | Unchanged. The facts of an ended class stay readable as history | Unchanged. The facts of a retired object stay readable |
+| Values that name the object | Read as the survivor, and the facts that hold them are selected again | Name the split object, because nothing says which successor is meant | Unchanged | Unchanged |
+| Record links, identifiers and attributes | Move to the survivor | Each moves to its assigned successor | Unchanged | Retirement closes the links. A restoration does not open them again |
+| Later records of a source | Load for the survivor | Load for the successor that got the link of the record. Without a link a person chooses the successor | Load for the object. A class that the object lacks is added | The record of a retired object stays out of the load, which reports it, and the other records load. After the restoration the next load links the record again, also from an unchanged page |
+| Unanswered review items of a selection | Replaced by those of the survivor | Replaced by those of the successors | Unchanged | Unchanged |
+| Decisions between claims | Stay in force, because they name claims and those do not change. The item that a decision answered stays with it. A name that nobody compared opens a new item | As for a merge | Unchanged | Unchanged |
+| InvenTree bindings | An unbound survivor takes them over. When both objects are bound, the binding of the merged object is `redirected` and one `duplicate_binding` conflict names both counterpart objects | Move to the successor that holds the imported record. Without one, the binding closes with a `review` conflict | Stay with the object. The binding of a resource whose class ended closes with a `review` conflict, and opens again when a record states the class | Unchanged, so a restored object keeps its counterpart |
+| Open conflicts of an exchange | Keep their item. A decision still applies to the counterpart value | As for a merge | Unchanged | Unchanged |
+| Export plans | A plan made before the change is refused. A new plan writes nothing about an object with an open conflict of its binding | As for a merge | A plan made before the change is refused, because the class selects the resources | A new plan leaves out a retired object, and a stored plan that names it is refused |
+| Package export | Each object keeps the claims that were recorded about it. The merged object states its state and the survivor | As for a merge, with every successor | The object states each of its classes with its validity | States the current state |
 
 A version of a fragment records the link of its parent, so a claim always has a link that a split
 assigns. When a version names neither its own link nor a parent link, its claims belong to no
@@ -869,15 +908,17 @@ levels carry m and u probabilities in the Fellegi-Sunter sense. The profile also
 a review threshold, a link threshold, and the attributes that discriminate. Resolution runs in
 order:
 
-1. An exact authoritative identifier links.
-2. A record already linked through its source-qualified key keeps that link.
+1. An exact authoritative identifier links, whatever classes the object has.
+2. A record already linked through its source-qualified key keeps that link, also when it states another
+   class than before.
 3. A scored match computes the summed log-likelihood weight and the posterior probability for
    each blocked candidate. It auto-links only when all of these hold: the probability reaches the
    link threshold, a discriminating attribute agrees and none disagrees, one candidate leads all
    others by the declared margin, and the profile is `calibrated`. A probability between the
    thresholds, or two close candidates, opens a review item. A lower probability mints a new
    object.
-4. Alias candidates without a discriminating attribute never link automatically.
+4. Alias candidates without a discriminating attribute never link automatically. An alias of a retired
+   object keeps the record out and never mints.
 
 Profile validation rejects a profile whose link threshold can be reached by name or description
 similarity alone. Until a class's profile passes calibration, every scored match goes to review.
@@ -918,7 +959,8 @@ value of it, and withheld rows are counted. The key of the record and its archiv
 every audience as references. An identity command that changes state writes a review decision and
 the identity event that cites it.
 
-Boundary: no merges across entity classes and no matching of people. No golden record overwrites
+Boundary: no object with two disjoint classes, no scored match between classes, and no matching of
+people. No golden record overwrites
 canonical facts, which still come from [fact selection](#evidence-model). No learned matcher
 without the calibration gate.
 
@@ -930,8 +972,13 @@ Evaluation:
   orderables), a renamed organization with a stable LEI (one object), name-only similarity
   (never auto-links), and permuted input order (the same objects and decision counts; only which
   of two similar records waits for review can change).
-- A merge and then a split restores links deterministically with history. A cross-class merge is
-  refused. A redirect chain resolves in one step.
+- A merge and then a split restores links deterministically with history. A merge of two
+  objects with disjoint classes is refused, and a merge of two other classes keeps both. A redirect
+  chain resolves in one step.
+- One object gets a second and a third class, and several classifications, from different sources. It
+  keeps one KN ID, shows each with its evidence, and appears under each class. A record that states an
+  ended class loads. Every order of arrival gives the same classes, and a new class or classification
+  needs only a vocabulary row.
 - Partial-update fixtures cover a price-only record, an emptied field, a field a record omits, a
   record that stops appearing, an identical re-delivery, and an out-of-order version.
 - A match record reproduces its score and probability from its stored features and profile.
@@ -1255,10 +1302,11 @@ microelectronics, space components and terminals where needed, and InvenTree exc
 complete a set of the information vendors deliver as permitted sources can supply. Every value is
 a claim with the same provenance as any other fact.
 
-Classes: organization roles (manufacturer, brand owner, distributor, authorized reseller, contract
-manufacturer), product family, product model, manufacturer part (legal manufacturer plus exact
-MPN), orderable variant (packaging or ordering suffix), supplier offer (supplier plus SKU for one
-orderable variant), document reference, and typed substitute and cross-reference relations. The
+Classes: organization, product family, product model, manufacturer part (legal manufacturer plus
+exact MPN), orderable variant (packaging or ordering suffix), supplier offer (supplier plus SKU for
+one orderable variant), document reference, and typed substitute and cross-reference relations. The
+roles of an organization, such as manufacturer, brand owner, distributor, authorized reseller,
+contract manufacturer or publisher, are [classifications](#object-identity) from an open scheme. The
 [microelectronics domain](#microelectronics-elt) extends these classes and does not redefine them.
 
 Vendor information coverage:
@@ -1791,7 +1839,9 @@ target. It then runs the import and export suite and writes a compatibility repo
 extended, or a new profile replaces it, before `vl-itree` moves to the candidate. The candidate then
 becomes the next joint target.
 
-**Mapping.** Companies with manufacturer and supplier roles map to organization roles. Manufacturer
+**Mapping.** The entity class of an object selects the InvenTree resource, and an object with several
+classes can have a binding for each resource. Companies with manufacturer and supplier roles map to
+organization role classifications, and the loss report lists the other roles. Manufacturer
 parts map to manufacturer parts (legal manufacturer plus MPN). Supplier parts and their price
 breaks map to supplier offers and price observations. Generic parameters and parameter templates
 map to attribute-dictionary field IDs with units. Part categories map to a KN classification

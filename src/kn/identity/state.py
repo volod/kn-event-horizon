@@ -88,7 +88,7 @@ class State:
     # Journal sequence of each sighting, version and change set, for as-of comparisons.
     sightings: dict[tuple[str, str], int] = field(default_factory=dict)
     positions: dict[str, int] = field(default_factory=dict)
-    # The match of each request. A later one replaces a review, which decides nothing itself.
+    # The latest match of each request. A request is matched again only when its match no longer holds.
     requests: dict[str, Event] = field(default_factory=dict)
     last_match: Event | None = None
     # The latest match of each record, and the matches whose review a person's decision answered.
@@ -310,15 +310,18 @@ class State:
         self.record(payload.record)
         self.matches[event.event_id] = payload
         self.record_matches[record_key(payload.record)] = event.event_id
-        request = payload.trace.request_digest
-        if request not in self.requests or is_review(self.requests[request]):
-            self.requests[request] = event
+        self.requests[payload.trace.request_digest] = event
         self.last_match = event
 
 
 def is_review(event: Event) -> bool:
     """Whether the event is a match that a person has to decide."""
     return isinstance(event.payload, Match) and event.payload.decision == "review"
+
+
+def is_left_out(event: Event) -> bool:
+    """Whether the event is a match that kept a record out of a load."""
+    return isinstance(event.payload, Match) and event.payload.decision == "left_out"
 
 
 def replay(events: Iterable[Event], *, track_after: int | None = None) -> State:

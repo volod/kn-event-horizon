@@ -258,6 +258,13 @@ the object waits for review. A match that waits for a person is asked once; it i
 its attributes or candidates change. The object and everything that belongs to it stay out of the
 import until the review links it.
 
+The record of a retired object without a binding, such as a product page, is left out as
+`object_retired`, and that of a bound one as `binding_conflict`. Both load again after the restoration.
+A part that was reclassified in KN is left out as `object_reclassified`. The review queue then shows
+one `identity_drift` item that names the manufacturer part to remove in InvenTree. When it is gone, or
+the object is reclassified back, the next import closes the conflicts of its bindings
+(`tests/integration/test_inventree_former_objects.py`).
+
 An object whose metadata names a KN ID under the `kn` key, without an active binding of that object,
 is a copy, such as one that a data import made with its metadata; an internal part is one also when
 it has no manufacturer part. It is left out. InvenTree 1.7.6 duplicates an object without its
@@ -302,7 +309,9 @@ replay that the import reached its end.
 
 **Replay and rebuild.** A rebuild replays each `inventree-import` manifest in capture order with the
 profiles it holds. A replay of an import that ended loads exactly the records it loaded, asks the
-recorded questions again, and appends nothing to the identity journal or the ledger. A withdrawn
+recorded questions again, and appends nothing to the identity journal or the ledger. An import with an
+unchanged snapshot that ran only because a binding waited is repeated too, because the journal names
+its captures. A withdrawn
 page leaves only its own objects out; the others resolve their references through the recorded
 links. An import whose load was interrupted keeps its attempt open, and the next run completes it
 from the archive.

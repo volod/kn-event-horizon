@@ -18,7 +18,7 @@ from kn.archive.model import Metadata
 from kn.contracts.model import canonical
 from kn.engine.loader import ACTOR
 from kn.identity import store
-from kn.identity.events import event
+from kn.identity.events import Event, event
 from kn.identity.journal import Journal, LockedJournal
 from kn.identity.matching.ingest import submit
 from kn.identity.matching.normalizers import normalize
@@ -27,7 +27,7 @@ from kn.identity.matching.registry import current_attributes, holder, is_active
 from kn.identity.matching.resolve import resolve
 from kn.identity.model import Identifier, Link, Match, Payload, SourceKey
 from kn.identity.profiles import Profile
-from kn.identity.state import State
+from kn.identity.state import State, is_left_out
 from kn.interchange.inventree.imports.ledger import LedgerView
 
 REVIEW = "identity_review"
@@ -119,7 +119,7 @@ class Resolver:
             keyed = plain.model_copy(update={"authoritative": (claimant.natural.key,)})
         for candidate in (keyed, plain):
             saved = self.state().requests.get(candidate.fingerprint(profile.digest))
-            if saved is not None and _decided(saved.payload):
+            if saved is not None and _decided(saved.payload) and self._holds(claimant, saved):
                 return self._submit(claimant, profile, candidate)
         problem = self._adopt_binding(claimant)
         if problem is not None:
@@ -134,7 +134,8 @@ class Resolver:
         self, claimant: Claimant, profile: Profile, observation: Observation
     ) -> Resolved | str:
         state = self.state()
-        if observation.fingerprint(profile.digest) not in state.requests:
+        saved = state.requests.get(observation.fingerprint(profile.digest))
+        if saved is None:
             match = resolve(state, profile, observation)
             if match.decision == "review" and self._waiting(match, observation):
                 return REVIEW
@@ -145,12 +146,24 @@ class Resolver:
             observation,
             actor=ACTOR,
             evidence=claimant.capture.record_id,
+            reconsider=saved is not None
+            and _decided(saved.payload)
+            and not self._holds(claimant, saved),
         )
         if receipt.match.decision == "review":
             return REVIEW
+        if receipt.match.decision == "left_out":
+            return f"object_{receipt.match.trace.route}"
         kn_id = self.owner(claimant.record)
         assert kn_id is not None
         return Resolved(kn_id, claimant.class_id, claimant.record, observation)
+
+    def _holds(self, claimant: Claimant, saved: Event) -> bool:
+        """Whether a recorded match still gives the record its object, or still leaves it out.
+
+        An import can stop after the match, and its object be retired before the import resumes.
+        """
+        return is_left_out(saved) or self.owner(claimant.record) is not None
 
     def _waiting(self, match: Match, observation: Observation) -> bool:
         """The latest review of this record already shows these candidates for these attributes."""

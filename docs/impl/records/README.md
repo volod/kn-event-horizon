@@ -120,5 +120,7 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0178 | `exchange-free-coverage` | [Exchange-free coverage](0178-data-interchange-exchange-free-coverage.md) |
 | 0179 | `instance-exchange-removal` | [Instance exchange removal](0179-data-interchange-instance-exchange-removal.md) |
 | 0180 | `identity-change-effects` | [Identity change effects](0180-object-identity-identity-change-effects.md) |
+| 0181 | `retired-record-loads` | [Retired record loads](0181-ingestion-engine-retired-record-loads.md) |
+| 0182 | Direct request | [Object classes and classifications](0182-adhoc-object-classes-and-classifications.md) |
 
-Next unused sequence is `0181`.
+Next unused sequence is `0183`.
