@@ -10,14 +10,16 @@ from kn.identity.journal import Journal
 from kn.identity.matching.ingest import Receipt, submit
 from kn.identity.matching.observe import Key, Observation, Reading
 from kn.identity.model import Identifier, SourceKey
+from kn.identity.profiles import load_profiles
 from kn.interchange import importer
 from kn.interchange.errors import InterchangeError
-from kn.interchange.import_identity import load_profiles
 from kn.interchange.import_model import IDENTITY_AT, NO_ISSUERS, VALIDITY_CODE
-from kn.interchange.import_read import open_package, seal_package
+from kn.interchange.import_read import open_package
+from kn.quality.project_root import discover_project_root
 from tests.identity.test_matching import calibrated
+from tests.integration.stated_source import instance_paths as _package_paths
 from tests.integration.test_foreign_references import CONTRACT, HOST, _made
-from tests.integration.test_interchange_import import _LEI, _OTHER, _journal, _package_paths
+from tests.integration.test_interchange_import import _LEI, _OTHER, _journal
 from tests.integration.test_own_packages import _export, _load
 from tests.integration.test_package_merges import _objects
 from tests.integration.test_package_subjects import (
@@ -29,6 +31,7 @@ from tests.integration.test_package_subjects import (
     _stays,
 )
 from tests.interchange.builders import FETCHED, ORG, OTHER_PART, PART
+from tests.interchange.sealing import seal_package
 from tests.interchange.supply_package import PRODUCER
 from tests.sample_keys import archive_id
 
@@ -48,8 +51,10 @@ def receiver(
 @pytest.fixture
 def matching(monkeypatch: pytest.MonkeyPatch) -> None:
     """Profiles that link a scored match, which the shipped ones leave to a review."""
-    profiles = {name: calibrated(item) for name, item in load_profiles().items()}
-    monkeypatch.setattr(importer, "load_profiles", lambda: profiles)
+    profiles = {
+        name: calibrated(item) for name, item in load_profiles(discover_project_root()).items()
+    }
+    monkeypatch.setattr(importer, "load_profiles", lambda _: profiles)
 
 
 def _packages() -> dict[str, tuple[dict[str, Any], ...]]:
@@ -82,7 +87,7 @@ def _record(receiver: Receiver, class_id: str, *keys: Key, **values: str) -> Rec
         ),
         authoritative=keys,
     )
-    profile = importer.load_profiles()[class_id]
+    profile = importer.load_profiles(discover_project_root())[class_id]
     return submit(
         connection,
         Journal(data),

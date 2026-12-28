@@ -6,27 +6,26 @@ from typing import Any
 
 from kn.engine.mapping.model import MappedRecord, ObjectRef
 from kn.evidence.values import ObjectValue
+from kn.identity.issuers import IdentifierKey
 from kn.identity.matching.observe import Observation
 from kn.identity.model import SourceKey
 from kn.identity.profiles import Profile
 from kn.identity.state import State
 from kn.identity.tracking.changes import delivery_position
 from kn.identity.tracking.delivery import Delivery
+from kn.interchange.field_values import fetched_at, field_statement
 from kn.interchange.import_identity import (
-    field_record,
     identity_observation,
     object_fields,
-    object_source,
-    owner_id,
-    record_source,
     require_profile,
     waiting_record,
 )
 from kn.interchange.import_known import Known
-from kn.interchange.import_model import NO_ISSUERS, PACKAGE_CODE, IdentifierKey, OpenedPackage
+from kn.interchange.import_model import NO_ISSUERS, PACKAGE_CODE, OpenedPackage
 from kn.interchange.import_order import load_order
-from kn.interchange.import_values import applied_rights, fetched_at, field_statement, field_version
+from kn.interchange.import_values import applied_rights, field_version
 from kn.interchange.model import ClassSpec, FieldSpec, InterchangeContract
+from kn.interchange.package_records import field_record, object_source, owner_id, record_source
 
 type Groups = tuple[tuple[Profile, tuple[MappedRecord, ...]], ...]
 

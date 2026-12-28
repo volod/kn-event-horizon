@@ -280,8 +280,15 @@ uv run pytest tests/interchange/test_package_export.py \
   tests/interchange/test_relation_grouping.py \
   tests/interchange/test_package_rights.py \
   tests/interchange/test_package_cli.py
-uv run pytest tests/integration/test_interchange_observation_export.py
+uv run pytest tests/integration/test_stated_export.py \
+  tests/integration/test_stated_observations.py tests/integration/test_stated_intervals.py \
+  tests/integration/test_stated_corrections.py
 ```
+
+The integration tests load their records through an ordinary source
+(`tests/integration/stated_source.py`), not through a package. They cover each observation and
+relation with its provenance, emptied readings and their conditions, a withdrawn value, validity
+intervals and a decision that a late correction leaves in place, each also after a rebuild.
 
 The shared [book-rights fixture](book-sources.md#export-exclusion) passes in
 `tests/interchange/test_package_rights.py`.
@@ -289,12 +296,15 @@ The shared [book-rights fixture](book-sources.md#export-exclusion) passes in
 ## Package frame
 
 `kn.interchange.package_files` reads a package for both validation and import, for every contract
-version. It uses the hardened ZIP reader of prefetched packages
-(`kn.engine.packages.files.zip_members`) with `MAX_PACKAGE_FILES` 256 members and
-`MAX_UNPACKED_BYTES` 1 GiB declared unpacked size, and reads no more than each declared size.
-Links, traversal, duplicate names, encrypted members and compression other than stored or
-deflated are refused. A corrupt member is `refuse an incomplete package`, and too many or too
-large members are `refuse an oversized package`.
+version. The other rules that both use stand outside the import too: the source record of a package
+record (`package_records`), the claim value of a field (`field_values`) and the refusal of tied
+statements (`package_ties`). `tests/interchange/test_import_boundary.py` allows only the import, its
+command and its replay to use `importer` and `import_*`, and lists the tests that end with them. It
+uses the hardened ZIP reader of prefetched packages (`kn.engine.packages.files.zip_members`) with
+`MAX_PACKAGE_FILES` 256 members and `MAX_UNPACKED_BYTES` 1 GiB declared unpacked size, and reads no
+more than each declared size. Links, traversal, duplicate names, encrypted members and compression
+other than stored or deflated are refused. A corrupt member is `refuse an incomplete package`, and
+too many or too large members are `refuse an oversized package`.
 
 The manifest and the loss report are required. The loss report must match `loss_report_sha256`. The
 member set must equal the manifest, the loss report and the listed files, with rule `manifest` and
@@ -515,11 +525,11 @@ parent is the object's source record. Each field therefore orders by its own fet
 imported before its full package leaves every other field of the full package current. Within one
 package, deliveries load by fetch time. Of one time an empty statement loads first, then a missing
 reason, then a value, so the strongest is current. Equal ones follow their content and the order of
-the package, never a claim key or a fetch ID (`kn.interchange.import_order`). An omitted field is
-not a delivery. An object field that is empty on first sight is an omission: it is not delivered and
-creates no claim, so it cannot make an earlier package's value of that field history. A later delta
-that empties a stated field records `source_empty`. Any other missing reason is stored on the claim and
-is not selected as a canonical fact. The locator is
+the package, never a claim key or a fetch ID (`kn.interchange.import_order` and `package_ties`). An
+omitted field is not a delivery. An object field that is empty on first sight is an omission: it is
+not delivered and creates no claim, so it cannot make an earlier package's value of that field
+history. A later delta that empties a stated field records `source_empty`. Any other missing reason
+is stored on the claim and is not selected as a canonical fact. The locator is
 `claim:<producer_instance_id>/<claim_key>/<record_version>/<licence>`. Export states that reference
 again and never replaces it with a local key; a claim that KN made itself names the exporting
 instance. The licence on the claim is the evidence rights.
@@ -624,7 +634,7 @@ package whose identity needs review fails with rule `identity` and a hint that s
 
 ```bash
 source scripts/shared/common.sh && kn_load_env
-uv run pytest tests/interchange/test_package_import.py tests/interchange/test_emptied_conditions.py \
+uv run pytest tests/interchange/test_package_import.py tests/interchange/test_import_*.py \
   tests/interchange/test_foreign_references.py tests/engine/test_object_references.py \
   tests/engine/test_identity_names.py tests/interchange/test_disconnected_import.py \
   tests/review/test_identity_effects.py
@@ -636,6 +646,7 @@ uv run pytest tests/integration/test_interchange_import.py \
   tests/integration/test_refused_load.py \
   tests/integration/test_package_subjects.py \
   tests/integration/test_own_packages.py \
+  tests/integration/test_interchange_observation_export.py \
   tests/integration/test_interchange_reorder.py
 ```
 

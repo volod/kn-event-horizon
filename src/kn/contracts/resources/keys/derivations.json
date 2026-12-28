@@ -350,11 +350,6 @@
       "role": "version_digest"
     }
   ],
-  "kn.interchange.import_identity:record_source": [
-    {
-      "role": "version_digest"
-    }
-  ],
   "kn.interchange.import_model:<module>": [
     {
       "role": "integrity_digest"
@@ -371,14 +366,6 @@
     {
       "role": "integrity_digest"
     },
-    {
-      "role": "integrity_digest"
-    },
-    {
-      "role": "integrity_digest"
-    }
-  ],
-  "kn.interchange.import_read:_seal_manifest": [
     {
       "role": "integrity_digest"
     },
@@ -511,6 +498,11 @@
   "kn.interchange.package_files:read_frame": [
     {
       "role": "integrity_digest"
+    }
+  ],
+  "kn.interchange.package_records:record_source": [
+    {
+      "role": "version_digest"
     }
   ],
   "kn.interchange.sync.calls:_observed": [

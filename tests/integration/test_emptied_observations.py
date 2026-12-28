@@ -13,46 +13,36 @@ from kn.archive import Archive
 from kn.contracts.model import canonical
 from kn.db.rebuild import rebuild
 from kn.engine import loader
-from kn.engine.claim_withdrawals import preserve
 from kn.evidence.ranking import Audience
 from kn.evidence.read import claims
-from kn.evidence.records import Time
 from kn.evidence.store import evidence_tables
-from kn.evidence.values import TextValue
-from kn.identity.journal import Journal
-from kn.identity.model import SourceKey
-from kn.identity.tracking.delivery import Delivery, SetItem, SetStatement, Statement
-from kn.identity.tracking.writer import track
 from kn.interchange import importer
 from kn.interchange.errors import InterchangeError
-from kn.interchange.export.observations import WITHDRAWN_CONDITIONS
 from kn.interchange.export.package import build_package
 from kn.interchange.export.query import read_snapshot
-from kn.interchange.import_identity import object_source
+from kn.interchange.field_values import fetched_at
 from kn.interchange.import_known import at_import
 from kn.interchange.import_model import PACKAGE_CODE
-from kn.interchange.import_read import open_package, seal_package
-from kn.interchange.import_values import fetched_at
+from kn.interchange.import_read import open_package
 from kn.interchange.importer import import_package
 from kn.interchange.load import load
 from kn.quality.project_root import discover_project_root
-from tests.integration.test_interchange_import import _package_paths, _settle
-from tests.integration.test_interchange_observation_export import (
-    _observation,
-    _offer,
-    _organization,
-    _part,
-    _stated,
-)
-from tests.integration.test_package_corrections import _interrupted, _rebuilds_give, _rows
+from tests.integration.stated_records import observation as _observation
+from tests.integration.stated_records import offer as _offer
+from tests.integration.stated_records import organization as _organization
+from tests.integration.stated_records import part as _part
+from tests.integration.stated_records import stated as _stated
+from tests.integration.stated_source import evidence_rows as _rows
+from tests.integration.stated_source import instance_paths as _package_paths
+from tests.integration.stated_source import settle as _settle
+from tests.integration.test_package_corrections import _interrupted, _rebuilds_give
 from tests.interchange.builders import OFFER, PART
+from tests.interchange.sealing import seal_package
 from tests.interchange.supply_package import PRODUCER
-from tests.sample_keys import archive_id
 
 CONTRACT = load(discover_project_root())
 FIRST, SECOND, THIRD = "2026-02-01T00:00:00Z", "2026-03-01T00:00:00Z", "2026-04-01T00:00:00Z"
 A, B = {"warehouse": "a"}, {"warehouse": "b"}
-VOLTAGE = {"parameter": "voltage"}
 ONE, HUNDRED = {"break_qty": 1}, {"break_qty": 100}
 FULL = {
     ("stock.quantity", canonical(A)): 40,
@@ -396,135 +386,6 @@ def test_an_empty_statement_about_an_unknown_subject_is_refused(instance: Fixtur
     _import(instance, paths["full"])
     _import(instance, alone)
     assert _readings(connection) == EMPTIED
-
-
-def test_an_emptied_claim_without_conditions_keeps_those_of_its_value(instance: Fixture) -> None:
-    """A package of the earlier form names no conditions on its emptied field."""
-    connection, data, folder = instance
-    kind = _stated("stock.kind", "on_hand", conditions=A)
-    first = _reading("stock.quantity", 40, A, FIRST)
-    first["fields"].append(kind)
-    second = _reading("stock.quantity", None, A, SECOND)
-    del second["fields"][0]["conditions"]
-    second["fields"].append(kind)
-    general = _reading("stock.quantity", 3, {}, FIRST)
-    _import(instance, _sealed(folder, "first", [*_objects(), first, general], FIRST))
-    _import(instance, _sealed(folder, "second", [*_objects(), second], SECOND))
-    expected = {
-        ("stock.kind", canonical(A)): "on_hand",
-        ("stock.quantity", canonical(A)): "source_empty",
-        ("stock.quantity", "{}"): 3,
-    }
-    assert _readings(connection) == expected
-    # The same claim in the present form is a new version, and changes no reading.
-    third = _reading("stock.quantity", None, A, SECOND)
-    third["fields"].append(kind)
-    _import(instance, _sealed(folder, "third", [*_objects(), third], THIRD))
-    assert _readings(connection) == expected
-    _rebuilds_give(connection, data, _rows(connection))
-
-
-def test_an_emptied_claim_whose_value_was_withdrawn_is_a_reported_loss(instance: Fixture) -> None:
-    """Nothing tells which reading it empties, and the one without conditions has a value."""
-    connection, data, folder = instance
-    kind = _stated("stock.kind", "on_hand", conditions=A)
-    general = _reading("stock.quantity", 3, {}, FIRST)
-    second = _reading("stock.quantity", None, A, SECOND)
-    del second["fields"][0]["conditions"]
-    second["fields"].append(kind)
-    _import(instance, _sealed(folder, "general", [*_objects(), general], FIRST))
-    value = _sealed(folder, "value", [_reading("stock.quantity", 40, A, FIRST)], FIRST)
-    withdrawn = import_package(value, data, connection=connection, producer=PRODUCER)
-    _import(instance, _sealed(folder, "second", [second], SECOND))
-    archive = Archive.configured()
-    metadata = archive.metadata(str(withdrawn["path"]))
-    preserve(connection, archive, ((metadata.record_id, metadata.fetch_id),))
-    archive.withdraw(metadata.record_id, "rights", fetched_at(THIRD))
-    _settle(connection)
-    rebuild(connection, data_dir=data)
-    assert _readings(connection) == {
-        ("stock.kind", canonical(A)): "on_hand",
-        ("stock.quantity", "{}"): 3,
-    }
-    omitted = read_snapshot(connection, "internal").omissions
-    assert [(item.reason, item.field_id) for item in omitted] == [
-        (WITHDRAWN_CONDITIONS, "stock.quantity")
-    ]
-
-
-def test_a_set_that_lost_its_last_member_is_emptied_under_its_conditions(
-    instance: Fixture,
-) -> None:
-    """The InvenTree import states a parameter as a set under the name of its template."""
-    connection, data, folder = instance
-    _import(instance, _sealed(folder, "objects", _objects(), FIRST))
-    voltage = canonical(VOLTAGE)
-    for at, values, expected in (
-        (FIRST, ("3.3", "5"), None),
-        (SECOND, ("3.3",), "3.3"),
-        (THIRD, (), "source_empty"),
-    ):
-        _track_parameter(connection, data, at, values)
-        if expected is not None:
-            assert _readings(connection) == {("parameter.raw_value", voltage): expected}
-
-
-def test_an_emptied_claim_keeps_the_conditions_through_an_earlier_empty_one(
-    instance: Fixture,
-) -> None:
-    connection, data, folder = instance
-    _import(instance, _sealed(folder, "objects", _objects(), FIRST))
-    text = TextValue(text="3.3", language="und")
-    for at, value, conditions in ((FIRST, text, VOLTAGE), (SECOND, None, {}), (THIRD, None, {})):
-        # The event tells the two empty statements apart, so the second one is a claim too.
-        event = Time(at=fetched_at(at), precision="day")
-        _track(
-            connection,
-            data,
-            at,
-            statements=(
-                Statement(
-                    field_id="parameter.native_name",
-                    value=value,
-                    conditions=conditions,
-                    event=event,
-                    locator="/name",
-                ),
-            ),
-        )
-    assert len(claims(connection, evidence_tables())) == len(_objects()) + 3
-    assert _readings(connection) == {("parameter.native_name", canonical(VOLTAGE)): "source_empty"}
-
-
-def _track_parameter(connection: Connection, data: Path, at: str, values: tuple[str, ...]) -> None:
-    members = tuple(
-        SetItem(value=TextValue(text=value, language="und"), conditions=VOLTAGE, locator="/data")
-        for value in values
-    )
-    stated = SetStatement(field_id="parameter.raw_value", locator="/data", items=members)
-    _track(connection, data, at, sets=(stated,))
-
-
-def _track(connection: Connection, data: Path, at: str, **stated: Any) -> None:
-    """One delivery of a parameter of the part, as another source than a package states it."""
-    parent = object_source(PRODUCER, PART)
-    delivery = Delivery(
-        record=SourceKey(source=parent.source, key="fixture-parameter"),
-        parent=parent,
-        ordering="fetch",
-        fetch_id=archive_id(f"fetch-{at}"),
-        archive_record_id=archive_id(f"record-{at}"),
-        fetched_at=fetched_at(at),
-        origin_uri="https://example.invalid/parameter/1",
-        locator_kind="json_pointer",
-        rights="permitted",
-        code_digest="0" * 64,
-        contract_digest="0" * 64,
-        assertion_type="declared",
-        evidence_class="primary",
-        **stated,
-    )
-    track(connection, Journal(data), delivery, actor="fixture", clock=lambda: fetched_at(at))
 
 
 def test_one_package_brings_a_value_and_its_later_empty_statement(

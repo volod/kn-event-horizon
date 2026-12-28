@@ -5,13 +5,12 @@ the first import, also when other sources registered the same value since then.
 """
 
 from collections import defaultdict
-from collections.abc import Iterable, Iterator, Mapping
+from collections.abc import Iterable, Iterator
 from typing import Any
 
-from kn.identity.issuers import PUBLIC_ISSUERS
+from kn.identity.issuers import PUBLIC_ISSUERS, IdentifierKey
 from kn.identity.model import Identifier
 from kn.identity.state import State
-from kn.interchange.import_model import IdentifierKey
 
 
 def identifier_issuers(
@@ -69,20 +68,3 @@ def later_objects(state: State, kn_id: str) -> set[str]:
         found |= following
         pending.extend(following)
     return found
-
-
-def shared_private_values(
-    identifiers: Iterable[Mapping[str, Any]],
-) -> frozenset[IdentifierKey]:
-    """The private values that different objects hold here, each one from an issuer of its own.
-
-    An export cannot name the issuers, so its reader would take the value for one identifier.
-    """
-    owners: dict[IdentifierKey, set[str]] = defaultdict(set)
-    issuers: dict[IdentifierKey, set[str]] = defaultdict(set)
-    for row in identifiers:
-        if row["namespace"] not in PUBLIC_ISSUERS:
-            key = str(row["namespace"]), str(row["value"])
-            owners[key].add(str(row["kn_id"]))
-            issuers[key].add(str(row["issuer"]))
-    return frozenset(key for key in owners if len(owners[key]) > 1 and len(issuers[key]) > 1)

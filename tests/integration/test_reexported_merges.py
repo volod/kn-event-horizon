@@ -14,10 +14,11 @@ from kn.interchange.export.package import build_package
 from kn.interchange.export.query import read_snapshot
 from kn.interchange.import_read import open_package
 from kn.interchange.importer import import_package
+from tests.integration.stated_source import evidence_rows as _rows
+from tests.integration.stated_source import instance_paths as _package_paths
 from tests.integration.test_foreign_references import CONTRACT, HOST, LATER
 from tests.integration.test_identity_lifecycle import _submit
-from tests.integration.test_interchange_import import _OTHER, _package_paths
-from tests.integration.test_package_corrections import _rows
+from tests.integration.test_interchange_import import _OTHER
 from tests.integration.test_package_merges import _objects
 from tests.integration.test_package_subjects import (
     _THIRD,

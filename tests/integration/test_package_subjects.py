@@ -14,29 +14,24 @@ from kn.identity.lifecycle_reviews import Reclassification
 from kn.identity.model import Assignment, Link, Retire, SourceKey, Split
 from kn.interchange import importer
 from kn.interchange.errors import InterchangeError
-from kn.interchange.import_identity import object_source
 from kn.interchange.import_model import VALIDITY_CODE
-from kn.interchange.import_read import open_package, seal_package
+from kn.interchange.import_read import open_package
 from kn.interchange.importer import import_package
+from kn.interchange.package_records import object_source
+from tests.integration.stated_records import offer as _offer
+from tests.integration.stated_records import parameter as _parameter
+from tests.integration.stated_records import part as _part
+from tests.integration.stated_records import price as _price
+from tests.integration.stated_records import stock as _stock
+from tests.integration.stated_records import substitute as _substitute
+from tests.integration.stated_source import evidence_rows as _rows
+from tests.integration.stated_source import instance_paths as _package_paths
+from tests.integration.stated_source import settle as _settle
 from tests.integration.test_foreign_references import CONTRACT, HOST, LATER
 from tests.integration.test_identity_lifecycle import _submit
-from tests.integration.test_interchange_import import (
-    _OTHER,
-    _journal,
-    _organization,
-    _package_paths,
-    _settle,
-)
-from tests.integration.test_interchange_observation_export import (
-    _offer,
-    _parameter,
-    _part,
-    _price,
-    _stock,
-    _substitute,
-)
-from tests.integration.test_package_corrections import _rows
+from tests.integration.test_interchange_import import _OTHER, _journal, _organization
 from tests.interchange.builders import FETCHED, OFFER, ORG, OTHER_PART, PART, emptied
+from tests.interchange.sealing import seal_package
 from tests.interchange.supply_package import PRODUCER
 
 _THIRD = "kn:019b76da-a800-7000-8000-0000000000b7"

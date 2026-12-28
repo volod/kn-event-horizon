@@ -12,17 +12,18 @@ from kn.engine.outcomes import RunFailure
 from kn.engine.profile import deployed_contracts
 from kn.engine.references import MissingRecordedObject, UnknownObject
 from kn.identity import store
+from kn.identity.issuers import IdentifierKey
 from kn.identity.journal import Journal, JournalDraft
 from kn.identity.profiles import Profile
 from kn.identity.state import State
 from kn.identity.tracking.changes import UnlinkedRecord
 from kn.interchange.errors import InterchangeError, problem
+from kn.interchange.field_values import fetched_at
 from kn.interchange.import_identity import link_records, mint_same
 from kn.interchange.import_load import Groups, Planned
 from kn.interchange.import_merges import finish_lifecycle
-from kn.interchange.import_model import IdentifierKey, OpenedPackage
+from kn.interchange.import_model import OpenedPackage
 from kn.interchange.import_references import unknown_object
-from kn.interchange.import_values import fetched_at
 from kn.interchange.import_waiting import due
 from kn.interchange.model import InterchangeContract
 

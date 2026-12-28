@@ -4,9 +4,9 @@ from collections.abc import Mapping
 from datetime import datetime
 from typing import Any
 
-from kn.contracts.model import canonical
 from kn.engine.references import stated_object
 from kn.identity.events import event
+from kn.identity.issuers import IdentifierKey
 from kn.identity.journal import JournalDraft
 from kn.identity.matching.observe import Key, Observation, Reading
 from kn.identity.matching.registry import anchor
@@ -14,23 +14,12 @@ from kn.identity.model import Link, Merge, Mint, Retire, SourceKey
 from kn.identity.profiles import Profile
 from kn.identity.state import State
 from kn.interchange.errors import InterchangeError, problem
-from kn.interchange.import_model import ACTOR, IDENTITY_AT, PACKAGE_SOURCE_ID, IdentifierKey
+from kn.interchange.import_model import ACTOR, IDENTITY_AT
 from kn.interchange.model import InterchangeContract
-from kn.keys.registry import derive
-from kn.quality.project_root import discover_project_root
+from kn.interchange.package_records import object_source, owner_id
 from kn.review.model import digest
 
 UNKNOWN_OBJECT = "name an object of this package or of an earlier import"
-
-
-def load_profiles() -> dict[str, Profile]:
-    """Match profiles keyed by entity class."""
-    root = discover_project_root() / "contracts" / "core" / "identity" / "match-profiles"
-    found: dict[str, Profile] = {}
-    for path in sorted(root.glob("*.json")):
-        profile = Profile.model_validate_json(path.read_text(encoding="utf-8"))
-        found[profile.entity_class] = profile
-    return found
 
 
 def require_profile(profiles: dict[str, Profile], class_id: str) -> Profile:
@@ -40,30 +29,6 @@ def require_profile(profiles: dict[str, Profile], class_id: str) -> Profile:
             [problem(("class",), "reference", "use a class with an identity profile")]
         )
     return found
-
-
-def object_source(producer: str, kn_id: str) -> SourceKey:
-    return SourceKey(source=PACKAGE_SOURCE_ID, key=f"{producer}:{kn_id}")
-
-
-def field_record(source: SourceKey, field_id: str) -> SourceKey:
-    """One tracked record per field, owned through the object's source record.
-
-    Each field carries its own fetch time. Tracking fields as versions of one record would make
-    every earlier field history once a later delta arrived, whatever order packages came in.
-    """
-    return SourceKey(source=source.source, key=f"{source.key}#{field_id}")
-
-
-def stating_record(record: SourceKey, field_id: str) -> SourceKey:
-    """The source record that stated a field: the inverse of `field_record`.
-
-    Only a package keeps a tracked record per field. A record of another source is its own.
-    """
-    suffix = f"#{field_id}"
-    if record.source != PACKAGE_SOURCE_ID or not record.key.endswith(suffix):
-        return record
-    return SourceKey(source=record.source, key=record.key.removesuffix(suffix))
 
 
 _WAITING = "#waiting"
@@ -80,53 +45,6 @@ def waiting_record(record: SourceKey) -> SourceKey:
 def awaited_record(record: SourceKey) -> SourceKey:
     """The field's own record: the inverse of `waiting_record`, or the record itself."""
     return SourceKey(source=record.source, key=record.key.removesuffix(_WAITING))
-
-
-def record_source(producer: str, record: dict[str, Any]) -> SourceKey:
-    """One source key per object, or per observation of one subject and condition set.
-
-    Condition sets are part of the key, so two price breaks of one offer are two records. A
-    later fetch of the same set is a new version of that record. An observation with no
-    conditions keeps the key of its class, owner and target.
-    """
-    if "lifecycle" in record and isinstance(record.get("kn_id"), str):
-        return object_source(producer, str(record["kn_id"]))
-    conditions = _condition_sets(record)
-    fields = {
-        "producer": producer,
-        "record_class": record.get("class"),
-        "owner": owner_id(record),
-        "target": record.get("target_kn_id"),
-        "conditions_sha256": digest(conditions) if conditions else None,
-    }
-    return SourceKey(source=PACKAGE_SOURCE_ID, key=derive("pkgrecord", fields).text)
-
-
-def _condition_sets(record: dict[str, Any]) -> list[dict[str, Any]]:
-    found: list[dict[str, Any]] = []
-    seen: set[str] = set()
-    for field in record.get("fields", []):
-        if not isinstance(field, dict):
-            continue
-        raw = field.get("conditions")
-        if not isinstance(raw, dict) or not raw:
-            continue
-        text = canonical(raw)
-        if text in seen:
-            continue
-        seen.add(text)
-        found.append(dict(raw))
-    return found
-
-
-def owner_id(record: dict[str, Any]) -> str:
-    """The package KN ID that owns the record's claims."""
-    if "lifecycle" in record and isinstance(record.get("kn_id"), str):
-        return str(record["kn_id"])
-    for key in ("subject_kn_id", "source_kn_id"):
-        if isinstance(record.get(key), str):
-            return str(record[key])
-    raise InterchangeError([problem(("kn_id",), "reference", "name the record")])
 
 
 def local_owner(state: State, producer: str, kn_id: str) -> str | None:

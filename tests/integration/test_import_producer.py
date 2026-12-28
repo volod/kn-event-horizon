@@ -14,11 +14,13 @@ from kn.identity.journal import Journal
 from kn.interchange import importer
 from kn.interchange.import_model import MERGES_CODE, VALIDITY_CODE
 from kn.interchange.import_producer import own_import
-from kn.interchange.import_read import open_package, seal_package
+from kn.interchange.import_read import open_package
+from tests.integration.stated_records import offer as _offer
+from tests.integration.stated_records import stock as _stock
+from tests.integration.stated_source import evidence_rows as _rows
+from tests.integration.stated_source import instance_paths as _package_paths
 from tests.integration.test_foreign_references import CONTRACT, HOST, LATER, _made
-from tests.integration.test_interchange_import import _organization, _package_paths
-from tests.integration.test_interchange_observation_export import _offer, _stock
-from tests.integration.test_package_corrections import _rows
+from tests.integration.test_interchange_import import _organization
 from tests.integration.test_package_subjects import (
     Receiver,
     _listed,
@@ -28,6 +30,7 @@ from tests.integration.test_package_subjects import (
     _supplier,
 )
 from tests.interchange.builders import FETCHED, OFFER, ORG, PART
+from tests.interchange.sealing import seal_package
 from tests.interchange.supply_package import PRODUCER
 
 # After every fetch time of the supply fixtures.

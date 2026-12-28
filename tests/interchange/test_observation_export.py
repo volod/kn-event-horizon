@@ -9,8 +9,8 @@ from kn.identity.model import SourceKey
 from kn.interchange.export.model import ObservationSnapshot, Reading, RelationSnapshot, Snapshot
 from kn.interchange.export.observations import SERIES_CONDITION, Statement, collect_observations
 from kn.interchange.export.package import build_package
-from kn.interchange.import_identity import record_source
 from kn.interchange.load import load
+from kn.interchange.package_records import record_source
 from kn.keys.registry import derive
 from kn.quality.project_root import discover_project_root
 from tests.interchange.builders import OFFER, OTHER_PART, PART

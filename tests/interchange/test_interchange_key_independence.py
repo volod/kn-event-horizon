@@ -1,4 +1,4 @@
-"""Exports, plans and first loads give the same values whatever the keys are."""
+"""Exports and plans give the same values whatever the keys are."""
 
 import io
 import json
@@ -11,7 +11,7 @@ from zipfile import ZipFile
 import pytest
 
 from kn.evidence.ranking import Audience
-from kn.evidence.values import DateValue, Missing, NumberValue
+from kn.evidence.values import Missing
 from kn.i18n import Translator
 from kn.i18n.inventree_output import inventree_result
 from kn.identity.events import event
@@ -25,19 +25,17 @@ from kn.interchange.export.package import build_package, verify_bytes
 from kn.interchange.export.query import _fact, assemble
 from kn.interchange.export.select import UNKNOWN_FIELD, select
 from kn.interchange.export.ties import CONDITION_SETS, DISPUTED, latest
-from kn.interchange.import_identity import load_profiles
-from kn.interchange.import_load import plan_import
-from kn.interchange.import_order import refuse_ties
-from kn.interchange.import_read import open_package, seal_package
 from kn.interchange.inventree.export.store import load_plan, save_plan
 from kn.interchange.load import load
 from kn.interchange.model import CONTRACT_VERSION
+from kn.interchange.package_ties import refuse_ties
 from kn.quality.project_root import discover_project_root
 from kn.review import model
 from tests.interchange.builders import OFFER, ORG, OTHER_PART, PART, SUCCESSOR
 from tests.interchange.inventree.test_write_export import _binding, _plan
+from tests.interchange.sealing import read_records, seal_package
 from tests.key_schemes import SCHEMES, keys_from
-from tests.sample_keys import archive_id, sample_key
+from tests.sample_keys import sample_key
 
 EARLY = "2026-01-15T00:00:00Z"
 LATE = "2026-06-01T00:00:00Z"
@@ -375,9 +373,7 @@ def _exported(snapshot: Snapshot, watermark: str | None = None) -> tuple[list[st
     payload = build_package(
         snapshot, CONTRACT, Audience(), producer_instance_id="fixture", watermark=watermark
     )
-    fields = [
-        field for record in open_package(payload, CONTRACT).records for field in record["fields"]
-    ]
+    fields = [field for record in read_records(payload, CONTRACT) for field in record["fields"]]
     with ZipFile(io.BytesIO(payload)) as archive:
         losses = json.loads(archive.read("loss-report.json"))["items"]
     return (
@@ -495,62 +491,6 @@ def _stock(
     }
 
 
-def _loaded(records: list[dict[str, Any]]) -> list[tuple[object, str]]:
-    """What a first load states and cites, in the order in which it journals the versions."""
-    payload = seal_package(records, CONTRACT, producer="other", as_of=AS_OF)
-    planned = plan_import(
-        open_package(payload, CONTRACT),
-        CONTRACT,
-        load_profiles(),
-        package_producer="other",
-        same_producer=False,
-        record_id=archive_id("record"),
-        fetch_id=archive_id("fetch"),
-        inactive=frozenset(),
-        known=lambda *_: True,
-        waits=lambda *_: False,
-    )
-    return [
-        (_shown(row.delivery.statements[0].value), row.delivery.origin_uri[-1])
-        for _, group in planned.others
-        for row in group
-    ]
-
-
-def _shown(value: Any) -> object:
-    if isinstance(value, NumberValue):
-        return int(value.number)
-    if isinstance(value, DateValue):
-        return str(value.date)
-    return value.reason if isinstance(value, Missing) else value
-
-
-@pytest.mark.parametrize("scheme", SCHEMES)
-def test_a_first_load_orders_fetches_of_one_time_by_what_they_state(scheme: str) -> None:
-    def values(*records: dict[str, Any]) -> list[object]:
-        return [value for value, _ in _loaded(list(records))]
-
-    def expected(name: str, value: object) -> dict[str, Any]:
-        return _stock(name, value, field_id="stock.expected_on")
-
-    zero = "https://example.invalid/0"
-    with keys_from(scheme):
-        assert values(_stock("a", 40), _stock("b", None)) == [None, 40]
-        assert values(_stock("a", 40, LATE), _stock("b", 50), _stock("c", None)) == [None, 50, 40]
-        # The text of a date sorts before that of a missing reason, so only the strength decides.
-        assert values(
-            expected("a", "2026-02-01"), expected("b", NOT_FOUND), expected("c", None)
-        ) == [None, "not_found", "2026-02-01"]
-        # A value decides, so the missing reasons beside it need no order.
-        assert values(_stock("a", NOT_FOUND), _stock("b", NOT_APPLICABLE), _stock("c", 40)) == [
-            "not_applicable",
-            "not_found",
-            40,
-        ]
-        equal = [_stock("a", 40), _stock("b", 40, origin=zero)]
-        assert _loaded(equal) == [(40, "0"), (40, "1")]
-
-
 @pytest.mark.parametrize("scheme", SCHEMES)
 @pytest.mark.parametrize(
     ("first", "second"), [(40, 50), (NOT_FOUND, NOT_APPLICABLE)], ids=["values", "reasons"]
@@ -562,10 +502,9 @@ def test_two_statements_of_one_fetch_time_are_refused(
         payload = seal_package(
             [_stock("a", first), _stock("b", second)], CONTRACT, producer="other", as_of=AS_OF
         )
-    for check in (open_package, verify_bytes):
-        with pytest.raises(InterchangeError) as refused:
-            check(payload, CONTRACT)
-        assert refused.value.rule == "conflict"
+    with pytest.raises(InterchangeError) as refused:
+        verify_bytes(payload, CONTRACT)
+    assert refused.value.rule == "conflict"
 
 
 def test_one_value_under_two_condition_sets_of_one_record_is_refused() -> None:

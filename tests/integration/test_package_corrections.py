@@ -13,22 +13,16 @@ from kn.evidence.read import claims
 from kn.evidence.store import evidence_tables
 from kn.evidence.values import TextValue
 from kn.identity.journal import Journal
-from kn.identity.tracking.claims import MissingPredecessor
-from kn.identity.tracking.writer import SqlClaims
 from kn.interchange import importer
-from kn.interchange.import_read import seal_package
 from kn.interchange.importer import import_package
 from kn.interchange.load import load
 from kn.quality.project_root import discover_project_root
-from tests.integration.test_interchange_import import (
-    _LEI,
-    _OTHER,
-    _organization,
-    _package_paths,
-    _sealed,
-    _settle,
-)
+from tests.integration.stated_source import evidence_rows as _rows
+from tests.integration.stated_source import instance_paths as _package_paths
+from tests.integration.stated_source import settle as _settle
+from tests.integration.test_interchange_import import _LEI, _OTHER, _organization, _sealed
 from tests.interchange.builders import FETCHED, ORG, emptied, stated
+from tests.interchange.sealing import seal_package
 from tests.interchange.supply_package import PRODUCER
 
 DATES = ("2026-03-01T00:00:00Z", "2026-03-02T00:00:00Z", "2026-03-03T00:00:00Z")
@@ -179,20 +173,6 @@ def _interrupted(*_: Any, **__: Any) -> Any:
     raise RuntimeError("interrupted")
 
 
-def test_an_import_without_the_previous_claim_is_refused(
-    seeded_connection: Connection, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    connection = seeded_connection
-    data = _package_paths(monkeypatch, tmp_path)
-    paths = [_package(tmp_path, number, ORG) for number in range(2)]
-    import_package(paths[0], data, connection=connection, producer=PRODUCER)
-    stored = _rows(connection)
-    monkeypatch.setattr(SqlClaims, "stored_claims", lambda *_: ())
-    with pytest.raises(MissingPredecessor), connection.begin_nested():
-        import_package(paths[1], data, connection=connection, producer=PRODUCER)
-    assert _rows(connection) == stored
-
-
 def _package(folder: Path, number: int, *kn_ids: str) -> Path:
     """Package `number` names organizations; every package describes one source capture."""
     path = folder / f"names-{number}.zip"
@@ -236,12 +216,3 @@ def _current_name(connection: Connection) -> str | None:
         if isinstance(item.value, TextValue)
     }
     return values.get(str(key))
-
-
-def _rows(connection: Connection) -> Rows:
-    result: Rows = {}
-    for name in ("claims", "canonical_facts", "selection_outcomes", "review_items"):
-        table = evidence_tables()[name]
-        query = sa.select(table).order_by(*table.primary_key.columns)
-        result[name] = [dict(row) for row in connection.execute(query).mappings()]
-    return result

@@ -11,7 +11,7 @@ from kn.identity.matching.observe import Key
 from kn.identity.matching.resolve import resolve
 from kn.identity.model import Identifier, Merge, SourceKey
 from kn.identity.state import State, replay
-from kn.interchange.import_issuers import identifier_issuers, shared_private_values
+from kn.interchange.export.identifiers import shared_private_values
 from tests.identity.test_matching import NOW, A, B, append, observation, profile, registry
 
 PUBLIC, PRIVATE = "lei", "vendor_account"
@@ -40,11 +40,6 @@ def _resolved(state: State, namespace: str, issuer: str) -> tuple[str, str | Non
     incoming = observation({}).model_copy(update={"authoritative": (key,)})
     match = resolve(state, profile(), incoming)
     return match.decision, match.selected
-
-
-def _record(kn_id: str, namespace: str) -> dict[str, object]:
-    key = {"authority": "authoritative", "namespace": namespace, "native_id": "42"}
-    return {"kn_id": kn_id, "identifiers": [key]}
 
 
 def test_each_issuer_of_a_private_value_has_its_own_object() -> None:
@@ -92,21 +87,6 @@ def test_calibration_pairs_follow_the_same_rule(namespace: str, groups: int) -> 
         for issuer in ("one", "two")
     )
     assert len(set(components(samples).values())) == groups
-
-
-def test_an_own_private_value_keeps_the_issuer_of_its_object_after_merges() -> None:
-    key = (PRIVATE, "42")
-    held = _held(A, PRIVATE, "one"), _held(B, PRIVATE, "two")
-
-    def issuer(state: State, kn_id: str, *, same: bool = True) -> str:
-        return identifier_issuers(state, [_record(kn_id, PRIVATE)], "host", same=same)[key]
-
-    for state in (_state(*held), _state(*held, Merge(kn_id=A, survivor=B))):
-        assert (issuer(state, A), issuer(state, B)) == ("one", "two")
-        assert issuer(state, A, same=False) == "host"
-    moved = _state(held[0], Merge(kn_id=A, survivor=B))
-    assert issuer(moved, B) == "one"
-    assert issuer(_state(held[0]), B) == "host"
 
 
 def test_only_a_private_value_of_two_issuers_and_objects_is_ambiguous() -> None:

@@ -9,8 +9,8 @@ from kn.identity.events import Event
 from kn.identity.model import Link, Mint
 from kn.identity.state import RecordKey, State, record_key
 from kn.interchange.errors import InterchangeError
-from kn.interchange.import_identity import object_source, owner_id
 from kn.interchange.import_model import ACTOR, FOREIGN_CODE, OWN_CODE, OpenedPackage
+from kn.interchange.package_records import object_source, owner_id
 
 
 def own_import(

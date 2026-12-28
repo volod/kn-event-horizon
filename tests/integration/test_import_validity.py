@@ -10,6 +10,8 @@ from kn.contracts.model import canonical
 from kn.interchange import importer
 from kn.interchange.import_model import PACKAGE_CODE, WAITING_CODE
 from kn.interchange.import_read import open_package
+from tests.integration.stated_source import evidence_rows as _rows
+from tests.integration.stated_source import instance_paths as _package_paths
 from tests.integration.test_emptied_observations import (
     CONTRACT,
     FIRST,
@@ -26,8 +28,7 @@ from tests.integration.test_emptied_observations import (
     _reading,
     _sealed,
 )
-from tests.integration.test_interchange_import import _package_paths
-from tests.integration.test_package_corrections import _rebuilds_give, _rows
+from tests.integration.test_package_corrections import _rebuilds_give
 from tests.interchange.builders import ORG
 from tests.interchange.test_package_export import _field
 

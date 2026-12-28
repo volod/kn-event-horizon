@@ -11,9 +11,8 @@ from datetime import datetime
 from typing import Any
 
 from kn.evidence.lineage import instant
+from kn.identity.issuers import PUBLIC_ISSUERS, IdentifierKey
 from kn.instants import utc
-from kn.interchange.import_issuers import shared_private_values
-from kn.interchange.import_model import IdentifierKey
 
 AUTHORITATIVE = "authoritative"
 # A value that proves no identity, because the contract cannot name its issuer.
@@ -97,6 +96,23 @@ def _proves(item: Mapping[str, Any], at: datetime) -> bool:
         and (start is None or utc(start) <= at)
         and (end is None or at < utc(end))
     )
+
+
+def shared_private_values(
+    identifiers: Iterable[Mapping[str, Any]],
+) -> frozenset[IdentifierKey]:
+    """The private values that different objects hold here, each one from an issuer of its own.
+
+    An export cannot name the issuers, so its reader would take the value for one identifier.
+    """
+    owners: dict[IdentifierKey, set[str]] = defaultdict(set)
+    issuers: dict[IdentifierKey, set[str]] = defaultdict(set)
+    for row in identifiers:
+        if row["namespace"] not in PUBLIC_ISSUERS:
+            key = str(row["namespace"]), str(row["value"])
+            owners[key].add(str(row["kn_id"]))
+            issuers[key].add(str(row["issuer"]))
+    return frozenset(key for key in owners if len(owners[key]) > 1 and len(issuers[key]) > 1)
 
 
 def _qualify(

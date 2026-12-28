@@ -11,7 +11,7 @@ from kn.identity.matching.ingest import record, review_event
 from kn.identity.matching.resolve import resolve
 from kn.identity.model import Link, Match, Mint, SourceKey
 from kn.identity.state import State
-from kn.interchange.import_model import PACKAGE_SOURCE_ID
+from kn.interchange.package_records import PACKAGE_SOURCE_ID
 from kn.review.identity import effects, validate_reference
 from kn.review.model import Request
 from kn.review.protocol import Reviewer, decide

@@ -16,12 +16,13 @@ from kn.interchange import importer
 from kn.interchange.errors import InterchangeError
 from kn.interchange.import_execution import PackageLoad, Preview, Writer
 from kn.interchange.import_model import OWN_CODE, VALIDITY_CODE
-from kn.interchange.import_read import open_package, seal_package
+from kn.interchange.import_read import open_package
+from tests.integration.stated_records import part as _part
+from tests.integration.stated_source import evidence_rows as _rows
+from tests.integration.stated_source import instance_paths as _package_paths
 from tests.integration.test_foreign_references import CONTRACT, HOST, LATER, _made
 from tests.integration.test_identity_lifecycle import _submit
-from tests.integration.test_interchange_import import _OTHER, _organization, _package_paths
-from tests.integration.test_interchange_observation_export import _part
-from tests.integration.test_package_corrections import _rows
+from tests.integration.test_interchange_import import _OTHER, _organization
 from tests.integration.test_package_subjects import (
     _THIRD,
     Receiver,
@@ -32,6 +33,7 @@ from tests.integration.test_package_subjects import (
     _rebuild,
 )
 from tests.interchange.builders import FETCHED, ORG, OTHER_PART, PART
+from tests.interchange.sealing import seal_package
 from tests.interchange.supply_package import PRODUCER
 
 REVIEW = "the package identity needs review"

@@ -132,16 +132,16 @@ catalog structure and deterministic seed rows, and exercises real loader DDL ref
 baseline it plants a dropped check, a renamed primary key or foreign key, and a missing comment, and
 it plants seed exceptions and SQL errors, obsolete tables, external dependencies and unsupported
 views. It also records every SQL string the rebuild sends and finds no `CREATE TABLE`.
-`tests/integration/test_rebuild_locks.py` starts `ANALYZE` between the grants and the replacement, for
-a full and a fast rebuild, and runs a rebuild against an identity writer, a review writer, a source
-run, a package import, a running `ANALYZE` and each reader command; all of them finish. It also starts
-an export during a rebuild, and runs the readers beside each other and a source run under a lock timeout.
+`tests/integration/test_rebuild_locks.py` starts `ANALYZE` between the grants and the replacement,
+for a full and a fast rebuild, and runs a rebuild against an identity writer, a review writer, a
+source run, a load of an ordinary source, a running `ANALYZE` and each reader command; all of them
+finish. `test_import_locks.py` does the same for a package import. It also starts an export during a
+rebuild, and runs the readers beside each other and a source run under a lock timeout.
 `tests/integration/test_rebuild_interrupt.py` kills a rebuild process while it holds the dropped
 schemas and checks that the catalog, a sentinel row and verification are unchanged. Destructive
 probes roll back and leave the original database in place. Run `make test-integration` against local
-PostGIS, or `make ci-local` for both the required CI gate and local-only tests.
-The [archive rebuild fixture](../ingestion-engine.md#rebuild-from-raw) compares every registered
-table by row hash with and without the fetch ledger. The [combined fixture check](model-baseline.md)
-rebuilds the complete registered set twice with
-the source catalogue, real SATCOM, semantic rows, identity history and human decision fixtures; its
-full-model checkpoint remains open.
+PostGIS, or `make ci-local` for both the required CI gate and local-only tests. The
+[archive rebuild fixture](../ingestion-engine.md#rebuild-from-raw) compares every registered table
+by row hash with and without the fetch ledger. The [combined fixture check](model-baseline.md)
+rebuilds the complete registered set twice with the source catalogue, real SATCOM, semantic rows,
+identity history and human decision fixtures; its full-model checkpoint remains open.

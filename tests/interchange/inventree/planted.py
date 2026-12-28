@@ -12,8 +12,8 @@ from kn.evidence.values import TextValue
 from kn.identity.journal import Journal
 from kn.identity.matching.observe import Observation, Reading
 from kn.identity.model import SourceKey
+from kn.identity.profiles import load_profiles
 from kn.identity.tracking.delivery import Delivery, Statement
-from kn.interchange.import_identity import load_profiles
 from kn.interchange.ledger.model import Binding, FieldOwner, Provenance
 from kn.interchange.load import load
 from kn.interchange.sync.compare import snapshot
@@ -50,7 +50,7 @@ def vendor(
         evidence_class="primary",
         statements=statements,
     )
-    match = load_profiles()[class_id]
+    match = load_profiles(ROOT)[class_id]
     known = {item.field_id for item in match.attributes}
     readings = tuple(
         Reading(field_id=name, value=getattr(value, "text", None) or value.kn_id)

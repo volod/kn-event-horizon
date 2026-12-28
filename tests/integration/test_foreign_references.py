@@ -15,23 +15,20 @@ from kn.evidence.store import evidence_tables
 from kn.evidence.values import ObjectValue
 from kn.identity.journal import Journal
 from kn.identity.model import Merge
-from kn.interchange.import_identity import object_source
-from kn.interchange.import_read import seal_package
 from kn.interchange.importer import import_package
 from kn.interchange.load import load
+from kn.interchange.package_records import object_source
 from kn.quality.project_root import discover_project_root
+from tests.integration.stated_records import part as _part
+from tests.integration.stated_records import substitute as _substitute
+from tests.integration.stated_source import evidence_rows as _rows
+from tests.integration.stated_source import instance_paths as _package_paths
+from tests.integration.stated_source import settle as _settle
 from tests.integration.test_identity_lifecycle import _submit
-from tests.integration.test_interchange_import import (
-    _LEI,
-    _OTHER,
-    _journal,
-    _organization,
-    _package_paths,
-    _settle,
-)
-from tests.integration.test_interchange_observation_export import _part, _substitute
-from tests.integration.test_package_corrections import _rebuilds_give, _rows
+from tests.integration.test_interchange_import import _LEI, _OTHER, _journal, _organization
+from tests.integration.test_package_corrections import _rebuilds_give
 from tests.interchange.builders import FETCHED, ORG, OTHER_PART, PART, stated
+from tests.interchange.sealing import seal_package
 from tests.interchange.supply_package import PRODUCER
 
 CONTRACT = load(discover_project_root())

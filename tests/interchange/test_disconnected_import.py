@@ -9,10 +9,11 @@ from kn.identity.journal import Journal
 from kn.identity.matching.ingest import record
 from kn.identity.matching.observe import Observation, Reading
 from kn.identity.model import SourceKey
+from kn.identity.profiles import load_profiles
 from kn.interchange import importer
 from kn.interchange.errors import InterchangeError
-from kn.interchange.import_identity import load_profiles
 from kn.interchange.import_model import IDENTITY_AT
+from kn.quality.project_root import discover_project_root
 from tests.interchange.builders import OTHER_PART, stated
 from tests.interchange.test_foreign_references import _manufacturer, _part, _record, _sealed
 from tests.sample_keys import archive_id
@@ -59,7 +60,7 @@ def test_a_disconnected_import_records_no_question(
     )
     journal = Journal(data)
     with journal.locked() as locked:
-        profile = load_profiles()["core.organization"]
+        profile = load_profiles(discover_project_root())["core.organization"]
         record(locked, profile, local, actor="fixture", evidence=archive_id("maker"))
     before = journal.path.read_bytes()
     with pytest.raises(InterchangeError, match=r"identity needs review$"):

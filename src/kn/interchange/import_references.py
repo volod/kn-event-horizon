@@ -18,12 +18,10 @@ from kn.interchange.import_identity import (
     inactive_ids,
     named_ids,
     object_fields,
-    object_source,
-    owner_id,
-    record_source,
     subject_owner,
 )
 from kn.interchange.model import InterchangeContract
+from kn.interchange.package_records import object_source, owner_id, record_source
 
 CYCLE = "do not let the identities of package objects name each other"
 

@@ -638,25 +638,26 @@ environment.
   unreviewed changed or labeled claims, including numeric fields with new units or conditions.
   The combined model baseline loads every evidence table as the evidence loader.
 - `tests/evidence/test_selection.py`, `test_candidates.py`, `test_selection_modes.py`,
-  `test_projection.py` and `test_origins.py` check every outcome, mode and verification state of
-  the update policy:
-  fill, replace, ignore, owner override, support by a higher-ranked source, repetition,
-  same-source revisions, equal-rank conflict, stale prices, fixed-field review and ties, accepted
-  challengers, empty claims and equal-rank retractions, high-impact gating, eligibility, audiences,
-  tolerance chains, reviewed representatives, merge survivors, distinct entity classes and every
-  arrival permutation of two five-claim sets in all four modes, one with an equal-rank
+  `test_projection.py` and `test_origins.py` check every outcome, mode and verification state of the
+  update policy: fill, replace, ignore, owner override, support by a higher-ranked source,
+  repetition, same-source revisions, equal-rank conflict, stale prices, fixed-field review and ties,
+  accepted challengers, empty claims and equal-rank retractions, high-impact gating, eligibility,
+  audiences, tolerance chains, reviewed representatives, merge survivors, distinct entity classes
+  and every arrival permutation of two five-claim sets in all four modes, one with an equal-rank
   disagreement, a unit mismatch and a retraction. `test_origins.py` checks that grouped copies and
   curated rows citing one origin stay `unreviewed`, two independent origins corroborate, reviewed
   claims stay `verified`, ranking still uses source IDs, and a later origin group does not rewrite
-  earlier versions.
-  `test_projection_corrections.py` checks corrections and retractions across condition sets and
-  that decisions about other claims add no replay. `tests/integration/test_evidence_selection.py`
-  writes histories to PostgreSQL, checks as-of views and closed versions, idempotent rewrites and
-  drift refusal. `tests/integration/test_late_claims.py` compares claims that arrive late, at the same
-  and at an earlier instant, with an ordered load, and `test_package_corrections.py` and
-  `tests/engine/test_simultaneous_captures.py` do so for packages and captures of one instant with two
-  rebuilds. `tests/integration/test_review_refresh.py` checks that applied decisions
-  reproduce every projected fact, outcome, item and decision row after two rebuilds.
+  earlier versions. `test_projection_corrections.py` checks corrections and retractions across
+  condition sets and that decisions about other claims add no replay.
+  `tests/integration/test_evidence_selection.py` writes histories to PostgreSQL, checks as-of views
+  and closed versions, idempotent rewrites and drift refusal.
+  `tests/integration/test_late_claims.py` compares claims that arrive late, at the same and at an
+  earlier instant, with an ordered load, and `test_package_corrections.py` and
+  `tests/engine/test_simultaneous_captures.py` do so for packages and captures of one instant with
+  two rebuilds. `tests/integration/test_stated_corrections.py` checks a decision against a
+  correction that is dated before the reviewed values. `tests/integration/test_review_refresh.py`
+  checks that applied decisions reproduce every projected fact, outcome, item and decision row after
+  two rebuilds.
 - `tests/engine/test_unit_conversion.py` checks at decimal context precisions 1, 6, 28 and 60
   that the identity, offset and scaling rules give exact, distinct claim numbers, supply values,
   dimension and curve texts, condition comparisons, observation keys, InvenTree wire values and

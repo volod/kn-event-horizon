@@ -13,7 +13,6 @@ from kn.interchange.claim_reference import PRODUCER_ID
 from kn.interchange.errors import InterchangeError, problem
 from kn.interchange.export.model import Snapshot, attributed
 from kn.interchange.export.select import select
-from kn.interchange.import_order import refuse_ties
 from kn.interchange.model import (
     CONTRACT_VERSION,
     EXCLUSION_REASONS,
@@ -30,6 +29,7 @@ from kn.interchange.package_files import (
     unique_objects,
     zip_members,
 )
+from kn.interchange.package_ties import refuse_ties
 from kn.interchange.validate import validate
 
 _LOG = logging.getLogger(__name__)

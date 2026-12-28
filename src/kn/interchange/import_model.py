@@ -7,7 +7,8 @@ from datetime import UTC, datetime
 from types import MappingProxyType
 from typing import Any
 
-PACKAGE_SOURCE_ID = "interchange:package"
+from kn.identity.issuers import IdentifierKey
+
 PACKAGE_DOMAIN = "interchange"
 PACKAGE_BATCH = "interchange"
 PACKAGE_MIME = "application/zip"
@@ -52,7 +53,6 @@ def capture_code(same_producer: bool) -> str:
     return OWN_CODE if same_producer else FOREIGN_CODE
 
 
-type IdentifierKey = tuple[str, str]
 # Without an entry the producer of the package is the issuer.
 NO_ISSUERS: Mapping[IdentifierKey, str] = MappingProxyType({})
 

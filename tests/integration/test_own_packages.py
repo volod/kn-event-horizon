@@ -13,13 +13,16 @@ from kn.interchange.errors import InterchangeError
 from kn.interchange.export.package import build_package
 from kn.interchange.export.query import read_snapshot
 from kn.interchange.import_execution import Writer
-from kn.interchange.import_identity import object_source
 from kn.interchange.importer import import_package
+from kn.interchange.package_records import object_source
+from tests.integration.stated_records import offer as _offer
+from tests.integration.stated_records import part as _part
+from tests.integration.stated_records import stock as _stock
+from tests.integration.stated_source import evidence_rows as _rows
+from tests.integration.stated_source import instance_paths as _package_paths
 from tests.integration.test_foreign_references import CONTRACT, LATER
 from tests.integration.test_identity_lifecycle import _submit
-from tests.integration.test_interchange_import import _OTHER, _journal, _package_paths
-from tests.integration.test_interchange_observation_export import _offer, _part, _stock
-from tests.integration.test_package_corrections import _rows
+from tests.integration.test_interchange_import import _OTHER, _journal
 from tests.integration.test_package_merges import _objects
 from tests.integration.test_package_subjects import (
     Receiver,

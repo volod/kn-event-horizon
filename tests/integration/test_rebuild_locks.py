@@ -16,10 +16,7 @@ from kn.db.platform import LOCK_NAMESPACE
 from kn.engine.attempts import source_lock
 from kn.identity import store as identity_store
 from kn.identity.journal import Journal
-from kn.interchange import importer
 from kn.interchange.export.query import read_snapshot
-from kn.interchange.load import load
-from kn.quality.project_root import discover_project_root
 from kn.review import store as review_store
 from tests.identity.fixtures import KEY, NOW
 from tests.integration.fast_rebuild import FastRebuild, install
@@ -33,9 +30,8 @@ from tests.integration.reader_commands import (
     review_decide,
     source_status,
 )
-from tests.integration.test_interchange_import import _organization, _sealed
-from tests.interchange.builders import ORG
-from tests.interchange.supply_package import PRODUCER
+from tests.integration.stated_records import organization
+from tests.integration.stated_source import CONTRACT, StatedSource
 
 ANALYZED = "system.source_catalogue"
 WAIT_SECONDS = 60
@@ -145,26 +141,12 @@ def _engine_run(connection: Connection, data: Path, start: Start) -> None:
             _mint(connection, data)
 
 
-def _package(data: Path) -> Path:
-    path = data / "package.zip"
-    path.write_bytes(_sealed(load(discover_project_root()), _organization(ORG, "Alpha")))
-    return path
-
-
-def _package_import(connection: Connection, data: Path, start: Start) -> None:
-    path = _package(data)
-    plan = importer.plan_import
-    imports: list[None] = []
-
-    def plan_during_rebuild(*args: Any, **options: Any) -> Any:
-        imports.append(None)
-        if len(imports) == 1:  # The rebuild replays the package and plans it again.
-            start()
-        return plan(*args, **options)
-
-    with pytest.MonkeyPatch.context() as patched:
-        patched.setattr(importer, "plan_import", plan_during_rebuild)
-        importer.import_package(path, data, connection=connection, producer=PRODUCER)
+def _source_load(connection: Connection, data: Path, start: Start) -> None:
+    """The rebuild starts after a load took the identity lock and before it writes any table."""
+    with connection.begin():
+        identity_store.lock(connection)
+        start()
+        assert StatedSource(connection, data).load(organization(CONTRACT)) == 1
 
 
 def _running_analyze(connection: Connection, data: Path, start: Start) -> None:
@@ -188,8 +170,8 @@ def _reader(command: Command) -> Callable[[Connection, Path, Start], None]:
 
 def _fill(engine: Engine, data: Path) -> None:
     """One organization that an export accepts, and the rows that the reader commands name."""
-    with engine.connect() as connection:
-        importer.import_package(_package(data), data, connection=connection, producer=PRODUCER)
+    with engine.connect() as connection, connection.begin():
+        StatedSource(connection, data).load(organization(CONTRACT))
     prepare_rows(engine, data)
 
 
@@ -199,7 +181,7 @@ def _fill(engine: Engine, data: Path) -> None:
         _identity_writer,
         _review_writer,
         _engine_run,
-        _package_import,
+        _source_load,
         _running_analyze,
         *(_reader(command) for command in READERS),
     ],
@@ -210,6 +192,16 @@ def test_a_rebuild_waits_for_a_running_session_and_both_finish(
     monkeypatch: pytest.MonkeyPatch,
     session: Callable[[Connection, Path, Start], None],
 ) -> None:
+    rebuild_beside(committed_engine, tmp_path, monkeypatch, session)
+
+
+def rebuild_beside(
+    committed_engine: Engine,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    session: Callable[[Connection, Path, Start], None],
+) -> None:
+    """Start a rebuild inside the session, wait for both, and compare the objects."""
     monkeypatch.setenv("KN_ENVIRONMENT", "development")
     monkeypatch.setenv("KN_RAW_ARCHIVE_DIR", str(tmp_path / "archive"))
     monkeypatch.setenv("KN_RAW_INDEX_DIR", str(tmp_path / "index"))

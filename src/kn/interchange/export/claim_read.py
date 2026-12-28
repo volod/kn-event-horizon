@@ -24,8 +24,8 @@ from kn.interchange.export.observations import (
     linked_fields,
 )
 from kn.interchange.export.query import _CHANGES, _claim_value, _provenance, _validity
-from kn.interchange.import_identity import stating_record
 from kn.interchange.model import FieldSpec, InterchangeContract
+from kn.interchange.package_records import stating_record
 
 _LOG = logging.getLogger(__name__)
 

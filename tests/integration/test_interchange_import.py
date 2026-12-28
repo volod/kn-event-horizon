@@ -9,7 +9,6 @@ from sqlalchemy.engine import Connection
 
 from kn.contracts.model import canonical
 from kn.db.rebuild import rebuild
-from kn.db.statements import SetConstraints
 from kn.evidence.read import claims
 from kn.evidence.store import evidence_tables
 from kn.evidence.values import (
@@ -22,15 +21,18 @@ from kn.evidence.values import (
 )
 from kn.identity.journal import Journal
 from kn.identity.model import SourceKey
-from kn.interchange.import_model import PACKAGE_SOURCE_ID
-from kn.interchange.import_read import open_package, seal_package
-from kn.interchange.import_values import fetched_at
+from kn.interchange.field_values import fetched_at
+from kn.interchange.import_read import open_package
 from kn.interchange.importer import import_package
 from kn.interchange.load import load
 from kn.interchange.model import CONTRACT_VERSION, FieldSpec, InterchangeContract
+from kn.interchange.package_records import PACKAGE_SOURCE_ID
 from kn.quality.project_root import discover_project_root
 from kn.supply.contract import policies, supply_contract
+from tests.integration.stated_source import instance_paths as _package_paths
+from tests.integration.stated_source import settle as _settle
 from tests.interchange.builders import FETCHED, ORG, PART, attribute, stated
+from tests.interchange.sealing import seal_package
 from tests.interchange.supply_package import FETCHED as SUPPLY_AT
 from tests.interchange.supply_package import LATER, PRODUCER, part_delta, supply_package
 from tests.supply.fixtures import PART as SUPPLY_PART
@@ -114,15 +116,6 @@ def test_other_producer_stays_private_and_links_by_identifier(
 def _ready(connection: Connection, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
     data = _package_paths(monkeypatch, tmp_path)
     rebuild(connection, data_dir=data)
-    return data
-
-
-def _package_paths(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
-    data = tmp_path / "data"
-    monkeypatch.setenv("DATA_DIR", str(data))
-    monkeypatch.setenv("KN_RAW_ARCHIVE_DIR", str(tmp_path / "archive"))
-    monkeypatch.setenv("KN_RAW_INDEX_DIR", str(tmp_path / "index"))
-    monkeypatch.setenv("KN_INSTANCE_ID", PRODUCER)
     return data
 
 
@@ -307,19 +300,6 @@ def _outcomes(connection: Connection) -> dict[tuple[str, str], str]:
 
 def _count(connection: Connection) -> int:
     return sum(len(items) for items in _index(connection).values())
-
-
-def _settle(connection: Connection) -> None:
-    """Fire deferred evidence checks so a later rebuild can drop the tables."""
-    names = tuple(
-        sorted(
-            str(key.name)
-            for table in evidence_tables().values()
-            for key in table.foreign_key_constraints
-            if key.name
-        )
-    )
-    connection.execute(SetConstraints("evidence", names, deferred=False))
 
 
 def _signature(connection: Connection) -> tuple[tuple[str, ...], ...]:

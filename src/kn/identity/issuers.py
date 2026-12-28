@@ -8,6 +8,9 @@ has values of its own, and equal values of two issuers say nothing about each ot
 from collections.abc import Mapping
 from types import MappingProxyType
 
+# The namespace and the value.
+type IdentifierKey = tuple[str, str]
+
 # A new entry joins objects of different sources. Add only a registry that never gives one value to
 # two objects, under the namespace that sources and packages use.
 PUBLIC_ISSUERS: Mapping[str, str] = MappingProxyType(

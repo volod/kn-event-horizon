@@ -10,12 +10,16 @@ from kn.identity.journal import Journal
 from kn.identity.matching.ingest import Receipt, submit
 from kn.identity.matching.observe import Observation, Reading
 from kn.identity.model import Attribute, Match, Merge, SourceKey
+from kn.identity.profiles import load_profiles
 from kn.interchange import import_load, importer
 from kn.interchange.errors import InterchangeError
 from kn.interchange.export.query import read_snapshot
-from kn.interchange.import_identity import load_profiles, object_source
 from kn.interchange.import_model import IDENTITY_AT
+from kn.interchange.package_records import object_source
+from kn.quality.project_root import discover_project_root
 from tests.identity.test_matching import calibrated
+from tests.integration.stated_source import evidence_rows as _rows
+from tests.integration.stated_source import instance_paths as _package_paths
 from tests.integration.test_foreign_references import (
     CONTRACT,
     HOST,
@@ -28,13 +32,8 @@ from tests.integration.test_foreign_references import (
     _rebuild,
 )
 from tests.integration.test_identity_lifecycle import _submit
-from tests.integration.test_interchange_import import (
-    _OTHER,
-    _journal,
-    _organization,
-    _package_paths,
-)
-from tests.integration.test_package_corrections import _rebuilds_give, _rows
+from tests.integration.test_interchange_import import _OTHER, _journal, _organization
+from tests.integration.test_package_corrections import _rebuilds_give
 from tests.interchange.builders import ORG, OTHER_PART, PART, attribute
 from tests.sample_keys import archive_id
 
@@ -53,8 +52,10 @@ def receiver(
 @pytest.fixture
 def matching(monkeypatch: pytest.MonkeyPatch) -> None:
     """Profiles that link a scored match, which the shipped ones leave to a review."""
-    profiles = {name: calibrated(item) for name, item in load_profiles().items()}
-    monkeypatch.setattr(importer, "load_profiles", lambda: profiles)
+    profiles = {
+        name: calibrated(item) for name, item in load_profiles(discover_project_root()).items()
+    }
+    monkeypatch.setattr(importer, "load_profiles", lambda _: profiles)
 
 
 def _maker(kn_id: str = ORG, name: str = "Other Instruments") -> dict[str, Any]:
@@ -80,7 +81,7 @@ def _record(receiver: Receiver, class_id: str, key: str, **values: str) -> Recei
             Reading(field_id=f"{prefix}.{name}", value=value) for name, value in values.items()
         ),
     )
-    profile = importer.load_profiles()[class_id]
+    profile = importer.load_profiles(discover_project_root())[class_id]
     evidence = archive_id(key)
     return submit(
         connection, Journal(data), profile, observation, actor="fixture", evidence=evidence

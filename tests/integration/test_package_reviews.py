@@ -18,9 +18,8 @@ from kn.identity.model import Merge, Retire
 from kn.interchange import importer
 from kn.interchange.errors import InterchangeError
 from kn.interchange.import_execution import PackageLoad, Preview, Writer
-from kn.interchange.import_identity import object_source
 from kn.interchange.import_model import VALIDITY_CODE
-from kn.interchange.import_read import seal_package
+from kn.interchange.package_records import object_source
 from kn.review import operator, queue_store
 from kn.review.model import Decision
 from kn.review.queue import Item, items
@@ -28,6 +27,8 @@ from kn.review.queue_replay import reattach
 from kn.review.queue_store import submit
 from kn.review.targets import ContractResolver
 from tests.identity.test_identity_operator import Session
+from tests.integration.stated_source import evidence_rows as _rows
+from tests.integration.stated_source import instance_paths as _package_paths
 from tests.integration.test_foreign_identities import (
     MANUFACTURER,
     MPN,
@@ -49,12 +50,12 @@ from tests.integration.test_foreign_references import (
     _rebuild,
 )
 from tests.integration.test_identity_lifecycle import _submit
-from tests.integration.test_interchange_import import _OTHER, _journal, _package_paths
-from tests.integration.test_package_corrections import _rows
+from tests.integration.test_interchange_import import _OTHER, _journal
 from tests.integration.test_package_subjects import _import as _import_from
 from tests.integration.test_package_subjects import _named
 from tests.integration.test_review_queue import ACTOR, request
 from tests.interchange.builders import FETCHED, ORG, OTHER_PART, PART, attribute
+from tests.interchange.sealing import seal_package
 from tests.interchange.supply_package import PRODUCER
 
 OFFERED = "decide its items in kn review list"

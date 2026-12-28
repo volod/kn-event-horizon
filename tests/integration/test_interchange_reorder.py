@@ -13,11 +13,13 @@ from sqlalchemy.engine import Connection
 from kn.contracts.model import canonical
 from kn.evidence.read import claims
 from kn.evidence.store import evidence_tables
-from kn.interchange.import_read import open_package, seal_package
+from kn.interchange.import_read import open_package
 from kn.interchange.importer import import_package
 from kn.interchange.load import load
 from kn.quality.project_root import discover_project_root
-from tests.integration.test_interchange_import import _ready, _settle, _signature
+from tests.integration.stated_source import settle as _settle
+from tests.integration.test_interchange_import import _ready, _signature
+from tests.interchange.sealing import seal_package
 from tests.interchange.supply_package import FETCHED as SUPPLY_AT
 from tests.interchange.supply_package import LATER, PRODUCER, part_delta, supply_package
 

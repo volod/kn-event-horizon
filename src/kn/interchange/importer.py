@@ -18,7 +18,9 @@ from kn.engine.identity_reviews import offer
 from kn.evidence.store import evidence_tables
 from kn.identity import store
 from kn.identity.journal import Journal, JournalDraft
+from kn.identity.profiles import load_profiles
 from kn.interchange.errors import InterchangeError, problem
+from kn.interchange.field_values import fetched_at
 from kn.interchange.import_execution import (
     IdentityReviewError,
     PackageLoad,
@@ -26,7 +28,7 @@ from kn.interchange.import_execution import (
     RecordedReferenceError,
     Writer,
 )
-from kn.interchange.import_identity import inactive_ids, load_profiles
+from kn.interchange.import_identity import inactive_ids
 from kn.interchange.import_issuers import identifier_issuers
 from kn.interchange.import_known import at_import, at_replay
 from kn.interchange.import_load import plan_import
@@ -38,7 +40,6 @@ from kn.interchange.import_model import (
     PACKAGE_DOMAIN,
     PACKAGE_KEY,
     PACKAGE_MIME,
-    PACKAGE_SOURCE_ID,
     UNCHECKED_CODES,
     OpenedPackage,
     capture_code,
@@ -47,9 +48,9 @@ from kn.interchange.import_model import (
 from kn.interchange.import_producer import own_import
 from kn.interchange.import_read import open_capture, open_package
 from kn.interchange.import_references import refuse_unknown
-from kn.interchange.import_values import fetched_at
 from kn.interchange.load import load
 from kn.interchange.model import InterchangeContract
+from kn.interchange.package_records import PACKAGE_SOURCE_ID
 from kn.quality.project_root import discover_project_root
 
 _LOG = logging.getLogger(__name__)
@@ -279,7 +280,7 @@ def _preview(
         sight = at_import(state)
     inactive = inactive_ids(state, opened.records, producer, same=same)
     issuers = identifier_issuers(state, opened.records, producer, same=same)
-    profiles = load_profiles()
+    profiles = load_profiles(discover_project_root())
     planned = plan_import(
         for_matching(opened, state, producer, issuers, same=same),
         contract,

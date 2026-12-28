@@ -7,13 +7,14 @@ from typing import Any
 import pytest
 
 from kn.identity.model import SourceKey
+from kn.identity.profiles import load_profiles
 from kn.interchange.errors import InterchangeError
-from kn.interchange.import_identity import load_profiles, object_source
 from kn.interchange.import_load import Planned, plan_import
-from kn.interchange.import_read import open_package, seal_package
+from kn.interchange.import_read import open_package
 from kn.interchange.import_references import CYCLE
 from kn.interchange.importer import import_package
 from kn.interchange.load import load
+from kn.interchange.package_records import object_source
 from kn.quality.project_root import discover_project_root
 from tests.interchange.builders import (
     FETCHED,
@@ -28,6 +29,7 @@ from tests.interchange.builders import (
     examples,
     stated,
 )
+from tests.interchange.sealing import seal_package
 from tests.sample_keys import archive_id
 
 CONTRACT = load(discover_project_root())
@@ -54,7 +56,7 @@ def _planned(*records: dict[str, Any], same: bool = False, inactive: str = "") -
     return plan_import(
         open_package(_sealed(*records), CONTRACT),
         CONTRACT,
-        load_profiles(),
+        load_profiles(discover_project_root()),
         package_producer=OTHER,
         same_producer=same,
         record_id=archive_id("record"),

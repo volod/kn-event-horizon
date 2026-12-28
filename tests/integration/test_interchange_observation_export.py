@@ -19,19 +19,16 @@ from kn.interchange.export.query import read_snapshot
 from kn.interchange.import_read import open_package
 from kn.interchange.importer import import_package
 from kn.interchange.load import load
-from kn.interchange.model import CONTRACT_VERSION, InterchangeContract
+from kn.interchange.model import InterchangeContract
 from kn.quality.project_root import discover_project_root
-from tests.integration.test_interchange_import import _ready, _settle, _stored
-from tests.interchange.builders import OFFER, ORG, OTHER_PART, PART, _object, attribute
+from tests.integration.stated_records import LATER as _LATER
+from tests.integration.stated_records import PRICE as _PRICE
+from tests.integration.stated_records import records as _records
+from tests.integration.stated_source import settle as _settle
+from tests.integration.test_interchange_import import _ready, _stored
+from tests.interchange.builders import OFFER
 from tests.interchange.supply_package import FETCHED, PRODUCER
 from tests.interchange.test_package_export import _field
-from tests.sample_keys import sample_key
-
-_PRICE = "0.42"
-_LATER = "1.25"
-_THIRD_PART = "kn:019b76da-a800-7000-8000-0000000000a7"
-_FOURTH_PART = "kn:019b76da-a800-7000-8000-0000000000a8"
-_LATER_FETCH = "2026-02-15T12:00:00Z"
 
 
 def test_an_export_round_trips_each_observation_and_substitute(
@@ -135,185 +132,8 @@ def _rebuilt(
             assert _stored(claim.value, field, spec)
 
 
-def _records(contract: InterchangeContract) -> tuple[dict[str, Any], ...]:
-    return (
-        _organization(contract),
-        _part(contract, PART, "LM358DR"),
-        _part(contract, OTHER_PART, "LM358PWR"),
-        _part(contract, _THIRD_PART, "LM358BIDR"),
-        _part(contract, _FOURTH_PART, "LM2904DR"),
-        _offer(contract),
-        _price(1, _PRICE),
-        _price(100, _LATER),
-        _stock(),
-        _lead(),
-        _parameter(),
-        # Two of one time and one of another: each is a relation of its own.
-        _substitute(OTHER_PART, "drop_in", "manufacturer"),
-        _substitute(_THIRD_PART, "upgrade", "distributor"),
-        _substitute(_FOURTH_PART, "cross_reference", "analyst", at=_LATER_FETCH),
-    )
-
-
-def _organization(contract: InterchangeContract) -> dict[str, Any]:
-    _schema, document = _object(
-        contract,
-        "core.organization",
-        ORG,
-        [
-            attribute(contract, "core.organization", "organization.tax_id", "EX123"),
-            attribute(contract, "core.organization", "organization.country", "FI"),
-        ],
-        [_stated("organization.name", "Example Instruments")],
-    )
-    return document
-
-
-def _part(contract: InterchangeContract, kn_id: str, mpn: str) -> dict[str, Any]:
-    _schema, document = _object(
-        contract,
-        "core.manufacturer_part",
-        kn_id,
-        [
-            attribute(contract, "core.manufacturer_part", "part.manufacturer", ORG),
-            attribute(contract, "core.manufacturer_part", "part.mpn", mpn),
-        ],
-        [_stated("part.mpn", mpn)],
-    )
-    return document
-
-
-def _offer(contract: InterchangeContract) -> dict[str, Any]:
-    _schema, document = _object(
-        contract,
-        "core.supplier_offer",
-        OFFER,
-        [
-            attribute(contract, "core.supplier_offer", "offer.supplier", ORG),
-            attribute(contract, "core.supplier_offer", "offer.sku", "296-1395-1-ND"),
-        ],
-        [_stated("offer.sku", "296-1395-1-ND")],
-    )
-    return document
-
-
-def _price(quantity: int, amount: str) -> dict[str, Any]:
-    conditions = {"break_qty": quantity}
-    return _observation(
-        "core.price_observation",
-        OFFER,
-        "core.supplier_offer",
-        [
-            _stated("price.quantity", quantity, conditions=conditions),
-            _stated("price.unit_price", amount, conditions=conditions),
-            _stated("price.currency", "USD", conditions=conditions),
-            _stated("price.customer_class", "list", conditions=conditions),
-            _stated("price.observed_at", FETCHED, conditions=conditions),
-        ],
-    )
-
-
-def _stock() -> dict[str, Any]:
-    return _observation(
-        "core.stock_observation",
-        OFFER,
-        "core.supplier_offer",
-        [
-            _stated("stock.kind", "on_hand"),
-            _stated("stock.quantity", 40),
-            _stated("stock.observed_at", FETCHED),
-        ],
-    )
-
-
-def _lead() -> dict[str, Any]:
-    return _observation(
-        "core.leadtime_observation",
-        OFFER,
-        "core.supplier_offer",
-        [
-            _stated("leadtime.factory_days", 12),
-            _stated("leadtime.observed_at", FETCHED),
-        ],
-    )
-
-
-def _parameter() -> dict[str, Any]:
-    return _observation(
-        "core.parameter_observation",
-        PART,
-        "core.manufacturer_part",
-        [
-            _stated("parameter.field_id", "voltage"),
-            _stated("parameter.raw_value", "3.3"),
-            _stated("parameter.qualifier", "declared"),
-            _stated("parameter.unit", "V"),
-        ],
-    )
-
-
-def _substitute(target: str, kind: str, declarer: str, *, at: str = FETCHED) -> dict[str, Any]:
-    stated = [
-        ("substitute.kind", kind),
-        ("substitute.declared_by", declarer),
-        ("substitute.source_part", PART),
-        ("substitute.target_part", target),
-    ]
-    return {
-        "class": "core.substitute_relation",
-        "contract_version": CONTRACT_VERSION,
-        "fields": [_stated(field_id, value, at=at, claim=target) for field_id, value in stated],
-        "relation_type": "core.substitute",
-        "source_class": "core.manufacturer_part",
-        "source_kn_id": PART,
-        "target_class": "core.manufacturer_part",
-        "target_kn_id": target,
-    }
-
-
-def _observation(
-    class_id: str, subject: str, subject_class: str, fields: list[dict[str, Any]]
-) -> dict[str, Any]:
-    return {
-        "class": class_id,
-        "contract_version": CONTRACT_VERSION,
-        "fields": fields,
-        "subject_class": subject_class,
-        "subject_kn_id": subject,
-    }
-
-
-def _stated(
-    field_id: str,
-    value: object,
-    *,
-    conditions: dict[str, Any] | None = None,
-    at: str = FETCHED,
-    claim: str = "",
-) -> dict[str, Any]:
-    """One field. `claim` tells apart the claims of records that state the same value."""
-    content = (sorted((conditions or {}).items()), field_id, value, claim)
-    item: dict[str, Any] = {
-        "change": "added",
-        "field_id": field_id,
-        "provenance": {
-            # A claim of another instance than the package's: every step must keep its reference.
-            "producer_instance_id": "other-instance",
-            "claim_key": sample_key("claim", content),
-            "fetched_at": at,
-            "licence": "CC0-1.0",
-            "origin_uri": "https://example.invalid/supply/1",
-            "record_version": "1",
-        },
-        "value": value,
-    }
-    if conditions:
-        item["conditions"] = conditions
-    return item
-
-
 def _seal(contract: InterchangeContract, records: tuple[dict[str, Any], ...]) -> bytes:
-    from kn.interchange.import_read import seal_package
+    from tests.interchange.sealing import seal_package
 
     return seal_package(records, contract, producer=PRODUCER, as_of=FETCHED, rights="permitted")
 

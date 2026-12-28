@@ -38,33 +38,6 @@ archive.
 
 ### Identity changes and exchange scope -- `identity-effects`
 
-#### exchange-free-coverage
-
-Shared helpers and the group history depend on the package import, so its removal would take working
-code and coverage with it.
-
-- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
-- Agent status: CLEAR
-- Dependencies: [Record 0175](records/0175-adhoc-scope-control-and-exchange-scope.md), which lists the
-  callers. The InvenTree import uses `import_identity.load_profiles` and `import_values.typed_value`,
-  the reviews use `import_model.PACKAGE_SOURCE_ID` and the rule for a rejected package match, and the
-  export uses `import_order`, `import_issuers`, `import_model` and `import_identity.stating_record`.
-  `tests/integration/test_integrity_history.py`, `tests/integration/test_model_baseline.py` and tests
-  of facts, reviews and validity load their records from packages.
-- User-visible outcome: Every kept behavior has its code and its checks outside the package import.
-- Scope boundary: Move helpers to the modules that own them, and load the test records through an
-  ordinary source or the scripted InvenTree instance. The package import still works and behavior
-  does not change.
-- Data and artifact paths: `src/kn/interchange/`, `src/kn/identity/`, `src/kn/review/`,
-  `tests/integration/`, `tests/interchange/`.
-- Execution path: List each test that imports a package with the kept behavior that it checks, or
-  `import only`. Move the first kind, plant one defect for each moved group, and then move the helpers.
-- Acceptance gates: Only the package import, its commands and its replay import `importer` or
-  `import_*` of `kn.interchange`, and a test holds this. The record maps each test to its surviving
-  assertion. Each planted defect fails a moved test. `make test-history`,
-  `make test-heavy TESTS=tests/integration/test_integrity_history.py` and `make ci-local` pass.
-- Documentation target: [Data interchange](current/data-interchange.md).
-
 #### instance-exchange-removal
 
 KN can import a package of a KN instance, but no other instance exists before the first release, and
@@ -72,7 +45,6 @@ the open cases of that import can join, split or lose objects.
 
 - Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
 - Agent status: CLEAR
-- Requires: `exchange-free-coverage`
 - Discovered in: Records [0170](records/0170-data-interchange-own-package-known-objects.md),
   [0171](records/0171-data-interchange-import-producer-in-rebuild.md),
   [0172](records/0172-data-interchange-shared-identifier-issuers.md),
@@ -92,7 +64,10 @@ the open cases of that import can join, split or lose objects.
   `src/kn/engine/replay_order.py`, `src/kn/i18n/`, `contracts/interchange/`, `tests/`.
 - Execution path: Add failing checks that the command and `--since` are unknown and that a rebuild
   names an archived package capture and stops with a clear error. Then remove the code with the tests
-  marked `import only`. Decide whether the manifest keeps its watermark field. Look for package captures
+  that `IMPORT_ONLY` in `tests/interchange/test_import_boundary.py` lists
+  ([record 0178](records/0178-data-interchange-exchange-free-coverage.md)), the rule for a rejected
+  package match in `src/kn/review/identity.py`, the rank of the package source, and the deferral of
+  `load_records`. Decide whether the manifest keeps its watermark field. Look for package captures
   in the local archive first, and ask the owner before any of that data is removed.
 - Acceptance gates: No code reads a package into KN, and no code of the exchange names an earlier rule.
   A full export validates, and two exports of one snapshot are identical bytes. The InvenTree import,
@@ -112,6 +87,9 @@ change does to everything that depends on the object.
 - Dependencies: Observed: two organizations each have a name, and a review merges them. The canonical
   facts stay one per object, a rebuild gives one unresolved fact on the survivor, and before it the
   next load of a name stops with `ValueError: stored fact versions differ from the projection`.
+  An `empty_claim` review item that was open before a merge stays, and a rebuild does not open it when
+  the merged object has a value of that field
+  ([record 0178](records/0178-data-interchange-exchange-free-coverage.md), D-2).
   `kn.identity.lifecycle.submit` changes the owner of the claims and does not refresh the facts. The
   specification gives the states, but not the effect of a change on facts, later records of the
   source, InvenTree bindings and plans, open reviews and exports.
@@ -182,7 +160,7 @@ Two spellings of one public identifier give two objects without a review.
   change.
 - Data and artifact paths: `src/kn/identity/issuers.py`, `src/kn/identity/matching/`,
   `src/kn/identity/calibration/pairs.py`, `tests/identity/test_issuers.py`,
-  `tests/integration/test_shared_identifiers.py`.
+  `tests/integration/test_identity_resolution.py`.
 - Execution path: Add the failing loads. Then give each public namespace one name and one normal form,
   reuse the normalizers of the match profiles, and define the result for a malformed value. Earlier
   local journals are rebuilt from the sources, not converted.
@@ -215,7 +193,9 @@ Two spellings of one public identifier give two objects without a review.
   a key, or give it a form that the contract carries.
 - Acceptance gates: The kind and the declarer of a relation come from one source record. The export
   succeeds and validates, and holds each object with its fields. No identifier in it contains a KN
-  ID. The manifest or the log tells what was left out. `make ci` passes.
+  ID. The manifest or the log tells what was left out. `tests/integration/test_integrity_history.py`
+  exports its whole snapshot, with the identifiers that it removes now. `make ci` and
+  `make test-history` pass.
 - Documentation target: [Data interchange](current/data-interchange.md).
 
 #### identity-effects-implementation-audit
@@ -225,7 +205,7 @@ damages data in all of them.
 
 - Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
 - Agent status: CLEAR
-- Requires: `exchange-free-coverage`, `instance-exchange-removal`, `identity-change-effects`,
+- Requires: `instance-exchange-removal`, `identity-change-effects`,
   `retired-record-loads`, `public-identifier-spellings`, `natural-key-export`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.

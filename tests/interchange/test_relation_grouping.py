@@ -8,7 +8,7 @@ from kn.identity.model import SourceKey
 from kn.interchange.export.model import ExportLoss, RelationSnapshot
 from kn.interchange.export.observations import TARGET_REASON, Statement, collect_observations
 from kn.interchange.export.ties import DISPUTED
-from kn.interchange.import_identity import field_record, record_source, stating_record
+from kn.interchange.package_records import field_record, record_source, stating_record
 from tests.interchange.builders import OTHER_PART, PART, SUCCESSOR
 from tests.interchange.test_interchange_key_independence import (
     _CLASSES,

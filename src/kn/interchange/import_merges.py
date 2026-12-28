@@ -6,16 +6,17 @@ from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Any
 
-from kn.identity.issuers import PUBLIC_ISSUERS
+from kn.identity.issuers import PUBLIC_ISSUERS, IdentifierKey
 from kn.identity.journal import JournalDraft
 from kn.identity.model import Identifier, Merge, Retire
 from kn.identity.state import Holding, State
 from kn.identity.transitions import authoritative_holder
 from kn.interchange.errors import InterchangeError, problem
-from kn.interchange.import_identity import append_identity, local_owner, object_source
+from kn.interchange.field_values import fetched_at
+from kn.interchange.import_identity import append_identity, local_owner
 from kn.interchange.import_issuers import later_objects
-from kn.interchange.import_model import IDENTITY_AT, IdentifierKey, OpenedPackage, PackageMerge
-from kn.interchange.import_values import fetched_at
+from kn.interchange.import_model import IDENTITY_AT, OpenedPackage, PackageMerge
+from kn.interchange.package_records import object_source
 
 
 def for_matching(

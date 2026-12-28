@@ -311,11 +311,13 @@ and damages the schemas in several ways that the fingerprint must notice.
 ### Full suite
 
 The group gate keeps ordinary database tests alongside a separate clean recovery scenario.
-`tests/integration/test_integrity_history.py` starts through the package importer, interrupts a
-commit, reconstructs the load, checks retry, loads an out-of-order supplier correction and a field
-withdrawal, then applies a reviewed part merge and refreshes facts. It checks explicit claims,
-private prices, ownership, the public ZIP and decision IDs across two further full rebuilds. It also
-compares SQL projections and durable input bytes.
+`tests/integration/test_integrity_history.py` loads a public source and imports a scripted InvenTree
+instance. It interrupts the first import, completes it by a rebuild and checks that a repeated run
+adds nothing. It then loads a corrected name and an emptied field, merges two companies by a review,
+and loads a late name of the merged record. It checks explicit claims, facts, the private price, the
+public ZIP and the decision ID across two further full rebuilds. It also compares SQL projections and
+durable input bytes. The package of this test leaves out the identifiers of objects, which the export
+refuses until the plan task `natural-key-export` is done.
 
 `make ci-local` records the time and the tested content digest of its pass in
 `$DATA_DIR/cache/full-suite.json`. The file stays outside Git, so each computer has its own pass and

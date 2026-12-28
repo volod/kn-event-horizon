@@ -5,18 +5,12 @@ from typing import Any
 
 import pytest
 
-from kn.evidence.ranking import Audience
 from kn.identity.events import Event, event
 from kn.identity.model import Attribute, Identifier, Merge, Mint, Payload, SourceKey
 from kn.identity.projection import rows
 from kn.identity.state import replay
-from kn.interchange.errors import InterchangeError
 from kn.interchange.export.model import Snapshot
-from kn.interchange.export.package import build_package
 from kn.interchange.export.query import assemble
-from kn.interchange.import_read import open_package
-from kn.interchange.load import load
-from kn.quality.project_root import discover_project_root
 from tests.interchange.builders import FAMILY, ORG, OTHER_PART, PART, SUCCESSOR
 
 START = datetime(2026, 1, 1, tzinfo=UTC)
@@ -89,16 +83,6 @@ def _stated(snapshot: Snapshot, kn_id: str) -> dict[str, tuple[str, str, str | N
     }
 
 
-def _open(snapshot: Snapshot) -> dict[str, tuple[str, tuple[tuple[str, str], ...]]]:
-    """The merges that a reader of the package accepts."""
-    contract = load(discover_project_root())
-    payload = build_package(
-        snapshot, contract, Audience(), producer_instance_id="fixture", watermark=None
-    )
-    merges = open_package(payload, contract).merges
-    return {key: (merge.survivor, merge.shared) for key, merge in merges.items()}
-
-
 OWN = ("authoritative", "2026-01-01T00:00:00Z", None)
 OBSERVED = ("authoritative", "2026-03-01T00:00:00Z", None)
 
@@ -116,7 +100,6 @@ def test_a_merge_states_its_proof_on_both_objects(survivor_holds: bool) -> None:
     assert _stated(snapshot, PART) == {"1": OWN} | ({"2": OBSERVED} if survivor_holds else {})
     assert _stated(snapshot, ORG) == {"2": OWN} | ({} if survivor_holds else {"1": OBSERVED})
     assert _stated(snapshot, OTHER_PART) == {"3": OWN}
-    assert _open(snapshot) == {PART: (ORG, (("gtin", value),))}
 
 
 def test_a_survivor_states_the_proofs_of_the_objects_merged_before_it() -> None:
@@ -130,10 +113,6 @@ def test_a_survivor_states_the_proofs_of_the_objects_merged_before_it() -> None:
     assert _stated(snapshot, PART) == {"1": OWN}
     assert _stated(snapshot, ORG) == {"1": OBSERVED, "2": OWN}
     assert _stated(snapshot, OTHER_PART) == {"1": OWN, "2": OBSERVED, "3": OWN}
-    assert {key: merge[0] for key, merge in _open(snapshot).items()} == {
-        PART: OTHER_PART,
-        ORG: OTHER_PART,
-    }
 
 
 def test_an_object_without_an_identifier_of_its_own_keeps_what_it_holds() -> None:
@@ -146,8 +125,6 @@ def test_an_object_without_an_identifier_of_its_own_keeps_what_it_holds() -> Non
 def test_a_merge_without_a_proof_states_nothing_new() -> None:
     snapshot = _snapshot(_key(PART, "1"), _key(ORG, "2"), _merge(PART, ORG))
     assert (_stated(snapshot, PART), _stated(snapshot, ORG)) == ({"1": OWN}, {"2": OWN})
-    with pytest.raises(InterchangeError, match="shared authoritative identifier"):
-        _open(snapshot)
 
 
 @pytest.mark.parametrize("renewed", [False, True])
@@ -160,12 +137,9 @@ def test_an_expired_proof_counts_only_after_a_renewal(renewed: bool) -> None:
     if renewed:
         events.append(_key(ORG, "1", ENDED))
     snapshot = _snapshot(*events)
-    if renewed:
-        assert _open(snapshot) == {PART: (ORG, (("gtin", "1"),))}
-        return
-    assert _stated(snapshot, PART) == {"1": (*OWN[:2], "2026-05-01T00:00:00Z")}
-    with pytest.raises(InterchangeError, match="shared authoritative identifier"):
-        _open(snapshot)
+    ended = (*OWN[:2], "2026-05-01T00:00:00Z")
+    current = ("authoritative", "2026-05-01T00:00:00Z", None)
+    assert _stated(snapshot, PART) == {"1": current if renewed else ended}
 
 
 def test_a_private_proof_stays_beside_the_value_of_another_issuer() -> None:
@@ -177,7 +151,7 @@ def test_a_private_proof_stays_beside_the_value_of_another_issuer() -> None:
         _merge(PART, ORG, _key(ORG, "42", MERGED, **private)),
     )
     assert _stated(snapshot, OTHER_PART)["42"][0] == "source_qualified"
-    assert _open(snapshot) == {PART: (ORG, ((PRIVATE, "42"),))}
+    assert {_stated(snapshot, kn_id)["42"][0] for kn_id in (PART, ORG)} == {"authoritative"}
 
 
 def test_a_private_value_that_proves_two_merges_proves_neither() -> None:

@@ -10,9 +10,8 @@ from kn.contracts.model import Contract
 from kn.engine.loader import Loaded, load_records
 from kn.engine.mapping.model import MappedRecord
 from kn.identity.journal import Journal
-from kn.identity.profiles import Profile
+from kn.identity.profiles import Profile, load_profiles
 from kn.identity.state import State
-from kn.interchange.import_identity import load_profiles
 from kn.interchange.inventree.imports import ledger
 from kn.interchange.inventree.imports.batch import Collected, Item
 from kn.interchange.inventree.imports.claims import ClaimBuilder
@@ -58,7 +57,7 @@ def load_import(
     path = report_path(data_dir, source.instance_id, collected.key.run_id)
     settled = before is not None and path.is_file()
     current = ledger.view(data_dir, source.instance_id)
-    profiles = load_profiles()
+    profiles = load_profiles(root)
     resolver = Resolver(connection, journal, profiles, current, before)
     report = ImportReport()
     matcher = Matcher(collected, resolver, report, settled=settled)

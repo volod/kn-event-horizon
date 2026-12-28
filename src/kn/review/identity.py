@@ -8,7 +8,7 @@ from kn.identity.matching.registry import holder
 from kn.identity.model import Attribute, Identifier, Link, Mint, Payload, Unlink
 from kn.identity.profiles import Profile
 from kn.identity.state import State, record_key, replay
-from kn.interchange.import_model import PACKAGE_SOURCE_ID
+from kn.interchange.package_records import PACKAGE_SOURCE_ID
 from kn.review.model import Choice, Decision
 from kn.review.targets import TargetUnavailable
 
