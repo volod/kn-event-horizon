@@ -6,12 +6,13 @@ import pytest
 import sqlalchemy as sa
 
 from kn.contracts.sqlalchemy import metadata
-from kn.identity import store
+from kn.identity import disjoint, store
 from kn.identity.journal import Journal
 from kn.identity.model import Link
+from kn.identity.state import is_review
 from tests.engine.conftest import ProfileFile, Site
 from tests.engine.test_retired_records import FIRST, SECOND, Runs
-from tests.engine.test_snapshot import rows
+from tests.engine.test_snapshot import invoke, rows
 from tests.identity.fixtures import LEI
 
 GTIN = "4006381333931"
@@ -72,3 +73,32 @@ def test_public_spellings_keep_one_holder_and_both_claims_through_rebuild(
     assert Journal(tmp_path).read() == history
     runs.rebuilds_alike()
     assert rows(engine, objects, "kn_id") == before
+
+
+def test_records_of_one_batch_that_contradict_each_other_ask_a_person(
+    engine: sa.Engine,
+    site: Site,
+    profile: ProfileFile,
+    caplog: pytest.LogCaptureFixture,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    pair = frozenset({"fixture.operator", "fixture.record"})
+    monkeypatch.setattr(disjoint, "disjoint_pairs", lambda: {pair})
+    runs = Runs(engine, site, profile, caplog, tmp_path)
+    profile.config["mapping"]["identifiers"] = [
+        {
+            "native": "lei",
+            "namespace": "lei",
+            "issuing_authority": "lei",
+            "authority_level": "authoritative",
+        }
+    ]
+    profile.save()
+    runs.states({**FIRST, "lei": LEI}, {**SECOND, "_class": "operator", "lei": LEI})
+    for _ in range(2):
+        result = invoke(profile, caplog, exit_code=1)
+        assert (result["status"], result["error_code"]) == ("blocked", "integrity_lost")
+        assert runs.names() == []
+    (asked,) = (item for item in Journal(tmp_path).read() if is_review(item))
+    assert asked.payload.record.key == "sat-2"

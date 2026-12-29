@@ -2,7 +2,7 @@
   "sources": [
     {
       "meta": {
-        "contract_digest": "2bd1c87dcb7ba51422ee6cb16fa1e9b55313927d2e0172a81918b1f46ff289a6",
+        "contract_digest": "bd527b4f19a0a53be9cb44605ed186504bcc59b053abe98123a7ed7f5b24fac6",
         "contract_id": "kn.core.identity"
       },
       "name": "identity",
@@ -473,10 +473,6 @@
                     "role": "opaque_id"
                   },
                   {
-                    "path": "/payload/authoritative/kn_id",
-                    "role": "opaque_id"
-                  },
-                  {
                     "path": "/payload/successors/*",
                     "role": "opaque_id"
                   },
@@ -622,15 +618,7 @@
                     "role": "logical_id"
                   },
                   {
-                    "path": "/payload/authoritative/namespace",
-                    "role": "logical_id"
-                  },
-                  {
                     "path": "/payload/value",
-                    "role": "native_id"
-                  },
-                  {
-                    "path": "/payload/authoritative/value",
                     "role": "native_id"
                   },
                   {
@@ -662,15 +650,7 @@
                     "role": "opaque_id"
                   },
                   {
-                    "path": "/payload/authoritative/issuer",
-                    "role": "opaque_id"
-                  },
-                  {
                     "path": "/payload/issuer",
-                    "role": "logical_id"
-                  },
-                  {
-                    "path": "/payload/authoritative/issuer",
                     "role": "logical_id"
                   },
                   {

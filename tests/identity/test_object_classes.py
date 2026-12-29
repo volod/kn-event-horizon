@@ -11,6 +11,7 @@ from kn.identity.journal import Journal
 from kn.identity.matching.ingest import Receipt, record
 from kn.identity.matching.resolve import resolve
 from kn.identity.model import (
+    Assignment,
     ClassStated,
     Link,
     Merge,
@@ -170,6 +171,33 @@ def test_a_merge_gives_the_survivor_the_classes_of_both_once() -> None:
     assert not state.classes.has(A, FAMILY)
     records = [item.record for item in state.classes.held(B)]
     assert len(records) == len(set(records)) == 4
+
+
+def test_a_merge_keeps_one_statement_of_a_record_that_changed_its_object() -> None:
+    """An object keeps its last class when a record leaves, so both can have one of that record."""
+    record = _key(A + ORGANIZATION)
+    moved = (
+        Unlink(record=record, kn_id=A),
+        Link(record=record, kn_id=B, method="existing_link"),
+        ClassStated(kn_id=B, entity_class=ORGANIZATION, record=record),
+    )
+    known = (*_object(A, ORGANIZATION), *_object(B, FAMILY), *moved)
+    state = _state(*known, Merge(kn_id=A, survivor=B))
+    assert [item.record for item in state.classes.held(B)].count(record) == 1
+
+
+def test_a_split_that_joins_disjoint_classes_is_refused(pairs: set[frozenset[str]]) -> None:
+    pairs.add(frozenset({FAMILY, ORGANIZATION}))
+    state = _state(*_object(A, FAMILY), *_object(B, ORGANIZATION), *_object(C, MODEL))
+    (link,) = state.owned(A)
+    for successor in (B, C):
+        given = (Assignment(item_id=link, successor=successor),)
+        split = Split(kn_id=A, successors=(B, C), assignments=given)
+        if successor == C:
+            disjoint.require_compatible(state, split)
+        else:
+            with pytest.raises(ValueError, match="disjoint classes"):
+                disjoint.require_compatible(state, split)
 
 
 def test_a_split_gives_each_successor_the_classes_of_its_links() -> None:

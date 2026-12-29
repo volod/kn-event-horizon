@@ -9,8 +9,7 @@ from typing import Annotated, Literal, get_args
 
 from pydantic import ConfigDict, Field
 
-from kn.contracts.model import Contract, ExactDecimal
-from kn.contracts.physical import extensions
+from kn.contracts.model import ExactDecimal
 from kn.evidence.vocabulary import EvidenceClass, Mode
 from kn.review.model import Frozen, Instant, Text, digest
 from kn.sources.ranks import Rank
@@ -41,16 +40,6 @@ class UpdatePolicy(Frozen):
     def digest(self) -> str:
         """The `policy_digest` of facts selected under this declaration."""
         return digest(self.model_dump(mode="json", by_alias=True))
-
-
-def field_policy(contract: Contract, field_id: str) -> UpdatePolicy | None:
-    """The declared policy of a stable field ID; None when the field declares none."""
-    for table in contract.tables:
-        for field in table.fields:
-            if field.field_id == field_id:
-                value = extensions(field).get("updatePolicy")
-                return None if value is None else UpdatePolicy.model_validate(value)
-    raise ValueError(f"unknown stable field ID: {field_id}")
 
 
 class Criteria(Frozen):

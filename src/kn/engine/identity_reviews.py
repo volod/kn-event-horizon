@@ -7,7 +7,6 @@ where the review queue finds them. The decision links the record, and the repeat
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
-from kn.engine.identities import UNMINTED
 from kn.engine.outcomes import RunFailure
 from kn.identity.events import Event
 from kn.identity.journal import JournalDraft
@@ -45,8 +44,8 @@ def offer(locked: JournalDraft, reviews: Sequence[OpenReview], *, actor: str) ->
     """Record the reviews that a person can decide here, and count them.
 
     A question that is still open with the same candidates is not asked again. A match with an object
-    that only the refused load would create has no candidate here, or would record a name that nothing
-    has. It stays out, and so does every review while an interrupted match waits for its own load.
+    that only the refused load would create has no candidate here. It stays out, and so does every
+    review while an interrupted match waits for its own load.
     """
     state = locked.state
     if state.pending_match() is not None:
@@ -72,11 +71,7 @@ def offer(locked: JournalDraft, reviews: Sequence[OpenReview], *, actor: str) ->
 
 def _is_decidable(state: State, item: OpenReview) -> bool:
     candidates = [candidate.kn_id for candidate in item.match.candidates]
-    return (
-        bool(candidates)
-        and all(key in state.objects for key in candidates)
-        and all(reading.value != UNMINTED for reading in item.incoming.attributes)
-    )
+    return bool(candidates) and all(key in state.objects for key in candidates)
 
 
 def _is_open(state: State, item: OpenReview) -> bool:

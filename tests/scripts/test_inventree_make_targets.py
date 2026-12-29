@@ -83,7 +83,10 @@ def _kn_root(tmp_path: Path, remote: Path, owner: Path) -> Path:
 def _remote(tmp_path: Path) -> Path:
     """The manifest repository: a release whose image pins are those of the real manifest."""
     remote = checkout(tmp_path / "remote")
-    pins = "\n".join(load_release(ROOT).pin_lines()) + "\n"
+    pins = "".join(
+        f"{name}_TAG={tag}\n{name}_DIGEST={digest}\n"
+        for name, (tag, digest) in load_release(ROOT).pins.items()
+    )
     (remote / "docker" / "versions.env").write_text(pins)
     commit(remote, "pins")
     subprocess.run(

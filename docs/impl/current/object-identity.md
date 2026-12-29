@@ -94,7 +94,7 @@ successors. The view lists, in this order:
 | `receipts` | Outbound exchange receipts for covered objects, in time order: counterpart resource, interchange class, action, outcome, sync state, written value and read-back value |
 | `withheld`, `gaps` | Counts of rows withheld by rights, and broken references in the chain |
 
-A claim about a split object belongs to the successor that now holds its source record, so each
+A claim about a split object belongs to the successor that got its source record, so each
 successor shows only the records and claims it received. `--field` keeps one stable field ID in
 claims, facts, attributes, field hashes, change sets and outbound receipts. Versions that did
 not state the field stay listed. JSON columns appear parsed, without their `_json` suffix, exact
@@ -175,8 +175,8 @@ Lifecycle workflow approvals use their own purpose and versions.
 
 Use `kn.identity.matching.ingest.submit(connection, journal, profile, observation, actor=...,
 evidence=...)` from a trusted source adapter in a caller-owned PostgreSQL transaction. The
-`Observation` carries a `SourceKey`, opaque version, time with offset, mapped field readings,
-optional authoritative keys and optional alias KN IDs. The adapter supplies the authority
+`Observation` carries a `SourceKey`, opaque version, time with offset, mapped field readings and
+optional authoritative keys. The adapter supplies the authority
 classification and exact namespace, issuer and native value for authoritative keys, such as an
 LEI or a reviewed manufacturer-plus-MPN key. The adapter also supplies the trusted actor and
 archive evidence reference. Include the issuing jurisdiction in `organization.tax_id`.
@@ -199,7 +199,7 @@ normalization without network access. [Match profile files](../../../contracts/c
 ### Public identifiers
 
 An authoritative key and a recorded identifier use the same name and value in the index, the
-journal, merge proofs and qualified lineage lookups. The short name and the listed field names are
+journal and qualified lineage lookups. The short name and the listed field names are
 interchangeable, ignoring case and outer whitespace. The issuer stays as stated but does not
 distinguish public keys. Other namespaces keep their exact name, issuer and value, including the
 scoped natural keys of the pinned InvenTree import.
@@ -253,12 +253,9 @@ posterior combines the sum and the profile prior. Candidates are ordered by desc
 ascending KN ID. A scored link requires a calibrated profile, the link threshold, agreement on a
 discriminating attribute with no discriminating attribute disagreeing, and a unique lead that meets
 the margin in posterior probability. Candidates reaching the review threshold go to review when
-these gates fail. Alias-only candidates can prompt review. An alias KN ID follows merge and split
-redirects to its active successors that have the profile's class; unknown alias IDs are ignored. A record
-that would mint although an alias names a retired object is left out instead. In the
-absence of a qualifying candidate the resolver mints a new UUIDv7. All seven supplied profiles are
-uncalibrated. Name and description fields cannot discriminate, and profile validation rejects a link
-threshold reachable by nondiscriminating evidence alone.
+these gates fail. In the absence of a qualifying candidate the resolver mints a new UUIDv7. All
+seven supplied profiles are uncalibrated. Name and description fields cannot discriminate, and
+profile validation rejects a link threshold reachable by nondiscriminating evidence alone.
 
 A record keeps its object when its link has closed. The last link that a retirement closed, or the
 anchor of an object without links, names the object, and redirects lead to its present successors
@@ -276,7 +273,7 @@ contract fields and the counterpart resource:
   its classes are. A class that the object lacks is added with the evidence of the record, in a
   `class_stated` event that follows the link. No review is needed, also when the class had ended.
 - A scored match compares only objects that have the class of the record, so it never links across
-  classes. An alias has the same limit.
+  classes.
 - Two classes of a pair in `semantic.disjoint_classes` never meet in one object
   (`kn.identity.disjoint`). A record that would join them goes to review as a conflict, and such a
   merge, split, reclassification or accepted match is refused. The rule applies to new changes only.
@@ -420,8 +417,11 @@ source version delivered again with different content is refused, as is a missin
 The parent link is in the canonical lifecycle event payload. Split assignments still name links,
 identifiers and attributes. The fragment claim retains its recorded KN ID and resolves under the
 successor that inherited its parent link. If the recorded link has no terminal owner, placement can
-use a replacement link for the parent when a terminal successor holds it. Lineage and [fact
-refresh](evidence-model.md#fact-projection) use the same placement.
+use the latest link of the parent that names a terminal successor, also when that link has ended. A
+link that a person chooses after the split therefore moves the earlier claims, and the facts settle
+with it. A retirement or an unlink moves none, and a link that ended before its object became a
+successor does not count. Lineage and [fact refresh](evidence-model.md#fact-projection) use the same
+placement.
 
 Replay checks that change-set hashes are consistent with their class and match their version's
 field or member hashes. It requires every stated member to have a matching change and validates
@@ -463,7 +463,7 @@ replacement active links. Tracking uses the same incremental write path.
 Reuse a `Journal` instance across submissions. It retains validated state and matching indexes
 under the file lock. A changed file identity, size or modification stamp triggers full validation
 before reuse. An invalid batch leaves the durable prefix intact. Matching selects candidates
-through indexed authoritative keys, source links, aliases and historical blocking values. It
+through indexed authoritative keys, source links and historical blocking values. It
 checks each candidate's current owner, classes and as-of values per contributing record before
 scoring. Retry validation uses the link and identifier history as of the original decision.
 
@@ -501,11 +501,8 @@ The pure replay validator in `state.py` and `transitions.py` enforces:
 - A reclassification adds a class that the object lacks, ends one that it has, or does both, and leaves
   at least one.
 - Retirement closes active links. Restore permits a retired object without a successor. The next load
-  links its records again. Operator events cite the accepted review. Trusted ingestion can instead
-  append a `Merge` with an `authoritative` observation, using the opposing object's recorded
-  identifier with the same namespace, exact value and, in a private namespace, issuer. Both
-  identifiers must be authoritative and valid at the event instant. The merge carries the new
-  evidence without inserting a duplicate identifier interval.
+  links its records again. Every merge, split, reclassification and restoration cites the accepted
+  review, and the journal refuses one without it.
 - Record versions are unique per source key. Older observations remain history without reducing
   `last_seen`. Change sets cite an existing version once with consistent field hashes. Sightings
   cite a known version once per other fetch. Scored links cite a stored match with the same record,
@@ -551,7 +548,7 @@ pass `rebuild(connection, data_dir=path)`. Rebuild takes the identity lock befor
 a replay or seed failure restores the complete previous SQL state. Raw replay remains planned.
 
 `tests/identity/` covers every event kind, invalid transitions, namespace validity, typed schemas,
-profile structure, source key preservation, authoritative merge proof, terminal authorization,
+profile structure, source key preservation, the review decision of each change, terminal authorization,
 journal damage, retries and concurrent minting. `test_minting.py` covers exact milliseconds, refused
 instants, distinct IDs within one millisecond and unchanged replay of existing IDs.
 `tests/integration/test_identity.py` and `test_identity_database.py` check repeated replay, complete
@@ -566,7 +563,8 @@ every order and compares objects and decision counts, and checks late observatio
 seen before or between its holders, and the discriminator veto. `test_object_classes.py` and
 `tests/integration/test_entity_classes.py` submit records of three classes in every order and check
 ended classes, merges, splits and a rebuild. `test_match_registry.py` covers
-per-record views after merges, splits and identifier links, and aliases of merged objects. The
+per-record views after merges, splits and identifier links. `test_input_producers.py` fails when a
+field of an identity input has no production code that gives it. The
 PostgreSQL matching fixture checks projection, rollback recovery and rebuild of recorded match
 receipts. `tests/integration/test_identity_resolution.py` merges, splits and submits a name-only
 match, then compares every identity row and review decision across two rebuilds and a schema drop.
@@ -695,7 +693,7 @@ environment.
 - A lifecycle command reads the review journal and, when an object has moved, the journal of each
   exchange counterpart once in full. The database work depends only on the changed objects.
 - The matcher never merges by itself. A shared authoritative identifier on two records goes to
-  review, and a person's decision or a trusted adapter appends the merge.
+  review, and only a person's decision merges them.
 - No class profile is calibrated. The authorized archives currently hold no identifier-bearing
   records, so scored matches stay in review. Reopen calibration when an enabled source supplies
   at least 200 held-out positive pairs for a class whose records keep scorable attributes after

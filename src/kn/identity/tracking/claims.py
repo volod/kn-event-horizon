@@ -98,7 +98,7 @@ def _claim(
         evidence=delivery.evidence(item.locator, recorded_at),
         original_value=item.original_value,
         original_unit=item.original_unit,
-        value=item.resolved or item.value or Missing(reason="source_empty"),
+        value=item.value or Missing(reason="source_empty"),
         assertion_type=delivery.assertion_type,
         evidence_class=delivery.evidence_class,
         event=item.event,

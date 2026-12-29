@@ -3,6 +3,7 @@
 from collections.abc import Iterator
 from datetime import datetime, timedelta
 from decimal import Decimal
+from operator import itemgetter
 
 from kn.contracts.model import decimal_text
 from kn.identity.state import State
@@ -35,8 +36,10 @@ def content_token(
         if (stated := stated_kn_id(held)) is not None
     ]
     writes = [
-        (*key, row.recorded_at.isoformat())
-        for key, row in sorted(current.last_writes(collected.fetched_at).items())
+        (*key, sent[0].recorded_at.isoformat())
+        for key, sent in sorted(
+            current.last_writes(collected.fetched_at).items(), key=itemgetter(0)
+        )
     ]
     return digest(
         {

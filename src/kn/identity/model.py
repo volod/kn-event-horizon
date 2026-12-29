@@ -18,7 +18,6 @@ MatchRoute = Literal[
     "authoritative_key",
     "existing_link",
     "scored_match",
-    "alias",
     "conflict",
     "no_match",
     "retired",
@@ -143,8 +142,6 @@ class Merge(Frozen):
     kind: Literal["merged"] = "merged"
     kn_id: KnId
     survivor: KnId
-    # The identifier both objects share, when a reviewed merge names one.
-    authoritative: Identifier | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class Assignment(Frozen):

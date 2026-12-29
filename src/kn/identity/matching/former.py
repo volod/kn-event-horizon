@@ -41,11 +41,13 @@ def all_retired(state: State, owners: Iterable[str]) -> bool:
     return states == {"retired"}
 
 
-def reopened(state: State, source: str) -> bool:
-    """Whether an object takes a record of this source again that its latest match left out."""
+def reopened(state: State, source: str) -> frozenset[SourceKey]:
+    """The records that an object takes again and that their latest match left out."""
     latest = (state.matches[key] for key in state.record_matches.values())
-    return any(
-        match.record.source == source and bool(takers(state, match.record))
+    return frozenset(
+        match.record
         for match in latest
-        if match.decision == "left_out"
+        if match.record.source == source
+        and match.decision == "left_out"
+        and takers(state, match.record)
     )

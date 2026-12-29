@@ -4,7 +4,6 @@ A value the audience may not receive is counted and dropped. It is never copied 
 """
 
 from collections import defaultdict
-from collections.abc import Iterator
 from dataclasses import dataclass
 
 from kn.evidence.ranking import Audience
@@ -346,9 +345,3 @@ def attribute_map(item: ObjectSnapshot) -> dict[str, str]:
         if isinstance(field_id, str) and isinstance(normalized, str):
             found[field_id] = normalized
     return found
-
-
-def object_values(snapshot: Snapshot) -> Iterator[tuple[str, str, dict[str, str]]]:
-    """Each object's class, KN ID and identity attributes."""
-    for item in snapshot.objects:
-        yield item.class_id, item.kn_id, attribute_map(item)

@@ -1,11 +1,8 @@
 """Lifecycle validation and ownership changes for durable replay."""
 
-from datetime import datetime
-
 from kn.identity.events import Event
-from kn.identity.issuers import same_issuer
-from kn.identity.model import Identifier, Link, Merge, Reclassify, Restore, Retire, Split, Unlink
-from kn.identity.state import Holding, State
+from kn.identity.model import Link, Merge, Reclassify, Restore, Retire, Split, Unlink
+from kn.identity.state import State
 
 
 def transition(state: State, event: Event) -> None:
@@ -81,49 +78,13 @@ def _merge(state: State, payload: Merge, event: Event) -> None:
     item, target = state.active(payload.kn_id), state.active(payload.survivor)
     if item.kn_id == target.kn_id:
         raise ValueError("merge requires distinct active objects")
-    if payload.authoritative is not None:
-        _require_authority(state, payload, payload.authoritative, event.occurred_at)
     state.set_status(item, "merged", event.event_id)
-    state.redirect(item, (target.kn_id,), event.event_id)
+    state.redirect(item, (target.kn_id,), event)
     state.revise(target, event.event_id)
     for holding in state.owned(item.kn_id).values():
         state.transfer(holding, target.kn_id, event)
     statements = [(statement, target.kn_id) for statement in state.classes.held(item.kn_id)]
     state.changed_classes(state.classes.hand_over(statements, item.kn_id, event))
-
-
-def _require_authority(state: State, merge: Merge, proof: Identifier, at: datetime) -> None:
-    participants = {merge.kn_id, merge.survivor}
-    if proof.kn_id not in participants or not _authoritative_at(proof, at):
-        raise ValueError("merge requires a current authoritative observation on a participant")
-    (other,) = participants - {proof.kn_id}
-    held = authoritative_holder(state, proof.namespace, proof.value, proof.issuer, at)
-    if held is None or held.kn_id != other:
-        raise ValueError("merge requires a shared current authoritative identifier")
-
-
-def authoritative_holder(
-    state: State, namespace: str, value: str, issuer: str, at: datetime
-) -> Holding | None:
-    """The single registered side of an authoritative merge, also during journal replay."""
-    for holding in state.identifiers(namespace, value):
-        known = holding.event.payload
-        if (
-            isinstance(known, Identifier)
-            and same_issuer(namespace, known.issuer, issuer)
-            and _authoritative_at(known, at)
-            and holding.ended_event is None
-        ):
-            return holding
-    return None
-
-
-def _authoritative_at(identifier: Identifier, at: datetime) -> bool:
-    return (
-        identifier.authority == "authoritative"
-        and identifier.valid_from <= at
-        and (identifier.valid_to is None or at < identifier.valid_to)
-    )
 
 
 def _split(state: State, payload: Split, event: Event) -> None:
@@ -139,7 +100,7 @@ def _split(state: State, payload: Split, event: Event) -> None:
     if not set(assignments.values()) <= set(payload.successors):
         raise ValueError("split assignment targets an undeclared successor")
     state.set_status(item, "split", event.event_id)
-    state.redirect(item, payload.successors, event.event_id)
+    state.redirect(item, payload.successors, event)
     for key in payload.successors:
         state.revise(state.objects[key], event.event_id)
     links = {

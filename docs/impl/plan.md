@@ -36,34 +36,6 @@ archive.
 
 ## Implementation Tasks
 
-### Identity changes and exchange scope -- `identity-effects`
-
-#### identity-effects-implementation-audit
-
-Every domain pipeline writes facts through these identity rules, so an effect that is missing here
-damages data in all of them.
-
-- Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
-- Agent status: CLEAR
-- Dependencies: The accepted task records of the group and the [implementation
-  audit](../guide/planning-workflow.md#implementation-audits) checks.
-- User-visible outcome: Identity changes are safe on every path in use, and every finding has a
-  disposition.
-- Scope boundary: The paths in use before the first release: ordinary sources, the InvenTree exchange,
-  reviews, the full export and a rebuild. Fixes only; new behavior becomes plan tasks.
-- Data and artifact paths: `src/kn/identity/`, `src/kn/engine/`, `src/kn/review/`,
-  `src/kn/interchange/`, `tests/`, `docs/impl/plan.md` and the task record.
-- Execution path: Rerun the group's acceptance commands. Compare the table of effects in the
-  specification with the code, and plant a missing effect in one cell of each row. Search for
-  code that nothing reaches since the removal, and start with the inputs that only tests give:
-  `Observation.aliases`, `Reading.named` and `ObjectRef`
-  ([record 0181](records/0181-ingestion-engine-retired-record-loads.md), D-11). Remove each one, or
-  name the open task that gives it a producer. Then complete the six checks.
-- Acceptance gates: Every group gate reproduces, and each planted defect fails a test. Every finding
-  has a severity, evidence, a root cause and a disposition, no `blocker` is accepted, and every fix
-  starts from a failing regression test. `make ci` and `make ci-release` pass.
-- Documentation target: [Object identity](current/object-identity.md).
-
 ### Compact keys and digest display -- `compact-keys`
 
 #### compact-keys-implementation-audit
@@ -73,7 +45,6 @@ leaves.
 
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
-- Requires: `identity-effects-implementation-audit`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: Key and digest roles are verified end to end, and every finding has a
@@ -113,7 +84,6 @@ version arrives late.
 
 - Serves: `object-identity` -- [Object identity](../design/spec.md#object-identity)
 - Agent status: CLEAR
-- Requires: `identity-effects-implementation-audit`
 - Discovered in: [Record 0176](records/0176-evidence-model-documented-limits-sweep.md), L-86 and L-26
 - Dependencies: The owner decided the rule, and the specification holds it. Observed:
   `kn.identity.tracking.changes` stores a late version as history without a change set. Its fields
@@ -838,7 +808,10 @@ The `supply` tables have typed rows and fixtures, but no production writer fills
 - Dependencies: The typed rows and `kn.supply.store.write`. Observed: the engine and the InvenTree
   import store claims only. A supply row names no predecessor, so a curated correction with the time
   of the row that it corrects stays a `conflict`. No rule says which kind of value a condition name
-  takes, so two parameters can use one name for a token and for a quantity.
+  takes, so two parameters can use one name for a token and for a quantity. A mapping has no value
+  kind for a KN object (`_LOGICAL` in `src/kn/engine/mapping/rules.py`), so an ordinary source cannot
+  state the maker of a part or the supplier of an offer as an object
+  ([record 0186](records/0186-object-identity-identity-effects-implementation-audit.md), D-1).
 - User-visible outcome: Parts, offers, prices, stock and declarations of a mapped source are in the `supply`
   tables with their evidence, and a correction replaces the row that it names.
 - Scope boundary: One writer from mapped claims and curated files to the existing rows, the link of a
@@ -849,10 +822,12 @@ The `supply` tables have typed rows and fixtures, but no production writer fills
   `contracts/core/`, `tests/supply/`, `tests/integration/test_supply.py`.
 - Execution path: Start from a synthetic source whose matrix channel states every row class. Add the
   failing load, correction and rebuild, then the writer in the transaction of the batch.
-- Acceptance gates: The synthetic source fills every row class that its channel maps. A repeated
-  load adds nothing. A correction gives one current row and keeps the history. A merge moves the
-  rows of an object. A condition name with two value kinds is refused. A rebuild gives identical
-  rows. `make ci` and `make ci-local` pass.
+- Acceptance gates: The synthetic source fills every row class that its channel maps. A mapped offer
+  names its supplier and a mapped part its maker by a stable key of that object, also when both are
+  new in the same batch, and an unknown one is reported. A repeated load adds nothing. A correction
+  gives one current row and keeps the history. A merge moves the rows of an object. A condition name
+  with two value kinds is refused. A rebuild gives identical rows. `make ci` and `make ci-local`
+  pass.
 - Documentation target: [Part and supply model](current/part-supply-model.md).
 
 #### source-acquisition-implementation-audit
@@ -4902,10 +4877,11 @@ issuers and corrections travel between them.
     [record 0174](records/0174-data-interchange-reexport-merge-proof.md), D-4 and D-5).
   - A match with an object that only the package has cannot be decided (record 0173, D-1).
   - A delta leaves out what arrives after the last export with an earlier time (record 0174, D-6).
-  - Code that only an import used stays for this design (record 0179, D-3): the resolution of objects
-    that another instance names (`src/kn/engine/references.py`, `MappedRecord.objects`,
-    `Reading.named` and `Statement.resolved`), and the claim reference of another producer in
-    `src/kn/interchange/claim_reference.py`.
+  - Code that only an import used (record 0179, D-3): the claim reference of another producer in
+    `src/kn/interchange/claim_reference.py` stays for this design. The resolution of objects that
+    another instance names is removed. Revision `4391c6c` has it in `src/kn/engine/references.py`
+    and `src/kn/engine/identities.py`
+    ([record 0186](records/0186-object-identity-identity-effects-implementation-audit.md), D-1).
 - User-visible outcome: The specification promises an exchange whose every case is settled, or states
   that instances do not exchange packages.
 - Scope boundary: The design and its reference model. The import and its commands become plan tasks

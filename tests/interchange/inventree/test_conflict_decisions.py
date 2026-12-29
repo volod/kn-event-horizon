@@ -7,16 +7,19 @@ from pathlib import Path
 import pytest
 
 from kn.evidence.reviews import ReviewItem
+from kn.identity.state import replay
 from kn.interchange.export.model import ObjectSnapshot, Reading, Snapshot
 from kn.interchange.inventree.export.apply import ApplyResult, apply_plan
 from kn.interchange.inventree.export.build import Remote
 from kn.interchange.inventree.export.model import ExportPlan
-from kn.interchange.inventree.export.prepare import _last_values
 from kn.interchange.inventree.export.review import FieldHistory
 from kn.interchange.inventree.export.store import load_plan, save_plan
+from kn.interchange.inventree.moves import settle_bindings
 from kn.interchange.ledger.keys import value_text
+from kn.interchange.sync.sent import sent_values
 from kn.review.model import Choice, Decision, ItemRecord, Request, digest
 from kn.review.protocol import decide
+from tests.interchange.inventree.test_binding_moves import _events, _merge
 from tests.interchange.inventree.test_write_export import (
     _AS_OF,
     INSTANCE,
@@ -44,6 +47,7 @@ class Exchange:
         self.decisions: list[Decision] = []
         self.opened: list[ReviewItem] = []
         self.kn = KN
+        self.holder = "b1"
         self.apply(self._built(()))
 
     @property
@@ -59,12 +63,14 @@ class Exchange:
     def _built(self, remotes: tuple[Remote, ...]) -> ExportPlan:
         rows = _session(self.data).rows()
         reading = Reading(NAME, "added", self.kn, True, rights="permitted")
-        company = ObjectSnapshot(kn("b1"), "core.organization", "active", readings=(reading,))
+        company = ObjectSnapshot(
+            kn(self.holder), "core.organization", "active", readings=(reading,)
+        )
         return _plan(
             Snapshot(_AS_OF, (company,)),
             remotes=remotes,
             bindings=rows.bindings,
-            last_writes=_last_values(rows),
+            last_writes=sent_values(_session(self.data).journal.read()),
             history=FieldHistory.of(rows, self.decisions),
         )
 
@@ -82,6 +88,11 @@ class Exchange:
             record_reviews=self.opened.extend,
             require_current=lambda: None,
         )
+
+    def merge(self) -> None:
+        """A review merges the company into one that has no counterpart."""
+        settle_bindings(self.data, replay(_events(_merge(self.holder, "b4"))))
+        self.holder = "b4"
 
     def conflict(self) -> ReviewItem:
         """Plan and apply a conflict, and return the item it opens. Nothing is written."""
@@ -155,6 +166,25 @@ def test_a_rejected_edit_is_replaced_only_by_the_next_applied_plan(exchange: Exc
     assert exchange.writer.writes == sent
 
 
+@pytest.mark.parametrize("decided", ["before", "after"])
+@pytest.mark.parametrize("outcome", ["accept", "reject"])
+def test_a_merge_keeps_the_question_and_its_decision(
+    exchange: Exchange, outcome: str, decided: str
+) -> None:
+    item = exchange.conflict()
+    if decided == "before":
+        exchange.decide(item, outcome)
+        exchange.merge()
+    else:
+        exchange.merge()
+        assert exchange.conflict() == item, "nobody is asked about the same values twice"
+        exchange.decide(item, outcome)
+    plan = exchange.plan()
+    assert plan.conflicts == ()
+    changes = [(change.kn_id, field.after) for change in plan.objects for field in change.fields]
+    assert changes == ([] if outcome == "accept" else [(kn("b4"), KN)])
+
+
 @pytest.mark.parametrize("outcome", ["accept", "reject"])
 @pytest.mark.parametrize("side", ["kn", "counterpart"])
 def test_a_changed_value_opens_a_new_item(exchange: Exchange, outcome: str, side: str) -> None:
@@ -216,6 +246,25 @@ def test_a_stopped_write_after_a_rejection_resumes_and_is_sent_once(exchange: Ex
     result = exchange.apply(plan)
     assert [item.outcome for item in result.receipts] == ["read_back_equal"]
     assert len(exchange.writer.writes) == sent + 1
+
+
+def test_a_rejection_holds_when_its_write_stopped_before_it_was_sent(exchange: Exchange) -> None:
+    event = exchange.decide(exchange.conflict(), "reject")
+    plan, write = exchange.plan(), exchange.writer.write
+
+    def refused(*_: object) -> None:
+        raise ConnectionError("not sent")
+
+    exchange.writer.write = refused
+    with pytest.raises(ConnectionError):
+        exchange.apply(plan)
+    exchange.writer.write = write
+    (receipt,) = exchange.apply(plan).receipts
+    assert (receipt.outcome, exchange.counterpart) == ("read_back_differs", EDIT)
+    again = exchange.plan()
+    assert again.conflicts == () and again.objects[0].fields[0].decision == event.decision_id
+    exchange.apply(again)
+    assert exchange.counterpart == KN and _empty(exchange.plan())
 
 
 def test_a_decision_about_another_instance_does_not_count(exchange: Exchange) -> None:

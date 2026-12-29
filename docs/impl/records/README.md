@@ -125,5 +125,6 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0183 | `public-identifier-spellings` | [Public identifier spellings](0183-object-identity-public-identifier-spellings.md) |
 | 0184 | `natural-key-export` | [Natural key export](0184-data-interchange-natural-key-export.md) |
 | 0185 | `object-entity-classes` | [Object entity classes](0185-object-identity-object-entity-classes.md) |
+| 0186 | `identity-effects-implementation-audit` | [Identity effects implementation audit](0186-object-identity-identity-effects-implementation-audit.md) |
 
-Next unused sequence is `0186`.
+Next unused sequence is `0187`.

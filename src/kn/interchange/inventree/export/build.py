@@ -47,11 +47,11 @@ from kn.interchange.inventree.export.shapes import Group, Link, Remote, holds, r
 from kn.interchange.inventree.losses import NOT_REPRESENTABLE, loss_report
 from kn.interchange.inventree.mapping import ResourceMapping
 from kn.interchange.inventree.profiles import InventreeProfile
-from kn.interchange.ledger.keys import value_text
 from kn.interchange.ledger.model import Binding, FieldOwner
 from kn.interchange.model import InterchangeContract
 from kn.interchange.sync.compare import decide
 from kn.interchange.sync.model import ACTION_REVIEW, Decision, FieldView
+from kn.interchange.sync.sent import Sent, SentValues, keeps
 
 _CREATED = frozenset({"created_by_kn", "template_created_by_kn"})
 METADATA_CALLS = 2
@@ -71,7 +71,7 @@ def build_plan(
     owners: tuple[FieldOwner, ...],
     remotes: tuple[Remote, ...],
     bindings: tuple[Binding, ...],
-    last_writes: dict[tuple[str, str, str], object],
+    last_writes: SentValues,
     history: FieldHistory | None = None,
     waiting: frozenset[str] = frozenset(),
 ) -> ExportPlan:
@@ -148,7 +148,7 @@ class _Compared:
 
     instance: str
     contract: InterchangeContract
-    last_writes: dict[tuple[str, str, str], object]
+    last_writes: SentValues
     history: FieldHistory
     bound: dict[Link, str]
     # Objects found by their natural key. Apply binds one only when it has a change of its own.
@@ -324,8 +324,7 @@ def _unread(remote: Remote, key: str, item: Candidate, compared: _Compared) -> b
     """The metadata was not read, because KN's value is still the last one that it wrote."""
     if item.carrier != METADATA or item.field_id in remote.values:
         return False
-    last = compared.last_writes.get((remote.resource, key, item.field_id))
-    return last is not None and value_text(last) == value_text(item.value)
+    return keeps(compared.last_writes.get((remote.resource, key, item.field_id), ()), item.value)
 
 
 def _difference(
@@ -336,13 +335,14 @@ def _difference(
         return None
     target = (group.resource, key, item.field_id)
     receipt = compared.history.receipts.get(target)
-    decision = _decision(item, current, compared.last_writes.get(target), compared.contract)
+    decision = _decision(item, current, compared.last_writes.get(target, ()), compared.contract)
     if decision.write:
         return _change(item, current, receipt)
     if decision.claim is None or not key:
         return None
     reason = TIED_RANK if decision.action == ACTION_REVIEW else OWNER_EDIT
-    conflict = _conflict(group, key, item, current, reason, receipt)
+    arrived = compared.history.arrived.get(target)
+    conflict = _conflict(group, key, item, current, reason, arrived)
     verdict = compared.history.verdict(conflict, compared.instance)
     if verdict is None:
         return conflict
@@ -350,16 +350,15 @@ def _difference(
 
 
 def _decision(
-    item: Candidate, current: object, last: object, contract: InterchangeContract
+    item: Candidate, current: object, sent: tuple[Sent, ...], contract: InterchangeContract
 ) -> Decision:
     spec = contract.fields_by_id.get(item.field_id)
-    if last is None and _empty(current):
-        base: object = current
-    elif last is None:
-        base = item.value
-    elif holds(contract, item.field_id, last, current, item.scale):
-        # The counterpart keeps KN's last write in its own form, so only KN can have changed.
-        base = current
+    last = sent[0].value if sent else None
+    if not sent:
+        base: object = current if _empty(current) else item.value
+    elif any(_left(contract, item, value.value, current) for value in sent):
+        # The counterpart keeps a value that KN left there, so only KN can have changed.
+        base = last = current
     else:
         base = last
     return decide(
@@ -511,6 +510,12 @@ def _losses(adapter: InventreeProfile, contract: InterchangeContract) -> tuple[d
 def _metadata(adapter: InventreeProfile, resource: str) -> bool:
     mapping = adapter.resource(resource)
     return mapping is not None and mapping.binding == "metadata"
+
+
+def _left(contract: InterchangeContract, item: Candidate, sent: object, current: object) -> bool:
+    if sent is None:
+        return _empty(current)
+    return holds(contract, item.field_id, sent, current, item.scale)
 
 
 def _empty(value: object) -> bool:

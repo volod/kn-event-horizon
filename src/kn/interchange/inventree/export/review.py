@@ -1,14 +1,14 @@
 """Exchange conflicts become review items, and the next plan reads what a reviewer decided."""
 
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 
 from kn.interchange.inventree.export.model import OWNER_EDIT, PlanConflict
 from kn.interchange.ledger.keys import conflict_candidate, value_text
 from kn.interchange.ledger.model import LedgerRows
 from kn.interchange.sync.model import OpenedConflict
-from kn.interchange.sync.receipts import FieldTarget, latest_writes, receipt_reference
+from kn.interchange.sync.receipts import FieldTarget, arrived, latest_writes, receipt_reference
 from kn.keys.typed import EXCHANGE_CANDIDATE_FORM
 from kn.review.model import Decision
 from kn.review.selection import active
@@ -30,16 +30,22 @@ class FieldHistory:
     """What the exchange journal and the review queue already say about the fields of a plan."""
 
     receipts: Mapping[FieldTarget, str] = field(default_factory=dict)
+    # The last write of each field that reached the counterpart. A question holds until the next one.
+    arrived: Mapping[FieldTarget, str] = field(default_factory=dict)
     verdicts: Mapping[str, Verdict] = field(default_factory=dict)
 
     @classmethod
     def of(cls, rows: LedgerRows, decisions: Iterable[Decision]) -> "FieldHistory":
-        receipts = {key: receipt_reference(item) for key, item in latest_writes(rows).items()}
-        return cls(receipts, verdicts(decisions))
+        reached = replace(rows, receipts=tuple(filter(arrived, rows.receipts)))
+        return cls(_references(rows), _references(reached), verdicts(decisions))
 
     def verdict(self, conflict: PlanConflict, counterpart: str) -> Verdict | None:
         """The decision about exactly these two values since the last KN write, if one stands."""
         return self.verdicts.get(_candidate(conflict, counterpart)) if self.verdicts else None
+
+
+def _references(rows: LedgerRows) -> dict[FieldTarget, str]:
+    return {key: receipt_reference(item) for key, item in latest_writes(rows).items()}
 
 
 def verdicts(decisions: Iterable[Decision]) -> dict[str, Verdict]:

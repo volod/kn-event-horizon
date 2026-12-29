@@ -26,6 +26,7 @@ from kn.interchange.inventree.moves import settle_bindings, waiting
 from kn.interchange.ledger.model import LedgerRows
 from kn.interchange.sync.fold import fold
 from kn.interchange.sync.journal import Journal
+from kn.interchange.sync.sent import SentValues, sent_values
 from kn.keys.typed import KN_ID_FORM
 from kn.review.fact_scope import applied
 from kn.review.model import Decision
@@ -42,19 +43,22 @@ class Known:
     decisions: tuple[Decision, ...]
     rows: LedgerRows
     waiting: frozenset[str]
+    last_writes: SentValues
 
 
 def read_known(engine: sa.Engine, data_dir: Path, instance: str, audience: str) -> Known:
     """Finish an interrupted identity change, then read everything under the identity lock."""
     with engine.begin() as connection:
         state = _settled(connection, data_dir)
-        rows = fold(Journal(data_dir, instance).read())
+        events = Journal(data_dir, instance).read()
+        rows = fold(events)
 
         def owner(claim: Claim) -> str | None:
             return claim_owner(state, claim.kn_id, claim.record_id, claim.source_version_id)
 
         snapshot = current(read_snapshot(connection, audience, owner), state)
-        return Known(snapshot, applied(connection), rows, waiting(rows, state))
+        decisions = applied(connection)
+        return Known(snapshot, decisions, rows, waiting(rows, state), sent_values(events))
 
 
 def _settled(connection: sa.Connection, data_dir: Path) -> State:

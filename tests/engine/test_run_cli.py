@@ -27,7 +27,8 @@ def test_candidate_profile_is_not_executable(action: str, caplog: pytest.LogCapt
 def test_reviewed_https_endpoint_can_use_auth_and_conditionals(tmp_path: Path) -> None:
     import yaml
 
-    from kn.engine.profile import snapshot_profile
+    from kn.engine.profile import http_profile
+    from kn.sources.config import load_runtime_config
     from tests.sources.lifecycle_support import stage_profile
 
     path = stage_profile(tmp_path)
@@ -40,7 +41,9 @@ def test_reviewed_https_endpoint_can_use_auth_and_conditionals(tmp_path: Path) -
         conditional_requests={"etag": True, "last_modified": True},
     )
     path.write_text(yaml.safe_dump(config), encoding="ascii")
-    assert snapshot_profile(path).endpoint == "https://data.example.com/v1/snapshot"
+    assert (
+        http_profile(load_runtime_config(path)).endpoint == "https://data.example.com/v1/snapshot"
+    )
 
 
 def test_sampling_without_decision_reference_fails_validation(

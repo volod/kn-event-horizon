@@ -14,7 +14,6 @@ from kn.identity.matching.registry import (
     authoritative_targets,
     blocked_owners,
     current_attributes,
-    is_comparable,
     surviving,
 )
 from kn.identity.matching.scoring import Value, blocks, prepare, score, shortcut
@@ -134,33 +133,11 @@ def _blocked(
     return _rank([item for item in candidates if item is not None])
 
 
-def _aliases(state: State, incoming: Observation, entity_class: str) -> set[str]:
-    """Follow redirects, so an alias that names a merged or split object reaches its successors."""
-    known = (key for key in incoming.aliases if key in state.objects)
-    return {
-        successor
-        for key in known
-        for successor in state.resolve(key)
-        if is_comparable(state, entity_class, successor)
-    }
-
-
-def _names_retired(state: State, incoming: Observation) -> bool:
-    """Whether an alias names an object that is retired, so the record is not of a new one."""
-    known = (key for key in incoming.aliases if key in state.objects)
-    return any(
-        state.objects[successor].state == "retired"
-        for key in known
-        for successor in state.resolve(key)
-    )
-
-
 def _scored(state: State, profile: Profile, incoming: Observation) -> Decision:
     left = prepare(
         profile, {item.field_id: surviving(state, item.value) for item in incoming.attributes}
     )
-    aliases = _aliases(state, incoming, profile.entity_class)
-    possible = blocked_owners(state, profile, left) | aliases
+    possible = blocked_owners(state, profile, left)
     right = {
         kn_id: tuple(prepare(profile, raw) for raw in views)
         for kn_id, views in current_attributes(state, possible, incoming.observed_at).items()
@@ -168,27 +145,9 @@ def _scored(state: State, profile: Profile, incoming: Observation) -> Decision:
     blocked = _blocked(profile, left, right)
     if blocked and can_link(profile, blocked):
         return Decision("scored_match", "link", blocked, blocked[0].kn_id)
-    if aliases:
-        known = {item.kn_id for item in blocked}
-        return Decision(
-            "alias", "review", _with_aliases(profile, left, right, blocked, aliases - known)
-        )
     if blocked and blocked[0].probability >= profile.review_threshold:
         return Decision("scored_match", "review", blocked)
-    if _names_retired(state, incoming):
-        return Decision("retired", "left_out")
     return Decision("no_match", "mint", blocked)
-
-
-def _with_aliases(
-    profile: Profile,
-    left: Mapping[str, Value],
-    right: Mapping[str, tuple[dict[str, Value], ...]],
-    blocked: tuple[Candidate, ...],
-    aliases: set[str],
-) -> tuple[Candidate, ...]:
-    scored = [_best(profile, key, left, right.get(key) or ({},)) for key in aliases]
-    return _rank([*blocked, *(item for item in scored if item is not None)])
 
 
 def resolve(state: State, profile: Profile, incoming: Observation) -> Match:

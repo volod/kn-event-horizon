@@ -9,6 +9,7 @@ import pytest
 from jsonschema import Draft202012Validator
 from pydantic import ValidationError
 
+from kn.identity.claim_placement import _successor_since
 from kn.identity.events import Event, event
 from kn.identity.model import (
     Assignment,
@@ -203,6 +204,9 @@ def test_long_redirect_chain_resolves_without_recursion() -> None:
             "a" * 64,
             "a" * 64,
         )
-    for source, successor in pairwise(keys):
-        state.redirect(state.objects[source], (successor,), "b" * 64)
+    *_, change = append((), Mint(kn_id=A, entity_class="fixture.object", anchor=KEY))
+    for number, (source, successor) in enumerate(pairwise(keys), start=1):
+        changed = change.model_copy(update={"sequence": number})
+        state.redirect(state.objects[source], (successor,), changed)
     assert state.resolve(keys[0]) == (keys[-1],)
+    assert _successor_since(state, keys[0], keys[-1]) == len(keys) - 1

@@ -284,8 +284,9 @@ ID gives `parameter.field_id` when its unit is admitted, and `unit_mismatch` oth
 availability without `availability_updated` is not a reading. A value that does not fit its field
 is reported as `value_invalid` and left out; the other fields of the object stay.
 
-A value that reads back as KN's last write for that field, from the ledger receipts recorded by the
-time of the import, is an echo and gives no claim. A value that the owner set back to KN's value
+A value that reads back as KN's last write for that field, from the ledger writes recorded by the time
+of the import, is an echo and gives no claim. The last write of an apply that stopped may be in place
+or not, so the value of the write before it is an echo too. A value that the owner set back to KN's value
 after a claim of their own is a claim.
 
 **Ledger.** After the load, the import appends in one batch: the field owners, a binding for every
@@ -444,7 +445,9 @@ reads back equal. A counterpart edit of a KN-owned field becomes an owner claim 
 that the plan shows in `before`. A field with another value keeps it. The command prints
 `kept, changed since the plan: <resource> <key> <field>`, the JSON output lists it under `changed`, and
 apply continues with the other fields and objects. The next plan lists the edit as a conflict. When
-InvenTree already holds KN's value, nothing is sent and the field counts as unchanged. An object that
+InvenTree already holds KN's value, nothing is sent and the field counts as unchanged. A write that
+stopped, or whose read-back was still the old value, is no owner edit: each next plan offers the KN
+value again. An object that
 a stopped create left behind is checked in the same way on resume. The estimate counts one more request
 for each planned update. InvenTree has no conditional write, so an edit between the check and the
 write that follows it is still replaced.
@@ -581,9 +584,10 @@ decisions that compete, leave the conflict open. An accepted item does not chang
 import still reads the InvenTree value as an owner claim, and that claim has its own review.
 
 A decision is about two values since the last KN write of the field. The candidate key covers both
-values and the receipt of that write, so a changed value opens a new item, and so does the same edit
-made again after KN restored its value. A write names the same receipt, so an equal change planned
-later is sent and is not taken for the earlier one.
+values and the receipt of that write. A write whose read-back was still the old value is not
+counted, so its rejection stays in force. A changed value opens a new item, and so does the same
+edit made again after KN restored its value. A write names the same receipt, so an equal change
+planned later is sent and is not taken for the earlier one.
 
 Apply stores each item as an `opened` line of the exchange journal before the database. A rebuild opens
 the same items again from there, with their first opening time, and then restores the decisions. A

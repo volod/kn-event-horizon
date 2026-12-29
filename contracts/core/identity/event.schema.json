@@ -663,7 +663,6 @@
             "authoritative_key",
             "existing_link",
             "scored_match",
-            "alias",
             "conflict",
             "no_match",
             "retired"
@@ -727,17 +726,6 @@
           "pattern": "\\S",
           "title": "Survivor",
           "type": "string"
-        },
-        "authoritative": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Identifier"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
         }
       },
       "required": [

@@ -31,6 +31,8 @@ from kn.interchange.ledger.keys import value_text
 from kn.interchange.ledger.model import Binding, Provenance
 from kn.interchange.load import load
 from kn.interchange.sync.model import StoredClaim
+from kn.interchange.sync.receipts import FieldTarget
+from kn.interchange.sync.sent import Sent, SentValues
 from kn.interchange.sync.session import Session
 from kn.quality.project_root import discover_project_root
 from tests.books.export_rights import BookCase, Exported, check_export
@@ -424,6 +426,14 @@ def _edited_company():
     )
 
 
+def _sent(writes: dict[FieldTarget, object]) -> SentValues:
+    """Each plain value stands for a write that was read back."""
+    return {
+        target: value if isinstance(value, tuple) else (Sent(value, AT, True),)
+        for target, value in writes.items()
+    }
+
+
 def _plan(snapshot: Snapshot, profile: ExportProfile | None = None, **extra: object):
     adapter = _adapter()
     contract = load(ROOT)
@@ -439,7 +449,7 @@ def _plan(snapshot: Snapshot, profile: ExportProfile | None = None, **extra: obj
         owners=adapter.field_owners(INSTANCE, "owner_private"),
         remotes=extra.get("remotes", ()),
         bindings=extra.get("bindings", ()),
-        last_writes=extra.get("last_writes", {}),
+        last_writes=_sent(extra.get("last_writes", {})),
         history=extra.get("history"),
         waiting=extra.get("waiting", frozenset()),
     )

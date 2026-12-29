@@ -18,7 +18,7 @@ from kn.identity.model import Attribute, Link, Match, Mint, Retire, SourceKey, U
 from kn.identity.profiles import Profile
 from kn.identity.queries import inspect
 from tests.identity.fixtures import LEI, NOW, A, history
-from tests.identity.test_matching import IDS, observation, profile, registry
+from tests.identity.test_matching import observation, profile, registry
 from tests.identity.test_state import append
 
 
@@ -232,7 +232,7 @@ def test_a_review_match_without_its_inputs_is_refused(missing: str) -> None:
     config = profile()
     state = registry(config, [known])
     stored = {"review_observation": "{}", "review_profile": "{}", missing: None}
-    match = resolve(state, config, observation({}, aliases=(IDS[0],)))
+    match = resolve(state, config, observation({"organization.name": "Fixture"}))
     assert match.decision == "review"
     with pytest.raises(ValueError, match="stores its observation and profile"):
         check_match(match.model_copy(update=stored), state.active)

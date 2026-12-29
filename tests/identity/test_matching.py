@@ -32,7 +32,6 @@ def observation(
     attributes: dict[str, str],
     *,
     lei: str | None = None,
-    aliases: tuple[str, ...] = (),
     source: str = "fixture:incoming",
     version: str = "1",
 ) -> Observation:
@@ -42,7 +41,6 @@ def observation(
         observed_at=NOW,
         attributes=tuple(Reading(field_id=key, value=value) for key, value in attributes.items()),
         authoritative=(Key(namespace="lei", issuer="fixture:lei", value=lei),) if lei else (),
-        aliases=aliases,
     )
 
 
@@ -164,15 +162,7 @@ def test_scoring_auto_link_requires_calibration_and_discrimination() -> None:
     assert resolve(state, calibrated(config), only_name).decision == "review"
 
 
-def test_alias_only_similarity_and_weak_sku_never_auto_link() -> None:
-    config = calibrated(profile())
-    state = registry(config, [{"attributes": {"organization.name": "Fixture Products"}}])
-    candidate = observation({"organization.name": "Fixture Product"}, aliases=(A,))
-    match = resolve(state, config, candidate)
-    assert match.trace.route == "alias"
-    assert match.decision == "review"
-    assert any(feature.outcome == "similar" for feature in match.candidates[0].features)
-
+def test_a_weak_sku_gives_no_candidate() -> None:
     offer = calibrated(profile("core.supplier_offer"))
     state = registry(offer, [{"attributes": {"offer.sku": "00042"}}])
     assert resolve(state, offer, observation({"offer.sku": "00042"})).candidates == ()

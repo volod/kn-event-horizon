@@ -559,9 +559,12 @@ field unchanged. A losing claim on a counterpart-owned field stays a claim. That
 review row and no write.
 
 `perform` fsyncs the plan, operation, approval and intent before the counterpart write. A crash
-after that call leaves the intent without a receipt. `recover`, and a later `perform` of the same
-operation, read the counterpart and append the receipt, using the scale stored on the intent.
-That operation stays a read. The receipt outcome is `read_back_equal` or `read_back_differs`. A
+after that call leaves the intent without a receipt. A later `perform` of the same operation reads
+the counterpart and appends the receipt, using the scale stored on the intent. That operation stays
+a read. An identity change can refuse the plan, and then nobody finishes the intent. So
+`kn.interchange.sync.sent` treats a write without a receipt, or one whose read-back is the value it
+replaced, as one that may be in place: its value and the one of the write before both count as KN's
+for an import and a plan. The receipt outcome is `read_back_equal` or `read_back_differs`. A
 read-back that echoes the intended write by kind, unit and that scale is equal, and the sync
 state becomes `in_sync`. The receipt keeps the text it read and does not store the scale. A write
 with no declared scale treats a rounded

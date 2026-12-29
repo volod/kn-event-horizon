@@ -26,8 +26,8 @@ def _key(kn_id: str, value: str, start: datetime = START, **changes: Any) -> Ide
     return Identifier(kn_id=kn_id, value=value, valid_from=start, **fields)
 
 
-def _merge(source: str, survivor: str, proof: Identifier | None = None) -> Merge:
-    return Merge(kn_id=source, survivor=survivor, authoritative=proof)
+def _merge(source: str, survivor: str) -> Merge:
+    return Merge(kn_id=source, survivor=survivor)
 
 
 def _organization(kn_id: str, record: SourceKey) -> tuple[Payload, ...]:
@@ -43,10 +43,6 @@ def _organization(kn_id: str, record: SourceKey) -> tuple[Payload, ...]:
             record=record,
         ),
     )
-
-
-def _proven(payload: Payload) -> bool:
-    return isinstance(payload, Merge) and payload.authoritative is not None
 
 
 def _snapshot(*payloads: Payload) -> Snapshot:
@@ -67,7 +63,7 @@ def _snapshot(*payloads: Payload) -> Snapshot:
                 actor="engine:fixture",
                 reason="Fixture history",
                 evidence="archive:fixture",
-                decision_ref="decision:fixture" if later and not _proven(payload) else None,
+                decision_ref="decision:fixture" if later else None,
             )
         )
     held = rows(replay(events))
@@ -86,20 +82,15 @@ OWN = ("authoritative", "2026-01-01T00:00:00Z", None)
 
 
 def test_each_object_keeps_what_was_recorded_for_it_after_a_merge() -> None:
-    """The proof of a merge belongs to its event. It adds no identifier to either object."""
-    proven = _snapshot(
-        _key(PART, GTIN), _key(ORG, OTHER_GTIN), _merge(PART, ORG, _key(ORG, GTIN[1:], MERGED))
-    )
-    decided = _snapshot(_key(PART, GTIN), _key(ORG, OTHER_GTIN), _merge(PART, ORG))
-    for snapshot in (proven, decided):
-        assert (_stated(snapshot, PART), _stated(snapshot, ORG)) == ({GTIN: OWN}, {OTHER_GTIN: OWN})
+    snapshot = _snapshot(_key(PART, GTIN), _key(ORG, OTHER_GTIN), _merge(PART, ORG))
+    assert (_stated(snapshot, PART), _stated(snapshot, ORG)) == ({GTIN: OWN}, {OTHER_GTIN: OWN})
 
 
 def test_an_object_without_an_identifier_of_its_own_states_what_it_holds() -> None:
     snapshot = _snapshot(
         _key(PART, GTIN),
         _key(PART, ADDITIONAL_GTIN),
-        _merge(PART, ORG, _key(ORG, GTIN[1:], MERGED)),
+        _merge(PART, ORG),
     )
     assert _stated(snapshot, ORG) == {GTIN: OWN, ADDITIONAL_GTIN: OWN}
     assert _stated(snapshot, OTHER_PART) == {}

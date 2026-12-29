@@ -41,9 +41,7 @@ Replay matches current hashes to the version's field or member hashes and requir
 member to be accounted for. Earlier v1 versions and changes omit both set properties and keep
 their hashes.
 
-A forced merge can carry a second authoritative identifier observation in its payload. The
-existing matching identifier must belong to the other active participant and be valid at the
-merge time. Reviewed merge payloads preserve the original v1 representation.
+Every merge, split, reclassification and restoration cites a review decision.
 
 The storage contract declares `kn.identity` on objects and source records and the shared
 `kn.humanVerification` trait on every dataset. Decision references and imported verification text

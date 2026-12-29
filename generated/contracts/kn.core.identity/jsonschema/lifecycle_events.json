@@ -59,10 +59,6 @@
             "role": "opaque_id"
           },
           {
-            "path": "/payload/authoritative/kn_id",
-            "role": "opaque_id"
-          },
-          {
             "path": "/payload/successors/*",
             "role": "opaque_id"
           },
@@ -208,15 +204,7 @@
             "role": "logical_id"
           },
           {
-            "path": "/payload/authoritative/namespace",
-            "role": "logical_id"
-          },
-          {
             "path": "/payload/value",
-            "role": "native_id"
-          },
-          {
-            "path": "/payload/authoritative/value",
             "role": "native_id"
           },
           {
@@ -248,15 +236,7 @@
             "role": "opaque_id"
           },
           {
-            "path": "/payload/authoritative/issuer",
-            "role": "opaque_id"
-          },
-          {
             "path": "/payload/issuer",
-            "role": "logical_id"
-          },
-          {
-            "path": "/payload/authoritative/issuer",
             "role": "logical_id"
           },
           {

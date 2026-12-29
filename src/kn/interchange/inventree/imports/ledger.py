@@ -1,6 +1,6 @@
 """What an import reads from the exchange ledger of its counterpart, and what it records there."""
 
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
@@ -17,9 +17,7 @@ from kn.interchange.ledger.model import (
     Binding,
     Conflict,
     FieldOwner,
-    LedgerRows,
     Provenance,
-    Receipt,
 )
 from kn.interchange.ledger.refs import next_version
 from kn.interchange.ledger.validate import problems
@@ -27,6 +25,7 @@ from kn.interchange.model import InterchangeContract
 from kn.interchange.sync.errors import refuse
 from kn.interchange.sync.fold import fold
 from kn.interchange.sync.journal import Event, Journal
+from kn.interchange.sync.sent import SentValues, sent_values
 
 ACTIVE = "active"
 CLOSED = "closed"
@@ -52,8 +51,9 @@ class Bound:
 class LedgerView:
     """The current rows of one counterpart, indexed for an import."""
 
-    def __init__(self, rows: LedgerRows) -> None:
-        self.rows = rows
+    def __init__(self, events: Sequence[Event]) -> None:
+        self.events = events
+        self.rows = rows = fold(events)
         self.active = {
             (row.resource, row.counterpart_key): row
             for row in rows.bindings
@@ -75,16 +75,9 @@ class LedgerView:
             found.setdefault(resource, set()).add(key)
         return {resource: frozenset(keys) for resource, keys in found.items()}
 
-    def last_writes(self, until: datetime) -> dict[tuple[str, str, str], Receipt]:
-        """KN's latest write of each field by an instant: resource, counterpart key, field ID."""
-        found: dict[tuple[str, str, str], Receipt] = {}
-        for row in self.rows.receipts:
-            if row.written is None or row.recorded_at > until:
-                continue
-            key = (row.resource, row.counterpart_key, row.field_id)
-            if key not in found or found[key].recorded_at < row.recorded_at:
-                found[key] = row
-        return found
+    def last_writes(self, until: datetime) -> SentValues:
+        """What KN may have left in each field by an instant."""
+        return sent_values(self.events, until)
 
 
 @dataclass(slots=True)
@@ -97,7 +90,7 @@ class Changes:
 
 
 def view(data_dir: Path, instance_id: str) -> LedgerView:
-    return LedgerView(fold(Journal(data_dir, instance_id).read()))
+    return LedgerView(Journal(data_dir, instance_id).read())
 
 
 def check_owners(current: LedgerView, owners: Iterable[FieldOwner]) -> None:
@@ -128,7 +121,7 @@ def record(
     a conflict.
     """
     with Journal(data_dir, instance_id).locked() as locked:
-        current = LedgerView(fold(locked.events))
+        current = LedgerView(locked.events)
         check_owners(current, owners)
         writer = _Writer(instance_id, current, shared, at)
         events: list[Event] = [

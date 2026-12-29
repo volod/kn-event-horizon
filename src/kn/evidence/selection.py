@@ -68,11 +68,6 @@ class Selection:
         return tuple(item.key for item in self.chosen)
 
     @property
-    def value_claim(self) -> Claim | None:
-        """The selected claim, or the value a pending review holds back."""
-        return None if self.held is None else self.held.claim
-
-    @property
     def state(self) -> tuple[object, ...]:
         """What makes a new version; an ignored claim or a new runner-up does not."""
         changes = {"outcome", "deciding_criterion", "runner_up_criteria_json"}

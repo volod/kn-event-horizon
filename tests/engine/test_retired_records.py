@@ -184,6 +184,32 @@ def test_a_restored_object_is_read_again_although_the_source_has_the_page(runs: 
     runs.rebuilds_alike()
 
 
+def test_a_restored_object_whose_record_left_the_page_causes_no_second_load(runs: Runs) -> None:
+    runs.profile.config["access"]["conditional_requests"] = {"etag": True, "last_modified": False}
+    runs.profile.config["quality"]["quarantine_limit"] = 2
+    runs.profile.save()
+    third = {**SECOND, "id": "sat-3", "name": "Sich-3", "code": "S3"}
+    runs.states(FIRST, SECOND, third)
+    runs.fetch()
+    dropped, kept_out = runs.owner(), runs.owner("sat-2")
+    for kn_id in (dropped, kept_out):
+        runs.change(Retire(kn_id=kn_id))
+    runs.states(FIRST, SECOND, {**third, "name": "Sich-3M"})
+    assert runs.fetch()["status"] == "partial"
+    runs.states(SECOND, {**third, "name": "Sich-3M"})
+    headers = {"Content-Type": "application/json", "ETag": '"page-3"'}
+    runs.site.routes["/snapshot"] = [Reply(body=runs.site.body, headers=headers)]
+    assert runs.fetch()["status"] == "partial"
+    runs.change(Restore(kn_id=dropped))
+    journal = Journal(runs.data).path.read_bytes()
+    assert runs.fetch()["status"] == "not_modified"
+    assert runs.site.hits[-1][1]["if-none-match"] == '"page-3"'
+    assert Journal(runs.data).path.read_bytes() == journal
+    runs.change(Restore(kn_id=kept_out))
+    assert runs.fetch()["status"] == "success", "the page still has the record of this one"
+    runs.rebuilds_alike()
+
+
 @pytest.mark.parametrize("restored", [False, True])
 def test_a_load_that_stopped_before_the_retirement_ends_without_an_error(
     runs: Runs, monkeypatch: pytest.MonkeyPatch, restored: bool

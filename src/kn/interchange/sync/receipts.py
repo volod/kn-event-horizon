@@ -11,6 +11,7 @@ from kn.interchange.ledger.refs import binding_key, operation_identity
 from kn.interchange.sync.fold import fold
 from kn.interchange.sync.journal import exchange_journals
 
+_LANDED = "read_back_equal"
 _INVALID = "invalid exchange ledger; restore before appending"
 
 
@@ -24,6 +25,12 @@ def latest_writes(rows: LedgerRows) -> dict[FieldTarget, Receipt]:
         for item in rows.receipts
         if item.written is not None
     }
+
+
+def arrived(receipt: Receipt) -> bool:
+    """Whether the read-back shows more than the value that the write was to replace."""
+    unchanged = receipt.read_back is None or receipt.read_back.value == receipt.base.value
+    return receipt.outcome == _LANDED or not unchanged
 
 
 def receipt_reference(receipt: Receipt) -> str:

@@ -359,7 +359,8 @@ These rules bind every capability and every domain.
    constellation, service, contract, filing, document, manufacturer part, orderable variant, and
    supplier offer are different classes. Identifiers are qualified strings (namespace plus native
    ID). Resolution uses an exact authoritative key first, then an existing source-qualified link,
-   then a scored match over the class's declared identity attributes, then an alias candidate.
+   then a scored match over the class's declared identity attributes. An alias is only one more value
+   to find candidates by.
    Ambiguous matches go to review. Nothing merges by name alone. Split and merge history is kept.
 2. **Relations stay distinct.** Legal ownership, operation, service provision and access,
    registration, launch event versus vehicle versus provider, program membership, partnership
@@ -836,9 +837,9 @@ are claims with evidence, not identity states. The identity states are:
 | `split` | `split` into two or more active objects | Terminal; each link and claim moves to exactly one successor; a lookup by the old ID returns the successors for review |
 | `retired` | `retired` (created in error, or the source asserts non-existence) | Still resolvable; no new links without `restored` |
 
-Merges, splits, and restorations are review decisions, except a merge forced by two objects sharing
-one authoritative identifier. Redirect chains resolve in one step. KN IDs are never reused or derived
-from labels.
+Merges, splits, reclassifications, and restorations are review decisions. Two objects that share one
+authoritative identifier go to review too. Redirect chains resolve in one step. KN IDs are never
+reused or derived from labels.
 
 **Entity classes.** An object has one or more entity classes, without a limit on their number. They
 are a one-to-many relation of the object: each row holds the class, the source record that states it,
@@ -882,15 +883,15 @@ redirect to the same successors, and the objects that name one of them.
 | Dependent | Merge | Split | Reclassification | Retirement and restoration |
 | --- | --- | --- | --- | --- |
 | Entity classes and classifications | The survivor has those of both, each once | Each successor gets those that its links state | The class is added or ended. Classifications are unchanged | Unchanged |
-| Claims | Keep their recorded KN ID and count for the survivor | Count for the successor that got the link of their record, or the parent link that their version names | Unchanged | Unchanged |
+| Claims | Keep their recorded KN ID and count for the survivor | Count for the successor that got the link of their record, or the parent link that their version names. Without one, the latest link that names a successor decides, also after it has ended. A link that ended before the split does not count | Unchanged | Unchanged |
 | Facts and selection outcomes | Selected again for the survivor from the claims of both | Selected again for each successor | Unchanged. The facts of an ended class stay readable as history | Unchanged. The facts of a retired object stay readable |
 | Values that name the object | Read as the survivor, and the facts that hold them are selected again | Name the split object, because nothing says which successor is meant | Unchanged | Unchanged |
 | Record links, identifiers and attributes | Move to the survivor | Each moves to its assigned successor | Unchanged | Retirement closes the links. A restoration does not open them again |
-| Later records of a source | Load for the survivor | Load for the successor that got the link of the record. Without a link a person chooses the successor | Load for the object. A class that the object lacks is added | The record of a retired object stays out of the load, which reports it, and the other records load. After the restoration the next load links the record again, also from an unchanged page |
+| Later records of a source | Load for the survivor | Load for the successor that got the link of the record. Without a link a person chooses the successor, which then also gets the earlier claims of the record | Load for the object. A class that the object lacks is added | The record of a retired object stays out of the load, which reports it, and the other records load. After the restoration the next load links the record again, also from an unchanged page |
 | Unanswered review items of a selection | Replaced by those of the survivor | Replaced by those of the successors | Unchanged | Unchanged |
 | Decisions between claims | Stay in force, because they name claims and those do not change. The item that a decision answered stays with it. A name that nobody compared opens a new item | As for a merge | Unchanged | Unchanged |
 | InvenTree bindings | An unbound survivor takes them over. When both objects are bound, the binding of the merged object is `redirected` and one `duplicate_binding` conflict names both counterpart objects | Move to the successor that holds the imported record. Without one, the binding closes with a `review` conflict | Stay with the object. The binding of a resource whose class ended closes with a `review` conflict, and opens again when a record states the class | Unchanged, so a restored object keeps its counterpart |
-| Open conflicts of an exchange | Keep their item. A decision still applies to the counterpart value | As for a merge | Unchanged | Unchanged |
+| Open conflicts of an exchange | Keep their item, and the next plan opens no second one about the same values. A decision still applies to the counterpart value | As for a merge | Unchanged | Unchanged |
 | Export plans | A plan made before the change is refused. A new plan writes nothing about an object with an open conflict of its binding | As for a merge | A plan made before the change is refused, because the class selects the resources | A new plan leaves out a retired object, and a stored plan that names it is refused |
 | Package export | Each object keeps the claims that were recorded about it. The merged object states its state and the survivor | As for a merge, with every successor | The object states each of its classes with its validity | States the current state |
 
@@ -917,8 +918,9 @@ order:
    others by the declared margin, and the profile is `calibrated`. A probability between the
    thresholds, or two close candidates, opens a review item. A lower probability mints a new
    object.
-4. Alias candidates without a discriminating attribute never link automatically. An alias of a retired
-   object keeps the record out and never mints.
+
+An alias or a brand is a value that finds candidates for a score. It never links by itself, and no
+source names a KN ID as an alias.
 
 Profile validation rejects a profile whose link threshold can be reached by name or description
 similarity alone. Until a class's profile passes calibration, every scored match goes to review.

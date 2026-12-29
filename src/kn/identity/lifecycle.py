@@ -18,7 +18,7 @@ from kn.identity.lifecycle_reviews import (
     references,
     target,
 )
-from kn.identity.model import Merge, Split
+from kn.identity.model import Split
 from kn.review import store as review_store
 from kn.review.journal import Journal as ReviewJournal
 from kn.review.model import Decision, Request, Target
@@ -47,8 +47,6 @@ def submit(
     expected_head: str | None = None,
 ) -> Event:
     """Apply one accepted transition; the caller owns and commits the SQL transaction."""
-    if isinstance(change, Merge) and change.authoritative is not None:
-        raise ValueError("reviewed merges must use operator approval")
     if isinstance(change, Split):
         change = Split(
             kn_id=change.kn_id,

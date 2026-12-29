@@ -111,14 +111,6 @@ def publish_package(data_dir: Path, payload: bytes, check: Callable[[bytes], Non
     return final
 
 
-def source_counts(
-    snapshot: Snapshot, contract: InterchangeContract, audience: Audience
-) -> tuple[dict[str, int], dict[str, int]]:
-    """Written and rights-excluded field counts by source, for one audience."""
-    chosen = select(snapshot, contract, audience)
-    return chosen.written_sources, chosen.excluded_sources
-
-
 def _class_files(documents: tuple[tuple[str, dict[str, object]], ...]) -> dict[str, bytes]:
     grouped: dict[str, list[dict[str, object]]] = {}
     for class_id, document in documents:

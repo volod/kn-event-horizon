@@ -5,6 +5,7 @@ from types import SimpleNamespace
 import pytest
 
 from kn.contracts.model import canonical
+from kn.identity import disjoint
 from kn.identity.events import QUEUE_REF, Event, event
 from kn.identity.journal import JournalDraft
 from kn.identity.matching.ingest import record, review_event
@@ -28,7 +29,7 @@ def test_accepting_a_candidate_cannot_ignore_an_authoritative_key_owned_elsewher
             {"attributes": {"organization.name": "Second"}, "lei": LEI},
         ],
     )
-    incoming = observation({}, lei=LEI, aliases=(A,))
+    incoming = observation({}, lei=LEI)
     resolved = resolve(state, config, incoming)
     match = Match(
         record=incoming.record,
@@ -89,7 +90,7 @@ def test_accepting_a_candidate_cannot_ignore_an_authoritative_key_owned_elsewher
 def test_pending_identity_choice_cannot_replace_a_newer_observation():
     config = profile()
     state = registry(config, [{"attributes": {"organization.name": "Fixture"}}])
-    first = observation({}, aliases=(A,))
+    first = observation({"organization.name": "Fixture"})
     match = resolve(state, config, first).model_copy(
         update={
             "review_observation": canonical(first.model_dump(mode="json")),
@@ -119,7 +120,7 @@ def test_pending_identity_choice_cannot_replace_a_newer_observation():
         Reviewer("person:fixture", "human", True, frozenset({"workflow"})),
         NOW,
     )
-    newer = observation({}, version="2", aliases=(A,))
+    newer = observation({"organization.name": "Fixture"}, version="2")
     latest = resolve(state, config, newer).model_copy(
         update={
             "review_observation": canonical(newer.model_dump(mode="json")),
@@ -144,7 +145,7 @@ def _asked(source: str) -> tuple[State, Event]:
     """A record of a source whose only match is the object A."""
     config = profile()
     state = registry(config, [{"attributes": {"organization.name": "Fixture"}}])
-    incoming = observation({"organization.name": "Fixture"}, aliases=(A,)).model_copy(
+    incoming = observation({"organization.name": "Fixture"}).model_copy(
         update={"record": SourceKey(source=source, key="other-host:part")}
     )
     match = resolve(state, config, incoming)
@@ -199,7 +200,7 @@ def test_a_review_is_resolved_again_only_on_request():
     config = profile()
     state = registry(config, [{"attributes": {"organization.name": "Fixture"}}])
     draft = JournalDraft(state)
-    incoming = observation({"organization.name": "Fixture"}, aliases=(A,))
+    incoming = observation({"organization.name": "Fixture"})
     first = record(draft, config, incoming, actor="engine", evidence="archive:fixture")
     assert first.match.decision == "review"
     again = record(draft, config, incoming, actor="engine", evidence="archive:fixture")
@@ -210,3 +211,32 @@ def test_a_review_is_resolved_again_only_on_request():
     assert asked.match_id != first.match_id
     # A later match of the request replaces the review, so that a replay finds the answer.
     assert state.requests[asked.match.trace.request_digest].event_id == asked.match_id
+
+
+def test_a_candidate_of_a_disjoint_class_cannot_be_accepted(monkeypatch):
+    pair = frozenset({"core.organization", "core.product_family"})
+    monkeypatch.setattr(disjoint, "disjoint_pairs", lambda: {pair})
+    state = registry(profile(), [{"attributes": {"organization.name": "First"}, "lei": LEI}])
+    config, incoming = profile("core.product_family"), observation({}, lei=LEI)
+    match = resolve(state, config, incoming)
+    assert [item.kn_id for item in match.candidates] == [A]
+    entry = review_event(
+        state.events[-1], config, incoming, match, actor="engine", evidence="archive:fixture"
+    )
+    state.apply(entry)
+    item = identity_item(entry)
+    review = decide(
+        Request(
+            request_id="disjoint",
+            target=item.target,
+            queue=item.choice(A),
+            outcome="accept",
+            performed_at=NOW,
+            reason="Compared identity",
+            evidence="review:fixture",
+        ),
+        Reviewer("person:fixture", "human", True, frozenset({"workflow"})),
+        NOW,
+    )
+    with pytest.raises(ValueError, match="disjoint"):
+        effects(SimpleNamespace(state=state), review)

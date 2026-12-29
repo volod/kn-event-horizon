@@ -39,6 +39,8 @@ class Object:
     revision_event: str
     state: str = "active"
     successors: tuple[str, ...] = ()
+    # Journal sequence of the merge or split that gave the object its successors.
+    succeeded_at: int = 0
 
 
 @dataclass
@@ -160,12 +162,12 @@ class State:
         if self.dirty is not None:
             self.dirty.objects.add(item.kn_id)
 
-    def redirect(self, item: Object, successors: tuple[str, ...], event_id: str) -> None:
-        item.successors = successors
+    def redirect(self, item: Object, successors: tuple[str, ...], event: Event) -> None:
+        item.successors, item.succeeded_at = successors, event.sequence
         for ancestor in tuple(self.redirect_sources.get(item.kn_id, ())):
             targets = (set(self.redirects[ancestor]) - {item.kn_id}).union(successors)
-            self._set_redirect(ancestor, targets, event_id)
-        self._set_redirect(item.kn_id, set(successors), event_id)
+            self._set_redirect(ancestor, targets, event.event_id)
+        self._set_redirect(item.kn_id, set(successors), event.event_id)
 
     def _set_redirect(self, key: str, targets: set[str], event_id: str) -> None:
         for previous in self.redirects.get(key, ()):

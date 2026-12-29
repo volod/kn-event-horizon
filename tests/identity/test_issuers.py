@@ -7,7 +7,6 @@ import pytest
 
 from kn.identity.calibration.model import Sample
 from kn.identity.calibration.pairs import components, masked_attributes
-from kn.identity.events import event
 from kn.identity.journal import Journal
 from kn.identity.lineage import target
 from kn.identity.matching.observe import Key, Observation
@@ -57,29 +56,6 @@ def test_each_issuer_of_a_private_value_has_its_own_object() -> None:
 def test_one_identifier_has_one_holder_at_a_time(namespace: str, issuer: str) -> None:
     with pytest.raises(ValueError, match="validity overlaps"):
         _state(_held(A, namespace, "one"), _held(B, namespace, issuer))
-
-
-def test_a_merge_proof_follows_the_same_rule() -> None:
-    def merged(namespace: str) -> State:
-        held = _state(_held(A, namespace, "one")).events
-        proof = _held(B, namespace, "two")
-        if namespace == PUBLIC:
-            proof = Identifier.model_validate(
-                {**proof.model_dump(), "namespace": "organization.lei", "value": LEI.lower()}
-            )
-        proven = event(
-            Merge(kn_id=B, survivor=A, authoritative=proof),
-            previous=held[-1],
-            occurred_at=NOW,
-            actor="engine:fixture",
-            reason="Exact authoritative identity",
-            evidence="archive:observation",
-        )
-        return replay((*held, proven))
-
-    assert merged(PUBLIC).resolve(B) == (A,)
-    with pytest.raises(ValueError, match="shared current authoritative identifier"):
-        merged(PRIVATE)
 
 
 @pytest.mark.parametrize(("namespace", "groups"), [(PUBLIC, 1), (PRIVATE, 2)])

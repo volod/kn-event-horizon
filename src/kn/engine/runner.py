@@ -7,11 +7,11 @@ from pydantic import TypeAdapter
 from sqlalchemy.engine import Connection, RowMapping
 
 from kn.archive import Archive
-from kn.archive.model import BatchKey, Segment
+from kn.archive.model import ArchiveError, BatchKey, Segment
 from kn.db.connection import engine_from_env
 from kn.engine.adapter import engine_code_digests, load_adapter
 from kn.engine.archived import ArchivedPages
-from kn.engine.attempts import Attempt, finish, register, source_lock
+from kn.engine.attempts import finish, register, source_lock
 from kn.engine.captures import SNAPSHOT_BATCH, archived_snapshot
 from kn.engine.checkpoints import INITIAL_REVISION, latest_checkpoint
 from kn.engine.curated.profile import CURATED_FILE, CuratedProfile
@@ -23,10 +23,9 @@ from kn.engine.packages.profile import BULK_FILE
 from kn.engine.packages.runner import package_operation
 from kn.engine.profile import SnapshotProfile, deployed_contracts, http_profile
 from kn.engine.sampling import SamplingLedger
-from kn.engine.snapshot import SnapshotRun, run_snapshot
+from kn.engine.snapshot import SnapshotRun, holds_reopened, run_snapshot
 from kn.engine.snapshot_state import batch_key, checkpoint_batch, left_records_out
 from kn.identity.journal import Journal
-from kn.identity.matching.former import reopened
 from kn.review.model import digest
 from kn.sources.catalogue import require_source_decision
 from kn.sources.config import load_runtime_config
@@ -101,7 +100,7 @@ def _http_operation(
 
         def acquire(metrics: Metrics) -> ArchivedPages:
             usage = RequestUsage(connection, attempt, profile.http, metrics)
-            prior = _conditional_batch(connection, profile, attempt, checkpoint, data_dir)
+            prior = _conditional_batch(run, profile, checkpoint)
             return archived_snapshot(
                 archive,
                 profile,
@@ -162,13 +161,10 @@ def _archive_key(profile: SnapshotProfile, run_id: str) -> BatchKey:
 
 
 def _conditional_batch(
-    connection: Connection,
-    profile: SnapshotProfile,
-    attempt: Attempt,
-    checkpoint: RowMapping | None,
-    data_dir: Path,
+    run: SnapshotRun, profile: SnapshotProfile, checkpoint: RowMapping | None
 ) -> BatchKey | None:
-    """The batch whose validators a fetch sends. A restored object needs the page itself again."""
+    """The batch whose validators a fetch sends. A restored object needs its page itself again."""
+    connection, attempt = run.connection, run.attempt
     if (
         attempt.mode != "fetch"
         or checkpoint is None
@@ -178,7 +174,15 @@ def _conditional_batch(
     with connection.begin():
         previous = checkpoint_batch(connection, attempt, checkpoint)
         partial = left_records_out(connection, attempt, checkpoint)
-    source_id = profile.stream.source_id
-    if partial and reopened(Journal(data_dir).state(), source_id):
-        return None
-    return batch_key(source_id, previous)
+    key = batch_key(profile.stream.source_id, previous)
+    return None if partial and _is_needed_again(run, profile, key) else key
+
+
+def _is_needed_again(run: SnapshotRun, profile: SnapshotProfile, key: BatchKey) -> bool:
+    """Whether the last page has a record to load now. A page that cannot be read is fetched."""
+    code_digest, count = run.adapter.code_digest, run.adapter.count
+    try:
+        pages = archived_snapshot(run.archive, profile, key, code_digest, None, None, count)
+        return holds_reopened(run, pages, Journal(run.data_dir).state())
+    except (ArchiveError, RunFailure):
+        return True

@@ -376,11 +376,12 @@ matching rule, and allows on ties. Robots rules are reused within the acquisitio
 
 ## Retry and replay
 
-The session lock covers registration, acquisition, and the load commit for one source and scope.
-An HTTP run keeps one batch named `snapshot` under
+The session lock covers registration, acquisition, and the load commit for one source and scope. An
+HTTP run keeps one batch named `snapshot` under
 `$KN_RAW_ARCHIVE_DIR/captures/<domain>/<source-id>/<run-id>/`. A fresh run retains a new response
-even when its bytes match the checkpoint. Unchanged bytes under the same profile and code produce
-no new identity events, claims, or revision, unless a record that the last load left out can load now.
+even when its bytes match the checkpoint. Unchanged bytes under the same profile and code produce no
+new identity events, claims, or revision, unless the page has a record that the last load left out
+and that can load now.
 
 After interruption, rerun the same command with the same profile and adapter version. The next
 attempt resumes the logical run from the committed checkpoint. A finalized WARC batch supplies

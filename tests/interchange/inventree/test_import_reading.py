@@ -17,13 +17,12 @@ from kn.interchange.inventree.imports.source import InstanceSource, admit
 from kn.interchange.inventree.instance import Instance
 from kn.interchange.inventree.session import Connection, InstanceError
 from kn.interchange.ledger.model import LedgerRows
-from kn.interchange.sync.fold import fold
 from tests.interchange.inventree.import_support import SITE, SOURCE, enabled_config
 from tests.interchange.inventree.instance_site import TOKEN, InstanceSite
 from tests.interchange.inventree.snapshot_edits import target_profile
 
 CODE = "c" * 64
-EMPTY = LedgerView(fold(()))
+EMPTY = LedgerView(())
 PRICES = "/api/company/price-break/"
 
 

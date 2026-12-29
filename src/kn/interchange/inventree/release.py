@@ -37,14 +37,6 @@ class Release:
     api_version: int
     pins: dict[str, tuple[str, str]]
 
-    def pin_lines(self) -> list[str]:
-        """The pins as vl-itree's docker/versions.env writes them, sorted."""
-        return sorted(
-            line
-            for name, (tag, digest) in self.pins.items()
-            for line in (f"{name}_TAG={tag}", f"{name}_DIGEST={digest}")
-        )
-
 
 def load_release(root: Path) -> Release:
     """Read the InvenTree section of the version manifest under the project root."""

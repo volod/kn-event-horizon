@@ -12,10 +12,10 @@ from kn.interchange.inventree.export.apply import apply_plan
 from kn.interchange.inventree.export.errors import ExportError
 from kn.interchange.inventree.export.http import HttpWriter
 from kn.interchange.inventree.export.model import ExportPlan
-from kn.interchange.inventree.export.prepare import _last_values
 from kn.interchange.inventree.export.remote import counterpart_objects
 from kn.interchange.inventree.instance import Instance
 from kn.interchange.inventree.session import Connection
+from kn.interchange.sync.sent import sent_values
 from tests.interchange.inventree.test_write_export import (
     AT,
     INSTANCE,
@@ -104,7 +104,7 @@ def _live_plan(data_dir: Path, name: str, role: str, *, create: bool = False) ->
         Snapshot("2026-06-15T00:00:00Z", (company,)),
         bindings=rows.bindings,
         remotes=remotes,
-        last_writes=_last_values(rows),
+        last_writes=sent_values(_session(data_dir).journal.read()),
     )
 
 

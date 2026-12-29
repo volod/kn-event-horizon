@@ -3,8 +3,10 @@
 from collections.abc import Iterable, Sequence
 from dataclasses import replace
 from pathlib import Path
+from typing import cast
 
 import pytest
+from sqlalchemy.engine import Connection
 
 from kn.identity.events import Event, event
 from kn.identity.journal import Journal as IdentityJournal
@@ -19,6 +21,7 @@ from kn.identity.model import (
     Retire,
     SourceKey,
     Split,
+    Unlink,
 )
 from kn.identity.state import State, replay
 from kn.interchange.inventree.export.current import OVERTAKEN, CurrentPlan, current, with_classes
@@ -32,6 +35,7 @@ from kn.interchange.ledger.validate import problems
 from kn.interchange.load import load
 from kn.interchange.sync.fold import fold
 from kn.interchange.sync.journal import Journal
+from kn.review.settle import settle
 from tests.interchange.inventree.snapshot_edits import ROOT
 from tests.interchange.inventree.test_write_export import (
     INSTANCE,
@@ -327,3 +331,19 @@ def test_a_split_reads_only_the_record_of_its_own_instance(tmp_path: Path) -> No
     split = Split(kn_id=kn("b1"), successors=(kn("b4"), kn("b5")), assignments=assignments)
     state = replay(_events(*links, split))
     assert _settled(tmp_path, state, [_company("b1", "9")]) == [("company", "9", "b5", "2")]
+
+
+def test_an_unlinked_record_takes_the_binding_of_its_class_along(tmp_path: Path) -> None:
+    """The settling of a change runs for an unlink too, and it needs no database for a binding."""
+    record = SourceKey(source="fixture:family", key="1")
+    before = (
+        Link(record=record, kn_id=kn("b1"), method="existing_link"),
+        ClassStated(kn_id=kn("b1"), entity_class=PART, record=record),
+    )
+    events = _events(*before, Unlink(record=record, kn_id=kn("b1")))
+    journal = Journal(tmp_path, INSTANCE)
+    rows = [_company("b1", "9"), _binding("manufacturer_part", PART, kn("b1"), "4")]
+    journal.append([("binding", row) for row in rows])
+    settle(cast(Connection, None), tmp_path, replay(events), events[-1:])
+    active = [row.resource for row in fold(journal.read()).bindings if row.ended_at is None]
+    assert active == ["company"]

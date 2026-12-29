@@ -17,6 +17,7 @@ from kn.interchange.inventree.export.pacing import Pacing
 from kn.interchange.inventree.snapshots import sealed
 from kn.interchange.sync.fold import fold
 from kn.interchange.sync.journal import Journal
+from kn.interchange.sync.sent import sent_values
 from tests.interchange.inventree.snapshot_edits import ROOT, edited
 from tests.interchange.inventree.test_stale_edits import (
     COMPANIES,
@@ -142,8 +143,8 @@ def test_plan_and_apply_from_the_entry_point_keep_and_report_an_edit(
             return live
 
     def known(_engine: object, data_dir: Path, instance_id: str, _audience: str) -> Known:
-        rows = fold(Journal(data_dir, instance_id).read())
-        return Known(held[-1], (), rows, frozenset())
+        events = Journal(data_dir, instance_id).read()
+        return Known(held[-1], (), fold(events), frozenset(), sent_values(events))
 
     class Unchanged:
         def __init__(self, *_args: object) -> None: ...
