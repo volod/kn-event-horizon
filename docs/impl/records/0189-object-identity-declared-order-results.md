@@ -97,15 +97,15 @@ claim for every late value was rejected. The cases that this leaves open are in
 | D-4, `src/kn/identity/tracking/fields.py` | A scheduled version arrives after a newer version with a value and gets no claim. 14 of 952 tested orders give another value at some valid time. | Task `late-middle-versions`: no arrival order is left out of the test. |
 | D-5, `src/kn/evidence/observations.py` | A source states X, W and X, another one states a value before the last X, and W arrives last. Under `fixed` X holds, and in order the other value does. 2 of 192 tested combinations. The first acceptance gate covers this case, and its cause is that of D-4. | Task `late-middle-versions`: the cases are no longer left out. |
 | D-6, `src/kn/identity/tracking/order.py` | Under `fetch` ordering a page of 09:00 is seen again at 12:00, and a late page of 10:00 becomes current. Five other orders give the value of 12:00. The code before this task does the same. | Task `late-middle-versions`: the same current value in all six orders. |
-| D-7, `src/kn/engine/claim_withdrawals.py` | A page that only repeated a value is withdrawn. The live database keeps the confirmation, and a rebuild loses it. Since this task the confirmation can decide which source wins. | Task `withdrawn-evidence-rebuild`, which now names this case: live facts equal those after two rebuilds. |
+| D-7, `src/kn/engine/claim_withdrawals.py` | A page that only repeated values is withdrawn. A run with archived pages kept 4 confirmations in the live database and had none after a rebuild. Since this task the confirmation can decide which source wins. | Task `withdrawn-evidence-rebuild`, which now names this case: live facts equal those after two rebuilds. |
 | D-8, `src/kn/evidence/projection.py` | Two sources repeat different values in turn. Each turn is a fact version, and a load replays them all: 5 s for 1,000 turns and 66 s for 10,000. | Task `performance-gate`, which now measures such a fact against a budget. |
 | D-9, `src/kn/evidence/observations.py` | The first version of this change derived the key of a claim for each repeat: 3.1 s for 10,000 repeats of one value. | Fixed: 0.02 s. |
-| D-10, `src/kn/evidence/asof.py` | The SQL view showed a late value beside the scheduled one after its start, because a nested query was not correlated with the outer claim. | Fixed before release of the change. `test_claims_as_of_and_select_agree_on_a_late_value_before_a_scheduled_change` failed before. |
+| D-10, `src/kn/evidence/asof.py` | The SQL view showed a late value beside the scheduled one after its start, because a nested query was not correlated with the outer claim. | Fixed. `test_claims_as_of_and_select_agree_on_a_late_value_before_a_scheduled_change` failed before. |
 | D-11, `src/kn/identity/tracking/fields.py` | The newest of several empty statements could be a scheduled one, which emptied a late value only later. | Fixed: a late value is emptied by the newest version that empties at once. The `ends` cases of `tests/identity/test_late_schedules.py`. |
 
 ## Acceptance evidence
 
-Status: open.
+Status: accepted, with the case of D-5 left to `late-middle-versions`.
 
 - A repeated value has the same data time and result in every order: all 64 combinations of three
   versions against another source under `latest_observed`, `priority` and `fixed`, except the two of
@@ -118,7 +118,16 @@ Status: open.
 - Test strength: nine planted defects. Six failed a test at once. Two got a new test and then failed
   it. The ninth fails a database test.
 
-GATES
+| Gate | Result |
+| --- | --- |
+| `make ci` | Passed: all static checks and 4,928 unit tests |
+| `make ci-local` | Passed: the same, 460 database tests, the recovery history and the SKOS check |
+| `make ci-task` | Passed |
+| `make test-heavy` for the engine, rebuilds, review refresh, InvenTree import and identity database | 11 passed |
+| `make test-heavy` for the replay, identity write and reference scale checks, run alone | 3 passed |
+
+`make ci-release` belongs to the group audit and did not run. `make test-inventree` did not run:
+only the rule for a skipped capture changed in the import, and the scripted imports passed.
 
 ## Task review
 
@@ -126,4 +135,9 @@ Not required, the group audit reviews it.
 
 ## Handoff
 
-COUNTS
+The plan had 198 tasks before (174 agent, 24 human, 159 CLEAR, 15 from discovered work) and has the
+same counts after: `declared-order-results` left it, and the bugfix task `late-middle-versions`
+joined with D-4, D-5 and D-6. `withdrawn-evidence-rebuild` got D-7 and `performance-gate` got D-8.
+The group audit `documented-limits-implementation-audit` requires `late-middle-versions` instead of
+this task. Human prerequisites and registry status are unchanged. The affected capabilities are
+`object-identity`, `evidence-model` and `ingestion-engine`.
