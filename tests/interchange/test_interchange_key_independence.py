@@ -418,7 +418,7 @@ def test_a_fact_without_a_statement_keeps_its_conditions() -> None:
         "field_id": "physical.weight",
         "knowledge_from": LATE,
     }
-    found = _fact(fact, {}, {})
+    found = _fact(fact, {}, {}, CONTRACT)
     assert found is not None
     assert (found.change, found.conditions) == ("not_stated", {"tray": 1})
 

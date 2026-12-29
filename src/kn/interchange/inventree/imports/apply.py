@@ -48,6 +48,9 @@ class ImportRun:
         try:
             with transaction():
                 identity_lock(connection)
+                # A sweep holds the same lock, so nothing is withdrawn between this check and the load.
+                if collected.withdrawn_since(self.archive):
+                    raise RunFailure("integrity_lost")
                 return self._apply(collected, contracts)
         except RunFailure as error:
             with transaction():

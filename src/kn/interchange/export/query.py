@@ -25,6 +25,7 @@ from kn.interchange.export.classes import (
 )
 from kn.interchange.export.identifiers import stated_identifiers
 from kn.interchange.export.model import ClaimOwner, ObjectSnapshot, Reading, Snapshot
+from kn.interchange.field_values import wire_form
 from kn.interchange.model import InterchangeContract
 
 _LOG = logging.getLogger(__name__)
@@ -116,7 +117,7 @@ def read_snapshot(
     known = {str(row["kn_id"]) for row in objects}
     contract = load(discover_project_root())
     owned = frozenset(linked_fields(contract))
-    readings = _fact_readings(connection, audience, known, owned)
+    readings = _fact_readings(connection, audience, known, contract, owned)
     events = tables["identity.lifecycle_events"]
     history = [
         dict(row)
@@ -143,7 +144,11 @@ def read_snapshot(
 
 
 def _fact_readings(
-    connection: Connection, audience: str, known: set[str], skip: frozenset[str] = frozenset()
+    connection: Connection,
+    audience: str,
+    known: set[str],
+    contract: InterchangeContract,
+    skip: frozenset[str],
 ) -> list[tuple[str, Reading]]:
     tables = evidence_tables()
     facts = tables["canonical_facts"]
@@ -166,7 +171,7 @@ def _fact_readings(
         if kn_id not in known:
             skipped += 1
             continue
-        reading = _fact(fact, claims, evidence)
+        reading = _fact(fact, claims, evidence, contract)
         if reading is None:
             skipped += 1
             continue
@@ -180,6 +185,7 @@ def _fact(
     fact: Mapping[str, Any],
     claims: Mapping[str, Mapping[str, Any]],
     evidence: Mapping[str, Mapping[str, Any]],
+    contract: InterchangeContract,
 ) -> Reading | None:
     changed_at = _text_time(fact["knowledge_from"])
     field_id = str(fact["field_id"])
@@ -206,10 +212,11 @@ def _fact(
     if row is None:
         return None
     has_value, value, missing = _claim_value(claim)
+    spec = contract.fields_by_id.get(field_id)
     return Reading(
         field_id=field_id,
         change=change,
-        value=value,
+        value=value if spec is None else wire_form(value, spec),
         has_value=has_value,
         missing_reason=missing,
         unit=_text(claim.get("normalized_unit")),
@@ -218,6 +225,7 @@ def _fact(
         rights=str(row["rights"]),
         source_id=str(row["source_id"]),
         changed_at=changed_at,
+        claim_key=str(claim["claim_key"]),
         **validity,
     )
 

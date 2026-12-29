@@ -922,7 +922,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the relation content and its source version"
+          "description": "Key derived from the relation content and its source version"
         },
         {
           "name": "subject_kn_id",
@@ -3740,7 +3740,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the price break and its source version"
+          "description": "Key derived from the price break and its source version"
         },
         {
           "name": "offer_kn_id",
@@ -4155,7 +4155,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the stock reading and its source version"
+          "description": "Key derived from the stock reading and its source version"
         },
         {
           "name": "offer_kn_id",
@@ -4516,7 +4516,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the lead time and its source version"
+          "description": "Key derived from the lead time and its source version"
         },
         {
           "name": "offer_kn_id",
@@ -4799,7 +4799,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the declaration and its source version"
+          "description": "Key derived from the declaration and its source version"
         },
         {
           "name": "subject_kn_id",
@@ -5231,7 +5231,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the declaration and its source version"
+          "description": "Key derived from the declaration and its source version"
         },
         {
           "name": "subject_kn_id",
@@ -5714,7 +5714,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the declaration and its source version"
+          "description": "Key derived from the declaration and its source version"
         },
         {
           "name": "subject_kn_id",
@@ -6079,7 +6079,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the observation and its source version"
+          "description": "Key derived from the observation and its source version"
         },
         {
           "name": "subject_kn_id",
@@ -7377,7 +7377,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the link and its source version"
+          "description": "Key derived from the link and its source version"
         },
         {
           "name": "subject_kn_id",
@@ -7619,7 +7619,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the media reference and its source version"
+          "description": "Key derived from the media reference and its source version"
         },
         {
           "name": "subject_kn_id",
@@ -7991,7 +7991,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the category and its source version"
+          "description": "Key derived from the category and its source version"
         },
         {
           "name": "subject_kn_id",
@@ -8279,7 +8279,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the relation and its source version"
+          "description": "Key derived from the relation and its source version"
         },
         {
           "name": "source_part_kn_id",

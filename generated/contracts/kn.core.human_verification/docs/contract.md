@@ -2,7 +2,7 @@
 
 Version: 1.0.0
 
-Digest: `13d48492aa532b45efddbffc68f2029c5ee670a0795535053ecafa523f2925d8`
+Digest: `c39eae59a98a997b49c8d320b31ecee7f90d90bf2076d76764be332ffc3f4f14`
 
 Storage schema: `evidence`
 
@@ -14,7 +14,7 @@ Append-only SQL projection of the trusted durable human decision journal.
 | --- | --- | --- | --- | --- | --- |
 | decision_id | evidence.human_verification_decisions.decision_id | string | True | True | Deterministic SHA-256 of the canonical typed event |
 | target_id | evidence.human_verification_decisions.target_id | string | True | False | SHA-256 of the exact typed target including scope, version and purpose |
-| request_key | evidence.human_verification_decisions.request_key | string | True | False | SHA-256 of authenticated reviewer and client request ID |
+| request_key | evidence.human_verification_decisions.request_key | string | True | False | Key derived from authenticated reviewer and client request ID |
 | reviewer | evidence.human_verification_decisions.reviewer | string | True | False | Authenticated authorized human principal reference |
 | performed_at | evidence.human_verification_decisions.performed_at | timestamp | True | False | Actual UTC instant of the human decision |
 | recorded_at | evidence.human_verification_decisions.recorded_at | timestamp | True | False | Separate trusted UTC journal recording time |

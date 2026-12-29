@@ -1,5 +1,5 @@
 {
-  "contract_digest": "45894fa6885b90e5e2b889108ed6842a9d7bfc1b5763f4b2cc503401303f2495",
+  "contract_digest": "fcb88b1617156995e902ee2d9aaff974d88c8f574de4a7c9d50eed0a81eca0aa",
   "contract_version": "1.0.0",
   "schema": "interchange",
   "tables": {
@@ -84,7 +84,7 @@
           "type": "TEXT"
         },
         {
-          "comment": "SHA-256 claim key cited by this row",
+          "comment": "Key of the claim or record that this row cites",
           "name": "claim_key",
           "nullable": false,
           "type": "UUID"
@@ -108,7 +108,7 @@
           "type": "TEXT"
         },
         {
-          "comment": "Record version of the cited record",
+          "comment": "Version of the cited record, or the digest of its capture",
           "name": "record_version",
           "nullable": false,
           "type": "TEXT"
@@ -213,7 +213,7 @@
           "type": "UUID"
         },
         {
-          "comment": "Observation series or template field; empty for an object",
+          "comment": "Digest of the conditions or template field; empty for an object",
           "name": "series",
           "nullable": false,
           "type": "TEXT"
@@ -261,7 +261,7 @@
           "type": "TEXT"
         },
         {
-          "comment": "SHA-256 claim key cited by this row",
+          "comment": "Key of the claim or record that this row cites",
           "name": "claim_key",
           "nullable": false,
           "type": "UUID"
@@ -285,7 +285,7 @@
           "type": "TEXT"
         },
         {
-          "comment": "Record version of the cited record",
+          "comment": "Version of the cited record, or the digest of its capture",
           "name": "record_version",
           "nullable": false,
           "type": "TEXT"
@@ -451,7 +451,7 @@
           "type": "TEXT"
         },
         {
-          "comment": "SHA-256 claim key cited by this row",
+          "comment": "Key of the claim or record that this row cites",
           "name": "claim_key",
           "nullable": false,
           "type": "UUID"
@@ -475,7 +475,7 @@
           "type": "TEXT"
         },
         {
-          "comment": "Record version of the cited record",
+          "comment": "Version of the cited record, or the digest of its capture",
           "name": "record_version",
           "nullable": false,
           "type": "TEXT"
@@ -962,7 +962,7 @@
           "type": "TEXT"
         },
         {
-          "comment": "SHA-256 claim key cited by this row",
+          "comment": "Key of the claim or record that this row cites",
           "name": "claim_key",
           "nullable": false,
           "type": "UUID"
@@ -986,7 +986,7 @@
           "type": "TEXT"
         },
         {
-          "comment": "Record version of the cited record",
+          "comment": "Version of the cited record, or the digest of its capture",
           "name": "record_version",
           "nullable": false,
           "type": "TEXT"
@@ -1335,7 +1335,7 @@
           "type": "BYTEA"
         },
         {
-          "comment": "SHA-256 claim key cited by this row",
+          "comment": "Key of the claim or record that this row cites",
           "name": "claim_key",
           "nullable": false,
           "type": "UUID"
@@ -1359,7 +1359,7 @@
           "type": "TEXT"
         },
         {
-          "comment": "Record version of the cited record",
+          "comment": "Version of the cited record, or the digest of its capture",
           "name": "record_version",
           "nullable": false,
           "type": "TEXT"

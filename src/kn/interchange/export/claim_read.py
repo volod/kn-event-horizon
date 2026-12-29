@@ -10,6 +10,7 @@ import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 
 from kn.contracts.sqlalchemy import metadata
+from kn.evidence.availability import TOMBSTONED, ClaimEvidenceStatus
 from kn.evidence.lineage import instant
 from kn.evidence.model import Claim, Evidence
 from kn.evidence.read import claim
@@ -31,6 +32,7 @@ from kn.interchange.export.observations import (
     linked_fields,
 )
 from kn.interchange.export.query import _CHANGES, _claim_value, _provenance, _validity
+from kn.interchange.field_values import wire_form
 from kn.interchange.model import FieldSpec, InterchangeContract
 
 _LOG = logging.getLogger(__name__)
@@ -80,7 +82,10 @@ def read_linked(
 def _claims(
     connection: Connection, field_ids: frozenset[str], kn_ids: frozenset[str]
 ) -> list[Claim]:
-    """Current claims in the journal order of their versions, the order that settles equal ones."""
+    """Current claims in the journal order of their versions, the order that settles equal ones.
+
+    A withdrawn claim is not read. It still supersedes its predecessor, as in fact selection.
+    """
     tables = evidence_tables()
     claims = tables["claims"]
     events = metadata(identity_contract()).tables["identity.lifecycle_events"]
@@ -93,6 +98,7 @@ def _claims(
         .where(
             ~sa.exists(sa.select(newer.c.claim_key).where(newer.c.supersedes == claims.c.claim_key))
         )
+        .where(_available(claims))
         .order_by(events.c.sequence, claims.c.claim_key)
     )
     rows = [dict(row) for row in connection.execute(query).mappings()]
@@ -116,6 +122,16 @@ def _claims(
             continue
         loaded.append(claim(row, record))
     return loaded
+
+
+def _available(claims: sa.Table) -> sa.ColumnElement[bool]:
+    """The evidence of the claim was not withdrawn."""
+    status = evidence_tables()[ClaimEvidenceStatus.TABLE]
+    return ~sa.exists(
+        sa.select(status.c.claim_key).where(
+            status.c.claim_key == claims.c.claim_key, status.c.status == TOMBSTONED
+        )
+    )
 
 
 def _records(connection: Connection, claims: Sequence[Claim]) -> dict[str, SourceKey]:
@@ -151,7 +167,7 @@ def _stated_conditions(
         rows = connection.execute(
             sa.select(
                 table.c.claim_key, table.c.change_kind, table.c.conditions_json, table.c.supersedes
-            ).where(table.c.claim_key.in_(sorted(waiting)))
+            ).where(table.c.claim_key.in_(sorted(waiting)), _available(table))
         ).all()
         earlier: dict[str, list[str]] = defaultdict(list)
         for row in rows:
@@ -202,13 +218,11 @@ def _reading(
     if change == "not_stated":
         return Reading(field_id=item.field_id, change=change, changed_at=changed_at, **validity)
     has_value, value, missing = _claim_value(row)
-    if has_value:
-        value = _json_value(spec, value)
     unit = row.get("normalized_unit")
     return Reading(
         field_id=item.field_id,
         change=change,
-        value=value,
+        value=wire_form(value, spec),
         has_value=has_value,
         missing_reason=missing,
         unit=None if unit is None else str(unit),
@@ -216,6 +230,7 @@ def _reading(
         rights=str(item.evidence.rights),
         source_id=str(item.source_id),
         changed_at=changed_at,
+        claim_key=item.key,
         **validity,
     )
 
@@ -228,13 +243,3 @@ def _evidence(item: Claim) -> dict[str, object]:
         "origin_uri": evidence.origin_uri,
         "rights": evidence.rights,
     }
-
-
-def _json_value(spec: FieldSpec, value: object) -> object:
-    if spec.value_kind != "json" or not isinstance(value, str):
-        return value
-    try:
-        parsed = json.loads(value)
-    except json.JSONDecodeError:
-        return value
-    return parsed if isinstance(parsed, dict) else value

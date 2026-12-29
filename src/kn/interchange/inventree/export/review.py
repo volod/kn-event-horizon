@@ -11,7 +11,7 @@ from kn.interchange.sync.model import OpenedConflict
 from kn.interchange.sync.receipts import FieldTarget, arrived, latest_writes, receipt_reference
 from kn.keys.typed import EXCHANGE_CANDIDATE_FORM
 from kn.review.model import Decision
-from kn.review.selection import active
+from kn.review.selection import accepts, latest
 
 _OWNER_REASON = "owner_value_differs_from_first_party"
 _TIE_REASON = "equal_rank_disagreement"
@@ -49,18 +49,12 @@ def _references(rows: LedgerRows) -> dict[FieldTarget, str]:
 
 
 def verdicts(decisions: Iterable[Decision]) -> dict[str, Verdict]:
-    """Decisions in force by exchange candidate. A revoked or a disputed one is not in force."""
-    found: dict[str, Verdict] = {}
-    for event in sorted(active(decisions), key=lambda item: (item.recorded_at, item.decision_id)):
-        choice = event.queue
-        if choice is None or not EXCHANGE_CANDIDATE_FORM.accepts(choice.selected or ""):
-            continue
-        assert choice.selected is not None
-        if event.outcome == "revoke":
-            found.pop(choice.selected, None)
-        else:
-            found[choice.selected] = Verdict(event.decision_id, event.outcome != "reject")
-    return found
+    """The decision that holds for each exchange candidate, by the rule of the review queue."""
+    return {
+        candidate: Verdict(event.decision_id, accepts(event))
+        for candidate, event in latest(decisions).items()
+        if EXCHANGE_CANDIDATE_FORM.accepts(candidate)
+    }
 
 
 def opened_conflicts(

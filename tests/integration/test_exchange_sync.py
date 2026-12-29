@@ -14,6 +14,7 @@ from kn.interchange.load import load
 from kn.interchange.sync.model import Observation
 from kn.interchange.sync.session import Session
 from tests.integration.test_model_baseline import _drain_references
+from tests.integration.undeclared_keys import undeclared_keys
 from tests.interchange.ledger_fixture import (
     BOUND,
     CLASS_ID,
@@ -117,6 +118,7 @@ def test_rebuild_projects_each_observation_once(
     first = _stored(rebuild_connection)
     assert len(first["bindings"]) == len(bindings)
     assert {row["kn_id"] for row in first["bindings"] if row["series"] == "param.a"} == {None}
+    assert undeclared_keys(rebuild_connection, (ledger_contract(),)) == set()
     _drain_references(rebuild_connection, ledger_contract())
     rebuild_connection.exec_driver_sql("DROP SCHEMA interchange CASCADE")
     rebuild(rebuild_connection, data_dir=data)

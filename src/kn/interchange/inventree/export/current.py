@@ -2,18 +2,21 @@
 
 A plan names only active objects: values, references and observations of a merged or split object
 belong to the object that holds them now. The classes of an object select its resources. Apply
-refuses a plan that an identity change has overtaken.
+refuses a plan that an identity change has overtaken, or whose evidence was withdrawn.
 """
 
 from collections import defaultdict
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, replace
+from itertools import batched
 from pathlib import Path
 from typing import Any
 
 import sqlalchemy as sa
 
+from kn.evidence.availability import TOMBSTONED, ClaimEvidenceStatus
 from kn.evidence.model import Claim
+from kn.evidence.store import evidence_tables
 from kn.identity import store
 from kn.identity.claim_placement import claim_owner
 from kn.identity.journal import Journal as IdentityJournal
@@ -33,6 +36,8 @@ from kn.review.model import Decision
 
 _ACTIVE = "active"
 OVERTAKEN = "an identity change moved or reclassified an object of this plan; plan again"
+WITHDRAWN = "evidence behind a value of this plan was withdrawn; plan again"
+_LOOKUP_BATCH = 500
 
 
 @dataclass(frozen=True, slots=True)
@@ -130,6 +135,22 @@ class CurrentPlan:
             for kn_id, planned in self._classes.items():
                 if state.classes.of(kn_id) != planned:
                     raise ExportError("reference", OVERTAKEN)
+
+
+def require_evidence(engine: sa.Engine, plan: ExportPlan) -> None:
+    """Refuse a plan when a claim behind its values is withdrawn or no longer stored."""
+    status = evidence_tables()[ClaimEvidenceStatus.TABLE]
+    with engine.begin() as connection:
+        # A sweep holds the same lock, so this waits for one that has begun.
+        store.lock(connection)
+        for keys in batched(plan.claims, _LOOKUP_BATCH):
+            query = (
+                sa.select(sa.func.count())
+                .select_from(status)
+                .where(status.c.claim_key.in_(keys), status.c.status != TOMBSTONED)
+            )
+            if connection.scalar(query) != len(keys):
+                raise ExportError("reference", WITHDRAWN)
 
 
 def with_classes(plan: ExportPlan, snapshot: Snapshot) -> ExportPlan:

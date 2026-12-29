@@ -68,10 +68,15 @@ class Collected:
     metadata: dict[ObjectKey, Native] = field(default_factory=dict)
     # Bound objects that the instance answered 404 for.
     missing: dict[ObjectKey, Metadata] = field(default_factory=dict)
+    responses: list[Metadata] = field(default_factory=list)
 
     @property
     def fetched_at(self) -> datetime:
         return self.manifest.fetched_at
+
+    def withdrawn_since(self, archive: Archive) -> bool:
+        """Whether a capture that this import read was withdrawn after the read."""
+        return any(map(archive.is_tombstoned, (self.manifest, *self.responses)))
 
 
 def commit(
@@ -174,6 +179,7 @@ def _manifest(key: BatchKey, metadata: Metadata, body: bytes) -> tuple[Collected
 
 
 def _collect(collected: Collected, capture: Metadata, payload: bytes) -> None:
+    collected.responses.append(capture)
     kind, resource, key = capture.key.split(".", 2)
     if kind == _PAGE:
         items = collected.items.setdefault(resource, {})

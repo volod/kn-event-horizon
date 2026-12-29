@@ -39,7 +39,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the canonical provenance content"
+          "description": "Key derived from the canonical provenance content"
         },
         {
           "name": "source_id",
@@ -611,7 +611,7 @@
               }
             }
           ],
-          "description": "Deterministic SHA-256 of the claim content and its evidence"
+          "description": "Key derived from the claim content and its evidence"
         },
         {
           "name": "kn_id",
@@ -675,7 +675,7 @@
               }
             }
           ],
-          "description": "Stable SHA-256 key of a tracked set member, null for scalar claims"
+          "description": "Stable key of a tracked set member, null for scalar claims"
         },
         {
           "name": "conditions_json",
@@ -1626,7 +1626,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the claim key, source version and fetch"
+          "description": "Key derived from the claim key, source version and fetch"
         },
         {
           "name": "claim_key",
@@ -1840,7 +1840,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the object, text, language and claim"
+          "description": "Key derived from the object, text, language and claim"
         },
         {
           "name": "kn_id",
@@ -2038,7 +2038,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the claim, language, text and provenance"
+          "description": "Key derived from the claim, language, text and provenance"
         },
         {
           "name": "claim_key",
@@ -2211,7 +2211,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the relation key and the claim that opened it"
+          "description": "Key derived from the relation key and the claim that opened it"
         },
         {
           "name": "relation_key",
@@ -2235,7 +2235,7 @@
               }
             }
           ],
-          "description": "SHA-256 of subject, type, object, qualifiers and validity"
+          "description": "Key derived from subject, type, object, qualifiers and validity"
         },
         {
           "name": "subject_kn_id",
@@ -2739,7 +2739,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the fact key, selection content and knowledge start"
+          "description": "Key derived from the fact key, selection content and knowledge start"
         },
         {
           "name": "fact_key",
@@ -2763,7 +2763,7 @@
               }
             }
           ],
-          "description": "SHA-256 of object, field, conditions and audience"
+          "description": "Key derived from object, field, conditions and audience"
         },
         {
           "name": "kn_id",
@@ -3328,7 +3328,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the fact version and evaluated claim"
+          "description": "Key derived from the fact version and evaluated claim"
         },
         {
           "name": "fact_key",
@@ -3573,7 +3573,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the kind, subject and sorted candidates"
+          "description": "Key derived from the kind, subject and sorted candidates"
         },
         {
           "name": "kind",

@@ -61,6 +61,7 @@ from tests.integration.review_fixtures import (
 from tests.integration.semantic_fixtures import native_rows, text_fixture
 from tests.integration.space_fixtures import assert_space_snapshot, seed_space_fixture
 from tests.integration.supply_fixtures import assert_supply_snapshot, seed_supply_fixture
+from tests.integration.undeclared_keys import undeclared_keys
 from tests.semantic.conftest import REFERENCES
 
 # Every new owner must supply fixture replay before this suite can cover its registration.
@@ -311,6 +312,7 @@ def test_registered_model_fixture_rebuild_is_lossless_and_repeatable(
             reviewed_catalogue(), key=lambda row: row["source_id"]
         )
         assert all(snapshot.values()), "provide at least one representative row per table"
+        assert undeclared_keys(connection, contracts) == set()
         _assert_unreviewed(connection, contracts, resolver)
         (tmp_path / f"rebuild-{iteration + 1}.json").write_text(
             json.dumps(snapshot, default=_encoded, ensure_ascii=True, sort_keys=True, indent=2)

@@ -112,7 +112,9 @@ schema objects come from SQLAlchemy metadata, and the platform policy from typed
 Each key, digest and identifier column declares its role, its registered kind and its target, and
 `kn contract lint` names a column that does not. kn-ontology `3.1.0` owns every key form. The
 [key reference](data-contracts/keys.md) describes the registry of 53 KN kinds, the roles, the native
-forms, how each boundary refuses another form, and the inventory of the hashes that are not keys.
+forms, how each boundary refuses another form, and the inventory of the hashes that are not keys. The
+[identifier design](../../design/identifiers.md#corner-cases) lists the corner cases, and
+[record 0187](../records/0187-data-contracts-compact-keys-implementation-audit.md) maps each to its test.
 
 ## Human verification metadata
 

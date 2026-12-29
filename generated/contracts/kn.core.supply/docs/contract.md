@@ -2,7 +2,7 @@
 
 Version: 1.0.0
 
-Digest: `22f842b963290a9278b88fbfe934ab3f2433afe3b7db5fd606f488e952740b13`
+Digest: `62e40857acc06a50dbd50106208f57cf9b0df92cd813e15ebf05f1e2f7884907`
 
 Storage schema: `supply`
 
@@ -12,7 +12,7 @@ Cited compliance declarations of a part; one declaration per row.
 
 | Field | Stable ID | Type | Required | Primary key | Description |
 | --- | --- | --- | --- | --- | --- |
-| declaration_id | supply.compliance_declarations.declaration_id | string | True | True | SHA-256 of the declaration and its source version |
+| declaration_id | supply.compliance_declarations.declaration_id | string | True | True | Key derived from the declaration and its source version |
 | subject_kn_id | supply.compliance_declarations.subject_kn_id | string | True | False | Manufacturer part or orderable variant KN ID |
 | jurisdiction | supply.compliance_declarations.jurisdiction | string | False | False | ISO 3166-1 alpha-2 code or EU the declaration applies in; null when not jurisdictional |
 | rohs_status | compliance.rohs_status | string | False | False | compliance.rohs_status |
@@ -35,7 +35,7 @@ Cited links from a part, variant, model or organization to a document reference.
 
 | Field | Stable ID | Type | Required | Primary key | Description |
 | --- | --- | --- | --- | --- | --- |
-| link_id | supply.document_links.link_id | string | True | True | SHA-256 of the link and its source version |
+| link_id | supply.document_links.link_id | string | True | True | Key derived from the link and its source version |
 | subject_kn_id | supply.document_links.subject_kn_id | string | True | False | KN ID of the object the document describes |
 | document_kn_id | supply.document_links.document_kn_id | string | True | False | Document reference KN ID |
 | observed_at | supply.document_links.observed_at | timestamp | True | False | UTC time the value was observed |
@@ -73,7 +73,7 @@ Factory lead times of an offer: a time series.
 
 | Field | Stable ID | Type | Required | Primary key | Description |
 | --- | --- | --- | --- | --- | --- |
-| leadtime_id | supply.leadtime_observations.leadtime_id | string | True | True | SHA-256 of the lead time and its source version |
+| leadtime_id | supply.leadtime_observations.leadtime_id | string | True | True | Key derived from the lead time and its source version |
 | offer_kn_id | supply.leadtime_observations.offer_kn_id | string | True | False | Supplier offer KN ID |
 | factory_days | leadtime.factory_days | integer | True | False | Factory lead time in days |
 | observed_at | leadtime.observed_at | timestamp | True | False | UTC time the lead time was observed |
@@ -89,7 +89,7 @@ Declared lifecycle statuses: cited claims, separate from identity lifecycle.
 
 | Field | Stable ID | Type | Required | Primary key | Description |
 | --- | --- | --- | --- | --- | --- |
-| declaration_id | supply.lifecycle_declarations.declaration_id | string | True | True | SHA-256 of the declaration and its source version |
+| declaration_id | supply.lifecycle_declarations.declaration_id | string | True | True | Key derived from the declaration and its source version |
 | subject_kn_id | supply.lifecycle_declarations.subject_kn_id | string | True | False | Manufacturer part or orderable variant KN ID |
 | status | lifecycle.status | string | True | False | Cited claim of the declaring source; separate from identity lifecycle. Research, announced and sampling come from the attribute dictionary. |
 | effective_date | lifecycle.effective_date | string | False | False | Partial ISO date the status takes effect |
@@ -143,7 +143,7 @@ Product images and diagrams as link-and-hash references.
 
 | Field | Stable ID | Type | Required | Primary key | Description |
 | --- | --- | --- | --- | --- | --- |
-| media_id | supply.media_references.media_id | string | True | True | SHA-256 of the media reference and its source version |
+| media_id | supply.media_references.media_id | string | True | True | Key derived from the media reference and its source version |
 | subject_kn_id | supply.media_references.subject_kn_id | string | True | False | KN ID of the object the media shows |
 | kind | media.kind | string | True | False | media.kind |
 | uri | media.uri | string | True | False | media.uri |
@@ -202,7 +202,7 @@ Cited parent or control relations between organizations; never inferred from nam
 
 | Field | Stable ID | Type | Required | Primary key | Description |
 | --- | --- | --- | --- | --- | --- |
-| control_id | supply.organization_control.control_id | string | True | True | SHA-256 of the relation content and its source version |
+| control_id | supply.organization_control.control_id | string | True | True | Key derived from the relation content and its source version |
 | subject_kn_id | supply.organization_control.subject_kn_id | string | True | False | Controlled organization KN ID |
 | parent_kn_id | organization.parent | string | True | False | Parent or controlling organization with control type and as-of date. |
 | control_type | supply.organization_control.control_type | string | True | False | Kind of control the source declares |
@@ -258,7 +258,7 @@ Technical parameters keyed by the attribute dictionary, with unit and condition 
 
 | Field | Stable ID | Type | Required | Primary key | Description |
 | --- | --- | --- | --- | --- | --- |
-| observation_id | supply.parameter_observations.observation_id | string | True | True | SHA-256 of the observation and its source version |
+| observation_id | supply.parameter_observations.observation_id | string | True | True | Key derived from the observation and its source version |
 | subject_kn_id | supply.parameter_observations.subject_kn_id | string | True | False | Manufacturer part, orderable variant or product model KN ID |
 | field_id | parameter.field_id | string | True | False | Attribute dictionary parameter ID |
 | native_name | parameter.native_name | string | False | False | Channel-native attribute label, kept for crosswalk review. |
@@ -297,7 +297,7 @@ Price breaks of an offer: a time series that never overwrites itself.
 
 | Field | Stable ID | Type | Required | Primary key | Description |
 | --- | --- | --- | --- | --- | --- |
-| price_id | supply.price_observations.price_id | string | True | True | SHA-256 of the price break and its source version |
+| price_id | supply.price_observations.price_id | string | True | True | Key derived from the price break and its source version |
 | offer_kn_id | supply.price_observations.offer_kn_id | string | True | False | Supplier offer KN ID |
 | quantity | price.quantity | integer | True | False | Break quantity, at least one |
 | unit_price | price.unit_price | number | True | False | Exact unit price at the break quantity |
@@ -342,7 +342,7 @@ Stock of an offer: a time series labelled stale past its freshness threshold.
 
 | Field | Stable ID | Type | Required | Primary key | Description |
 | --- | --- | --- | --- | --- | --- |
-| stock_id | supply.stock_observations.stock_id | string | True | True | SHA-256 of the stock reading and its source version |
+| stock_id | supply.stock_observations.stock_id | string | True | True | Key derived from the stock reading and its source version |
 | offer_kn_id | supply.stock_observations.offer_kn_id | string | True | False | Supplier offer KN ID |
 | kind | stock.kind | string | True | False | stock.kind |
 | quantity | stock.quantity | integer | True | False | Units in stock; zero is a stated value |
@@ -360,7 +360,7 @@ Typed substitutes with their declaring source; a substitute never merges identit
 
 | Field | Stable ID | Type | Required | Primary key | Description |
 | --- | --- | --- | --- | --- | --- |
-| relation_id | supply.substitute_relations.relation_id | string | True | True | SHA-256 of the relation and its source version |
+| relation_id | supply.substitute_relations.relation_id | string | True | True | Key derived from the relation and its source version |
 | source_part_kn_id | substitute.source_part | string | True | False | substitute.source_part |
 | target_part_kn_id | substitute.target_part | string | True | False | substitute.target_part |
 | declared_by | substitute.declared_by | string | True | False | substitute.declared_by |
@@ -399,7 +399,7 @@ Declared origin and trade classifications, each per jurisdiction and never infer
 
 | Field | Stable ID | Type | Required | Primary key | Description |
 | --- | --- | --- | --- | --- | --- |
-| declaration_id | supply.trade_declarations.declaration_id | string | True | True | SHA-256 of the declaration and its source version |
+| declaration_id | supply.trade_declarations.declaration_id | string | True | True | Key derived from the declaration and its source version |
 | subject_kn_id | supply.trade_declarations.subject_kn_id | string | True | False | Manufacturer part or orderable variant KN ID |
 | jurisdiction | trade.jurisdiction | string | True | False | ISO 3166-1 alpha-2 code or EU of the jurisdiction |
 | country_of_origin | trade.country_of_origin | string | False | False | Declared only; never inferred from headquarters or brand. |
@@ -418,7 +418,7 @@ Vendor category labels with native codes; crosswalked to KN schemes, never a KN 
 
 | Field | Stable ID | Type | Required | Primary key | Description |
 | --- | --- | --- | --- | --- | --- |
-| category_id | supply.vendor_categories.category_id | string | True | True | SHA-256 of the category and its source version |
+| category_id | supply.vendor_categories.category_id | string | True | True | Key derived from the category and its source version |
 | subject_kn_id | supply.vendor_categories.subject_kn_id | string | True | False | Manufacturer part KN ID |
 | label | part.vendor_category | string | True | False | Vendor category label; crosswalked to KN schemes, never a KN class. |
 | code | part.vendor_category_code | string | False | False | part.vendor_category_code |

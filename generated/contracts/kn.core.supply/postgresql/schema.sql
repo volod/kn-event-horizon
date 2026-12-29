@@ -477,7 +477,7 @@ CREATE INDEX compliance_declarations_subject_idx ON supply.compliance_declaratio
 
 COMMENT ON TABLE supply.compliance_declarations IS 'Cited compliance declarations of a part; one declaration per row.';
 
-COMMENT ON COLUMN supply.compliance_declarations.declaration_id IS 'SHA-256 of the declaration and its source version';
+COMMENT ON COLUMN supply.compliance_declarations.declaration_id IS 'Key derived from the declaration and its source version';
 
 COMMENT ON COLUMN supply.compliance_declarations.subject_kn_id IS 'Manufacturer part or orderable variant KN ID';
 
@@ -513,7 +513,7 @@ CREATE INDEX document_links_subject_idx ON supply.document_links USING btree (su
 
 COMMENT ON TABLE supply.document_links IS 'Cited links from a part, variant, model or organization to a document reference.';
 
-COMMENT ON COLUMN supply.document_links.link_id IS 'SHA-256 of the link and its source version';
+COMMENT ON COLUMN supply.document_links.link_id IS 'Key derived from the link and its source version';
 
 COMMENT ON COLUMN supply.document_links.subject_kn_id IS 'KN ID of the object the document describes';
 
@@ -569,7 +569,7 @@ CREATE INDEX leadtime_observations_offer_idx ON supply.leadtime_observations USI
 
 COMMENT ON TABLE supply.leadtime_observations IS 'Factory lead times of an offer: a time series.';
 
-COMMENT ON COLUMN supply.leadtime_observations.leadtime_id IS 'SHA-256 of the lead time and its source version';
+COMMENT ON COLUMN supply.leadtime_observations.leadtime_id IS 'Key derived from the lead time and its source version';
 
 COMMENT ON COLUMN supply.leadtime_observations.offer_kn_id IS 'Supplier offer KN ID';
 
@@ -591,7 +591,7 @@ CREATE INDEX lifecycle_declarations_subject_idx ON supply.lifecycle_declarations
 
 COMMENT ON TABLE supply.lifecycle_declarations IS 'Declared lifecycle statuses: cited claims, separate from identity lifecycle.';
 
-COMMENT ON COLUMN supply.lifecycle_declarations.declaration_id IS 'SHA-256 of the declaration and its source version';
+COMMENT ON COLUMN supply.lifecycle_declarations.declaration_id IS 'Key derived from the declaration and its source version';
 
 COMMENT ON COLUMN supply.lifecycle_declarations.subject_kn_id IS 'Manufacturer part or orderable variant KN ID';
 
@@ -681,7 +681,7 @@ CREATE INDEX media_references_subject_idx ON supply.media_references USING btree
 
 COMMENT ON TABLE supply.media_references IS 'Product images and diagrams as link-and-hash references.';
 
-COMMENT ON COLUMN supply.media_references.media_id IS 'SHA-256 of the media reference and its source version';
+COMMENT ON COLUMN supply.media_references.media_id IS 'Key derived from the media reference and its source version';
 
 COMMENT ON COLUMN supply.media_references.subject_kn_id IS 'KN ID of the object the media shows';
 
@@ -755,7 +755,7 @@ CREATE INDEX organization_control_subject_idx ON supply.organization_control USI
 
 COMMENT ON TABLE supply.organization_control IS 'Cited parent or control relations between organizations; never inferred from names.';
 
-COMMENT ON COLUMN supply.organization_control.control_id IS 'SHA-256 of the relation content and its source version';
+COMMENT ON COLUMN supply.organization_control.control_id IS 'Key derived from the relation content and its source version';
 
 COMMENT ON COLUMN supply.organization_control.subject_kn_id IS 'Controlled organization KN ID';
 
@@ -825,7 +825,7 @@ CREATE INDEX parameter_observations_subject_idx ON supply.parameter_observations
 
 COMMENT ON TABLE supply.parameter_observations IS 'Technical parameters keyed by the attribute dictionary, with unit and condition set.';
 
-COMMENT ON COLUMN supply.parameter_observations.observation_id IS 'SHA-256 of the observation and its source version';
+COMMENT ON COLUMN supply.parameter_observations.observation_id IS 'Key derived from the observation and its source version';
 
 COMMENT ON COLUMN supply.parameter_observations.subject_kn_id IS 'Manufacturer part, orderable variant or product model KN ID';
 
@@ -881,7 +881,7 @@ CREATE INDEX price_observations_offer_idx ON supply.price_observations USING btr
 
 COMMENT ON TABLE supply.price_observations IS 'Price breaks of an offer: a time series that never overwrites itself.';
 
-COMMENT ON COLUMN supply.price_observations.price_id IS 'SHA-256 of the price break and its source version';
+COMMENT ON COLUMN supply.price_observations.price_id IS 'Key derived from the price break and its source version';
 
 COMMENT ON COLUMN supply.price_observations.offer_kn_id IS 'Supplier offer KN ID';
 
@@ -937,7 +937,7 @@ CREATE INDEX stock_observations_offer_idx ON supply.stock_observations USING btr
 
 COMMENT ON TABLE supply.stock_observations IS 'Stock of an offer: a time series labelled stale past its freshness threshold.';
 
-COMMENT ON COLUMN supply.stock_observations.stock_id IS 'SHA-256 of the stock reading and its source version';
+COMMENT ON COLUMN supply.stock_observations.stock_id IS 'Key derived from the stock reading and its source version';
 
 COMMENT ON COLUMN supply.stock_observations.offer_kn_id IS 'Supplier offer KN ID';
 
@@ -963,7 +963,7 @@ CREATE INDEX substitute_relations_source_idx ON supply.substitute_relations USIN
 
 COMMENT ON TABLE supply.substitute_relations IS 'Typed substitutes with their declaring source; a substitute never merges identities.';
 
-COMMENT ON COLUMN supply.substitute_relations.relation_id IS 'SHA-256 of the relation and its source version';
+COMMENT ON COLUMN supply.substitute_relations.relation_id IS 'Key derived from the relation and its source version';
 
 COMMENT ON COLUMN supply.substitute_relations.source_part_kn_id IS 'substitute.source_part';
 
@@ -1023,7 +1023,7 @@ CREATE INDEX trade_declarations_subject_idx ON supply.trade_declarations USING b
 
 COMMENT ON TABLE supply.trade_declarations IS 'Declared origin and trade classifications, each per jurisdiction and never inferred.';
 
-COMMENT ON COLUMN supply.trade_declarations.declaration_id IS 'SHA-256 of the declaration and its source version';
+COMMENT ON COLUMN supply.trade_declarations.declaration_id IS 'Key derived from the declaration and its source version';
 
 COMMENT ON COLUMN supply.trade_declarations.subject_kn_id IS 'Manufacturer part or orderable variant KN ID';
 
@@ -1051,7 +1051,7 @@ CREATE INDEX vendor_categories_subject_idx ON supply.vendor_categories USING btr
 
 COMMENT ON TABLE supply.vendor_categories IS 'Vendor category labels with native codes; crosswalked to KN schemes, never a KN class.';
 
-COMMENT ON COLUMN supply.vendor_categories.category_id IS 'SHA-256 of the category and its source version';
+COMMENT ON COLUMN supply.vendor_categories.category_id IS 'Key derived from the category and its source version';
 
 COMMENT ON COLUMN supply.vendor_categories.subject_kn_id IS 'Manufacturer part KN ID';
 

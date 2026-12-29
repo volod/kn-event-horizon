@@ -14,7 +14,12 @@ from kn.interchange.inventree.access import load_config
 from kn.interchange.inventree.export.apply import ApplyResult, apply_plan
 from kn.interchange.inventree.export.build import build_plan
 from kn.interchange.inventree.export.choose import collect
-from kn.interchange.inventree.export.current import CurrentPlan, read_known, with_classes
+from kn.interchange.inventree.export.current import (
+    CurrentPlan,
+    read_known,
+    require_evidence,
+    with_classes,
+)
 from kn.interchange.inventree.export.errors import ExportError
 from kn.interchange.inventree.export.gates import (
     approval_reference,
@@ -150,8 +155,13 @@ def _applied(root: Path, data_dir: Path, plan_id: str) -> ApplyResult:
     config = load_config(root, plan.instance)
     approval_reference(config)
     require_plan_profile(config, plan.export_profile)
-    require_current = CurrentPlan(plan, data_dir)
-    require_current.settle(engine_from_env())
+    engine, identities = engine_from_env(), CurrentPlan(plan, data_dir)
+    identities.settle(engine)
+
+    def require_current() -> None:
+        identities()
+        require_evidence(engine, plan)
+
     require_current()
     contract = load(root)
     adapter = reviewed_adapter(root, config, contract)

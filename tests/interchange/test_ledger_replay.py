@@ -73,6 +73,24 @@ def test_projection_keeps_three_versions_and_idempotency_keys() -> None:
     assert operation_key(changed) == operation_key(rows.operations[0])
 
 
+def test_an_approval_does_not_cover_a_corrected_payload() -> None:
+    """The operation keeps its key, so only the digest that the approval binds shows the change."""
+    catalog = load(ROOT)
+    rows = representative(catalog)
+    approved = {(row.counterpart_id, row.plan_version) for row in rows.approvals}
+    index, operation = next(
+        (index, row)
+        for index, row in enumerate(rows.operations)
+        if (row.counterpart_id, row.plan_version) in approved
+    )
+    corrected = replace(operation, after_hash="ab" * 32)
+    operations = (*rows.operations[:index], corrected, *rows.operations[index + 1 :])
+    with pytest.raises(LedgerError) as error:
+        project(replace(rows, operations=operations), catalog)
+    refused = {(item.location[0], item.location[-1], item.rule) for item in error.value.diagnostics}
+    assert ("approvals", "target_digest", "version") in refused
+
+
 def test_approvals_round_trip_provenance() -> None:
     catalog = load(ROOT)
     rows = representative(catalog)

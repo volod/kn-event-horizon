@@ -1059,6 +1059,11 @@ target becomes unavailable. Keep immutable segments within a common retention an
 Purge a segment or blob only when no retained capture still depends on it. Reindex must distinguish
 a tombstoned removal from lost or corrupt evidence.
 
+A withdrawal covers its own capture, or the source while a source rule is in force. The same content
+in a new permitted capture is new evidence with its own keys. Purged content is the exception: it stays
+out, and each run reports it, until a rule of the reviewed retention policy readmits its purge scope
+from a stated date.
+
 #### Scale and evaluation
 
 The initial archive is local filesystem storage. Parquet is the initial metadata projection.
@@ -1702,12 +1707,15 @@ archive and the exchange ledger.
 **Interchange contract.** Each object record carries its KN ID, class, identity lifecycle state and
 redirects, identifiers with authority level, and identity attributes. It also carries fields keyed
 by interchange field ID with a value or missing reason, unit, qualifier, condition set, validity,
-provenance reference (claim key, origin URI, fetch time, licence), and record version. Relations
-are records too. Retired and merged objects are exported as state, never as deletions.
-Optional human-verification metadata retains its reviewer, decision, purpose and exact target
-version. Untrusted foreign review metadata remains an attributed external assessment; it never
-creates local human acceptance automatically. A counterpart's inability to carry it is a reported
-loss, governed by the [human verification design](human-verification.md#rebuild-ingestion-and-exchange).
+provenance reference (claim key, origin URI, fetch time, licence), and record version. Relations are
+records too. Retired and merged objects are exported as state, never as deletions. Identity
+attributes and identifiers follow their evidence like field values: the audience must have the right
+to read their source, and their capture must not be withdrawn. An object without a complete key left
+is not exported, and the loss report names it. Optional human-verification metadata retains its
+reviewer, decision, purpose and exact target version. Untrusted foreign review metadata remains an
+attributed external assessment; it never creates local human acceptance automatically. A
+counterpart's inability to carry it is a reported loss, governed by the
+[human verification design](human-verification.md#rebuild-ingestion-and-exchange).
 
 **Package.** `kn interchange export` writes a ZIP with `manifest.json` and one JSON Lines file per
 class in deterministic order. The manifest holds the contract version, producer instance ID, as-of

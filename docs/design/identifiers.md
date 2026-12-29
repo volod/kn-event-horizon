@@ -215,8 +215,8 @@ the [release phase](spec.md#development-and-release-phases) rules.
 
 ## Corner cases
 
-The coverage matrix in `compact-keys-implementation-audit` maps these rows, and the shared rows of
-the specification that KN owns, to tests.
+The coverage matrix in [record 0187](../impl/records/0187-data-contracts-compact-keys-implementation-audit.md)
+maps these rows, and the shared rows of the specification that KN owns, to tests.
 
 | Case | Required behavior |
 | --- | --- |
@@ -230,6 +230,7 @@ the specification that KN owns, to tests.
 | Several claims of one record version for one field | Refused by name; no key order picks one |
 | Two KN IDs merged | Claim keys keep the KN ID they were derived with; reads follow the redirect |
 | Evidence withdrawn, then the same content captured again | The new capture derives its own keys and stays ineligible until every applicable suppression scope allows it |
+| Purged content captured again | Stays out, and the run reports it, until a rule of the reviewed retention policy readmits its purge scope from a stated date |
 | A purged claim without full content | Keeps its stored key; no other key is derived from it |
 | A claim key from another producer in an interchange package | Kept as that producer's reference |
 | A `local-only` book claim and an unrestricted export | Neither the claim nor its key is exported |

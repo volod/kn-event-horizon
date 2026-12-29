@@ -982,7 +982,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the relation content and its source version",
+          "description": "Key derived from the relation content and its source version",
           "logicalType": "string",
           "name": "control_id",
           "physicalType": "uuid",
@@ -3809,7 +3809,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the price break and its source version",
+          "description": "Key derived from the price break and its source version",
           "logicalType": "string",
           "name": "price_id",
           "physicalType": "uuid",
@@ -4222,7 +4222,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the stock reading and its source version",
+          "description": "Key derived from the stock reading and its source version",
           "logicalType": "string",
           "name": "stock_id",
           "physicalType": "uuid",
@@ -4581,7 +4581,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the lead time and its source version",
+          "description": "Key derived from the lead time and its source version",
           "logicalType": "string",
           "name": "leadtime_id",
           "physicalType": "uuid",
@@ -4855,7 +4855,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the declaration and its source version",
+          "description": "Key derived from the declaration and its source version",
           "logicalType": "string",
           "name": "declaration_id",
           "physicalType": "uuid",
@@ -5305,7 +5305,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the declaration and its source version",
+          "description": "Key derived from the declaration and its source version",
           "logicalType": "string",
           "name": "declaration_id",
           "physicalType": "uuid",
@@ -5782,7 +5782,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the declaration and its source version",
+          "description": "Key derived from the declaration and its source version",
           "logicalType": "string",
           "name": "declaration_id",
           "physicalType": "uuid",
@@ -6159,7 +6159,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the observation and its source version",
+          "description": "Key derived from the observation and its source version",
           "logicalType": "string",
           "name": "observation_id",
           "physicalType": "uuid",
@@ -7427,7 +7427,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the link and its source version",
+          "description": "Key derived from the link and its source version",
           "logicalType": "string",
           "name": "link_id",
           "physicalType": "uuid",
@@ -7685,7 +7685,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the media reference and its source version",
+          "description": "Key derived from the media reference and its source version",
           "logicalType": "string",
           "name": "media_id",
           "physicalType": "uuid",
@@ -8042,7 +8042,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the category and its source version",
+          "description": "Key derived from the category and its source version",
           "logicalType": "string",
           "name": "category_id",
           "physicalType": "uuid",
@@ -8339,7 +8339,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the relation and its source version",
+          "description": "Key derived from the relation and its source version",
           "logicalType": "string",
           "name": "relation_id",
           "physicalType": "uuid",

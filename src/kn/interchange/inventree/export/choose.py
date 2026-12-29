@@ -17,6 +17,7 @@ from kn.interchange.export.ties import CONDITION_SETS, DISPUTED, one_per_field
 from kn.interchange.inventree.export.model import METADATA, Undecided
 from kn.interchange.inventree.mapping import FieldMapping, ResourceMapping
 from kn.interchange.inventree.profiles import InventreeProfile
+from kn.interchange.ledger.keys import value_text
 from kn.interchange.ledger.model import FieldOwner
 from kn.interchange.ledger.series import observation_series
 
@@ -42,6 +43,7 @@ class Candidate:
     source_id: str | None
     subject_resource: str
     subject_kn_id: str
+    claim: str | None
 
 
 def collect(
@@ -164,7 +166,11 @@ def _parameters(
     audience: Audience,
     found: list[Candidate],
 ) -> int:
-    """A parameter of this object is its own binding. The template name is the field ID."""
+    """A parameter of this object is its own binding. The template name is the field ID.
+
+    InvenTree keeps the value as text and refuses a JSON boolean, so a number or a flag is sent as
+    its JSON text, which the import reads back as the same value.
+    """
     excluded = 0
     for field_id in resource.parameters:
         reading = readings.get(field_id)
@@ -183,13 +189,14 @@ def _parameters(
                 field_id,
                 "parameter.raw_value",
                 "data",
-                reading.value,
+                reading.value if isinstance(reading.value, str) else value_text(reading.value),
                 None,
                 PARAMETER,
                 _rights(reading),
                 reading.source_id,
                 resource.resource,
                 item.kn_id,
+                reading.claim_key,
             )
         )
     return excluded
@@ -269,6 +276,7 @@ def _carried(
                 reading.source_id,
                 resource.resource,
                 kn_id,
+                reading.claim_key,
             )
         )
     return excluded
@@ -298,6 +306,7 @@ def _candidate(
         reading.source_id,
         subject_resource,
         kn_id,
+        reading.claim_key,
     )
 
 

@@ -436,6 +436,10 @@ archive record ID. A tombstone activates its receipts. The SQL projection record
 `evidence_tombstoned` in `evidence.claim_evidence_status` and refreshes affected canonical facts.
 The sweep also reconciles tombstones written earlier through the archive API.
 
+A run that waits for a sweep checks its captures again before it loads them. When one was withdrawn
+after the run read it, the run ends `failed` with `integrity_lost` and stores nothing
+(`tests/engine/test_concurrent_withdrawal.py`). The next run fetches the source again.
+
 Development rebuild reapplies the status receipts before replaying retained inputs. A retained
 successor or confirmation can still reference a withdrawn claim key. In curated rebuild, batches
 with a retained recipe replay their remaining observation files, and batches without a retained
@@ -574,6 +578,10 @@ Each entry names the open task that owns it.
   mapping. A source that needs reviewable entity tags has to resolve the target vocabulary and keep
   the source locator. The planned task `microelectronics-source-cordis` carries that fixture and its
   rebuild gate.
+- Content whose capture was withdrawn does not come back when its source delivers it again. The run
+  reports `not_modified`, or loads the record without a new claim. A value also disappears when a later
+  capture that is still kept had confirmed it. The planned task
+  `withdrawn-content-recapture` owns this.
 
 ## Boundaries
 

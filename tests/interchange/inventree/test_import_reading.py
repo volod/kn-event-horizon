@@ -281,6 +281,23 @@ def test_a_withdrawn_page_leaves_its_objects_out(
         read(archive, _key())
 
 
+@pytest.mark.parametrize("kind", ["page", "metadata", "lookup"])
+def test_a_response_withdrawn_after_the_read_is_noticed(
+    kind: str,
+    tmp_path: Path,
+    source: InstanceSource,
+    instance: Instance,
+    instance_site: InstanceSite,
+) -> None:
+    request = _request(source, bound={"company": frozenset({"77"})})
+    archive, collected = _archived(tmp_path, source, instance, request)
+    assert not collected.withdrawn_since(archive)
+    capture = next(item for item in collected.responses if item.key.startswith(f"{kind}."))
+    archive.withdraw(capture.record_id, "owner-request", capture.fetched_at)
+    assert collected.withdrawn_since(archive)
+    assert not read(archive, _key()).withdrawn_since(archive)
+
+
 def test_the_content_token_follows_only_what_kn_reads(
     tmp_path: Path, source: InstanceSource, instance: Instance, instance_site: InstanceSite
 ) -> None:

@@ -202,9 +202,15 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.bindings.series"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "logical_id"
+              }
             }
           ],
-          "description": "Observation series or template field; empty for an object",
+          "description": "Digest of the conditions or template field; empty for an object",
           "logicalType": "string",
           "name": "series",
           "primaryKey": false,
@@ -355,7 +361,7 @@
               }
             }
           ],
-          "description": "SHA-256 claim key cited by this row",
+          "description": "Key of the claim or record that this row cites",
           "logicalType": "string",
           "name": "claim_key",
           "physicalType": "uuid",
@@ -406,9 +412,15 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.bindings.record_version"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "native_id"
+              }
             }
           ],
-          "description": "Record version of the cited record",
+          "description": "Version of the cited record, or the digest of its capture",
           "logicalType": "string",
           "name": "record_version",
           "primaryKey": false,
@@ -1093,7 +1105,7 @@
               }
             }
           ],
-          "description": "SHA-256 claim key cited by this row",
+          "description": "Key of the claim or record that this row cites",
           "logicalType": "string",
           "name": "claim_key",
           "physicalType": "uuid",
@@ -1144,9 +1156,15 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.plans.record_version"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "native_id"
+              }
             }
           ],
-          "description": "Record version of the cited record",
+          "description": "Version of the cited record, or the digest of its capture",
           "logicalType": "string",
           "name": "record_version",
           "primaryKey": false,
@@ -1697,7 +1715,7 @@
               }
             }
           ],
-          "description": "SHA-256 claim key cited by this row",
+          "description": "Key of the claim or record that this row cites",
           "logicalType": "string",
           "name": "claim_key",
           "physicalType": "uuid",
@@ -1748,9 +1766,15 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.approvals.record_version"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "native_id"
+              }
             }
           ],
-          "description": "Record version of the cited record",
+          "description": "Version of the cited record, or the digest of its capture",
           "logicalType": "string",
           "name": "record_version",
           "primaryKey": false,
@@ -2168,7 +2192,7 @@
               }
             }
           ],
-          "description": "SHA-256 claim key cited by this row",
+          "description": "Key of the claim or record that this row cites",
           "logicalType": "string",
           "name": "claim_key",
           "physicalType": "uuid",
@@ -2219,9 +2243,15 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.conflicts.record_version"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "native_id"
+              }
             }
           ],
-          "description": "Record version of the cited record",
+          "description": "Version of the cited record, or the digest of its capture",
           "logicalType": "string",
           "name": "record_version",
           "primaryKey": false,
@@ -3114,7 +3144,7 @@
               }
             }
           ],
-          "description": "SHA-256 claim key cited by this row",
+          "description": "Key of the claim or record that this row cites",
           "logicalType": "string",
           "name": "claim_key",
           "physicalType": "uuid",
@@ -3165,9 +3195,15 @@
             {
               "property": "kn.fieldId",
               "value": "interchange.receipts.record_version"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "role": "native_id"
+              }
             }
           ],
-          "description": "Record version of the cited record",
+          "description": "Version of the cited record, or the digest of its capture",
           "logicalType": "string",
           "name": "record_version",
           "primaryKey": false,

@@ -145,7 +145,10 @@
     "record_version": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.bindings.record_version"
+        "fieldId": "interchange.bindings.record_version",
+        "key": {
+          "role": "native_id"
+        }
       }
     },
     "redirect_kn_id": {
@@ -212,7 +215,10 @@
     "series": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.bindings.series"
+        "fieldId": "interchange.bindings.series",
+        "key": {
+          "role": "logical_id"
+        }
       }
     },
     "status": {

@@ -36,45 +36,6 @@ archive.
 
 ## Implementation Tasks
 
-### Compact keys and digest display -- `compact-keys`
-
-#### compact-keys-implementation-audit
-
-Later contracts and domain pipelines will copy whichever key and digest conventions this group
-leaves.
-
-- Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
-- Agent status: CLEAR
-- Dependencies: The accepted task records of the group and the [implementation
-  audit](../guide/planning-workflow.md#implementation-audits) checks.
-- User-visible outcome: Key and digest roles are verified end to end, and every finding has a
-  disposition before the development baseline freezes.
-- Scope boundary: Key roles, derivation, generated types, display policy, and journal and ledger
-  replay. Surrogates and partitions belong to `internal-surrogate-evaluation`. Fixes only; new
-  behavior becomes plan tasks.
-- Data and artifact paths: `src/kn/`, `generated/`, `tests/`, `docs/impl/plan.md` and the task
-  record.
-- Execution path: Rerun the group's acceptance commands and the identifier design's corner cases.
-  Plant a 64-hex value in a content key column, a column without a role, a key of the wrong kind, a
-  truncated integrity digest, a tie decided by key and a review with a changed target. Search for
-  any reader of a 64-hex key. Then complete the six checks.
-- Acceptance gates: Every group gate reproduces. The record holds the complete gate matrix for the
-  shared and KN-specific gates and corner cases:
-  - G7 covers required and optional checks, and concurrent identical and conflicting writes;
-  - G8 covers each adopted engine and the fetch ledger;
-  - G9 covers restore, withdrawal, purge, re-ingestion and audience filtering;
-  - G10 records the declared budgets and the measured logged-table writes with full validation.
-
-  The record keeps the counts of `tests/integration/test_identity_write_scale.py` from
-  `make test-heavy TESTS="tests/integration/test_identity_write_scale.py -rP"`, which prints them.
-  Investigate increases beyond the test's limits using the
-  [steps for a work count test](../guide/development.md#a-work-count-test-fails).
-  Decreases and block growth up to twice the small baseline are allowed.
-
-  Every finding has a severity, evidence and a disposition, no `blocker` is accepted, and every fix
-  starts from a failing regression test. `make ci` and `make ci-release` pass.
-- Documentation target: [Data contracts](current/data-contracts.md).
-
 ### Documented limitations -- `documented-limits`
 
 #### late-version-claims
@@ -192,6 +153,152 @@ without end.
   same data. `make ci` and `make test-inventree` pass.
 - Documentation target: [InvenTree exchange](current/inventree-exchange.md).
 
+#### withdrawn-evidence-rebuild
+
+The live database and a rebuilt one disagree after a withdrawal, so a value can appear or disappear
+without a new statement of its source.
+
+- Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
+- Agent status: CLEAR
+- Discovered in: [Record 0187](records/0187-data-contracts-compact-keys-implementation-audit.md), D-5
+  and D-6
+- Dependencies: The withdrawal receipts of `src/kn/engine/claim_withdrawals.py` and the rule
+  that a [correction supersedes its predecessor](../design/spec.md#selection-at-a-valid-time) at every
+  valid time, so a replaced value does not return.
+  Observed:
+  - A source stated 176.5 kg and then 177.5 kg, and the second capture was withdrawn. The live
+    database has no current mass. After `kn db rebuild` the replaced 176.5 kg is current. A receipt
+    keeps the withdrawn claim and not the claim that it superseded.
+  - `kn lineage` shows the value and the evidence of a withdrawn claim like those of any other until
+    the next rebuild, and it never says that the claim was withdrawn. `kn review list` reads the
+    claims of an item in the same way.
+- User-visible outcome: A withdrawal has the same effect at once and after every rebuild, and an operator
+  sees that a claim was withdrawn.
+- Scope boundary: What a withdrawal does to facts, exports, lineage and review items, and its replay.
+  Content that arrives again belongs to `withdrawn-content-recapture`.
+- Data and artifact paths: `src/kn/engine/claim_withdrawals.py`, `src/kn/evidence/`,
+  `src/kn/identity/lineage.py`, `src/kn/review/`, `src/kn/contracts/resources/evidence/`, `generated/`,
+  `tests/engine/test_retention.py`, `tests/integration/test_withdrawn_export.py`, whose test of a
+  withdrawn correction does not rebuild yet.
+- Execution path: List each reader of a claim with the promised result before, at and after a
+  withdrawal and after a rebuild. Add the failing cases: a withdrawn first, middle and last version
+  of a value, a scheduled change, a set member, and an item whose candidate is withdrawn. Then keep
+  the superseded claim and the time of recording in the receipt, and let one rule serve every
+  reader.
+- Acceptance gates: For each case the facts, exports, lineage and review items of the live database equal
+  those after two rebuilds. A replaced value never returns. Lineage names a withdrawn claim, its record
+  and the withdrawal time, and shows none of its content. A planted reader without the rule fails a test.
+  `make ci` and `make ci-local` pass.
+- Documentation target: [Evidence model](current/evidence-model.md).
+
+#### withdrawn-content-recapture
+
+Content that was withdrawn never comes back when its source delivers the same content again, and the
+run reports success.
+
+- Serves: `ingestion-engine` -- [Ingestion engine](../design/spec.md#ingestion-engine)
+- Agent status: CLEAR
+- Requires: `withdrawn-evidence-rebuild`
+- Discovered in: [Record 0187](records/0187-data-contracts-compact-keys-implementation-audit.md), D-7
+- Dependencies: The [identifier design](../design/identifiers.md#corner-cases): a new capture
+  derives its own keys, a withdrawal covers its own capture or source, and purged content stays out
+  until a rule of the reviewed retention policy readmits it. The owner decided the last part.
+  Observed:
+  - A curated file and an HTTP snapshot whose only capture expired report `not_modified` at the next
+    run, because the checkpoint still names the content. Their claims stay withdrawn, also after a
+    rebuild and a further run.
+  - When the page changed in between and returned, `kn.identity.tracking.changes.prepare` finds the
+    version that it already knows and adds no claim. The package and InvenTree paths use the same
+    function.
+  - Two captures stated the same value, and only the first one expired. The value disappears
+    although the second capture is kept, and a third fetch adds no claim. A value that a source
+    repeats at each fetch is so lost when its first capture expires.
+- User-visible outcome: A value stays while one permitted capture of it is kept, a new permitted capture
+  restores it with evidence of its own, and a run says when it leaves out purged content.
+- Scope boundary: Captures of the same content before and after an expiry, an ended source rule and
+  a purge. No change of what a withdrawal hides.
+- Data and artifact paths: `src/kn/engine/snapshot.py`, `src/kn/engine/curated/`,
+  `src/kn/engine/packages/runner.py`, `src/kn/identity/tracking/`, `src/kn/archive/sweep.py`,
+  `src/kn/archive/purges.py`, `tests/engine/test_retention.py`, `tests/identity/test_tracking.py`.
+- Execution path: Add the failing cases for each path: expired, expired with a later capture that
+  confirmed the value, source rule in force, source rule
+  ended, purged, and purged with a rule that readmits its scope from a stated date. Then let a
+  checkpoint and a known version count only while a capture behind them is available. Add the rule
+  to the policy document of `kn raw enforce-retention`.
+- Acceptance gates: Each case gives the promised result on the HTTP, curated, package and InvenTree
+  paths. A new claim cites the new capture and has its own key. While a source rule is in force nothing
+  returns. Purged content without a readmitting rule stays out, and the run reports it. A repeated run
+  adds nothing. Two rebuilds give identical claims, facts and journal. `make ci`, `make ci-local` and
+  `make test-inventree` pass.
+- Documentation target: [Ingestion engine](current/ingestion-engine.md#capture-retention).
+
+#### identity-attribute-suppression
+
+An interchange package publishes the names, part numbers and other identifiers of an object to an audience
+that may not read their source, and also after their captures were withdrawn and purged.
+
+- Serves: `data-interchange` -- [Data interchange](../design/spec.md#data-interchange)
+- Agent status: CLEAR
+- Discovered in: [Record 0187](records/0187-data-contracts-compact-keys-implementation-audit.md), D-13
+- Dependencies: The owner decided that an identity attribute and an identifier follow their
+  evidence, as `kn lineage` does for attributes. Observed:
+  - An import with owner-private captures gives 22 objects. An audience without a right to them
+    still gets all 22 with their identity attributes and 18 identifiers. The same holds after a
+    withdrawal, a purge and a rebuild. `assemble` in `src/kn/interchange/export/query.py` reads the
+    identity events without their rights or withdrawal.
+  - `wire` in `src/kn/interchange/inventree/export/bodies.py` fills the name, MPN and SKU of a new object
+    from the same attributes. After the capture of an offer was withdrawn, a new plan still created its
+    supplier part with the SKU.
+  - The claims that a stored plan names cover field values and no attributes, so apply accepts a
+    plan whose attribute evidence was withdrawn after it was made.
+- User-visible outcome: A package and an InvenTree plan name an object only by what their audience
+  may read and what is still available.
+- Scope boundary: What leaves KN. The identity journal keeps its events, and matching inside KN
+  still reads them.
+- Data and artifact paths: `src/kn/interchange/export/`, `src/kn/interchange/inventree/export/`,
+  `src/kn/identity/`, `tests/interchange/`, `tests/integration/test_withdrawn_export.py`.
+- Execution path: Add the failing cases for a package and a plan: no right, one of two sources
+  permitted, withdrawn, purged, each also after a rebuild, and a stored plan whose attribute
+  evidence is withdrawn before apply. Then let one rule decide for attributes, identifiers and field
+  values. An object without a complete key that the audience may read is left out and listed in the
+  loss report, as an object without a complete key is today. A relation or an observation of it is a
+  loss too.
+- Acceptance gates: No package or plan holds a value of a source that its audience may not read, or
+  of a withdrawn capture; a search of the package bytes proves it. An attribute that a second
+  permitted source states stays. The loss report names each left-out object without a value. Apply
+  refuses a stored plan before its first request when evidence of an attribute that it sends was
+  withdrawn. Two rebuilds give the same package. The book-rights cases pass without their exception
+  for identity attributes. `make ci`, `make ci-local` and `make test-inventree` pass.
+- Documentation target: [Data interchange](current/data-interchange.md).
+
+#### inventree-company-roles
+
+A company without the right role flag in InvenTree stops an apply, and the plan does not say so.
+
+- Serves: `inventree-exchange` -- [InvenTree exchange](../design/spec.md#inventree-exchange)
+- Agent status: CLEAR
+- Discovered in: [Record 0187](records/0187-data-contracts-compact-keys-implementation-audit.md), D-17
+- Dependencies: Observed on InvenTree 1.7.6:
+  - It refuses a manufacturer part whose company is not flagged as a manufacturer, and a supplier
+    part whose company is not flagged as a supplier. Both answers are HTTP 400 with
+    `object does not exist`.
+  - A company create states every flag from `organization.role`. A KN organization without a role,
+    or with only the other one, gets a false flag. Its first part then ends the apply with
+    `payload_invalid`, and each repeat stops at the same object.
+- User-visible outcome: A plan either gives a company the flags that its parts need, or lists the parts
+  as blocked with the reason, and apply writes all other objects.
+- Scope boundary: Role flags in the write export. No change of `organization.role` in KN and no new role
+  value.
+- Data and artifact paths: `src/kn/interchange/inventree/export/`,
+  `tests/interchange/inventree/write_site.py`, `tests/interchange/inventree/test_plan_objects.py`.
+- Execution path: Let the scripted instance refuse a company without the flag, as InvenTree does.
+  Add the failing cases: no role, only the other role, both roles, and a bound company whose owner
+  removed the flag. Then settle one rule for a flag that a part needs and that no role states.
+- Acceptance gates: No case ends an apply. Each part is written or listed as blocked with its reason
+  before the first request. A flag that an owner removed is not set again without a listed conflict.
+  `make ci` and `make test-inventree` pass.
+- Documentation target: [InvenTree exchange](current/inventree-exchange.md).
+
 #### documented-limits-implementation-audit
 
 A defect that was sorted as a boundary would disappear from the plan for good.
@@ -199,7 +306,8 @@ A defect that was sorted as a boundary would disappear from the plan for good.
 - Serves: `evidence-model` -- [Evidence model](../design/spec.md#evidence-model)
 - Agent status: CLEAR
 - Requires: `late-version-claims`, `database-role-separation`, `stored-value-guards`,
-  `inventree-read-corrections`
+  `inventree-read-corrections`, `withdrawn-evidence-rebuild`, `withdrawn-content-recapture`,
+  `identity-attribute-suppression`, `inventree-company-roles`
 - Dependencies: The accepted task records of the group and the [implementation
   audit](../guide/planning-workflow.md#implementation-audits) checks.
 - User-visible outcome: The pages hold no hidden defect.
@@ -224,10 +332,13 @@ space source needs one.
 
 - Serves: `space-elt` -- [Space ELT](../design/spec.md#space-elt)
 - Agent status: CLEAR
-- Discovered in: [Record 0177](records/0177-adhoc-space-portfolio-programs.md), D-1
+- Discovered in: [Record 0177](records/0177-adhoc-space-portfolio-programs.md), D-1, and
+  [record 0187](records/0187-data-contracts-compact-keys-implementation-audit.md), D-10
 - Dependencies: The typed rows and `kn.domains.space.store.write`. Observed: the engine stores claims
   only, and the [space page](current/space-domain.md) states that no source loader or fact projection
-  writes canonical space rows.
+  writes canonical space rows. `space.service.enabling_constellations` collects several objects in one
+  text column without a declared key, and only a fixture writes it. `terminal_model.compatible_systems`
+  names systems in the same way.
 - User-visible outcome: Objects and observations of a mapped space source are in the `space` tables with
   their evidence.
 - Scope boundary: One writer for every registered space table, driven by the table specs: object and
@@ -240,6 +351,8 @@ space source needs one.
 - Acceptance gates: The synthetic source fills each table kind. A repeated load adds nothing. Observation
   keys are deterministic. A changed fact updates its projection and a new reading adds a row. A merge
   moves the rows of an object. A withdrawn claim leaves no current row. A rebuild gives identical rows.
+  The constellations of a service and the systems of a terminal are rows with declared KN IDs, and
+  `tests/integration/undeclared_keys.py` lists no planned exception.
   `make ci` and `make ci-local` pass.
 - Documentation target: `current/space-domain.md` listed in the [areas index](current.md#areas).
 
@@ -1079,7 +1192,6 @@ source leaves an expected value out.
 - Serves: `part-supply-model` -- [Part and supply model](../design/spec.md#part-and-supply-model)
 - Agent status: CLEAR
 - Execution stage: MODEL
-- Requires: `compact-keys-implementation-audit`
 - Dependencies: The
   [specification design](../design/domains/space-portfolio.md#product-specifications). Observed in
   `src/kn/supply/parameters.py`: `raw_value` is required and no column names a version.
@@ -1135,7 +1247,7 @@ so a portfolio cannot name what fills a category.
 - Serves: `space-programs` -- [Space programs and product portfolio](../design/spec.md#space-programs-and-product-portfolio)
 - Agent status: CLEAR
 - Execution stage: MODEL
-- Requires: `compact-keys-implementation-audit`, `space-portfolio-vocabulary`
+- Requires: `space-portfolio-vocabulary`
 - Dependencies: none.
 - User-visible outcome: Products, portfolio entries, interface specifications and interoperability
   results are canonical space records.
@@ -1590,7 +1702,6 @@ Analysts need to preserve a decision and its criteria as evidence changes.
 - Serves: `topic-investigations` -- [Topic investigations](../design/spec.md#topic-investigations)
 - Agent status: CLEAR
 - Execution stage: MODEL
-- Requires: `compact-keys-implementation-audit`
 - Dependencies: none.
 - User-visible outcome: Versioned questions, know-how claims, manifests, reviews and answers
   replay across profile revisions.
@@ -2328,7 +2439,6 @@ GDELT signals need their own schema that never writes canonical domain facts.
 - Serves: `gdelt-elt` -- [GDELT ELT](../design/spec.md#gdelt-elt)
 - Agent status: CLEAR
 - Execution stage: MODEL
-- Requires: `compact-keys-implementation-audit`
 - Dependencies: [GDELT design](../design/domains/gdelt.md).
 - User-visible outcome: The `gdelt` schema holds watches, query runs, article metadata, native
   dictionaries, story clusters, signals, and candidate links.
@@ -2528,7 +2638,6 @@ Product identity and condition-bound observations need typed contracts.
 - Serves: `microelectronics-elt` -- [Microelectronics ELT](../design/spec.md#microelectronics-elt)
 - Agent status: CLEAR
 - Execution stage: MODEL
-- Requires: `compact-keys-implementation-audit`
 - Dependencies: [Microelectronics design](../design/domains/microelectronics.md), the
   [pending seed policies](current/ontology-taxonomy/seeds.md#unmapped-rows-and-ownership), and the
   59 domain-owned rows in the
@@ -3335,7 +3444,7 @@ loads.
 - Serves: `roboai-elt` -- [AI and robotics ELT](../design/spec.md#ai-and-robotics-elt)
 - Agent status: CLEAR
 - Execution stage: MODEL
-- Requires: `compact-keys-implementation-audit`, `domain-seeds-implementation-audit`
+- Requires: `domain-seeds-implementation-audit`
 - Dependencies: [AI and robotics design](../design/domains/roboai.md) and the reviewed `roboai`
   seeds.
 - User-visible outcome: The `roboai` schema holds model families and releases with typed lineage,
@@ -3570,7 +3679,7 @@ source loads.
 - Serves: `distedge-elt` -- [Distributed edge ELT](../design/spec.md#distributed-edge-elt)
 - Agent status: CLEAR
 - Execution stage: MODEL
-- Requires: `compact-keys-implementation-audit`, `domain-seeds-implementation-audit`
+- Requires: `domain-seeds-implementation-audit`
 - Dependencies: [Distributed edge design](../design/domains/distedge.md) and the reviewed
   `distedge` seeds.
 - User-visible outcome: The `distedge` schema holds software projects and releases, interface
@@ -3856,7 +3965,6 @@ Operators need a justified list of business channels for a specific request.
 
 - Serves: `supplier-inquiries` -- [Supplier inquiries](../design/spec.md#supplier-inquiries)
 - Agent status: CLEAR
-- Requires: `compact-keys-implementation-audit`
 - Dependencies: Approved-source fixtures with synthetic organizations, channels and relations.
 - User-visible outcome: An operator can review matches for a product, company or topic and
   export selected contacts or just email addresses for an RFI, RFP or RFQ.
@@ -3929,7 +4037,6 @@ checks.
 - Host: STRONG
 - Execution stage: MODEL
 - Research: yes
-- Requires: `compact-keys-implementation-audit`
 - Dependencies: [Record 0124](records/0124-adhoc-compact-key-study.md): surrogates saved about 6
   percent of combined bytes on synthetic keys, and day-bucketed keys inserted 5.6 times faster than
   random ones under memory pressure. A local scale load with a recorded resource limit.
@@ -3966,7 +4073,6 @@ The baseline checkpoint can only verify when every registered model already has 
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
 - Execution stage: MODEL
-- Requires: `compact-keys-implementation-audit`
 - Dependencies: The [registered-subset check](current/data-contracts/model-baseline.md) and the
   registered core contracts. Models that later groups register add their fixtures in those groups.
 - User-visible outcome: `make model-baseline` covers the exchange file journal and reports a key, trait,
@@ -3989,7 +4095,7 @@ Release evaluation needs one integrated rebuild and backfill across the complete
 - Serves: `data-contracts` -- [Data contracts](../design/spec.md#data-contracts)
 - Agent status: CLEAR
 - Execution stage: MODEL
-- Requires: `model-baseline-coverage`, `internal-surrogate-evaluation`, `compact-keys-implementation-audit`,
+- Requires: `model-baseline-coverage`, `internal-surrogate-evaluation`,
   `space-elt-implementation-audit`, `space-programs-implementation-audit`,
   `gdelt-elt-implementation-audit`,
   `microelectronics-elt-implementation-audit`, `roboai-elt-implementation-audit`,

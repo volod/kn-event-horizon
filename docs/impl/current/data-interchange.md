@@ -278,6 +278,10 @@ InvenTree import states each parameter as such a set. When the superseded claim 
 nothing tells which reading is empty. The claim is left out and is `unrepresentable`, reason
 `conditions of an emptied field were withdrawn with its value`.
 
+A withdrawn claim leaves the export as soon as the
+[retention sweep](ingestion-engine.md#capture-retention) marks it, without a rebuild. It still
+supersedes the claim that it replaced, so an earlier value does not return.
+
 Class files sort objects by KN ID. Observations sort by subject and canonical fields. Relations
 sort by source, target and canonical fields. A decimal is the shortest exact text, so a stored
 `0.4200...` is written `0.42`.
@@ -466,14 +470,15 @@ subject. The object key is `counterpart_id`, `resource` and `counterpart_key`. T
 is `kn_id`, `counterpart_id`, `resource` and `series`. A closed row with the same keys is
 history. Replay reports a second active row as rule `duplicate_binding` before any write.
 
-`bindings.series` tells those subjects apart. An object leaves it empty and still binds once to
-each resource. An observation's series is the SHA-256 of its canonical condition set, from
-`kn.interchange.ledger.series.observation_series`. That digest is the `series` condition package
-export writes when the condition keys cannot travel on the wire. A parameter with no conditions
-uses its interchange field id, such as `offer.authorized`. A parameter template has no KN
-object, so its `kn_id` is null, which the unique index treats as one value, and its series is the attribute-dictionary
-field it stands for, such as `param.operating_temp_min_max`. A template does not redirect. The
-binding id still covers only the counterpart, resource, counterpart key and binding version.
+`bindings.series` (role `logical_id`) tells those subjects apart. An object leaves it empty and
+still binds once to each resource. An observation's series is the SHA-256 of its canonical condition
+set, from `kn.interchange.ledger.series.observation_series`. That digest is the `series` condition
+package export writes when the condition keys cannot travel on the wire. A parameter with no
+conditions uses its interchange field id, such as `offer.authorized`. A parameter template has no KN
+object, so its `kn_id` is null, which the unique index treats as one value, and its series is the
+attribute-dictionary field it stands for, such as `param.operating_temp_min_max`. A template does
+not redirect. The binding id still covers only the counterpart, resource, counterpart key and
+binding version.
 
 `field_sync` and `receipts` each store base, KN and counterpart version, hash and canonical JSON
 value. Hashes are SHA-256 of that canonical text. Replay requires a receipt's three versions and
@@ -598,6 +603,15 @@ uv run pytest tests/interchange/test_sync_compare.py \
 uv run pytest tests/integration/test_exchange_sync.py
 ```
 
+## Known limitations
+
+Each entry names the open task that owns it.
+
+- Identity attributes and identifiers stay on an exported object when its audience may not read their
+  source, and also after their captures were withdrawn or purged. The planned task
+  `identity-attribute-suppression` lets them follow their evidence, as the
+  [specification](../../design/spec.md#data-interchange) states.
+
 ## Boundaries
 
 KN intends these. It refuses or reports the case, or the entry states a cost or a fact of the
@@ -616,8 +630,6 @@ environment.
   conflict. Readings that must stay apart need different
   conditions. A condition key the wire cannot carry is exported as `series`, the digest of the
   set, and the original keys are not on the wire (finding DIA-14, resolved by reading claims).
-  Identity attributes stay on an object when field values are withheld, because the object record
-  requires its blocking key.
 - Schema diffs read fixture snapshots. The registered ledger stores authored sync state. Version
   agreement is a replay rule, and PostgreSQL keeps the authored columns.
 - `kn interchange diff` classifies a field newly allowed on another class as breaking, because a

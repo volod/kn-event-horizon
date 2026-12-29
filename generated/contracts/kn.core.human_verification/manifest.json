@@ -1,15 +1,15 @@
 {
   "artifacts": {
-    "avro/human_verification_decisions.json": "18f3cb2f6ac003d768b6c4fe0b4592382e0c960271071b14cd32e62be8bf16e6",
-    "contract.json": "e6b8897d56b9e8027ff827292676ac5a32836136994fd4315efe4b1d91e8ca03",
-    "dbt/sources.yaml": "7ac184c4f45d5aa900a9841f02f8742b2a80123adf2ded51cc56c6e16a8eef4e",
-    "docs/contract.md": "1bd350d8abfebf57c3eb6ee274c9eae59566b7a2171876e81f0e2b992595ecb1",
-    "elasticsearch/human_verification_decisions.json": "134fe2a828bbff943127baf93b0f2a20aad14dcc22ccc0b5ad0f71fd87613a80",
+    "avro/human_verification_decisions.json": "d5ce6ce813fa2c2e904dfcfdbe010b5a167b76eaa5631e485d14515269060e6d",
+    "contract.json": "ad18d97fdace479e334563469b40b60c7e402e4d476add8d60e4f74e0c103645",
+    "dbt/sources.yaml": "22e96aa704ed3432a127c0d2afd85022ec209212ce9793c6acec6b51701410d7",
+    "docs/contract.md": "e82a61452cb381ccc0860d8f3611e55f9d76cdf05039787ad3064ffb8f3eaa54",
+    "elasticsearch/human_verification_decisions.json": "edea6aa2e39a63416ae404ec12115383032a8881f8073ecd25b63b9438ec1884",
     "jsonschema/human_verification_decisions.json": "459252bd5d2c560389cf200d60394bf64c18c7c91c8e5021d379f5507b511443",
-    "postgresql/metadata.json": "751cf80b1699cd52b2fa63252ab57bc56f30dbd1f3dfa706d3b4bc48b12c4c32",
-    "postgresql/schema.sql": "c7947939574cd5769ce18b83f20c779e620068b0bef44afec1918ac0958bd4fc",
-    "pydantic/models.py": "6409966d0a8d6fc394f74eaf1e936dd0b9e43c90e4308268b33fc7f21678821e",
+    "postgresql/metadata.json": "8d4011cf3ea6a75383b3f4e331b8bfd6d0c5542a19fd55dbb3b19e496199feed",
+    "postgresql/schema.sql": "889d358d9937bc1592fe0b1db525b4f9b70b76d96725b8b08f413540b9c74986",
+    "pydantic/models.py": "97636fdce852a194247a746f9ee2666f3658fced15987d703cffb6c2790f3beb",
     "references.json": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
   },
-  "contract_digest": "13d48492aa532b45efddbffc68f2029c5ee670a0795535053ecafa523f2925d8"
+  "contract_digest": "c39eae59a98a997b49c8d320b31ecee7f90d90bf2076d76764be332ffc3f4f14"
 }

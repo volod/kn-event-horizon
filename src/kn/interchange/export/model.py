@@ -31,6 +31,8 @@ class Reading:
     rights: str | None = None
     source_id: str | None = None
     changed_at: str | None = None
+    # The stored claim. The provenance can name the claim of another instance instead.
+    claim_key: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

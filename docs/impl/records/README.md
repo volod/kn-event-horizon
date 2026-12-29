@@ -9,11 +9,10 @@ acceptance evidence.
 - Open work includes [bilingual acceptance](../plan.md#bilingual-acceptance-suite) and the
   [model baseline](../plan.md#development-model-baseline). Their records describe earlier runs. Use
   the plan for current prerequisites.
-- Keep accepted members until their group audit closes. The
-  [compact keys audit](../plan.md#compact-keys-implementation-audit) needs the planned tasks from
-  0129 through 0164, including the documentation checks, and the key study in 0124. The group
-  started after revision `090f003`. Records 0152 and 0159 explain changes to task scope and review
-  requirements.
+- Keep accepted members until their group audit closes. The audit of the compact keys closed with
+  [record 0187](0187-data-contracts-compact-keys-implementation-audit.md). Its members from 0129 through
+  0164 and the key study in 0124 stay until someone prunes them by the rules below. The group started
+  after revision `090f003`. Records 0152 and 0159 explain changes to task scope and review requirements.
 - Older records remain where an approval, source dossier, data file, research decision or future
   acceptance check relies on their evidence.
 
@@ -126,5 +125,6 @@ decision. A record can name a plan task by ID because plan headings disappear on
 | 0184 | `natural-key-export` | [Natural key export](0184-data-interchange-natural-key-export.md) |
 | 0185 | `object-entity-classes` | [Object entity classes](0185-object-identity-object-entity-classes.md) |
 | 0186 | `identity-effects-implementation-audit` | [Identity effects implementation audit](0186-object-identity-identity-effects-implementation-audit.md) |
+| 0187 | `compact-keys-implementation-audit` | [Compact keys implementation audit](0187-data-contracts-compact-keys-implementation-audit.md) |
 
-Next unused sequence is `0187`.
+Next unused sequence is `0188`.

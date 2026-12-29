@@ -1,9 +1,7 @@
 """Turn selected readings into interchange records. A loss never carries the rejected value."""
 
-from decimal import Decimal
 from typing import Any
 
-from kn.contracts.model import decimal_text
 from kn.interchange.errors import InterchangeError
 from kn.interchange.export.model import (
     ObjectSnapshot,
@@ -11,6 +9,7 @@ from kn.interchange.export.model import (
     Reading,
     RelationSnapshot,
 )
+from kn.interchange.field_values import wire_form
 from kn.interchange.model import CONTRACT_VERSION, PURPOSES, FieldSpec, InterchangeContract
 from kn.interchange.records import record_problems
 from kn.interchange.values import provenance_problems, value_problems, verification_problems
@@ -188,7 +187,7 @@ def _valued(reading: Reading, spec: FieldSpec) -> dict[str, Any] | None:
     body: dict[str, Any] = {
         "change": reading.change,
         "field_id": reading.field_id,
-        "value": _value(reading, spec),
+        "value": wire_form(reading.value, spec),
     }
     if spec.unit is not None:
         body["unit"] = spec.unit
@@ -199,17 +198,6 @@ def _valued(reading: Reading, spec: FieldSpec) -> dict[str, Any] | None:
 
 def _missing(reading: Reading, reason: str) -> dict[str, Any]:
     return {"change": reading.change, "field_id": reading.field_id, "missing_reason": reason}
-
-
-def _value(reading: Reading, spec: FieldSpec) -> Any:
-    value = reading.value
-    if spec.value_kind == "decimal" and isinstance(value, int) and not isinstance(value, bool):
-        value = Decimal(value)
-    if spec.value_kind == "decimal" and isinstance(value, Decimal):
-        return decimal_text(value)
-    if spec.value_kind == "integer" and not isinstance(value, bool) and not isinstance(value, int):
-        return int(value)
-    return value
 
 
 def _unsupported(key: str, item: object) -> bool:

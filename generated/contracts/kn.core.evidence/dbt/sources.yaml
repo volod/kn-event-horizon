@@ -2,7 +2,7 @@
   "sources": [
     {
       "meta": {
-        "contract_digest": "cc15f712836ec631f512b936f7650daa4e1375002d0e246550f36a9001416b15",
+        "contract_digest": "dddffa30b10060f400e85af79aa2d44ad7fd9f43224449e6bc97f346601c8400",
         "contract_id": "kn.core.evidence"
       },
       "name": "evidence",
@@ -11,7 +11,7 @@
         {
           "columns": [
             {
-              "description": "SHA-256 of the object, text, language and claim",
+              "description": "Key derived from the object, text, language and claim",
               "meta": {
                 "fieldId": "evidence.aliases.alias_id",
                 "key": {
@@ -132,7 +132,7 @@
         {
           "columns": [
             {
-              "description": "SHA-256 of the fact key, selection content and knowledge start",
+              "description": "Key derived from the fact key, selection content and knowledge start",
               "meta": {
                 "fieldId": "evidence.canonical_facts.fact_version_id",
                 "key": {
@@ -145,7 +145,7 @@
               "name": "fact_version_id"
             },
             {
-              "description": "SHA-256 of object, field, conditions and audience",
+              "description": "Key derived from object, field, conditions and audience",
               "meta": {
                 "fieldId": "evidence.canonical_facts.fact_key",
                 "key": {
@@ -506,7 +506,7 @@
         {
           "columns": [
             {
-              "description": "SHA-256 of the claim key, source version and fetch",
+              "description": "Key derived from the claim key, source version and fetch",
               "meta": {
                 "fieldId": "evidence.claim_confirmations.confirmation_id",
                 "key": {
@@ -779,7 +779,7 @@
         {
           "columns": [
             {
-              "description": "Deterministic SHA-256 of the claim content and its evidence",
+              "description": "Key derived from the claim content and its evidence",
               "meta": {
                 "fieldId": "evidence.claims.claim_key",
                 "key": {
@@ -813,7 +813,7 @@
               "name": "field_id"
             },
             {
-              "description": "Stable SHA-256 key of a tracked set member, null for scalar claims",
+              "description": "Stable key of a tracked set member, null for scalar claims",
               "meta": {
                 "fieldId": "evidence.claims.source_item_key",
                 "key": {
@@ -1422,7 +1422,7 @@
         {
           "columns": [
             {
-              "description": "SHA-256 of the canonical provenance content",
+              "description": "Key derived from the canonical provenance content",
               "meta": {
                 "fieldId": "evidence.evidence_records.evidence_id",
                 "key": {
@@ -1629,7 +1629,7 @@
         {
           "columns": [
             {
-              "description": "SHA-256 of the relation key and the claim that opened it",
+              "description": "Key derived from the relation key and the claim that opened it",
               "meta": {
                 "fieldId": "evidence.relation_assertions.assertion_id",
                 "key": {
@@ -1642,7 +1642,7 @@
               "name": "assertion_id"
             },
             {
-              "description": "SHA-256 of subject, type, object, qualifiers and validity",
+              "description": "Key derived from subject, type, object, qualifiers and validity",
               "meta": {
                 "fieldId": "evidence.relation_assertions.relation_key",
                 "key": {
@@ -2167,7 +2167,7 @@
         {
           "columns": [
             {
-              "description": "SHA-256 of the kind, subject and sorted candidates",
+              "description": "Key derived from the kind, subject and sorted candidates",
               "meta": {
                 "fieldId": "evidence.review_items.item_id",
                 "key": {
@@ -2311,7 +2311,7 @@
         {
           "columns": [
             {
-              "description": "SHA-256 of the fact version and evaluated claim",
+              "description": "Key derived from the fact version and evaluated claim",
               "meta": {
                 "fieldId": "evidence.selection_outcomes.outcome_id",
                 "key": {
@@ -2469,7 +2469,7 @@
         {
           "columns": [
             {
-              "description": "SHA-256 of the claim, language, text and provenance",
+              "description": "Key derived from the claim, language, text and provenance",
               "meta": {
                 "fieldId": "evidence.text_translations.translation_id",
                 "key": {

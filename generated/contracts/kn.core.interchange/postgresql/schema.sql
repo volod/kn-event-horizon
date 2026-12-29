@@ -264,7 +264,7 @@ COMMENT ON COLUMN interchange.approvals.target_digest IS 'Digest of the exact pl
 
 COMMENT ON COLUMN interchange.approvals.rights IS 'Rights profile of the decision';
 
-COMMENT ON COLUMN interchange.approvals.claim_key IS 'SHA-256 claim key cited by this row';
+COMMENT ON COLUMN interchange.approvals.claim_key IS 'Key of the claim or record that this row cites';
 
 COMMENT ON COLUMN interchange.approvals.origin_uri IS 'Redacted origin URI with no userinfo';
 
@@ -272,7 +272,7 @@ COMMENT ON COLUMN interchange.approvals.fetched_at IS 'UTC instant the cited rec
 
 COMMENT ON COLUMN interchange.approvals.licence IS 'Licence token of the cited record';
 
-COMMENT ON COLUMN interchange.approvals.record_version IS 'Record version of the cited record';
+COMMENT ON COLUMN interchange.approvals.record_version IS 'Version of the cited record, or the digest of its capture';
 
 CREATE UNIQUE INDEX bindings_active_object_idx ON interchange.bindings USING btree (counterpart_id, resource, counterpart_key) WHERE ended_at IS NULL;
 
@@ -292,7 +292,7 @@ COMMENT ON COLUMN interchange.bindings.counterpart_key IS 'Counterpart object ke
 
 COMMENT ON COLUMN interchange.bindings.kn_id IS 'Subject KN ID; null when the binding is a parameter template';
 
-COMMENT ON COLUMN interchange.bindings.series IS 'Observation series or template field; empty for an object';
+COMMENT ON COLUMN interchange.bindings.series IS 'Digest of the conditions or template field; empty for an object';
 
 COMMENT ON COLUMN interchange.bindings.binding_version IS 'Binding generation';
 
@@ -308,7 +308,7 @@ COMMENT ON COLUMN interchange.bindings.ended_at IS 'UTC instant the binding clos
 
 COMMENT ON COLUMN interchange.bindings.rights IS 'Rights profile of the binding';
 
-COMMENT ON COLUMN interchange.bindings.claim_key IS 'SHA-256 claim key cited by this row';
+COMMENT ON COLUMN interchange.bindings.claim_key IS 'Key of the claim or record that this row cites';
 
 COMMENT ON COLUMN interchange.bindings.origin_uri IS 'Redacted origin URI with no userinfo';
 
@@ -316,7 +316,7 @@ COMMENT ON COLUMN interchange.bindings.fetched_at IS 'UTC instant the cited reco
 
 COMMENT ON COLUMN interchange.bindings.licence IS 'Licence token of the cited record';
 
-COMMENT ON COLUMN interchange.bindings.record_version IS 'Record version of the cited record';
+COMMENT ON COLUMN interchange.bindings.record_version IS 'Version of the cited record, or the digest of its capture';
 
 ALTER TABLE interchange.conflicts ADD CONSTRAINT fk_conflicts_binding_id FOREIGN KEY(binding_id) REFERENCES interchange.bindings (binding_id) DEFERRABLE INITIALLY DEFERRED;
 
@@ -358,7 +358,7 @@ COMMENT ON COLUMN interchange.conflicts.detail_json IS 'Canonical JSON object wi
 
 COMMENT ON COLUMN interchange.conflicts.rights IS 'Rights profile of the conflict';
 
-COMMENT ON COLUMN interchange.conflicts.claim_key IS 'SHA-256 claim key cited by this row';
+COMMENT ON COLUMN interchange.conflicts.claim_key IS 'Key of the claim or record that this row cites';
 
 COMMENT ON COLUMN interchange.conflicts.origin_uri IS 'Redacted origin URI with no userinfo';
 
@@ -366,7 +366,7 @@ COMMENT ON COLUMN interchange.conflicts.fetched_at IS 'UTC instant the cited rec
 
 COMMENT ON COLUMN interchange.conflicts.licence IS 'Licence token of the cited record';
 
-COMMENT ON COLUMN interchange.conflicts.record_version IS 'Record version of the cited record';
+COMMENT ON COLUMN interchange.conflicts.record_version IS 'Version of the cited record, or the digest of its capture';
 
 COMMENT ON TABLE interchange.field_owners IS 'One owner for each mapped interchange field of a counterpart resource.';
 
@@ -466,7 +466,7 @@ COMMENT ON COLUMN interchange.plans.contract_digest IS 'Interchange contract dig
 
 COMMENT ON COLUMN interchange.plans.rights IS 'Rights profile of the plan';
 
-COMMENT ON COLUMN interchange.plans.claim_key IS 'SHA-256 claim key cited by this row';
+COMMENT ON COLUMN interchange.plans.claim_key IS 'Key of the claim or record that this row cites';
 
 COMMENT ON COLUMN interchange.plans.origin_uri IS 'Redacted origin URI with no userinfo';
 
@@ -474,7 +474,7 @@ COMMENT ON COLUMN interchange.plans.fetched_at IS 'UTC instant the cited record 
 
 COMMENT ON COLUMN interchange.plans.licence IS 'Licence token of the cited record';
 
-COMMENT ON COLUMN interchange.plans.record_version IS 'Record version of the cited record';
+COMMENT ON COLUMN interchange.plans.record_version IS 'Version of the cited record, or the digest of its capture';
 
 ALTER TABLE interchange.receipts ADD CONSTRAINT fk_receipts_approval_id FOREIGN KEY(approval_id) REFERENCES interchange.approvals (approval_id) DEFERRABLE INITIALLY DEFERRED;
 
@@ -562,7 +562,7 @@ COMMENT ON COLUMN interchange.receipts.contract_version IS 'Interchange contract
 
 COMMENT ON COLUMN interchange.receipts.contract_digest IS 'Interchange contract digest';
 
-COMMENT ON COLUMN interchange.receipts.claim_key IS 'SHA-256 claim key cited by this row';
+COMMENT ON COLUMN interchange.receipts.claim_key IS 'Key of the claim or record that this row cites';
 
 COMMENT ON COLUMN interchange.receipts.origin_uri IS 'Redacted origin URI with no userinfo';
 
@@ -570,7 +570,7 @@ COMMENT ON COLUMN interchange.receipts.fetched_at IS 'UTC instant the cited reco
 
 COMMENT ON COLUMN interchange.receipts.licence IS 'Licence token of the cited record';
 
-COMMENT ON COLUMN interchange.receipts.record_version IS 'Record version of the cited record';
+COMMENT ON COLUMN interchange.receipts.record_version IS 'Version of the cited record, or the digest of its capture';
 
 COMMENT ON COLUMN interchange.receipts.verification_ref IS 'Digest of a referenced review';
 

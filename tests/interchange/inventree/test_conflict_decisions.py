@@ -12,7 +12,7 @@ from kn.interchange.export.model import ObjectSnapshot, Reading, Snapshot
 from kn.interchange.inventree.export.apply import ApplyResult, apply_plan
 from kn.interchange.inventree.export.build import Remote
 from kn.interchange.inventree.export.model import ExportPlan
-from kn.interchange.inventree.export.review import FieldHistory
+from kn.interchange.inventree.export.review import FieldHistory, verdicts
 from kn.interchange.inventree.export.store import load_plan, save_plan
 from kn.interchange.inventree.moves import settle_bindings
 from kn.interchange.ledger.keys import value_text
@@ -280,3 +280,37 @@ def _undecided(exchange: Exchange):
     conflicts = exchange.plan().conflicts
     exchange.decisions = decisions
     return conflicts
+
+
+def _both_kinds(item: ReviewItem) -> tuple[ReviewItem, ReviewItem]:
+    """One question can stand in two items, because a candidate does not name the review kind."""
+    kinds = ("fact_conflict", "owner_override")
+    first, second = (item.model_copy(update={"kind": kind}) for kind in kinds)
+    assert first.key != second.key and first.candidates == second.candidates
+    return first, second
+
+
+def test_decisions_recorded_together_keep_the_kn_value_whatever_their_keys(
+    exchange: Exchange,
+) -> None:
+    tied, edited = _both_kinds(exchange.conflict())
+    orders = set()
+    for _ in range(12):
+        accepted = exchange.decide(tied, "accept")
+        exchange.at -= timedelta(hours=1)
+        rejected = exchange.decide(edited, "reject")
+        assert accepted.recorded_at == rejected.recorded_at
+        orders.add(accepted.decision_id < rejected.decision_id)
+        for events in ((accepted, rejected), (rejected, accepted)):
+            (verdict,) = verdicts(events).values()
+            assert (verdict.decision_id, verdict.accepted) == (rejected.decision_id, False)
+    assert orders == {True, False}
+
+
+def test_a_revoked_decision_leaves_the_one_about_the_other_item(exchange: Exchange) -> None:
+    tied, edited = _both_kinds(exchange.conflict())
+    kept = exchange.decide(tied, "accept")
+    dropped = exchange.decide(edited, "accept")
+    revoked = exchange.decide(edited, "revoke", dropped)
+    (verdict,) = verdicts((kept, dropped, revoked)).values()
+    assert (verdict.decision_id, verdict.accepted) == (kept.decision_id, True)

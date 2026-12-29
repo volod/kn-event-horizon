@@ -10,6 +10,7 @@ import pytest
 from kn_ontology.keys import KeyErrorDetail
 
 from kn.evidence.reviews import ReviewItem
+from kn.identity.model import SourceKey
 from kn.keys.registry import derive, derived, fits_key
 from tests.sample_keys import sample_key
 
@@ -116,6 +117,11 @@ def test_one_native_id_on_two_counterparts_gives_two_keys(label: str) -> None:
     fields = _example(label)
     here, there = ({**fields, "counterpart": name} for name in ("vl-itree", "kn-inventree-dev"))
     assert derive(label, here).text != derive(label, there).text
+
+
+def test_one_native_id_in_two_sources_gives_two_records() -> None:
+    here, there = (SourceKey(source=name, key="7") for name in ("space:first", "space:second"))
+    assert here.record_id != there.record_id
 
 
 def test_refused_fields_derive_no_key() -> None:

@@ -407,6 +407,9 @@ offers use `company`, `manufacturer_part` and `supplier_part` respectively. The 
 supplies the InvenTree model type. The owner must be bound or created in the plan. An offer can
 supply its supplier part from its identity as for a price break. A missing owner or missing
 `parameter.raw_value` blocks the create. Only parameters that can be created need a new template.
+InvenTree keeps the value of a parameter as text and refuses a JSON boolean. A number or a flag of an
+object, such as `offer.authorized`, is therefore sent as its JSON text, which the import reads back as
+the same value.
 
 A unit on a new or bound parameter template applies to every value that uses it. The planner expects
 a decimal number, optionally in scientific notation, with no suffix, the stated unit, or a unit that
@@ -558,7 +561,14 @@ names a merged object as its survivor. It lists an object that waits under `bloc
 reason that an identity change waits for the owner or the next import. Apply first checks that the
 plan names only active objects without an open conflict, and checks again before each object when
 the identity journal has grown. It stops with the error `reference` and a request for a new plan;
-what it already wrote has its receipts and bindings. `test_binding_moves.py` covers the moves and
+what it already wrote has its receipts and bindings.
+
+A plan holds each value in its interchange form, so a stored number is exact text or an integer. It
+also names the claims behind the values of its objects. Apply refuses it in the same way, before
+the first request and before each object, when one of them was withdrawn by a
+[retention sweep](ingestion-engine.md#capture-retention) (`tests/integration/test_stored_plan.py`).
+
+`test_binding_moves.py` covers the moves and
 the refusals, and `tests/integration/test_identity_bindings.py` compares each case with a rebuild
 and with the next import.
 
@@ -578,10 +588,12 @@ kn review decide --domain microelectronics --item ITEM_ID --select XCANDIDATE_KE
   --reason "Typing error in InvenTree" --evidence review:42
 ```
 
-A decision writes nothing to InvenTree. A rejected edit is replaced only when the next plan is applied.
-`kn inventree plan` reads the decisions that the database has applied. A revoked decision, or two
-decisions that compete, leave the conflict open. An accepted item does not change the KN value. An
-import still reads the InvenTree value as an owner claim, and that claim has its own review.
+A decision writes nothing to InvenTree. A rejected edit is replaced only when the next plan is
+applied. `kn inventree plan` reads the decisions that the database has applied. A revoked decision,
+or two decisions that compete, leave the conflict open. When an acceptance and a rejection were
+recorded at the same time, the value of KN stays, whatever their keys are. An accepted item does not
+change the KN value. An import still reads the InvenTree value as an owner claim, and that claim has
+its own review.
 
 A decision is about two values since the last KN write of the field. The candidate key covers both
 values and the receipt of that write. A write whose read-back was still the old value is not
@@ -731,6 +743,9 @@ make test-inventree
 
 Each entry names the open task that owns it.
 
+- InvenTree refuses a part whose company is not flagged as its manufacturer or supplier. KN flags a
+  company only from `organization.role`, so a company without that role ends the apply at its first part.
+  The planned task `inventree-company-roles` owns this.
 - An object whose match was rejected stays out of every import, with what belongs to it. The planned
   task `inventree-rejected-matches` owns this.
 - An owner edit of a field in the metadata of an object is seen only when KN's own value changes. A

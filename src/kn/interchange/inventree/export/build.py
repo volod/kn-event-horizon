@@ -139,7 +139,16 @@ def build_plan(
         excluded,
         estimate_for(ordered, held, metadata),
         undecided(snapshot, adapter),
+        claims=_claims(chosen, (*ordered, *held)),
     )
+
+
+def _claims(
+    chosen: tuple[Candidate, ...], planned: tuple[ObjectChange | PlanConflict, ...]
+) -> tuple[str, ...]:
+    """The claims behind the values of the planned objects."""
+    named = {item.kn_id for item in planned}
+    return tuple(sorted({item.claim for item in chosen if item.claim and item.kn_id in named}))
 
 
 @dataclass(frozen=True, slots=True)

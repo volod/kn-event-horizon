@@ -728,7 +728,10 @@
     "record_version": {
       "type": "string",
       "x-kn": {
-        "fieldId": "interchange.receipts.record_version"
+        "fieldId": "interchange.receipts.record_version",
+        "key": {
+          "role": "native_id"
+        }
       }
     },
     "recorded_at": {

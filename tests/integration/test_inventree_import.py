@@ -7,9 +7,11 @@ import pytest
 import sqlalchemy as sa
 
 from kn.archive import Archive
+from kn.contracts.registry import registered_contracts
 from kn.engine import loader
 from kn.identity.journal import Journal
 from kn.interchange.inventree.imports import load as import_load
+from tests.integration.undeclared_keys import undeclared_keys
 from tests.interchange.inventree.import_support import (
     INSTANCE,
     SOURCE,
@@ -150,6 +152,8 @@ def test_a_replay_and_a_rebuild_reproduce_the_import_without_a_network(
     for _ in range(2):
         rebuild_all(import_engine, instance_profile.data_dir)
         assert signature(import_engine) == expected
+    with import_engine.connect() as connection:
+        assert undeclared_keys(connection, registered_contracts()) == set()
     assert Journal(instance_profile.data_dir).path.read_bytes() == journal
     path = instance_profile.data_dir / "exchange" / INSTANCE / "ledger-v1.jsonl"
     assert path.read_bytes() == ledger

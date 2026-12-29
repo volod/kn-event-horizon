@@ -604,6 +604,11 @@ Each entry names the open task that owns it.
 - `kn review decide` and `kn review replay` refresh every subject whose field declares a policy. A
   subject replays only at its own claim and decision times, about 2 ms per subject with 1,000
   unrelated decisions. The planned task `performance-gate` measures it against a budget.
+- When a corrected value is withdrawn, the live facts have no value, as the
+  [specification](../../design/spec.md#selection-at-a-valid-time) states, but a rebuild makes the
+  replaced value current again. `kn lineage` and `kn review list` still show the content of a withdrawn
+  claim until the next rebuild and do not say that it was withdrawn. The planned task
+  `withdrawn-evidence-rebuild` owns this.
 
 ## Boundaries
 

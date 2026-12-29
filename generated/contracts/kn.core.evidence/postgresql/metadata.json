@@ -1,5 +1,5 @@
 {
-  "contract_digest": "cc15f712836ec631f512b936f7650daa4e1375002d0e246550f36a9001416b15",
+  "contract_digest": "dddffa30b10060f400e85af79aa2d44ad7fd9f43224449e6bc97f346601c8400",
   "contract_version": "1.0.0",
   "schema": "evidence",
   "tables": {
@@ -20,7 +20,7 @@
       ],
       "columns": [
         {
-          "comment": "SHA-256 of the object, text, language and claim",
+          "comment": "Key derived from the object, text, language and claim",
           "name": "alias_id",
           "nullable": false,
           "type": "UUID"
@@ -167,13 +167,13 @@
       ],
       "columns": [
         {
-          "comment": "SHA-256 of the fact key, selection content and knowledge start",
+          "comment": "Key derived from the fact key, selection content and knowledge start",
           "name": "fact_version_id",
           "nullable": false,
           "type": "UUID"
         },
         {
-          "comment": "SHA-256 of object, field, conditions and audience",
+          "comment": "Key derived from object, field, conditions and audience",
           "name": "fact_key",
           "nullable": false,
           "type": "UUID"
@@ -397,7 +397,7 @@
       ],
       "columns": [
         {
-          "comment": "SHA-256 of the claim key, source version and fetch",
+          "comment": "Key derived from the claim key, source version and fetch",
           "name": "confirmation_id",
           "nullable": false,
           "type": "UUID"
@@ -694,7 +694,7 @@
       ],
       "columns": [
         {
-          "comment": "Deterministic SHA-256 of the claim content and its evidence",
+          "comment": "Key derived from the claim content and its evidence",
           "name": "claim_key",
           "nullable": false,
           "type": "UUID"
@@ -712,7 +712,7 @@
           "type": "TEXT"
         },
         {
-          "comment": "Stable SHA-256 key of a tracked set member, null for scalar claims",
+          "comment": "Stable key of a tracked set member, null for scalar claims",
           "name": "source_item_key",
           "nullable": true,
           "type": "UUID"
@@ -1061,7 +1061,7 @@
       ],
       "columns": [
         {
-          "comment": "SHA-256 of the canonical provenance content",
+          "comment": "Key derived from the canonical provenance content",
           "name": "evidence_id",
           "nullable": false,
           "type": "UUID"
@@ -1228,13 +1228,13 @@
       ],
       "columns": [
         {
-          "comment": "SHA-256 of the relation key and the claim that opened it",
+          "comment": "Key derived from the relation key and the claim that opened it",
           "name": "assertion_id",
           "nullable": false,
           "type": "UUID"
         },
         {
-          "comment": "SHA-256 of subject, type, object, qualifiers and validity",
+          "comment": "Key derived from subject, type, object, qualifiers and validity",
           "name": "relation_key",
           "nullable": false,
           "type": "UUID"
@@ -1596,7 +1596,7 @@
       ],
       "columns": [
         {
-          "comment": "SHA-256 of the kind, subject and sorted candidates",
+          "comment": "Key derived from the kind, subject and sorted candidates",
           "name": "item_id",
           "nullable": false,
           "type": "UUID"
@@ -1698,7 +1698,7 @@
       ],
       "columns": [
         {
-          "comment": "SHA-256 of the fact version and evaluated claim",
+          "comment": "Key derived from the fact version and evaluated claim",
           "name": "outcome_id",
           "nullable": false,
           "type": "UUID"
@@ -1812,7 +1812,7 @@
       ],
       "columns": [
         {
-          "comment": "SHA-256 of the claim, language, text and provenance",
+          "comment": "Key derived from the claim, language, text and provenance",
           "name": "translation_id",
           "nullable": false,
           "type": "UUID"

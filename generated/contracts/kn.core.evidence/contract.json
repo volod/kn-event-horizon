@@ -95,7 +95,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the canonical provenance content",
+          "description": "Key derived from the canonical provenance content",
           "logicalType": "string",
           "name": "evidence_id",
           "physicalType": "uuid",
@@ -800,7 +800,7 @@
               }
             }
           ],
-          "description": "Deterministic SHA-256 of the claim content and its evidence",
+          "description": "Key derived from the claim content and its evidence",
           "logicalType": "string",
           "name": "claim_key",
           "physicalType": "uuid",
@@ -864,7 +864,7 @@
               }
             }
           ],
-          "description": "Stable SHA-256 key of a tracked set member, null for scalar claims",
+          "description": "Stable key of a tracked set member, null for scalar claims",
           "logicalType": "string",
           "name": "source_item_key",
           "physicalType": "uuid",
@@ -1661,7 +1661,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the claim key, source version and fetch",
+          "description": "Key derived from the claim key, source version and fetch",
           "logicalType": "string",
           "name": "confirmation_id",
           "physicalType": "uuid",
@@ -1867,7 +1867,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the object, text, language and claim",
+          "description": "Key derived from the object, text, language and claim",
           "logicalType": "string",
           "name": "alias_id",
           "physicalType": "uuid",
@@ -2065,7 +2065,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the claim, language, text and provenance",
+          "description": "Key derived from the claim, language, text and provenance",
           "logicalType": "string",
           "name": "translation_id",
           "physicalType": "uuid",
@@ -2293,7 +2293,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the relation key and the claim that opened it",
+          "description": "Key derived from the relation key and the claim that opened it",
           "logicalType": "string",
           "name": "assertion_id",
           "physicalType": "uuid",
@@ -2317,7 +2317,7 @@
               }
             }
           ],
-          "description": "SHA-256 of subject, type, object, qualifiers and validity",
+          "description": "Key derived from subject, type, object, qualifiers and validity",
           "logicalType": "string",
           "name": "relation_key",
           "physicalType": "uuid",
@@ -2844,7 +2844,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the fact key, selection content and knowledge start",
+          "description": "Key derived from the fact key, selection content and knowledge start",
           "logicalType": "string",
           "name": "fact_version_id",
           "physicalType": "uuid",
@@ -2868,7 +2868,7 @@
               }
             }
           ],
-          "description": "SHA-256 of object, field, conditions and audience",
+          "description": "Key derived from object, field, conditions and audience",
           "logicalType": "string",
           "name": "fact_key",
           "physicalType": "uuid",
@@ -3363,7 +3363,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the fact version and evaluated claim",
+          "description": "Key derived from the fact version and evaluated claim",
           "logicalType": "string",
           "name": "outcome_id",
           "physicalType": "uuid",
@@ -3602,7 +3602,7 @@
               }
             }
           ],
-          "description": "SHA-256 of the kind, subject and sorted candidates",
+          "description": "Key derived from the kind, subject and sorted candidates",
           "logicalType": "string",
           "name": "item_id",
           "physicalType": "uuid",

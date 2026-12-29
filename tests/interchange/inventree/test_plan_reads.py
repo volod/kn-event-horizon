@@ -137,6 +137,7 @@ def test_plan_and_apply_from_the_entry_point_keep_and_report_an_edit(
 ) -> None:
     live = sealed(edited([]))
     held: list[Snapshot] = []
+    checked: list[ExportPlan] = []
 
     class Probed:
         def snapshot(self) -> object:
@@ -159,6 +160,7 @@ def test_plan_and_apply_from_the_entry_point_keep_and_report_an_edit(
     monkeypatch.setattr(prepare, "engine_from_env", lambda: None)
     monkeypatch.setattr(prepare, "read_known", known)
     monkeypatch.setattr(prepare, "CurrentPlan", Unchanged)
+    monkeypatch.setattr(prepare, "require_evidence", lambda _engine, plan: checked.append(plan))
     monkeypatch.setattr(prepare, "_record", owner.opened.extend)
 
     def planned(snapshot: Snapshot) -> dict[str, object]:
@@ -170,7 +172,11 @@ def test_plan_and_apply_from_the_entry_point_keep_and_report_an_edit(
     def applied(plan: dict[str, object]) -> dict[str, object]:
         return prepare.apply_export(ROOT, owner.data, str(plan["plan_id"]))
 
-    assert applied(planned(_described("first")))["changed"] == []
+    first = planned(_described("first"))
+    assert applied(first)["changed"] == []
+    # Once before the first request, and once before each object.
+    assert {item.plan_id for item in checked} == {first["plan_id"]}
+    assert len(checked) == 1 + int(str(first["objects"]))
     plan = planned(_described("second"))
     assert (plan["objects"], plan["conflicts"]) == (1, 0)
     key = owner.row(PARTS)["pk"]
