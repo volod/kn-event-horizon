@@ -2,7 +2,7 @@
 
 Version: 1.0.0
 
-Digest: `e9403b0493f9ce80a450f14447b9aa906bc649affdc80f3ef858875903b54cac`
+Digest: `169f9680849b4670c20f40d12aa7b2ccec4cdcdf9c482c9b71130df98c5e9938`
 
 Storage schema: `identity`
 

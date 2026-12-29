@@ -942,17 +942,19 @@ compares every field with the record's previous version:
 | `unchanged` | Confirmation of the existing claim with the new observed time; no new claim |
 | `emptied` | New claim with missing reason `source_empty`; it changes the object only as its update policy allows |
 | `not_stated` | No effect |
-| `outdated` | No effect: the version arrived late, and a newer one states a value for the field |
+| `outdated` | No effect: the version arrived late, and a newer one replaces its value at once |
 
 Each record has a `last_seen` time. A record that stops appearing keeps its claims. Those claims
 stop being confirmed and age against each field's freshness threshold, and the object is never
-deleted. An older version that arrives after a newer one does not become current. It changes no field
-for which a newer version states a value. A field that no newer version states is compared like
-that of any other version. When the newer versions only leave a field or a set member empty, the late
-value becomes a claim that the newest of these empty statements supersedes at once. The review of
-the emptied field then shows the same value as after an arrival in order, and the values of an object
-do not depend on the arrival order. The identity journal keeps the evidence of each empty statement
-for this.
+deleted. An older version that arrives after a newer one does not become current. It changes no
+field for which a newer version states another value, with one exception: when that newer version
+schedules a change, the late value becomes a claim that holds until the change starts. A late
+version that states the same value as a neighbor confirms the claim of that value. A field that no
+newer version states is compared like that of any other version. When the newer versions only leave
+a field or a set member empty, the late value becomes a claim that the newest of these empty
+statements supersedes at once. The review of the emptied field then shows the same value as after an
+arrival in order, and the values of an object do not depend on the arrival order. The identity
+journal keeps the evidence of each empty statement for this.
 
 A fragment that carries only a weak key, such as a price break with a SKU, resolves through its
 record's existing link or its parent record.
@@ -1108,8 +1110,11 @@ links come from the [identity registry](#object-identity), and every claim refer
 
 - alias (language and normalized key; not unique), as a weak identifier of an object;
 - claim: immutable, holding the [integrity-rule](#knowledge-integrity-rules) fields plus
-  `supersedes`, the source record version, and the change kind that produced it;
-- claim confirmation: a re-observation of an unchanged value, with its observed time and fetch ID;
+  `supersedes`, the claim that a late value `precedes`, the source record version, and the change
+  kind that produced it;
+- claim confirmation: a re-observation of an unchanged value, with its observed time and fetch ID.
+  Where the newest observation wins, a claim ranks by its newest confirmation. Where the first value
+  holds, it ranks by its first observation, so a repeat changes nothing;
 - evidence: fetch ID, origin URI, fetch time, locator (JSON pointer, row, page, or offset), excerpt
   only when licensed, rights, and code and contract digests;
 - relation assertion: subject, relation type, object, qualifiers, validity interval, evidence, and

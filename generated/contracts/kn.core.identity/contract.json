@@ -356,6 +356,10 @@
                   "role": "event_identity"
                 },
                 {
+                  "path": "/payload/changes/*/compared_with",
+                  "role": "event_identity"
+                },
+                {
                   "path": "/payload/blanks/contract_digest",
                   "role": "integrity_digest"
                 },
@@ -2452,6 +2456,10 @@
                 },
                 {
                   "path": "/*/emptied_by",
+                  "role": "event_identity"
+                },
+                {
+                  "path": "/*/compared_with",
                   "role": "event_identity"
                 },
                 {

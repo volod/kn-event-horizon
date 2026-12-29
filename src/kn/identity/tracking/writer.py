@@ -9,6 +9,7 @@ from sqlalchemy.engine import Connection
 
 from kn.evidence import store as evidence_store
 from kn.evidence.availability import ClaimEvidenceStatus
+from kn.evidence.model import Confirmation
 from kn.evidence.records import Record
 from kn.identity import store
 from kn.identity.journal import Journal, LockedJournal
@@ -24,6 +25,8 @@ class Receipt:
     rows: tuple[Record, ...]
     # Evidence rows this call stored; a retried delivery stores none.
     written: int
+    # Confirmations this call stored. A retried delivery states them again.
+    confirmed: frozenset[str] = frozenset()
 
 
 class SqlClaims:
@@ -80,5 +83,16 @@ def track(
         return tracked, rows
 
     tracked, rows = store.apply(connection, journal, write)
+    confirmed = _new_confirmations(connection, tables[Confirmation.TABLE], rows)
     written = evidence_store.record(connection, rows, tables)
-    return Receipt(tracked, rows, written)
+    return Receipt(tracked, rows, written, confirmed)
+
+
+def _new_confirmations(
+    connection: Connection, table: sa.Table, rows: Sequence[Record]
+) -> frozenset[str]:
+    keys = {row.key for row in rows if isinstance(row, Confirmation)}
+    if not keys:
+        return frozenset()
+    query = sa.select(table.c.confirmation_id).where(table.c.confirmation_id.in_(sorted(keys)))
+    return frozenset(keys - set(connection.scalars(query)))

@@ -105,6 +105,7 @@ CREATE TABLE evidence.claims (
 	change_set_id BYTEA,
 	change_kind TEXT NOT NULL,
 	supersedes UUID,
+	precedes UUID,
 	revision_kind TEXT,
 	decision_ref TEXT,
 	evidence_id UUID NOT NULL,
@@ -146,6 +147,7 @@ CREATE TABLE evidence.claims (
 	CONSTRAINT ck_claims_change_set_id_key CHECK (change_set_id IS NULL OR (octet_length(change_set_id) = 32) IS true),
 	CONSTRAINT ck_claims_change_kind_enum CHECK (change_kind IN ('added', 'changed', 'emptied', 'decided')),
 	CONSTRAINT ck_claims_supersedes_key CHECK (supersedes IS NULL OR (get_byte(uuid_send(supersedes), 8) & 192 = 128 AND get_byte(uuid_send(supersedes), 6) >> 4 = 8 AND (get_byte(uuid_send(supersedes), 0) << 4) | (get_byte(uuid_send(supersedes), 1) >> 4) IN (529)) IS true),
+	CONSTRAINT ck_claims_precedes_key CHECK (precedes IS NULL OR (get_byte(uuid_send(precedes), 8) & 192 = 128 AND get_byte(uuid_send(precedes), 6) >> 4 = 8 AND (get_byte(uuid_send(precedes), 0) << 4) | (get_byte(uuid_send(precedes), 1) >> 4) IN (529)) IS true),
 	CONSTRAINT ck_claims_revision_kind_enum CHECK (revision_kind IN ('correction', 'scheduled')),
 	CONSTRAINT ck_claims_evidence_id_key CHECK ((get_byte(uuid_send(evidence_id), 8) & 192 = 128 AND get_byte(uuid_send(evidence_id), 6) >> 4 = 8 AND (get_byte(uuid_send(evidence_id), 0) << 4) | (get_byte(uuid_send(evidence_id), 1) >> 4) IN (528)) IS true),
 	CONSTRAINT ck_claims_fetch_id_key CHECK ((get_byte(uuid_send(fetch_id), 8) & 192 = 128 AND (get_byte(uuid_send(fetch_id), 6) >> 4 = 5 OR get_byte(uuid_send(fetch_id), 6) >> 4 = 8 AND (get_byte(uuid_send(fetch_id), 0) << 4) | (get_byte(uuid_send(fetch_id), 1) >> 4) IN (512))) IS true),
@@ -433,11 +435,15 @@ COMMENT ON COLUMN evidence.claim_evidence_status.tombstoned_at IS 'UTC time the 
 
 ALTER TABLE evidence.claims ADD CONSTRAINT fk_claims_evidence_id FOREIGN KEY(evidence_id) REFERENCES evidence.evidence_records (evidence_id) DEFERRABLE INITIALLY DEFERRED;
 
+ALTER TABLE evidence.claims ADD CONSTRAINT fk_claims_precedes FOREIGN KEY(precedes) REFERENCES evidence.claim_evidence_status (claim_key) DEFERRABLE INITIALLY DEFERRED;
+
 ALTER TABLE evidence.claims ADD CONSTRAINT fk_claims_supersedes FOREIGN KEY(supersedes) REFERENCES evidence.claim_evidence_status (claim_key) DEFERRABLE INITIALLY DEFERRED;
 
 CREATE INDEX claims_evidence_idx ON evidence.claims USING btree (evidence_id);
 
 CREATE INDEX claims_object_idx ON evidence.claims USING btree (value_kn_id);
+
+CREATE INDEX claims_precedes_idx ON evidence.claims USING btree (precedes);
 
 CREATE INDEX claims_subject_idx ON evidence.claims USING btree (kn_id, field_id);
 
@@ -468,6 +474,8 @@ COMMENT ON COLUMN evidence.claims.change_set_id IS 'Identity change set that pro
 COMMENT ON COLUMN evidence.claims.change_kind IS 'Change that produced the claim';
 
 COMMENT ON COLUMN evidence.claims.supersedes IS 'Earlier claim of the same record and field';
+
+COMMENT ON COLUMN evidence.claims.precedes IS 'Scheduled claim that this claim comes before, because it arrived after it';
 
 COMMENT ON COLUMN evidence.claims.revision_kind IS 'Whether a successor corrects its predecessor or schedules a later change; null means correction';
 

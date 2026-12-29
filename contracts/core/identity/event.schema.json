@@ -553,6 +553,19 @@
           ],
           "default": null,
           "title": "Emptied By"
+        },
+        "compared_with": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Compared With"
         }
       },
       "required": [
@@ -575,6 +588,11 @@
           "pattern": "^[0-9a-f]{64}$",
           "title": "Digest",
           "type": "string"
+        },
+        "scheduled": {
+          "default": false,
+          "title": "Scheduled",
+          "type": "boolean"
         },
         "items": {
           "anyOf": [
@@ -683,6 +701,11 @@
           "pattern": "^[0-9a-f]{64}$",
           "title": "Digest",
           "type": "string"
+        },
+        "scheduled": {
+          "default": false,
+          "title": "Scheduled",
+          "type": "boolean"
         }
       },
       "required": [

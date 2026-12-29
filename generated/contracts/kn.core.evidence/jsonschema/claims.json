@@ -801,6 +801,35 @@
         }
       ]
     },
+    "precedes": {
+      "anyOf": [
+        {
+          "pattern": "^(?:claim-211[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+          "type": "string",
+          "x-kn": {
+            "fieldId": "evidence.claims.precedes",
+            "foreignKey": {
+              "fields": [
+                "precedes"
+              ],
+              "table": "claim_evidence_status",
+              "targetFields": [
+                "claim_key"
+              ]
+            },
+            "key": {
+              "kinds": [
+                "claim"
+              ],
+              "role": "content_key"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "published_at": {
       "anyOf": [
         {
@@ -1213,6 +1242,7 @@
         "evidence.claims.change_set_id",
         "evidence.claims.change_kind",
         "evidence.claims.supersedes",
+        "evidence.claims.precedes",
         "evidence.claims.revision_kind",
         "evidence.claims.decision_ref",
         "evidence.claims.evidence_id",
@@ -1275,6 +1305,14 @@
         ],
         "method": "btree",
         "name": "claims_supersedes_idx",
+        "unique": false
+      },
+      {
+        "fields": [
+          "precedes"
+        ],
+        "method": "btree",
+        "name": "claims_precedes_idx",
         "unique": false
       },
       {

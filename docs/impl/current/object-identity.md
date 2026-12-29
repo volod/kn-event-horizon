@@ -386,15 +386,21 @@ Partial versions compare stated fields or members with their latest claims:
 | `emptied` | A scalar field is stated empty after a value | New `source_empty` claim superseding the previous one |
 | `removed` | A stated set omits a previously supported member | New `source_empty` claim superseding only this record's claim for the member |
 | `not_stated` | Field omitted, or a scalar first stated empty with nothing to clear | None |
-| `outdated` | A field of a late version, when a newer version states a value for it | None |
+| `outdated` | A field of a late version, when a newer version replaces its value at once | None |
 
 **Late versions.** A version is late when the declared order puts a version that arrived before it
 after it (`kn.identity.tracking.order.newer`). It gets a change set like every other version, and its
-outcome is `history`. Each of its fields has one of three results:
+outcome is `history`. Each of its fields has one of these results
+(`kn.identity.tracking.fields`):
 
 - No newer version states the field. It is compared with the record's latest claim as above.
-- A newer version states a value for the field, or for the set member. The late one is `outdated`. A
-  late set also changes nothing when a newer version states the field as one value.
+- The late value equals that of the version before or after it. It is `unchanged` and confirms that
+  claim, which `compared_with` names when it is not the latest one.
+- The next newer version schedules a change of the field or the set member. The late value holds until
+  the change starts, so it gets a claim. The change names the scheduled version in `compared_with`,
+  and the claim names the scheduled claim in `precedes`.
+- Another newer version states a value for the field, or for the set member. The late one is
+  `outdated`. A late set also changes nothing when a newer version states the field as one value.
 - Every newer version that states the field leaves it, or the set member, empty. The late value is
   `added` or `changed`, and its change names the newest of these versions as `emptied_by`. The same
   change set makes a second claim: that version empties the value at once and cites its own
@@ -408,8 +414,8 @@ because their claims show the same content under the rights of the audience.
 
 No claim is recorded before the one that it supersedes. A version whose change set was not journaled
 has claimed nothing, so other versions ignore it until its retry, which compares it with the versions
-that arrived in between. A rebuild can replay a late version before the newer one, when the clock was
-set back between their fetches. It then writes the missing emptied claim from the journal.
+that arrived in between. A rebuild replays the versions in the order of their loads, also when the
+clock was set back between two fetches, so it finds the claims that each late version was compared with.
 
 The two pages can be withdrawn apart. When the page of the late value is gone, a rebuild finds only the
 identity of its claim, and the replay of the newer version writes the emptied claim. When the page of
@@ -429,7 +435,8 @@ version and change set. Set claims also store the member as `source_item_key` so
 confirmations address the exact claim. A delivery whose content equals the current version without a
 new source version, or a repeat of a recorded source version in another fetch, appends a
 `record_seen` event instead of a version. It advances `last_seen` and confirms the current claims. A
-sighting of an older version only advances `last_seen`. A record that stops appearing keeps its
+sighting of an older version advances `last_seen` and confirms the claims that this version made or
+repeated. A record that stops appearing keeps its
 claims, its `last_seen` stops advancing and nothing is deleted.
 
 A record with an active link claims about its owner, following merges and splits; a weak-key
@@ -694,11 +701,11 @@ Each entry names the open task that owns it.
   A leading form, such as the Ukrainian abbreviation for a limited liability company, stays in the
   name. Names never discriminate, so this affects only review recall. The planned task
   `manufacturer-name-resolution` owns this.
-- Three results still follow the order of arrival. A value that a later version repeats keeps the
-  observed time of the version that arrived first, so it can lose against an older value of another
-  source. A scheduled change that arrives before the value that it follows leaves no value until its
-  start. A rebuild stops with `E_INPUT` when the clock was set back between two numbered versions. The
-  planned task `declared-order-results` owns this.
+- A version that arrives after both of its neighbors can still give another value than an arrival in
+  order. A scheduled change gets no claim when a newer version with a value is already there. A value
+  between two equal ones does not end the first of them, so under `fixed` an earlier observation
+  counts. Under `fetch` ordering a page that was seen again keeps the place of its first fetch. The
+  planned task `late-middle-versions` owns this.
 - Lineage shows only current fact versions, and it finds matches by a scan of the whole journal. The
   planned task `performance-gate` measures the lookup against a budget.
 - Resolution is sequential. Of two similar records without a shared key, the first mints and the

@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from kn.evidence.model import Claim
+from kn.evidence.model import Claim, Confirmation
 from kn.evidence.projection import history, subjects, successors
 from kn.evidence.ranking import Context
 from kn.evidence.values import Missing
@@ -273,10 +273,12 @@ def test_a_repeated_late_delivery_adds_nothing(tmp_path: Path) -> None:
     assert written == 2
     again, rows, written = track(journal, claims, items[0])
     assert (again, rows, written) == (first, (), 0) and len(journal.read()) == count
-    # Another fetch of the late version is a sighting: it makes no claim and confirms none.
+    # Another fetch of the late version is a sighting: it makes no claim and confirms its own one.
     later = items[0].model_copy(update={"fetch_id": delivery(fetch=9).fetch_id})
-    tracked, rows, _ = track(journal, claims, later)
-    assert (tracked.outcome, rows) == ("seen", ()) and claims.claims == stored
+    tracked, (confirmed,), _ = track(journal, claims, later)
+    (value,) = (key for key, item in stored.items() if item.original_value == "SOT-1")
+    assert (tracked.outcome, claims.claims) == ("seen", stored)
+    assert isinstance(confirmed, Confirmation) and confirmed.claim_key == value
     assert isinstance(journal.read()[-1].payload, Seen)
 
 
@@ -299,21 +301,20 @@ def test_an_interrupted_version_is_finished_after_the_other_versions(
 
 
 @pytest.mark.parametrize("says", CASES, ids="-".join)
-def test_a_rebuild_in_the_order_of_the_captures_restores_the_same_claims(
+def test_a_rebuild_in_the_order_of_the_loads_restores_the_same_rows(
     linked: tuple[Event, ...], says: tuple[str, ...]
 ) -> None:
     """A clock that was set back gives a load order that the captures do not have."""
     items = [_version(number, "fetch", *_said(number, word)) for number, word in enumerate(says)]
     for order in ORDERS:
-        journal, claims = _tracked(linked, _arrived(items, order, "fetch"))
+        arrived = _arrived(items, order, "fetch")
+        journal, claims = _tracked(linked, arrived)
         count = len(journal.read())
         restored = MemoryClaims()
-        for item in items:
+        for item in arrived:
             track(journal, restored, item)
         assert len(journal.read()) == count
-        assert set(restored.claims) == set(claims.claims)
-        assert set(restored.confirmations) == set(claims.confirmations)
-        assert _facts(journal, restored) == _facts(journal, claims)
+        assert (restored.claims, restored.confirmations) == (claims.claims, claims.confirmations)
 
 
 def test_the_newer_version_empties_a_late_value_whose_own_page_is_gone(tmp_path: Path) -> None:

@@ -195,14 +195,21 @@ class Attribute(Frozen):
     record: SourceKey
 
 
+# Whether the value is a change that starts later. An older version that arrives late then still holds
+# until that start.
+Scheduled = Annotated[bool, Field(strict=True, exclude_if=lambda value: not value)]
+
+
 class ItemHash(Frozen):
     item_key: SetItemKey
     digest: Digest
+    scheduled: Scheduled = False
 
 
 class FieldHash(Frozen):
     field_id: Text
     digest: Digest
+    scheduled: Scheduled = False
     # An empty tuple represents a stated empty set; a scalar field omits this member.
     items: tuple[ItemHash, ...] | None = Field(default=None, exclude_if=lambda value: value is None)
 
@@ -261,6 +268,13 @@ class Version(Frozen):
         blank = () if self.blanks is None else self.blanks.fields
         return item_key is None and all(item.field_id != field_id for item in blank)
 
+    def schedules(self, field_id: str, item_key: str | None) -> bool:
+        """Whether the version states a later change of a scalar field or set member."""
+        field = self.stated(field_id)
+        if field is None or field.items is None:
+            return field is not None and item_key is None and field.scheduled
+        return any(item.scheduled for item in field.items if item.item_key == item_key)
+
 
 class Feature(Frozen):
     field_id: Text
@@ -301,7 +315,7 @@ class Match(Frozen):
     trace: MatchTrace
 
 
-# An `outdated` field of a late version has no effect, because a newer version states the field.
+# An `outdated` field of a late version has no effect, because a newer version states another value.
 Change = Literal["added", "changed", "unchanged", "emptied", "not_stated", "removed", "outdated"]
 
 
@@ -315,6 +329,8 @@ class FieldChange(Frozen):
     item_key: SetItemKey | None = Field(default=None, exclude_if=lambda value: value is None)
     # The newer version that leaves the field or set member empty, so it supersedes a late value.
     emptied_by: Digest | None = Field(default=None, exclude_if=lambda value: value is None)
+    # The version whose claim this change repeats or comes before, when that is not the latest one.
+    compared_with: Digest | None = Field(default=None, exclude_if=lambda value: value is None)
 
     @property
     def slot(self) -> tuple[str, str | None]:
@@ -336,6 +352,8 @@ class FieldChange(Frozen):
             raise ValueError(f"field change {self.change} has inconsistent hashes")
         if self.emptied_by is not None and self.change not in {"added", "changed"}:
             raise ValueError("a newer version can empty only a value that is added or changed")
+        if self.compared_with is not None and self.change in {"not_stated", "outdated"}:
+            raise ValueError("only a claim or a confirmation is compared with a newer version")
         return self
 
 

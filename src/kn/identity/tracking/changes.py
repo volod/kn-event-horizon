@@ -2,13 +2,13 @@
 
 A partial version compares stated fields with their previous claims. A complete set statement
 supersedes that record's support for prior members absent from the new membership. A version that
-arrives after a newer one claims only what no newer version states (`kn.identity.tracking.fields`).
+arrives after a newer one confirms what a neighbor also states. It claims only what no newer version
+states or what a newer one changes later (`kn.identity.tracking.fields`).
 """
 
 import math
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field
-from itertools import chain
 from typing import Literal
 
 from kn.identity.events import Event, event
@@ -16,8 +16,9 @@ from kn.identity.journal import JournalDraft
 from kn.identity.model import ChangeSet, FieldChange, Payload, Seen, Version
 from kn.identity.state import PENDING_MATCH, State
 from kn.identity.tracking.delivery import Delivery
-from kn.identity.tracking.fields import Baseline, Fields, baseline, classify
+from kn.identity.tracking.fields import classify, confirmed
 from kn.identity.tracking.order import Ordered, current, newer, order
+from kn.identity.tracking.slots import Baseline, Fields, baseline, change_sets
 
 type Outcome = Literal["current", "history", "seen"]
 REASON = "Partial-update tracking"
@@ -28,21 +29,29 @@ class UnlinkedRecord(ValueError):
 
 
 @dataclass(frozen=True)
+class Emptied:
+    """The claim that empties a late value, and the scheduled one that both come before, if any."""
+
+    change: FieldChange
+    owner: str
+    claim: Baseline
+    following: Baseline | None
+
+
+@dataclass(frozen=True)
 class Tracked:
     kn_id: str
     version_id: str
     change_set_id: str | None
     # A version is `history` when it arrives after a newer one.
     outcome: Outcome
-    # Fields that create claims or confirmations; empty for a sighting of an older version.
+    # What each field of the version changes or confirms.
     changes: tuple[FieldChange, ...] = ()
     baseline: Fields = field(default_factory=Fields)
-    # The versions that empty a late value, and the owners of the emptied claims that it follows. A
-    # rebuild can replay a late version first, so those claims can be missing.
+    # The versions that empty a late value.
     emptying: Mapping[str, Version] = field(default_factory=dict)
-    owners: Mapping[str, str] = field(default_factory=dict)
-    # The claims by which this version empties values that arrived after it.
-    emptied: tuple[tuple[FieldChange, Baseline], ...] = ()
+    # The claims that empty late values and that this version empties or changes later.
+    emptied: tuple[Emptied, ...] = ()
 
 
 def _owner(state: State, delivery: Delivery, before: int | None) -> tuple[str, str | None]:
@@ -142,9 +151,7 @@ class _Planner:
             )
         return tuple(result)
 
-    def _changes(
-        self, known: Fields, version: Version, later: Ordered = ()
-    ) -> tuple[FieldChange, ...]:
+    def _changes(self, known: Fields, version: Version, later: Ordered) -> tuple[FieldChange, ...]:
         empty = {item.field_id for item in self.delivery.statements if item.value is None}
         return classify(known, version.field_hashes, empty, later)
 
@@ -173,23 +180,11 @@ class _Planner:
         late: bool,
         changes: tuple[FieldChange, ...],
         known: Fields,
-        emptied: tuple[tuple[FieldChange, Baseline], ...] = (),
+        emptied: tuple[Emptied, ...] = (),
     ) -> Tracked:
-        emptying: dict[str, Version] = {}
-        owners: dict[str, str] = {}
-        followed = [claim for _, claim in emptied]
-        for change in changes:
-            if change.emptied_by is None:
-                continue
-            emptying[change.emptied_by] = self.state.versions[change.emptied_by]
-            if change.previous_hash is not None:
-                followed.append(known.previous(change))
-        for claim in chain.from_iterable(map(_emptied_claims, followed)):
-            emptying[claim.version_id] = self.state.versions[claim.version_id]
-            made = self.state.changes[claim.change_set_id].version_id
-            owners[claim.change_set_id], _ = _owner(
-                self.state, self.delivery, self.state.positions[made]
-            )
+        named = {change.emptied_by for change in changes} | {
+            item.claim.version_id for item in emptied
+        }
         outcome: Outcome = "history" if late else "current"
         return Tracked(
             self.kn_id,
@@ -198,26 +193,31 @@ class _Planner:
             outcome,
             changes,
             known,
-            emptying,
-            owners,
+            {key: self.state.versions[key] for key in named if key is not None},
             emptied,
         )
 
-    def _emptied(self, version_id: str) -> Iterator[tuple[FieldChange, Baseline]]:
-        """The claims of a recorded version that the change sets of late versions made."""
+    def _emptied(self, version_id: str) -> Iterator[Emptied]:
+        """The emptied claims that name a recorded version and that late versions made."""
         state, record = self.state, self.delivery.record
-        for key in state.record_versions[record.record_id]:
-            made = state.version_changes.get(key)
-            changes = () if made is None else state.changes[made].changes
-            for change in changes:
-                if made is not None and change.emptied_by == version_id:
-                    known = baseline(state, record, state.positions[made] + 1)
-                    yield change, known.previous(change)
+        for key in change_sets(state, record):
+            for change in state.changes[key].changes:
+                if change.emptied_by is None or version_id not in {
+                    change.emptied_by,
+                    change.compared_with,
+                }:
+                    continue
+                known = baseline(state, record, state.positions[key] + 1)
+                claim, following = known.previous(change), known.following(change)
+                assert claim is not None
+                at = state.positions[state.changes[key].version_id]
+                yield Emptied(change, _owner(state, self.delivery, at)[0], claim, following)
 
     def seen(self, version_id: str) -> tuple[Tracked, tuple[Event, ...]]:
-        """A sighting confirms the then-current version's claims; an older one only adds time.
+        """A sighting confirms the claims that its version made or confirmed itself.
 
-        A retried sighting is judged as of its journal position, so it confirms the same claims.
+        A newer version can have replaced them, which changes nothing about what the source repeats. A
+        retried sighting is judged as of its journal position, so it confirms the same claims.
         """
         delivery = self.delivery
         events: tuple[Event, ...] = ()
@@ -230,16 +230,8 @@ class _Planner:
                 observed_at=delivery.fetched_at,
             )
             events = self._events(payload)
-        head = current(self.state, delivery.record, delivery.ordering, at)
-        change_set = self.state.version_changes.get(version_id)
-        if (
-            version_id != head
-            or change_set is None
-            or (at is not None and self.state.positions[change_set] > at)
-        ):
-            return Tracked(self.kn_id, version_id, None, "seen"), events
         known = baseline(self.state, delivery.record, at)
-        changes = self._changes(known, self.state.versions[version_id])
+        changes = confirmed(known, version_id, self.state.versions[version_id])
         return Tracked(self.kn_id, version_id, None, "seen", changes, known), events
 
     def repeat(self, version_id: str) -> tuple[Tracked, tuple[Event, ...]]:
@@ -257,10 +249,3 @@ class _Planner:
         changes = state.changes[change_set].changes
         known, emptied = baseline(state, record, at), tuple(self._emptied(version_id))
         return self._tracked(version_id, change_set, late, changes, known, emptied), ()
-
-
-def _emptied_claims(claim: Baseline | None) -> Iterator[Baseline]:
-    """An emptied claim and those before it that empty the same field."""
-    while claim is not None and claim.empties is not None:
-        yield claim
-        claim = claim.empties

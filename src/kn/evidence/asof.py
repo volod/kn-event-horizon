@@ -61,7 +61,13 @@ def _retired(
     claims: sa.Table, knowledge_time: datetime | None, valid_time: datetime | None
 ) -> sa.ColumnElement[bool]:
     successor = claims.alias("successor")
-    replaced = sa.select(successor.c.claim_key).where(successor.c.supersedes == claims.c.claim_key)
+    replaced = sa.select(successor.c.claim_key).where(
+        sa.or_(
+            successor.c.supersedes == claims.c.claim_key,
+            successor.c.claim_key == claims.c.precedes,
+        ),
+        ~_placed_between(claims, successor, knowledge_time),
+    )
     if knowledge_time is not None:
         replaced = replaced.where(successor.c.recorded_at <= utc(knowledge_time))
     if valid_time is None:
@@ -75,6 +81,20 @@ def _retired(
         .where(sa.or_(starts.c.valid_from.is_(None), starts.c.valid_from <= instant))
     )
     return sa.or_(correction.exists(), scheduled.exists())
+
+
+def _placed_between(
+    claims: sa.Table, successor: sa.FromClause, knowledge_time: datetime | None
+) -> sa.ColumnElement[bool]:
+    """Whether a claim that arrived late stands between a claim and the one that followed it."""
+    late = claims.alias("late")
+    between = sa.select(late.c.claim_key).where(
+        late.c.supersedes == claims.c.claim_key, late.c.precedes == successor.c.claim_key
+    )
+    if knowledge_time is not None:
+        between = between.where(late.c.recorded_at <= utc(knowledge_time))
+    # A nested query is correlated only with the one around it unless it names the others.
+    return between.correlate(claims, successor).exists()
 
 
 def _schedule_starts(claims: sa.Table, knowledge_time: datetime | None) -> sa.Subquery:

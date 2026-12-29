@@ -27,6 +27,8 @@ def record_change_set(state: "State", payload: ChangeSet, event: Event) -> None:
         _validate_change(change, hashes.get(change.field_id), members.get(change.slot))
         if change.emptied_by is not None:
             _validate_emptying(state, version, change)
+        if change.compared_with is not None:
+            _validate_place(state, version, change)
     _validate_members(payload, set(members))
     state.changes[event.event_id] = payload
     state.version_changes[payload.version_id] = event.event_id
@@ -75,6 +77,35 @@ def _validate_emptying(state: "State", version: Version, change: FieldChange) ->
         or newer.holds(change.field_id, change.item_key)
     ):
         raise ValueError("a late value requires a tracked version that leaves the field empty")
+
+
+def _validate_place(state: "State", version: Version, change: FieldChange) -> None:
+    """A late change repeats a claim beside its place, or comes before one that starts later."""
+    newer_id = change.compared_with or ""
+    newer = state.versions.get(newer_id)
+    if (
+        newer is None
+        or newer.record != version.record
+        or newer.stated(change.field_id) is None
+        or not _has_claim(state, newer_id, change.slot)
+    ):
+        raise ValueError("a late change requires a tracked version with a claim for the field")
+    if change.change != "unchanged" and not newer.schedules(*change.slot):
+        raise ValueError("a late claim comes only before a scheduled change")
+
+
+def _has_claim(state: "State", version_id: str, slot: tuple[str, str | None]) -> bool:
+    """Whether a version made or confirmed a claim, or a late one was claimed for it to empty."""
+    record = state.versions[version_id].record.record_id
+    made = [state.version_changes.get(key) for key in state.record_versions[record]]
+    return any(
+        change.slot == slot
+        and change.change not in {"not_stated", "outdated"}
+        and version_id in {state.changes[key].version_id, change.emptied_by}
+        for key in made
+        if key is not None
+        for change in state.changes[key].changes
+    )
 
 
 def record_sighting(state: "State", payload: Seen, event: Event) -> None:

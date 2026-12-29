@@ -245,6 +245,38 @@ def test_replay_refuses_a_late_value_that_no_newer_version_empties(tmp_path: Pat
             replay(_append(events, changed(wrong)))
 
 
+def test_replay_refuses_a_late_change_in_a_wrong_place(tmp_path: Path) -> None:
+    journal, kn_id = linked_journal(tmp_path)
+    link_existing(journal, FRAGMENT, kn_id)
+    claims = MemoryClaims()
+    numbered = {"ordering": "version"}
+    later = price("2").model_copy(update={"revision_kind": "scheduled"})
+    track(journal, claims, delivery(price("3"), fetch=1, version="4", **numbered))
+    track(journal, claims, delivery(later, fetch=2, version="5", **numbered))
+    track(journal, claims, delivery(package("SOT-1"), fetch=3, version="6", **numbered))
+    other = delivery(later, fetch=4, version="7", record=FRAGMENT, **numbered)
+    track(journal, claims, other)
+    late = delivery(price("1"), fetch=5, version="1", **numbered)
+    events = _append(journal.read(), late.version_payload(parent_link_id=None))
+    state = replay(events)
+    versions = {item.version: key for key, item in state.versions.items()}
+    (field,) = state.versions[versions["1"]].field_hashes
+
+    def placed(before: str) -> ChangeSet:
+        change = FieldChange(
+            field_id=PRICE, change="added", current_hash=field.digest, compared_with=before
+        )
+        return ChangeSet(version_id=versions["1"], changes=(change,))
+
+    assert replay(_append(events, placed(versions["5"]))).version_changes[versions["1"]]
+    # It is unknown, does not state the field, is of another record, or is itself without a claim.
+    for wrong in (A, versions["6"], versions["7"], versions["1"]):
+        with pytest.raises(ValueError, match="tracked version with a claim"):
+            replay(_append(events, placed(wrong)))
+    with pytest.raises(ValueError, match="only before a scheduled change"):
+        replay(_append(events, placed(versions["4"])))
+
+
 def test_replay_refuses_an_outdated_change_that_its_version_does_not_state(tmp_path: Path) -> None:
     journal, _ = linked_journal(tmp_path)
     version = delivery(price("1"), fetch=1, sets=(documents("a"),))

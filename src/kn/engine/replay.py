@@ -37,6 +37,7 @@ def replay_archive(connection: Connection, data_dir: Path, contracts: tuple[Cont
     captures = list(archive.iter_metadata())
     _refuse_packages(captures)
     recorded = recorded_positions(Journal(data_dir))
+    journaled = {item.batch for item in captures if item.record_id in recorded}
     seen: set[BatchKey] = set()
     for capture in as_loaded(captures, recorded):
         key = capture.batch
@@ -50,10 +51,12 @@ def replay_archive(connection: Connection, data_dir: Path, contracts: tuple[Cont
             RECIPE_KEY,
             RECIPE_MIME,
         ):
-            replay_curated(connection, data_dir, archive, capture)
+            replay_curated(connection, data_dir, archive, capture, journaled=key in journaled)
         elif _http_response(capture) and key not in seen:
             seen.add(key)
-            _replay_http(connection, data_dir, contracts, archive, capture)
+            _replay_http(
+                connection, data_dir, contracts, archive, capture, journaled=key in journaled
+            )
 
 
 def _refuse_packages(captures: Iterable[Metadata]) -> None:
@@ -77,6 +80,8 @@ def _replay_http(
     contracts: tuple[Contract, ...],
     archive: Archive,
     capture: Metadata,
+    *,
+    journaled: bool,
 ) -> None:
     config = read_profile(archive.root, capture.config_sha256)
     if config["identity"]["source_id"] != capture.batch.source_id:
@@ -101,4 +106,5 @@ def _replay_http(
             adapter.count,
             restoring=True,
         ),
+        journaled=journaled,
     )

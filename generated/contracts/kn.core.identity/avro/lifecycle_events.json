@@ -247,6 +247,10 @@
             "role": "event_identity"
           },
           {
+            "path": "/payload/changes/*/compared_with",
+            "role": "event_identity"
+          },
+          {
             "path": "/payload/blanks/contract_digest",
             "role": "integrity_digest"
           },
@@ -365,7 +369,7 @@
       "type": "string"
     }
   ],
-  "kn.contractDigest": "e9403b0493f9ce80a450f14447b9aa906bc649affdc80f3ef858875903b54cac",
+  "kn.contractDigest": "169f9680849b4670c20f40d12aa7b2ccec4cdcdf9c482c9b71130df98c5e9938",
   "kn.contractVersion": "1.0.0",
   "kn.extensions": {
     "humanVerification": {

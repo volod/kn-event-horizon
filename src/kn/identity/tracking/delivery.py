@@ -38,11 +38,15 @@ class Reading(Stated):
         return self
 
     @property
+    def scheduled(self) -> bool:
+        return self.revision_kind == "scheduled"
+
+    @property
     def digest(self) -> str:
         """The field hash: an empty statement hashes alike whatever its original text."""
         times = self.model_dump(mode="json", include=_TIMES, exclude_none=True)
         context = {"conditions": self.conditions, "unit": self.original_unit, **times}
-        if self.revision_kind == "scheduled":
+        if self.scheduled:
             context["revision_kind"] = self.revision_kind
         if self.value is None:
             return digest({**context, "empty": True})
@@ -88,7 +92,10 @@ class SetStatement(Frozen):
         return self
 
     def field_hash(self) -> FieldHash:
-        hashes = (ItemHash(item_key=item.item_key, digest=item.digest) for item in self.items)
+        hashes = (
+            ItemHash(item_key=item.item_key, digest=item.digest, scheduled=item.scheduled)
+            for item in self.items
+        )
         items = tuple(sorted(hashes, key=lambda item: item.item_key))
         return FieldHash(field_id=self.field_id, digest=item_hash_digest(items), items=items)
 
@@ -166,14 +173,18 @@ class Delivery(Frozen):
     @property
     def field_hashes(self) -> tuple[FieldHash, ...]:
         hashes = [
-            FieldHash(field_id=item.field_id, digest=self._attributed(item.digest))
+            FieldHash(
+                field_id=item.field_id,
+                digest=self._attributed(item.digest),
+                scheduled=item.scheduled,
+            )
             for item in self.statements
         ]
         for group in self.sets:
             field = group.field_hash()
             if self.citation is not None:
                 items = tuple(
-                    ItemHash(item_key=item.item_key, digest=self._attributed(item.digest))
+                    item.model_copy(update={"digest": self._attributed(item.digest)})
                     for item in field.items or ()
                 )
                 field = FieldHash(

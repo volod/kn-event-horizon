@@ -312,7 +312,7 @@
       "role": "version_digest"
     }
   ],
-  "kn.identity.tracking.fields:<module>": [
+  "kn.identity.tracking.slots:<module>": [
     {
       "role": "version_digest"
     }

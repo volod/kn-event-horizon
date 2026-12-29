@@ -60,7 +60,7 @@ def related_claims(
 ) -> list[Claim]:
     """Every claim that can shape the facts of these objects and fields, and few others.
 
-    These are the claims about the objects, each claim that supersedes one of them, and the
+    These are the claims about the objects, each claim that replaces one of them, and the
     predecessor whose subject an emptied claim joins.
     """
     table = tables["claims"]
@@ -70,12 +70,14 @@ def related_claims(
     while arrived:
         found.update((row["claim_key"], row) for row in arrived)
         keys = {row["claim_key"] for row in arrived}
-        earlier = {row["supersedes"] for row in arrived if row["change_kind"] == "emptied"}
+        emptied = [row for row in arrived if row["change_kind"] == "emptied"]
+        named = {row["supersedes"] for row in emptied} | {row["precedes"] for row in arrived}
         arrived = [
             row
             for row in (
                 *lookup(connection, table, table.c.supersedes, keys),
-                *lookup(connection, table, table.c.claim_key, earlier - {None} - found.keys()),
+                *lookup(connection, table, table.c.precedes, {row["claim_key"] for row in emptied}),
+                *lookup(connection, table, table.c.claim_key, named - {None} - found.keys()),
             )
             if row["claim_key"] not in found
         ]

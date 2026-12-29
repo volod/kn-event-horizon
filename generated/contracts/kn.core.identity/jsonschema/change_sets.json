@@ -46,6 +46,10 @@
             "role": "event_identity"
           },
           {
+            "path": "/*/compared_with",
+            "role": "event_identity"
+          },
+          {
             "path": "/*/field_id",
             "role": "logical_id"
           }

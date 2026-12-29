@@ -2,7 +2,7 @@
   "sources": [
     {
       "meta": {
-        "contract_digest": "f3fc30d84749014a5b7cb4974c9f126f7eebd9d5a60aa31b9ab94dd40b3e39c9",
+        "contract_digest": "585eab8d3dfd3450bd6107fd7ffb7d7bdced7d0cbf03c7383e111b765ae3390b",
         "contract_id": "kn.core.evidence"
       },
       "name": "evidence",
@@ -928,6 +928,28 @@
               "name": "supersedes"
             },
             {
+              "description": "Scheduled claim that this claim comes before, because it arrived after it",
+              "meta": {
+                "fieldId": "evidence.claims.precedes",
+                "foreignKey": {
+                  "fields": [
+                    "precedes"
+                  ],
+                  "table": "claim_evidence_status",
+                  "targetFields": [
+                    "claim_key"
+                  ]
+                },
+                "key": {
+                  "kinds": [
+                    "claim"
+                  ],
+                  "role": "content_key"
+                }
+              },
+              "name": "precedes"
+            },
+            {
               "description": "Whether a successor corrects its predecessor or schedules a later change; null means correction",
               "meta": {
                 "enum": [
@@ -1274,6 +1296,7 @@
                 "evidence.claims.change_set_id",
                 "evidence.claims.change_kind",
                 "evidence.claims.supersedes",
+                "evidence.claims.precedes",
                 "evidence.claims.revision_kind",
                 "evidence.claims.decision_ref",
                 "evidence.claims.evidence_id",
@@ -1336,6 +1359,14 @@
                 ],
                 "method": "btree",
                 "name": "claims_supersedes_idx",
+                "unique": false
+              },
+              {
+                "fields": [
+                  "precedes"
+                ],
+                "method": "btree",
+                "name": "claims_precedes_idx",
                 "unique": false
               },
               {

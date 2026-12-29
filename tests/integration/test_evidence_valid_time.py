@@ -169,3 +169,31 @@ def test_claims_as_of_and_select_agree_on_a_schedule_with_two_corrections(
         evaluated = [] if chosen is None else sorted(item.claim_key for item in chosen.explained)
         assert read == evaluated, instant
     assert _keys(engine, tables, history, MID_FEB) == [backdated.key]
+
+
+def test_claims_as_of_and_select_agree_on_a_late_value_before_a_scheduled_change(
+    evidence_db: tuple[sa.Engine, Tables],
+) -> None:
+    """The late value was in force before the change that was recorded first."""
+    engine, tables = evidence_db
+    first = _first()
+    scheduled = _successor(
+        first, recorded=FEB, fetch="fetch-3", revision_kind="scheduled", valid_from=_at(MAR)
+    )
+    late = _successor(
+        first,
+        recorded=FEB + timedelta(days=5),
+        fetch="fetch-2",
+        precedes=scheduled.key,
+        source_version_id=VERSION_3,
+        valid_from=_at(FEB),
+    )
+    history = [first, scheduled, late]
+    known = late.recorded_at
+    rule = UpdatePolicy.model_validate(POLICY)
+    for instant, current in ((MID_FEB, late), (MID_MAR, scheduled), (None, scheduled)):
+        assert _keys(engine, tables, history, instant) == [current.key], instant
+        chosen = select(Subject.of(first), history, rule, Context(), known, valid_time=instant)
+        assert chosen is not None and [item.claim_key for item in chosen.explained] == [current.key]
+    # Before the late value arrived, the first one held until the change.
+    assert _keys(engine, tables, history, MID_FEB, known=scheduled.recorded_at) == [first.key]

@@ -2,6 +2,7 @@
 
 import json
 from collections.abc import Collection, Mapping, Sequence
+from dataclasses import dataclass, replace
 from datetime import datetime
 from functools import partial
 from itertools import batched
@@ -14,6 +15,7 @@ from kn.contracts.physical import extensions
 from kn.evidence.fact_store import delete_unanswered, delete_versions, write
 from kn.evidence.facts import fact_key
 from kn.evidence.model import Claim
+from kn.evidence.observations import Observations, Repeat, newest_counts
 from kn.evidence.policy import UpdatePolicy
 from kn.evidence.projection import history, subjects, successors
 from kn.evidence.ranking import Context, RankTable
@@ -25,7 +27,16 @@ from kn.identity.journal import Journal
 from kn.identity.state import State
 from kn.review.fact_scope import applied, decisions_about, family, withdrawn
 from kn.review.model import Decision
+from kn.review.repeats import moved, stored_repeats
 from kn.review.selection import accepted_reviews
+
+
+@dataclass(frozen=True)
+class Arrived:
+    """The keys of the claims and confirmations that a load added."""
+
+    claims: frozenset[str] = frozenset()
+    confirmations: frozenset[str] = frozenset()
 
 
 def refresh(
@@ -35,7 +46,7 @@ def refresh(
     tables: Mapping[str, sa.Table] | None = None,
     *,
     touched: Collection[tuple[str, str]] | None = None,
-    arrived: Collection[str] = frozenset(),
+    arrived: Arrived | None = None,
     replace_history: bool = False,
 ) -> None:
     """Rewrite the fact histories of declared fields from the current identity journal."""
@@ -58,17 +69,20 @@ def refresh_from(
     tables: Mapping[str, sa.Table] | None = None,
     *,
     touched: Collection[tuple[str, str]] | None = None,
-    arrived: Collection[str] = frozenset(),
+    arrived: Arrived | None = None,
     replace_history: bool = False,
 ) -> None:
     """Rewrite fact histories of declared fields; `touched` limits them to (KN ID, field ID).
 
     A touched KN ID stands for its current survivors, so a load that claims about a merged
-    object refreshes the survivor's facts. `arrived` names the claims that this load added; they can
-    change stored versions that the claims before them explain (`kn.evidence.fact_store`).
+    object refreshes the survivor's facts. `arrived` names the claims and confirmations that this
+    load added. They can change stored versions that the rows before them explain
+    (`kn.evidence.fact_store`), and a confirmation touches the facts that it can change.
     `replace_history` first deletes the stored histories, also those of objects that now redirect.
     """
     tables = tables or evidence_tables()
+    arrived = arrived or Arrived()
+    touched = _with_repeated(connection, tables, state, contracts, touched, arrived)
     policies = _policies(contracts, touched)
     if not policies:
         return
@@ -78,25 +92,23 @@ def refresh_from(
         _clear_histories(connection, tables, policies, state, scope)
     stored, decisions, removed = _read(connection, tables, state, related, policies)
     grouped, _ = subjects(stored, state.resolve, split_owner=partial(claim_successor, state))
-    context = Context(
-        ranks=RankTable.read(),
-        reviews=accepted_reviews(decisions),
-        resolve=state.resolve,
-        positions=state.positions,
-    )
+    keys = None if scope is None else {claim.key for claim in stored}
+    known = stored_repeats(connection, tables, _ranked(policies), keys)
+    context, context_before = _contexts(state, decisions, known, arrived)
     superseded = successors(stored)
-    before = successors(_without(stored, arrived))
+    before = successors(_without(stored, arrived.claims))
     for subject, values in grouped.items():
         policy = policies.get(subject.field_id)
-        if policy is None or (scope is not None and (subject.kn_id, subject.field_id) not in scope):
+        if policy is None or not _in_scope(subject, scope):
             continue
-        replay = partial(history, subject, policy=policy, context=context, withdrawn=removed)
+        replay = partial(history, subject, policy=policy, withdrawn=removed)
+        stated = _without(values, arrived.claims)
         write(
             connection,
-            replay(values, superseded=superseded),
+            replay(values, context=context, superseded=superseded),
             tables,
             fact=_fact_key(subject, context),
-            earlier=partial(replay, _without(values, arrived), superseded=before),
+            earlier=partial(replay, stated, context=context_before, superseded=before),
         )
 
 
@@ -118,6 +130,40 @@ def _read(
     refs = {claim.decision_ref for claim in stored if claim.decision_ref is not None}
     decisions = decisions_about(connection, tables, state, related, refs)
     return stored, decisions, withdrawn(connection, tables, stored)
+
+
+def _with_repeated(
+    connection: Connection,
+    tables: Mapping[str, sa.Table],
+    state: State,
+    contracts: Sequence[Contract],
+    touched: Collection[tuple[str, str]] | None,
+    arrived: Arrived,
+) -> Collection[tuple[str, str]] | None:
+    """The touched facts and those that the new confirmations can change; none stands for all."""
+    if touched is None or not arrived.confirmations:
+        return touched
+    ranked = _ranked(_policies(contracts, None))
+    return {*touched, *moved(connection, tables, state, ranked, arrived.confirmations)}
+
+
+def _in_scope(subject: Subject, scope: Collection[tuple[str, str]] | None) -> bool:
+    return scope is None or (subject.kn_id, subject.field_id) in scope
+
+
+def _contexts(
+    state: State, decisions: Sequence[Decision], known: Sequence[Repeat], arrived: Arrived
+) -> tuple[Context, Context]:
+    """What selection reads now, and what it read before the confirmations of the load arrived."""
+    context = Context(
+        ranks=RankTable.read(),
+        reviews=accepted_reviews(decisions),
+        resolve=state.resolve,
+        positions=state.positions,
+        observations=Observations.of(known),
+    )
+    earlier = Observations.of(item for item in known if item.key not in arrived.confirmations)
+    return context, replace(context, observations=earlier)
 
 
 def _scope(
@@ -161,6 +207,11 @@ def _clear_histories(
     for selected, opened in limits:
         delete_versions(connection, tables, sa.select(facts.c.fact_version_id).where(selected))
         delete_unanswered(connection, tables, opened)
+
+
+def _ranked(policies: Mapping[str, UpdatePolicy]) -> set[str]:
+    """The fields whose claims rank by their newest observation."""
+    return {field_id for field_id, policy in policies.items() if newest_counts(policy)}
 
 
 def _policies(

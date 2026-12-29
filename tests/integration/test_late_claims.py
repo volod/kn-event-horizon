@@ -12,12 +12,15 @@ from kn.evidence.fact_store import write
 from kn.evidence.facts import SelectionOutcome
 from kn.evidence.model import Claim
 from kn.evidence.projection import Version, history
+from kn.evidence.read import related_claims
 from kn.evidence.selection import Subject
 from kn.evidence.store import evidence_tables, record
 from kn.identity.journal import Journal
 from kn.identity.model import Merge, SourceKey
 from kn.identity.tracking.delivery import Statement
-from kn.review.facts import refresh
+from kn.interchange.export.claim_read import _claims
+from kn.review.facts import Arrived, refresh
+from kn.review.model import digest
 from tests.evidence.selection_fixtures import (
     AGGREGATOR,
     CONTEXT,
@@ -106,6 +109,23 @@ def test_a_late_claim_replaces_an_outcome_of_a_version_that_stays(
     }
 
 
+def test_the_claim_that_a_late_one_precedes_is_read_with_it_and_replaces_it_in_an_export(
+    seeded_connection: Connection,
+) -> None:
+    """A split can leave the scheduled claim with another object than the late one."""
+    other = "kn:0190a5f0-0000-7000-8000-0000000000a2"
+    scheduled = stated(MAKER, "9", revision_kind="scheduled", valid=T0, kn_id=other)
+    late = stated(
+        MAKER, "5", at=T0 + HOUR, precedes=scheduled.key, source_version_id=digest("late")
+    )
+    record(seeded_connection, [scheduled, late])
+    tables = evidence_tables()
+    related = related_claims(seeded_connection, tables, {late.kn_id}, {MASS})
+    assert {item.key for item in related} == {late.key, scheduled.key}
+    current = _claims(seeded_connection, frozenset({MASS}), frozenset({late.kn_id, other}))
+    assert [item.key for item in current] == [scheduled.key]
+
+
 def test_a_version_that_the_claims_do_not_explain_is_refused(
     seeded_connection: Connection, tmp_path: Path
 ) -> None:
@@ -151,8 +171,8 @@ def test_a_value_moved_to_other_conditions_at_one_instant_leaves_no_old_fact(
         )
         item = delivery(statement, fetch=1, record=source, fetch_id=archive_id(f"fetch-{number}"))
         receipt = _track(connection, identity, item)
-        arrived = {row.key for row in receipt.rows if isinstance(row, Claim)}
-        refresh(connection, identity, (_contract(),), arrived=arrived)
+        added = frozenset(row.key for row in receipt.rows if isinstance(row, Claim))
+        refresh(connection, identity, (_contract(),), arrived=Arrived(added))
     (fact,) = _rows(connection)["canonical_facts"]
     assert (fact["conditions_json"], fact["knowledge_to"]) == ('{"temperature_c":85}', None)
 

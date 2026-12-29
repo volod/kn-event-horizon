@@ -10,9 +10,15 @@ from kn.archive.model import BatchKey, Metadata
 from kn.engine.replay_order import as_loaded
 
 
-def _capture(name: str, day: int, run: str, source: str = "pages") -> Metadata:
+def _capture(
+    name: str, day: int, run: str, source: str = "pages", content: str | None = None
+) -> Metadata:
     fields = SimpleNamespace(
         record_id=name,
+        key="response",
+        payload_sha256=content or name,
+        config_sha256="profile",
+        code_sha256="code",
         mime_type="application/json",
         fetched_at=datetime(2026, 1, day, tzinfo=UTC),
         batch=BatchKey(
@@ -62,28 +68,44 @@ def test_batches_of_different_sources_replay_in_the_order_of_their_loads() -> No
     ]
 
 
-def test_batches_of_one_source_keep_their_capture_order() -> None:
+def test_batches_of_one_source_replay_in_the_order_of_their_loads() -> None:
+    """Also when the clock was set back. The journal does not name a batch that stated nothing."""
     captures = [
         _capture("empty-start", 1, "a"),
         _capture("clock-set-back", 2, "b"),
-        _capture("first", 3, "c"),
-        _capture("unchanged", 4, "d"),
-        _capture("other", 5, "o", "other"),
-        _capture("tied-second", 6, "e"),
-        _capture("tied-first", 6, "f"),
-        _capture("unchanged-end", 7, "g"),
+        _capture("empty-after-it", 3, "c"),
+        _capture("first", 4, "d"),
+        _capture("empty", 5, "e"),
+        _capture("other", 6, "o", "other"),
+        _capture("tied-second", 7, "f"),
+        _capture("tied-first", 7, "g"),
+        _capture("empty-end", 8, "h"),
     ]
     recorded = {"first": 3, "other": 4, "tied-first": 6, "tied-second": 7, "clock-set-back": 9}
     assert _order(captures, recorded) == [
         "empty-start",
-        "clock-set-back",
         "first",
-        "unchanged",
+        "empty",
         "other",
         "tied-first",
         "tied-second",
-        "unchanged-end",
+        "empty-end",
+        "clock-set-back",
+        "empty-after-it",
     ]
+
+
+@pytest.mark.parametrize("day", [1, 3, 5])
+def test_an_unchanged_page_follows_the_batch_with_its_content(day: int) -> None:
+    """Whatever its capture time says. Elsewhere it would be loaded a second time."""
+    captures = [
+        _capture("first", 4, "a", content="page"),
+        _capture("second", 2, "b"),
+        _capture("unchanged", day, "c", content="page"),
+        _capture("last", 6, "d"),
+    ]
+    recorded = {"first": 1, "second": 2, "last": 3}
+    assert _order(captures, recorded) == ["first", "unchanged", "second", "last"]
 
 
 def test_tied_batches_that_the_journal_does_not_name_are_reported(

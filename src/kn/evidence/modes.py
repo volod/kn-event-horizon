@@ -197,8 +197,8 @@ def _seen(challenger: Candidate, decided: datetime | None) -> bool:
 
 
 def _first(candidate: Candidate) -> datetime:
-    """Earliest stated time, or observed time when a claim states none."""
-    return min(item.criteria.data_time or item.claim.observed_at for item in candidate.claims)
+    """Earliest stated time, or first observed time when a claim states none."""
+    return min(item.criteria.data_time or item.observed_at for item in candidate.claims)
 
 
 def _decided_at(item: Assessed, reviews: Reviews) -> datetime | None:

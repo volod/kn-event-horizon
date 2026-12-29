@@ -11,7 +11,7 @@ from datetime import datetime
 
 from kn.identity.model import SourceKey
 from kn.identity.state import State
-from kn.identity.tracking.fields import Fields, baseline
+from kn.identity.tracking.slots import Fields, baseline
 from kn.interchange.inventree.imports.wire import Wire
 from kn.interchange.model import InterchangeContract
 from kn.interchange.sync.echo import echoes
@@ -57,8 +57,8 @@ class Echoes:
 
     def _claimed_after(self, history: Fields, field_id: str, written_at: datetime) -> bool:
         return any(
-            self.state.versions[slot.version_id].observed_at > written_at
-            for slot in history.slots.get(field_id, {}).values()
+            self.state.versions[claim.version_id].observed_at > written_at
+            for claim in history.latest(field_id).values()
         )
 
     def _same_object(self, written: object, value: Wire, kind: str) -> bool:

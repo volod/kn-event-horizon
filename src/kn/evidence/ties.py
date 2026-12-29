@@ -68,14 +68,14 @@ def statement(claim: Claim) -> str:
 
 
 def declared_order(item: Assessed) -> tuple[object, ...]:
-    """Value, source, newest observation, the rest of the statement, journal order, place."""
+    """Value, source, newest observation that counts, the rest of the statement, journal order, place."""
     place = (True, 0, "")
     if item.position is not None:
         place = (False, item.position, item.claim.evidence.locator)
     return (
         value_order(item.value),
         item.criteria.source_id,
-        newest(item.claim.observed_at),
+        newest(item.observed_at),
         statement(item.claim),
         place,
     )

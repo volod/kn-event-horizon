@@ -27,7 +27,7 @@ from kn.identity.state import State
 from kn.identity.tracking.changes import delivery_position
 from kn.identity.tracking.delivery import Delivery, SetItem, SetStatement
 from kn.identity.tracking.writer import track
-from kn.review.facts import refresh
+from kn.review.facts import Arrived, refresh
 
 ACTOR = "engine:ingestion"
 
@@ -75,6 +75,7 @@ def load_records(
     left_out = recorded.left_out(state)
     unresolved = 0
     claims: list[Claim] = []
+    confirmed: set[str] = set()
     for item in mapped:
         if id(item) in left_out:
             continue
@@ -82,11 +83,12 @@ def load_records(
         unresolved += missing
         receipt = track(connection, journal, delivery, actor=ACTOR, clock=_at(delivery.fetched_at))
         claims += (row for row in receipt.rows if isinstance(row, Claim))
+        confirmed |= receipt.confirmed
     withdraw_cited(connection, archive, claims)
-    arrived = {claim.key for claim in claims}
+    arrived = Arrived(frozenset(claim.key for claim in claims), frozenset(confirmed))
     touched = {(claim.kn_id, claim.field_id) for claim in claims}
     refresh(connection, journal, contracts, touched=touched, arrived=arrived)
-    return Loaded(len(arrived), unresolved, tuple(left_out.values()))
+    return Loaded(len(arrived.claims), unresolved, tuple(left_out.values()))
 
 
 def _at(instant: datetime) -> Callable[[], datetime]:

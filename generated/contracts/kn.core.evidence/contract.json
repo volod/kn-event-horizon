@@ -622,6 +622,7 @@
               "evidence.claims.change_set_id",
               "evidence.claims.change_kind",
               "evidence.claims.supersedes",
+              "evidence.claims.precedes",
               "evidence.claims.revision_kind",
               "evidence.claims.decision_ref",
               "evidence.claims.evidence_id",
@@ -780,6 +781,14 @@
               ],
               "method": "btree",
               "name": "claims_supersedes_idx",
+              "unique": false
+            },
+            {
+              "fields": [
+                "precedes"
+              ],
+              "method": "btree",
+              "name": "claims_precedes_idx",
               "unique": false
             },
             {
@@ -1048,6 +1057,41 @@
           "description": "Earlier claim of the same record and field",
           "logicalType": "string",
           "name": "supersedes",
+          "physicalType": "uuid",
+          "primaryKey": false,
+          "required": false
+        },
+        {
+          "customProperties": [
+            {
+              "property": "kn.foreignKey",
+              "value": {
+                "fields": [
+                  "precedes"
+                ],
+                "table": "claim_evidence_status",
+                "targetFields": [
+                  "claim_key"
+                ]
+              }
+            },
+            {
+              "property": "kn.fieldId",
+              "value": "evidence.claims.precedes"
+            },
+            {
+              "property": "kn.key",
+              "value": {
+                "kinds": [
+                  "claim"
+                ],
+                "role": "content_key"
+              }
+            }
+          ],
+          "description": "Scheduled claim that this claim comes before, because it arrived after it",
+          "logicalType": "string",
+          "name": "precedes",
           "physicalType": "uuid",
           "primaryKey": false,
           "required": false

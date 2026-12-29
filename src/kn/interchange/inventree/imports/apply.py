@@ -13,7 +13,12 @@ from kn.engine.attempts import Attempt, finish
 from kn.engine.checkpoints import INITIAL_REVISION, Advance, advance_checkpoint
 from kn.engine.outcomes import ErrorCode, Metrics, RunFailure, Status
 from kn.engine.quality.report import QualityReport
-from kn.engine.snapshot_state import archive_time, batch_applied, checkpoint_batch, register_batch
+from kn.engine.snapshot_state import (
+    batch_applied,
+    checkpoint_batch,
+    register_batch,
+    replays_older,
+)
 from kn.engine.state import ATTEMPTS, state_table
 from kn.identity.journal import Journal
 from kn.identity.store import lock as identity_lock
@@ -112,11 +117,8 @@ class ImportRun:
         same = self.checkpoint["cursor_token"] == token and not unplaced
         if same and self._loaded_all(previous) and not self._journaled(collected):
             return "not_modified"
-        if self.attempt.mode == "replay" and collected.fetched_at < archive_time(
-            self.archive, key, previous
-        ):
-            return "skipped"
-        return None
+        older = replays_older(self.archive, self.attempt, key, collected.fetched_at, previous)
+        return "skipped" if older else None
 
     def _journaled(self, collected: Collected) -> bool:
         """Whether this import was loaded before, or stopped while it loaded.

@@ -7,7 +7,7 @@ Signals and AI candidates are never eligible, whatever the field's minimums say.
 """
 
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
 from typing import Literal, Self
@@ -15,6 +15,7 @@ from typing import Literal, Self
 from pydantic import Field
 
 from kn.evidence.model import Claim
+from kn.evidence.observations import Observations
 from kn.evidence.origins import Origins
 from kn.evidence.policy import EVIDENCE_ORDER, RANK_ORDER, Criteria, UpdatePolicy
 from kn.evidence.values import Missing, ObjectValue, Value
@@ -160,6 +161,7 @@ class Context:
     """Ranks, audience, reviews and origins; `resolve` maps a KN ID to its terminal successors.
 
     `positions` gives the journal position of each record version, which orders equal claims.
+    `observations` holds the repeats of the claims.
     """
 
     ranks: RankTable = field(default_factory=RankTable)
@@ -168,6 +170,16 @@ class Context:
     origins: Origins = field(default_factory=Origins)
     resolve: Resolve | None = None
     positions: Mapping[str, int] = field(default_factory=dict)
+    observations: Observations = field(default_factory=Observations)
+
+    def at(self, instant: datetime) -> Self:
+        """What KN had recorded by the instant about the claims."""
+        return replace(
+            self,
+            reviews=self.reviews.at(instant),
+            origins=self.origins.at(instant),
+            observations=self.observations.at(instant),
+        )
 
 
 @dataclass(frozen=True)
@@ -180,6 +192,8 @@ class Assessed:
     table_rank: Rank
     reviewed: bool
     exclusion: Exclusion | None
+    # The first or the newest observation, whichever counts under the policy of the field.
+    observed_at: datetime
     # Where the identity journal holds the claim's record version; None when it is not there.
     position: int | None = None
 
@@ -193,9 +207,9 @@ class Assessed:
         return isinstance(value, Missing) and value.reason == "source_empty"
 
 
-def data_time(claim: Claim, policy: UpdatePolicy) -> datetime | None:
+def data_time(claim: Claim, policy: UpdatePolicy, observed_at: datetime) -> datetime | None:
     if policy.time_basis == "observed":
-        return claim.observed_at
+        return observed_at
     stated = claim.valid_from if policy.time_basis == "valid_from" else claim.published
     return None if stated is None else stated.at
 
@@ -216,11 +230,12 @@ def _assess(claim: Claim, policy: UpdatePolicy, context: Context) -> Assessed:
         else context.ranks.rank(source, claim.field_id)
     )
     rank: Rank = "owner_entered" if reviewed else table_rank
+    observed_at = context.observations.observed(claim, policy)
     criteria = Criteria(
         source_id=source,
         source_rank=rank,
         evidence_class=claim.evidence_class,
-        data_time=data_time(claim, policy),
+        data_time=data_time(claim, policy, observed_at),
     )
     exclusion = _exclusion(claim, criteria, policy, context)
     value = _survivor(claim.value, context.resolve)
@@ -231,6 +246,7 @@ def _assess(claim: Claim, policy: UpdatePolicy, context: Context) -> Assessed:
         table_rank,
         reviewed,
         exclusion,
+        observed_at,
         context.positions.get(claim.source_version_id),
     )
 

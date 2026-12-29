@@ -225,29 +225,39 @@ below `1E-999999999999999999`, is refused with `ValueError`. Sync echoes use the
 the declared-scale rule: the counterpart must have no nonzero digit past the scale, read from its
 digits, and differ from KN's last write by at most half a unit. A half unit outside the decimal
 exponent range is no echo. A candidate ranks by its best claim, so repetition and confirmations add
-no rank. At equal strength a reviewed claim represents its candidate. Object values follow merge
+no rank.
+
+A confirmation can move the data time of its claim (`kn.evidence.observations`). With the time basis
+`observed`, a claim ranks by its newest observation under `latest_observed` and `priority`.
+Everywhere else the first observation counts, also for the `fixed` fallback and the tie-break. A
+repeat can arrive before or after the version that it repeats, so both rules read every confirmation
+recorded by then. A repeat of the selected value opens no fact version: the stored criteria describe
+the opening of the version, and the current data time comes from the claim and its confirmations. A
+repeat that makes another value win opens one.
+
+At equal strength a reviewed claim represents its candidate. Object values follow merge
 redirects before they are compared.
 
 No selection compares keys. Claims that rank, review and data time leave equal follow the declared
 tie-break of `kn.evidence.ties`: the lowest value (a number within its unit, otherwise the text),
-then the source ID, the newest observed time, the rest of the statement, such as its original value,
-stated times and origin URI, then the journal position of the claim's record version, and the
-locator within one version. Claim keys, KN IDs, version IDs, record keys, digests, archive IDs and
-recording times take no part, so none of them orders claims of different versions. The tie-break decides
-which agreeing claim a fact cites, how a tolerance chain is grouped and the order in which tied
-candidates are shown, and it never settles a conflict: at tolerance 1, equal-rank values `0`, `1`
-and `2` give the groups `0, 1` and `2`, which conflict under `priority` and are two members under
-`accumulate`. The strongest empty claim, in the same order, explains a cleared or held field. Fact
-refresh passes the journal positions as `Context.positions`. Two cases leave claims interchangeable,
-and the fact cites one of them: claims with equal statements selected without positions, and
-different objects that one version states with the same locator and original value.
-`tests/evidence/test_key_independence.py` reruns selections with every key replaced and checks the
-same outcomes.
+then the source ID, the newest of the observed times that count, the rest of the statement, such as
+its original value, stated times and origin URI, then the journal position of the claim's record
+version, and the locator within one version. Claim keys, KN IDs, version IDs, record keys, digests,
+archive IDs and recording times take no part, so none of them orders claims of different versions.
+The tie-break decides which agreeing claim a fact cites, how a tolerance chain is grouped and the
+order in which tied candidates are shown, and it never settles a conflict: at tolerance 1,
+equal-rank values `0`, `1` and `2` give the groups `0, 1` and `2`, which conflict under `priority`
+and are two members under `accumulate`. The strongest empty claim, in the same order, explains a
+cleared or held field. Fact refresh passes the journal positions as `Context.positions`. Two cases
+leave claims interchangeable, and the fact cites one of them: claims with equal statements selected
+without positions, and different objects that one version states with the same locator and original
+value. `tests/evidence/test_key_independence.py` reruns selections with every key replaced and
+checks the same outcomes.
 
 | Mode | Rule as implemented |
 | --- | --- |
 | `priority` | Declared `priorityCriteria` order of source rank and evidence class. Data time decides tied candidates only when one source states all of them and every time is known. Otherwise the tie is a `conflict` with a `fact_conflict` item and no selected claim. |
-| `latest_observed` | Newest data time on the policy's `timeBasis` first, then the declared criteria; an unknown time sorts last. `stale(fact, policy, at)` returns the winner's age once it exceeds `freshnessSeconds`; zero declares no limit. |
+| `latest_observed` | Newest data time on the policy's `timeBasis` first, then the declared criteria; an unknown time sorts last. `stale(fact, policy, at, observations)` returns the winner's age since its newest observation once it exceeds `freshnessSeconds`; zero declares no limit. |
 | `accumulate` | Every eligible candidate is a member (`Selection.members`); the fact row names the best one and each member's outcome is `filled`. A record's newer version supersedes its own earlier item, and an item leaves when no current claim supports it or it is rejected. |
 | `fixed` | The candidate with the earliest data time, or observed time, holds. A different value is `conflict` with a `fixed_value_change` item naming the challengers, and the held claim stays selected. An accepted review selection holds instead, the most recently accepted one first, and settles claims recorded by the decision. Different values that share the earliest time, or the latest review, hold nothing: the fact is `conflict` with a `fixed_value_change` item (`fixed_values_tie`) naming every candidate. |
 
@@ -606,9 +616,10 @@ Each entry names the open task that owns it.
 - `kn review decide` and `kn review replay` refresh every subject whose field declares a policy. A
   subject replays only at its own claim and decision times, about 2 ms per subject with 1,000
   unrelated decisions. The planned task `performance-gate` measures it against a budget.
-- A confirmation does not move the observed time by which selection ranks a claim, so a price that its
-  source repeated today can lose against an older one of another source. The planned task
-  `declared-order-results` owns this.
+- Two sources that repeat different values in turn under a newest-wins policy give one fact version
+  for each turn, and each load replays them all: 1,000 turns take about 5 s and 10,000 about 66 s.
+  Repeats of the selected value cost almost nothing. The planned task `performance-gate` measures it
+  against a budget.
 - When a corrected value is withdrawn, the live facts have no value, as the
   [specification](../../design/spec.md#selection-at-a-valid-time) states, but a rebuild makes the
   replaced value current again. `kn lineage` and `kn review list` still show the content of a withdrawn

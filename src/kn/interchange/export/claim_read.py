@@ -84,7 +84,8 @@ def _claims(
 ) -> list[Claim]:
     """Current claims in the journal order of their versions, the order that settles equal ones.
 
-    A withdrawn claim is not read. It still supersedes its predecessor, as in fact selection.
+    A withdrawn claim is not read. It still supersedes its predecessor, as in fact selection. A late
+    claim is replaced by the scheduled one that it precedes.
     """
     tables = evidence_tables()
     claims = tables["claims"]
@@ -96,7 +97,14 @@ def _claims(
         .where(claims.c.field_id.in_(sorted(field_ids)))
         .where(claims.c.kn_id.in_(sorted(kn_ids)))
         .where(
-            ~sa.exists(sa.select(newer.c.claim_key).where(newer.c.supersedes == claims.c.claim_key))
+            ~sa.exists(
+                sa.select(newer.c.claim_key).where(
+                    sa.or_(
+                        newer.c.supersedes == claims.c.claim_key,
+                        newer.c.claim_key == claims.c.precedes,
+                    )
+                )
+            )
         )
         .where(_available(claims))
         .order_by(events.c.sequence, claims.c.claim_key)

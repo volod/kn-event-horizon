@@ -31,11 +31,11 @@ from kn.engine.packages.files import PackageError, snapshot_identity
 from kn.engine.packages.profile import PackageProfile, PackageStream
 from kn.engine.packages.storage import snapshot_record
 from kn.engine.snapshot_state import (
-    archive_time,
     batch_applied,
     batch_key,
     checkpoint_batch,
     register_batch,
+    replays_older,
 )
 from kn.identity.store import lock as identity_lock
 from kn.sources.catalogue import require_source_decision
@@ -229,9 +229,9 @@ def _apply(
     revision = _revision(checkpoint)
     if batch_applied(connection, attempt.stream, key):
         return finish(connection, attempt, Metrics(), "skipped", revision)
-    if checkpoint is not None and attempt.mode == "replay":
+    if checkpoint is not None:
         prior = checkpoint_batch(connection, attempt, checkpoint)
-        if capture.fetched_at < archive_time(archive, key, prior):
+        if replays_older(archive, attempt, key, capture.fetched_at, prior):
             return finish(connection, attempt, Metrics(), "skipped", revision)
     details = package.projection.load(connection, data_dir, capture)
     register_batch(connection, attempt, key, capture.fetched_at)

@@ -10,9 +10,9 @@ from kn.evidence.values import Missing
 from kn.evidence.vocabulary import ChangeKind
 from kn.identity.model import Change, FieldChange, Version
 from kn.identity.tracking.blanks import Blanks
-from kn.identity.tracking.changes import Tracked
+from kn.identity.tracking.changes import Emptied, Tracked
 from kn.identity.tracking.delivery import Delivery, Reading, Statement
-from kn.identity.tracking.fields import Baseline
+from kn.identity.tracking.slots import Baseline
 from kn.review.model import Instant
 
 # Change classes that create a claim, and the claim's change kind.
@@ -62,8 +62,8 @@ def evidence_rows(
         elif change.change in CLAIM_KINDS:
             removed = change.change == "removed"
             rows.claim(change, removals[change.field_id] if removed else stated[change.slot])
-    for change, claim in tracked.emptied:
-        rows.restore(change, claim)
+    for item in tracked.emptied:
+        rows.restore(item)
     return tuple(rows.result)
 
 
@@ -78,9 +78,11 @@ class _Rows:
         self.result: list[Record] = []
 
     def confirm(self, change: FieldChange, item: Reading) -> None:
+        known = self.tracked.baseline.previous(change)
+        assert known is not None
         self.result.append(
             Confirmation(
-                claim_key=self._key(change, self.tracked.baseline.previous(change)),
+                claim_key=self._key(change, known),
                 source_version_id=self.tracked.version_id,
                 evidence=self.delivery.evidence(item.locator, self.recorded_at),
                 observed_at=self.delivery.observed_at,
@@ -93,48 +95,51 @@ class _Rows:
         tracked = self.tracked
         assert tracked.change_set_id is not None
         made = (tracked.version_id, tracked.change_set_id)
+        known = tracked.baseline.previous(change)
         at = self.recorded_at
-        if change.emptied_by is not None and change.previous_hash is not None:
+        if change.emptied_by is not None and known is not None:
             # No claim is recorded before the one that it supersedes.
-            at = max(at, tracked.baseline.previous(change).recorded_at)
+            at = max(at, known.recorded_at)
+        following = tracked.baseline.following(change)
+        precedes = None if following is None else self._key(change, following)
         key = self._stored(change, *made)
         if key is None:
-            supersedes = None
-            if change.change != "added":
-                supersedes = self._key(change, tracked.baseline.previous(change))
+            supersedes = None if known is None else self._key(change, known)
             kind = CLAIM_KINDS[change.change]
             key = self._write(
-                self.delivery, made, tracked.kn_id, change, kind, item, supersedes, at
+                self.delivery, made, tracked.kn_id, change, kind, item, supersedes, at, precedes
             )
         if change.emptied_by is not None:
             emptied = (change.emptied_by, tracked.change_set_id)
             if self._stored(change, *emptied) is None:
-                self._empty(change, emptied, tracked.kn_id, key, at)
+                self._empty(change, emptied, tracked.kn_id, key, at, precedes)
 
-    def restore(self, change: FieldChange, known: Baseline) -> None:
+    def restore(self, item: Emptied) -> None:
         """The claim that emptied a late value, whose own page was withdrawn and cannot replay.
 
         The change set of a late version makes this claim, unless only the identity of its value is
-        left.
+        left. The scheduled claim that both come before has to be stored first.
         """
-        late = known.empties
-        if late and self._stored(change, late.version_id, late.change_set_id) is not None:
-            self._key(change, known)
+        change, claim, after = item.change, item.claim, item.following
+        late = None if claim.empties is None else self._baseline(change, claim.empties)
+        precedes = None if after is None else self._baseline(change, after)
+        if late is None or (after is not None and precedes is None):
+            return
+        if self._baseline(change, claim) is None:
+            made = (claim.version_id, claim.change_set_id)
+            self._empty(change, made, item.owner, late, claim.recorded_at, precedes)
 
     def _key(self, change: FieldChange, known: Baseline) -> str:
-        """The stored claim of a baseline. An emptied one can be written again from the journal."""
-        key = self._stored(change, known.version_id, known.change_set_id)
-        if key is not None:
-            return key
-        if known.empties is None or known.version_id not in self.tracked.emptying:
+        key = self._baseline(change, known)
+        if key is None:
             raise MissingPredecessor(
                 f"the record's previous claim for {change.field_id} is missing; "
                 "track its earlier versions first"
             )
-        supersedes = self._key(change, known.empties)
-        owner = self.tracked.owners[known.change_set_id]
-        made = (known.version_id, known.change_set_id)
-        return self._empty(change, made, owner, supersedes, known.recorded_at)
+        return key
+
+    def _baseline(self, change: FieldChange, known: Baseline) -> str | None:
+        return self._stored(change, known.version_id, known.change_set_id)
 
     def _empty(
         self,
@@ -143,13 +148,15 @@ class _Rows:
         kn_id: str,
         supersedes: str,
         at: datetime,
+        precedes: str | None,
     ) -> str:
         """The claim of a recorded version that left the field or set member empty."""
         version = self.tracked.emptying[made[0]]
         delivery = _of_blanks(version)
         item = next(item for item in delivery.statements if item.field_id == change.field_id)
         at = max(at, version.observed_at)
-        return self._write(delivery, made, kn_id, change, "emptied", item, supersedes, at)
+        kind: ChangeKind = "emptied"
+        return self._write(delivery, made, kn_id, change, kind, item, supersedes, at, precedes)
 
     def _stored(self, change: FieldChange, version_id: str, change_set_id: str) -> str | None:
         """The one claim that a change set made for a version's slot; two of them are refused."""
@@ -171,6 +178,7 @@ class _Rows:
         item: Reading,
         supersedes: str | None,
         at: datetime,
+        precedes: str | None = None,
     ) -> str:
         version_id, change_set_id = made
         claim = Claim(
@@ -184,6 +192,7 @@ class _Rows:
             change_set_id=change_set_id,
             change_kind=kind,
             supersedes=supersedes,
+            precedes=precedes,
             evidence=delivery.evidence(item.locator, at),
             original_value=item.original_value,
             original_unit=item.original_unit,
@@ -194,7 +203,8 @@ class _Rows:
             published=item.published,
             valid_from=item.valid_from,
             valid_to=item.valid_to,
-            revision_kind=item.revision_kind if supersedes is not None else None,
+            # A value that starts later stays marked, because an earlier one can still arrive.
+            revision_kind=item.revision_kind if supersedes or item.scheduled else None,
             observed_at=delivery.observed_at,
             recorded_at=at,
         )
